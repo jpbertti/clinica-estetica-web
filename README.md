@@ -1,5 +1,7 @@
 # Clínica Estética — Web
 
+[![CI](https://github.com/jpbertti/clinica-estetica-web/actions/workflows/ci.yml/badge.svg)](https://github.com/jpbertti/clinica-estetica-web/actions/workflows/ci.yml)
+
 Versão web do app **Clínica Estética** (originalmente em Flutter) reescrita em
 **React + TypeScript + Vite + Tailwind CSS + Supabase JS**.
 
