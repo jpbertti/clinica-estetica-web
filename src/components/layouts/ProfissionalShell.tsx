@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { BarChart3, Bell, CalendarDays, LogOut, Plus, User } from 'lucide-react';
+import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
+import { notificationsRepo } from '@/repositories/notifications';
+import { Avatar } from '@/components/common/Avatar';
+import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { cn } from '@/lib/cn';
+
+const tabs = [
+  { to: '/profissional/agenda', label: 'Agenda', icon: CalendarDays },
+  { to: '/profissional/relatorios', label: 'Relatórios', icon: BarChart3 },
+  { to: '/profissional/perfil', label: 'Perfil', icon: User },
+];
+
+export function ProfissionalShell() {
+  const { userId, userNome, userAvatarUrl } = useAuth();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const loadConfig = useAppConfig((s) => s.loadConfig);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [unread, setUnread] = useState(0);
+
+  // Sincroniza configurações da clínica ativa sempre que ela muda.
+  useEffect(() => {
+    loadConfig(clinicaAtivaId);
+  }, [clinicaAtivaId, loadConfig]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () =>
+      notificationsRepo
+        .getUnreadCount(userId)
+        .then(setUnread)
+        .catch(() => setUnread(0));
+    refresh();
+    // Atualiza o badge quando a página de notificações marca itens como lidos.
+    window.addEventListener('notif:changed', refresh);
+    return () => window.removeEventListener('notif:changed', refresh);
+  }, [userId, location.pathname]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg">
+      {/* Header */}
+      <header className="sticky top-0 z-20 border-b border-divider bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6">
+          <div className="flex items-center gap-3">
+            <Avatar src={userAvatarUrl} name={userNome} size={40} />
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+                Profissional
+              </div>
+              <div className="font-display text-lg font-bold text-primary">{userNome}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ClinicSwitcher compact />
+            <button
+              onClick={() => navigate('/profissional/notificacoes')}
+              className="relative rounded-full p-2 text-primary hover:bg-bg"
+              title="Notificações"
+            >
+              <Bell className="h-5 w-5" />
+              {unread > 0 && (
+                <span className="absolute right-1.5 top-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-accent ring-2 ring-white" />
+              )}
+            </button>
+            <button
+              onClick={() => navigate('/profissional/confirmacao-logout')}
+              className="rounded-full p-2 text-ink-muted hover:bg-bg hover:text-status-error"
+              title="Sair"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Conteúdo (com espaço pro bottom nav) */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6">
+        <Outlet />
+      </main>
+
+      {/* Botão flutuante de novo agendamento (apenas na agenda) */}
+      {location.pathname.startsWith('/profissional/agenda') && (
+        <button
+          onClick={() => navigate('/profissional/novo-agendamento')}
+          className="fixed bottom-24 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-elev transition hover:opacity-90"
+          title="Novo agendamento"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
+
+      {/* Navegação inferior */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+        <div className="mx-auto flex max-w-md items-stretch justify-around px-2 py-2">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            return (
+              <NavLink
+                key={t.to}
+                to={t.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-bold uppercase tracking-wide transition-colors',
+                    isActive ? 'text-primary' : 'text-ink-muted hover:text-primary'
+                  )
+                }
+              >
+                <Icon className="h-6 w-6" />
+                {t.label}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

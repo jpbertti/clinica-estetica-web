@@ -1,0 +1,13 @@
+export { appointmentsRepo } from './appointments';
+export { servicesRepo } from './services';
+export { professionalsRepo } from './professionals';
+export { clientsRepo } from './clients';
+export { packagesRepo } from './packages';
+export { productsRepo } from './products';
+export { promotionsRepo } from './promotions';
+export { notificationsRepo } from './notifications';
+export { evaluationsRepo } from './evaluations';
+export { caixaRepo } from './caixa';
+export { dashboardRepo } from './dashboard';
+export { adminLogRepo } from './adminLog';
+export { reportsRepo } from './reports';

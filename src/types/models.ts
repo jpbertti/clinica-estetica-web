@@ -1,0 +1,304 @@
+// Type definitions mirroring the Flutter models in
+// app_clinica_estetica/lib/core/data/models/*.dart
+// Field names use camelCase in TS but map to snake_case columns in Supabase.
+
+export type UserType =
+  | 'cliente'
+  | 'profissional'
+  | 'admin'
+  | 'super_admin'
+  /** @deprecated valor legado pré multi-clínica; ainda aceito em comparações. */
+  | 'administrador';
+
+export type ClinicaPapel = 'admin' | 'profissional' | 'parceiro';
+
+export interface ClinicaModel {
+  id: string;
+  nomeComercial: string;
+  slug: string;
+  endereco?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+  telefone?: string | null;
+  whatsapp?: string | null;
+  emailContato?: string | null;
+  descricao?: string | null;
+  logoUrl?: string | null;
+  capaUrl?: string | null;
+  ativo: boolean;
+  criadoEm?: string | null;
+}
+
+/** Acesso de um usuário (profissional/admin) a uma clínica. */
+export interface ClinicaAcesso {
+  clinicaId: string;
+  slug: string;
+  nome: string;
+  logoUrl: string | null;
+  papel: ClinicaPapel;
+}
+
+export interface PlanoModel {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  precoMensal: number;
+  maxProfissionais: number | null;
+  maxClientesAtivos: number | null;
+  recursos: string[];
+  ordem: number;
+  ativo: boolean;
+}
+
+export type AssinaturaStatus = 'trial' | 'ativa' | 'inadimplente' | 'cancelada' | 'expirada';
+
+export interface AssinaturaModel {
+  id: string;
+  clinicaId: string;
+  planoId: string;
+  planoNome?: string;
+  status: AssinaturaStatus;
+  trialAte: string | null;
+  dataInicio: string;
+  proximoVencimento: string | null;
+  valorPagoUltimo: number | null;
+}
+
+export interface ProfileModel {
+  id: string;
+  nomeCompleto: string;
+  email: string;
+  telefone?: string | null;
+  tipo: UserType;
+  cargo?: string | null;
+  avatarUrl?: string | null;
+  criadoEm?: string | null;
+}
+
+export interface ProfessionalModel extends ProfileModel {
+  comissaoProdutosPercentual?: number | null;
+  comissaoAgendamentosPercentual?: number | null;
+  observacoesInternas?: string | null;
+  ativo?: boolean;
+}
+
+export type AppointmentStatus =
+  | 'pendente'
+  | 'confirmado'
+  | 'cancelado'
+  | 'concluido'
+  | 'no_show'
+  | 'ausente';
+
+export type FormaPagamento =
+  | 'dinheiro'
+  | 'pix'
+  | 'cartao_credito'
+  | 'cartao_debito'
+  | 'convenio';
+
+export interface AppointmentModel {
+  id: string;
+  /** FK para a clínica em que o agendamento ocorre. */
+  clinicaId?: string;
+  /** Nome comercial da clínica — preenchido quando o repo faz join com `clinicas`. */
+  clinicaNome?: string;
+  clienteId: string;
+  profissionalId: string;
+  servicoId: string;
+  dataHora: string; // ISO
+  status: AppointmentStatus;
+  observacoes?: string | null;
+  criadoEm?: string | null;
+
+  // Joined display fields
+  clienteNome?: string | null;
+  clienteAvatar?: string | null;
+  profissionalNome?: string | null;
+  profissionalAvatar?: string | null;
+  profissionalCargo?: string | null;
+  servicoNome?: string | null;
+  servicoImagem?: string | null;
+  servicoDuracao?: number | null;
+  servicoPreco?: number | null;
+
+  // Valor total cobrado neste agendamento (snapshot do preço)
+  valorTotal?: number | null;
+
+  // Discount tracking
+  valorOriginal?: number | null;
+  descontoValor?: number | null;
+  descontoMotivo?: string | null;
+  descontoTipo?: string | null;
+  descontoAplicadoPor?: string | null;
+  descontoAplicadoEm?: string | null;
+
+  // Payment tracking
+  pago?: boolean | null;
+  formaPagamento?: FormaPagamento | string | null;
+  parcelas?: number | null;
+  convenioNome?: string | null;
+  dataPagamento?: string | null;
+  caixaId?: string | null;
+  valorComissao?: number | null;
+
+  // Package info
+  pacoteContratadoId?: string | null;
+  pacoteNome?: string | null;
+  sessaoNumero?: number | null;
+}
+
+export interface ServiceModel {
+  id: string;
+  nome: string;
+  descricao?: string | null;
+  preco: number;
+  duracaoMinutos: number;
+  categoriaId?: string | null;
+  categoriaNome?: string | null;
+  imagemUrl?: string | null;
+  ativo: boolean;
+  precoPromocional?: number | null;
+  dataInicioPromocao?: string | null;
+  dataFimPromocao?: string | null;
+}
+
+export const isServicePromo = (s: ServiceModel, now = new Date()): boolean => {
+  if (s.precoPromocional == null || s.precoPromocional >= s.preco) return false;
+  if (s.dataInicioPromocao && new Date(s.dataInicioPromocao) > now) return false;
+  if (s.dataFimPromocao) {
+    const end = new Date(s.dataFimPromocao);
+    end.setHours(23, 59, 59, 999);
+    if (end < now) return false;
+  }
+  return true;
+};
+
+export interface PacoteTemplateModel {
+  id: string;
+  titulo: string;
+  descricao?: string | null;
+  valorTotal: number;
+  quantidadeSessoes: number;
+  imagemUrl?: string | null;
+  categoriaId?: string | null;
+  servicos: { servicoId: string; quantidade: number; nome?: string }[];
+  ativo: boolean;
+  comissaoPercentual?: number | null;
+  precoPromocional?: number | null;
+  dataInicioPromocao?: string | null;
+  dataFimPromocao?: string | null;
+}
+
+export interface PacoteContratadoModel {
+  id: string;
+  clienteId: string;
+  pacoteTemplateId: string;
+  profissionalId?: string | null;
+  dataContratacao: string;
+  criadoEm?: string | null;
+  status: 'ativo' | 'concluido' | 'cancelado' | 'expirado';
+  sessoesSaldo: number;
+  sessoesTotais: number;
+  sessoesRealizadas?: number;
+  valorPago?: number | null;
+  comissaoPercentual?: number | null;
+  caixaId?: string | null;
+  dataExpiracao?: string | null;
+  template?: PacoteTemplateModel | null;
+  profissional?: ProfileModel | null;
+}
+
+export interface EvaluationModel {
+  id: string;
+  agendamentoId: string;
+  clienteId: string;
+  profissionalId: string;
+  nota: number; // 1..5
+  comentario?: string | null;
+  tags?: string[];
+  fotos?: string[];
+  criadoEm?: string | null;
+  // Joined display fields
+  serviceName?: string | null;
+  professionalName?: string | null;
+  appointmentDate?: string | null;
+  clientName?: string | null;
+  clientAvatarUrl?: string | null;
+}
+
+export interface NotificationModel {
+  id: string;
+  userId: string;
+  titulo: string;
+  mensagem: string;
+  tipo?: string | null;
+  isLida: boolean;
+  dataCriacao: string;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface PromotionModel {
+  id: string;
+  titulo: string;
+  subtitulo?: string | null;
+  imagemUrl?: string | null;
+  servicoId?: string | null;
+  pacoteId?: string | null;
+  ordem: number;
+  ativo: boolean;
+  // Populated joins (when available)
+  servico?: ServiceModel | null;
+  pacote?: PacoteTemplateModel | null;
+}
+
+export interface ProductModel {
+  id: string;
+  nome: string;
+  descricao?: string | null;
+  precoVenda: number;
+  precoCusto?: number | null;
+  comissaoPercentual?: number | null;
+  estoqueAtual: number;
+  estoqueMinimo: number;
+  imagemUrl?: string | null;
+  ativo: boolean;
+  dataVencimento?: string | null;
+  codigoBarras?: string | null;
+}
+
+export type CaixaStatus = 'aberto' | 'fechado';
+
+export interface CaixaModel {
+  id: string;
+  saldoInicial: number;
+  saldoFinalReal?: number | null;
+  abertoPor: string;
+  abertoEm: string;
+  fechadoEm?: string | null;
+  status: CaixaStatus;
+  observacoes?: string | null;
+}
+
+export interface AdminLogModel {
+  id: string;
+  adminId: string;
+  acao: string;
+  descricao?: string | null;
+  timestamp: string;
+}
+
+export interface ClinicConfig {
+  nomeComercial: string;
+  endereco?: string | null;
+  telefone?: string | null;
+  whatsapp?: string | null;
+  email?: string | null;
+  mapaUrl?: string | null;
+  logoUrl?: string | null;
+  // Payment fees
+  taxaDebito?: number | null;
+  taxaCredito?: number | null;
+  taxaCreditoParcelado?: number | null;
+  taxaPix?: number | null;
+}

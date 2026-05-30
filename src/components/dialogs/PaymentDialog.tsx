@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { DollarSign, Percent, Receipt } from 'lucide-react';
+import { Modal } from './Modal';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { cn } from '@/lib/cn';
+import { currency } from '@/utils/format';
+import type { AppointmentModel, FormaPagamento } from '@/types/models';
+
+export interface PaymentResult {
+  valor_original: number;
+  desconto_valor: number;
+  desconto_tipo: 'reais' | 'percentual' | null;
+  desconto_motivo: string | null;
+  valor_total: number;
+  forma_pagamento: FormaPagamento;
+  parcelas: number;
+  convenio_nome: string | null;
+  observacoes: string;
+}
+
+interface Props {
+  open: boolean;
+  appointment: AppointmentModel | null;
+  descontoMaximoPercentual: number;
+  onClose: () => void;
+  onConfirm: (result: PaymentResult) => Promise<void> | void;
+}
+
+const FORMAS: { value: FormaPagamento; label: string }[] = [
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'pix', label: 'Pix' },
+  { value: 'cartao_credito', label: 'Cartão de Crédito' },
+  { value: 'cartao_debito', label: 'Cartão de Débito' },
+  { value: 'convenio', label: 'Convênio' },
+];
+
+export function PaymentDialog({
+  open,
+  appointment,
+  descontoMaximoPercentual,
+  onClose,
+  onConfirm,
+}: Props) {
+  const valorOriginal = useMemo(() => {
+    if (!appointment) return 0;
+    return Number(
+      appointment.valorOriginal ??
+        appointment.valorTotal ??
+        appointment.servicoPreco ??
+        0
+    );
+  }, [appointment]);
+
+  const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('dinheiro');
+  const [parcelas, setParcelas] = useState(1);
+  const [convenioNome, setConvenioNome] = useState('');
+  const [descontoTipo, setDescontoTipo] = useState<'reais' | 'percentual'>('reais');
+  const [descontoInput, setDescontoInput] = useState('');
+  const [descontoMotivo, setDescontoMotivo] = useState('');
+  const [observacoes, setObservacoes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open || !appointment) return;
+    setFormaPagamento((appointment.formaPagamento as FormaPagamento) ?? 'dinheiro');
+    setParcelas(appointment.parcelas ?? 1);
+    setConvenioNome(appointment.convenioNome ?? '');
+    setDescontoTipo((appointment.descontoTipo as 'reais' | 'percentual') ?? 'reais');
+    const desc = Number(appointment.descontoValor ?? 0);
+    if (desc > 0) {
+      if ((appointment.descontoTipo ?? 'reais') === 'percentual' && valorOriginal > 0) {
+        setDescontoInput(((desc / valorOriginal) * 100).toFixed(2));
+      } else {
+        setDescontoInput(desc.toFixed(2));
+      }
+    } else {
+      setDescontoInput('');
+    }
+    setDescontoMotivo(appointment.descontoMotivo ?? '');
+    setObservacoes(appointment.observacoes ?? '');
+    setSaving(false);
+  }, [open, appointment, valorOriginal]);
+
+  const descontoEmReais = useMemo(() => {
+    const raw = Number(descontoInput.replace(',', '.'));
+    if (Number.isNaN(raw) || raw <= 0) return 0;
+    if (descontoTipo === 'percentual') {
+      return (valorOriginal * Math.min(raw, 100)) / 100;
+    }
+    return Math.min(raw, valorOriginal);
+  }, [descontoInput, descontoTipo, valorOriginal]);
+
+  const valorTotal = Math.max(0, valorOriginal - descontoEmReais);
+
+  const descontoPercentual = valorOriginal > 0 ? (descontoEmReais / valorOriginal) * 100 : 0;
+  const descontoExcedido = descontoPercentual > descontoMaximoPercentual + 0.001;
+
+  const handleConfirm = async () => {
+    if (descontoExcedido) {
+      toast.error(
+        `Desconto não pode exceder ${descontoMaximoPercentual.toFixed(2)}% do valor.`
+      );
+      return;
+    }
+    if (descontoEmReais > 0 && !descontoMotivo.trim()) {
+      toast.error('Informe o motivo do desconto.');
+      return;
+    }
+    if (formaPagamento === 'convenio' && !convenioNome.trim()) {
+      toast.error('Informe o nome do convênio.');
+      return;
+    }
+
+    const payload: PaymentResult = {
+      valor_original: valorOriginal,
+      desconto_valor: descontoEmReais,
+      desconto_tipo: descontoEmReais > 0 ? descontoTipo : null,
+      desconto_motivo: descontoEmReais > 0 ? descontoMotivo.trim() : null,
+      valor_total: valorTotal,
+      forma_pagamento: formaPagamento,
+      parcelas: formaPagamento === 'cartao_credito' ? parcelas : 1,
+      convenio_nome: formaPagamento === 'convenio' ? convenioNome.trim() : null,
+      observacoes: observacoes.trim(),
+    };
+
+    setSaving(true);
+    try {
+      await onConfirm(payload);
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao salvar pagamento.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Lançar Pagamento"
+      subtitle={appointment?.servicoNome ?? undefined}
+      icon={<Receipt className="h-6 w-6" />}
+      size="lg"
+      disableBackdropClose
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-right">
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Total a pagar</p>
+            <p className="font-display text-2xl font-bold text-primary">{currency(valorTotal)}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="text" onClick={onClose} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirm} loading={saving}>
+              Confirmar pagamento
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg bg-soft-green px-4 py-3">
+            <p className="text-[11px] uppercase tracking-widest text-primary/70">Valor original</p>
+            <p className="font-display text-lg font-bold text-primary">{currency(valorOriginal)}</p>
+          </div>
+          <div className="rounded-lg bg-bg px-4 py-3">
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Desconto</p>
+            <p className="font-display text-lg font-bold text-status-error">
+              -{currency(descontoEmReais)}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label className="label">Forma de pagamento</label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {FORMAS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setFormaPagamento(f.value)}
+                className={cn(
+                  'rounded-lg border px-3 py-2 text-sm font-semibold transition',
+                  formaPagamento === f.value
+                    ? 'border-primary bg-primary text-white shadow-card'
+                    : 'border-divider bg-white text-ink hover:bg-bg'
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {formaPagamento === 'cartao_credito' && (
+          <div>
+            <label className="label">Parcelas</label>
+            <select
+              value={parcelas}
+              onChange={(e) => setParcelas(Number(e.target.value))}
+              className="input-field"
+            >
+              {Array.from({ length: 18 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}x
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {formaPagamento === 'convenio' && (
+          <Input
+            label="Nome do convênio"
+            value={convenioNome}
+            onChange={(e) => setConvenioNome(e.target.value)}
+            placeholder="Ex: Unimed, SulAmérica..."
+          />
+        )}
+
+        <div>
+          <label className="label">Desconto</label>
+          <div className="mb-2 inline-flex rounded-lg border border-divider bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setDescontoTipo('reais')}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold',
+                descontoTipo === 'reais' ? 'bg-primary text-white' : 'text-ink-muted'
+              )}
+            >
+              <DollarSign className="h-3 w-3" /> R$
+            </button>
+            <button
+              type="button"
+              onClick={() => setDescontoTipo('percentual')}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold',
+                descontoTipo === 'percentual' ? 'bg-primary text-white' : 'text-ink-muted'
+              )}
+            >
+              <Percent className="h-3 w-3" /> %
+            </button>
+          </div>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={descontoInput}
+            onChange={(e) => setDescontoInput(e.target.value)}
+            placeholder={descontoTipo === 'percentual' ? '0,00%' : 'R$ 0,00'}
+            hint={
+              descontoMaximoPercentual < 100
+                ? `Máximo permitido: ${descontoMaximoPercentual.toFixed(2)}%`
+                : undefined
+            }
+            error={descontoExcedido ? 'Desconto acima do máximo permitido.' : undefined}
+          />
+          {descontoEmReais > 0 && (
+            <div className="mt-3">
+              <Input
+                label="Motivo do desconto"
+                value={descontoMotivo}
+                onChange={(e) => setDescontoMotivo(e.target.value)}
+                placeholder="Cliente fidelidade, promoção, etc."
+              />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="label">Observações</label>
+          <textarea
+            value={observacoes}
+            onChange={(e) => setObservacoes(e.target.value)}
+            rows={3}
+            className="input-field resize-none"
+            placeholder="(opcional)"
+          />
+        </div>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #2f5e46;
+  --color-accent: #c7a36b;
+  --color-bg: #f6f4ef;
+  --color-card: #faf9f6;
+  --color-ink: #2b2b2b;
+  --color-ink-muted: #6e8f7b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Playfair Display', serif;
+    color: var(--color-primary);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-4 text-base font-bold tracking-wide text-white shadow-card transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-primary px-6 py-4 text-base font-bold tracking-wide text-primary transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-text {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary-50;
+  }
+  .input-field {
+    @apply w-full rounded-lg border border-divider bg-white px-4 py-3 text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-bg disabled:opacity-60;
+  }
+  .card {
+    @apply rounded-lg bg-bg-card p-4 shadow-card;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-ink;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+  }
+}

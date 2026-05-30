@@ -1,0 +1,398 @@
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  History,
+  Hourglass,
+  ListOrdered,
+  MapPin,
+  Sparkles,
+  Star,
+  XCircle,
+} from 'lucide-react';
+import type { AppointmentModel, EvaluationModel } from '@/types/models';
+import { useAppConfig } from '@/stores/appConfig';
+import { currency } from '@/utils/format';
+import { RescheduleSheet } from './_RescheduleSheet';
+
+const COLOR_PRIMARY = '#2F5E46';
+const COLOR_ACCENT = '#C7A36B';
+const COLOR_BG = '#F6F4EF';
+
+const MESES = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+
+function fmtTime(d: Date) {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function formatFullDate(d: Date) {
+  return `${d.getDate()} de ${MESES[d.getMonth()]}, ${d.getFullYear()}`;
+}
+
+function toBeginningOfSentenceCase(s: string): string {
+  if (!s) return s;
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+export default function DetalhesAgendamentoPage() {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const appointment = (state as any)?.appointment as
+    | (AppointmentModel & { evaluation?: EvaluationModel | null })
+    | undefined;
+  const { nomeComercial, endereco } = useAppConfig();
+  const [showReschedule, setShowReschedule] = useState(false);
+
+  if (!appointment) {
+    return (
+      <div className="p-6">
+        <p className="text-sm text-ink-muted">Agendamento não encontrado.</p>
+        <button
+          onClick={() => navigate('/agenda')}
+          className="mt-3 text-primary underline"
+        >
+          Voltar
+        </button>
+      </div>
+    );
+  }
+
+  const status = (appointment.status ?? '').toLowerCase();
+  const isCancelado = status === 'cancelado';
+  const isFinalizado = status === 'concluido';
+
+  const statusInfo = (() => {
+    if (isCancelado) {
+      return {
+        color: '#B00020',
+        bg: 'rgba(176,0,32,0.1)',
+        label: 'CANCELADO',
+        Icon: XCircle,
+      };
+    }
+    if (isFinalizado) {
+      return {
+        color: '#1565C0',
+        bg: 'rgba(21,101,192,0.1)',
+        label: 'FINALIZADO',
+        Icon: History,
+      };
+    }
+    if (status === 'confirmado') {
+      return {
+        color: COLOR_PRIMARY,
+        bg: `${COLOR_PRIMARY}1A`,
+        label: 'CONFIRMADO',
+        Icon: CheckCircle2,
+      };
+    }
+    return {
+      color: COLOR_ACCENT,
+      bg: `${COLOR_ACCENT}1A`,
+      label: 'PENDENTE',
+      Icon: Hourglass,
+    };
+  })();
+
+  const dt = new Date(appointment.dataHora);
+  const duracao = appointment.servicoDuracao ?? 60;
+  const endDt = new Date(dt.getTime() + duracao * 60000);
+  const startTime = fmtTime(dt);
+  const endTime = fmtTime(endDt);
+
+  const isRestricted = (dt.getTime() - Date.now()) / (1000 * 60 * 60) < 24;
+
+  const handleCancel = () => {
+    if (isRestricted) {
+      setShowReschedule(true);
+    } else {
+      navigate('/cancelar-agendamento', { state: { appointment } });
+    }
+  };
+
+  const hasEvaluation = !!appointment.evaluation;
+
+  const titulo = appointment.sessaoNumero
+    ? `${appointment.servicoNome ?? 'Serviço'} - Sessão ${appointment.sessaoNumero}`
+    : appointment.servicoNome ?? 'Serviço';
+
+  // Bloco de ações (reutilizado no card desktop e na barra fixa mobile).
+  const renderActions = (variant: 'desktop' | 'mobile') => {
+    if (isFinalizado) {
+      if (hasEvaluation) {
+        return (
+          <p className="text-center text-sm font-bold" style={{ color: `${COLOR_PRIMARY}80` }}>
+            Atendimento Avaliado
+          </p>
+        );
+      }
+      return (
+        <button
+          onClick={() => navigate('/avaliar-atendimento', { state: { appointment } })}
+          className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
+          style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
+        >
+          <Star className="h-4 w-4" />
+          Avaliar Atendimento
+        </button>
+      );
+    }
+    if (isCancelado) return null;
+    return (
+      <>
+        <button
+          onClick={() => setShowReschedule(true)}
+          className="w-full rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99]"
+          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+        >
+          Reagendar Horário
+        </button>
+        <button
+          onClick={handleCancel}
+          className="block w-full text-center text-sm font-bold hover:underline"
+          style={{ color: '#B00020' }}
+        >
+          Cancelar Agendamento
+        </button>
+      </>
+    );
+  };
+
+  const hasActions = isFinalizado || (!isCancelado && !isFinalizado);
+
+  return (
+    <div
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
+      style={{ backgroundColor: COLOR_BG }}
+    >
+      <div className="mx-auto w-full max-w-5xl">
+        {/* Header */}
+        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
+          <button
+            onClick={() => navigate(-1)}
+            className="-ml-1.5 rounded-full p-1.5 transition hover:bg-black/5"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
+          </button>
+          <h1
+            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
+            style={{ color: COLOR_PRIMARY }}
+          >
+            Detalhes do Agendamento
+          </h1>
+          <div className="w-9 shrink-0" />
+        </header>
+        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+
+        {/* Main card */}
+        <div className="px-4 py-4 md:px-6 lg:px-8">
+          <div
+            className="overflow-hidden rounded-[30px] bg-white"
+            style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
+          >
+            <div className="lg:grid lg:grid-cols-2 lg:gap-0">
+              {/* Image */}
+              <div className="relative lg:h-full">
+                {appointment.servicoImagem ? (
+                  <img
+                    src={appointment.servicoImagem}
+                    alt={appointment.servicoNome ?? ''}
+                    className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[560px]"
+                  />
+                ) : (
+                  <div
+                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[560px]"
+                    style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                  >
+                    <Sparkles className="h-20 w-20" style={{ color: COLOR_PRIMARY }} />
+                  </div>
+                )}
+                {/* Status badge sobre a imagem */}
+                <span
+                  className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-sm backdrop-blur"
+                  style={{ backgroundColor: statusInfo.bg }}
+                >
+                  <statusInfo.Icon className="h-3.5 w-3.5" style={{ color: statusInfo.color }} />
+                  <span
+                    className="text-[11px] font-bold uppercase tracking-[0.5px]"
+                    style={{ color: statusInfo.color }}
+                  >
+                    {statusInfo.label}
+                  </span>
+                </span>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 md:p-8">
+                {/* Title */}
+                <h2
+                  className="font-display text-2xl font-bold leading-tight md:text-3xl"
+                  style={{ color: COLOR_PRIMARY }}
+                >
+                  {titulo}
+                </h2>
+
+                {/* Detail cards */}
+                <div className="mt-6 space-y-3">
+                  <DetailCard
+                    icon={<CalendarDays className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    label="Data e Horário"
+                    value={formatFullDate(dt)}
+                    subtitle={`Das ${startTime} às ${endTime}`}
+                  />
+                  {appointment.sessaoNumero != null && (
+                    <DetailCard
+                      icon={<ListOrdered className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                      label="Sessão"
+                      value={`Sessão ${appointment.sessaoNumero}`}
+                      subtitle={
+                        appointment.pacoteNome
+                          ? `Plano: ${appointment.pacoteNome}`
+                          : 'Parte de um pacote contratado'
+                      }
+                    />
+                  )}
+                  <DetailCardAvatar
+                    image={
+                      appointment.profissionalAvatar ??
+                      'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
+                    }
+                    label="Profissional"
+                    value={appointment.profissionalNome ?? 'Profissional'}
+                    subtitle={toBeginningOfSentenceCase(
+                      appointment.profissionalCargo ?? 'Especialista'
+                    )}
+                  />
+                  <DetailCard
+                    icon={<MapPin className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    label="Local"
+                    value={nomeComercial}
+                    subtitle={endereco ?? '-'}
+                  />
+                </div>
+
+                {/* Divider + Total */}
+                <div className="mt-8 border-t border-[#F0F0F0]" />
+                <div className="mt-6 flex items-center justify-between">
+                  <span className="text-[15px] font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+                    {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
+                      ? 'Duração'
+                      : 'Total do Serviço'}
+                  </span>
+                  <span className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
+                    {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
+                      ? `${duracao} min`
+                      : appointment.valorTotal != null
+                        ? currency(appointment.valorTotal)
+                        : 'Sob consulta'}
+                  </span>
+                </div>
+
+                {/* Desktop actions inline */}
+                {hasActions && (
+                  <div className="mt-6 hidden space-y-3 lg:block">{renderActions('desktop')}</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile / tablet sticky bottom actions */}
+      {hasActions && (
+        <div
+          className="sticky bottom-0 z-20 space-y-3 px-4 py-4 md:px-6 lg:hidden"
+          style={{ backgroundColor: COLOR_BG, boxShadow: '0 -10px 20px rgba(0,0,0,0.04)' }}
+        >
+          {renderActions('mobile')}
+        </div>
+      )}
+
+      <div className="h-8 lg:h-12" />
+
+      {showReschedule && (
+        <RescheduleSheet
+          appointment={appointment}
+          restricted={isRestricted}
+          onClose={() => setShowReschedule(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* =============== Sub-components =============== */
+
+function DetailCard({
+  icon,
+  label,
+  value,
+  subtitle,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-[15px] p-4" style={{ backgroundColor: '#F9F9F9' }}>
+      <div
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
+        style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+      >
+        {icon}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+          {label}
+        </p>
+        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+          {value}
+        </p>
+        {subtitle && (
+          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DetailCardAvatar({
+  image,
+  label,
+  value,
+  subtitle,
+}: {
+  image: string;
+  label: string;
+  value: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-[15px] p-4" style={{ backgroundColor: '#F9F9F9' }}>
+      <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+          {label}
+        </p>
+        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+          {value}
+        </p>
+        {subtitle && (
+          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

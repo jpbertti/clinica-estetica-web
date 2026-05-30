@@ -1,0 +1,1688 @@
+-- ============================================================================
+-- 0000_baseline.sql — SCHEMA BASE CONSOLIDADO
+-- ----------------------------------------------------------------------------
+-- Gerado a partir de database/estrutura_completa.sql + migrations historicas.
+-- Representa o estado atual do schema. Veja supabase/README.md.
+--
+-- ATENCAO: se producao ja tem este schema aplicado (via SQL Editor), NAO rode
+-- por cima. Marque como aplicado:  supabase migration repair --status applied 0000
+-- ============================================================================
+
+-- ============================================================================
+-- ESTRUTURA COMPLETA — PLATAFORMA MULTI-CLÍNICA (clinica_estetica_web)
+-- ----------------------------------------------------------------------------
+-- Este arquivo é o schema canônico do projeto web. Substitui a versão
+-- single-tenant do Flutter (que continua no diretório `app_clinica_estetica/`
+-- inalterada, porém descontinuada). Drop-and-create — execute no SQL Editor
+-- do Supabase com o database em estado vazio (ou após dropar todas as tabelas).
+--
+-- Principais diferenças em relação ao schema do Flutter:
+--   1. Nova tabela `clinicas` (linhas representam clínicas registradas).
+--   2. Nova tabela de junção `profissional_clinicas` (n‑para‑n entre `perfis`
+--      e `clinicas`, com papel por vínculo).
+--   3. Coluna `clinica_id UUID REFERENCES clinicas(id)` em todas as tabelas
+--      operacionais (serviços, produtos, agendamentos, caixas, etc.). Clientes
+--      são GLOBAIS — `perfis` de cliente NÃO tem `clinica_id`.
+--   4. Novo papel `super_admin` em `perfis.tipo` para administrador da
+--      plataforma (cria/edita clínicas).
+--   5. RLS reescrita: `is_super_admin()`, `is_clinic_admin(clinica)`,
+--      `is_clinic_member(clinica)` substituem o antigo `is_admin()`.
+--   6. Triggers ajustados para propagar `clinica_id` e notificar APENAS os
+--      admins da clínica relevante.
+-- ============================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- 0. LIMPEZA TOTAL
+-- ----------------------------------------------------------------------------
+
+DROP TABLE IF EXISTS public.historico_estoque CASCADE;
+DROP TABLE IF EXISTS public.vendas_produtos CASCADE;
+DROP TABLE IF EXISTS public.produtos CASCADE;
+DROP TABLE IF EXISTS public.pacote_servicos CASCADE;
+DROP TABLE IF EXISTS public.pacotes_contratados CASCADE;
+DROP TABLE IF EXISTS public.pacotes_templates CASCADE;
+DROP TABLE IF EXISTS public.dashboard_atividades CASCADE;
+DROP TABLE IF EXISTS public.bloqueios_agenda CASCADE;
+DROP TABLE IF EXISTS public.avaliacoes CASCADE;
+DROP TABLE IF EXISTS public.agendamentos CASCADE;
+DROP TABLE IF EXISTS public.profissional_servicos CASCADE;
+DROP TABLE IF EXISTS public.profissional_pacotes CASCADE;
+DROP TABLE IF EXISTS public.disponibilidade_profissional CASCADE;
+DROP TABLE IF EXISTS public.horarios_almoco_profissional CASCADE;
+DROP TABLE IF EXISTS public.horarios_trabalho_profissional CASCADE;
+DROP TABLE IF EXISTS public.horarios_clinica CASCADE;
+DROP TABLE IF EXISTS public.servicos CASCADE;
+DROP TABLE IF EXISTS public.categorias CASCADE;
+DROP TABLE IF EXISTS public.notificacoes CASCADE;
+DROP TABLE IF EXISTS public.logs_admin CASCADE;
+DROP TABLE IF EXISTS public.configuracoes_clinica CASCADE;
+DROP TABLE IF EXISTS public.caixas CASCADE;
+DROP TABLE IF EXISTS public.contas CASCADE;
+DROP TABLE IF EXISTS public.promocoes CASCADE;
+DROP TABLE IF EXISTS public.assinaturas_clinicas CASCADE;
+DROP TABLE IF EXISTS public.planos_assinatura CASCADE;
+DROP TABLE IF EXISTS public.profissional_clinicas CASCADE;
+DROP TABLE IF EXISTS public.perfis CASCADE;
+DROP TABLE IF EXISTS public.clinicas CASCADE;
+
+DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
+DROP FUNCTION IF EXISTS public.is_profissional() CASCADE;
+DROP FUNCTION IF EXISTS public.is_super_admin() CASCADE;
+DROP FUNCTION IF EXISTS public.is_clinic_admin(UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.is_clinic_member(UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.notificar_admins(TEXT, TEXT, TEXT, JSONB) CASCADE;
+DROP FUNCTION IF EXISTS public.notificar_admins(UUID, TEXT, TEXT, TEXT, JSONB) CASCADE;
+DROP FUNCTION IF EXISTS public.registrar_atividade_dashboard(TEXT, TEXT, TEXT, JSONB, UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.registrar_atividade_dashboard(UUID, TEXT, TEXT, TEXT, JSONB, UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.register_clinic_owner(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID) CASCADE;
+
+-- ============================================================================
+-- 1. TABELAS PRINCIPAIS
+-- ============================================================================
+
+-- Clínicas registradas na plataforma. Apenas super_admin cria/edita.
+CREATE TABLE public.clinicas (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome_comercial  TEXT NOT NULL,
+    slug            TEXT NOT NULL UNIQUE,         -- usado em URLs públicas /c/:slug
+    endereco        TEXT,
+    cidade          TEXT,
+    uf              CHAR(2),
+    telefone        TEXT,
+    whatsapp        TEXT,
+    email_contato   TEXT,
+    descricao       TEXT,
+    logo_url        TEXT,
+    capa_url        TEXT,
+    ativo           BOOLEAN NOT NULL DEFAULT true,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_clinicas_slug ON public.clinicas(slug) WHERE ativo = true;
+CREATE INDEX idx_clinicas_ativo ON public.clinicas(ativo);
+
+-- Perfis. Clientes são globais (sem vínculo a uma clínica via FK direta).
+-- Profissionais/admins são ligados via `profissional_clinicas`.
+-- `super_admin` é o administrador da plataforma — não tem vínculo de clínica.
+CREATE TABLE public.perfis (
+    id                                  UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    nome_completo                       TEXT NOT NULL,
+    email                               TEXT NOT NULL UNIQUE,
+    telefone                            TEXT,
+    tipo                                TEXT NOT NULL DEFAULT 'cliente'
+                                        CHECK (tipo IN ('cliente','profissional','admin','super_admin')),
+    cargo                               TEXT,
+    avatar_url                          TEXT,
+    observacoes_internas                TEXT,
+    ativo                               BOOLEAN NOT NULL DEFAULT true,
+    -- Comissões padrão (podem ser sobrepostas por clínica via profissional_clinicas no futuro)
+    comissao_produtos_percentual        DECIMAL(5,2) DEFAULT 0,
+    comissao_agendamentos_percentual    DECIMAL(5,2) DEFAULT 0,
+    ultimo_login                        TIMESTAMPTZ DEFAULT now(),
+    criado_em                           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_perfis_tipo ON public.perfis(tipo);
+CREATE INDEX idx_perfis_email ON public.perfis(email);
+
+-- Vínculo profissional/admin ↔ clínica. Um mesmo perfil pode atuar em N
+-- clínicas com papéis diferentes (admin numa, profissional em outra).
+CREATE TABLE public.profissional_clinicas (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profissional_id UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    papel           TEXT NOT NULL CHECK (papel IN ('admin','profissional','parceiro')),
+    ativo           BOOLEAN NOT NULL DEFAULT true,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(profissional_id, clinica_id)
+);
+
+CREATE INDEX idx_profclin_profissional ON public.profissional_clinicas(profissional_id) WHERE ativo = true;
+CREATE INDEX idx_profclin_clinica ON public.profissional_clinicas(clinica_id) WHERE ativo = true;
+
+-- Planos de assinatura oferecidos pela plataforma. Editáveis pelo super_admin
+-- via /super/planos. Cada clínica tem 1 vínculo ativo em `assinaturas_clinicas`.
+CREATE TABLE public.planos_assinatura (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome                    TEXT NOT NULL,
+    descricao               TEXT,
+    preco_mensal            DECIMAL(10,2) NOT NULL DEFAULT 0,
+    -- Limites do plano (NULL = sem limite). Ex.: 3 profissionais no Starter.
+    max_profissionais       INT,
+    max_clientes_ativos     INT,
+    -- Lista livre de features pra exibir nos cards de plano.
+    recursos                JSONB DEFAULT '[]'::jsonb,
+    ordem                   INT NOT NULL DEFAULT 0,
+    ativo                   BOOLEAN NOT NULL DEFAULT true,
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_planos_ativo ON public.planos_assinatura(ativo, ordem);
+
+-- Assinatura ativa de uma clínica. Status determina se a clínica pode operar:
+--   trial        — em período gratuito (até trial_ate)
+--   ativa        — pagamento em dia
+--   inadimplente — falha de pagamento (acesso temporariamente restrito)
+--   cancelada    — dono cancelou
+--   expirada     — trial passou sem conversão
+-- O campo `clinicas.ativo` espelha "trial OR ativa" — fica false quando expira.
+CREATE TABLE public.assinaturas_clinicas (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id                  UUID NOT NULL UNIQUE REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    plano_id                    UUID NOT NULL REFERENCES public.planos_assinatura(id),
+    status                      TEXT NOT NULL DEFAULT 'trial'
+                                CHECK (status IN ('trial','ativa','inadimplente','cancelada','expirada')),
+    trial_ate                   TIMESTAMPTZ,
+    data_inicio                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+    proximo_vencimento          TIMESTAMPTZ,
+    valor_pago_ultimo           DECIMAL(10,2),
+    -- IDs do gateway de pagamento (Stripe/Pagar.me/etc) — pra integração futura.
+    gateway_subscription_id     TEXT,
+    gateway_customer_id         TEXT,
+    metadata                    JSONB DEFAULT '{}'::jsonb,
+    criado_em                   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_assinaturas_status ON public.assinaturas_clinicas(status);
+CREATE INDEX idx_assinaturas_trial ON public.assinaturas_clinicas(trial_ate) WHERE status = 'trial';
+
+-- ============================================================================
+-- 2. TABELAS OPERACIONAIS — todas com clinica_id NOT NULL
+-- ============================================================================
+
+CREATE TABLE public.categorias (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id  UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    nome        TEXT NOT NULL,
+    icone_url   TEXT,
+    ordem       INT DEFAULT 0,
+    criado_em   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (clinica_id, nome)
+);
+CREATE INDEX idx_categorias_clinica ON public.categorias(clinica_id);
+
+CREATE TABLE public.servicos (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id              UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    nome                    TEXT NOT NULL,
+    descricao               TEXT,
+    preco                   DECIMAL(10,2) NOT NULL,
+    preco_promocional       DECIMAL(10,2),
+    data_inicio_promocao    TIMESTAMPTZ,
+    data_fim_promocao       TIMESTAMPTZ,
+    duracao_minutos         INT DEFAULT 60,
+    categoria_id            UUID REFERENCES public.categorias(id) ON DELETE SET NULL,
+    ativo                   BOOLEAN DEFAULT true,
+    imagem_url              TEXT,
+    admin_promocao_id       UUID REFERENCES public.perfis(id),
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_servicos_clinica ON public.servicos(clinica_id);
+CREATE INDEX idx_servicos_categoria ON public.servicos(categoria_id);
+
+CREATE TABLE public.pacotes_templates (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id              UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    titulo                  TEXT NOT NULL,
+    descricao               TEXT,
+    valor_total             DECIMAL(10,2) NOT NULL,
+    valor_promocional       DECIMAL(10,2),
+    data_inicio_promocao    TIMESTAMPTZ,
+    data_fim_promocao       TIMESTAMPTZ,
+    quantidade_sessoes      INT NOT NULL,
+    imagem_url              TEXT,
+    categoria_id            UUID REFERENCES public.categorias(id) ON DELETE SET NULL,
+    ativo                   BOOLEAN NOT NULL DEFAULT true,
+    comissao_percentual     DOUBLE PRECISION DEFAULT 0,
+    admin_promocao_id       UUID REFERENCES public.perfis(id),
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_pacotes_clinica ON public.pacotes_templates(clinica_id);
+
+CREATE TABLE public.pacote_servicos (
+    pacote_id           UUID NOT NULL REFERENCES public.pacotes_templates(id) ON DELETE CASCADE,
+    servico_id          UUID NOT NULL REFERENCES public.servicos(id) ON DELETE CASCADE,
+    quantidade_sessoes  INT NOT NULL DEFAULT 1 CHECK (quantidade_sessoes BETWEEN 1 AND 20),
+    PRIMARY KEY (pacote_id, servico_id)
+);
+
+CREATE TABLE public.pacotes_contratados (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id              UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    template_id             UUID REFERENCES public.pacotes_templates(id) ON DELETE SET NULL,
+    cliente_id              UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    profissional_id         UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    valor_pago              DECIMAL(10,2) NOT NULL,
+    sessoes_totais          INT NOT NULL,
+    sessoes_realizadas      INT NOT NULL DEFAULT 0,
+    status                  TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo','finalizado','cancelado')),
+    caixa_id                UUID,
+    comissao_percentual     DOUBLE PRECISION DEFAULT 0,
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_pc_clinica ON public.pacotes_contratados(clinica_id);
+CREATE INDEX idx_pc_cliente ON public.pacotes_contratados(cliente_id);
+
+CREATE TABLE public.caixas (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id          UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    usuario_id          UUID NOT NULL REFERENCES public.perfis(id),
+    aberto_em           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    fechado_em          TIMESTAMPTZ,
+    saldo_inicial       DECIMAL(10,2) NOT NULL DEFAULT 0,
+    total_entradas      DECIMAL(10,2) DEFAULT 0,
+    total_saidas        DECIMAL(10,2) DEFAULT 0,
+    saldo_final_real    DECIMAL(10,2),
+    status              TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto','fechado')),
+    observacoes         TEXT
+);
+CREATE INDEX idx_caixas_clinica_status ON public.caixas(clinica_id, status);
+
+CREATE TABLE public.agendamentos (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id              UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    cliente_id              UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    profissional_id         UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    servico_id              UUID NOT NULL REFERENCES public.servicos(id) ON DELETE CASCADE,
+    data_hora               TIMESTAMPTZ NOT NULL,
+    valor_total             DECIMAL(10,2),
+    status                  TEXT NOT NULL DEFAULT 'pendente'
+                            CHECK (status IN ('pendente','confirmado','cancelado','concluido','ausente','no_show')),
+    forma_pagamento         TEXT CHECK (forma_pagamento IN ('pix','cartao_credito','cartao_debito','dinheiro','convenio')),
+    parcelas                INT DEFAULT 1,
+    convenio_nome           TEXT,
+    observacoes             TEXT,
+    caixa_id                UUID REFERENCES public.caixas(id),
+    data_pagamento          TIMESTAMPTZ,
+    pago                    BOOLEAN DEFAULT false,
+    valor_comissao          DECIMAL(10,2) DEFAULT 0,
+    pacote_contratado_id    UUID REFERENCES public.pacotes_contratados(id) ON DELETE SET NULL,
+    sessao_numero           INT,
+    valor_original          DECIMAL(10,2),
+    desconto_valor          DECIMAL(10,2) DEFAULT 0 CHECK (desconto_valor >= 0),
+    desconto_tipo           TEXT CHECK (desconto_tipo IN ('percentual','reais')),
+    desconto_motivo         TEXT,
+    desconto_aplicado_por   UUID REFERENCES public.perfis(id),
+    desconto_aplicado_em    TIMESTAMPTZ,
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT chk_data_hora_futura CHECK (data_hora >= criado_em - interval '1 minute')
+);
+CREATE INDEX idx_ag_clinica ON public.agendamentos(clinica_id);
+CREATE INDEX idx_ag_cliente ON public.agendamentos(cliente_id);
+CREATE INDEX idx_ag_profissional ON public.agendamentos(profissional_id);
+CREATE INDEX idx_ag_data_hora ON public.agendamentos(data_hora);
+-- Acelera a checagem cross-clínica de conflito por profissional (trigger
+-- `verificar_disponibilidade_agendamento`): mesmo profissional não pode
+-- ter dois agendamentos sobrepostos, ainda que sejam em clínicas distintas.
+CREATE INDEX idx_ag_prof_dt ON public.agendamentos(profissional_id, data_hora)
+    WHERE status NOT IN ('cancelado','ausente');
+
+CREATE TABLE public.avaliacoes (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    agendamento_id  UUID NOT NULL UNIQUE REFERENCES public.agendamentos(id) ON DELETE CASCADE,
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    cliente_id      UUID NOT NULL REFERENCES public.perfis(id),
+    profissional_id UUID NOT NULL REFERENCES public.perfis(id),
+    nota            INT NOT NULL CHECK (nota BETWEEN 1 AND 5),
+    comentario      TEXT,
+    tags            JSONB DEFAULT '[]'::jsonb,
+    fotos           JSONB DEFAULT '[]'::jsonb,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_avaliacoes_clinica ON public.avaliacoes(clinica_id);
+
+-- ----------------------------------------------------------------------------
+-- 3. APOIO E CONFIGURAÇÃO
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE public.profissional_servicos (
+    profissional_id UUID REFERENCES public.perfis(id) ON DELETE CASCADE,
+    servico_id      UUID REFERENCES public.servicos(id) ON DELETE CASCADE,
+    PRIMARY KEY (profissional_id, servico_id)
+);
+
+CREATE TABLE public.profissional_pacotes (
+    profissional_id UUID REFERENCES public.perfis(id) ON DELETE CASCADE,
+    pacote_id       UUID REFERENCES public.pacotes_templates(id) ON DELETE CASCADE,
+    PRIMARY KEY (profissional_id, pacote_id)
+);
+
+-- Horários de trabalho/almoço: por (profissional, clínica, dia_semana) — assim
+-- o mesmo profissional pode ter agenda diferente em cada clínica que atende.
+CREATE TABLE public.horarios_trabalho_profissional (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profissional_id UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    dia_semana      INT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+    hora_inicio     TIME NOT NULL DEFAULT '08:00:00',
+    hora_fim        TIME NOT NULL DEFAULT '18:00:00',
+    fechado         BOOLEAN DEFAULT false,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(profissional_id, clinica_id, dia_semana)
+);
+CREATE INDEX idx_work_prof ON public.horarios_trabalho_profissional(profissional_id, clinica_id);
+
+CREATE TABLE public.horarios_almoco_profissional (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profissional_id UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    dia_semana      INT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+    hora_inicio     TIME NOT NULL DEFAULT '12:00:00',
+    hora_fim        TIME NOT NULL DEFAULT '13:00:00',
+    ativo           BOOLEAN DEFAULT true,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(profissional_id, clinica_id, dia_semana)
+);
+CREATE INDEX idx_lunch_prof ON public.horarios_almoco_profissional(profissional_id, clinica_id);
+
+CREATE TABLE public.horarios_clinica (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id  UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    dia_semana  INT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+    hora_inicio TIME NOT NULL DEFAULT '08:00',
+    hora_fim    TIME NOT NULL DEFAULT '18:00',
+    fechado     BOOLEAN DEFAULT false,
+    UNIQUE (clinica_id, dia_semana)
+);
+CREATE INDEX idx_hclinica_clinica ON public.horarios_clinica(clinica_id);
+
+CREATE TABLE public.bloqueios_agenda (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    profissional_id UUID REFERENCES public.perfis(id) ON DELETE CASCADE,
+    usuario_id      UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    criado_por      UUID REFERENCES public.perfis(id),
+    data            DATE NOT NULL,
+    hora_inicio     TIME,
+    hora_fim        TIME,
+    dia_todo        BOOLEAN DEFAULT true,
+    motivo          TEXT,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_bloqueios_clinica_data ON public.bloqueios_agenda(clinica_id, data);
+
+COMMENT ON COLUMN public.bloqueios_agenda.profissional_id IS
+  'Se definido, o bloqueio aplica-se apenas a este profissional. Se NULL, aplica-se a toda a clínica.';
+
+-- Notificações são pessoais (chegam para um user_id), mas guardamos a clínica
+-- para que filtros como "todas as notificações desta clínica" funcionem.
+CREATE TABLE public.notificacoes (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    remetente_id    UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    clinica_id      UUID REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    titulo          TEXT NOT NULL,
+    mensagem        TEXT NOT NULL,
+    tipo            TEXT NOT NULL DEFAULT 'sistema',
+    is_lida         BOOLEAN DEFAULT FALSE,
+    data_criacao    TIMESTAMPTZ DEFAULT now(),
+    metadata        JSONB DEFAULT '{}'::jsonb
+);
+CREATE INDEX idx_notif_user ON public.notificacoes(user_id, is_lida);
+
+CREATE TABLE public.configuracoes_clinica (
+    id                              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id                      UUID NOT NULL UNIQUE REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    nome_comercial                  TEXT NOT NULL,
+    endereco                        TEXT,            -- composto a partir dos campos abaixo
+    cep                             TEXT,
+    rua                             TEXT,
+    numero                          TEXT,
+    bairro                          TEXT,
+    cidade                          TEXT,
+    uf                              TEXT,
+    sobre                           TEXT,
+    -- {"wifi":bool,"estacionamento":bool,"acessibilidade":bool,"atendimento_crianca":bool}
+    comodidades                     JSONB NOT NULL DEFAULT '{}'::jsonb,
+    -- {"pix":bool,"debito":bool,"credito":bool,"dinheiro":bool}
+    formas_pagamento                JSONB NOT NULL DEFAULT '{}'::jsonb,
+    -- [{"rede":"instagram","handle":"sua.clinica"}, ...]
+    redes_sociais                   JSONB NOT NULL DEFAULT '[]'::jsonb,
+    telefone_fixo                   TEXT,
+    telefone_fixo_ativo             BOOLEAN DEFAULT TRUE,
+    whatsapp                        TEXT,
+    email_contato                   TEXT,
+    logo_url                        TEXT,
+    descricao                       TEXT,
+    taxa_debito                     DECIMAL(5,2) DEFAULT 0,
+    taxa_credito                    DECIMAL(5,2) DEFAULT 0,
+    taxa_credito_parcelado          DECIMAL(5,2) DEFAULT 0,
+    taxa_pix                        DECIMAL(5,2) DEFAULT 0,
+    desconto_maximo_percentual      DECIMAL(5,2) DEFAULT 100
+                                    CHECK (desconto_maximo_percentual BETWEEN 0 AND 100),
+    atualizado_em                   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.logs_admin (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id      UUID REFERENCES public.clinicas(id) ON DELETE SET NULL,
+    admin_id        UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    admin_nome      TEXT,
+    acao            TEXT NOT NULL,
+    detalhes        TEXT,
+    tabela_afetada  TEXT,
+    item_id         TEXT,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_logs_clinica ON public.logs_admin(clinica_id);
+
+CREATE TABLE public.promocoes (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    titulo          TEXT NOT NULL,
+    subtitulo       TEXT NOT NULL,
+    imagem_url      TEXT NOT NULL,
+    servico_id      UUID REFERENCES public.servicos(id) ON DELETE SET NULL,
+    pacote_id       UUID REFERENCES public.pacotes_templates(id) ON DELETE SET NULL,
+    ordem           INT NOT NULL DEFAULT 0,
+    ativo           BOOLEAN NOT NULL DEFAULT true,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_promo_clinica_ativo ON public.promocoes(clinica_id, ativo);
+
+CREATE TABLE public.contas (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id          UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    titulo              TEXT NOT NULL,
+    descricao           TEXT,
+    valor               DECIMAL(10,2) NOT NULL,
+    tipo_conta          TEXT NOT NULL CHECK (tipo_conta IN ('pagar','receber')),
+    status_pagamento    TEXT NOT NULL DEFAULT 'pendente'
+                        CHECK (status_pagamento IN ('pendente','pago','atrasado')),
+    categoria           TEXT,
+    forma_pagamento     TEXT,
+    cliente_id          UUID REFERENCES public.perfis(id),
+    profissional_id     UUID REFERENCES public.perfis(id),
+    data_vencimento     DATE NOT NULL,
+    data_pagamento      TIMESTAMPTZ,
+    caixa_id            UUID REFERENCES public.caixas(id),
+    metadata            JSONB DEFAULT '{}'::jsonb,
+    criado_por          UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    criado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_contas_clinica ON public.contas(clinica_id);
+CREATE INDEX idx_contas_caixa ON public.contas(caixa_id);
+
+CREATE TABLE public.produtos (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id              UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    nome                    TEXT NOT NULL,
+    descricao               TEXT,
+    preco_custo             DECIMAL(10,2),
+    preco_venda             DECIMAL(10,2) NOT NULL,
+    comissao_percentual     DECIMAL(5,2) DEFAULT 0,
+    estoque_atual           INT DEFAULT 0,
+    estoque_minimo          INT DEFAULT 0,
+    data_vencimento         DATE,
+    imagem_url              TEXT,
+    categoria               TEXT,
+    codigo_barras           TEXT,
+    ativo                   BOOLEAN NOT NULL DEFAULT true,
+    criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_produtos_clinica ON public.produtos(clinica_id);
+
+CREATE TABLE public.historico_estoque (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    produto_id          UUID NOT NULL REFERENCES public.produtos(id) ON DELETE CASCADE,
+    clinica_id          UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    tipo_movimentacao   TEXT NOT NULL CHECK (tipo_movimentacao IN ('entrada','saida','ajuste')),
+    quantidade          INT NOT NULL,
+    motivo              TEXT,
+    criado_por          UUID REFERENCES public.perfis(id),
+    criado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.vendas_produtos (
+    id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id                  UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    produto_id                  UUID NOT NULL REFERENCES public.produtos(id) ON DELETE CASCADE,
+    caixa_id                    UUID NOT NULL REFERENCES public.caixas(id),
+    cliente_id                  UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    profissional_id             UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    usuario_id                  UUID REFERENCES public.perfis(id),
+    quantidade                  INT NOT NULL DEFAULT 1,
+    valor_unitario              DECIMAL(10,2) NOT NULL,
+    valor_total                 DECIMAL(10,2) NOT NULL,
+    forma_pagamento             TEXT DEFAULT 'dinheiro',
+    comissao_aplicada           DECIMAL(5,2) DEFAULT 0,
+    valor_comissao_bruta        DECIMAL(10,2) DEFAULT 0,
+    valor_comissao_liquida      DECIMAL(10,2) DEFAULT 0,
+    criado_em                   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_vendas_clinica ON public.vendas_produtos(clinica_id);
+
+CREATE TABLE public.dashboard_atividades (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id  UUID REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    tipo        TEXT NOT NULL,
+    titulo      TEXT NOT NULL,
+    descricao   TEXT,
+    metadata    JSONB DEFAULT '{}'::jsonb,
+    is_lida     BOOLEAN DEFAULT FALSE,
+    user_id     UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_dash_clinica_criado ON public.dashboard_atividades(clinica_id, criado_em DESC);
+
+-- ============================================================================
+-- 4. HELPERS DE RLS
+-- ============================================================================
+
+-- Super-admin: papel global, sem vínculo de clínica.
+CREATE OR REPLACE FUNCTION public.is_super_admin()
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.perfis
+        WHERE id = auth.uid() AND tipo = 'super_admin'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Admin de uma clínica específica (papel='admin' e ativo na junção).
+CREATE OR REPLACE FUNCTION public.is_clinic_admin(p_clinica UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    IF p_clinica IS NULL THEN
+        RETURN FALSE;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profissional_clinicas
+        WHERE profissional_id = auth.uid()
+          AND clinica_id = p_clinica
+          AND papel = 'admin'
+          AND ativo = true
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Membro de uma clínica (admin, profissional ou parceiro) — pode ver dados
+-- operacionais da clínica mesmo sem privilégio de admin.
+CREATE OR REPLACE FUNCTION public.is_clinic_member(p_clinica UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    IF p_clinica IS NULL THEN
+        RETURN FALSE;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profissional_clinicas
+        WHERE profissional_id = auth.uid()
+          AND clinica_id = p_clinica
+          AND ativo = true
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Profissional (qualquer clínica). Útil quando a policy não tem clinica_id
+-- na linha (ex.: SELECT cliente).
+CREATE OR REPLACE FUNCTION public.is_profissional()
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.perfis
+        WHERE id = auth.uid() AND tipo IN ('profissional','admin')
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- ============================================================================
+-- 5. ENABLE RLS
+-- ============================================================================
+
+ALTER TABLE public.clinicas                         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.perfis                           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profissional_clinicas            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.planos_assinatura                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.assinaturas_clinicas             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categorias                       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.servicos                         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pacotes_templates                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pacote_servicos                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pacotes_contratados              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.caixas                           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agendamentos                     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.avaliacoes                       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profissional_servicos            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profissional_pacotes             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.horarios_trabalho_profissional   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.horarios_almoco_profissional     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.horarios_clinica                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bloqueios_agenda                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificacoes                     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.configuracoes_clinica            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.logs_admin                       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.promocoes                        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contas                           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.produtos                         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.historico_estoque                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vendas_produtos                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dashboard_atividades             ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================================
+-- 6. POLICIES
+-- ============================================================================
+
+-- ---------- clinicas ----------
+-- Qualquer um vê as clínicas ATIVAS (lista pública pra escolher).
+CREATE POLICY "Clinicas: público vê ativas" ON public.clinicas
+    FOR SELECT USING (ativo = true);
+CREATE POLICY "Clinicas: super_admin gerencia" ON public.clinicas
+    FOR ALL TO authenticated USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+CREATE POLICY "Clinicas: admin vê próprias" ON public.clinicas
+    FOR SELECT TO authenticated USING (public.is_clinic_member(id));
+
+-- ---------- perfis ----------
+CREATE POLICY "Perfis: ver próprio" ON public.perfis
+    FOR SELECT TO authenticated USING (auth.uid() = id);
+CREATE POLICY "Perfis: atualizar próprio" ON public.perfis
+    FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+CREATE POLICY "Perfis: super_admin tudo" ON public.perfis
+    FOR ALL TO authenticated USING (public.is_super_admin());
+-- Admin de uma clínica vê os perfis vinculados àquela clínica (profissionais e clientes que agendaram lá).
+CREATE POLICY "Perfis: admin vê membros e clientes da clínica" ON public.perfis
+    FOR SELECT TO authenticated USING (
+        EXISTS (
+            SELECT 1 FROM public.profissional_clinicas pc
+            WHERE pc.profissional_id = public.perfis.id
+              AND public.is_clinic_member(pc.clinica_id)
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.agendamentos a
+            WHERE a.cliente_id = public.perfis.id
+              AND public.is_clinic_member(a.clinica_id)
+        )
+    );
+-- Profissional pode ver clientes (necessário para fluxo de novo agendamento).
+CREATE POLICY "Perfis: profissional vê clientes" ON public.perfis
+    FOR SELECT TO authenticated USING (public.is_profissional() AND tipo = 'cliente');
+-- Cliente (e visitante) vê profissionais/admins ativos — necessário pra
+-- listar quem atende cada serviço no fluxo de agendamento, e pra mostrar
+-- a seção "nossa equipe" pública da clínica.
+CREATE POLICY "Perfis: público vê profissionais ativos" ON public.perfis
+    FOR SELECT USING (tipo IN ('profissional','admin') AND ativo = true);
+-- Inserção: o trigger handle_new_user roda como SECURITY DEFINER. Permitimos
+-- INSERT pelo próprio (caso o app insira diretamente) ou super_admin.
+CREATE POLICY "Perfis: inserir" ON public.perfis
+    FOR INSERT WITH CHECK (auth.uid() = id OR public.is_super_admin());
+
+-- ---------- profissional_clinicas ----------
+CREATE POLICY "PC: super_admin tudo" ON public.profissional_clinicas
+    FOR ALL TO authenticated USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+CREATE POLICY "PC: admin da clínica gerencia" ON public.profissional_clinicas
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id))
+    WITH CHECK (public.is_clinic_admin(clinica_id));
+CREATE POLICY "PC: ver próprio vínculo" ON public.profissional_clinicas
+    FOR SELECT TO authenticated USING (auth.uid() = profissional_id);
+
+-- ---------- planos_assinatura ----------
+-- Lista de planos é pública (qualquer visitante na página /cadastro-clinica precisa ver).
+CREATE POLICY "Planos: público vê ativos" ON public.planos_assinatura
+    FOR SELECT USING (ativo = true);
+CREATE POLICY "Planos: super_admin gerencia" ON public.planos_assinatura
+    FOR ALL TO authenticated
+    USING (public.is_super_admin())
+    WITH CHECK (public.is_super_admin());
+
+-- ---------- assinaturas_clinicas ----------
+-- Admin da clínica e super_admin podem ver. INSERT acontece via RPC SECURITY DEFINER.
+CREATE POLICY "Assinaturas: super_admin tudo" ON public.assinaturas_clinicas
+    FOR ALL TO authenticated
+    USING (public.is_super_admin())
+    WITH CHECK (public.is_super_admin());
+CREATE POLICY "Assinaturas: admin da clínica vê" ON public.assinaturas_clinicas
+    FOR SELECT TO authenticated USING (public.is_clinic_admin(clinica_id));
+
+-- ---------- categorias / servicos / pacotes / promocoes (público pra leitura) ----------
+CREATE POLICY "Categorias: público" ON public.categorias FOR SELECT USING (true);
+CREATE POLICY "Categorias: admin da clínica gerencia" ON public.categorias
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Servicos: público" ON public.servicos FOR SELECT USING (true);
+CREATE POLICY "Servicos: admin da clínica gerencia" ON public.servicos
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Pacotes: público" ON public.pacotes_templates FOR SELECT USING (true);
+CREATE POLICY "Pacotes: admin da clínica gerencia" ON public.pacotes_templates
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Pacote_servicos: público" ON public.pacote_servicos FOR SELECT USING (true);
+CREATE POLICY "Pacote_servicos: admin gerencia" ON public.pacote_servicos
+    FOR ALL TO authenticated
+    USING (EXISTS (
+        SELECT 1 FROM public.pacotes_templates p
+        WHERE p.id = pacote_servicos.pacote_id
+          AND (public.is_clinic_admin(p.clinica_id) OR public.is_super_admin())
+    ));
+
+CREATE POLICY "Promocoes: público ativas" ON public.promocoes FOR SELECT USING (ativo = true);
+CREATE POLICY "Promocoes: admin da clínica gerencia" ON public.promocoes
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ---------- pacotes_contratados ----------
+CREATE POLICY "Pcontr: cliente vê os seus" ON public.pacotes_contratados
+    FOR SELECT TO authenticated USING (auth.uid() = cliente_id);
+CREATE POLICY "Pcontr: membro da clínica vê" ON public.pacotes_contratados
+    FOR SELECT TO authenticated USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Pcontr: cliente contrata" ON public.pacotes_contratados
+    FOR INSERT WITH CHECK (auth.uid() = cliente_id);
+CREATE POLICY "Pcontr: admin/cliente atualiza" ON public.pacotes_contratados
+    FOR UPDATE USING (auth.uid() = cliente_id OR public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ---------- agendamentos ----------
+CREATE POLICY "Ag: cliente vê os seus" ON public.agendamentos
+    FOR SELECT TO authenticated USING (auth.uid() = cliente_id);
+CREATE POLICY "Ag: profissional vê os seus" ON public.agendamentos
+    FOR SELECT TO authenticated USING (auth.uid() = profissional_id);
+CREATE POLICY "Ag: membro da clínica vê" ON public.agendamentos
+    FOR SELECT TO authenticated USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Ag: cliente cria os seus" ON public.agendamentos
+    FOR INSERT WITH CHECK (auth.uid() = cliente_id);
+CREATE POLICY "Ag: admin/profissional da clínica cria" ON public.agendamentos
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Ag: dono/clínica atualiza" ON public.agendamentos
+    FOR UPDATE TO authenticated
+    USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+-- ---------- avaliacoes ----------
+CREATE POLICY "Av: público lê" ON public.avaliacoes FOR SELECT USING (true);
+CREATE POLICY "Av: cliente cria" ON public.avaliacoes
+    FOR INSERT WITH CHECK (auth.uid() = cliente_id);
+CREATE POLICY "Av: cliente atualiza" ON public.avaliacoes
+    FOR UPDATE USING (auth.uid() = cliente_id);
+
+-- ---------- profissional_servicos / pacotes ----------
+CREATE POLICY "PS: público" ON public.profissional_servicos FOR SELECT USING (true);
+CREATE POLICY "PS: admin gerencia" ON public.profissional_servicos
+    FOR ALL TO authenticated
+    USING (EXISTS (
+        SELECT 1 FROM public.servicos s
+        WHERE s.id = profissional_servicos.servico_id
+          AND (public.is_clinic_admin(s.clinica_id) OR public.is_super_admin())
+    ));
+CREATE POLICY "PP: público" ON public.profissional_pacotes FOR SELECT USING (true);
+CREATE POLICY "PP: admin gerencia" ON public.profissional_pacotes
+    FOR ALL TO authenticated
+    USING (EXISTS (
+        SELECT 1 FROM public.pacotes_templates p
+        WHERE p.id = profissional_pacotes.pacote_id
+          AND (public.is_clinic_admin(p.clinica_id) OR public.is_super_admin())
+    ));
+
+-- ---------- horários (trabalho/almoço/clínica) ----------
+CREATE POLICY "HTrab: público lê" ON public.horarios_trabalho_profissional FOR SELECT USING (true);
+CREATE POLICY "HTrab: profissional/admin gerencia" ON public.horarios_trabalho_profissional
+    FOR ALL TO authenticated
+    USING (auth.uid() = profissional_id OR public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+CREATE POLICY "HAlmoco: público lê" ON public.horarios_almoco_profissional FOR SELECT USING (true);
+CREATE POLICY "HAlmoco: profissional/admin gerencia" ON public.horarios_almoco_profissional
+    FOR ALL TO authenticated
+    USING (auth.uid() = profissional_id OR public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+CREATE POLICY "HClin: público lê" ON public.horarios_clinica FOR SELECT USING (true);
+CREATE POLICY "HClin: admin gerencia" ON public.horarios_clinica
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ---------- bloqueios_agenda ----------
+CREATE POLICY "Bloq: público lê" ON public.bloqueios_agenda FOR SELECT USING (true);
+CREATE POLICY "Bloq: profissional gerencia próprios" ON public.bloqueios_agenda
+    FOR ALL TO authenticated
+    USING (auth.uid() = profissional_id)
+    WITH CHECK (auth.uid() = profissional_id);
+CREATE POLICY "Bloq: admin da clínica gerencia" ON public.bloqueios_agenda
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ---------- notificações ----------
+CREATE POLICY "Notif: ver próprias" ON public.notificacoes
+    FOR SELECT TO authenticated USING (auth.uid() = user_id);
+CREATE POLICY "Notif: atualizar próprias" ON public.notificacoes
+    FOR UPDATE TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Notif: sistema insere" ON public.notificacoes
+    FOR INSERT WITH CHECK (true);
+
+-- ---------- configuracoes_clinica ----------
+CREATE POLICY "Config: público lê" ON public.configuracoes_clinica FOR SELECT USING (true);
+CREATE POLICY "Config: admin gerencia" ON public.configuracoes_clinica
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ---------- logs_admin / dashboard_atividades ----------
+CREATE POLICY "Logs: admin da clínica lê" ON public.logs_admin
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Logs: admin insere" ON public.logs_admin
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Dash: membro lê" ON public.dashboard_atividades
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Dash: membro gerencia" ON public.dashboard_atividades
+    FOR ALL TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+-- ---------- caixas / contas / vendas_produtos / produtos ----------
+CREATE POLICY "Caixa: membro gerencia" ON public.caixas
+    FOR ALL TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Conta: admin da clínica lê" ON public.contas
+    FOR SELECT TO authenticated
+    USING (
+        public.is_clinic_admin(clinica_id)
+        OR public.is_super_admin()
+        OR auth.uid() = profissional_id
+    );
+CREATE POLICY "Conta: admin da clínica gerencia" ON public.contas
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Prod: público vê ativos" ON public.produtos FOR SELECT USING (ativo = true);
+CREATE POLICY "Prod: admin gerencia" ON public.produtos
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Hist: membro lê" ON public.historico_estoque
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+CREATE POLICY "Venda: cliente vê suas" ON public.vendas_produtos
+    FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Venda: membro insere" ON public.vendas_produtos
+    FOR INSERT TO authenticated
+    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Venda: admin atualiza" ON public.vendas_produtos
+    FOR UPDATE TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ============================================================================
+-- 7. FUNÇÕES E TRIGGERS
+-- ============================================================================
+
+-- Notificação direcionada aos admins de UMA clínica específica.
+CREATE OR REPLACE FUNCTION public.notificar_admins(
+    p_clinica   UUID,
+    p_titulo    TEXT,
+    p_mensagem  TEXT,
+    p_tipo      TEXT DEFAULT 'sistema',
+    p_metadata  JSONB DEFAULT '{}'::jsonb
+) RETURNS void AS $$
+DECLARE
+    v_admin_id UUID;
+BEGIN
+    FOR v_admin_id IN
+        SELECT profissional_id FROM public.profissional_clinicas
+        WHERE clinica_id = p_clinica AND papel = 'admin' AND ativo = true
+    LOOP
+        INSERT INTO public.notificacoes (user_id, titulo, mensagem, tipo, clinica_id, metadata)
+        VALUES (v_admin_id, p_titulo, p_mensagem, p_tipo, p_clinica, p_metadata);
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Registra atividade no dashboard de UMA clínica.
+CREATE OR REPLACE FUNCTION public.registrar_atividade_dashboard(
+    p_clinica   UUID,
+    p_tipo      TEXT,
+    p_titulo    TEXT,
+    p_descricao TEXT,
+    p_metadata  JSONB DEFAULT NULL,
+    p_user_id   UUID DEFAULT NULL
+) RETURNS void AS $$
+BEGIN
+    INSERT INTO public.dashboard_atividades (clinica_id, tipo, titulo, descricao, metadata, user_id)
+    VALUES (p_clinica, p_tipo, p_titulo, p_descricao, p_metadata, COALESCE(p_user_id, auth.uid()));
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'registrar_atividade_dashboard: %', SQLERRM;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Verifica conflito de horário do profissional. INTENCIONALMENTE não filtra
+-- por `clinica_id`: um mesmo profissional NÃO pode estar em dois agendamentos
+-- sobrepostos, ainda que sejam em clínicas diferentes (regra do produto).
+CREATE OR REPLACE FUNCTION public.verificar_disponibilidade_agendamento()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_dur INT;
+    v_fim TIMESTAMPTZ;
+    v_conf INT;
+BEGIN
+    IF NEW.status IN ('cancelado','ausente') THEN
+        RETURN NEW;
+    END IF;
+    SELECT duracao_minutos INTO v_dur FROM public.servicos WHERE id = NEW.servico_id;
+    IF v_dur IS NULL THEN v_dur := 60; END IF;
+    v_fim := NEW.data_hora + (v_dur || ' minutes')::interval;
+
+    SELECT COUNT(*) INTO v_conf
+    FROM public.agendamentos a
+    JOIN public.servicos s ON a.servico_id = s.id
+    WHERE a.profissional_id = NEW.profissional_id
+      AND a.id != COALESCE(NEW.id, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND a.status NOT IN ('cancelado','ausente')
+      AND a.data_hora < v_fim
+      AND (a.data_hora + (COALESCE(s.duracao_minutos, 60) || ' minutes')::interval) > NEW.data_hora;
+
+    IF v_conf > 0 THEN
+        RAISE EXCEPTION 'Horário indisponível: este profissional já tem outro atendimento sobreposto (mesmo em clínica diferente).';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_check_disponibilidade ON public.agendamentos;
+CREATE TRIGGER trg_check_disponibilidade
+BEFORE INSERT OR UPDATE ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.verificar_disponibilidade_agendamento();
+
+-- Recalcula a comissão do profissional quando o valor_total muda.
+CREATE OR REPLACE FUNCTION public.fn_recalcular_comissao_agendamento()
+RETURNS TRIGGER AS $$
+DECLARE v_pct DECIMAL(5,2);
+BEGIN
+    IF NEW.status = 'cancelado' OR NEW.valor_total IS NULL THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'INSERT'
+       OR (TG_OP = 'UPDATE' AND COALESCE(OLD.valor_total, -1) IS DISTINCT FROM COALESCE(NEW.valor_total, -1)) THEN
+        SELECT comissao_agendamentos_percentual INTO v_pct
+        FROM public.perfis WHERE id = NEW.profissional_id;
+        NEW.valor_comissao := ROUND((NEW.valor_total * COALESCE(v_pct, 0) / 100)::numeric, 2);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_recalcular_comissao ON public.agendamentos;
+CREATE TRIGGER trg_recalcular_comissao
+BEFORE INSERT OR UPDATE ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.fn_recalcular_comissao_agendamento();
+
+-- Quando um agendamento vira pago/concluído, espelha em `contas` (mantém a
+-- mesma `clinica_id`). Existe um dedup pelo metadata->agendamento_id.
+CREATE OR REPLACE FUNCTION public.fn_processar_venda_agendamento()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_cliente TEXT;
+    v_servico TEXT;
+BEGIN
+    IF (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL))
+        OR (NEW.status = 'concluido' AND (OLD.status != 'concluido' OR OLD.status IS NULL)) THEN
+
+        IF EXISTS (
+            SELECT 1 FROM public.contas
+            WHERE categoria = 'procedimento'
+              AND (metadata->>'agendamento_id') = NEW.id::text
+        ) THEN
+            RETURN NEW;
+        END IF;
+
+        SELECT nome_completo INTO v_cliente FROM public.perfis WHERE id = NEW.cliente_id;
+        SELECT nome INTO v_servico FROM public.servicos WHERE id = NEW.servico_id;
+
+        INSERT INTO public.contas (
+            clinica_id, caixa_id, titulo, descricao, valor, tipo_conta, categoria,
+            forma_pagamento, status_pagamento, data_vencimento, data_pagamento,
+            cliente_id, metadata
+        ) VALUES (
+            NEW.clinica_id, NEW.caixa_id,
+            'Atendimento: ' || COALESCE(v_servico, 'Serviço'),
+            'Pagamento de agendamento — Cliente: ' || COALESCE(v_cliente, 'N/A'),
+            NEW.valor_total, 'receber', 'procedimento',
+            COALESCE(NEW.forma_pagamento, 'outro'), 'pago',
+            COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
+            COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
+            NEW.cliente_id,
+            jsonb_build_object('agendamento_id', NEW.id, 'origem', 'agendamento_trigger')
+        );
+
+        PERFORM public.registrar_atividade_dashboard(
+            NEW.clinica_id, 'pagamento', 'Pagamento Recebido',
+            'R$ ' || NEW.valor_total || ' de ' || COALESCE(v_cliente, 'Cliente') ||
+            ' (' || COALESCE(v_servico, 'Serviço') || ')',
+            jsonb_build_object('agendamento_id', NEW.id, 'valor', NEW.valor_total),
+            NEW.profissional_id
+        );
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_venda_agendamento_financeiro ON public.agendamentos;
+CREATE TRIGGER trg_venda_agendamento_financeiro
+AFTER UPDATE ON public.agendamentos
+FOR EACH ROW
+WHEN (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL))
+EXECUTE FUNCTION public.fn_processar_venda_agendamento();
+
+-- Venda de produto: atualiza estoque, cria histórico e registra em `contas`,
+-- tudo na mesma clinica_id.
+CREATE OR REPLACE FUNCTION public.fn_processar_venda_produto()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_produto TEXT;
+    v_estoque INT;
+    v_minimo INT;
+    v_pct DECIMAL;
+    v_com DECIMAL;
+    v_net DECIMAL;
+BEGIN
+    SELECT nome, estoque_atual, estoque_minimo, comissao_percentual
+        INTO v_produto, v_estoque, v_minimo, v_pct
+    FROM public.produtos WHERE id = NEW.produto_id;
+
+    IF NEW.profissional_id IS NOT NULL THEN
+        v_com := (NEW.valor_total * COALESCE(v_pct, 0)) / 100;
+        v_net := NEW.valor_total - v_com;
+    ELSE
+        v_com := 0; v_net := NEW.valor_total;
+    END IF;
+
+    UPDATE public.vendas_produtos
+        SET valor_comissao_bruta = v_com, valor_comissao_liquida = v_net
+        WHERE id = NEW.id;
+
+    UPDATE public.produtos
+        SET estoque_atual = COALESCE(estoque_atual, 0) - NEW.quantidade
+        WHERE id = NEW.produto_id;
+
+    INSERT INTO public.historico_estoque (
+        produto_id, clinica_id, tipo_movimentacao, quantidade, motivo, criado_por
+    ) VALUES (
+        NEW.produto_id, NEW.clinica_id, 'saida', NEW.quantidade,
+        'Venda direta (Ref: ' || NEW.id || ')', NEW.profissional_id
+    );
+
+    INSERT INTO public.contas (
+        clinica_id, titulo, descricao, valor, tipo_conta, status_pagamento,
+        categoria, forma_pagamento, cliente_id, profissional_id,
+        data_vencimento, data_pagamento, caixa_id, metadata
+    ) VALUES (
+        NEW.clinica_id,
+        'Venda: ' || COALESCE(v_produto, 'Produto'),
+        'Venda de ' || NEW.quantidade || ' unid. (comissão ' || COALESCE(v_pct, 0) || '%)',
+        NEW.valor_total, 'receber', 'pago', 'venda_produto',
+        NEW.forma_pagamento, NEW.cliente_id, NEW.profissional_id,
+        CURRENT_DATE, now(), NEW.caixa_id,
+        jsonb_build_object('venda_id', NEW.id, 'tipo', 'venda_produto', 'produto_id', NEW.produto_id)
+    );
+
+    PERFORM public.registrar_atividade_dashboard(
+        NEW.clinica_id, 'venda', 'Venda',
+        'Produto ' || COALESCE(v_produto, 'Indefinido') || ' vendido por R$ ' || NEW.valor_total,
+        jsonb_build_object('venda_id', NEW.id, 'produto', v_produto)
+    );
+
+    IF (v_estoque - NEW.quantidade <= v_minimo) THEN
+        PERFORM public.notificar_admins(
+            NEW.clinica_id, 'Estoque baixo!',
+            'O produto ' || v_produto || ' atingiu estoque crítico (' ||
+            (v_estoque - NEW.quantidade) || ' un).',
+            'estoque_baixo'
+        );
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_venda_produto_processamento ON public.vendas_produtos;
+CREATE TRIGGER trg_venda_produto_processamento
+AFTER INSERT ON public.vendas_produtos
+FOR EACH ROW EXECUTE FUNCTION public.fn_processar_venda_produto();
+
+-- Decrementa sessão de pacote quando agendamento é concluído.
+CREATE OR REPLACE FUNCTION public.fn_atualizar_sessao_pacote()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (OLD.status != 'concluido' AND NEW.status = 'concluido' AND NEW.pacote_contratado_id IS NOT NULL) THEN
+        UPDATE public.pacotes_contratados
+        SET sessoes_realizadas = sessoes_realizadas + 1
+        WHERE id = NEW.pacote_contratado_id
+          AND sessoes_realizadas < sessoes_totais;
+        UPDATE public.pacotes_contratados
+        SET status = 'finalizado'
+        WHERE id = NEW.pacote_contratado_id
+          AND sessoes_realizadas = sessoes_totais;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_atualizar_pacote ON public.agendamentos;
+CREATE TRIGGER trg_atualizar_pacote
+AFTER UPDATE ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.fn_atualizar_sessao_pacote();
+
+-- Cria perfil automaticamente quando um usuário é criado via Auth (signup
+-- normal: cliente). Outros papéis vêm via RPC do super-admin.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $$
+BEGIN
+    DELETE FROM public.perfis WHERE email = NEW.email AND id <> NEW.id;
+    INSERT INTO public.perfis (id, nome_completo, email, tipo, avatar_url, telefone, cargo, ativo)
+    VALUES (
+        NEW.id,
+        NULLIF(BTRIM(COALESCE(NEW.raw_user_meta_data->>'full_name',
+                              NEW.raw_user_meta_data->>'nome_completo', 'Usuário Novo')), ''),
+        NEW.email,
+        COALESCE(NULLIF(BTRIM(NEW.raw_user_meta_data->>'tipo'), ''), 'cliente'),
+        NULLIF(BTRIM(NEW.raw_user_meta_data->>'avatar_url'), ''),
+        NULLIF(BTRIM(COALESCE(NEW.raw_user_meta_data->>'telefone',
+                              NEW.raw_user_meta_data->>'phone', NEW.phone, '')), ''),
+        NULLIF(BTRIM(NEW.raw_user_meta_data->>'cargo'), ''),
+        true
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        email = EXCLUDED.email,
+        nome_completo = COALESCE(EXCLUDED.nome_completo, public.perfis.nome_completo),
+        telefone = COALESCE(EXCLUDED.telefone, public.perfis.telefone),
+        avatar_url = COALESCE(EXCLUDED.avatar_url, public.perfis.avatar_url),
+        cargo = COALESCE(EXCLUDED.cargo, public.perfis.cargo);
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'handle_new_user: %', SQLERRM;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- Atualiza ultimo_login (chamado pelo app no signin).
+CREATE OR REPLACE FUNCTION public.atualizar_ultimo_login(p_user_id UUID)
+RETURNS void AS $$
+BEGIN
+    UPDATE public.perfis
+    SET ultimo_login = now(), ativo = true
+    WHERE id = p_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- ============================================================================
+-- 8. RPC: GESTÃO DE USUÁRIOS PELO SUPER-ADMIN OU ADMIN DE CLÍNICA
+-- ============================================================================
+
+-- Cria usuário de Auth + perfil. Caller: super_admin ou admin da clínica
+-- (passar p_clinica). Para clientes (sem clínica), passe p_clinica = NULL.
+CREATE OR REPLACE FUNCTION public.register_user_as_admin(
+    p_email                             TEXT,
+    p_password                          TEXT,
+    p_nome                              TEXT,
+    p_tipo                              TEXT DEFAULT 'profissional',
+    p_clinica                           UUID DEFAULT NULL,
+    p_papel                             TEXT DEFAULT 'profissional',
+    p_cargo                             TEXT DEFAULT '',
+    p_telefone                          TEXT DEFAULT NULL,
+    p_avatar_url                        TEXT DEFAULT NULL,
+    p_observacoes                       TEXT DEFAULT NULL,
+    p_ativo                             BOOLEAN DEFAULT true,
+    p_comissao_produtos_percentual      DECIMAL DEFAULT 0,
+    p_comissao_agendamentos_percentual  DECIMAL DEFAULT 0
+) RETURNS UUID AS $$
+DECLARE
+    v_user_id UUID;
+BEGIN
+    -- Autorização: super_admin OU admin daquela clínica
+    IF NOT public.is_super_admin() AND (p_clinica IS NULL OR NOT public.is_clinic_admin(p_clinica)) THEN
+        RAISE EXCEPTION 'Sem permissão para cadastrar usuário nesta clínica.';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM auth.users WHERE email = p_email) THEN
+        RAISE EXCEPTION 'E-mail % já cadastrado.', p_email;
+    END IF;
+
+    INSERT INTO auth.users (
+        instance_id, id, aud, role, email, encrypted_password,
+        email_confirmed_at, last_sign_in_at,
+        raw_app_meta_data, raw_user_meta_data,
+        is_super_admin, created_at, updated_at,
+        confirmation_token, recovery_token, email_change_token_new, email_change
+    )
+    VALUES (
+        '00000000-0000-0000-0000-000000000000',
+        gen_random_uuid(),
+        'authenticated', 'authenticated',
+        p_email,
+        crypt(p_password, gen_salt('bf')),
+        now(), now(),
+        jsonb_build_object('provider', 'email', 'providers', array['email']),
+        jsonb_build_object('full_name', p_nome, 'avatar_url', p_avatar_url, 'tipo', p_tipo),
+        false, now(), now(), '', '', '', ''
+    )
+    RETURNING id INTO v_user_id;
+
+    INSERT INTO auth.identities (
+        id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at, provider_id
+    )
+    VALUES (
+        gen_random_uuid(), v_user_id,
+        format('{"sub":"%s","email":"%s"}', v_user_id::text, p_email)::jsonb,
+        'email', now(), now(), now(), p_email
+    );
+
+    INSERT INTO public.perfis (
+        id, nome_completo, email, tipo, cargo, telefone,
+        comissao_produtos_percentual, comissao_agendamentos_percentual,
+        avatar_url, observacoes_internas, ativo, criado_em, ultimo_login
+    )
+    VALUES (
+        v_user_id, p_nome, p_email, p_tipo,
+        NULLIF(BTRIM(p_cargo), ''), NULLIF(BTRIM(p_telefone), ''),
+        p_comissao_produtos_percentual, p_comissao_agendamentos_percentual,
+        NULLIF(BTRIM(p_avatar_url), ''), p_observacoes, p_ativo, now(), now()
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        nome_completo = COALESCE(EXCLUDED.nome_completo, public.perfis.nome_completo),
+        tipo = COALESCE(EXCLUDED.tipo, public.perfis.tipo),
+        cargo = COALESCE(EXCLUDED.cargo, public.perfis.cargo),
+        telefone = COALESCE(EXCLUDED.telefone, public.perfis.telefone),
+        comissao_produtos_percentual = COALESCE(EXCLUDED.comissao_produtos_percentual, public.perfis.comissao_produtos_percentual),
+        comissao_agendamentos_percentual = COALESCE(EXCLUDED.comissao_agendamentos_percentual, public.perfis.comissao_agendamentos_percentual),
+        avatar_url = COALESCE(EXCLUDED.avatar_url, public.perfis.avatar_url),
+        ativo = COALESCE(EXCLUDED.ativo, public.perfis.ativo);
+
+    -- Vincular à clínica se aplicável (profissional/admin/parceiro)
+    IF p_clinica IS NOT NULL AND p_tipo IN ('profissional','admin') THEN
+        INSERT INTO public.profissional_clinicas (profissional_id, clinica_id, papel)
+        VALUES (v_user_id, p_clinica, p_papel)
+        ON CONFLICT (profissional_id, clinica_id) DO UPDATE SET papel = EXCLUDED.papel, ativo = true;
+    END IF;
+
+    RETURN v_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions;
+
+-- ----------------------------------------------------------------------------
+-- 8b. RPC: auto-cadastro de clínica (dono + clínica + assinatura em trial)
+-- ----------------------------------------------------------------------------
+-- Chamado pelo fluxo público /cadastro-clinica. Cria atomicamente:
+--   1. auth.users + perfis (tipo='admin')
+--   2. clinicas (ativo=true)
+--   3. profissional_clinicas (papel='admin')
+--   4. configuracoes_clinica (linha padrão)
+--   5. assinaturas_clinicas (status='trial', trial_ate=now+N dias)
+--
+-- Retorna o ID do user criado. O FE faz login normal em seguida.
+
+CREATE OR REPLACE FUNCTION public.register_clinic_owner(
+    p_owner_email           TEXT,
+    p_owner_password        TEXT,
+    p_owner_nome            TEXT,
+    p_owner_telefone        TEXT,
+    p_clinica_nome          TEXT,
+    p_clinica_slug          TEXT,
+    p_clinica_cidade        TEXT,
+    p_clinica_uf            TEXT,
+    p_clinica_descricao     TEXT,
+    p_plano_id              UUID,
+    p_trial_dias            INT DEFAULT 14
+) RETURNS JSONB AS $$
+DECLARE
+    v_user_id    UUID;
+    v_clinica_id UUID;
+    v_trial_ate  TIMESTAMPTZ;
+BEGIN
+    -- Validações básicas
+    IF p_owner_email IS NULL OR BTRIM(p_owner_email) = '' THEN
+        RAISE EXCEPTION 'E-mail obrigatório.';
+    END IF;
+    IF p_owner_password IS NULL OR LENGTH(p_owner_password) < 6 THEN
+        RAISE EXCEPTION 'Senha precisa ter ao menos 6 caracteres.';
+    END IF;
+    IF p_clinica_slug IS NULL OR BTRIM(p_clinica_slug) = '' THEN
+        RAISE EXCEPTION 'Slug da clínica obrigatório.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM auth.users WHERE email = p_owner_email) THEN
+        RAISE EXCEPTION 'E-mail % já cadastrado.', p_owner_email;
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.clinicas WHERE slug = p_clinica_slug) THEN
+        RAISE EXCEPTION 'Slug % já está em uso. Escolha outro.', p_clinica_slug;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.planos_assinatura WHERE id = p_plano_id AND ativo = true) THEN
+        RAISE EXCEPTION 'Plano selecionado inválido.';
+    END IF;
+
+    -- 1. Cria auth.user
+    INSERT INTO auth.users (
+        instance_id, id, aud, role, email, encrypted_password,
+        email_confirmed_at, last_sign_in_at,
+        raw_app_meta_data, raw_user_meta_data,
+        is_super_admin, created_at, updated_at,
+        confirmation_token, recovery_token, email_change_token_new, email_change
+    )
+    VALUES (
+        '00000000-0000-0000-0000-000000000000',
+        gen_random_uuid(),
+        'authenticated', 'authenticated',
+        p_owner_email,
+        crypt(p_owner_password, gen_salt('bf')),
+        now(), now(),
+        jsonb_build_object('provider', 'email', 'providers', array['email']),
+        jsonb_build_object('full_name', p_owner_nome, 'tipo', 'admin'),
+        false, now(), now(), '', '', '', ''
+    )
+    RETURNING id INTO v_user_id;
+
+    INSERT INTO auth.identities (
+        id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at, provider_id
+    )
+    VALUES (
+        gen_random_uuid(), v_user_id,
+        format('{"sub":"%s","email":"%s"}', v_user_id::text, p_owner_email)::jsonb,
+        'email', now(), now(), now(), p_owner_email
+    );
+
+    -- 2. Cria perfil do dono como admin
+    INSERT INTO public.perfis (id, nome_completo, email, telefone, tipo, ativo)
+    VALUES (
+        v_user_id, p_owner_nome, p_owner_email,
+        NULLIF(BTRIM(p_owner_telefone), ''), 'admin', true
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        nome_completo = EXCLUDED.nome_completo,
+        telefone = COALESCE(EXCLUDED.telefone, public.perfis.telefone),
+        tipo = 'admin';
+
+    -- 3. Cria clínica (ativo=true desde já — gate é via status da assinatura)
+    INSERT INTO public.clinicas (
+        nome_comercial, slug, cidade, uf, descricao, ativo
+    ) VALUES (
+        p_clinica_nome,
+        p_clinica_slug,
+        NULLIF(BTRIM(p_clinica_cidade), ''),
+        NULLIF(UPPER(BTRIM(p_clinica_uf)), ''),
+        NULLIF(BTRIM(p_clinica_descricao), ''),
+        true
+    )
+    RETURNING id INTO v_clinica_id;
+
+    -- 4. Vínculo do dono à clínica como admin
+    INSERT INTO public.profissional_clinicas (profissional_id, clinica_id, papel)
+    VALUES (v_user_id, v_clinica_id, 'admin');
+
+    -- 5. Linha de configuração padrão
+    INSERT INTO public.configuracoes_clinica (clinica_id, nome_comercial, descricao)
+    VALUES (v_clinica_id, p_clinica_nome, p_clinica_descricao);
+
+    -- 6. Assinatura em trial
+    v_trial_ate := now() + (p_trial_dias || ' days')::interval;
+    INSERT INTO public.assinaturas_clinicas (
+        clinica_id, plano_id, status, trial_ate, data_inicio, proximo_vencimento
+    ) VALUES (
+        v_clinica_id, p_plano_id, 'trial', v_trial_ate, now(), v_trial_ate
+    );
+
+    RETURN jsonb_build_object(
+        'user_id', v_user_id,
+        'clinica_id', v_clinica_id,
+        'trial_ate', v_trial_ate
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions;
+
+GRANT EXECUTE ON FUNCTION public.register_clinic_owner(
+    TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, INT
+) TO anon, authenticated;
+
+-- ============================================================================
+-- 9. RPC AUXILIAR: ocupação da clínica (para o calendário)
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.get_clinic_occupied_slots(
+    p_clinica       UUID,
+    p_start_time    TIMESTAMPTZ,
+    p_end_time      TIMESTAMPTZ
+) RETURNS TABLE (data_hora TIMESTAMPTZ, duracao_minutos INT)
+SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    RETURN QUERY
+    SELECT a.data_hora, s.duracao_minutos
+    FROM public.agendamentos a
+    JOIN public.servicos s ON a.servico_id = s.id
+    WHERE a.clinica_id = p_clinica
+      AND a.data_hora >= p_start_time
+      AND a.data_hora <= p_end_time
+      AND a.status NOT IN ('cancelado','ausente');
+END;
+$$ LANGUAGE plpgsql;
+
+GRANT EXECUTE ON FUNCTION public.get_clinic_occupied_slots(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated, anon;
+
+-- Retorna os slots ocupados de UM profissional num intervalo, cruzando TODAS
+-- as clínicas em que ele atende. Roda como SECURITY DEFINER para que qualquer
+-- cliente possa consultar disponibilidade sem precisar enxergar agendamentos
+-- de outros clientes via RLS.
+CREATE OR REPLACE FUNCTION public.get_professional_occupied_slots(
+    p_profissional UUID,
+    p_start_time   TIMESTAMPTZ,
+    p_end_time     TIMESTAMPTZ
+) RETURNS TABLE (data_hora TIMESTAMPTZ, duracao_minutos INT)
+SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    RETURN QUERY
+    SELECT a.data_hora, COALESCE(s.duracao_minutos, 60)::INT
+    FROM public.agendamentos a
+    JOIN public.servicos s ON a.servico_id = s.id
+    WHERE a.profissional_id = p_profissional
+      AND a.data_hora >= p_start_time
+      AND a.data_hora <= p_end_time
+      AND a.status NOT IN ('cancelado','ausente');
+END;
+$$ LANGUAGE plpgsql;
+
+GRANT EXECUTE ON FUNCTION public.get_professional_occupied_slots(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated, anon;
+
+-- Avaliações de uma clínica com nome/avatar do cliente (vitrine pública).
+-- SECURITY DEFINER porque perfis de clientes não são públicos via RLS.
+CREATE OR REPLACE FUNCTION public.get_clinic_reviews(
+    p_clinica UUID,
+    p_limit   INT DEFAULT 50
+) RETURNS TABLE (
+    id               UUID,
+    nota             INT,
+    comentario       TEXT,
+    tags             JSONB,
+    criado_em        TIMESTAMPTZ,
+    cliente_nome     TEXT,
+    cliente_avatar   TEXT,
+    servico_nome     TEXT,
+    profissional_nome TEXT
+) SECURITY DEFINER SET search_path = public AS $$
+    SELECT
+        a.id, a.nota, a.comentario, a.tags, a.criado_em,
+        c.nome_completo, c.avatar_url,
+        s.nome, p.nome_completo
+    FROM public.avaliacoes a
+    LEFT JOIN public.perfis       c  ON c.id  = a.cliente_id
+    LEFT JOIN public.agendamentos ag ON ag.id = a.agendamento_id
+    LEFT JOIN public.servicos     s  ON s.id  = ag.servico_id
+    LEFT JOIN public.perfis       p  ON p.id  = a.profissional_id
+    WHERE a.clinica_id = p_clinica
+    ORDER BY a.criado_em DESC
+    LIMIT GREATEST(p_limit, 0);
+$$ LANGUAGE sql STABLE;
+
+GRANT EXECUTE ON FUNCTION public.get_clinic_reviews(UUID, INT) TO anon, authenticated;
+
+-- Profissionais ativos (papel 'profissional') de uma clínica.
+-- SECURITY DEFINER porque profissional_clinicas não é público via RLS.
+CREATE OR REPLACE FUNCTION public.get_clinic_professionals(
+    p_clinica UUID
+) RETURNS TABLE (
+    id          UUID,
+    nome        TEXT,
+    avatar_url  TEXT,
+    cargo       TEXT
+) SECURITY DEFINER SET search_path = public AS $$
+    SELECT p.id, p.nome_completo, p.avatar_url, p.cargo
+    FROM public.profissional_clinicas pc
+    JOIN public.perfis p ON p.id = pc.profissional_id
+    WHERE pc.clinica_id = p_clinica
+      AND pc.ativo = true
+      AND pc.papel = 'profissional'
+      AND p.ativo = true
+    ORDER BY p.nome_completo;
+$$ LANGUAGE sql STABLE;
+
+GRANT EXECUTE ON FUNCTION public.get_clinic_professionals(UUID) TO anon, authenticated;
+
+-- Permite ao ADMIN da clínica gravar endereço/cidade/uf em `clinicas`
+-- (escrita restrita a super_admin via RLS). Mantém a lista de clínicas em
+-- sincronia com o endereço configurado nas Configurações do admin.
+CREATE OR REPLACE FUNCTION public.update_clinic_address(
+    p_clinica  UUID,
+    p_endereco TEXT,
+    p_cidade   TEXT,
+    p_uf       TEXT
+) RETURNS void SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    IF NOT (public.is_clinic_admin(p_clinica) OR public.is_super_admin()) THEN
+        RAISE EXCEPTION 'Sem permissão para atualizar o endereço desta clínica.';
+    END IF;
+    UPDATE public.clinicas
+    SET endereco      = NULLIF(BTRIM(COALESCE(p_endereco, '')), ''),
+        cidade        = NULLIF(BTRIM(COALESCE(p_cidade, '')), ''),
+        uf            = NULLIF(UPPER(BTRIM(COALESCE(p_uf, ''))), ''),
+        atualizado_em = now()
+    WHERE id = p_clinica;
+END;
+$$ LANGUAGE plpgsql;
+
+GRANT EXECUTE ON FUNCTION public.update_clinic_address(UUID, TEXT, TEXT, TEXT) TO authenticated;
+
+-- ============================================================================
+-- 10. STORAGE BUCKETS
+-- ============================================================================
+
+INSERT INTO storage.buckets (id, name, public) VALUES
+    ('perfis',      'perfis',      true),
+    ('servicos',    'servicos',    true),
+    ('produtos',    'produtos',    true),
+    ('promocoes',   'promocoes',   true),
+    ('avaliacoes',  'avaliacoes',  true),
+    ('clinicas',    'clinicas',    true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Storage: leitura pública" ON storage.objects;
+CREATE POLICY "Storage: leitura pública" ON storage.objects
+    FOR SELECT
+    USING (bucket_id IN ('perfis','servicos','produtos','promocoes','avaliacoes','clinicas'));
+
+DROP POLICY IF EXISTS "Storage: upload autenticado" ON storage.objects;
+CREATE POLICY "Storage: upload autenticado" ON storage.objects
+    FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Storage: update autenticado" ON storage.objects;
+CREATE POLICY "Storage: update autenticado" ON storage.objects
+    FOR UPDATE WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Storage: delete autenticado" ON storage.objects;
+CREATE POLICY "Storage: delete autenticado" ON storage.objects
+    FOR DELETE USING (auth.role() = 'authenticated');
+
+-- ============================================================================
+-- 11. SEED MÍNIMO (planos + 2 clínicas + 1 super-admin)
+-- ----------------------------------------------------------------------------
+-- Após executar este script:
+--   1. Faça signup do email do super_admin pelo app (ou via auth UI).
+--   2. Rode manualmente: UPDATE public.perfis SET tipo='super_admin' WHERE email='<seu>';
+--   3. Vá em /super/clinicas pra cadastrar admins/profissionais de cada clínica.
+-- ============================================================================
+
+-- Planos de assinatura
+INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, max_profissionais, recursos, ordem, ativo) VALUES
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Starter',     'Pra clínicas pequenas começando.',          99.00,  3,
+        '["Até 3 profissionais", "Agendamento online", "Caixa diário", "Relatórios básicos"]'::jsonb, 1, true),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Pro',         'Pra clínicas em crescimento.',              199.00, 10,
+        '["Até 10 profissionais", "Tudo do Starter", "Pacotes e produtos", "Relatórios avançados", "Promoções em destaque"]'::jsonb, 2, true),
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Empresarial', 'Sem limites — pra redes e franquias.',      399.00, NULL,
+        '["Profissionais ilimitados", "Tudo do Pro", "Multi-clínica nativo", "Suporte prioritário", "API + integrações futuras"]'::jsonb, 3, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.clinicas (id, nome_comercial, slug, cidade, uf, descricao, ativo) VALUES
+    ('11111111-1111-1111-1111-111111111111', 'Clínica Juliana',  'clinica-juliana',  'São Paulo', 'SP',
+     'Clínica de estética facial e corporal com atendimento personalizado.', true),
+    ('22222222-2222-2222-2222-222222222222', 'Espaço Lumiere',   'espaco-lumiere',   'Campinas',  'SP',
+     'Beleza, relaxamento e cuidados premium em um só lugar.', true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.configuracoes_clinica (clinica_id, nome_comercial, descricao) VALUES
+    ('11111111-1111-1111-1111-111111111111', 'Clínica Juliana', 'Clínica de estética facial e corporal.'),
+    ('22222222-2222-2222-2222-222222222222', 'Espaço Lumiere',  'Beleza e relaxamento premium.')
+ON CONFLICT (clinica_id) DO NOTHING;
+
+-- Horários padrão (Seg-Sex 08-19h, Sáb 08-13h) pras duas clínicas
+INSERT INTO public.horarios_clinica (clinica_id, dia_semana, hora_inicio, hora_fim, fechado)
+SELECT c.id, d, '08:00:00', '19:00:00', false
+FROM public.clinicas c, generate_series(1, 5) d
+WHERE c.id IN ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222')
+ON CONFLICT (clinica_id, dia_semana) DO NOTHING;
+
+INSERT INTO public.horarios_clinica (clinica_id, dia_semana, hora_inicio, hora_fim, fechado)
+SELECT c.id, 6, '08:00:00', '13:00:00', false
+FROM public.clinicas c
+WHERE c.id IN ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222')
+ON CONFLICT (clinica_id, dia_semana) DO NOTHING;
+
+-- Categorias semente por clínica
+INSERT INTO public.categorias (clinica_id, nome, icone_url, ordem) VALUES
+    ('11111111-1111-1111-1111-111111111111', 'Facial',   'face',  1),
+    ('11111111-1111-1111-1111-111111111111', 'Corporal', 'spa',   2),
+    ('22222222-2222-2222-2222-222222222222', 'Relax',    'spa',   1),
+    ('22222222-2222-2222-2222-222222222222', 'Laser',    'content_cut', 2)
+ON CONFLICT (clinica_id, nome) DO NOTHING;
+
+-- ============================================================================
+-- 12. GRANTS
+-- ============================================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.clinicas TO anon, authenticated;
+GRANT SELECT ON public.perfis TO anon, authenticated;
+GRANT UPDATE, INSERT ON public.perfis TO authenticated;
+GRANT ALL ON public.contas, public.caixas, public.dashboard_atividades,
+              public.vendas_produtos, public.historico_estoque, public.produtos
+       TO authenticated, service_role;
+
+-- FIM
+
+
+-- === incluido: codigo_barras em produtos ===
+-- ============================================================================
+-- MIGRATION — adiciona `codigo_barras` em public.produtos
+-- ----------------------------------------------------------------------------
+-- Idempotente: pode rodar várias vezes sem erro.
+-- Rode no SQL Editor do Supabase.
+-- ============================================================================
+
+alter table public.produtos
+    add column if not exists codigo_barras text;

@@ -1,0 +1,520 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Users } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import toast from 'react-hot-toast';
+import {
+  reportsRepo,
+  type AdminClientReport,
+  type AdminFinancialReport,
+  type CommissionByProfRow,
+  type OperationalReport,
+  type PeakTimeReport,
+  type ProductSaleRow,
+  type ServiceSaleRow,
+} from '@/repositories/reports';
+import { useAuth } from '@/stores/auth';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Loading } from '@/components/common/Loading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
+import { currency } from '@/utils/format';
+import {
+  PeriodFilter,
+  buildRange,
+  type PeriodKey,
+} from '@/pages/profissional/relatorios/_periodFilter';
+
+const CATEGORY_TITLES: Record<string, string> = {
+  financeiro: 'Relatório Financeiro',
+  comissoes: 'Comissões por Profissional',
+  operacional: 'Performance Operacional',
+  pico: 'Horário de Pico',
+  clientes: 'Clientes',
+  vendas_produtos: 'Vendas de Produtos',
+  vendas_servicos: 'Vendas de Serviços',
+};
+
+const CHART_COLORS = ['#2F5E46', '#C7A36B', '#6E8F7B', '#1976D2', '#ED6C02', '#B00020', '#5E35B1', '#00897B'];
+const DIAS_SEMANA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+
+export default function AdminDetalhesRelatorioPage() {
+  const navigate = useNavigate();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const { category = '' } = useParams<{ category: string }>();
+  const [searchParams] = useSearchParams();
+
+  const initialPeriod = (searchParams.get('periodo') as PeriodKey) || 'mes_atual';
+  const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [financial, setFinancial] = useState<AdminFinancialReport | null>(null);
+  const [operational, setOperational] = useState<OperationalReport | null>(null);
+  const [peak, setPeak] = useState<PeakTimeReport | null>(null);
+  const [clients, setClients] = useState<AdminClientReport | null>(null);
+  const [serviceSales, setServiceSales] = useState<ServiceSaleRow[]>([]);
+  const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
+  const [commissions, setCommissions] = useState<CommissionByProfRow[]>([]);
+
+  const range = useMemo(() => buildRange(periodKey), [periodKey]);
+
+  useEffect(() => {
+    if (!category || !clinicaAtivaId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    (async () => {
+      try {
+        if (category === 'financeiro') {
+          setFinancial(await reportsRepo.getAdminFinancial(clinicaAtivaId, range));
+        } else if (category === 'comissoes') {
+          setCommissions(await reportsRepo.getAdminCommissionsByProfessional(clinicaAtivaId, range));
+        } else if (category === 'operacional') {
+          setOperational(await reportsRepo.getAdminOperational(clinicaAtivaId, range));
+        } else if (category === 'pico') {
+          setPeak(await reportsRepo.getAdminPeakTime(clinicaAtivaId, range));
+        } else if (category === 'clientes') {
+          setClients(await reportsRepo.getAdminClientReport(clinicaAtivaId, range));
+        } else if (category === 'vendas_servicos') {
+          setServiceSales(await reportsRepo.getAdminServiceSales(clinicaAtivaId, range));
+        } else if (category === 'vendas_produtos') {
+          setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
+        }
+      } catch (e: any) {
+        setError(e?.message ?? 'Erro ao carregar o relatório.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [category, range, clinicaAtivaId]);
+
+  return (
+    <div>
+      <PageHeader
+        title={CATEGORY_TITLES[category] ?? 'Relatório'}
+        subtitle={`${range.start.toLocaleDateString('pt-BR')} – ${range.end.toLocaleDateString('pt-BR')}`}
+        actions={
+          <div className="flex items-center gap-2">
+            <PeriodFilter value={periodKey} onChange={setPeriodKey} />
+            <Button
+              variant="text"
+              leftIcon={<ArrowLeft className="h-4 w-4" />}
+              onClick={() => navigate('/admin/reports-admin')}
+            >
+              Voltar
+            </Button>
+          </div>
+        }
+      />
+
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <EmptyState title="Erro ao carregar o relatório" description={error} />
+      ) : category === 'financeiro' ? (
+        <FinancialView report={financial} />
+      ) : category === 'comissoes' ? (
+        <CommissionsView rows={commissions} />
+      ) : category === 'operacional' ? (
+        <OperationalView report={operational} />
+      ) : category === 'pico' ? (
+        <PeakTimeView report={peak} />
+      ) : category === 'clientes' ? (
+        <ClientsView report={clients} />
+      ) : category === 'vendas_servicos' ? (
+        <ServiceSalesView rows={serviceSales} />
+      ) : category === 'vendas_produtos' ? (
+        <ProductSalesView rows={productSales} />
+      ) : (
+        <EmptyState title="Categoria não encontrada" />
+      )}
+    </div>
+  );
+}
+
+function FinancialView({ report }: { report: AdminFinancialReport | null }) {
+  if (!report) return <Loading />;
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <Stat label="Faturamento" value={currency(report.totalRevenue)} />
+        <Stat label="Atendimentos pagos" value={String(report.totalAppointments)} />
+        <Stat label="Ticket médio" value={currency(report.averageTicket)} />
+        <Stat label="Descontos" value={currency(report.totalDiscounts)} tone="warning" />
+      </div>
+
+      <Card>
+        <h3 className="mb-3 font-display text-lg text-primary">Evolução no período</h3>
+        {report.revenueByDay.length === 0 ? (
+          <p className="text-sm text-ink-muted">Sem dados no período.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <Tooltip formatter={(v: number) => currency(v)} />
+              <Line type="monotone" dataKey="value" stroke="#2F5E46" strokeWidth={2} dot={{ r: 3 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </Card>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Card>
+          <h3 className="mb-3 font-display text-lg text-primary">Por profissional</h3>
+          <Breakdown data={report.revenueByProfessional} format="currency" />
+        </Card>
+        <Card>
+          <h3 className="mb-3 font-display text-lg text-primary">Por serviço</h3>
+          <Breakdown data={report.revenueByService} format="currency" />
+        </Card>
+        <Card>
+          <h3 className="mb-3 font-display text-lg text-primary">Por forma de pagamento</h3>
+          {Object.keys(report.revenueByPaymentMethod).length === 0 ? (
+            <p className="text-sm text-ink-muted">Sem dados.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie
+                  dataKey="value"
+                  data={Object.entries(report.revenueByPaymentMethod).map(([name, value]) => ({
+                    name,
+                    value,
+                  }))}
+                  innerRadius={50}
+                  outerRadius={80}
+                  paddingAngle={2}
+                >
+                  {Object.keys(report.revenueByPaymentMethod).map((_, i) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: number) => currency(v)} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+          <Breakdown data={report.revenueByPaymentMethod} format="currency" />
+        </Card>
+        {Object.keys(report.revenueByConvenio).length > 0 && (
+          <Card>
+            <h3 className="mb-3 font-display text-lg text-primary">Por convênio</h3>
+            <Breakdown data={report.revenueByConvenio} format="currency" />
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CommissionsView({ rows }: { rows: CommissionByProfRow[] }) {
+  if (rows.length === 0)
+    return <EmptyState title="Sem comissões registradas no período." />;
+  const totalFat = rows.reduce((acc, r) => acc + r.faturamento, 0);
+  const totalCom = rows.reduce((acc, r) => acc + r.comissao, 0);
+  const totalAtd = rows.reduce((acc, r) => acc + r.atendimentos, 0);
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Stat label="Profissionais ativos" value={String(rows.length)} />
+        <Stat label="Atendimentos" value={String(totalAtd)} />
+        <Stat label="Comissão total" value={currency(totalCom)} />
+      </div>
+      <Card className="!p-0">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+              <th className="px-4 py-3">Profissional</th>
+              <th className="px-4 py-3 text-right">Atendimentos</th>
+              <th className="px-4 py-3 text-right">Faturamento</th>
+              <th className="px-4 py-3 text-right">Comissão</th>
+              <th className="px-4 py-3 text-right">% sobre fat.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.profissionalId} className="border-b border-divider last:border-b-0">
+                <td className="px-4 py-3 font-semibold text-primary">{r.profissionalNome}</td>
+                <td className="px-4 py-3 text-right">{r.atendimentos}</td>
+                <td className="px-4 py-3 text-right">{currency(r.faturamento)}</td>
+                <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
+                <td className="px-4 py-3 text-right text-ink-muted">
+                  {r.faturamento > 0 ? `${((r.comissao / r.faturamento) * 100).toFixed(1)}%` : '—'}
+                </td>
+              </tr>
+            ))}
+            <tr className="bg-soft-green font-bold">
+              <td className="px-4 py-3 text-primary">Total</td>
+              <td className="px-4 py-3 text-right">{totalAtd}</td>
+              <td className="px-4 py-3 text-right">{currency(totalFat)}</td>
+              <td className="px-4 py-3 text-right text-accent">{currency(totalCom)}</td>
+              <td className="px-4 py-3 text-right text-ink-muted">
+                {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '—'}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
+function OperationalView({ report }: { report: OperationalReport | null }) {
+  if (!report) return <Loading />;
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Total" value={String(report.totalAgendamentos)} />
+        <Stat label="Concluídos" value={String(report.concluidos)} tone="success" />
+        <Stat label="Cancelados" value={String(report.cancelados)} tone="error" />
+        <Stat label="No-show" value={String(report.ausentes)} tone="warning" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <Stat label="Taxa de cancelamento" value={`${report.cancelRate.toFixed(1)}%`} tone="error" />
+        <Stat label="Taxa de no-show" value={`${report.noShowRate.toFixed(1)}%`} tone="warning" />
+      </div>
+      <Card>
+        <h3 className="mb-3 font-display text-lg text-primary">Atendimentos por dia</h3>
+        {report.appointmentsByDay.length === 0 ? (
+          <p className="text-sm text-ink-muted">Sem dados.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="value" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function PeakTimeView({ report }: { report: PeakTimeReport | null }) {
+  if (!report) return <Loading />;
+  const hourly = report.hourlyData.filter((h) => h.count > 0);
+  return (
+    <div className="space-y-6">
+      <Card>
+        <h3 className="mb-3 font-display text-lg text-primary">Por hora do dia</h3>
+        {hourly.length === 0 ? (
+          <p className="text-sm text-ink-muted">Sem dados.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="count" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </Card>
+      <Card>
+        <h3 className="mb-3 font-display text-lg text-primary">Por dia da semana</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart
+            data={report.dailyData.map((d) => ({ label: DIAS_SEMANA[d.weekday], count: d.count }))}
+          >
+            <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+            <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+            <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+            <Tooltip />
+            <Bar dataKey="count" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Card>
+    </div>
+  );
+}
+
+function ClientsView({ report }: { report: AdminClientReport | null }) {
+  if (!report) return <Loading />;
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <Stat label="Total cadastrados" value={String(report.totalPatients)} />
+        <Stat label="Novos no período" value={String(report.newPatients)} tone="success" />
+        <Stat label="Recorrentes (2+ atend.)" value={String(report.recurringCount)} />
+        <Stat label="Retenção" value={`${report.retentionRate.toFixed(1)}%`} />
+      </div>
+      <Card>
+        <h3 className="mb-3 font-display text-lg text-primary">Novos clientes por dia</h3>
+        {report.newPatientsByDay.length === 0 ? (
+          <EmptyState icon={<Users className="h-10 w-10" />} title="Nenhum novo cliente no período." />
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart
+              data={report.newPatientsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
+              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="value" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
+  if (rows.length === 0) return <EmptyState title="Sem vendas de serviços no período." />;
+  const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
+  const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Stat label="Atendimentos" value={String(totalCount)} />
+        <Stat label="Faturamento" value={currency(totalRevenue)} />
+        <Stat label="Top serviço" value={rows[0]?.servicoNome ?? '—'} />
+      </div>
+      <Card className="!p-0">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+              <th className="px-4 py-3">Serviço</th>
+              <th className="px-4 py-3 text-right">Atendimentos</th>
+              <th className="px-4 py-3 text-right">Faturamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.servicoId} className="border-b border-divider last:border-b-0">
+                <td className="px-4 py-3 font-semibold text-primary">{r.servicoNome}</td>
+                <td className="px-4 py-3 text-right">{r.count}</td>
+                <td className="px-4 py-3 text-right font-bold text-accent">
+                  {currency(r.totalRevenue)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
+function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
+  if (rows.length === 0) return <EmptyState title="Sem vendas de produtos no período." />;
+  const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
+  const totalQty = rows.reduce((acc, r) => acc + r.quantity, 0);
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Stat label="Unidades" value={String(totalQty)} />
+        <Stat label="Faturamento" value={currency(totalRevenue)} />
+        <Stat label="Top produto" value={rows[0]?.produtoNome ?? '—'} />
+      </div>
+      <Card className="!p-0">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+              <th className="px-4 py-3">Produto</th>
+              <th className="px-4 py-3 text-right">Quantidade</th>
+              <th className="px-4 py-3 text-right">Faturamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.produtoId} className="border-b border-divider last:border-b-0">
+                <td className="px-4 py-3 font-semibold text-primary">{r.produtoNome}</td>
+                <td className="px-4 py-3 text-right">{r.quantity}</td>
+                <td className="px-4 py-3 text-right font-bold text-accent">
+                  {currency(r.totalRevenue)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: 'success' | 'error' | 'warning';
+}) {
+  const TONE: Record<string, string> = {
+    success: 'text-status-success',
+    error: 'text-status-error',
+    warning: 'text-status-warning',
+  };
+  return (
+    <Card>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className={`mt-1 font-display text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
+        {value}
+      </p>
+    </Card>
+  );
+}
+
+function Breakdown({
+  data,
+  format,
+}: {
+  data: Record<string, number>;
+  format: 'currency' | 'number';
+}) {
+  const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return <p className="text-sm text-ink-muted">Sem dados.</p>;
+  const total = entries.reduce((acc, [, v]) => acc + v, 0);
+  return (
+    <ul className="divide-y divide-divider">
+      {entries.map(([name, value], i) => (
+        <li key={name} className="flex items-center justify-between gap-2 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-ink">{name}</p>
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-divider">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${total > 0 ? (value / total) * 100 : 0}%`,
+                  background: CHART_COLORS[i % CHART_COLORS.length],
+                }}
+              />
+            </div>
+          </div>
+          <span className="font-bold text-primary">
+            {format === 'currency' ? currency(value) : value}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function shortDate(iso: string) {
+  const [, m, d] = iso.split('-');
+  return `${d}/${m}`;
+}

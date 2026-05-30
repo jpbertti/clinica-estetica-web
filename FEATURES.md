@@ -1,0 +1,100 @@
+# FEATURES — Roadmap de Profissionalização (visão SaaS)
+
+> Auditoria do projeto **Clínica Estética — Web** (React 18 + TS + Vite + Tailwind + Supabase)
+> sob a ótica de um SaaS. Lista o que falta para sair de "sistema que funciona" para
+> "produto SaaS que escala e fatura".
+
+## Estado atual (base já madura)
+
+A fundação já está acima de um MVP típico:
+
+- **Multi-tenant real** — clínicas + super-admin + papéis (cliente / profissional / admin).
+- **Self-signup de clínica** (`CadastroClinicaPage`).
+- **Conceito de planos / trial** (`repositories/subscriptions.ts` + `components/common/TrialBanner.tsx`).
+- **Log de auditoria** (`dashboard_atividades` + triggers de log completo).
+- **Caixa / financeiro** (abertura/fechamento, sangria, vendas).
+- **RLS** no Supabase.
+
+O que falta é o que separa "funciona" de "produto SaaS que escala e fatura".
+
+---
+
+## 🔴 P0 — Bloqueiam virar um SaaS de verdade
+
+### 1. Cobrança real (billing está "meio-pronto")
+Hoje o sistema **lê** `status` (trial/active/past_due) mas **ninguém grava `active`** — não há gateway.
+Sem isso, o trial expira e não há como converter em pago.
+
+- Integrar **gateway** (BR: **Stripe**, **Pagar.me** ou **Asaas** — Asaas/Pagar.me têm Pix + boleto + cartão recorrente).
+- **Webhook** (Supabase Edge Function) que recebe o evento de pagamento e flipa `assinaturas_clinicas.status`.
+- **Dunning**: e-mail automático em `past_due`, retry, e *grace period* antes de bloquear.
+- **Self-service**: upgrade/downgrade de plano, trocar cartão, histórico de faturas, cancelamento.
+
+### 2. Enforcement dos limites de plano
+Existe `max_profissionais` e `max_clientes_ativos` no modelo, mas **nada bloqueia**. Plano sem enforcement é plano de mentira.
+
+- Checar limite no **backend** (RLS / RPC `SECURITY DEFINER`), não só na UI (UI é burlável).
+- Bloquear ações quando `status not in (trial, active)` — hoje um trial vencido provavelmente continua usando tudo.
+
+### 3. Segredos e ambientes
+- `.env.example` e `BANCO_DE_DADOS.md` têm **URL + anon key reais commitadas**. A anon key é "pública", mas commitar credencial real vaza o `project_ref`. Usar placeholders e mover segredos reais para variáveis do host (Vercel/Netlify).
+- Separar ambientes **staging × produção** (hoje parece haver 1 só Supabase, compartilhado até com o Flutter). Misturar dev e produção é risco sério.
+
+---
+
+## 🟠 P1 — Profissionalização de engenharia (confiabilidade)
+
+| Falta | Por quê | Sugestão p/ o stack |
+|---|---|---|
+| **Zero testes** (Vitest nem instalado) | Cada edit pode quebrar caixa/agenda silenciosamente | Vitest + Testing Library nos fluxos críticos (agendamento, caixa, billing) |
+| **Sem CI/CD** (não há `.github/`) | Deploy manual, sem gate de qualidade | GitHub Actions: `tsc` + `lint` + testes em todo PR |
+| **Migrations manuais** (SQL colado à mão) | Não-reprodutível, sem histórico, fácil divergir | Supabase CLI (`supabase/migrations/`) versionado no git |
+| **Sem monitoramento de erros** | Só descobre bug quando o cliente reclama | **Sentry** (erros) + **ErrorBoundary** React (hoje um throw quebra a tela toda em branco) |
+| **Sem product analytics** | Não sabe o que clínicas usam/abandonam | **PostHog** (free tier generoso, funnels + feature flags) |
+| **Fetch manual** (`useState`/`useEffect` em todo repo) | Dados velhos, sem cache, sem retry, "piscadas" de loading | **TanStack Query** — cache, revalidação, optimistic updates |
+
+---
+
+## 🟡 P2 — Funcionalidades de produto (diferencial p/ clínica estética)
+
+O que faz a clínica **pagar e ficar**:
+
+- **Lembretes automáticos** de agendamento (WhatsApp/SMS/e-mail) — *maior redutor de no-show; recurso #1 pedido por clínicas.* (WhatsApp Cloud API / Twilio + cron via Edge Function)
+- **Confirmação de presença pelo cliente** (link no lembrete) + **lista de espera**.
+- **Prontuário / ficha de anamnese** por cliente, **fotos antes-e-depois**, **evolução do tratamento**.
+- **Termo de consentimento digital** por procedimento (assinatura) — relevante juridicamente em estética.
+- **Pagamento online do cliente** (Pix/cartão no ato do agendamento) + sinal/antecipação.
+- **Emissão fiscal** (NFS-e) — integração com prefeitura / Focus NFe.
+- **Relatórios exportáveis** (CSV/PDF) e **fechamento de comissão** automático do profissional.
+- **Programa de fidelidade / cashback** e **NPS pós-atendimento**.
+- **PWA** (instalável + push) — já é SPA, falta pouco.
+
+---
+
+## 🟢 P3 — Crescimento e operação
+
+- **Onboarding guiado** pós-signup (checklist: cadastre serviços → profissionais → horários). Hoje o dono cai numa tela vazia.
+- **Página pública de planos** + landing de marketing.
+- **Status page** + **backups testados** (não basta o backup do Supabase — testar o *restore*).
+- **LGPD**: aceite de termos/privacidade, exportar e excluir dados do titular, registro de consentimento.
+- **i18n / acessibilidade** (a11y) para escalar além do nicho.
+- **Feature flags** (de graça com PostHog) para liberar features por plano.
+
+---
+
+## Roadmap sugerido (ordem de retorno)
+
+1. **Fechar o billing** (gateway + webhook + enforcement) → sem isso não há receita recorrente.
+2. **Sentry + ErrorBoundary + CI (tsc/lint/test)** → para de quebrar em produção.
+3. **Lembretes automáticos (WhatsApp)** → maior valor percebido, reduz no-show.
+4. **TanStack Query + migrations versionadas** → saúde técnica para crescer.
+5. **Prontuário + termo digital + pagamento online** → diferencial de produto.
+6. **Onboarding + analytics + LGPD** → conversão e conformidade.
+
+---
+
+## Quick wins (alto impacto, baixo esforço)
+
+- **ErrorBoundary + Sentry** (~1 sessão) — evita telas brancas em produção.
+- **Enforcement de plano + bloqueio de trial vencido** — fecha o buraco do billing que já existe.
+- **Esqueleto de lembretes via Edge Function** — a feature que mais vende.

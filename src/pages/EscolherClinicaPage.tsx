@@ -1,0 +1,98 @@
+import { useNavigate } from 'react-router-dom';
+import { Building2, LogOut, ShieldCheck, UserCog } from 'lucide-react';
+import { useAuth } from '@/stores/auth';
+import { cn } from '@/lib/cn';
+
+/**
+ * Mostrada quando o profissional/admin tem mais de 1 clínica vinculada e
+ * ainda não definiu uma como ativa. Após escolher, vai para a home do papel.
+ */
+export default function EscolherClinicaPage() {
+  const navigate = useNavigate();
+  const {
+    clinicasAcessiveis,
+    setClinicaAtiva,
+    userNome,
+    isAdmin,
+    logout,
+  } = useAuth();
+  const admin = isAdmin();
+
+  const handlePick = (clinicaId: string) => {
+    setClinicaAtiva(clinicaId);
+    // Decide home: se o papel naquela clínica for admin, vai pra /admin; senão /profissional
+    const acc = clinicasAcessiveis.find((c) => c.clinicaId === clinicaId);
+    if (acc?.papel === 'admin') {
+      navigate('/admin', { replace: true });
+    } else {
+      navigate('/profissional/agenda', { replace: true });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-bg px-6 py-10">
+      <div className="mx-auto max-w-2xl">
+        <header className="mb-8 flex items-start justify-between">
+          <div>
+            <h1 className="font-display text-3xl font-bold text-primary">
+              Olá{userNome ? `, ${userNome.split(' ')[0]}` : ''}
+            </h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              Selecione a clínica que deseja acessar agora.
+              {admin ? ' Você pode trocar de clínica a qualquer momento no menu.' : ''}
+            </p>
+          </div>
+          <button
+            onClick={() => logout().then(() => navigate('/login', { replace: true }))}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
+          >
+            <LogOut className="h-4 w-4" />
+            Sair
+          </button>
+        </header>
+
+        <ul className="space-y-3">
+          {clinicasAcessiveis.map((c) => {
+            const isAdminPapel = c.papel === 'admin';
+            return (
+              <li key={c.clinicaId}>
+                <button
+                  onClick={() => handlePick(c.clinicaId)}
+                  className={cn(
+                    'flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card transition hover:shadow-elev',
+                  )}
+                >
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
+                    {c.logoUrl ? (
+                      <img src={c.logoUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <Building2 className="h-7 w-7 text-primary" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-base font-bold text-primary">
+                      {c.nome}
+                    </p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest text-accent">
+                      {isAdminPapel ? (
+                        <>
+                          <ShieldCheck className="h-3 w-3" />
+                          Administrador
+                        </>
+                      ) : (
+                        <>
+                          <UserCog className="h-3 w-3" />
+                          Profissional
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}

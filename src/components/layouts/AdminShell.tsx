@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import {
+  BarChart3,
+  Building2,
+  CalendarDays,
+  Clock,
+  DollarSign,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Settings,
+  Sparkles,
+  Tag,
+  UserCog,
+  Users,
+} from 'lucide-react';
+import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
+import { Avatar } from '@/components/common/Avatar';
+import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { NotificationBell } from '@/components/common/NotificationBell';
+import { TrialBanner } from '@/components/common/TrialBanner';
+import { cn } from '@/lib/cn';
+
+const items = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/agendamentos', label: 'Agendamentos', icon: CalendarDays },
+  { to: '/admin/servicos', label: 'Serviços', icon: Sparkles },
+  { to: '/admin/clientes', label: 'Clientes', icon: Users },
+  { to: '/admin/profissionais', label: 'Profissionais', icon: UserCog },
+  { to: '/admin/produtos', label: 'Produtos', icon: Package },
+  { to: '/admin/caixa', label: 'Caixa', icon: DollarSign },
+  { to: '/admin/reports-admin', label: 'Relatórios', icon: BarChart3 },
+  { to: '/admin/promocoes', label: 'Promoções', icon: Tag },
+  { to: '/admin/horarios', label: 'Horários', icon: Clock },
+  { to: '/admin/configuracoes', label: 'Configurações', icon: Settings },
+];
+
+const STORAGE_KEY = 'admin-sidebar-collapsed';
+
+export function AdminShell() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { userNome, userEmail, userAvatarUrl } = useAuth();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const { nomeComercial, logoUrl, loadConfig } = useAppConfig();
+
+  // Sincroniza configurações da clínica ativa sempre que ela muda.
+  useEffect(() => {
+    loadConfig(clinicaAtivaId);
+  }, [clinicaAtivaId, loadConfig]);
+
+  /** Colapsado em desktop (só ícones). */
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem(STORAGE_KEY) === '1';
+  });
+  /** Aberto em mobile (overlay). */
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+    } catch {/* ignora */}
+  }, [collapsed]);
+
+  // Fecha overlay mobile ao navegar
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  const sidebarWidth = collapsed ? 'md:w-20' : 'md:w-64';
+
+  return (
+    <div className="flex min-h-screen bg-bg">
+      {/* Overlay mobile */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-divider bg-white transition-transform duration-200',
+          'md:sticky md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-200',
+          sidebarWidth,
+          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        )}
+      >
+        {/* Hamburguer no topo do sidebar */}
+        <div className={cn('flex px-3 pt-3', collapsed ? 'md:justify-center' : 'justify-start')}>
+          <button
+            onClick={() => {
+              if (window.innerWidth < 768) {
+                setMobileOpen(false);
+              } else {
+                setCollapsed((v) => !v);
+              }
+            }}
+            className="rounded-md p-2 text-primary hover:bg-bg"
+            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+            aria-label="Alternar menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 p-4">
+          <ClinicLogo logoUrl={logoUrl} collapsed={collapsed} />
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-base font-bold text-primary">
+                {nomeComercial}
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+                Painel Administrativo
+              </div>
+            </div>
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-2">
+          {items.map((it) => {
+            const Icon = it.icon;
+            return (
+              <NavLink
+                key={it.to}
+                to={it.to}
+                end={it.end}
+                title={collapsed ? it.label : undefined}
+                className={({ isActive }) =>
+                  cn(
+                    'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                    collapsed && 'md:justify-center md:px-2',
+                    isActive
+                      ? 'bg-primary-50 text-primary'
+                      : 'text-ink hover:bg-bg hover:text-primary'
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className={cn(collapsed && 'md:hidden')}>{it.label}</span>
+                {/* Tooltip quando colapsado */}
+                {collapsed && (
+                  <span className="pointer-events-none absolute left-full top-1/2 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-primary px-2 py-1 text-xs font-bold text-white opacity-0 shadow-elev transition-opacity md:group-hover:block md:group-hover:opacity-100">
+                    {it.label}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-divider p-2">
+          <button
+            onClick={() => navigate('/admin/confirmacao-logout')}
+            title={collapsed ? 'Sair' : undefined}
+            className={cn(
+              'group relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-status-error hover:bg-status-error-light',
+              collapsed && 'md:justify-center md:px-2'
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span className={cn(collapsed && 'md:hidden')}>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-divider bg-white px-4 py-3 md:px-6">
+          {/* Hamburguer só em mobile (abre overlay) */}
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="rounded-md p-2 text-primary hover:bg-bg md:hidden"
+            aria-label="Abrir menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          {/* Nome da clínica visível no mobile */}
+          <div className="min-w-0 flex-1 truncate font-display text-lg text-primary md:hidden">
+            {nomeComercial}
+          </div>
+
+          <div className="ml-auto flex items-center gap-3">
+            <NotificationBell />
+            <ClinicSwitcher compact />
+            <div className="hidden text-right sm:block">
+              <div className="text-sm font-semibold text-ink">{userNome}</div>
+              <div className="text-xs text-ink-muted">{userEmail}</div>
+            </div>
+            <Avatar src={userAvatarUrl} name={userNome} size={36} />
+          </div>
+        </header>
+
+        {clinicaAtivaId && <TrialBanner clinicaId={clinicaAtivaId} />}
+
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function ClinicLogo({ logoUrl, collapsed }: { logoUrl: string | null; collapsed: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-divider bg-soft-green',
+        collapsed && 'md:mx-auto'
+      )}
+    >
+      {logoUrl ? (
+        <img src={logoUrl} alt="Logo" className="h-full w-full object-cover" />
+      ) : (
+        <Building2 className="h-5 w-5 text-primary" />
+      )}
+    </div>
+  );
+}

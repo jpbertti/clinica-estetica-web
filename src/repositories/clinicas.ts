@@ -1,0 +1,260 @@
+import { supabase } from '@/lib/supabase';
+import type { ClinicaAcesso, ClinicaModel, ClinicaPapel } from '@/types/models';
+
+const mapClinica = (row: any): ClinicaModel => ({
+  id: row.id,
+  nomeComercial: row.nome_comercial,
+  slug: row.slug,
+  endereco: row.endereco,
+  cidade: row.cidade,
+  uf: row.uf,
+  telefone: row.telefone,
+  whatsapp: row.whatsapp,
+  emailContato: row.email_contato,
+  descricao: row.descricao,
+  logoUrl: row.logo_url,
+  capaUrl: row.capa_url,
+  ativo: row.ativo ?? true,
+  criadoEm: row.criado_em,
+});
+
+export const clinicasRepo = {
+  /** Lista todas as clínicas ATIVAS (público — usado na home dos clientes).
+   *  O endereço/cidade/uf exibidos vêm de `configuracoes_clinica` (fonte que o
+   *  admin edita); cai pro valor de `clinicas` quando ainda não configurado. */
+  async listAtivas(): Promise<ClinicaModel[]> {
+    const { data, error } = await supabase
+      .from('clinicas')
+      .select('*, configuracoes_clinica(endereco, cidade, uf, logo_url)')
+      .eq('ativo', true)
+      .order('nome_comercial');
+    if (error) throw error;
+    return (data ?? []).map((row: any) => {
+      const cfg = Array.isArray(row.configuracoes_clinica)
+        ? row.configuracoes_clinica[0]
+        : row.configuracoes_clinica;
+      const c = mapClinica(row);
+      // A foto que o admin define fica em `configuracoes_clinica.logo_url`
+      // (mesma fonte exibida na tela de Serviços). Usamos ela como imagem do
+      // card da home; cai pros valores de `clinicas` quando não configurada.
+      const fotoAdmin = cfg?.logo_url ?? null;
+      return {
+        ...c,
+        endereco: cfg?.endereco ?? c.endereco,
+        cidade: cfg?.cidade ?? c.cidade,
+        uf: cfg?.uf ?? c.uf,
+        capaUrl: fotoAdmin ?? c.capaUrl,
+        logoUrl: fotoAdmin ?? c.logoUrl,
+      };
+    });
+  },
+
+  /** Lista TODAS as clínicas (uso super-admin). */
+  async listAll(): Promise<ClinicaModel[]> {
+    const { data, error } = await supabase
+      .from('clinicas')
+      .select('*')
+      .order('nome_comercial');
+    if (error) throw error;
+    return (data ?? []).map(mapClinica);
+  },
+
+  async getBySlug(slug: string): Promise<ClinicaModel | null> {
+    const { data, error } = await supabase
+      .from('clinicas')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapClinica(data) : null;
+  },
+
+  async getById(id: string): Promise<ClinicaModel | null> {
+    const { data, error } = await supabase
+      .from('clinicas')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapClinica(data) : null;
+  },
+
+  /** CRUD restrito a super-admin pela RLS. */
+  async create(input: Omit<ClinicaModel, 'id' | 'criadoEm'>): Promise<ClinicaModel> {
+    const payload = {
+      nome_comercial: input.nomeComercial,
+      slug: input.slug,
+      endereco: input.endereco ?? null,
+      cidade: input.cidade ?? null,
+      uf: input.uf ?? null,
+      telefone: input.telefone ?? null,
+      whatsapp: input.whatsapp ?? null,
+      email_contato: input.emailContato ?? null,
+      descricao: input.descricao ?? null,
+      logo_url: input.logoUrl ?? null,
+      capa_url: input.capaUrl ?? null,
+      ativo: input.ativo,
+    };
+    const { data, error } = await supabase
+      .from('clinicas')
+      .insert(payload)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return mapClinica(data);
+  },
+
+  async update(id: string, input: Partial<ClinicaModel>) {
+    const payload: Record<string, any> = {};
+    if (input.nomeComercial !== undefined) payload.nome_comercial = input.nomeComercial;
+    if (input.slug !== undefined) payload.slug = input.slug;
+    if (input.endereco !== undefined) payload.endereco = input.endereco;
+    if (input.cidade !== undefined) payload.cidade = input.cidade;
+    if (input.uf !== undefined) payload.uf = input.uf;
+    if (input.telefone !== undefined) payload.telefone = input.telefone;
+    if (input.whatsapp !== undefined) payload.whatsapp = input.whatsapp;
+    if (input.emailContato !== undefined) payload.email_contato = input.emailContato;
+    if (input.descricao !== undefined) payload.descricao = input.descricao;
+    if (input.logoUrl !== undefined) payload.logo_url = input.logoUrl;
+    if (input.capaUrl !== undefined) payload.capa_url = input.capaUrl;
+    if (input.ativo !== undefined) payload.ativo = input.ativo;
+    payload.atualizado_em = new Date().toISOString();
+    const { error } = await supabase.from('clinicas').update(payload).eq('id', id);
+    if (error) throw error;
+  },
+
+  /** Lista os vínculos (clínicas + papel) de um profissional/admin. */
+  async listAcessosOf(userId: string): Promise<ClinicaAcesso[]> {
+    const { data, error } = await supabase
+      .from('profissional_clinicas')
+      .select('papel, clinica:clinica_id(id, slug, nome_comercial, logo_url)')
+      .eq('profissional_id', userId)
+      .eq('ativo', true);
+    if (error) throw error;
+    return (data ?? [])
+      .map((r: any) => {
+        const c = r.clinica;
+        if (!c) return null;
+        return {
+          clinicaId: c.id,
+          slug: c.slug,
+          nome: c.nome_comercial,
+          logoUrl: c.logo_url ?? null,
+          papel: r.papel as ClinicaPapel,
+        };
+      })
+      .filter((x): x is ClinicaAcesso => !!x);
+  },
+
+  /** Vincula um perfil a uma clínica com um papel (super-admin/admin da clínica).
+   *  Também alinha `perfis.tipo` com o papel — sem rebaixar super_admin nem
+   *  rebaixar admin pra profissional dentro de outra clínica.
+   */
+  async linkProfessional(input: {
+    profissionalId: string;
+    clinicaId: string;
+    papel: ClinicaPapel;
+  }) {
+    const { error } = await supabase
+      .from('profissional_clinicas')
+      .upsert(
+        {
+          profissional_id: input.profissionalId,
+          clinica_id: input.clinicaId,
+          papel: input.papel,
+          ativo: true,
+        },
+        { onConflict: 'profissional_id,clinica_id' }
+      );
+    if (error) throw error;
+
+    // Sincroniza perfis.tipo. Regras:
+    // - super_admin nunca é rebaixado
+    // - admin não vira profissional só por causa de outro vínculo
+    // - cliente vira admin ou profissional conforme o papel novo
+    const { data: perfil } = await supabase
+      .from('perfis')
+      .select('tipo')
+      .eq('id', input.profissionalId)
+      .maybeSingle();
+    const tipoAtual = perfil?.tipo as string | undefined;
+    if (tipoAtual === 'super_admin') return;
+    if (tipoAtual === 'admin' && input.papel === 'profissional') return;
+    const novoTipo = input.papel === 'admin' ? 'admin' : 'profissional';
+    if (tipoAtual !== novoTipo) {
+      await supabase.from('perfis').update({ tipo: novoTipo }).eq('id', input.profissionalId);
+    }
+  },
+
+  async unlinkProfessional(profissionalId: string, clinicaId: string) {
+    const { error } = await supabase
+      .from('profissional_clinicas')
+      .update({ ativo: false })
+      .eq('profissional_id', profissionalId)
+      .eq('clinica_id', clinicaId);
+    if (error) throw error;
+  },
+
+  /** Lista vínculos de profissionais/admins/parceiros de uma clínica. */
+  async listMembersOf(clinicaId: string): Promise<
+    Array<{
+      profissionalId: string;
+      nome: string;
+      email: string;
+      papel: ClinicaPapel;
+      avatarUrl: string | null;
+    }>
+  > {
+    const { data, error } = await supabase
+      .from('profissional_clinicas')
+      .select('papel, profissional:profissional_id(id, nome_completo, email, avatar_url)')
+      .eq('clinica_id', clinicaId)
+      .eq('ativo', true);
+    if (error) throw error;
+    return (data ?? [])
+      .map((r: any) => {
+        const p = r.profissional;
+        if (!p) return null;
+        return {
+          profissionalId: p.id,
+          nome: p.nome_completo,
+          email: p.email ?? '',
+          avatarUrl: p.avatar_url ?? null,
+          papel: r.papel as ClinicaPapel,
+        };
+      })
+      .filter(
+        (x): x is {
+          profissionalId: string;
+          nome: string;
+          email: string;
+          papel: ClinicaPapel;
+          avatarUrl: string | null;
+        } => !!x
+      );
+  },
+
+  /** Busca perfil por e-mail (para vincular usuário existente a uma clínica). */
+  async findProfileByEmail(email: string): Promise<{
+    id: string;
+    nome: string;
+    email: string;
+    tipo: string;
+    avatarUrl: string | null;
+  } | null> {
+    const { data, error } = await supabase
+      .from('perfis')
+      .select('id, nome_completo, email, tipo, avatar_url')
+      .ilike('email', email.trim())
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: data.id,
+      nome: data.nome_completo,
+      email: data.email,
+      tipo: data.tipo,
+      avatarUrl: data.avatar_url ?? null,
+    };
+  },
+};

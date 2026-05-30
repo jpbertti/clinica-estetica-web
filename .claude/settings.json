@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npx tsc -p tsconfig.app.json --noEmit; \"EXIT=$LASTEXITCODE\")",
+      "Bash(npx tsc *)",
+      "Read(//tmp/**)",
+      "Bash(echo \"===EXIT $?\")",
+      "PowerShell($o = & npx tsc -p tsconfig.app.json --noEmit 2>&1 | Out-String; \"LEN=\" + $o.Length; $o; \"EXIT=$LASTEXITCODE\")",
+      "PowerShell(\\(Get-Content \"src\\\\pages\\\\admin\\\\agendamentos\\\\AdminNovoAgendamentoPage.tsx\" -TotalCount 70\\) -join \"`n\")",
+      "Bash(awk 'NR>=70 && NR<=130' src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx)",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); for\\(let i=74;i<130;i++\\){ console.log\\(\\(i+1\\)+'| '+l[i]\\); }\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); for\\(let i=108;i<175;i++\\){ console.log\\(\\(i+1\\)+'| '+l[i]\\); }\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); for\\(let i=108;i<160;i++\\){ console.log\\(\\(i+1\\)+'| '+\\(l[i]||''\\)\\); }\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); l.forEach\\(\\(x,i\\)=>{ if\\(x.trim\\(\\)!==''\\) console.log\\(\\(i+1\\)+'| '+x\\); }\\);\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); const out=[]; l.forEach\\(\\(x,i\\)=>{ if\\(x.trim\\(\\)!==''\\) out.push\\(\\(i+1\\)+'| '+x\\); }\\); console.log\\(out.slice\\(44,95\\).join\\('\\\\n'\\)\\);\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); const out=[]; l.forEach\\(\\(x,i\\)=>{ if\\(x.trim\\(\\)!==''\\) out.push\\(\\(i+1\\)+'| '+x\\); }\\); console.log\\('NONEMPTY',out.length\\); console.log\\(out.slice\\(0,45\\).join\\('\\\\n'\\)\\);\")",
+      "Bash(node -e \"const l=require\\('fs'\\).readFileSync\\('src/pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx','utf8'\\).split\\(/\\\\r?\\\\n/\\); const out=[]; l.forEach\\(\\(x,i\\)=>{ if\\(x.trim\\(\\)!==''\\) out.push\\(\\(i+1\\)+'| '+x\\); }\\); console.log\\('NONEMPTY='+out.length\\); require\\('fs'\\).writeFileSync\\('/tmp/ne.txt', out.join\\('\\\\n'\\)\\); console.log\\('written'\\);\")",
+      "Bash(head -45 /tmp/ne.txt)",
+      "Read(//c/tmp/**)",
+      "Bash(powershell -NoProfile -Command \"\\(Get-Content src/pages/admin/clientes/AdminClienteFormPage.tsx | Measure-Object -Line\\).Lines\")",
+      "Bash(powershell -NoProfile -Command \"\\(Get-Content src/components/common/NotificationBell.tsx | Measure-Object -Line\\).Lines\")",
+      "Bash(powershell -NoProfile -Command \"Select-String -Path src\\\\pages\\\\admin\\\\servicos\\\\AdminServicosPage.tsx -Pattern 'Categoria','Cancelar','Modal','Criar','Salvar' | Select-Object LineNumber, Line | Format-Table -AutoSize -Wrap\")",
+      "Bash(npm install *)"
+    ]
+  }
+}

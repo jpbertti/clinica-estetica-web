@@ -1,0 +1,543 @@
+import { supabase } from '@/lib/supabase';
+import type { ProfessionalModel } from '@/types/models';
+
+const mapProfessional = (row: any): ProfessionalModel => ({
+  id: row.id,
+  nomeCompleto: row.nome_completo,
+  email: row.email,
+  telefone: row.telefone,
+  tipo: row.tipo,
+  cargo: row.cargo,
+  avatarUrl: row.avatar_url,
+  criadoEm: row.criado_em,
+  comissaoProdutosPercentual: row.comissao_produtos_percentual,
+  comissaoAgendamentosPercentual: row.comissao_agendamentos_percentual,
+  observacoesInternas: row.observacoes_internas,
+  ativo: row.ativo ?? true,
+});
+
+const isoDate = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const parseTimeToDate = (time: string, base: Date) => {
+  const [h, m] = time.split(':').map((x) => parseInt(x, 10));
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m, 0, 0);
+};
+
+export interface OccupiedTime {
+  dateTime: Date;
+  duration: number;
+  type?: 'appointment' | 'block' | 'lunch';
+}
+
+export const professionalsRepo = {
+  /**
+   * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
+   * Quando `excludeAdmins=true` (padrão), retorna apenas papel='profissional'.
+   * Quando false, inclui também 'admin' e 'parceiro'.
+   */
+  async list(clinicaId: string, excludeAdmins = true): Promise<ProfessionalModel[]> {
+    const papeis = excludeAdmins ? ['profissional'] : ['profissional', 'admin', 'parceiro'];
+    const { data, error } = await supabase
+      .from('profissional_clinicas')
+      .select(
+        'papel, profissional:profissional_id(id, nome_completo, email, telefone, avatar_url, ' +
+          'cargo, tipo, ativo, comissao_produtos_percentual, comissao_agendamentos_percentual, ' +
+          'observacoes_internas, criado_em)'
+      )
+      .eq('clinica_id', clinicaId)
+      .eq('ativo', true)
+      .in('papel', papeis);
+    if (error) throw error;
+    const list = (data ?? [])
+      .map((r: any) => r.profissional)
+      .filter(Boolean)
+      .map(mapProfessional)
+      .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto));
+    return list;
+  },
+
+  /**
+   * Lista profissionais ativos de uma clínica para a VITRINE pública.
+   * Usa RPC SECURITY DEFINER porque `profissional_clinicas` não é público (RLS).
+   * Retorna só o necessário para exibição: id, nome, avatar e cargo (especialidade).
+   */
+  async listClinicPublic(clinicaId: string): Promise<ProfessionalModel[]> {
+    const { data, error } = await supabase.rpc('get_clinic_professionals', {
+      p_clinica: clinicaId,
+    });
+    if (error) throw error;
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      nomeCompleto: row.nome,
+      email: '',
+      tipo: 'profissional',
+      cargo: row.cargo,
+      avatarUrl: row.avatar_url,
+    })) as ProfessionalModel[];
+  },
+
+  /** Lista profissionais que atendem um serviço — INTERSECÇÃO com a clínica do serviço. */
+  async listByService(servicoId: string): Promise<ProfessionalModel[]> {
+    const { data: links, error: e1 } = await supabase
+      .from('profissional_servicos')
+      .select('profissional_id')
+      .eq('servico_id', servicoId);
+    if (e1) throw e1;
+    if (!links || links.length === 0) return [];
+    const ids = links.map((r: any) => r.profissional_id);
+    const { data, error } = await supabase
+      .from('perfis')
+      .select('*')
+      .in('id', ids)
+      .order('nome_completo');
+    if (error) throw error;
+    return (data ?? []).map(mapProfessional);
+  },
+
+  async listByPackage(packageId: string): Promise<ProfessionalModel[]> {
+    const { data: links, error: e1 } = await supabase
+      .from('profissional_pacotes')
+      .select('profissional_id')
+      .eq('pacote_id', packageId);
+    if (e1) throw e1;
+    if (!links || links.length === 0) return [];
+    const ids = links.map((r: any) => r.profissional_id);
+    const { data, error } = await supabase
+      .from('perfis')
+      .select('*')
+      .in('id', ids)
+      .order('nome_completo');
+    if (error) throw error;
+    return (data ?? []).map(mapProfessional);
+  },
+
+  async getById(id: string): Promise<ProfessionalModel | null> {
+    const { data, error } = await supabase.from('perfis').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? mapProfessional(data) : null;
+  },
+
+  async getWorkingHours(profId: string, clinicaId: string): Promise<any[]> {
+    const { data, error } = await supabase
+      .from('horarios_trabalho_profissional')
+      .select('*')
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId)
+      .order('dia_semana');
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  async getLunchHours(profId: string, clinicaId: string): Promise<any[]> {
+    const { data, error } = await supabase
+      .from('horarios_almoco_profissional')
+      .select('*')
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId)
+      .order('dia_semana');
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  async getClinicHours(clinicaId: string): Promise<Record<number, any>> {
+    const { data, error } = await supabase
+      .from('horarios_clinica')
+      .select('*')
+      .eq('clinica_id', clinicaId);
+    if (error) throw error;
+    const map: Record<number, any> = {};
+    (data ?? []).forEach((row: any) => {
+      map[row.dia_semana] = row;
+    });
+    return map;
+  },
+
+  /** Conjunto de dias da semana (0=Dom..6=Sáb) em que a clínica está aberta. */
+  async getClinicAvailabilityDays(clinicaId: string): Promise<Set<number>> {
+    const map = await this.getClinicHours(clinicaId);
+    const result = new Set<number>();
+    Object.entries(map).forEach(([dia, info]) => {
+      if (info && !info.fechado) result.add(Number(dia));
+    });
+    return result;
+  },
+
+  /**
+   * Verifica se o profissional tem agenda livre em um intervalo
+   * `[startDateTime, startDateTime + duration)`.
+   */
+  async checkProfessionalAvailability(
+    profId: string,
+    startDateTime: Date,
+    durationMinutes: number
+  ): Promise<boolean> {
+    const dayStart = new Date(startDateTime);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(startDateTime);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const { data, error } = await supabase
+      .from('agendamentos')
+      .select('data_hora, servicos(duracao_minutos)')
+      .eq('profissional_id', profId)
+      .gte('data_hora', dayStart.toISOString())
+      .lte('data_hora', dayEnd.toISOString())
+      .neq('status', 'cancelado');
+    if (error) throw error;
+
+    const newStart = startDateTime.getTime();
+    const newEnd = newStart + durationMinutes * 60 * 1000;
+
+    for (const row of data ?? []) {
+      const otherStart = new Date(row.data_hora).getTime();
+      const otherDuration = (row.servicos as any)?.duracao_minutos ?? 60;
+      const otherEnd = otherStart + otherDuration * 60 * 1000;
+      if (newStart < otherEnd && newEnd > otherStart) return false;
+    }
+    return true;
+  },
+
+  async getMonthlyBlocks(
+    clinicaId: string,
+    profId: string | null,
+    year: number,
+    month: number,
+  ) {
+    const start = new Date(year, month - 1, 1);
+    const end = new Date(year, month, 0);
+    let q = supabase
+      .from('bloqueios_agenda')
+      .select('*')
+      .eq('clinica_id', clinicaId)
+      .gte('data', isoDate(start))
+      .lte('data', isoDate(end));
+    if (profId) {
+      q = q.or(`profissional_id.eq.${profId},profissional_id.is.null`);
+    }
+    const { data, error } = await q;
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  async getProfessionalBlocksAndLunch(clinicaId: string, profId: string, date: Date) {
+    const dateStr = isoDate(date);
+    const dow = date.getDay();
+    const [blocksRes, workRes, lunchRes] = await Promise.all([
+      supabase
+        .from('bloqueios_agenda')
+        .select('*')
+        .eq('clinica_id', clinicaId)
+        .or(`profissional_id.eq.${profId},profissional_id.is.null`)
+        .eq('data', dateStr),
+      supabase
+        .from('horarios_trabalho_profissional')
+        .select('*')
+        .eq('profissional_id', profId)
+        .eq('clinica_id', clinicaId)
+        .eq('dia_semana', dow)
+        .maybeSingle(),
+      supabase
+        .from('horarios_almoco_profissional')
+        .select('*')
+        .eq('profissional_id', profId)
+        .eq('clinica_id', clinicaId)
+        .eq('dia_semana', dow)
+        .eq('ativo', true)
+        .maybeSingle(),
+    ]);
+    return {
+      blocks: blocksRes.data ?? [],
+      work: workRes.data ?? null,
+      lunch: lunchRes.data ?? null,
+    };
+  },
+
+  async isDateBlocked(profId: string, date: Date): Promise<boolean> {
+    const { data, error } = await supabase
+      .from('bloqueios_agenda')
+      .select('id')
+      .eq('profissional_id', profId)
+      .eq('data', isoDate(date))
+      .eq('dia_todo', true);
+    if (error) return false;
+    return (data ?? []).length > 0;
+  },
+
+  async getOccupiedTimes(opts: {
+    profId: string;
+    date: Date;
+    excludeId?: string;
+    clientId?: string;
+  }): Promise<OccupiedTime[]> {
+    const start = new Date(opts.date);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(opts.date);
+    end.setHours(23, 59, 59, 999);
+
+    // Usa RPC SECURITY DEFINER pra ver TODAS as clínicas do profissional, sem
+    // depender de RLS (cliente não vê agendamentos de outros). Cobre conflito
+    // cross-clínica no picker, antes do trigger barrar.
+    const { data, error } = await supabase.rpc('get_professional_occupied_slots', {
+      p_profissional: opts.profId,
+      p_start_time: start.toISOString(),
+      p_end_time: end.toISOString(),
+    });
+    if (error) throw error;
+
+    const results: OccupiedTime[] = (data ?? []).map((r: any) => ({
+      dateTime: new Date(r.data_hora),
+      duration: r.duracao_minutos ?? 60,
+      type: 'appointment',
+    }));
+
+    if (opts.clientId) {
+      let cq = supabase
+        .from('agendamentos')
+        .select('id, data_hora, servicos(duracao_minutos)')
+        .eq('cliente_id', opts.clientId)
+        .gte('data_hora', start.toISOString())
+        .lt('data_hora', end.toISOString())
+        .neq('status', 'cancelado');
+      if (opts.excludeId) cq = cq.neq('id', opts.excludeId);
+      const { data: clientData } = await cq;
+      (clientData ?? []).forEach((r: any) => {
+        const dt = new Date(r.data_hora);
+        if (!results.some((x) => x.dateTime.getTime() === dt.getTime())) {
+          results.push({
+            dateTime: dt,
+            duration: r.servicos?.duracao_minutos ?? 60,
+            type: 'appointment',
+          });
+        }
+      });
+    }
+    return results;
+  },
+
+  async getAnyOccupiedTimes(date: Date, excludeId?: string): Promise<OccupiedTime[]> {
+    const start = new Date(date);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(date);
+    end.setHours(23, 59, 59, 999);
+    let q = supabase
+      .from('agendamentos')
+      .select('id, data_hora, servicos(duracao_minutos)')
+      .gte('data_hora', start.toISOString())
+      .lt('data_hora', end.toISOString())
+      .neq('status', 'cancelado');
+    if (excludeId) q = q.neq('id', excludeId);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []).map((r: any) => ({
+      dateTime: new Date(r.data_hora),
+      duration: r.servicos?.duracao_minutos ?? 60,
+    }));
+  },
+
+  async linkServices(profId: string, serviceIds: string[]) {
+    await supabase.from('profissional_servicos').delete().eq('profissional_id', profId);
+    if (serviceIds.length > 0) {
+      await supabase
+        .from('profissional_servicos')
+        .insert(serviceIds.map((sid) => ({ profissional_id: profId, servico_id: sid })));
+    }
+  },
+
+  async linkPackages(profId: string, packageIds: string[]) {
+    await supabase.from('profissional_pacotes').delete().eq('profissional_id', profId);
+    if (packageIds.length > 0) {
+      await supabase
+        .from('profissional_pacotes')
+        .insert(packageIds.map((pid) => ({ profissional_id: profId, pacote_id: pid })));
+    }
+  },
+
+  async getLinkedServiceIds(profId: string): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('profissional_servicos')
+      .select('servico_id')
+      .eq('profissional_id', profId);
+    if (error) throw error;
+    return (data ?? []).map((r: any) => r.servico_id);
+  },
+
+  async getLinkedPackageIds(profId: string): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('profissional_pacotes')
+      .select('pacote_id')
+      .eq('profissional_id', profId);
+    if (error) throw error;
+    return (data ?? []).map((r: any) => r.pacote_id);
+  },
+
+  async update(id: string, input: Partial<ProfessionalModel>) {
+    const payload: Record<string, any> = {};
+    if (input.nomeCompleto !== undefined) payload.nome_completo = input.nomeCompleto;
+    if (input.telefone !== undefined) payload.telefone = input.telefone;
+    if (input.cargo !== undefined) payload.cargo = input.cargo;
+    if (input.tipo !== undefined) payload.tipo = input.tipo;
+    if (input.avatarUrl !== undefined) payload.avatar_url = input.avatarUrl;
+    if (input.observacoesInternas !== undefined)
+      payload.observacoes_internas = input.observacoesInternas;
+    if (input.ativo !== undefined) payload.ativo = input.ativo;
+    if (input.comissaoProdutosPercentual !== undefined)
+      payload.comissao_produtos_percentual = input.comissaoProdutosPercentual;
+    if (input.comissaoAgendamentosPercentual !== undefined)
+      payload.comissao_agendamentos_percentual = input.comissaoAgendamentosPercentual;
+    const { error } = await supabase.from('perfis').update(payload).eq('id', id);
+    if (error) throw error;
+  },
+
+  /** Cria novo profissional/admin com usuário/auth via RPC e upload de avatar.
+   * Vincula automaticamente à clínica indicada via `profissional_clinicas`. */
+  async createWithAuth(input: {
+    clinicaId: string;
+    nomeCompleto: string;
+    email: string;
+    password: string;
+    cargo: string;
+    telefone: string;
+    tipo: 'profissional' | 'admin';
+    papel?: 'admin' | 'profissional' | 'parceiro';
+    avatarFile?: File | null;
+    observacoesInternas?: string;
+    ativo?: boolean;
+    comissaoAgendamentosPercentual: number;
+    comissaoProdutosPercentual: number;
+  }) {
+    let avatarUrl: string | null = null;
+    if (input.avatarFile) {
+      try {
+        const ext = input.avatarFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const fileName = `avatar_${input.email.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from('perfis')
+          .upload(fileName, input.avatarFile, { cacheControl: '3600', upsert: false });
+        if (!upErr) {
+          const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
+          avatarUrl = data.publicUrl;
+        }
+      } catch (e) {
+        console.warn('Falha upload avatar profissional:', e);
+      }
+    }
+    const papel = input.papel ?? (input.tipo === 'admin' ? 'admin' : 'profissional');
+    const { error } = await supabase.rpc('register_user_as_admin', {
+      p_nome: input.nomeCompleto,
+      p_email: input.email,
+      p_password: input.password,
+      p_cargo: input.cargo,
+      p_telefone: input.telefone,
+      p_tipo: input.tipo,
+      p_clinica: input.clinicaId,
+      p_papel: papel,
+      p_avatar_url: avatarUrl,
+      p_observacoes: input.observacoesInternas ?? '',
+      p_ativo: input.ativo ?? true,
+      p_comissao_agendamentos_percentual: input.comissaoAgendamentosPercentual,
+      p_comissao_produtos_percentual: input.comissaoProdutosPercentual,
+    });
+    if (error) throw error;
+  },
+
+  /** Upload de avatar isolado — usado pelo Edit pra atualizar avatar sem auth. */
+  async uploadAvatar(profId: string, file: File): Promise<string> {
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+    const fileName = `avatar_${profId}_${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('perfis')
+      .upload(fileName, file, { cacheControl: '3600', upsert: true });
+    if (upErr) throw upErr;
+    const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
+    return data.publicUrl;
+  },
+
+  async upsertWorkingHour(
+    profId: string,
+    clinicaId: string,
+    dia: number,
+    horaInicio: string,
+    horaFim: string,
+    fechado: boolean,
+  ) {
+    await supabase.from('horarios_trabalho_profissional').upsert(
+      {
+        profissional_id: profId,
+        clinica_id: clinicaId,
+        dia_semana: dia,
+        hora_inicio: horaInicio,
+        hora_fim: horaFim,
+        fechado,
+      },
+      { onConflict: 'profissional_id,clinica_id,dia_semana' },
+    );
+  },
+
+  async upsertLunchHour(
+    profId: string,
+    clinicaId: string,
+    dia: number,
+    horaInicio: string,
+    horaFim: string,
+    ativo = true,
+  ) {
+    await supabase.from('horarios_almoco_profissional').upsert(
+      {
+        profissional_id: profId,
+        clinica_id: clinicaId,
+        dia_semana: dia,
+        hora_inicio: horaInicio,
+        hora_fim: horaFim,
+        ativo,
+      },
+      { onConflict: 'profissional_id,clinica_id,dia_semana' },
+    );
+  },
+
+  async addAgendaBlock(input: {
+    clinicaId: string;
+    profissionalId: string;
+    data: string;
+    horaInicio?: string;
+    horaFim?: string;
+    diaTodo?: boolean;
+    motivo?: string;
+  }) {
+    await supabase.from('bloqueios_agenda').insert({
+      clinica_id: input.clinicaId,
+      profissional_id: input.profissionalId,
+      data: input.data,
+      hora_inicio: input.horaInicio,
+      hora_fim: input.horaFim,
+      dia_todo: input.diaTodo ?? false,
+      motivo: input.motivo,
+    });
+  },
+
+  async removeAgendaBlock(id: string) {
+    await supabase.from('bloqueios_agenda').delete().eq('id', id);
+  },
+
+  /** Lista bloqueios do profissional a partir de uma data (ISO yyyy-MM-dd). */
+  async listAgendaBlocks(clinicaId: string, profId: string, fromDateIso?: string) {
+    let q = supabase
+      .from('bloqueios_agenda')
+      .select('*')
+      .eq('clinica_id', clinicaId)
+      .eq('profissional_id', profId)
+      .order('data', { ascending: true });
+    if (fromDateIso) q = q.gte('data', fromDateIso);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  // util re-exposed
+  parseTimeToDate,
+  isoDate,
+};

@@ -1,0 +1,356 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  History,
+  Lock,
+  LockOpen,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
+import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
+import { useAuth } from '@/stores/auth';
+import type { CaixaModel } from '@/types/models';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Loading } from '@/components/common/Loading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Modal } from '@/components/dialogs/Modal';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { cn } from '@/lib/cn';
+
+export default function AdminCaixaHistoryPage() {
+  const navigate = useNavigate();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const [items, setItems] = useState<CaixaModel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterDate, setFilterDate] = useState<string>('');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [detailTarget, setDetailTarget] = useState<CaixaModel | null>(null);
+  const [detailStats, setDetailStats] = useState<CaixaDetailedStats | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [reopenTarget, setReopenTarget] = useState<CaixaModel | null>(null);
+
+  const load = async () => {
+    if (!clinicaAtivaId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      setItems(await caixaRepo.history(clinicaAtivaId));
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao carregar histórico.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clinicaAtivaId]);
+
+  const filtered = useMemo(() => {
+    if (!filterDate) return items;
+    return items.filter((c) => {
+      const d = new Date(c.abertoEm);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return key === filterDate;
+    });
+  }, [items, filterDate]);
+
+  const toggle = (id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const openDetail = async (c: CaixaModel) => {
+    setDetailTarget(c);
+    setDetailLoading(true);
+    try {
+      const s = await caixaRepo.getDetailedStats(c.id);
+      setDetailStats(s);
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao carregar detalhes.');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleReopen = async () => {
+    if (!reopenTarget || !clinicaAtivaId) return;
+    try {
+      await caixaRepo.reopen(clinicaAtivaId, reopenTarget.id);
+      toast.success('Caixa reaberto.');
+      setReopenTarget(null);
+      await load();
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao reabrir.');
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Histórico de Caixas"
+        subtitle={`${items.length} sessões registradas`}
+        actions={
+          <Button
+            variant="text"
+            leftIcon={<ArrowLeft className="h-4 w-4" />}
+            onClick={() => navigate('/admin/caixa')}
+          >
+            Voltar
+          </Button>
+        }
+      />
+
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="date"
+            label="Filtrar por data de abertura"
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+            className="md:flex-1"
+          />
+          {filterDate && (
+            <button
+              onClick={() => setFilterDate('')}
+              className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
+              title="Limpar"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </Card>
+
+      {loading ? (
+        <Loading />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<History className="h-10 w-10" />}
+          title={filterDate ? `Nenhum caixa em ${dateBR(filterDate)}` : 'Sem histórico ainda'}
+        />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((c) => {
+            const isOpen = expanded.has(c.id);
+            const isFechado = c.status === 'fechado';
+            return (
+              <Card key={c.id} className="!p-0">
+                <button
+                  onClick={() => toggle(c.id)}
+                  className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-bg"
+                >
+                  <span className={cn('rounded-full p-2', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
+                    {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-display text-base font-bold text-primary">
+                      {dateBR(c.abertoEm)}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {isFechado
+                        ? `Fechado em ${dateTimeBR(c.fechadoEm)}`
+                        : `Aberto em ${dateTimeBR(c.abertoEm)}`}
+                    </p>
+                  </div>
+                  <Badge tone={isFechado ? 'neutral' : 'success'}>
+                    {isFechado ? 'FECHADO' : 'ABERTO'}
+                  </Badge>
+                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+                {isOpen && (
+                  <div className="border-t border-divider px-5 py-4">
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
+                      <Row label="Saldo inicial" value={currency(c.saldoInicial)} />
+                      <Row
+                        label="Saldo final (real)"
+                        value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
+                      />
+                      <Row label="Operador" value={c.abertoPor?.slice(0, 8) ?? '—'} />
+                      {c.observacoes && (
+                        <div className="md:col-span-2">
+                          <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                            Observações
+                          </dt>
+                          <dd className="text-sm text-ink">{c.observacoes}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={() => openDetail(c)}>
+                        Ver detalhes
+                      </Button>
+                      {isFechado && (
+                        <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
+                          Reabrir caixa
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={!!detailTarget}
+        onClose={() => {
+          setDetailTarget(null);
+          setDetailStats(null);
+        }}
+        title="Detalhes do Caixa"
+        subtitle={detailTarget ? dateTimeBR(detailTarget.abertoEm) : undefined}
+        icon={<History className="h-5 w-5" />}
+        size="lg"
+      >
+        {detailLoading || !detailStats ? (
+          <Loading />
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-lg bg-soft-green p-4">
+              <dl className="grid grid-cols-2 gap-y-1 text-sm">
+                <dt className="text-primary/70">Saldo inicial</dt>
+                <dd className="text-right font-bold text-primary">
+                  {currency(detailTarget?.saldoInicial ?? 0)}
+                </dd>
+                <dt className="text-primary/70">Entradas (+)</dt>
+                <dd className="text-right font-bold text-status-success">
+                  {currency(detailStats.totalEntradas)}
+                </dd>
+                <dt className="text-primary/70">Saídas (−)</dt>
+                <dd className="text-right font-bold text-status-error">
+                  {currency(detailStats.totalApenasSaidas)}
+                </dd>
+                <dt className="text-primary/70">Sangrias (−)</dt>
+                <dd className="text-right font-bold text-status-warning">
+                  {currency(detailStats.totalSangrias)}
+                </dd>
+                <dt className="border-t border-primary/20 pt-2 font-bold text-primary">
+                  Saldo esperado
+                </dt>
+                <dd className="border-t border-primary/20 pt-2 text-right font-display text-base font-bold text-primary">
+                  {currency(
+                    (detailTarget?.saldoInicial ?? 0) +
+                      detailStats.totalEntradas -
+                      detailStats.totalSaidas
+                  )}
+                </dd>
+                <dt className="font-bold text-primary">Saldo final (real)</dt>
+                <dd className="text-right font-display text-base font-bold text-primary">
+                  {detailTarget?.saldoFinalReal != null
+                    ? currency(detailTarget.saldoFinalReal)
+                    : '—'}
+                </dd>
+              </dl>
+            </div>
+            <SectionList
+              title="Entradas"
+              items={[
+                ...detailStats.entradasAgendamentos.map((a) => ({
+                  id: a.id,
+                  title: a.servicos?.nome ?? 'Serviço',
+                  subtitle: a.cliente?.nome_completo ?? '',
+                  value: Number(a.valor_total ?? 0),
+                  positive: true,
+                })),
+                ...detailStats.entradasOutras.map((c) => ({
+                  id: c.id,
+                  title: c.titulo ?? 'Entrada',
+                  subtitle: c.descricao ?? '',
+                  value: Number(c.valor ?? 0),
+                  positive: true,
+                })),
+              ]}
+            />
+            <SectionList
+              title="Saídas"
+              items={detailStats.saidasDetalhes.map((c) => ({
+                id: c.id,
+                title: c.titulo ?? 'Saída',
+                subtitle: c.descricao ?? '',
+                value: Number(c.valor ?? 0),
+                positive: false,
+              }))}
+            />
+            <SectionList
+              title="Sangrias"
+              items={detailStats.sangriasDetalhes.map((c) => ({
+                id: c.id,
+                title: c.titulo ?? 'Sangria',
+                subtitle: c.descricao ?? '',
+                value: Number(c.valor ?? 0),
+                positive: false,
+              }))}
+            />
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        open={!!reopenTarget}
+        title="Reabrir caixa?"
+        message="Apenas é possível reabrir se não houver outro caixa atualmente aberto."
+        variant="primary"
+        confirmLabel="Reabrir"
+        onConfirm={handleReopen}
+        onCancel={() => setReopenTarget(null)}
+      />
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</dt>
+      <dd className="text-sm text-ink">{value}</dd>
+    </>
+  );
+}
+
+function SectionList({
+  title,
+  items,
+}: {
+  title: string;
+  items: { id: string; title: string; subtitle: string; value: number; positive: boolean }[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">{title}</p>
+      <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
+        {items.map((it) => (
+          <li key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+            <div className="flex-1 min-w-0">
+              <p className="truncate font-semibold text-primary">{it.title}</p>
+              <p className="truncate text-xs text-ink-muted">{it.subtitle}</p>
+            </div>
+            <p className={cn('font-bold', it.positive ? 'text-status-success' : 'text-status-error')}>
+              {it.positive ? '+' : '−'}
+              {currency(it.value)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

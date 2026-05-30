@@ -1,0 +1,324 @@
+import { create } from 'zustand';
+import { supabase } from '@/lib/supabase';
+import { clinicasRepo } from '@/repositories/clinicas';
+import type { ClinicaAcesso, UserType } from '@/types/models';
+import { setMonitoringUser } from '@/lib/monitoring';
+import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
+
+const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
+
+interface AuthState {
+  isAuthenticated: boolean;
+  recoveryMode: boolean;
+  ready: boolean;
+
+  userId: string | null;
+  userNome: string | null;
+  userEmail: string | null;
+  userTelefone: string | null;
+  userTipo: UserType | null;
+  userCargo: string | null;
+  userAvatarUrl: string | null;
+  userCriadoEm: string | null;
+
+  /** Clínicas em que o profissional/admin atua (junção `profissional_clinicas`). */
+  clinicasAcessiveis: ClinicaAcesso[];
+  /** Clínica selecionada no shell admin/profissional. null para super_admin/cliente. */
+  clinicaAtivaId: string | null;
+
+  initialize: () => Promise<void>;
+  clearRecoveryMode: () => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: {
+    nome: string;
+    email: string;
+    telefone?: string;
+    password: string;
+    tipo?: UserType;
+    cargo?: string;
+  }) => Promise<void>;
+  requestPasswordRecovery: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
+  refreshClinicas: () => Promise<void>;
+  /** Define qual clínica está ativa no shell admin/profissional (persiste). */
+  setClinicaAtiva: (clinicaId: string | null) => void;
+  updateProfile: (input: {
+    nome?: string;
+    email?: string;
+    telefone?: string;
+    cargo?: string;
+  }) => Promise<void>;
+  uploadAvatar: (file: File) => Promise<void>;
+  isAdmin: () => boolean;
+  isProfissional: () => boolean;
+  isSuperAdmin: () => boolean;
+  /** Retorna a `ClinicaAcesso` ativa atual, se houver. */
+  getClinicaAtiva: () => ClinicaAcesso | null;
+}
+
+const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+
+export const useAuth = create<AuthState>((set, get) => ({
+  isAuthenticated: false,
+  recoveryMode: false,
+  ready: false,
+  userId: null,
+  userNome: null,
+  userEmail: null,
+  userTelefone: null,
+  userTipo: null,
+  userCargo: null,
+  userAvatarUrl: null,
+  userCriadoEm: null,
+  clinicasAcessiveis: [],
+  clinicaAtivaId: null,
+
+  initialize: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      await get().refreshProfile();
+      await get().refreshClinicas();
+      set({ isAuthenticated: true });
+    }
+    set({ ready: true });
+
+    supabase.auth.onAuthStateChange(async (event) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        await get().refreshProfile();
+        await get().refreshClinicas();
+        set({ isAuthenticated: true, recoveryMode: false });
+      } else if (event === 'SIGNED_OUT') {
+        set({
+          isAuthenticated: false,
+          recoveryMode: false,
+          userId: null,
+          userNome: null,
+          userEmail: null,
+          userTelefone: null,
+          userTipo: null,
+          userCargo: null,
+          userAvatarUrl: null,
+          userCriadoEm: null,
+          clinicasAcessiveis: [],
+          clinicaAtivaId: null,
+        });
+        try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+      } else if (event === 'PASSWORD_RECOVERY') {
+        set({ recoveryMode: true });
+      }
+    });
+  },
+
+  clearRecoveryMode: () => set({ recoveryMode: false }),
+
+  refreshProfile: async () => {
+    const { data: userData } = await supabase.auth.getUser();
+    const user = userData.user;
+    if (!user) return;
+    const { data: profile } = await supabase
+      .from('perfis')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    set({
+      userId: user.id,
+      userNome: profile?.nome_completo ?? user.user_metadata?.nome ?? '',
+      userEmail: user.email ?? '',
+      userTelefone: profile?.telefone ?? null,
+      userTipo: (profile?.tipo as UserType) ?? 'cliente',
+      userCargo: profile?.cargo ?? null,
+      userAvatarUrl: profile?.avatar_url ?? DEFAULT_AVATAR,
+      userCriadoEm: profile?.criado_em ?? user.created_at ?? null,
+    });
+
+    // Observabilidade: associa o usuário a erros (Sentry) e eventos (PostHog).
+    setMonitoringUser({ id: user.id, email: user.email });
+    identifyUser(user.id, {
+      email: user.email,
+      nome: profile?.nome_completo ?? null,
+      tipo: (profile?.tipo as string) ?? null,
+      clinicaId: get().clinicaAtivaId,
+    });
+  },
+
+  refreshClinicas: async () => {
+    const uid = get().userId;
+    if (!uid) {
+      set({ clinicasAcessiveis: [], clinicaAtivaId: null });
+      return;
+    }
+    // Super-admin e cliente não têm vínculos por design.
+    const tipo = get().userTipo;
+    if (tipo === 'cliente' || tipo === 'super_admin') {
+      set({ clinicasAcessiveis: [], clinicaAtivaId: null });
+      return;
+    }
+    try {
+      const lista = await clinicasRepo.listAcessosOf(uid);
+      // Restaura clínica ativa do storage se ainda for válida; senão pega a
+      // primeira (ou null se nenhum vínculo).
+      let saved: string | null = null;
+      try { saved = window.localStorage.getItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+      const active =
+        (saved && lista.find((c) => c.clinicaId === saved)?.clinicaId) ??
+        lista[0]?.clinicaId ??
+        null;
+      set({ clinicasAcessiveis: lista, clinicaAtivaId: active });
+    } catch (e) {
+      console.warn('refreshClinicas:', e);
+      set({ clinicasAcessiveis: [], clinicaAtivaId: null });
+    }
+  },
+
+  setClinicaAtiva: (clinicaId) => {
+    set({ clinicaAtivaId: clinicaId });
+    try {
+      if (clinicaId) window.localStorage.setItem(ACTIVE_CLINIC_KEY, clinicaId);
+      else window.localStorage.removeItem(ACTIVE_CLINIC_KEY);
+    } catch { /* ignore */ }
+  },
+
+  getClinicaAtiva: () => {
+    const id = get().clinicaAtivaId;
+    if (!id) return null;
+    return get().clinicasAcessiveis.find((c) => c.clinicaId === id) ?? null;
+  },
+
+  updateProfile: async (input) => {
+    const userId = get().userId;
+    if (!userId) throw new Error('Usuário não autenticado.');
+    const updates: any = {};
+    if (input.nome !== undefined) updates.nome_completo = input.nome;
+    if (input.telefone !== undefined) updates.telefone = input.telefone;
+    if (input.cargo !== undefined) updates.cargo = input.cargo;
+    if (Object.keys(updates).length > 0) {
+      const { error } = await supabase.from('perfis').update(updates).eq('id', userId);
+      if (error) throw error;
+    }
+    if (input.email !== undefined) {
+      const { error } = await supabase.auth.updateUser({ email: input.email });
+      if (error) throw error;
+    }
+    await get().refreshProfile();
+  },
+
+  uploadAvatar: async (file) => {
+    const userId = get().userId;
+    if (!userId) throw new Error('Usuário não autenticado.');
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+    const path = `${userId}/avatar_${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from('avatares').upload(path, file, {
+      cacheControl: '3600',
+      upsert: true,
+    });
+    if (upErr) {
+      // Fallback: try a different bucket name common in Supabase
+      const { error: upErr2 } = await supabase.storage.from('avatars').upload(path, file, {
+        cacheControl: '3600',
+        upsert: true,
+      });
+      if (upErr2) throw upErr2;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
+    } else {
+      const { data } = supabase.storage.from('avatares').getPublicUrl(path);
+      await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
+    }
+    await get().refreshProfile();
+  },
+
+  login: async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await get().refreshProfile();
+    await get().refreshClinicas();
+    set({ isAuthenticated: true });
+    track('login', { tipo: get().userTipo });
+  },
+
+  register: async ({ nome, email, telefone, password, tipo = 'cliente', cargo }) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          nome_completo: nome,
+          telefone,
+          tipo,
+          cargo,
+        },
+      },
+    });
+    if (error) throw error;
+  },
+
+  requestPasswordRecovery: async (email) => {
+    const redirectTo = `${window.location.origin}/redefinir-senha`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+  },
+
+  updatePassword: async (newPassword) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    set({ recoveryMode: false });
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const email = get().userEmail;
+    if (!email) throw new Error('Sessão expirada.');
+    // Valida senha atual tentando logar
+    const { error: loginErr } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    });
+    if (loginErr) {
+      throw new Error('Senha atual incorreta.');
+    }
+    // Atualiza para nova senha
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  },
+
+  logout: async () => {
+    // SEMPRE limpa o estado local primeiro — assim, mesmo que signOut falhe (rede,
+    // sessão expirada, etc.) o usuário sai da conta no app.
+    set({
+      isAuthenticated: false,
+      recoveryMode: false,
+      userId: null,
+      userNome: null,
+      userEmail: null,
+      userTelefone: null,
+      userTipo: null,
+      userCargo: null,
+      userAvatarUrl: null,
+      userCriadoEm: null,
+      clinicasAcessiveis: [],
+      clinicaAtivaId: null,
+    });
+    try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+    track('logout');
+    setMonitoringUser(null);
+    resetAnalytics();
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      // Já limpamos o estado local; ignorar erros de signOut (sessão pode já estar
+      // inválida no servidor).
+      console.warn('signOut error (ignorado):', e);
+    }
+  },
+
+  isAdmin: () => {
+    const t = get().userTipo;
+    return t === 'admin' || t === 'administrador';
+  },
+  isProfissional: () => get().userTipo === 'profissional',
+  isSuperAdmin: () => get().userTipo === 'super_admin',
+}));

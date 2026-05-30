@@ -1,0 +1,152 @@
+import { create } from 'zustand';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * Estado de configurações da clínica ATIVA (1 linha de `configuracoes_clinica`).
+ *
+ * Modo multi-clínica: o caller é responsável por chamar `loadConfig(clinicaId)`
+ * sempre que a clínica ativa muda — pelo cliente (via `clinicSelection.id`),
+ * pelo admin/profissional (via `auth.clinicaAtivaId`) ou pelo super-admin
+ * quando estiver inspecionando uma clínica específica.
+ */
+/** Comodidades exibidas na vitrine (chaves fixas). */
+export interface Comodidades {
+  wifi?: boolean;
+  estacionamento?: boolean;
+  /** Quando o estacionamento é ativo: true = pago, false/undefined = gratuito. */
+  estacionamento_pago?: boolean;
+  acessibilidade?: boolean;
+  atendimento_crianca?: boolean;
+}
+
+/** Formas de pagamento aceitas e exibidas na vitrine. */
+export interface FormasPagamento {
+  pix?: boolean;
+  debito?: boolean;
+  credito?: boolean;
+  dinheiro?: boolean;
+}
+
+/** Rede social exibida na vitrine. `handle` sem o '@'. */
+export interface RedeSocial {
+  rede: string;
+  handle: string;
+}
+
+export interface ClinicConfigState {
+  /** PK da linha em `configuracoes_clinica` (UUID). */
+  id: string | null;
+  /** FK para `clinicas.id`. */
+  clinicaId: string | null;
+  nomeComercial: string;
+  endereco: string | null;
+  cep: string | null;
+  rua: string | null;
+  numero: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  uf: string | null;
+  sobre: string | null;
+  comodidades: Comodidades;
+  formasPagamento: FormasPagamento;
+  redesSociais: RedeSocial[];
+  telefoneFixo: string | null;
+  telefoneFixoAtivo: boolean;
+  whatsapp: string | null;
+  emailContato: string | null;
+  descricao: string | null;
+  logoUrl: string | null;
+  taxaDebito: number;
+  taxaCredito: number;
+  taxaCreditoParcelado: number;
+  taxaPix: number;
+  descontoMaximoPercentual: number;
+}
+
+interface AppConfigState extends ClinicConfigState {
+  loaded: boolean;
+  /** Carrega configuração da clínica indicada. Se `null`, reseta. */
+  loadConfig: (clinicaId: string | null) => Promise<void>;
+  /** Reset completo (logout, troca de cliente, etc.). */
+  reset: () => void;
+}
+
+const DEFAULT_CONFIG: ClinicConfigState = {
+  id: null,
+  clinicaId: null,
+  nomeComercial: '',
+  endereco: null,
+  cep: null,
+  rua: null,
+  numero: null,
+  bairro: null,
+  cidade: null,
+  uf: null,
+  sobre: null,
+  comodidades: {},
+  formasPagamento: {},
+  redesSociais: [],
+  telefoneFixo: null,
+  telefoneFixoAtivo: true,
+  whatsapp: null,
+  emailContato: null,
+  descricao: null,
+  logoUrl: null,
+  taxaDebito: 0,
+  taxaCredito: 0,
+  taxaCreditoParcelado: 0,
+  taxaPix: 0,
+  descontoMaximoPercentual: 100,
+};
+
+export const useAppConfig = create<AppConfigState>((set) => ({
+  ...DEFAULT_CONFIG,
+  loaded: false,
+
+  loadConfig: async (clinicaId) => {
+    if (!clinicaId) {
+      set({ ...DEFAULT_CONFIG, loaded: true });
+      return;
+    }
+    const { data, error } = await supabase
+      .from('configuracoes_clinica')
+      .select('*')
+      .eq('clinica_id', clinicaId)
+      .maybeSingle();
+    if (error || !data) {
+      // Não há linha de config para esta clínica — usa defaults mas preserva o id.
+      set({ ...DEFAULT_CONFIG, clinicaId, loaded: true });
+      return;
+    }
+    set({
+      id: data.id ?? null,
+      clinicaId: data.clinica_id ?? clinicaId,
+      nomeComercial: data.nome_comercial ?? DEFAULT_CONFIG.nomeComercial,
+      endereco: data.endereco,
+      cep: data.cep ?? null,
+      rua: data.rua ?? null,
+      numero: data.numero ?? null,
+      bairro: data.bairro ?? null,
+      cidade: data.cidade ?? null,
+      uf: data.uf ?? null,
+      sobre: data.sobre ?? null,
+      comodidades: (data.comodidades as Comodidades) ?? {},
+      formasPagamento: (data.formas_pagamento as FormasPagamento) ?? {},
+      redesSociais: Array.isArray(data.redes_sociais) ? (data.redes_sociais as RedeSocial[]) : [],
+      telefoneFixo: data.telefone_fixo,
+      telefoneFixoAtivo: data.telefone_fixo_ativo ?? true,
+      whatsapp: data.whatsapp,
+      emailContato: data.email_contato,
+      descricao: data.descricao,
+      logoUrl: data.logo_url,
+      taxaDebito: Number(data.taxa_debito ?? 0),
+      taxaCredito: Number(data.taxa_credito ?? 0),
+      taxaCreditoParcelado: Number(data.taxa_credito_parcelado ?? 0),
+      taxaPix: Number(data.taxa_pix ?? 0),
+      descontoMaximoPercentual: Number(data.desconto_maximo_percentual ?? 100),
+      loaded: true,
+    });
+  },
+
+  reset: () => set({ ...DEFAULT_CONFIG, loaded: false }),
+}));

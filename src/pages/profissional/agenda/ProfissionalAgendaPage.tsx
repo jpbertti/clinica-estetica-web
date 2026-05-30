@@ -1,0 +1,823 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  Calendar,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Filter,
+  LayoutGrid,
+  List as ListIcon,
+  Lock,
+  XCircle,
+} from 'lucide-react';
+import { useAuth } from '@/stores/auth';
+import { appointmentsRepo } from '@/repositories/appointments';
+import { professionalsRepo } from '@/repositories/professionals';
+import { caixaRepo } from '@/repositories/caixa';
+import { notificationsRepo } from '@/repositories/notifications';
+import { supabase } from '@/lib/supabase';
+import type { AppointmentModel, AppointmentStatus } from '@/types/models';
+import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Card } from '@/components/ui/Card';
+import {
+  PaymentDialog,
+  type PaymentResult,
+} from '@/components/dialogs/PaymentDialog';
+import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet';
+import { SwitchProfessionalDialog } from '@/components/dialogs/SwitchProfessionalDialog';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { Modal } from '@/components/dialogs/Modal';
+import {
+  AppointmentRow,
+  GridView,
+  MonthlyView,
+  groupByDay,
+  MESES,
+  DIAS_LONG,
+  DIAS_SHORT,
+  type ActionId,
+  type AgendaBlock,
+  type LunchTime,
+} from '@/components/agenda/AgendaViews';
+import { cn } from '@/lib/cn';
+import { currency } from '@/utils/format';
+
+type ViewMode = 'list' | 'grid' | 'monthly';
+type StatusFilter = 'todos' | AppointmentStatus;
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string; dot: string }[] = [
+  { value: 'todos', label: 'Todos', dot: 'bg-primary' },
+  { value: 'confirmado', label: 'Confirmado', dot: 'bg-status-success' },
+  { value: 'pendente', label: 'Pendente', dot: 'bg-status-warning' },
+  { value: 'concluido', label: 'Concluído', dot: 'bg-status-info' },
+  { value: 'cancelado', label: 'Cancelado', dot: 'bg-status-error' },
+  { value: 'no_show', label: 'No-show', dot: 'bg-status-warning' },
+];
+
+export default function ProfissionalAgendaPage() {
+  const navigate = useNavigate();
+  const { userId, userTipo, clinicaAtivaId } = useAuth();
+
+  const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [isCalendarExpanded, setIsCalendarExpanded] = useState(false);
+  const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeCaixaId, setActiveCaixaId] = useState<string | null>(null);
+  const [clinicAvailableDays, setClinicAvailableDays] = useState<Set<number>>(new Set());
+  const [blockedDays, setBlockedDays] = useState<Set<string>>(new Set());
+  const [lunch, setLunch] = useState<LunchTime | null>(null);
+  const [agendaBlocks, setAgendaBlocks] = useState<AgendaBlock[]>([]);
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+
+  // dialogs
+  const [paymentTarget, setPaymentTarget] = useState<{
+    appt: AppointmentModel;
+    newStatus: AppointmentStatus | 'pagar';
+  } | null>(null);
+  const [descontoMaximo, setDescontoMaximo] = useState(100);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentModel | null>(null);
+  const [switchTarget, setSwitchTarget] = useState<AppointmentModel | null>(null);
+  const [unpaidTarget, setUnpaidTarget] = useState<AppointmentModel | null>(null);
+  const [closedCaixaOpen, setClosedCaixaOpen] = useState(false);
+  const [statusSubMenu, setStatusSubMenu] = useState<AppointmentModel | null>(null);
+
+  // ====== Data loaders ============================================
+  const loadAvailability = useCallback(async () => {
+    if (!userId || !clinicaAtivaId) return;
+    try {
+      const [days, blocks] = await Promise.all([
+        professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
+        professionalsRepo.getMonthlyBlocks(
+          clinicaAtivaId,
+          userId,
+          selectedDate.getFullYear(),
+          selectedDate.getMonth() + 1
+        ),
+      ]);
+      setClinicAvailableDays(days);
+      const set = new Set<string>();
+      blocks.forEach((b: any) => {
+        if (b.dia_todo) set.add(b.data);
+      });
+      setBlockedDays(set);
+    } catch (e) {
+      console.warn('Erro ao carregar disponibilidade:', e);
+    }
+  }, [userId, selectedDate, clinicaAtivaId]);
+
+  const loadAppointments = useCallback(async () => {
+    if (!userId || !clinicaAtivaId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      // Caixa é opcional — não deve impedir o carregamento da agenda.
+      try {
+        const caixa = await caixaRepo.current(clinicaAtivaId);
+        setActiveCaixaId(caixa?.id ?? null);
+      } catch (e) {
+        console.warn('Não foi possível carregar o caixa ativo:', e);
+        setActiveCaixaId(null);
+      }
+
+      // Almoço + bloqueios do dia
+      const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(clinicaAtivaId, userId, selectedDate);
+      const lunchRaw = blocks.lunch as any;
+      if (lunchRaw?.hora_inicio && lunchRaw?.hora_fim) {
+        const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
+        const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
+        setLunch({ inicio: { h: ih, m: im }, fim: { h: fh, m: fm } });
+      } else {
+        setLunch(null);
+      }
+      setAgendaBlocks(blocks.blocks as AgendaBlock[]);
+
+      // Range
+      const isMonthly = viewMode === 'monthly';
+      const start = isMonthly
+        ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 0, 0, 0)
+        : new Date(
+            selectedDate.getFullYear(),
+            selectedDate.getMonth(),
+            selectedDate.getDate(),
+            0, 0, 0
+          );
+      const end = isMonthly
+        ? new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0, 23, 59, 59)
+        : new Date(
+            selectedDate.getFullYear(),
+            selectedDate.getMonth(),
+            selectedDate.getDate(),
+            23, 59, 59
+          );
+
+      const list = await appointmentsRepo.listForProfessionalInRange(
+        userId,
+        start.toISOString(),
+        end.toISOString(),
+        statusFilter === 'todos' ? undefined : statusFilter
+      );
+      setAppointments(list);
+    } catch (e: any) {
+      console.error(e);
+      setError(e?.message ?? 'Erro ao carregar agendamentos.');
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, selectedDate, statusFilter, viewMode, clinicaAtivaId]);
+
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
+
+  useEffect(() => {
+    loadAvailability();
+  }, [loadAvailability]);
+
+  // Fecha menu de filtro ao clicar fora
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (filterMenuRef.current && !filterMenuRef.current.contains(e.target as Node)) {
+        setFilterMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, []);
+
+  // ====== Status / pagamento ======================================
+  const startStatusChange = async (appt: AppointmentModel, newStatus: AppointmentStatus | 'pagar') => {
+    if (!userId) return;
+
+    // Só permite concluir atendimentos de HOJE (ou anteriores). Bloqueia de
+    // amanhã em diante — comparação por DIA, não pela hora.
+    if (newStatus === 'concluido') {
+      const appt0 = new Date(appt.dataHora);
+      appt0.setHours(0, 0, 0, 0);
+      const hoje0 = new Date();
+      hoje0.setHours(0, 0, 0, 0);
+      if (appt0 > hoje0) {
+        toast.error('Só é possível finalizar atendimentos do dia. Aguarde a data do agendamento.');
+        return;
+      }
+    }
+
+    const needsPayment =
+      (newStatus === 'concluido' && !appt.pago) ||
+      newStatus === 'pagar';
+
+    if (needsPayment) {
+      if (!clinicaAtivaId) return;
+      // verifica caixa aberto
+      const caixa = await caixaRepo.current(clinicaAtivaId).catch(() => null);
+      setActiveCaixaId(caixa?.id ?? null);
+      if (!caixa) {
+        setClosedCaixaOpen(true);
+        return;
+      }
+      // busca desconto máximo
+      try {
+        const { data } = await supabase
+          .from('configuracoes_clinica')
+          .select('desconto_maximo_percentual')
+          .limit(1)
+          .maybeSingle();
+        setDescontoMaximo(Number(data?.desconto_maximo_percentual ?? 100));
+      } catch {
+        setDescontoMaximo(100);
+      }
+      setPaymentTarget({ appt, newStatus });
+      return;
+    }
+
+    // sem pagamento: aplica direto
+    await applyStatusUpdate(appt, newStatus);
+  };
+
+  const applyStatusUpdate = async (
+    appt: AppointmentModel,
+    newStatus: AppointmentStatus | 'pagar',
+    paymentData?: PaymentResult
+  ) => {
+    if (!userId) return;
+    try {
+      let comissao: number | undefined;
+      if (
+        newStatus === 'pagar' ||
+        (newStatus === 'concluido' && paymentData)
+      ) {
+        try {
+          const { data: prof } = await supabase
+            .from('perfis')
+            .select('comissao_agendamentos_percentual')
+            .eq('id', appt.profissionalId)
+            .single();
+          comissao = Number(prof?.comissao_agendamentos_percentual ?? 0);
+        } catch {
+          comissao = 0;
+        }
+      }
+
+      await appointmentsRepo.updateStatusOrPayment({
+        appointmentId: appt.id,
+        newStatus,
+        appointmentSnapshot: appt,
+        paymentData: paymentData as Record<string, any> | undefined,
+        descontoAplicadoPor: userId,
+        activeCaixaId,
+        comissaoPercentualProfissional: comissao,
+      });
+
+      // Notificações
+      await sendStatusNotifications(appt, newStatus, paymentData);
+
+      toast.success('Atualizado com sucesso.');
+      await loadAppointments();
+    } catch (e: any) {
+      console.error(e);
+      toast.error(e?.message ?? 'Erro ao atualizar.');
+    }
+  };
+
+  const sendStatusNotifications = async (
+    appt: AppointmentModel,
+    newStatus: AppointmentStatus | 'pagar',
+    paymentData?: PaymentResult
+  ) => {
+    if (!userId) return;
+    const apptDate = new Date(appt.dataHora);
+    const dd = String(apptDate.getDate()).padStart(2, '0');
+    const mm = String(apptDate.getMonth() + 1).padStart(2, '0');
+    const dateStr = `${dd}/${mm}`;
+    const hh = String(apptDate.getHours()).padStart(2, '0');
+    const mi = String(apptDate.getMinutes()).padStart(2, '0');
+    const timeStr = `${hh}:${mi}`;
+    const servico = appt.servicoNome ?? 'procedimento';
+    const valor = paymentData?.valor_total ?? appt.valorTotal ?? 0;
+
+    let titulo = 'Status de Agendamento';
+    let mensagem = `O status do seu agendamento de ${servico} foi atualizado.`;
+    let tipo = 'status_change';
+
+    switch (newStatus) {
+      case 'concluido':
+        titulo = 'Atendimento Finalizado';
+        mensagem = `Seu atendimento de ${servico} em ${dateStr} às ${timeStr} foi finalizado.`;
+        tipo = 'concluido';
+        break;
+      case 'confirmado':
+        titulo = 'Agendamento Confirmado';
+        mensagem = `Seu agendamento de ${servico} foi confirmado para ${dateStr} às ${timeStr}.`;
+        tipo = 'confirmado';
+        break;
+      case 'cancelado':
+        titulo = 'Agendamento Cancelado';
+        mensagem = `Seu agendamento de ${servico} para ${dateStr} às ${timeStr} foi cancelado.`;
+        tipo = 'cancelamento';
+        break;
+      case 'no_show':
+        titulo = 'No-show Registrado';
+        mensagem = `Registramos que você não compareceu ao agendamento de ${servico} em ${dateStr} às ${timeStr}.`;
+        tipo = 'no_show';
+        break;
+      case 'pagar':
+        titulo = 'Pagamento Lançado';
+        mensagem = `Pagamento do atendimento de ${servico} em ${dateStr} às ${timeStr} registrado. Valor: ${currency(valor)}.`;
+        tipo = 'pagamento';
+        break;
+    }
+
+    try {
+      await notificationsRepo.create({
+        userId: appt.clienteId,
+        titulo,
+        mensagem,
+        tipo,
+      });
+      await notificationsRepo.create({
+        userId,
+        titulo: 'Alteração Realizada',
+        mensagem: `Você alterou o status do agendamento de ${servico} (${
+          appt.clienteNome ?? 'cliente'
+        }) para ${String(newStatus).toUpperCase()}.`,
+        tipo: 'logger',
+      });
+    } catch (e) {
+      console.warn('Falha ao notificar:', e);
+    }
+  };
+
+  const handlePaymentConfirm = async (result: PaymentResult) => {
+    if (!paymentTarget) return;
+    await applyStatusUpdate(paymentTarget.appt, paymentTarget.newStatus, result);
+    setPaymentTarget(null);
+  };
+
+  const handleMarkUnpaid = async () => {
+    if (!unpaidTarget) return;
+    try {
+      await appointmentsRepo.markAsUnpaid(unpaidTarget.id);
+      toast.success('Agendamento marcado como NÃO PAGO.');
+      setUnpaidTarget(null);
+      await loadAppointments();
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao atualizar.');
+    }
+  };
+
+  // ====== Navegação / helpers de calendário ======================
+  const changeMonth = (offset: number) => {
+    const newDate = new Date(selectedDate);
+    newDate.setMonth(newDate.getMonth() + offset);
+    setSelectedDate(newDate);
+  };
+
+  const isDayUnavailable = (day: Date) => {
+    const dow = day.getDay();
+    const isClosed = clinicAvailableDays.size > 0 && !clinicAvailableDays.has(dow);
+    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    const isBlocked = blockedDays.has(key);
+    return { isClosed, isBlocked, isUnavailable: isClosed || isBlocked };
+  };
+
+  // Auto-scroll do day-selector
+  const daySelectorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!daySelectorRef.current) return;
+    const itemWidth = 68; // ~60 width + gap
+    const containerWidth = daySelectorRef.current.clientWidth;
+    const target = (selectedDate.getDate() - 1) * itemWidth - containerWidth / 2 + itemWidth / 2;
+    daySelectorRef.current.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()]);
+
+  const daysInMonth = useMemo(
+    () => new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate(),
+    [selectedDate.getFullYear(), selectedDate.getMonth()]
+  );
+
+  const calendarCells = useMemo(() => {
+    const firstDow = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1).getDay();
+    const cells: Array<Date | null> = [];
+    for (let i = 0; i < firstDow; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), d));
+    }
+    return cells;
+  }, [selectedDate.getFullYear(), selectedDate.getMonth(), daysInMonth]);
+
+  const monthlyGrouped = useMemo(() => groupByDay(appointments), [appointments]);
+
+  // ====== Renderers =============================================
+  const currentStatusOption =
+    STATUS_OPTIONS.find((o) => o.value === statusFilter) ?? STATUS_OPTIONS[0];
+
+  return (
+    <div>
+      <PageHeader
+        title="Agenda"
+        subtitle={DIAS_LONG[selectedDate.getDay()] +
+          ', ' +
+          String(selectedDate.getDate()).padStart(2, '0') +
+          ' de ' +
+          MESES[selectedDate.getMonth()] +
+          ' de ' +
+          selectedDate.getFullYear()}
+      />
+
+      {/* Header: month nav + view toggle */}
+      <Card className="mb-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center justify-between gap-2 md:flex-1">
+            <button
+              onClick={() => changeMonth(-1)}
+              className="rounded-full p-2 text-primary hover:bg-bg"
+              aria-label="Mês anterior"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <p className="font-display text-xl font-bold text-primary">
+              {MESES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+            </p>
+            <button
+              onClick={() => changeMonth(1)}
+              className="rounded-full p-2 text-primary hover:bg-bg"
+              aria-label="Próximo mês"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Status filter */}
+            <div ref={filterMenuRef} className="relative">
+              <button
+                onClick={() => setFilterMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-xs font-semibold text-primary shadow-card hover:bg-bg"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                <span className={cn('inline-block h-2 w-2 rounded-full', currentStatusOption.dot)} />
+                {currentStatusOption.label}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+              {filterMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-divider bg-white py-1 shadow-elev">
+                  {STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => {
+                        setStatusFilter(opt.value);
+                        setFilterMenuOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg',
+                        statusFilter === opt.value && 'font-bold text-primary'
+                      )}
+                    >
+                      <span className={cn('inline-block h-2 w-2 rounded-full', opt.dot)} />
+                      {opt.label}
+                      {statusFilter === opt.value && <CheckCircle className="ml-auto h-4 w-4 text-primary" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* View mode toggle */}
+            <div className="inline-flex rounded-lg border border-divider bg-white p-1">
+              <button
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  'rounded-md px-2 py-1.5 text-primary',
+                  viewMode === 'list' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
+                )}
+                title="Lista"
+              >
+                <ListIcon className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('grid')}
+                className={cn(
+                  'rounded-md px-2 py-1.5 text-primary',
+                  viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
+                )}
+                title="Grid horário"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('monthly')}
+                className={cn(
+                  'rounded-md px-2 py-1.5 text-primary',
+                  viewMode === 'monthly' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
+                )}
+                title="Mês inteiro"
+              >
+                <CalendarRange className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Day selector (apenas em list/grid) */}
+        {viewMode !== 'monthly' && (
+          <div className="mt-4">
+            <div
+              ref={daySelectorRef}
+              className="flex gap-2 overflow-x-auto pb-2"
+              style={{ scrollbarWidth: 'thin' }}
+            >
+              {Array.from({ length: daysInMonth }, (_, i) => {
+                const day = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i + 1);
+                const isSel =
+                  day.getDate() === selectedDate.getDate() &&
+                  day.getMonth() === selectedDate.getMonth();
+                const { isUnavailable } = isDayUnavailable(day);
+                return (
+                  <button
+                    key={i}
+                    onClick={() => setSelectedDate(day)}
+                    className={cn(
+                      'flex h-[68px] w-[60px] flex-shrink-0 flex-col items-center justify-center rounded-2xl border transition',
+                      isSel
+                        ? isUnavailable
+                          ? 'border-status-error bg-status-error text-white'
+                          : 'border-accent bg-primary text-white shadow-card'
+                        : isUnavailable
+                          ? 'border-status-error/30 bg-status-error-light text-status-error'
+                          : 'border-divider bg-white text-primary hover:bg-bg'
+                    )}
+                  >
+                    <span className="text-[10px] font-semibold uppercase">
+                      {DIAS_SHORT[day.getDay()].slice(0, 3)}
+                    </span>
+                    <span className="text-lg font-bold">{day.getDate()}</span>
+                    {isUnavailable && !isSel && <Lock className="h-2.5 w-2.5" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => setIsCalendarExpanded((v) => !v)}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
+              {isCalendarExpanded ? <ChevronDown className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
+              {isCalendarExpanded ? 'Fechar Calendário' : 'Abrir Calendário'}
+            </button>
+
+            {isCalendarExpanded && (
+              <div className="mt-3 grid grid-cols-7 gap-1">
+                {DIAS_SHORT.map((d) => (
+                  <p key={d} className="text-center text-[10px] font-bold uppercase text-ink-muted">
+                    {d}
+                  </p>
+                ))}
+                {calendarCells.map((d, i) => {
+                  if (!d) return <div key={i} />;
+                  const isSel =
+                    d.getDate() === selectedDate.getDate() &&
+                    d.getMonth() === selectedDate.getMonth();
+                  const { isUnavailable } = isDayUnavailable(d);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setSelectedDate(d);
+                        setIsCalendarExpanded(false);
+                      }}
+                      className={cn(
+                        'flex aspect-square items-center justify-center rounded-full text-sm transition',
+                        isSel
+                          ? isUnavailable
+                            ? 'bg-status-error font-bold text-white'
+                            : 'bg-primary font-bold text-white'
+                          : isUnavailable
+                            ? 'bg-status-error-light text-status-error'
+                            : 'text-ink hover:bg-bg'
+                      )}
+                    >
+                      {d.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {/* Content */}
+      {loading ? (
+        <Card>
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex animate-pulse items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-divider/60" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-1/3 rounded bg-divider/60" />
+                  <div className="h-3 w-1/2 rounded bg-divider/40" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : error ? (
+        <EmptyState
+          icon={<XCircle className="h-10 w-10 text-status-error" />}
+          title="Erro ao carregar"
+          description={error}
+          action={
+            <button onClick={loadAppointments} className="text-sm font-bold text-primary underline">
+              Tentar novamente
+            </button>
+          }
+        />
+      ) : appointments.length === 0 ? (
+        <EmptyState
+          icon={<Calendar className="h-10 w-10" />}
+          title={
+            viewMode === 'monthly'
+              ? 'Nenhum agendamento neste mês.'
+              : 'Nenhum agendamento para este dia.'
+          }
+        />
+      ) : viewMode === 'monthly' ? (
+        <MonthlyView
+          grouped={monthlyGrouped}
+          onAction={(action, appt) => handleAction(action, appt)}
+          activeCaixaId={activeCaixaId}
+        />
+      ) : viewMode === 'grid' ? (
+        <GridView
+          appointments={appointments}
+          lunch={lunch}
+          blocks={agendaBlocks}
+          onAction={(action, appt) => handleAction(action, appt)}
+          activeCaixaId={activeCaixaId}
+        />
+      ) : (
+        <Card className="!p-0">
+          <ul className="divide-y divide-divider">
+            {appointments.map((a) => (
+              <li key={a.id} className="px-4 py-3 md:px-6">
+                <AppointmentRow
+                  appt={a}
+                  onAction={(action) => handleAction(action, a)}
+                  activeCaixaId={activeCaixaId}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* Dialogs */}
+      {paymentTarget && (
+        <PaymentDialog
+          open
+          appointment={paymentTarget.appt}
+          descontoMaximoPercentual={descontoMaximo}
+          onClose={() => setPaymentTarget(null)}
+          onConfirm={handlePaymentConfirm}
+        />
+      )}
+      {rescheduleTarget && (
+        <AdminRescheduleSheet
+          appointment={rescheduleTarget}
+          actorId={userId}
+          onClose={() => setRescheduleTarget(null)}
+          onRescheduled={loadAppointments}
+        />
+      )}
+      <SwitchProfessionalDialog
+        open={!!switchTarget}
+        appointment={switchTarget}
+        onClose={() => setSwitchTarget(null)}
+        onSwitched={loadAppointments}
+      />
+      <ConfirmDialog
+        open={!!unpaidTarget}
+        title="Confirmar Alteração"
+        message="Deseja marcar este agendamento como NÃO PAGO? Isso removerá o registro financeiro."
+        confirmLabel="Confirmar"
+        variant="danger"
+        onConfirm={handleMarkUnpaid}
+        onCancel={() => setUnpaidTarget(null)}
+      />
+      <Modal
+        open={closedCaixaOpen}
+        onClose={() => setClosedCaixaOpen(false)}
+        title="Caixa Fechado"
+        icon={<Lock className="h-5 w-5" />}
+        size="sm"
+        footer={
+          <div className="flex justify-end">
+            <button
+              onClick={() => setClosedCaixaOpen(false)}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white"
+            >
+              Fechar
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-relaxed">
+          O caixa está fechado no momento. Por favor, solicite ao administrador que realize a
+          abertura do caixa para que seja possível registrar pagamentos.
+        </p>
+      </Modal>
+      {statusSubMenu && (
+        <Modal
+          open
+          onClose={() => setStatusSubMenu(null)}
+          title="Alterar Status de Concluído"
+          size="sm"
+        >
+          <ul className="divide-y divide-divider">
+            <li>
+              <button
+                onClick={() => {
+                  const a = statusSubMenu;
+                  setStatusSubMenu(null);
+                  startStatusChange(a, 'pendente');
+                }}
+                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
+              >
+                <Clock className="h-4 w-4 text-accent" /> Voltar para Pendente
+              </button>
+            </li>
+            <li>
+              <button
+                onClick={() => {
+                  const a = statusSubMenu;
+                  setStatusSubMenu(null);
+                  startStatusChange(a, 'cancelado');
+                }}
+                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
+              >
+                <XCircle className="h-4 w-4 text-status-error" /> Cancelar Agendamento
+              </button>
+            </li>
+            <li>
+              <button
+                onClick={() => {
+                  const a = statusSubMenu;
+                  setStatusSubMenu(null);
+                  setRescheduleTarget(a);
+                }}
+                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
+              >
+                <CalendarDays className="h-4 w-4 text-primary" /> Alterar Data (Reagendar)
+              </button>
+            </li>
+          </ul>
+        </Modal>
+      )}
+    </div>
+  );
+
+  function handleAction(action: ActionId, appt: AppointmentModel) {
+    switch (action) {
+      case 'concluido':
+      case 'confirmado':
+      case 'cancelado':
+      case 'no_show':
+      case 'pagar':
+      case 'pendente':
+        startStatusChange(appt, action);
+        break;
+      case 'alterar':
+        setRescheduleTarget(appt);
+        break;
+      case 'trocar_profissional':
+        setSwitchTarget(appt);
+        break;
+      case 'nao_pago':
+        setUnpaidTarget(appt);
+        break;
+      case 'alterar_status_concluido':
+        setStatusSubMenu(appt);
+        break;
+      case 'ver_cliente': {
+        const target =
+          userTipo === 'admin' || userTipo === 'administrador' ? '/admin/clientes' : '/profissional/clientes';
+        navigate(`${target}/${appt.clienteId}`);
+        break;
+      }
+    }
+  }
+}

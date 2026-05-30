@@ -1,0 +1,388 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Camera, Sparkles, Star, X } from 'lucide-react';
+import type { AppointmentModel, EvaluationModel } from '@/types/models';
+import { appointmentsRepo } from '@/repositories/appointments';
+import { notificationsRepo } from '@/repositories/notifications';
+import { cn } from '@/lib/cn';
+
+const COLOR_PRIMARY = '#2F5E46';
+const COLOR_ACCENT = '#C7A36B';
+const COLOR_BG = '#F6F4EF';
+const COLOR_SOFT_GREEN = '#6E8F7B';
+
+const TAGS = [
+  'Atendimento Excelente',
+  'Ambiente Acolhedor',
+  'Profissionalismo',
+  'Resultados Imediatos',
+];
+
+const MESES = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+
+export default function AvaliarAtendimentoPage() {
+  const navigate = useNavigate();
+  const state = useLocation().state as {
+    appointment: AppointmentModel;
+    initialEvaluation?: EvaluationModel;
+  };
+  const appointment = state?.appointment;
+  const initial = state?.initialEvaluation;
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [rating, setRating] = useState(0);
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+  const [comment, setComment] = useState('');
+  const [images, setImages] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initial) {
+      setRating(initial.nota);
+      setComment(initial.comentario ?? '');
+      if (initial.tags) setSelectedTags(new Set(initial.tags));
+    }
+  }, [initial]);
+
+  if (!appointment) {
+    return (
+      <div className="p-6">
+        <p>Agendamento não encontrado.</p>
+        <button
+          onClick={() => navigate('/agenda')}
+          className="mt-3 text-primary underline"
+        >
+          Voltar
+        </button>
+      </div>
+    );
+  }
+
+  const pickImage = () => {
+    if (images.length >= 3) return;
+    fileRef.current?.click();
+  };
+
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImages((arr) => [...arr, file]);
+    setPreviews((arr) => [...arr, URL.createObjectURL(file)]);
+    e.target.value = '';
+  };
+
+  const removeImage = (i: number) => {
+    setImages((arr) => arr.filter((_, idx) => idx !== i));
+    setPreviews((arr) => arr.filter((_, idx) => idx !== i));
+  };
+
+  const toggleTag = (t: string) => {
+    setSelectedTags((set) => {
+      const newSet = new Set(set);
+      if (newSet.has(t)) newSet.delete(t);
+      else newSet.add(t);
+      return newSet;
+    });
+  };
+
+  const canSubmit = rating > 0;
+
+  const submit = async () => {
+    if (!canSubmit) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      let urls: string[] = [];
+      if (images.length > 0) {
+        urls = await appointmentsRepo.uploadEvaluationPhotos(images);
+      }
+      await appointmentsRepo.saveEvaluation({
+        id: initial?.id,
+        agendamentoId: appointment.id,
+        clienteId: appointment.clienteId,
+        profissionalId: appointment.profissionalId,
+        nota: rating,
+        comentario: comment,
+        tags: Array.from(selectedTags),
+        fotos: urls.length > 0 ? urls : initial?.fotos ?? [],
+      });
+      if (!initial) {
+        try {
+          const dt = new Date(appointment.dataHora);
+          const fmtDate = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const fmtTime = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+          await notificationsRepo.create({
+            userId: appointment.clienteId,
+            titulo: 'Avaliação Recebida! ✨',
+            mensagem: `Obrigado por compartilhar sua opinião sobre o atendimento de ${appointment.servicoNome} do dia ${fmtDate} às ${fmtTime}. Sua experiência é muito importante para nós!`,
+            tipo: 'avaliacao',
+          });
+        } catch {
+          // optional
+        }
+      }
+      if (initial) {
+        navigate(-1);
+      } else {
+        navigate('/avaliar-sucesso', { state: { appointment }, replace: true });
+      }
+    } catch (e: any) {
+      setError('Erro ao salvar avaliação: ' + (e?.message ?? ''));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
+      style={{ backgroundColor: COLOR_BG }}
+    >
+      <div className="mx-auto w-full max-w-3xl">
+        {/* Header */}
+        <header
+          className="relative flex items-center px-6 py-5 md:py-6"
+          style={{ backgroundColor: 'rgba(255,255,255,0.5)' }}
+        >
+          <button
+            onClick={() => navigate(-1)}
+            className="rounded-full p-1.5 transition hover:bg-black/5"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+          </button>
+          <h1
+            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
+            style={{ color: COLOR_PRIMARY }}
+          >
+            Avaliar Atendimento
+          </h1>
+        </header>
+        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+
+        <div className="space-y-10 px-6 py-8 md:py-10 lg:py-12">
+          {/* Context card */}
+          <div
+            className="flex items-center gap-4 rounded-[16px] bg-white p-4"
+            style={{
+              border: `1px solid ${COLOR_PRIMARY}0D`,
+              boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D`,
+            }}
+          >
+            <div
+              className="h-16 w-16 shrink-0 overflow-hidden rounded-full"
+              style={{ border: `2px solid ${COLOR_ACCENT}33` }}
+            >
+              <img
+                src={
+                  appointment.profissionalAvatar ??
+                  'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
+                }
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p
+                className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
+                style={{ color: COLOR_ACCENT }}
+              >
+                Procedimento
+              </p>
+              <p
+                className="text-[18px] font-bold"
+                style={{ color: COLOR_PRIMARY }}
+              >
+                {appointment.servicoNome ?? 'Procedimento'}
+              </p>
+              <p
+                className="text-[14px] font-medium"
+                style={{ color: COLOR_SOFT_GREEN }}
+              >
+                {appointment.profissionalNome ?? 'Profissional'}
+              </p>
+            </div>
+          </div>
+
+          {/* Rating */}
+          <div className="text-center">
+            <h2
+              className="font-display text-[26px] font-bold md:text-[28px]"
+              style={{ color: COLOR_PRIMARY }}
+            >
+              Como foi sua experiência?
+            </h2>
+            <p
+              className="mt-2 text-sm font-medium"
+              style={{ color: COLOR_SOFT_GREEN }}
+            >
+              Sua opinião é fundamental para nossa excelência.
+            </p>
+            <div className="mt-8 flex justify-center gap-2">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setRating(n)}
+                  className="px-1"
+                  aria-label={`${n} estrelas`}
+                >
+                  <Star
+                    className="h-12 w-12 transition md:h-14 md:w-14"
+                    style={{
+                      color: n <= rating ? COLOR_ACCENT : `${COLOR_ACCENT}99`,
+                      fill: n <= rating ? COLOR_ACCENT : 'transparent',
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tags */}
+          <div className="text-center">
+            <p
+              className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
+              style={{ color: `${COLOR_PRIMARY}80` }}
+            >
+              Destaques do atendimento
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {TAGS.map((t) => {
+                const isSel = selectedTags.has(t);
+                return (
+                  <button
+                    key={t}
+                    onClick={() => toggleTag(t)}
+                    className="rounded-full px-4 py-2.5 text-[12px] font-bold transition"
+                    style={{
+                      backgroundColor: isSel ? COLOR_PRIMARY : '#FFFFFF',
+                      color: isSel ? '#FFFFFF' : COLOR_PRIMARY,
+                      border: `1px solid ${isSel ? COLOR_PRIMARY : `${COLOR_PRIMARY}1A`}`,
+                      boxShadow: isSel ? `0 4px 8px ${COLOR_PRIMARY}4D` : 'none',
+                    }}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Comment */}
+          <div>
+            <p
+              className="mb-2 ml-1 text-sm font-bold"
+              style={{ color: COLOR_PRIMARY }}
+            >
+              Deixe um comentário (opcional)
+            </p>
+            <textarea
+              rows={4}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Conte-nos mais sobre os detalhes que tornaram sua visita especial..."
+              className="w-full rounded-[16px] bg-white p-5 text-sm outline-none"
+              style={{ color: COLOR_PRIMARY }}
+            />
+          </div>
+
+          {/* Photos */}
+          <div>
+            <p
+              className="mb-3 ml-1 text-sm font-bold"
+              style={{ color: COLOR_PRIMARY }}
+            >
+              Compartilhe fotos do seu resultado (opcional)
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {previews.map((url, i) => (
+                <div key={i} className="relative">
+                  <img
+                    src={url}
+                    className="h-24 w-24 rounded-[16px] object-cover"
+                    alt=""
+                  />
+                  <button
+                    onClick={() => removeImage(i)}
+                    className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white"
+                    aria-label="Remover foto"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {images.length < 3 && (
+                <button
+                  onClick={pickImage}
+                  className="flex h-24 w-24 flex-col items-center justify-center rounded-[16px] bg-white"
+                  style={{
+                    border: `2px solid ${COLOR_ACCENT}4D`,
+                  }}
+                >
+                  <Camera className="h-7 w-7" style={{ color: COLOR_ACCENT }} />
+                  <span
+                    className="mt-1 text-[10px] font-extrabold"
+                    style={{ color: COLOR_ACCENT }}
+                  >
+                    ADICIONAR
+                  </span>
+                </button>
+              )}
+            </div>
+            {images.length === 0 && (
+              <p
+                className="mt-2 ml-1 text-[11px] italic"
+                style={{ color: COLOR_SOFT_GREEN }}
+              >
+                Você pode adicionar até 3 fotos do antes e depois.
+              </p>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              onChange={onFileChange}
+              className="hidden"
+            />
+          </div>
+
+          {error && (
+            <p className="text-sm font-semibold text-status-error">{error}</p>
+          )}
+
+          {/* Submit */}
+          <button
+            disabled={!canSubmit || submitting}
+            onClick={submit}
+            className="inline-flex w-full items-center justify-center gap-3 rounded-[15px] py-4 text-base font-extrabold uppercase tracking-[0.5px] transition disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D`,
+              color: 'white',
+            }}
+          >
+            {submitting ? (
+              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              <>
+                <span>Enviar Avaliação</span>
+                <Sparkles
+                  className="h-5 w-5"
+                  style={{
+                    color: canSubmit ? COLOR_ACCENT : 'rgba(255,255,255,0.5)',
+                  }}
+                />
+              </>
+            )}
+          </button>
+
+          <div className="h-6" />
+        </div>
+      </div>
+    </div>
+  );
+}

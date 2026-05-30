@@ -1,0 +1,48 @@
+import type { InputHTMLAttributes, ReactNode } from 'react';
+import { forwardRef } from 'react';
+import { cn } from '@/lib/cn';
+
+interface Props extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  hint?: string;
+  error?: string;
+  leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
+}
+
+export const Input = forwardRef<HTMLInputElement, Props>(function Input(
+  { label, hint, error, leftIcon, rightIcon, className, id, ...rest },
+  ref
+) {
+  const inputId = id ?? rest.name ?? Math.random().toString(36).slice(2);
+  return (
+    <div className="w-full">
+      {label && (
+        <label htmlFor={inputId} className="label">
+          {label}
+        </label>
+      )}
+      <div className="relative">
+        {leftIcon && <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">{leftIcon}</div>}
+        <input
+          ref={ref}
+          id={inputId}
+          className={cn(
+            'input-field',
+            leftIcon && 'pl-10',
+            rightIcon && 'pr-10',
+            error && 'border-status-error focus:border-status-error focus:ring-status-error/20',
+            className
+          )}
+          {...rest}
+        />
+        {rightIcon && <div className="absolute inset-y-0 right-3 flex items-center text-ink-muted">{rightIcon}</div>}
+      </div>
+      {error ? (
+        <p className="mt-1 text-xs text-status-error">{error}</p>
+      ) : hint ? (
+        <p className="mt-1 text-xs text-ink-muted">{hint}</p>
+      ) : null}
+    </div>
+  );
+});

@@ -1,0 +1,111 @@
+import { Navigate, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { useAuth } from '@/stores/auth';
+
+/**
+ * Multi-clínica route guard.
+ *
+ * Regras:
+ * - Recovery mode → /redefinir-senha
+ * - Não autenticado → /login (exceto rotas públicas)
+ * - Autenticado em rota de login → home conforme papel:
+ *   - super_admin → /super/clinicas
+ *   - admin/profissional com >1 clínica → /escolher-clinica
+ *   - admin/profissional com 1 clínica → /admin ou /profissional/agenda
+ *   - cliente → / (lista de clínicas)
+ * - Cliente em /admin ou /profissional → redireciona pra /
+ * - Admin/profissional em / → home do papel
+ * - super_admin em /admin ou /profissional → pode passar (vê tudo)
+ *
+ * Rotas publicly browseable por cliente: /, /c/:slug/*, /agenda, /perfil, etc.
+ */
+export function RouteGuard({ children }: { children: ReactNode }) {
+  const {
+    ready,
+    isAuthenticated,
+    recoveryMode,
+    isAdmin,
+    isProfissional,
+    isSuperAdmin,
+    clinicasAcessiveis,
+    clinicaAtivaId,
+  } = useAuth();
+  const location = useLocation();
+  const path = location.pathname;
+
+  if (!ready) return null;
+
+  if (recoveryMode && path !== '/redefinir-senha') {
+    return <Navigate to="/redefinir-senha" replace />;
+  }
+
+  const isAuthRoute =
+    path === '/login' ||
+    path === '/cadastro' ||
+    path === '/cadastro-clinica' ||
+    path === '/esqueci-senha' ||
+    path === '/redefinir-senha';
+
+  // Páginas públicas de browsing (cliente não-logado pode ver):
+  const isPublicBrowse =
+    path === '/' ||
+    path.startsWith('/c/'); // detalhes de clínicas e procedimentos
+
+  if (!isAuthenticated && !isAuthRoute && !isPublicBrowse) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isAuthenticated) {
+    const admin = isAdmin();
+    const prof = isProfissional();
+    const sa = isSuperAdmin();
+    const numClinicas = clinicasAcessiveis.length;
+
+    const homeForRole = () => {
+      if (sa) return '/super/clinicas';
+      if ((admin || prof) && numClinicas > 1 && !clinicaAtivaId) return '/escolher-clinica';
+      if (admin) return '/admin';
+      if (prof) return '/profissional/agenda';
+      return '/';
+    };
+
+    // Redirect from auth routes when already logged in
+    if (isAuthRoute && path !== '/redefinir-senha') {
+      return <Navigate to={homeForRole()} replace />;
+    }
+
+    // Super-admin: vê tudo, mas se entrar na raiz manda pra /super
+    if (sa && path === '/') {
+      return <Navigate to="/super/clinicas" replace />;
+    }
+
+    // /admin/* só para admin (ou super_admin)
+    if (path.startsWith('/admin') && !admin && !sa) {
+      return <Navigate to={prof ? '/profissional/agenda' : '/'} replace />;
+    }
+
+    // /profissional/* só para profissional/admin (ou super_admin)
+    if (path.startsWith('/profissional') && !prof && !admin && !sa) {
+      return <Navigate to="/" replace />;
+    }
+
+    // /super/* só para super_admin
+    if (path.startsWith('/super') && !sa) {
+      return <Navigate to={homeForRole()} replace />;
+    }
+
+    // Admin/Profissional sem clínica ativa e com múltiplas: força seletor
+    if (
+      (admin || prof) &&
+      !sa &&
+      numClinicas > 1 &&
+      !clinicaAtivaId &&
+      !path.startsWith('/escolher-clinica') &&
+      !isAuthRoute
+    ) {
+      return <Navigate to="/escolher-clinica" replace />;
+    }
+  }
+
+  return <>{children}</>;
+}

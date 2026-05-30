@@ -1,0 +1,201 @@
+import { supabase } from '@/lib/supabase';
+import type { PacoteContratadoModel, PacoteTemplateModel } from '@/types/models';
+
+const mapTemplate = (row: any): PacoteTemplateModel => ({
+  id: row.id,
+  titulo: row.titulo,
+  descricao: row.descricao,
+  valorTotal: Number(row.valor_total ?? 0),
+  quantidadeSessoes: Number(row.quantidade_sessoes ?? 0),
+  imagemUrl: row.imagem_url,
+  categoriaId: row.categoria_id,
+  ativo: row.ativo ?? true,
+  comissaoPercentual: row.comissao_percentual,
+  precoPromocional: row.valor_promocional,
+  dataInicioPromocao: row.data_inicio_promocao,
+  dataFimPromocao: row.data_fim_promocao,
+  servicos: (row.pacote_servicos ?? []).map((ps: any) => ({
+    servicoId: ps.servico_id,
+    quantidade: ps.quantidade_sessoes ?? 1,
+    nome: ps.servicos?.nome,
+  })),
+});
+
+const TEMPLATE_SELECT = `
+  *,
+  pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) )
+`;
+
+const CONTRACT_SELECT = `*, pacotes_templates!template_id ( id, titulo, descricao, valor_total, quantidade_sessoes, imagem_url, categoria_id, ativo, comissao_percentual, valor_promocional, data_inicio_promocao, data_fim_promocao, pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) ) ), profissional:perfis!profissional_id ( id, nome_completo, avatar_url, tipo, cargo )`;
+
+const mapContract = (row: any): PacoteContratadoModel => ({
+  id: row.id,
+  clienteId: row.cliente_id,
+  pacoteTemplateId: row.template_id,
+  profissionalId: row.profissional_id,
+  dataContratacao: row.criado_em,
+  criadoEm: row.criado_em,
+  status: row.status,
+  sessoesSaldo: Math.max(
+    Number(row.sessoes_totais ?? 0) - Number(row.sessoes_realizadas ?? 0),
+    0
+  ),
+  sessoesTotais: Number(row.sessoes_totais ?? 0),
+  sessoesRealizadas: Number(row.sessoes_realizadas ?? 0),
+  valorPago: row.valor_pago,
+  caixaId: row.caixa_id,
+  comissaoPercentual: row.comissao_percentual,
+  template: row.pacotes_templates ? mapTemplate(row.pacotes_templates) : null,
+  profissional: row.profissional
+    ? {
+        id: row.profissional.id,
+        nomeCompleto: row.profissional.nome_completo,
+        email: '',
+        tipo: row.profissional.tipo,
+        cargo: row.profissional.cargo,
+        avatarUrl: row.profissional.avatar_url,
+      }
+    : null,
+});
+
+export const packagesRepo = {
+  async listTemplates(clinicaId: string, activeOnly = true): Promise<PacoteTemplateModel[]> {
+    let q = supabase
+      .from('pacotes_templates')
+      .select(TEMPLATE_SELECT)
+      .eq('clinica_id', clinicaId)
+      .order('titulo');
+    if (activeOnly) q = q.eq('ativo', true);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []).map(mapTemplate);
+  },
+
+  async getTemplate(id: string) {
+    const { data, error } = await supabase
+      .from('pacotes_templates')
+      .select(TEMPLATE_SELECT)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapTemplate(data) : null;
+  },
+
+  async getContractById(id: string): Promise<PacoteContratadoModel | null> {
+    const { data, error } = await supabase
+      .from('pacotes_contratados')
+      .select(CONTRACT_SELECT)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? mapContract(data) : null;
+  },
+
+  async cancelContract(id: string) {
+    await supabase
+      .from('agendamentos')
+      .update({ status: 'cancelado' })
+      .eq('pacote_contratado_id', id)
+      .in('status', ['reservado', 'pendente', 'confirmado']);
+    const { error } = await supabase
+      .from('pacotes_contratados')
+      .update({ status: 'cancelado' })
+      .eq('id', id);
+    if (error) throw error;
+  },
+
+  async listContractedByClient(clienteId: string): Promise<PacoteContratadoModel[]> {
+    const { data, error } = await supabase
+      .from('pacotes_contratados')
+      .select(CONTRACT_SELECT)
+      .eq('cliente_id', clienteId)
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map(mapContract);
+  },
+
+  async hire(
+    clinicaId: string,
+    clienteId: string,
+    template: PacoteTemplateModel,
+    options?: { profissionalId?: string }
+  ) {
+    const valorPago =
+      template.precoPromocional != null && template.precoPromocional < template.valorTotal
+        ? template.precoPromocional
+        : template.valorTotal;
+    const { data, error } = await supabase
+      .from('pacotes_contratados')
+      .insert({
+        clinica_id: clinicaId,
+        cliente_id: clienteId,
+        template_id: template.id,
+        profissional_id: options?.profissionalId,
+        sessoes_totais: template.quantidadeSessoes,
+        sessoes_realizadas: 0,
+        valor_pago: valorPago,
+        comissao_percentual: template.comissaoPercentual,
+        status: 'ativo',
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async createTemplate(clinicaId: string, input: Partial<PacoteTemplateModel>) {
+    const { data, error } = await supabase
+      .from('pacotes_templates')
+      .insert({
+        clinica_id: clinicaId,
+        titulo: input.titulo,
+        descricao: input.descricao,
+        valor_total: input.valorTotal,
+        quantidade_sessoes: input.quantidadeSessoes,
+        imagem_url: input.imagemUrl,
+        categoria_id: input.categoriaId,
+        ativo: input.ativo ?? true,
+        comissao_percentual: input.comissaoPercentual,
+        valor_promocional: input.precoPromocional,
+        data_inicio_promocao: input.dataInicioPromocao,
+        data_fim_promocao: input.dataFimPromocao,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async replaceTemplateServices(pacoteId: string, items: { servicoId: string; quantidade: number }[]) {
+    await supabase.from('pacote_servicos').delete().eq('pacote_id', pacoteId);
+    if (items.length > 0) {
+      await supabase.from('pacote_servicos').insert(
+        items.map((i) => ({
+          pacote_id: pacoteId,
+          servico_id: i.servicoId,
+          quantidade_sessoes: i.quantidade,
+        }))
+      );
+    }
+  },
+
+  async updateTemplate(id: string, input: Partial<PacoteTemplateModel>) {
+    const { error } = await supabase
+      .from('pacotes_templates')
+      .update({
+        titulo: input.titulo,
+        descricao: input.descricao,
+        valor_total: input.valorTotal,
+        quantidade_sessoes: input.quantidadeSessoes,
+        imagem_url: input.imagemUrl,
+        categoria_id: input.categoriaId,
+        ativo: input.ativo,
+        comissao_percentual: input.comissaoPercentual,
+        valor_promocional: input.precoPromocional,
+        data_inicio_promocao: input.dataInicioPromocao,
+        data_fim_promocao: input.dataFimPromocao,
+      })
+      .eq('id', id);
+    if (error) throw error;
+  },
+};
