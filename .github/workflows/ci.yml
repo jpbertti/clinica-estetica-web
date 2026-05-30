@@ -25,8 +25,12 @@ jobs:
           node-version: 20
           cache: npm
 
+      # Usamos `npm install` (e não `npm ci`) porque o package-lock.json é
+      # gerado no Windows; o `npm ci` no Linux do runner pode rejeitar o lock
+      # por diferenças nas dependências opcionais por plataforma (rollup/esbuild).
+      # `npm install` respeita o lock e tolera essas diferenças.
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Type-check
         run: npm run typecheck
