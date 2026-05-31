@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
+import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 
@@ -123,6 +124,9 @@ export default function AdminDashboardPage() {
 
   return (
     <div>
+      {/* Onboarding guiado — some quando a clínica está configurada */}
+      {clinicaAtivaId && <OnboardingChecklist clinicaId={clinicaAtivaId} />}
+
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-bold text-primary">Dashboard</h1>
