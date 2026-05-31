@@ -13,4 +13,18 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Separa bibliotecas grandes em chunks de vendor com cache próprio —
+        // não recarregam quando só o código da aplicação muda.
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-charts': ['recharts'],
+          'vendor-supabase': ['@supabase/supabase-js'],
+          'vendor-observability': ['@sentry/react', 'posthog-js'],
+        },
+      },
+    },
+  },
 });
