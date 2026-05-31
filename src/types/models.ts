@@ -288,6 +288,31 @@ export interface AdminLogModel {
   timestamp: string;
 }
 
+export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
+
+/** Configuração de lembretes automáticos por clínica. */
+export interface LembretesConfigModel {
+  clinicaId: string;
+  ativo: boolean;
+  /** Horas de antecedência para o envio (1 a 168). */
+  antecedenciaHoras: number;
+  /** Texto com placeholders: {{cliente}} {{clinica}} {{servico}} {{profissional}} {{data}} {{hora}} */
+  templateMensagem: string;
+}
+
+/** Registro de um lembrete (tentativa de) enviado — histórico/auditoria. */
+export interface LembreteLogModel {
+  id: string;
+  clinicaId: string;
+  agendamentoId: string;
+  telefone?: string | null;
+  mensagem?: string | null;
+  status: LembreteStatus;
+  provider: string;
+  erro?: string | null;
+  criadoEm: string;
+}
+
 export interface ClinicConfig {
   nomeComercial: string;
   endereco?: string | null;

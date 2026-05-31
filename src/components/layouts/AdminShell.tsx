@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   Settings,
   Sparkles,
@@ -27,6 +28,7 @@ import { cn } from '@/lib/cn';
 const items = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/agendamentos', label: 'Agendamentos', icon: CalendarDays },
+  { to: '/admin/lembretes', label: 'Lembretes', icon: MessageSquare },
   { to: '/admin/servicos', label: 'Serviços', icon: Sparkles },
   { to: '/admin/clientes', label: 'Clientes', icon: Users },
   { to: '/admin/profissionais', label: 'Profissionais', icon: UserCog },

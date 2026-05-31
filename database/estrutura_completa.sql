@@ -1663,4 +1663,129 @@ GRANT ALL ON public.contas, public.caixas, public.dashboard_atividades,
               public.vendas_produtos, public.historico_estoque, public.produtos
        TO authenticated, service_role;
 
+-- ============================================================================
+-- 13. LEMBRETES AUTOMÁTICOS VIA WHATSAPP
+-- Configuração por clínica + log de envios. Envio feito pela Edge Function
+-- `send-whatsapp-reminders` (cron). Ver database/migration_lembretes_whatsapp.sql.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.lembretes_config (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id          UUID NOT NULL UNIQUE REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    ativo               BOOLEAN NOT NULL DEFAULT false,
+    antecedencia_horas  INT NOT NULL DEFAULT 24 CHECK (antecedencia_horas BETWEEN 1 AND 168),
+    template_mensagem   TEXT NOT NULL DEFAULT
+        'Olá {{cliente}}! 👋 Passando para lembrar do seu agendamento na {{clinica}}: {{servico}} com {{profissional}} em {{data}} às {{hora}}. Qualquer coisa, é só responder. Até lá! 😊',
+    criado_em           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.lembretes_log (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    agendamento_id  UUID NOT NULL REFERENCES public.agendamentos(id) ON DELETE CASCADE,
+    telefone        TEXT,
+    mensagem        TEXT,
+    status          TEXT NOT NULL DEFAULT 'simulado'
+                    CHECK (status IN ('simulado','enviado','falha','sem_telefone')),
+    provider        TEXT NOT NULL DEFAULT 'simulado',
+    erro            TEXT,
+    criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (agendamento_id)
+);
+CREATE INDEX IF NOT EXISTS idx_lembretes_log_clinica
+    ON public.lembretes_log(clinica_id, criado_em DESC);
+
+ALTER TABLE public.lembretes_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lembretes_log    ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lembretes_config: admin gerencia" ON public.lembretes_config;
+CREATE POLICY "Lembretes_config: admin gerencia" ON public.lembretes_config
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "Lembretes_log: membro lê" ON public.lembretes_log;
+CREATE POLICY "Lembretes_log: membro lê" ON public.lembretes_log
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+-- ---------- Confirmação/cancelamento por link do lembrete ----------
+-- Token público por agendamento + RPCs para a página pública (cliente sem login).
+-- Ver database/migration_lembretes_confirmacao.sql.
+ALTER TABLE public.agendamentos
+    ADD COLUMN IF NOT EXISTS acao_token UUID NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agendamentos_acao_token
+    ON public.agendamentos(acao_token);
+
+CREATE OR REPLACE FUNCTION public.agendamento_por_token(p_token UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v JSONB;
+BEGIN
+    SELECT jsonb_build_object(
+        'cliente_nome',      c.nome_completo,
+        'servico_nome',      s.nome,
+        'profissional_nome', p.nome_completo,
+        'data_hora',         a.data_hora,
+        'status',            a.status,
+        'clinica_nome',      cl.nome_comercial,
+        'clinica_whatsapp',  COALESCE(cfg.whatsapp, cl.whatsapp)
+    )
+    INTO v
+    FROM public.agendamentos a
+    JOIN public.perfis c        ON c.id = a.cliente_id
+    LEFT JOIN public.servicos s ON s.id = a.servico_id
+    LEFT JOIN public.perfis p   ON p.id = a.profissional_id
+    JOIN public.clinicas cl     ON cl.id = a.clinica_id
+    LEFT JOIN public.configuracoes_clinica cfg ON cfg.clinica_id = a.clinica_id
+    WHERE a.acao_token = p_token;
+
+    IF v IS NULL THEN
+        RETURN jsonb_build_object('erro', 'nao_encontrado');
+    END IF;
+    RETURN v;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.agendamento_acao_token(p_token UUID, p_acao TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    a RECORD;
+BEGIN
+    SELECT * INTO a FROM public.agendamentos WHERE acao_token = p_token;
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('ok', false, 'erro', 'nao_encontrado');
+    END IF;
+
+    IF p_acao = 'confirmar' THEN
+        IF a.status NOT IN ('pendente', 'confirmado') THEN
+            RETURN jsonb_build_object('ok', false, 'erro', 'status_invalido', 'status', a.status);
+        END IF;
+        UPDATE public.agendamentos SET status = 'confirmado' WHERE id = a.id;
+        RETURN jsonb_build_object('ok', true, 'status', 'confirmado');
+
+    ELSIF p_acao = 'cancelar' THEN
+        IF a.status IN ('concluido', 'cancelado') THEN
+            RETURN jsonb_build_object('ok', false, 'erro', 'status_invalido', 'status', a.status);
+        END IF;
+        UPDATE public.agendamentos SET status = 'cancelado' WHERE id = a.id;
+        RETURN jsonb_build_object('ok', true, 'status', 'cancelado');
+
+    ELSE
+        RETURN jsonb_build_object('ok', false, 'erro', 'acao_invalida');
+    END IF;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.agendamento_por_token(UUID)        TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.agendamento_acao_token(UUID, TEXT) TO anon, authenticated;
+
 -- FIM

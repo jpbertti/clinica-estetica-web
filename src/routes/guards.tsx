@@ -49,7 +49,8 @@ export function RouteGuard({ children }: { children: ReactNode }) {
   // Páginas públicas de browsing (cliente não-logado pode ver):
   const isPublicBrowse =
     path === '/' ||
-    path.startsWith('/c/'); // detalhes de clínicas e procedimentos
+    path.startsWith('/c/') || // detalhes de clínicas e procedimentos
+    path.startsWith('/lembrete/'); // confirmação/cancelamento via link do lembrete
 
   if (!isAuthenticated && !isAuthRoute && !isPublicBrowse) {
     return <Navigate to="/login" replace />;

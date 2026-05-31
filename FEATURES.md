@@ -59,7 +59,8 @@ Existe `max_profissionais` e `max_clientes_ativos` no modelo, mas **nada bloquei
 
 O que faz a clínica **pagar e ficar**:
 
-- **Lembretes automáticos** de agendamento (WhatsApp/SMS/e-mail) — *maior redutor de no-show; recurso #1 pedido por clínicas.* (WhatsApp Cloud API / Twilio + cron via Edge Function)
+- ✅ **Lembretes automáticos** de agendamento via WhatsApp — *maior redutor de no-show; recurso #1 pedido por clínicas.* **Implementado** (infra agnóstica): config por clínica (`lembretes_config`), log/dedupe (`lembretes_log`), Edge Function `send-whatsapp-reminders` com adapter plugável (simulado→evolution→meta) e número central. Tela **Admin → Lembretes**. *Pendente p/ produção:* rodar migration, `supabase functions deploy`, agendar cron e setar `WHATSAPP_PROVIDER` real.
+- ✅ **Confirmação de presença pelo cliente** (link `{{link}}` no lembrete) — página pública `/lembrete/:token` (sem login) com Confirmar / Falar com atendente / Cancelar. Token por agendamento (`acao_token`) + RPCs `agendamento_por_token`/`agendamento_acao_token` (SECURITY DEFINER). Ação só no clique (seguro contra prefetch). *Pendente:* setar `APP_BASE_URL` na Edge Function.
 - **Confirmação de presença pelo cliente** (link no lembrete) + **lista de espera**.
 - **Prontuário / ficha de anamnese** por cliente, **fotos antes-e-depois**, **evolução do tratamento**.
 - **Termo de consentimento digital** por procedimento (assinatura) — relevante juridicamente em estética.

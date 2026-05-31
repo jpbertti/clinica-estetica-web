@@ -44,6 +44,9 @@ export const router = createBrowserRouter([
   // Seletor de clínica (admin/prof multi-clínica)
   { path: '/escolher-clinica', element: guardedLazy(() => import('@/pages/EscolherClinicaPage')) },
 
+  // Página pública de confirmação/cancelamento (aberta pelo link do lembrete WhatsApp)
+  { path: '/lembrete/:token', element: guardedLazy(() => import('@/pages/publico/LembreteAcaoPage')) },
+
   // ============ Cliente — sob /c/:slug ============
   {
     element: <RouteGuard><UsuarioShell /></RouteGuard>,
@@ -88,6 +91,7 @@ export const router = createBrowserRouter([
       { path: '/admin/atividades/:id', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadeDetalhesPage')) },
       { path: '/admin/agendamentos', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminAgendamentosPage')) },
       { path: '/admin/agendamentos/novo', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminNovoAgendamentoPage')) },
+      { path: '/admin/lembretes', element: lazyPage(() => import('@/pages/admin/lembretes/AdminLembretesPage')) },
       { path: '/admin/servicos', element: lazyPage(() => import('@/pages/admin/servicos/AdminServicosPage')) },
       { path: '/admin/servicos/novo', element: lazyPage(() => import('@/pages/admin/servicos/AdminAddProcedimentoPage')) },
       { path: '/admin/servicos/editar/:id', element: lazyPage(() => import('@/pages/admin/servicos/AdminEditProcedimentoPage')) },
