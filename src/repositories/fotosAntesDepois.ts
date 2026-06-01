@@ -114,13 +114,14 @@ export const fotosAntesDepoisRepo = {
 
   async updateSessao(
     id: string,
-    patch: Partial<Pick<FotoSessaoInput, 'titulo' | 'descricao' | 'regiao' | 'dataSessao'>>,
+    patch: Partial<Pick<FotoSessaoInput, 'titulo' | 'descricao' | 'regiao' | 'dataSessao' | 'agendamentoId'>>,
   ): Promise<void> {
     const row: Record<string, unknown> = {};
     if (patch.titulo !== undefined) row.titulo = patch.titulo;
     if (patch.descricao !== undefined) row.descricao = patch.descricao;
     if (patch.regiao !== undefined) row.regiao = patch.regiao;
     if (patch.dataSessao !== undefined) row.data_sessao = patch.dataSessao;
+    if (patch.agendamentoId !== undefined) row.agendamento_id = patch.agendamentoId;
     const { error } = await supabase.from('fotos_sessoes').update(row).eq('id', id);
     if (error) throw error;
   },

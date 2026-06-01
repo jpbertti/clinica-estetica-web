@@ -68,11 +68,12 @@ export default function FotoSessaoPage() {
       setLoading(true);
       setErro(null);
       try {
+        // Atendimentos do cliente — usados tanto ao criar quanto ao editar o vínculo.
+        if (clinicaAtivaId) {
+          const list = await appointmentsRepo.listAll({ clinicaId: clinicaAtivaId, clienteId: id });
+          if (!cancel) setAppts(list);
+        }
         if (isNew) {
-          if (clinicaAtivaId) {
-            const list = await appointmentsRepo.listAll({ clinicaId: clinicaAtivaId, clienteId: id });
-            if (!cancel) setAppts(list);
-          }
           if (cancel) return;
           setTitulo('Registro fotográfico');
         } else {
@@ -84,6 +85,7 @@ export default function FotoSessaoPage() {
             setRegiao(s.regiao ?? '');
             setDescricao(s.descricao ?? '');
             setDataSessao(s.dataSessao ?? hoje());
+            setAgendamentoId(s.agendamentoId ?? '');
           }
         }
       } catch (e: any) {
@@ -177,6 +179,7 @@ export default function FotoSessaoPage() {
         regiao: regiao.trim() || null,
         descricao: descricao.trim() || null,
         dataSessao: dataSessao || null,
+        agendamentoId: agendamentoId || null,
       });
       setEditOpen(false);
       await reload();
@@ -247,7 +250,11 @@ export default function FotoSessaoPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title={sessao.titulo}
-        subtitle={[sessao.regiao, sessao.dataSessao ? `Sessão em ${dateBR(sessao.dataSessao)}` : null]
+        subtitle={[
+          sessao.regiao,
+          sessao.dataSessao ? `Sessão em ${dateBR(sessao.dataSessao)}` : null,
+          sessao.servicoNome ? `Atendimento: ${sessao.servicoNome}` : null,
+        ]
           .filter(Boolean)
           .join(' · ') || undefined}
         actions={
@@ -322,6 +329,15 @@ export default function FotoSessaoPage() {
           <Input label="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           <Input label="Região" value={regiao} onChange={(e) => setRegiao(e.target.value)} />
           <Input label="Data da sessão" type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
+          <div>
+            <span className="label">Atendimento vinculado</span>
+            <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
+              <option value="">— Sem vínculo —</option>
+              {appts.map((a) => (
+                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? 'Atendimento'}</option>
+              ))}
+            </select>
+          </div>
           <Textarea label="Observações" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </div>
       </Modal>
