@@ -404,7 +404,8 @@ function SellProductModal({
     setClienteId('');
     setClienteNome('');
     setProfissionalId(userId ?? '');
-    professionalsRepo.list(clinicaAtivaId).then(setProfissionais).catch(() => {});
+    // Inclui admins na lista de vendedores (excludeAdmins=false).
+    professionalsRepo.list(clinicaAtivaId, false).then(setProfissionais).catch(() => {});
   }, [product?.id, userId, clinicaAtivaId]);
 
   if (!product) return null;
