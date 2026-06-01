@@ -454,6 +454,42 @@ export interface FotoSessaoInput {
   dataSessao?: string | null;
 }
 
+// ── NFS-e (emissão fiscal configurável por clínica) ────────────────────────
+export type NfseAmbiente = 'homologacao' | 'producao';
+export type NfseStatus = 'pendente' | 'processando' | 'emitida' | 'erro' | 'cancelada';
+
+export interface NfseConfigModel {
+  clinicaId: string;
+  ativo: boolean;
+  provedor: string; // focus_nfe | nfe_io | enotas | manual
+  ambiente: NfseAmbiente;
+  razaoSocial?: string | null;
+  cnpj?: string | null;
+  inscricaoMunicipal?: string | null;
+  regimeTributario?: string | null;
+  codigoServico?: string | null;
+  aliquotaIss: number;
+  descricaoPadrao?: string | null;
+}
+
+export interface NfseNotaModel {
+  id: string;
+  clinicaId: string;
+  agendamentoId?: string | null;
+  vendaProdutoId?: string | null;
+  clienteId?: string | null;
+  descricao?: string | null;
+  valor: number;
+  status: NfseStatus;
+  numero?: string | null;
+  codigoVerificacao?: string | null;
+  urlPdf?: string | null;
+  mensagem?: string | null;
+  criadoEm?: string | null;
+  // joins
+  clienteNome?: string | null;
+}
+
 export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
 
 /** Configuração de lembretes automáticos por clínica. */

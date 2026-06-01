@@ -27,6 +27,9 @@ import type {
 import { anamneseRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
+import { Modal } from '@/components/dialogs/Modal';
+import { ReciboPrint } from '@/features/recibo/ReciboPrint';
+import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
 
 const COLOR_PRIMARY = '#2F5E46';
@@ -57,8 +60,9 @@ export default function DetalhesAgendamentoPage() {
   const appointment = (state as any)?.appointment as
     | (AppointmentModel & { evaluation?: EvaluationModel | null })
     | undefined;
-  const { nomeComercial, endereco } = useAppConfig();
+  const { nomeComercial, endereco, cidade, uf, logoUrl } = useAppConfig();
   const [showReschedule, setShowReschedule] = useState(false);
+  const [reciboOpen, setReciboOpen] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
@@ -328,6 +332,17 @@ export default function DetalhesAgendamentoPage() {
                   </span>
                 </div>
 
+                {/* Recibo (quando pago) */}
+                {appointment.pago && appointment.valorTotal != null && (
+                  <button
+                    onClick={() => setReciboOpen(true)}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-bold transition-colors hover:bg-black/5"
+                    style={{ borderColor: `${COLOR_ACCENT}66`, color: COLOR_PRIMARY }}
+                  >
+                    <Receipt className="h-4 w-4" /> Recibo do procedimento
+                  </button>
+                )}
+
                 {/* Desktop actions inline */}
                 {hasActions && (
                   <div className="mt-6 hidden space-y-3 lg:block">{renderActions('desktop')}</div>
@@ -436,6 +451,63 @@ export default function DetalhesAgendamentoPage() {
           appointment={appointment}
           restricted={isRestricted}
           onClose={() => setShowReschedule(false)}
+        />
+      )}
+
+      {/* Recibo: pré-visualização + Imprimir / Salvar PDF */}
+      <Modal
+        open={reciboOpen}
+        onClose={() => setReciboOpen(false)}
+        title="Recibo do procedimento"
+        icon={<Receipt className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-2.5 text-sm font-bold text-primary hover:bg-bg"
+            >
+              <Printer className="h-4 w-4" /> Imprimir
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-card hover:opacity-90"
+              style={{ backgroundColor: COLOR_PRIMARY }}
+            >
+              <Download className="h-4 w-4" /> Salvar PDF
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-2 text-sm text-ink">
+          <p>
+            Recebemos de <strong>{appointment.clienteNome ?? 'cliente'}</strong> a quantia de{' '}
+            <strong>{currency(appointment.valorTotal ?? 0)}</strong>, referente ao procedimento{' '}
+            <strong>{appointment.servicoNome ?? 'atendimento'}</strong>.
+          </p>
+          <div className="rounded-lg bg-bg p-3 text-xs text-ink-muted">
+            Data: {new Date(appointment.dataPagamento ?? appointment.dataHora).toLocaleDateString('pt-BR')}
+            {appointment.profissionalNome ? ` · Profissional: ${appointment.profissionalNome}` : ''}
+          </div>
+          <p className="text-xs text-ink-muted">
+            Para salvar em PDF, clique em <strong>Salvar PDF</strong> e escolha “Salvar como PDF” no destino da impressão.
+          </p>
+        </div>
+      </Modal>
+
+      {reciboOpen && (
+        <ReciboPrint
+          clienteNome={appointment.clienteNome ?? 'Cliente'}
+          servicoNome={appointment.servicoNome ?? 'Atendimento'}
+          valor={appointment.valorTotal ?? 0}
+          formaPagamento={appointment.formaPagamento}
+          data={appointment.dataPagamento ?? appointment.dataHora}
+          profissionalNome={appointment.profissionalNome}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          endereco={endereco}
+          cidade={cidade}
+          uf={uf}
         />
       )}
     </div>

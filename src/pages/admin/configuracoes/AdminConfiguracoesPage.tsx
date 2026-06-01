@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   DollarSign,
+  FileCheck2,
   FileSignature,
   FileText,
   Images,
@@ -263,6 +264,12 @@ export default function AdminConfiguracoesPage() {
                 title="Taxas financeiras"
                 subtitle="Cartões, PIX e desconto"
                 onClick={() => navigate('/admin/configuracoes/taxas')}
+              />
+              <ShortcutCard
+                icon={<FileCheck2 className="h-5 w-5" />}
+                title="NFS-e (nota fiscal)"
+                subtitle="Emissão fiscal da clínica"
+                onClick={() => navigate('/admin/configuracoes/nfse')}
               />
               <ShortcutCard
                 icon={<Tag className="h-5 w-5" />}

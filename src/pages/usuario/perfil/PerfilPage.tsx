@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronRight,
   ClipboardList,
+  Download,
   FileSignature,
   HelpCircle,
   Images,
@@ -19,6 +20,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { phoneMask } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
@@ -48,6 +50,7 @@ export default function PerfilPage() {
   } = useAuth();
   const isAdminVal = isAdmin();
   const isProfVal = isProfissional();
+  const { canInstall, promptInstall } = usePwaInstall();
 
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState<EditField | null>(null);
@@ -304,6 +307,14 @@ export default function PerfilPage() {
               subtitle="Acompanhe sua evolução em fotos"
               onClick={() => navigate('/minhas-fotos')}
             />
+            {canInstall && (
+              <ActionItem
+                icon={<Download className="h-5 w-5" />}
+                title="Instalar aplicativo"
+                subtitle="Adicione o app à tela inicial"
+                onClick={promptInstall}
+              />
+            )}
             {isProfVal && (
               <ActionItem
                 icon={<CalendarClock className="h-5 w-5" />}

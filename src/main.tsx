@@ -16,6 +16,15 @@ import './index.css';
 initMonitoring();
 initAnalytics();
 
+// PWA: registra o service worker só em produção (em dev atrapalharia o HMR).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* registro do SW é best-effort */
+    });
+  });
+}
+
 function Boot() {
   const [ready, setReady] = React.useState(false);
 

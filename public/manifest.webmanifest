@@ -1,0 +1,20 @@
+{
+  "name": "Clínica Estética",
+  "short_name": "Clínica",
+  "description": "Agendamentos, prontuário e gestão da sua clínica de estética.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F4EF",
+  "theme_color": "#2F5E46",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -129,6 +129,7 @@ export const router = createBrowserRouter([
       { path: '/admin/configuracoes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminConfiguracoesPage')) },
       { path: '/admin/configuracoes/detalhes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminDetalhesPage')) },
       { path: '/admin/configuracoes/taxas', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminTaxasFinanceirasPage')) },
+      { path: '/admin/configuracoes/nfse', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminNfsePage')) },
       { path: '/admin/horarios', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminHorariosPage')) },
       { path: '/admin/promocoes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminGerenciadorPromocoesPage')) },
       { path: '/admin/reports-admin', element: lazyPage(() => import('@/pages/admin/relatorios/AdminRelatoriosPage')) },

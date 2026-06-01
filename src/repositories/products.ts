@@ -116,16 +116,9 @@ export const productsRepo = {
       forma_pagamento: input.formaPagamento,
     });
     if (error) throw error;
-    // Decrementa estoque via RPC se existir, senão direto:
-    const { data: produto } = await supabase
-      .from('produtos')
-      .select('estoque_atual')
-      .eq('id', input.produtoId)
-      .maybeSingle();
-    if (produto) {
-      const novo = Math.max(0, Number(produto.estoque_atual ?? 0) - input.quantidade);
-      await supabase.from('produtos').update({ estoque_atual: novo }).eq('id', input.produtoId);
-    }
+    // NÃO baixar estoque aqui: o trigger `fn_processar_venda_produto` (AFTER INSERT
+    // em vendas_produtos) já decrementa `produtos.estoque_atual` e registra em
+    // `historico_estoque`. Baixar aqui também causava baixa DOBRADA do estoque.
     return valorTotal;
   },
 

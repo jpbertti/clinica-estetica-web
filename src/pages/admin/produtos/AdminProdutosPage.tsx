@@ -49,6 +49,8 @@ export default function AdminProdutosPage() {
   const [sellTarget, setSellTarget] = useState<ProductModel | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductModel | null>(null);
   const [closedCaixaOpen, setClosedCaixaOpen] = useState(false);
+  const [pickProductOpen, setPickProductOpen] = useState(false);
+  const [pickSearch, setPickSearch] = useState('');
 
   const load = async () => {
     if (!clinicaAtivaId) {
@@ -133,9 +135,14 @@ export default function AdminProdutosPage() {
         title="Produtos"
         subtitle="Estoque e histórico de vendas"
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-            Novo produto
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
+              Registrar venda
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
+              Novo produto
+            </Button>
+          </div>
         }
       />
 
@@ -283,6 +290,53 @@ export default function AdminProdutosPage() {
       {tab === 'historico' && (
         <HistoryView movements={movements} loading={loading} />
       )}
+
+      {/* Seletor de produto para a venda global */}
+      <Modal
+        open={pickProductOpen}
+        onClose={() => { setPickProductOpen(false); setPickSearch(''); }}
+        title="Registrar venda"
+        subtitle="Escolha o produto"
+        icon={<ShoppingBag className="h-5 w-5" />}
+        size="md"
+      >
+        <div className="space-y-3">
+          <Input
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder="Buscar produto…"
+            value={pickSearch}
+            onChange={(e) => setPickSearch(e.target.value)}
+            autoFocus
+          />
+          <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+            {products
+              .filter((p) => p.ativo && p.estoqueAtual > 0)
+              .filter((p) => p.nome.toLowerCase().includes(pickSearch.trim().toLowerCase()))
+              .map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => { setPickProductOpen(false); setPickSearch(''); onSellRequest(p); }}
+                  className="flex w-full items-center gap-3 rounded-xl border border-divider p-3 text-left transition-colors hover:border-primary hover:bg-primary-50"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green">
+                    {p.imagemUrl ? (
+                      <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <Package className="h-5 w-5 text-primary" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-primary">{p.nome}</p>
+                    <p className="text-xs text-ink-muted">{p.estoqueAtual} em estoque · {currency(p.precoVenda)}</p>
+                  </span>
+                </button>
+              ))}
+            {products.filter((p) => p.ativo && p.estoqueAtual > 0).length === 0 && (
+              <p className="py-6 text-center text-sm text-ink-muted">Nenhum produto com estoque disponível.</p>
+            )}
+          </div>
+        </div>
+      </Modal>
 
       <SellProductModal
         product={sellTarget}
