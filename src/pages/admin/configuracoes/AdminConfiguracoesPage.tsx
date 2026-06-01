@@ -9,6 +9,7 @@ import {
   DollarSign,
   FileSignature,
   FileText,
+  Images,
   Info,
   KeyRound,
   Loader2,
@@ -280,6 +281,12 @@ export default function AdminConfiguracoesPage() {
                 title="Modelos de termo"
                 subtitle="Termos de consentimento"
                 onClick={() => navigate('/admin/modelos-termo')}
+              />
+              <ShortcutCard
+                icon={<Images className="h-5 w-5" />}
+                title="Fotos antes/depois"
+                subtitle="Registre a evolução nos clientes"
+                onClick={() => navigate('/admin/clientes')}
               />
               <ShortcutCard
                 icon={<KeyRound className="h-5 w-5" />}
