@@ -472,6 +472,36 @@ export interface NfseConfigModel {
   descricaoPadrao?: string | null;
 }
 
+// ── Lista de espera ────────────────────────────────────────────────────────
+export type WaitlistStatus = 'aguardando' | 'encaixado' | 'cancelado';
+
+export interface WaitlistModel {
+  id: string;
+  clinicaId: string;
+  clienteId: string;
+  servicoId?: string | null;
+  profissionalId?: string | null;
+  preferencia?: string | null;
+  observacoes?: string | null;
+  status: WaitlistStatus;
+  criadoEm?: string | null;
+  // joins
+  clienteNome?: string | null;
+  clienteTelefone?: string | null;
+  servicoNome?: string | null;
+  profissionalNome?: string | null;
+}
+
+export interface WaitlistInput {
+  clinicaId: string;
+  clienteId: string;
+  servicoId?: string | null;
+  profissionalId?: string | null;
+  preferencia?: string | null;
+  observacoes?: string | null;
+  criadoPor?: string | null;
+}
+
 export interface NfseNotaModel {
   id: string;
   clinicaId: string;

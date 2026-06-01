@@ -1,0 +1,66 @@
+import { supabase } from '@/lib/supabase';
+import type { WaitlistInput, WaitlistModel, WaitlistStatus } from '@/types/models';
+
+const SELECT = `
+  *,
+  cliente:perfis!lista_espera_cliente_id_fkey ( nome_completo, telefone ),
+  profissional:perfis!lista_espera_profissional_id_fkey ( nome_completo ),
+  servico:servicos ( nome )
+`;
+
+const mapRow = (row: any): WaitlistModel => ({
+  id: row.id,
+  clinicaId: row.clinica_id,
+  clienteId: row.cliente_id,
+  servicoId: row.servico_id,
+  profissionalId: row.profissional_id,
+  preferencia: row.preferencia,
+  observacoes: row.observacoes,
+  status: row.status as WaitlistStatus,
+  criadoEm: row.criado_em,
+  clienteNome: row.cliente?.nome_completo ?? null,
+  clienteTelefone: row.cliente?.telefone ?? null,
+  servicoNome: row.servico?.nome ?? null,
+  profissionalNome: row.profissional?.nome_completo ?? null,
+});
+
+export const waitlistRepo = {
+  async listByClinic(clinicaId: string, status: WaitlistStatus = 'aguardando'): Promise<WaitlistModel[]> {
+    const { data, error } = await supabase
+      .from('lista_espera')
+      .select(SELECT)
+      .eq('clinica_id', clinicaId)
+      .eq('status', status)
+      .order('criado_em', { ascending: true });
+    if (error) throw error;
+    return (data ?? []).map(mapRow);
+  },
+
+  async create(input: WaitlistInput): Promise<WaitlistModel> {
+    const { data, error } = await supabase
+      .from('lista_espera')
+      .insert({
+        clinica_id: input.clinicaId,
+        cliente_id: input.clienteId,
+        servico_id: input.servicoId ?? null,
+        profissional_id: input.profissionalId ?? null,
+        preferencia: input.preferencia ?? null,
+        observacoes: input.observacoes ?? null,
+        criado_por: input.criadoPor ?? null,
+      })
+      .select(SELECT)
+      .single();
+    if (error) throw error;
+    return mapRow(data);
+  },
+
+  async updateStatus(id: string, status: WaitlistStatus): Promise<void> {
+    const { error } = await supabase.from('lista_espera').update({ status }).eq('id', id);
+    if (error) throw error;
+  },
+
+  async remove(id: string): Promise<void> {
+    const { error } = await supabase.from('lista_espera').delete().eq('id', id);
+    if (error) throw error;
+  },
+};

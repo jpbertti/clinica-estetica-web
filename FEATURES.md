@@ -73,7 +73,7 @@ O que faz a clínica **pagar e ficar**:
 - ✅ **PWA instalável** — `manifest.webmanifest` + service worker (`public/sw.js`, offline básico + handlers de push prontos) + botão **Instalar aplicativo** no Perfil. *Push completo pendente:* VAPID + armazenamento de subscription + Edge Function de envio.
 - ✅ **NFS-e configurável por clínica** — config fiscal por clínica (`nfse_config`: provedor, ambiente, CNPJ, IM, regime, código de serviço, alíquota ISS) na tela **Configurações → NFS-e**, e log de notas (`nfse_notas`). *Pendente p/ produção:* rodar `database/migration_nfse.sql` e implantar a Edge Function `emitir-nfse` do provedor (token nas secrets).
 - **Pagamento online do cliente** (Pix/cartão no ato do agendamento) + sinal/antecipação.
-- **Lista de espera** + encaixe quando abre horário.
+- ✅ **Lista de espera + encaixe** — tabela `lista_espera` (cliente + serviço/profissional opcionais + preferência), tela **Admin → Lista de espera** (adicionar via busca de cliente, **Encaixar** quando abre vaga → notifica o cliente e leva ao novo agendamento, remover). *Pendente p/ produção:* rodar `database/migration_lista_espera.sql`.
 - **Programa de fidelidade / cashback** e **NPS pós-atendimento**.
 
 ---

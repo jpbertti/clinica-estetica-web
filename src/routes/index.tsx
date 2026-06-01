@@ -97,6 +97,7 @@ export const router = createBrowserRouter([
       { path: '/admin/atividades/:id', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadeDetalhesPage')) },
       { path: '/admin/agendamentos', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminAgendamentosPage')) },
       { path: '/admin/agendamentos/novo', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminNovoAgendamentoPage')) },
+      { path: '/admin/lista-espera', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage')) },
       { path: '/admin/lembretes', element: lazyPage(() => import('@/pages/admin/lembretes/AdminLembretesPage')) },
       { path: '/admin/servicos', element: lazyPage(() => import('@/pages/admin/servicos/AdminServicosPage')) },
       { path: '/admin/servicos/novo', element: lazyPage(() => import('@/pages/admin/servicos/AdminAddProcedimentoPage')) },

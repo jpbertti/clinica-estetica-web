@@ -102,6 +102,7 @@ export const productsRepo = {
     clienteId?: string | null;
     profissionalId?: string | null;
     formaPagamento: string;
+    parcelas?: number;
   }) {
     const valorTotal = Number((input.quantidade * input.valorUnitario).toFixed(2));
     const { error } = await supabase.from('vendas_produtos').insert({
@@ -114,6 +115,7 @@ export const productsRepo = {
       cliente_id: input.clienteId ?? null,
       profissional_id: input.profissionalId ?? null,
       forma_pagamento: input.formaPagamento,
+      parcelas: input.formaPagamento === 'cartao_credito' ? Math.max(1, input.parcelas ?? 1) : 1,
     });
     if (error) throw error;
     // NÃO baixar estoque aqui: o trigger `fn_processar_venda_produto` (AFTER INSERT

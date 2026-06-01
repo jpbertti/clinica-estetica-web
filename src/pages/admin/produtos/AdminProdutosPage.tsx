@@ -444,6 +444,7 @@ function SellProductModal({
   const { userId, clinicaAtivaId } = useAuth();
   const [qty, setQty] = useState(1);
   const [forma, setForma] = useState('dinheiro');
+  const [parcelas, setParcelas] = useState(1);
   const [clienteId, setClienteId] = useState('');
   const [clienteNome, setClienteNome] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -455,6 +456,7 @@ function SellProductModal({
     if (!product || !clinicaAtivaId) return;
     setQty(1);
     setForma('dinheiro');
+    setParcelas(1);
     setClienteId('');
     setClienteNome('');
     setProfissionalId(userId ?? '');
@@ -487,6 +489,7 @@ function SellProductModal({
         clienteId: clienteId || null,
         profissionalId: profissionalId || null,
         formaPagamento: forma,
+        parcelas: forma === 'cartao_credito' ? parcelas : 1,
       });
       toast.success('Venda registrada.');
       onSold();
@@ -561,6 +564,18 @@ function SellProductModal({
               <option value="convenio">Convênio</option>
             </select>
           </div>
+          {forma === 'cartao_credito' && (
+            <div>
+              <label className="label">Parcelas</label>
+              <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}x {n > 1 ? `de ${currency(total / n)}` : `de ${currency(total)}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="label">Cliente (opcional)</label>
             <button
