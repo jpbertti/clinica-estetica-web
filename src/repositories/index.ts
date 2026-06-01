@@ -11,3 +11,5 @@ export { caixaRepo } from './caixa';
 export { dashboardRepo } from './dashboard';
 export { adminLogRepo } from './adminLog';
 export { reportsRepo } from './reports';
+export { anamneseRepo } from './anamnese';
+export { modelosFichaRepo } from './modelosFicha';

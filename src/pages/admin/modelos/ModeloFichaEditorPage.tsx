@@ -1,0 +1,158 @@
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Eye, EyeOff, Plus, Save } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { modelosFichaRepo } from '@/repositories';
+import { useAuth } from '@/stores/auth';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Loading } from '@/components/common/Loading';
+import type { FichaSchema, SectionDef } from '@/features/anamnese/schema/types';
+import { normalizeSchema, emptySchema, emptySection, uniqueKey, collectKeys } from '@/features/anamnese/schema/validate';
+import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
+import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
+
+export default function ModeloFichaEditorPage() {
+  const { modeloId = '' } = useParams<{ modeloId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isProf = location.pathname.startsWith('/profissional');
+  const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+
+  const isNew = modeloId === 'novo';
+  const [loading, setLoading] = useState(!isNew);
+  const [saving, setSaving] = useState(false);
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [schema, setSchema] = useState<FichaSchema>(emptySchema());
+  const [preview, setPreview] = useState(false);
+
+  useEffect(() => {
+    if (isNew) return;
+    let cancel = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const m = await modelosFichaRepo.getById(modeloId);
+        if (m && !cancel) {
+          setNome(m.nome);
+          setDescricao(m.descricao ?? '');
+          setSchema(normalizeSchema(m.schema, m.nome));
+        }
+      } catch (e: any) {
+        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar modelo.');
+      } finally {
+        if (!cancel) setLoading(false);
+      }
+    })();
+    return () => { cancel = true; };
+  }, [modeloId, isNew]);
+
+  const makeFieldKey = (label: string) => uniqueKey(label, collectKeys(schema));
+
+  const setSection = (i: number, patch: Partial<SectionDef>) => {
+    setSchema((s) => {
+      const sections = s.sections.slice();
+      sections[i] = { ...sections[i], ...patch };
+      return { ...s, sections };
+    });
+  };
+  const removeSection = (i: number) =>
+    setSchema((s) => ({ ...s, sections: s.sections.filter((_, idx) => idx !== i) }));
+  const moveSection = (i: number, dir: -1 | 1) =>
+    setSchema((s) => {
+      const sections = s.sections.slice();
+      const j = i + dir;
+      if (j < 0 || j >= sections.length) return s;
+      [sections[i], sections[j]] = [sections[j], sections[i]];
+      return { ...s, sections };
+    });
+  const addSection = () =>
+    setSchema((s) => ({ ...s, sections: [...s.sections, emptySection(`Seção ${s.sections.length + 1}`)] }));
+
+  const handleSave = async () => {
+    if (!clinicaAtivaId) { toast.error('Selecione uma clínica.'); return; }
+    if (!nome.trim()) { toast.error('Dê um nome ao modelo.'); return; }
+    setSaving(true);
+    try {
+      const schemaToSave: FichaSchema = { ...schema, titulo: nome.trim() };
+      if (isNew) {
+        const created = await modelosFichaRepo.create({
+          clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave,
+        });
+        toast.success('Modelo criado.');
+        navigate(`${base}/${created.id}`, { replace: true });
+      } else {
+        await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave });
+        toast.success('Modelo salvo.');
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao salvar.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        title={isNew ? 'Novo modelo de ficha' : `Editar modelo`}
+        subtitle="Monte as seções e perguntas da ficha"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(base)}>
+              Voltar
+            </Button>
+            <Button
+              variant="outline"
+              leftIcon={preview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              onClick={() => setPreview((v) => !v)}
+            >
+              {preview ? 'Fechar prévia' : 'Pré-visualizar'}
+            </Button>
+            <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
+              Salvar
+            </Button>
+          </div>
+        }
+      />
+
+      <Card className="mb-4 grid gap-4 md:grid-cols-2">
+        <Input label="Nome do modelo" placeholder="Ex: Facial, Capilar, Pós-operatório" value={nome} onChange={(e) => setNome(e.target.value)} />
+        <Input label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      </Card>
+
+      {preview ? (
+        <AnamneseForm
+          schema={{ ...schema, titulo: nome }}
+          values={{}}
+          setField={() => {}}
+          editableAudiences={new Set()}
+        />
+      ) : (
+        <>
+          {schema.sections.map((section, i) => (
+            <SectionEditor
+              key={section.key + i}
+              section={section}
+              index={i}
+              count={schema.sections.length}
+              makeFieldKey={makeFieldKey}
+              onChange={(patch) => setSection(i, patch)}
+              onRemove={() => removeSection(i)}
+              onMove={(dir) => moveSection(i, dir)}
+            />
+          ))}
+          <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection}>
+            Adicionar seção
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

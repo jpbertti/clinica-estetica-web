@@ -1,0 +1,53 @@
+import { Plus, Trash2 } from 'lucide-react';
+import type { OptionDef } from '../schema/types';
+import { slugify } from '../schema/validate';
+import { Input } from '@/components/ui/Input';
+
+interface Props {
+  options: OptionDef[];
+  onChange: (options: OptionDef[]) => void;
+}
+
+/** Editor das opções de resposta (select/multiselect/checklist). */
+export function OptionsEditor({ options, onChange }: Props) {
+  const setLabel = (i: number, label: string) => {
+    const next = options.slice();
+    // value derivado do label, mas estável: só (re)gera se ainda não foi salvo um value custom.
+    next[i] = { value: next[i].value || slugify(label), label };
+    onChange(next);
+  };
+  const add = () => onChange([...options, { value: '', label: '' }]);
+  const remove = (i: number) => onChange(options.filter((_, idx) => idx !== i));
+
+  return (
+    <div className="rounded-lg border border-divider bg-bg/40 p-3">
+      <span className="label">Opções de resposta</span>
+      <div className="space-y-2">
+        {options.map((opt, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <Input
+              value={opt.label}
+              placeholder={`Opção ${i + 1}`}
+              onChange={(e) => setLabel(i, e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => remove(i)}
+              className="shrink-0 rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
+              title="Remover opção"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={add}
+        className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
+      >
+        <Plus className="h-4 w-4" /> Adicionar opção
+      </button>
+    </div>
+  );
+}

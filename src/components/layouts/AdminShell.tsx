@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Clock,
   DollarSign,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -37,6 +38,7 @@ const items = [
   { to: '/admin/reports-admin', label: 'Relatórios', icon: BarChart3 },
   { to: '/admin/promocoes', label: 'Promoções', icon: Tag },
   { to: '/admin/horarios', label: 'Horários', icon: Clock },
+  { to: '/admin/modelos-ficha', label: 'Modelos de Ficha', icon: FileText },
   { to: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ];
 

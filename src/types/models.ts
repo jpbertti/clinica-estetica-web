@@ -288,6 +288,71 @@ export interface AdminLogModel {
   timestamp: string;
 }
 
+export type FichaAnamneseTipo = 'facial' | 'corporal';
+
+/** Modelo de ficha personalizável por clínica. `schema` segue a forma de FichaSchema. */
+export interface ModeloFichaModel {
+  id: string;
+  clinicaId: string;
+  nome: string;
+  descricao?: string | null;
+  /** Schema (seções + campos) — validado/normalizado na borda do repositório. */
+  schema: unknown;
+  ativo: boolean;
+  ordem: number;
+  criadoEm?: string | null;
+  atualizadoEm?: string | null;
+}
+
+export interface ModeloFichaInput {
+  clinicaId: string;
+  nome: string;
+  descricao?: string | null;
+  schema: unknown;
+  ativo?: boolean;
+  ordem?: number;
+}
+
+/** Ficha de anamnese/prontuário, vinculada a um cliente (e opcionalmente a um atendimento). */
+export interface FichaAnamneseModel {
+  id: string;
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  /** Rótulo do tipo/modelo (livre — deriva do modelo). */
+  tipo: string;
+  modeloId?: string | null;
+  modeloNome?: string | null;
+  /** Snapshot do schema usado no preenchimento (integridade ao editar o modelo). */
+  schemaSnapshot?: unknown;
+  schemaVersao: number;
+  /** Respostas das seções de auto-relato (preenchíveis pelo cliente). */
+  respostasCliente: Record<string, unknown>;
+  /** Respostas da avaliação técnica (só equipe da clínica). */
+  respostasProfissional: Record<string, unknown>;
+  criadoEm?: string | null;
+  atualizadoEm?: string | null;
+  // Joined display fields
+  profissionalNome?: string | null;
+  servicoNome?: string | null;
+  dataHora?: string | null;
+}
+
+export interface FichaAnamneseInput {
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  tipo: string;
+  modeloId?: string | null;
+  modeloNome?: string | null;
+  schemaSnapshot?: unknown;
+  schemaVersao: number;
+  respostasCliente: Record<string, unknown>;
+  respostasProfissional: Record<string, unknown>;
+}
+
 export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
 
 /** Configuração de lembretes automáticos por clínica. */

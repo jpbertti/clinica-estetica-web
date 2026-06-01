@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
   Clock,
+  FileText,
   History,
   Hourglass,
   ListOrdered,
@@ -13,7 +15,8 @@ import {
   Star,
   XCircle,
 } from 'lucide-react';
-import type { AppointmentModel, EvaluationModel } from '@/types/models';
+import type { AppointmentModel, EvaluationModel, FichaAnamneseModel } from '@/types/models';
+import { anamneseRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
 import { RescheduleSheet } from './_RescheduleSheet';
@@ -48,6 +51,18 @@ export default function DetalhesAgendamentoPage() {
     | undefined;
   const { nomeComercial, endereco } = useAppConfig();
   const [showReschedule, setShowReschedule] = useState(false);
+  const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
+
+  useEffect(() => {
+    const apptId = appointment?.id;
+    if (!apptId) return;
+    let cancel = false;
+    anamneseRepo
+      .listByAppointment(apptId)
+      .then((list) => { if (!cancel) setFichas(list); })
+      .catch(() => { /* sem fichas / sem acesso */ });
+    return () => { cancel = true; };
+  }, [appointment?.id]);
 
   if (!appointment) {
     return (
@@ -303,6 +318,33 @@ export default function DetalhesAgendamentoPage() {
             </div>
           </div>
         </div>
+
+        {/* Ficha do atendimento */}
+        {fichas.length > 0 && (
+          <div className="px-4 pb-2 md:px-6 lg:px-8">
+            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+              Ficha do atendimento
+            </h3>
+            <div className="space-y-2">
+              {fichas.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => navigate(`/minha-ficha/${f.id}`)}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
+                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                >
+                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                    <FileText className="h-5 w-5" />
+                  </span>
+                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                    Ficha {f.modeloNome ?? f.tipo}
+                  </span>
+                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mobile / tablet sticky bottom actions */}

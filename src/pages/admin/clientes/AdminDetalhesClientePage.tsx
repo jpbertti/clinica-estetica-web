@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
   CalendarDays,
   Copy,
+  FileText,
   Layers,
   Mail,
   MessageSquare,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
+  anamneseRepo,
   appointmentsRepo,
   clientsRepo,
   evaluationsRepo,
@@ -25,9 +27,11 @@ import { useAuth } from '@/stores/auth';
 import type {
   AppointmentModel,
   EvaluationModel,
+  FichaAnamneseModel,
   PacoteContratadoModel,
   ProfileModel,
 } from '@/types/models';
+import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
@@ -39,7 +43,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 
-type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes';
+type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario';
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
@@ -52,8 +56,12 @@ const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'ne
 
 export default function AdminDetalhesClientePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id = '' } = useParams<{ id: string }>();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const isAdmin = useAuth((s) => s.isAdmin);
+  const isProf = location.pathname.startsWith('/profissional');
+  const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
   const [tab, setTab] = useState<Tab>('info');
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<(ProfileModel & { observacoes?: string | null; ativo?: boolean }) | null>(null);
@@ -61,6 +69,7 @@ export default function AdminDetalhesClientePage() {
   const [products, setProducts] = useState<any[]>([]);
   const [packages, setPackages] = useState<PacoteContratadoModel[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationModel[]>([]);
+  const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
 
   // dialogs
   const [evaluationDetail, setEvaluationDetail] = useState<EvaluationModel | null>(null);
@@ -73,18 +82,20 @@ export default function AdminDetalhesClientePage() {
     if (!id || !clinicaAtivaId) return;
     setLoading(true);
     try {
-      const [c, ags, evs, pks, prods] = await Promise.all([
+      const [c, ags, evs, pks, prods, fchs] = await Promise.all([
         clientsRepo.getById(id),
         appointmentsRepo.listAll({ clinicaId: clinicaAtivaId, clienteId: id }),
         evaluationsRepo.listByClient(id),
         packagesRepo.listContractedByClient(id),
         productsRepo.getPurchasesByClient(id),
+        anamneseRepo.listByClient(id).catch(() => []),
       ]);
       setClient(c as any);
       setAppointments(ags);
       setEvaluations(evs);
       setPackages(pks);
       setProducts(prods ?? []);
+      setFichas(fchs);
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao carregar dados do cliente.');
     } finally {
@@ -162,6 +173,7 @@ export default function AdminDetalhesClientePage() {
             { id: 'produtos', label: 'Produtos', icon: <ShoppingBag className="h-4 w-4" /> },
             { id: 'pacotes', label: 'Pacotes', icon: <Layers className="h-4 w-4" /> },
             { id: 'avaliacoes', label: 'Avaliações', icon: <Star className="h-4 w-4" /> },
+            { id: 'prontuario', label: 'Prontuário', icon: <FileText className="h-4 w-4" /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]
         ).map((t) => (
           <button
@@ -211,6 +223,17 @@ export default function AdminDetalhesClientePage() {
 
       {tab === 'avaliacoes' && (
         <EvaluationsList evaluations={evaluations} onOpenDetail={setEvaluationDetail} />
+      )}
+
+      {tab === 'prontuario' && (
+        <ProntuarioList
+          fichas={fichas}
+          basePath={basePath}
+          canDelete={isAdmin()}
+          onOpen={(fichaId) => navigate(`${basePath}/anamnese/${fichaId}`)}
+          onNew={(modeloId: string) => navigate(`${basePath}/anamnese/nova?modelo=${modeloId}`)}
+          onChanged={load}
+        />
       )}
 
       <EvaluationDetailModal evaluation={evaluationDetail} onClose={() => setEvaluationDetail(null)} />

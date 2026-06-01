@@ -19,3 +19,6 @@ supabase/.branches
 *.njsproj
 *.sln
 *.sw?
+
+# Fichas em PDF de referência (documentos da clínica — não versionar)
+*.pdf

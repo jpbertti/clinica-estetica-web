@@ -5,6 +5,7 @@ import {
   Camera,
   CalendarClock,
   ChevronRight,
+  ClipboardList,
   HelpCircle,
   LogOut,
   Lock,
@@ -282,6 +283,12 @@ export default function PerfilPage() {
               title="Meus Pacotes"
               subtitle="Visualize seus pacotes e sessões"
               onClick={() => navigate('/meus-pacotes')}
+            />
+            <ActionItem
+              icon={<ClipboardList className="h-5 w-5" />}
+              title="Fichas de Avaliação"
+              subtitle="Suas fichas de anamnese e atendimentos"
+              onClick={() => navigate('/minhas-fichas')}
             />
             {isProfVal && (
               <ActionItem
