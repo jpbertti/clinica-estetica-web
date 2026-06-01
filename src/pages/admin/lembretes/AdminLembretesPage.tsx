@@ -4,12 +4,12 @@ import {
   Check,
   Clock,
   Info,
-  MessageSquare,
   PhoneOff,
   Save,
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Card } from '@/components/ui/Card';
@@ -145,7 +145,7 @@ export default function AdminLembretesPage() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <MessageSquare className="h-6 w-6" />
+          <WhatsAppIcon className="h-6 w-6" />
         </span>
         <div>
           <h1 className="font-display text-2xl font-bold text-primary">Lembretes WhatsApp</h1>
