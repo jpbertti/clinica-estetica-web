@@ -14,10 +14,10 @@ import {
   Search,
   ShoppingBag,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import { productsRepo } from '@/repositories/products';
 import { caixaRepo } from '@/repositories/caixa';
-import { clientsRepo } from '@/repositories/clients';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/models';
@@ -30,6 +30,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 
@@ -390,8 +391,9 @@ function SellProductModal({
   const [qty, setQty] = useState(1);
   const [forma, setForma] = useState('dinheiro');
   const [clienteId, setClienteId] = useState('');
+  const [clienteNome, setClienteNome] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [profissionalId, setProfissionalId] = useState('');
-  const [clientes, setClientes] = useState<ProfileModel[]>([]);
   const [profissionais, setProfissionais] = useState<ProfessionalModel[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -400,8 +402,8 @@ function SellProductModal({
     setQty(1);
     setForma('dinheiro');
     setClienteId('');
+    setClienteNome('');
     setProfissionalId(userId ?? '');
-    clientsRepo.list(undefined, clinicaAtivaId).then(setClientes).catch(() => {});
     professionalsRepo.list(clinicaAtivaId).then(setProfissionais).catch(() => {});
   }, [product?.id, userId, clinicaAtivaId]);
 
@@ -441,6 +443,7 @@ function SellProductModal({
   };
 
   return (
+    <>
     <Modal
       open={!!product}
       onClose={onClose}
@@ -505,14 +508,17 @@ function SellProductModal({
           </div>
           <div>
             <label className="label">Cliente (opcional)</label>
-            <select value={clienteId} onChange={(e) => setClienteId(e.target.value)} className="input-field">
-              <option value="">— Sem cliente —</option>
-              {clientes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nomeCompleto}
-                </option>
-              ))}
-            </select>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="input-field flex items-center gap-2 text-left"
+            >
+              <UserRound className="h-4 w-4 shrink-0 text-ink-muted" />
+              <span className={cn('flex-1 truncate', clienteNome ? 'text-ink' : 'text-ink-muted')}>
+                {clienteNome || 'Selecionar cliente…'}
+              </span>
+              <Search className="h-4 w-4 shrink-0 text-ink-muted" />
+            </button>
           </div>
           <div className="md:col-span-2">
             <label className="label">Profissional (vendedor)</label>
@@ -532,5 +538,17 @@ function SellProductModal({
         </div>
       </div>
     </Modal>
+
+    <ClientPickerModal
+      open={pickerOpen}
+      clinicaId={clinicaAtivaId}
+      selectedId={clienteId || null}
+      onClose={() => setPickerOpen(false)}
+      onSelect={(c: ProfileModel | null) => {
+        setClienteId(c?.id ?? '');
+        setClienteNome(c?.nomeCompleto ?? '');
+      }}
+    />
+    </>
   );
 }

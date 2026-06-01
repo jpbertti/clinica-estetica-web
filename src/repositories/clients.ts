@@ -10,6 +10,12 @@ export interface ClientWithStats extends ProfileModel {
   temConcluido: boolean;
 }
 
+/** Limpa o termo de busca para uso seguro no `.or()` do PostgREST (vírgula/parênteses
+ *  são separadores da sintaxe do filtro). */
+function sanitizeSearch(search?: string): string {
+  return (search ?? '').trim().replace(/[,()]/g, ' ').trim();
+}
+
 const mapClient = (row: any): ProfileModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
@@ -55,8 +61,9 @@ export const clientsRepo = {
         .in('id', ids)
         .eq('tipo', 'cliente')
         .order('nome_completo');
-      if (search && search.trim()) {
-        q = q.ilike('nome_completo', `%${search.trim()}%`);
+      const term = sanitizeSearch(search);
+      if (term) {
+        q = q.or(`nome_completo.ilike.%${term}%,telefone.ilike.%${term}%,email.ilike.%${term}%`);
       }
       const { data, error } = await q;
       if (error) throw error;
@@ -67,8 +74,9 @@ export const clientsRepo = {
       .select('*')
       .eq('tipo', 'cliente')
       .order('nome_completo');
-    if (search && search.trim()) {
-      q = q.ilike('nome_completo', `%${search.trim()}%`);
+    const term = sanitizeSearch(search);
+    if (term) {
+      q = q.or(`nome_completo.ilike.%${term}%,telefone.ilike.%${term}%,email.ilike.%${term}%`);
     }
     const { data, error } = await q;
     if (error) throw error;

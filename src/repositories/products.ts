@@ -50,8 +50,10 @@ export const productsRepo = {
       data_vencimento: input.dataVencimento,
       codigo_barras: input.codigoBarras ?? null,
     };
-    // clinica_id só na CRIAÇÃO (não muda em update).
-    if (!input.id) payload.clinica_id = clinicaId;
+    // Sempre incluir clinica_id: o upsert roda como INSERT...ON CONFLICT, e a RLS
+    // (WITH CHECK is_clinic_admin(clinica_id)) é avaliada sobre a linha proposta —
+    // sem clinica_id ela fica NULL e o INSERT é negado (bug ao editar/adicionar foto).
+    payload.clinica_id = clinicaId;
     const { data, error } = await supabase.from('produtos').upsert(payload).select('*').single();
     if (error) throw error;
     return mapProduct(data);
