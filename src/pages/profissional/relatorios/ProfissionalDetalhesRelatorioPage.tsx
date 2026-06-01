@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -31,6 +31,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
 const CATEGORY_TITLES: Record<string, string> = {
@@ -63,6 +64,32 @@ export default function ProfissionalDetalhesRelatorioPage() {
   const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
 
   const range = useMemo(() => buildRange(periodKey), [periodKey]);
+  const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
+
+  const handleExport = () => {
+    try {
+      if ((category === 'financeiro' || category === 'comissoes') && financial) {
+        downloadCsv(slug, ['Data', category === 'comissoes' ? 'Comissão' : 'Faturamento'],
+          financial.revenueByDay.map((d) => [d.date, csvMoney(d.value)]));
+      } else if (category === 'vendas_servicos') {
+        if (serviceSales.length === 0) return toast.error('Sem dados para exportar.');
+        downloadCsv(slug, ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'],
+          serviceSales.map((r) => [r.servicoNome, r.count, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
+      } else if (category === 'vendas_produtos') {
+        if (productSales.length === 0) return toast.error('Sem dados para exportar.');
+        downloadCsv(slug, ['Produto', 'Quantidade', 'Faturamento', 'Comissão'],
+          productSales.map((r) => [r.produtoNome, r.quantity, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
+      } else if (category === 'operacional' && operational) {
+        downloadCsv(slug, ['Data', 'Atendimentos'], operational.appointmentsByDay.map((d) => [d.date, d.value]));
+      } else if (category === 'pico' && peak) {
+        downloadCsv(slug, ['Hora', 'Atendimentos'], peak.hourlyData.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
+      } else {
+        toast.error('Exportação indisponível para esta categoria.');
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao exportar.');
+    }
+  };
 
   useEffect(() => {
     if (!userId || !category || !clinicaAtivaId) return;
@@ -95,8 +122,13 @@ export default function ProfissionalDetalhesRelatorioPage() {
         title={CATEGORY_TITLES[category] ?? 'Relatório'}
         subtitle={`${range.start.toLocaleDateString('pt-BR')} – ${range.end.toLocaleDateString('pt-BR')}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <PeriodFilter value={periodKey} onChange={setPeriodKey} />
+            {!loading && !error && (
+              <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
+                Exportar CSV
+              </Button>
+            )}
             <Button
               variant="text"
               leftIcon={<ArrowLeft className="h-4 w-4" />}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, Download, Printer, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -27,12 +27,15 @@ import {
   type ServiceSaleRow,
 } from '@/repositories/reports';
 import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { downloadCsv, csvMoney } from '@/utils/exportCsv';
+import { ComissaoPrint } from '@/features/relatorios/ComissaoPrint';
 import {
   PeriodFilter,
   buildRange,
@@ -55,6 +58,7 @@ const DIAS_SEMANA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 export default function AdminDetalhesRelatorioPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const { nomeComercial, logoUrl } = useAppConfig();
   const { category = '' } = useParams<{ category: string }>();
   const [searchParams] = useSearchParams();
 
@@ -72,6 +76,43 @@ export default function AdminDetalhesRelatorioPage() {
   const [commissions, setCommissions] = useState<CommissionByProfRow[]>([]);
 
   const range = useMemo(() => buildRange(periodKey), [periodKey]);
+  const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
+  const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
+
+  const handleExport = () => {
+    try {
+      if (category === 'comissoes') {
+        if (commissions.length === 0) return toast.error('Sem dados para exportar.');
+        downloadCsv(slug, ['Profissional', 'Atendimentos', 'Faturamento', 'Comissão', '% sobre fat.'],
+          commissions.map((r) => [r.profissionalNome, r.atendimentos, csvMoney(r.faturamento), csvMoney(r.comissao),
+            r.faturamento > 0 ? `${((r.comissao / r.faturamento) * 100).toFixed(1)}%` : '—']));
+      } else if (category === 'vendas_servicos') {
+        if (serviceSales.length === 0) return toast.error('Sem dados para exportar.');
+        downloadCsv(slug, ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'],
+          serviceSales.map((r) => [r.servicoNome, r.count, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
+      } else if (category === 'vendas_produtos') {
+        if (productSales.length === 0) return toast.error('Sem dados para exportar.');
+        downloadCsv(slug, ['Produto', 'Quantidade', 'Faturamento', 'Comissão'],
+          productSales.map((r) => [r.produtoNome, r.quantity, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
+      } else if (category === 'financeiro' && financial) {
+        downloadCsv(slug, ['Data', 'Faturamento'],
+          financial.revenueByDay.map((d) => [d.date, csvMoney(d.value)]));
+      } else if (category === 'operacional' && operational) {
+        downloadCsv(slug, ['Data', 'Atendimentos'],
+          operational.appointmentsByDay.map((d) => [d.date, d.value]));
+      } else if (category === 'clientes' && clients) {
+        downloadCsv(slug, ['Data', 'Novos clientes'],
+          clients.newPatientsByDay.map((d) => [d.date, d.value]));
+      } else if (category === 'pico' && peak) {
+        downloadCsv(slug, ['Hora', 'Atendimentos'],
+          peak.hourlyData.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
+      } else {
+        toast.error('Exportação indisponível para esta categoria.');
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro ao exportar.');
+    }
+  };
 
   useEffect(() => {
     if (!category || !clinicaAtivaId) {
@@ -111,8 +152,18 @@ export default function AdminDetalhesRelatorioPage() {
         title={CATEGORY_TITLES[category] ?? 'Relatório'}
         subtitle={`${range.start.toLocaleDateString('pt-BR')} – ${range.end.toLocaleDateString('pt-BR')}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <PeriodFilter value={periodKey} onChange={setPeriodKey} />
+            {!loading && !error && (
+              <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
+                Exportar CSV
+              </Button>
+            )}
+            {category === 'comissoes' && !loading && commissions.length > 0 && (
+              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
+                Fechamento (PDF)
+              </Button>
+            )}
             <Button
               variant="text"
               leftIcon={<ArrowLeft className="h-4 w-4" />}
@@ -123,6 +174,10 @@ export default function AdminDetalhesRelatorioPage() {
           </div>
         }
       />
+
+      {category === 'comissoes' && commissions.length > 0 && (
+        <ComissaoPrint rows={commissions} periodoLabel={periodoLabel} clinicaNome={nomeComercial} logoUrl={logoUrl} />
+      )}
 
       {loading ? (
         <Loading />
