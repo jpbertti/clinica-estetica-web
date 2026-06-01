@@ -14,6 +14,8 @@ import {
   Images,
   Lock,
   MoreVertical,
+  Printer,
+  Receipt,
   RefreshCcw,
   User,
   Utensils,
@@ -63,7 +65,9 @@ export type ActionId =
   | 'ver_cliente'
   | 'nova_ficha'
   | 'coletar_termo'
-  | 'nova_foto';
+  | 'nova_foto'
+  | 'imprimir_recibo'
+  | 'nfse';
 
 const STATUS_TONE: Record<string, { bg: string; text: string }> = {
   pendente: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
@@ -178,6 +182,16 @@ export function ActionMenu({
           <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
             Fotos antes/depois
           </MenuItem>
+          <div className="my-1 border-t border-divider" />
+          {appt.pago && (
+            <MenuItem icon={<Printer className="h-4 w-4 text-primary" />} onClick={() => handle('imprimir_recibo')}>
+              Imprimir recibo
+            </MenuItem>
+          )}
+          <MenuItem icon={<Receipt className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
+            Emitir / baixar NFS-e
+          </MenuItem>
+          <div className="my-1 border-t border-divider" />
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             Ver dados do cliente
           </MenuItem>

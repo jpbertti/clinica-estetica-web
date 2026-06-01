@@ -11,6 +11,7 @@ import {
   Layers,
   Mail,
   MessageSquare,
+  MoreVertical,
   Phone,
   ShoppingBag,
   Star,
@@ -40,6 +41,7 @@ import type {
 import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
+import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
@@ -67,6 +69,7 @@ export default function AdminDetalhesClientePage() {
   const location = useLocation();
   const { id = '' } = useParams<{ id: string }>();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const userId = useAuth((s) => s.userId);
   const isAdmin = useAuth((s) => s.isAdmin);
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
@@ -89,6 +92,7 @@ export default function AdminDetalhesClientePage() {
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
 
   // dialogs
+  const [actionAppt, setActionAppt] = useState<AppointmentModel | null>(null);
   const [evaluationDetail, setEvaluationDetail] = useState<EvaluationModel | null>(null);
   const [productDetail, setProductDetail] = useState<any | null>(null);
   const [packageDetail, setPackageDetail] = useState<PacoteContratadoModel | null>(null);
@@ -233,7 +237,7 @@ export default function AdminDetalhesClientePage() {
       )}
 
       {tab === 'agendamentos' && (
-        <AppointmentsList appointments={appointments} />
+        <AppointmentsList appointments={appointments} onAction={setActionAppt} />
       )}
 
       {tab === 'produtos' && (
@@ -286,6 +290,17 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
+      {actionAppt && (
+        <AppointmentActionsModal
+          appointment={actionAppt}
+          basePath={basePath}
+          clinicaId={clinicaAtivaId}
+          actorId={userId}
+          onClose={() => setActionAppt(null)}
+          onChanged={() => { setActionAppt(null); load(); }}
+        />
+      )}
+
       <EvaluationDetailModal evaluation={evaluationDetail} onClose={() => setEvaluationDetail(null)} />
       <ProductDetailModal product={productDetail} onClose={() => setProductDetail(null)} />
       <PackageDetailModal
@@ -328,36 +343,57 @@ function InfoRow({
   );
 }
 
-function AppointmentsList({ appointments }: { appointments: AppointmentModel[] }) {
+function AppointmentsList({
+  appointments,
+  onAction,
+}: {
+  appointments: AppointmentModel[];
+  onAction: (a: AppointmentModel) => void;
+}) {
   if (appointments.length === 0)
     return <EmptyState icon={<Calendar className="h-10 w-10" />} title="Nenhum agendamento encontrado" />;
+  const pagoVisivel = (a: AppointmentModel) => a.pago && a.status !== 'no_show' && a.status !== 'ausente';
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">
         {appointments.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-            <div className="rounded-lg bg-bg p-2 text-center">
-              <p className="text-[10px] font-bold uppercase text-ink-muted">
-                {new Date(a.dataHora).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-              </p>
-              <p className="font-display text-sm font-bold text-primary">
-                {new Date(a.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-              </p>
-            </div>
-            <div className="flex-1 min-w-0">
+          <li key={a.id} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-display text-base font-bold text-primary">{a.servicoNome ?? 'Serviço'}</p>
-              <p className="truncate text-xs text-ink-muted">
-                {a.profissionalNome ? `com ${a.profissionalNome}` : '—'}
-              </p>
+              <dl className="mt-1.5 space-y-1">
+                <ApptInfo label="Data" value={dateTimeBR(a.dataHora)} />
+                <ApptInfo label="Profissional" value={a.profissionalNome ?? '—'} />
+                <ApptInfo label="Status">
+                  <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{a.status.toUpperCase()}</Badge>
+                </ApptInfo>
+                <ApptInfo label="Pagamento">
+                  <Badge tone={pagoVisivel(a) ? 'success' : 'neutral'}>{pagoVisivel(a) ? 'PAGO' : 'NÃO PAGO'}</Badge>
+                </ApptInfo>
+                {a.valorTotal != null && <ApptInfo label="Valor" value={currency(a.valorTotal)} />}
+              </dl>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              {a.pago && a.status !== 'no_show' && a.status !== 'ausente' && <Badge tone="success">PAGO</Badge>}
-              <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{a.status.toUpperCase()}</Badge>
-            </div>
+            <button
+              onClick={() => onAction(a)}
+              aria-label="Ações"
+              title="Ações"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-2.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
+            >
+              <MoreVertical className="h-4 w-4" />
+              <span className="hidden sm:inline">Ações</span>
+            </button>
           </li>
         ))}
       </ul>
     </Card>
+  );
+}
+
+function ApptInfo({ label, value, children }: { label: string; value?: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <dt className="w-24 shrink-0 font-bold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 text-ink">{children ?? value}</dd>
+    </div>
   );
 }
 

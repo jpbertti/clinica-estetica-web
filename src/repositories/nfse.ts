@@ -74,6 +74,16 @@ export const nfseRepo = {
     return (data ?? []).map(mapNota);
   },
 
+  async listByAppointment(agendamentoId: string): Promise<NfseNotaModel[]> {
+    const { data, error } = await supabase
+      .from('nfse_notas')
+      .select('*')
+      .eq('agendamento_id', agendamentoId)
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map(mapNota);
+  },
+
   /**
    * Registra uma nota `pendente` e tenta acionar a Edge Function de emissão do
    * provedor (`emitir-nfse`). Se a função ainda não estiver implantada, a nota

@@ -20,10 +20,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import { caixaRepo } from '@/repositories/caixa';
 import { notificationsRepo } from '@/repositories/notifications';
+import { nfseRepo } from '@/repositories/nfse';
 import { supabase } from '@/lib/supabase';
 import type {
   AppointmentModel,
@@ -40,6 +42,7 @@ import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet'
 import { SwitchProfessionalDialog } from '@/components/dialogs/SwitchProfessionalDialog';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { Modal } from '@/components/dialogs/Modal';
+import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import {
   AppointmentRow,
   GridView,
@@ -86,6 +89,18 @@ const ALL_PROFS = '__all__';
 export default function AdminAgendamentosPage() {
   const navigate = useNavigate();
   const { userId, clinicaAtivaId } = useAuth();
+  const { nomeComercial, logoUrl, endereco, cidade, uf } = useAppConfig();
+  const [reciboAppt, setReciboAppt] = useState<AppointmentModel | null>(null);
+
+  // Imprime o recibo assim que o portal monta, depois limpa o estado.
+  useEffect(() => {
+    if (!reciboAppt) return;
+    const t = setTimeout(() => {
+      window.print();
+      setReciboAppt(null);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [reciboAppt]);
 
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const d = new Date();
@@ -517,6 +532,41 @@ export default function AdminAgendamentosPage() {
       case 'nova_foto':
         navigate(`/admin/clientes/${appt.clienteId}?tab=fotos&novo=1&ag=${appt.id}`);
         break;
+      case 'imprimir_recibo':
+        setReciboAppt(appt);
+        break;
+      case 'nfse':
+        handleNfse(appt);
+        break;
+    }
+  }
+
+  // NFS-e: baixa a nota emitida (se houver) ou registra a emissão (processamento
+  // fica pendente da Edge Function do provedor).
+  async function handleNfse(appt: AppointmentModel) {
+    if (!clinicaAtivaId) return;
+    try {
+      const notas = await nfseRepo.listByAppointment(appt.id);
+      const emitida = notas.find((n) => n.status === 'emitida' && n.urlPdf);
+      if (emitida?.urlPdf) {
+        window.open(emitida.urlPdf, '_blank');
+        return;
+      }
+      if (notas.some((n) => n.status !== 'emitida')) {
+        toast('NFS-e já solicitada — aguardando processamento do provedor.');
+        return;
+      }
+      await nfseRepo.emitir({
+        clinicaId: clinicaAtivaId,
+        agendamentoId: appt.id,
+        clienteId: appt.clienteId,
+        descricao: appt.servicoNome ?? 'Atendimento',
+        valor: appt.valorTotal ?? 0,
+        criadoPor: userId,
+      });
+      toast.success('NFS-e registrada. Processamento pendente do provedor.');
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Erro na NFS-e.');
     }
   }
 
@@ -818,6 +868,21 @@ export default function AdminAgendamentosPage() {
       )}
 
       {/* Dialogs */}
+      {reciboAppt && reciboAppt.valorTotal != null && (
+        <ReciboPrint
+          clienteNome={reciboAppt.clienteNome ?? 'Cliente'}
+          servicoNome={reciboAppt.servicoNome ?? 'Atendimento'}
+          valor={reciboAppt.valorTotal ?? 0}
+          formaPagamento={reciboAppt.formaPagamento}
+          data={reciboAppt.dataPagamento ?? reciboAppt.dataHora}
+          profissionalNome={reciboAppt.profissionalNome}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          endereco={endereco}
+          cidade={cidade}
+          uf={uf}
+        />
+      )}
       {paymentTarget && (
         <PaymentDialog
           open
