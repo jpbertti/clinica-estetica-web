@@ -7,6 +7,7 @@ import {
   Copy,
   FileSignature,
   FileText,
+  Images,
   Layers,
   Mail,
   MessageSquare,
@@ -24,18 +25,21 @@ import {
   packagesRepo,
   productsRepo,
   termosAssinadosRepo,
+  fotosAntesDepoisRepo,
 } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import type {
   AppointmentModel,
   EvaluationModel,
   FichaAnamneseModel,
+  FotoSessaoModel,
   PacoteContratadoModel,
   ProfileModel,
   TermoAssinadoModel,
 } from '@/types/models';
 import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
+import { FotosList } from '@/features/fotos/components/FotosList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
@@ -47,7 +51,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 
-type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos';
+type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos';
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
@@ -72,7 +76,7 @@ export default function AdminDetalhesClientePage() {
   const agParam = searchParams.get('ag') ?? '';
   const autoNew = searchParams.get('novo') === '1';
   const [tab, setTab] = useState<Tab>(
-    queryTab === 'prontuario' || queryTab === 'termos' ? queryTab : 'info'
+    queryTab === 'prontuario' || queryTab === 'termos' || queryTab === 'fotos' ? queryTab : 'info'
   );
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<(ProfileModel & { observacoes?: string | null; ativo?: boolean }) | null>(null);
@@ -82,6 +86,7 @@ export default function AdminDetalhesClientePage() {
   const [evaluations, setEvaluations] = useState<EvaluationModel[]>([]);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
+  const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
 
   // dialogs
   const [evaluationDetail, setEvaluationDetail] = useState<EvaluationModel | null>(null);
@@ -94,7 +99,7 @@ export default function AdminDetalhesClientePage() {
     if (!id || !clinicaAtivaId) return;
     setLoading(true);
     try {
-      const [c, ags, evs, pks, prods, fchs, trms] = await Promise.all([
+      const [c, ags, evs, pks, prods, fchs, trms, fts] = await Promise.all([
         clientsRepo.getById(id),
         appointmentsRepo.listAll({ clinicaId: clinicaAtivaId, clienteId: id }),
         evaluationsRepo.listByClient(id),
@@ -102,6 +107,7 @@ export default function AdminDetalhesClientePage() {
         productsRepo.getPurchasesByClient(id),
         anamneseRepo.listByClient(id).catch(() => []),
         termosAssinadosRepo.listByClient(id).catch(() => []),
+        fotosAntesDepoisRepo.listByClient(id).catch(() => []),
       ]);
       setClient(c as any);
       setAppointments(ags);
@@ -110,6 +116,7 @@ export default function AdminDetalhesClientePage() {
       setProducts(prods ?? []);
       setFichas(fchs);
       setTermos(trms);
+      setFotos(fts);
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao carregar dados do cliente.');
     } finally {
@@ -189,6 +196,7 @@ export default function AdminDetalhesClientePage() {
             { id: 'avaliacoes', label: 'Avaliações', icon: <Star className="h-4 w-4" /> },
             { id: 'prontuario', label: 'Prontuário', icon: <FileText className="h-4 w-4" /> },
             { id: 'termos', label: 'Termos', icon: <FileSignature className="h-4 w-4" /> },
+            { id: 'fotos', label: 'Fotos', icon: <Images className="h-4 w-4" /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]
         ).map((t) => (
           <button
@@ -263,6 +271,17 @@ export default function AdminDetalhesClientePage() {
           onNew={(modeloId: string) =>
             navigate(`${basePath}/termo/novo?modelo=${modeloId}${agParam ? `&ag=${agParam}` : ''}`)
           }
+          onChanged={load}
+        />
+      )}
+
+      {tab === 'fotos' && (
+        <FotosList
+          fotos={fotos}
+          canDelete={isAdmin()}
+          autoNew={autoNew}
+          onOpen={(sessaoId) => navigate(`${basePath}/foto/${sessaoId}`)}
+          onNew={() => navigate(`${basePath}/foto/nova${agParam ? `?ag=${agParam}` : ''}`)}
           onChanged={load}
         />
       )}

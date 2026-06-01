@@ -95,6 +95,7 @@ function tipoLabel(tipo: string): string {
     case 'venda': return 'Venda';
     case 'ficha': return 'Ficha de Avaliação';
     case 'termo': return 'Termo de Consentimento';
+    case 'foto': return 'Fotos Antes/Depois';
     case 'conclusao':
     case 'concluido': return 'Conclusão';
     default:

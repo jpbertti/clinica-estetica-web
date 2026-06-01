@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileSignature,
   HelpCircle,
+  Images,
   LogOut,
   Lock,
   Megaphone,
@@ -296,6 +297,12 @@ export default function PerfilPage() {
               title="Termos de Consentimento"
               subtitle="Seus termos assinados"
               onClick={() => navigate('/meus-termos')}
+            />
+            <ActionItem
+              icon={<Images className="h-5 w-5" />}
+              title="Fotos Antes/Depois"
+              subtitle="Acompanhe sua evolução em fotos"
+              onClick={() => navigate('/minhas-fotos')}
             />
             {isProfVal && (
               <ActionItem

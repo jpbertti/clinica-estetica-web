@@ -10,14 +10,21 @@ import {
   FileText,
   History,
   Hourglass,
+  Images,
   ListOrdered,
   MapPin,
   Sparkles,
   Star,
   XCircle,
 } from 'lucide-react';
-import type { AppointmentModel, EvaluationModel, FichaAnamneseModel, TermoAssinadoModel } from '@/types/models';
-import { anamneseRepo, termosAssinadosRepo } from '@/repositories';
+import type {
+  AppointmentModel,
+  EvaluationModel,
+  FichaAnamneseModel,
+  FotoSessaoModel,
+  TermoAssinadoModel,
+} from '@/types/models';
+import { anamneseRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
 import { RescheduleSheet } from './_RescheduleSheet';
@@ -54,6 +61,7 @@ export default function DetalhesAgendamentoPage() {
   const [showReschedule, setShowReschedule] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
+  const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
 
   useEffect(() => {
     const apptId = appointment?.id;
@@ -67,6 +75,10 @@ export default function DetalhesAgendamentoPage() {
       .listByAppointment(apptId)
       .then((list) => { if (!cancel) setTermos(list); })
       .catch(() => { /* sem termos / sem acesso */ });
+    fotosAntesDepoisRepo
+      .listByAppointment(apptId)
+      .then((list) => { if (!cancel) setFotos(list); })
+      .catch(() => { /* sem fotos / sem acesso */ });
     return () => { cancel = true; };
   }, [appointment?.id]);
 
@@ -371,6 +383,33 @@ export default function DetalhesAgendamentoPage() {
                   </span>
                   <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
                     {t.titulo}
+                  </span>
+                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Fotos antes/depois */}
+        {fotos.length > 0 && (
+          <div className="px-4 pb-2 md:px-6 lg:px-8">
+            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+              Fotos antes/depois
+            </h3>
+            <div className="space-y-2">
+              {fotos.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => navigate(`/minha-foto/${s.id}`)}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
+                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                >
+                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                    <Images className="h-5 w-5" />
+                  </span>
+                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                    {s.titulo}
                   </span>
                   <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
                 </button>

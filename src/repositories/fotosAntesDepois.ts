@@ -1,0 +1,183 @@
+import { supabase } from '@/lib/supabase';
+import { compressImage } from '@/features/fotos/utils/compressImage';
+import type {
+  FotoArquivoModel,
+  FotoMomento,
+  FotoSessaoInput,
+  FotoSessaoModel,
+} from '@/types/models';
+
+const BUCKET = 'antes-depois';
+/** Validade da URL assinada (1h) — tempo de sobra para visualizar/imprimir. */
+const SIGN_TTL = 60 * 60;
+
+const SELECT = `
+  *,
+  profissional:profissional_id ( nome_completo ),
+  agendamento:agendamento_id ( data_hora, servicos:servico_id ( nome ) ),
+  arquivos:fotos_arquivos ( * )
+`;
+
+const mapArquivo = (row: any): FotoArquivoModel => ({
+  id: row.id,
+  sessaoId: row.sessao_id,
+  momento: row.momento as FotoMomento,
+  storagePath: row.storage_path,
+  legenda: row.legenda,
+  ordem: row.ordem ?? 0,
+  criadoEm: row.criado_em,
+});
+
+const mapRow = (row: any): FotoSessaoModel => ({
+  id: row.id,
+  clinicaId: row.clinica_id,
+  clienteId: row.cliente_id,
+  profissionalId: row.profissional_id,
+  agendamentoId: row.agendamento_id,
+  titulo: row.titulo,
+  descricao: row.descricao,
+  regiao: row.regiao,
+  dataSessao: row.data_sessao,
+  criadoEm: row.criado_em,
+  atualizadoEm: row.atualizado_em,
+  arquivos: (row.arquivos ?? [])
+    .map(mapArquivo)
+    .sort((a: FotoArquivoModel, b: FotoArquivoModel) => a.ordem - b.ordem),
+  profissionalNome: row.profissional?.nome_completo ?? null,
+  servicoNome: row.agendamento?.servicos?.nome ?? null,
+  dataHora: row.agendamento?.data_hora ?? null,
+});
+
+/** Gera URLs assinadas para todos os arquivos das sessões e as injeta em `arquivo.url`. */
+async function signSessoes(sessoes: FotoSessaoModel[]): Promise<FotoSessaoModel[]> {
+  const paths = sessoes.flatMap((s) => (s.arquivos ?? []).map((a) => a.storagePath));
+  if (paths.length === 0) return sessoes;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGN_TTL);
+  if (error) throw error;
+  const urlByPath = new Map<string, string>();
+  for (const item of data ?? []) {
+    if (item.signedUrl && item.path) urlByPath.set(item.path, item.signedUrl);
+  }
+  for (const s of sessoes) {
+    for (const a of s.arquivos ?? []) a.url = urlByPath.get(a.storagePath) ?? null;
+  }
+  return sessoes;
+}
+
+export const fotosAntesDepoisRepo = {
+  async listByClient(clienteId: string): Promise<FotoSessaoModel[]> {
+    const { data, error } = await supabase
+      .from('fotos_sessoes')
+      .select(SELECT)
+      .eq('cliente_id', clienteId)
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return signSessoes((data ?? []).map(mapRow));
+  },
+
+  async listByAppointment(agendamentoId: string): Promise<FotoSessaoModel[]> {
+    const { data, error } = await supabase
+      .from('fotos_sessoes')
+      .select(SELECT)
+      .eq('agendamento_id', agendamentoId)
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return signSessoes((data ?? []).map(mapRow));
+  },
+
+  async getById(id: string): Promise<FotoSessaoModel | null> {
+    const { data, error } = await supabase.from('fotos_sessoes').select(SELECT).eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const [sessao] = await signSessoes([mapRow(data)]);
+    return sessao;
+  },
+
+  async createSessao(input: FotoSessaoInput): Promise<FotoSessaoModel> {
+    const { data, error } = await supabase
+      .from('fotos_sessoes')
+      .insert({
+        clinica_id: input.clinicaId,
+        cliente_id: input.clienteId,
+        profissional_id: input.profissionalId ?? null,
+        agendamento_id: input.agendamentoId ?? null,
+        titulo: input.titulo,
+        descricao: input.descricao ?? null,
+        regiao: input.regiao ?? null,
+        data_sessao: input.dataSessao ?? null,
+      })
+      .select(SELECT)
+      .single();
+    if (error) throw error;
+    return mapRow(data);
+  },
+
+  async updateSessao(
+    id: string,
+    patch: Partial<Pick<FotoSessaoInput, 'titulo' | 'descricao' | 'regiao' | 'dataSessao'>>,
+  ): Promise<void> {
+    const row: Record<string, unknown> = {};
+    if (patch.titulo !== undefined) row.titulo = patch.titulo;
+    if (patch.descricao !== undefined) row.descricao = patch.descricao;
+    if (patch.regiao !== undefined) row.regiao = patch.regiao;
+    if (patch.dataSessao !== undefined) row.data_sessao = patch.dataSessao;
+    const { error } = await supabase.from('fotos_sessoes').update(row).eq('id', id);
+    if (error) throw error;
+  },
+
+  /** Comprime, sobe ao bucket privado e registra o arquivo na sessão. Retorna a foto com URL assinada. */
+  async uploadFoto(args: {
+    sessao: Pick<FotoSessaoModel, 'id' | 'clinicaId' | 'clienteId'>;
+    file: File;
+    momento: FotoMomento;
+    legenda?: string | null;
+    ordem?: number;
+  }): Promise<FotoArquivoModel> {
+    const { sessao, file, momento } = args;
+    const blob = await compressImage(file);
+    const filename = `${momento}-${crypto.randomUUID()}.jpg`;
+    const path = `${sessao.clinicaId}/${sessao.clienteId}/${sessao.id}/${filename}`;
+
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, {
+      cacheControl: '3600',
+      contentType: 'image/jpeg',
+      upsert: false,
+    });
+    if (upErr) throw upErr;
+
+    const { data, error } = await supabase
+      .from('fotos_arquivos')
+      .insert({
+        sessao_id: sessao.id,
+        momento,
+        storage_path: path,
+        legenda: args.legenda ?? null,
+        ordem: args.ordem ?? 0,
+      })
+      .select('*')
+      .single();
+    if (error) {
+      // rollback do storage para não deixar arquivo órfão
+      await supabase.storage.from(BUCKET).remove([path]);
+      throw error;
+    }
+
+    const arquivo = mapArquivo(data);
+    const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, SIGN_TTL);
+    arquivo.url = signed?.signedUrl ?? null;
+    return arquivo;
+  },
+
+  async removeFoto(arquivo: Pick<FotoArquivoModel, 'id' | 'storagePath'>): Promise<void> {
+    const { error } = await supabase.from('fotos_arquivos').delete().eq('id', arquivo.id);
+    if (error) throw error;
+    await supabase.storage.from(BUCKET).remove([arquivo.storagePath]);
+  },
+
+  async removeSessao(sessao: Pick<FotoSessaoModel, 'id' | 'arquivos'>): Promise<void> {
+    const paths = (sessao.arquivos ?? []).map((a) => a.storagePath);
+    if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
+    const { error } = await supabase.from('fotos_sessoes').delete().eq('id', sessao.id);
+    if (error) throw error;
+  },
+};

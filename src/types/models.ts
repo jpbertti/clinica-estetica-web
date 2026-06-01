@@ -407,6 +407,53 @@ export interface TermoAssinadoInput {
   assinaturaImagem: string;
 }
 
+// ── Fotos antes/depois (Fase 2 do prontuário) ──────────────────────────────
+export type FotoMomento = 'antes' | 'depois';
+
+/** Uma foto da sessão (marcada antes/depois). Guarda só o path no storage privado;
+ *  `url` é a URL assinada temporária preenchida pelo repositório ao listar. */
+export interface FotoArquivoModel {
+  id: string;
+  sessaoId: string;
+  momento: FotoMomento;
+  storagePath: string;
+  legenda?: string | null;
+  ordem: number;
+  criadoEm?: string | null;
+  url?: string | null;
+}
+
+/** Sessão (álbum) de fotos antes/depois de um cliente. */
+export interface FotoSessaoModel {
+  id: string;
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  titulo: string;
+  descricao?: string | null;
+  regiao?: string | null;
+  dataSessao?: string | null;
+  criadoEm?: string | null;
+  atualizadoEm?: string | null;
+  arquivos?: FotoArquivoModel[];
+  // Joined display fields
+  profissionalNome?: string | null;
+  servicoNome?: string | null;
+  dataHora?: string | null;
+}
+
+export interface FotoSessaoInput {
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  titulo: string;
+  descricao?: string | null;
+  regiao?: string | null;
+  dataSessao?: string | null;
+}
+
 export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
 
 /** Configuração de lembretes automáticos por clínica. */

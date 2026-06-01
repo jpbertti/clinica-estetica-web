@@ -15,3 +15,4 @@ export { anamneseRepo } from './anamnese';
 export { modelosFichaRepo } from './modelosFicha';
 export { termosModeloRepo } from './termosModelo';
 export { termosAssinadosRepo } from './termosAssinados';
+export { fotosAntesDepoisRepo } from './fotosAntesDepois';

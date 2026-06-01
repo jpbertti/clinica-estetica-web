@@ -514,6 +514,9 @@ export default function AdminAgendamentosPage() {
       case 'coletar_termo':
         navigate(`/admin/clientes/${appt.clienteId}?tab=termos&novo=1&ag=${appt.id}`);
         break;
+      case 'nova_foto':
+        navigate(`/admin/clientes/${appt.clienteId}?tab=fotos&novo=1&ag=${appt.id}`);
+        break;
     }
   }
 

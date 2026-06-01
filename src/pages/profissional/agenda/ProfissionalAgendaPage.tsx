@@ -815,10 +815,11 @@ export default function ProfissionalAgendaPage() {
         break;
       }
       case 'nova_ficha':
-      case 'coletar_termo': {
+      case 'coletar_termo':
+      case 'nova_foto': {
         const target =
           userTipo === 'admin' || userTipo === 'administrador' ? '/admin/clientes' : '/profissional/clientes';
-        const tab = action === 'nova_ficha' ? 'prontuario' : 'termos';
+        const tab = action === 'nova_ficha' ? 'prontuario' : action === 'coletar_termo' ? 'termos' : 'fotos';
         navigate(`${target}/${appt.clienteId}?tab=${tab}&novo=1&ag=${appt.id}`);
         break;
       }

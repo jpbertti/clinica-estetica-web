@@ -11,6 +11,7 @@ import {
   DollarSign,
   FileSignature,
   FileText,
+  Images,
   Lock,
   MoreVertical,
   RefreshCcw,
@@ -61,7 +62,8 @@ export type ActionId =
   | 'alterar_status_concluido'
   | 'ver_cliente'
   | 'nova_ficha'
-  | 'coletar_termo';
+  | 'coletar_termo'
+  | 'nova_foto';
 
 const STATUS_TONE: Record<string, { bg: string; text: string }> = {
   pendente: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
@@ -172,6 +174,9 @@ export function ActionMenu({
           </MenuItem>
           <MenuItem icon={<FileSignature className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
             Coletar termo
+          </MenuItem>
+          <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
+            Fotos antes/depois
           </MenuItem>
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             Ver dados do cliente
