@@ -93,6 +93,8 @@ function tipoLabel(tipo: string): string {
     case 'mudanca_status': return 'Mudança de Status';
     case 'pagamento': return 'Pagamento';
     case 'venda': return 'Venda';
+    case 'ficha': return 'Ficha de Avaliação';
+    case 'termo': return 'Termo de Consentimento';
     case 'conclusao':
     case 'concluido': return 'Conclusão';
     default:

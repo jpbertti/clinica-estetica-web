@@ -353,6 +353,60 @@ export interface FichaAnamneseInput {
   respostasProfissional: Record<string, unknown>;
 }
 
+/** Modelo de termo de consentimento editável por clínica. */
+export interface TermoModeloModel {
+  id: string;
+  clinicaId: string;
+  nome: string;
+  descricao?: string | null;
+  conteudo: string;
+  ativo: boolean;
+  ordem: number;
+  criadoEm?: string | null;
+  atualizadoEm?: string | null;
+}
+
+export interface TermoModeloInput {
+  clinicaId: string;
+  nome: string;
+  descricao?: string | null;
+  conteudo: string;
+  ativo?: boolean;
+  ordem?: number;
+}
+
+/** Termo assinado pelo cliente (imutável). */
+export interface TermoAssinadoModel {
+  id: string;
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  modeloId?: string | null;
+  titulo: string;
+  conteudoSnapshot: string;
+  assinanteNome: string;
+  assinaturaImagem: string;
+  assinadoEm: string;
+  criadoEm?: string | null;
+  // Joined display fields
+  profissionalNome?: string | null;
+  servicoNome?: string | null;
+  dataHora?: string | null;
+}
+
+export interface TermoAssinadoInput {
+  clinicaId: string;
+  clienteId: string;
+  profissionalId?: string | null;
+  agendamentoId?: string | null;
+  modeloId?: string | null;
+  titulo: string;
+  conteudoSnapshot: string;
+  assinanteNome: string;
+  assinaturaImagem: string;
+}
+
 export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
 
 /** Configuração de lembretes automáticos por clínica. */

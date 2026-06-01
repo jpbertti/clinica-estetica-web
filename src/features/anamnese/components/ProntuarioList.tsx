@@ -15,15 +15,17 @@ interface Props {
   /** Base de URL conforme o papel: /admin/clientes/:id ou /profissional/clientes/:id */
   basePath: string;
   canDelete: boolean;
+  /** Abre o seletor de modelo automaticamente (atalho vindo da agenda). */
+  autoNew?: boolean;
   onOpen: (fichaId: string) => void;
   /** Cria uma ficha nova a partir de um modelo da clínica. */
   onNew: (modeloId: string) => void;
   onChanged: () => void;
 }
 
-export function ProntuarioList({ fichas, canDelete, onOpen, onNew, onChanged }: Props) {
+export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onChanged }: Props) {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [novaOpen, setNovaOpen] = useState(false);
+  const [novaOpen, setNovaOpen] = useState(!!autoNew);
   const [modelos, setModelos] = useState<ModeloFichaModel[]>([]);
   const [modelosLoading, setModelosLoading] = useState(false);
   const [toDelete, setToDelete] = useState<FichaAnamneseModel | null>(null);

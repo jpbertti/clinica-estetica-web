@@ -7,14 +7,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
-  CheckCircle,
   Clock,
   DollarSign,
+  FileSignature,
+  FileText,
   Lock,
   MoreVertical,
   RefreshCcw,
   User,
-  UserX,
   Utensils,
   XCircle,
 } from 'lucide-react';
@@ -59,7 +59,9 @@ export type ActionId =
   | 'trocar_profissional'
   | 'nao_pago'
   | 'alterar_status_concluido'
-  | 'ver_cliente';
+  | 'ver_cliente'
+  | 'nova_ficha'
+  | 'coletar_termo';
 
 const STATUS_TONE: Record<string, { bg: string; text: string }> = {
   pendente: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
@@ -111,14 +113,6 @@ export function ActionMenu({
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
-  const apptDate = new Date(appt.dataHora);
-  const isPast = apptDate < new Date();
-  // Dia futuro (amanhã em diante): não pode concluir. Comparação por DIA.
-  const apptDay = new Date(apptDate);
-  apptDay.setHours(0, 0, 0, 0);
-  const today0 = new Date();
-  today0.setHours(0, 0, 0, 0);
-  const isFutureDay = apptDay > today0;
   const status = appt.status;
   const isEditablePayment = appt.caixaId === activeCaixaId;
 
@@ -138,44 +132,18 @@ export function ActionMenu({
       </button>
       {open && (
         <div className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
-          {!isPast && !isFutureDay && status !== 'concluido' && (
-            <MenuItem icon={<CheckCircle className="h-4 w-4" />} onClick={() => handle('concluido')}>
-              Concluir
-            </MenuItem>
-          )}
-          {!isPast && status === 'concluido' && (
-            <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
-              Alterar Status
-            </MenuItem>
-          )}
-          {!isPast && (
+          {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
+          <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
+            Alterar status
+          </MenuItem>
+          {/* Reagendar/Trocar profissional fora do submenu — bloqueados quando concluído. */}
+          {status !== 'concluido' && (
             <>
-              <MenuItem icon={<CheckCircle className="h-4 w-4" />} onClick={() => handle('confirmado')}>
-                Confirmar
-              </MenuItem>
               <MenuItem icon={<CalendarDays className="h-4 w-4" />} onClick={() => handle('alterar')}>
                 Reagendar
               </MenuItem>
               <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('trocar_profissional')}>
                 Trocar Profissional
-              </MenuItem>
-              <MenuItem icon={<XCircle className="h-4 w-4" />} onClick={() => handle('cancelado')}>
-                Cancelar
-              </MenuItem>
-            </>
-          )}
-          {isPast && status === 'concluido' && (
-            <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
-              Alterar Status
-            </MenuItem>
-          )}
-          {isPast && status !== 'concluido' && status !== 'cancelado' && status !== 'no_show' && (
-            <>
-              <MenuItem icon={<CheckCircle className="h-4 w-4 text-primary" />} onClick={() => handle('concluido')}>
-                Concluir
-              </MenuItem>
-              <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => handle('no_show')}>
-                No-show (Não compareceu)
               </MenuItem>
             </>
           )}
@@ -199,6 +167,12 @@ export function ActionMenu({
             </>
           )}
           <div className="my-1 border-t border-divider" />
+          <MenuItem icon={<FileText className="h-4 w-4 text-primary" />} onClick={() => handle('nova_ficha')}>
+            Nova ficha
+          </MenuItem>
+          <MenuItem icon={<FileSignature className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
+            Coletar termo
+          </MenuItem>
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             Ver dados do cliente
           </MenuItem>

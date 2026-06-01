@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  FileSignature,
   FileText,
   History,
   Hourglass,
@@ -15,8 +16,8 @@ import {
   Star,
   XCircle,
 } from 'lucide-react';
-import type { AppointmentModel, EvaluationModel, FichaAnamneseModel } from '@/types/models';
-import { anamneseRepo } from '@/repositories';
+import type { AppointmentModel, EvaluationModel, FichaAnamneseModel, TermoAssinadoModel } from '@/types/models';
+import { anamneseRepo, termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
 import { RescheduleSheet } from './_RescheduleSheet';
@@ -52,6 +53,7 @@ export default function DetalhesAgendamentoPage() {
   const { nomeComercial, endereco } = useAppConfig();
   const [showReschedule, setShowReschedule] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
+  const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
 
   useEffect(() => {
     const apptId = appointment?.id;
@@ -61,6 +63,10 @@ export default function DetalhesAgendamentoPage() {
       .listByAppointment(apptId)
       .then((list) => { if (!cancel) setFichas(list); })
       .catch(() => { /* sem fichas / sem acesso */ });
+    termosAssinadosRepo
+      .listByAppointment(apptId)
+      .then((list) => { if (!cancel) setTermos(list); })
+      .catch(() => { /* sem termos / sem acesso */ });
     return () => { cancel = true; };
   }, [appointment?.id]);
 
@@ -338,6 +344,33 @@ export default function DetalhesAgendamentoPage() {
                   </span>
                   <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
                     Ficha {f.modeloNome ?? f.tipo}
+                  </span>
+                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Termo de consentimento */}
+        {termos.length > 0 && (
+          <div className="px-4 pb-2 md:px-6 lg:px-8">
+            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+              Termo de consentimento
+            </h3>
+            <div className="space-y-2">
+              {termos.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => navigate(`/meu-termo/${t.id}`)}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
+                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                >
+                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                    <FileSignature className="h-5 w-5" />
+                  </span>
+                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                    {t.titulo}
                   </span>
                   <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
                 </button>

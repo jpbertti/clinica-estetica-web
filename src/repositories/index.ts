@@ -13,3 +13,5 @@ export { adminLogRepo } from './adminLog';
 export { reportsRepo } from './reports';
 export { anamneseRepo } from './anamnese';
 export { modelosFichaRepo } from './modelosFicha';
+export { termosModeloRepo } from './termosModelo';
+export { termosAssinadosRepo } from './termosAssinados';

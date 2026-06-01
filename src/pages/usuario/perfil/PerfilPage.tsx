@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronRight,
   ClipboardList,
+  FileSignature,
   HelpCircle,
   LogOut,
   Lock,
@@ -289,6 +290,12 @@ export default function PerfilPage() {
               title="Fichas de Avaliação"
               subtitle="Suas fichas de anamnese e atendimentos"
               onClick={() => navigate('/minhas-fichas')}
+            />
+            <ActionItem
+              icon={<FileSignature className="h-5 w-5" />}
+              title="Termos de Consentimento"
+              subtitle="Seus termos assinados"
+              onClick={() => navigate('/meus-termos')}
             />
             {isProfVal && (
               <ActionItem

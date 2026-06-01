@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Eye, Pencil, Printer, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo } from '@/repositories';
+import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -33,6 +33,8 @@ export default function AnamneseFichaPage() {
 
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const userId = useAuth((s) => s.userId);
+  const userNome = useAuth((s) => s.userNome);
+  const isProfRole = useAuth((s) => s.isProfissional());
   const { nomeComercial, logoUrl } = useAppConfig();
 
   const isNew = fichaId === 'nova';
@@ -44,7 +46,7 @@ export default function AnamneseFichaPage() {
   const [editing, setEditing] = useState(isNew);
   const [clienteNome, setClienteNome] = useState('');
   const [appts, setAppts] = useState<AppointmentModel[]>([]);
-  const [agendamentoId, setAgendamentoId] = useState<string>('');
+  const [agendamentoId, setAgendamentoId] = useState<string>(params.get('ag') ?? '');
   const [criadoEm, setCriadoEm] = useState<string | null>(null);
   // Identidade do modelo (preenchida ao criar ou ao abrir ficha existente).
   const [modeloId, setModeloId] = useState<string | null>(null);
@@ -124,6 +126,18 @@ export default function AnamneseFichaPage() {
           respostasCliente: cliente,
           respostasProfissional: profissional,
         });
+        // Notifica o cliente, registrando quem adicionou (profissional ou admin).
+        const quem = `${isProfRole ? 'Profissional' : 'Administrador'} ${userNome ?? ''}`.trim();
+        notificationsRepo
+          .create({
+            userId: id,
+            clinicaId: clinicaAtivaId,
+            titulo: 'Nova ficha de avaliação',
+            mensagem: `${quem} adicionou a ficha "${modeloNome}" ao seu prontuário.`,
+            tipo: 'ficha',
+            metadata: { fichaId: created.id, adicionadoPor: userNome, papel: isProfRole ? 'profissional' : 'admin' },
+          })
+          .catch(() => { /* notificação é best-effort */ });
         toast.success('Ficha criada.');
         navigate(`${basePath}/anamnese/${created.id}`, { replace: true });
         setEditing(false);

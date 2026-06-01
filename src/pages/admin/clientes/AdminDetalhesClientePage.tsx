@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
   CalendarDays,
   Copy,
+  FileSignature,
   FileText,
   Layers,
   Mail,
@@ -22,6 +23,7 @@ import {
   evaluationsRepo,
   packagesRepo,
   productsRepo,
+  termosAssinadosRepo,
 } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import type {
@@ -30,8 +32,10 @@ import type {
   FichaAnamneseModel,
   PacoteContratadoModel,
   ProfileModel,
+  TermoAssinadoModel,
 } from '@/types/models';
 import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
+import { TermosList } from '@/features/termos/components/TermosList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
@@ -43,7 +47,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 
-type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario';
+type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos';
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
@@ -62,7 +66,14 @@ export default function AdminDetalhesClientePage() {
   const isAdmin = useAuth((s) => s.isAdmin);
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
-  const [tab, setTab] = useState<Tab>('info');
+  const [searchParams] = useSearchParams();
+  // Atalho vindo da agenda: ?tab=prontuario|termos&novo=1&ag=<agendamentoId>
+  const queryTab = searchParams.get('tab') as Tab | null;
+  const agParam = searchParams.get('ag') ?? '';
+  const autoNew = searchParams.get('novo') === '1';
+  const [tab, setTab] = useState<Tab>(
+    queryTab === 'prontuario' || queryTab === 'termos' ? queryTab : 'info'
+  );
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<(ProfileModel & { observacoes?: string | null; ativo?: boolean }) | null>(null);
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
@@ -70,6 +81,7 @@ export default function AdminDetalhesClientePage() {
   const [packages, setPackages] = useState<PacoteContratadoModel[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationModel[]>([]);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
+  const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
 
   // dialogs
   const [evaluationDetail, setEvaluationDetail] = useState<EvaluationModel | null>(null);
@@ -82,13 +94,14 @@ export default function AdminDetalhesClientePage() {
     if (!id || !clinicaAtivaId) return;
     setLoading(true);
     try {
-      const [c, ags, evs, pks, prods, fchs] = await Promise.all([
+      const [c, ags, evs, pks, prods, fchs, trms] = await Promise.all([
         clientsRepo.getById(id),
         appointmentsRepo.listAll({ clinicaId: clinicaAtivaId, clienteId: id }),
         evaluationsRepo.listByClient(id),
         packagesRepo.listContractedByClient(id),
         productsRepo.getPurchasesByClient(id),
         anamneseRepo.listByClient(id).catch(() => []),
+        termosAssinadosRepo.listByClient(id).catch(() => []),
       ]);
       setClient(c as any);
       setAppointments(ags);
@@ -96,6 +109,7 @@ export default function AdminDetalhesClientePage() {
       setPackages(pks);
       setProducts(prods ?? []);
       setFichas(fchs);
+      setTermos(trms);
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao carregar dados do cliente.');
     } finally {
@@ -174,6 +188,7 @@ export default function AdminDetalhesClientePage() {
             { id: 'pacotes', label: 'Pacotes', icon: <Layers className="h-4 w-4" /> },
             { id: 'avaliacoes', label: 'Avaliações', icon: <Star className="h-4 w-4" /> },
             { id: 'prontuario', label: 'Prontuário', icon: <FileText className="h-4 w-4" /> },
+            { id: 'termos', label: 'Termos', icon: <FileSignature className="h-4 w-4" /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]
         ).map((t) => (
           <button
@@ -230,8 +245,24 @@ export default function AdminDetalhesClientePage() {
           fichas={fichas}
           basePath={basePath}
           canDelete={isAdmin()}
+          autoNew={autoNew}
           onOpen={(fichaId) => navigate(`${basePath}/anamnese/${fichaId}`)}
-          onNew={(modeloId: string) => navigate(`${basePath}/anamnese/nova?modelo=${modeloId}`)}
+          onNew={(modeloId: string) =>
+            navigate(`${basePath}/anamnese/nova?modelo=${modeloId}${agParam ? `&ag=${agParam}` : ''}`)
+          }
+          onChanged={load}
+        />
+      )}
+
+      {tab === 'termos' && (
+        <TermosList
+          termos={termos}
+          canDelete={isAdmin()}
+          autoNew={autoNew}
+          onOpen={(termoId) => navigate(`${basePath}/termo/${termoId}`)}
+          onNew={(modeloId: string) =>
+            navigate(`${basePath}/termo/novo?modelo=${modeloId}${agParam ? `&ag=${agParam}` : ''}`)
+          }
           onChanged={load}
         />
       )}

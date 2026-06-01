@@ -16,6 +16,7 @@ import {
   Lock,
   Plus,
   Users as UsersIcon,
+  UserX,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
@@ -63,6 +64,20 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string; dot: string }[] = [
   { value: 'concluido', label: 'Concluído', dot: 'bg-status-info' },
   { value: 'cancelado', label: 'Cancelado', dot: 'bg-status-error' },
   { value: 'no_show', label: 'No-show', dot: 'bg-status-warning' },
+];
+
+/** Opções do submenu "Alterar status" (todas as transições possíveis). */
+const STATUS_OPCOES: {
+  value: AppointmentStatus;
+  label: string;
+  icon: typeof CheckCircle;
+  color: string;
+}[] = [
+  { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
+  { value: 'concluido', label: 'Concluir', icon: CheckCircle, color: 'text-primary' },
+  { value: 'pendente', label: 'Voltar para Pendente', icon: Clock, color: 'text-accent' },
+  { value: 'no_show', label: 'No-show (Não compareceu)', icon: UserX, color: 'text-status-warning' },
+  { value: 'cancelado', label: 'Cancelar Agendamento', icon: XCircle, color: 'text-status-error' },
 ];
 
 /** Pseudo-id usado pelo seletor de profissional pra representar "todos". */
@@ -493,6 +508,12 @@ export default function AdminAgendamentosPage() {
       case 'ver_cliente':
         navigate(`/admin/clientes/${appt.clienteId}`);
         break;
+      case 'nova_ficha':
+        navigate(`/admin/clientes/${appt.clienteId}?tab=prontuario&novo=1&ag=${appt.id}`);
+        break;
+      case 'coletar_termo':
+        navigate(`/admin/clientes/${appt.clienteId}?tab=termos&novo=1&ag=${appt.id}`);
+        break;
     }
   }
 
@@ -858,44 +879,25 @@ export default function AdminAgendamentosPage() {
         </p>
       </Modal>
       {statusSubMenu && (
-        <Modal open onClose={() => setStatusSubMenu(null)} title="Alterar Status de Concluído" size="sm">
+        <Modal open onClose={() => setStatusSubMenu(null)} title="Alterar status" size="sm">
           <ul className="divide-y divide-divider">
-            <li>
-              <button
-                onClick={() => {
-                  const a = statusSubMenu;
-                  setStatusSubMenu(null);
-                  startStatusChange(a, 'pendente');
-                }}
-                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
-              >
-                <Clock className="h-4 w-4 text-accent" /> Voltar para Pendente
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => {
-                  const a = statusSubMenu;
-                  setStatusSubMenu(null);
-                  startStatusChange(a, 'cancelado');
-                }}
-                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
-              >
-                <XCircle className="h-4 w-4 text-status-error" /> Cancelar Agendamento
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => {
-                  const a = statusSubMenu;
-                  setStatusSubMenu(null);
-                  setRescheduleTarget(a);
-                }}
-                className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
-              >
-                <CalendarDays className="h-4 w-4 text-primary" /> Alterar Data (Reagendar)
-              </button>
-            </li>
+            {STATUS_OPCOES.filter((o) => o.value !== statusSubMenu.status).map((o) => {
+              const Icon = o.icon;
+              return (
+                <li key={o.value}>
+                  <button
+                    onClick={() => {
+                      const a = statusSubMenu;
+                      setStatusSubMenu(null);
+                      startStatusChange(a, o.value);
+                    }}
+                    className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
+                  >
+                    <Icon className={cn('h-4 w-4', o.color)} /> {o.label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </Modal>
       )}

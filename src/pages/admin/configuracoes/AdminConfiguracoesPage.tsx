@@ -7,6 +7,8 @@ import {
   ChevronRight,
   Clock,
   DollarSign,
+  FileSignature,
+  FileText,
   Info,
   KeyRound,
   Loader2,
@@ -266,6 +268,18 @@ export default function AdminConfiguracoesPage() {
                 title="Promoções"
                 subtitle="Banners e ofertas"
                 onClick={() => navigate('/admin/promocoes')}
+              />
+              <ShortcutCard
+                icon={<FileText className="h-5 w-5" />}
+                title="Modelos de ficha"
+                subtitle="Fichas de anamnese personalizáveis"
+                onClick={() => navigate('/admin/modelos-ficha')}
+              />
+              <ShortcutCard
+                icon={<FileSignature className="h-5 w-5" />}
+                title="Modelos de termo"
+                subtitle="Termos de consentimento"
+                onClick={() => navigate('/admin/modelos-termo')}
               />
               <ShortcutCard
                 icon={<KeyRound className="h-5 w-5" />}
