@@ -6,6 +6,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { notificationsRepo } from '@/repositories/notifications';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { cn } from '@/lib/cn';
 
 const tabs = [
@@ -79,7 +80,9 @@ export function ProfissionalShell() {
 
       {/* Conteúdo (com espaço pro bottom nav) */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6">
-        <Outlet />
+        <RouteErrorBoundary>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
 
       {/* Botão flutuante de novo agendamento (apenas na agenda) */}

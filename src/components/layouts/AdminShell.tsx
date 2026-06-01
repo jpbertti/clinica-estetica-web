@@ -19,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
@@ -207,7 +208,9 @@ export function AdminShell() {
         {clinicaAtivaId && <TrialBanner clinicaId={clinicaAtivaId} />}
 
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
-          <Outlet />
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
         </main>
       </div>
     </div>

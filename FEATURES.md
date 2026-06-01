@@ -44,14 +44,16 @@ Existe `max_profissionais` e `max_clientes_ativos` no modelo, mas **nada bloquei
 
 ## 🟠 P1 — Profissionalização de engenharia (confiabilidade)
 
-| Falta | Por quê | Sugestão p/ o stack |
+| Item | Status | Observação |
 |---|---|---|
-| **Zero testes** (Vitest nem instalado) | Cada edit pode quebrar caixa/agenda silenciosamente | Vitest + Testing Library nos fluxos críticos (agendamento, caixa, billing) |
-| **Sem CI/CD** (não há `.github/`) | Deploy manual, sem gate de qualidade | GitHub Actions: `tsc` + `lint` + testes em todo PR |
-| **Migrations manuais** (SQL colado à mão) | Não-reprodutível, sem histórico, fácil divergir | Supabase CLI (`supabase/migrations/`) versionado no git |
-| **Sem monitoramento de erros** | Só descobre bug quando o cliente reclama | **Sentry** (erros) + **ErrorBoundary** React (hoje um throw quebra a tela toda em branco) |
-| **Sem product analytics** | Não sabe o que clínicas usam/abandonam | **PostHog** (free tier generoso, funnels + feature flags) |
-| **Fetch manual** (`useState`/`useEffect` em todo repo) | Dados velhos, sem cache, sem retry, "piscadas" de loading | **TanStack Query** — cache, revalidação, optimistic updates |
+| **Testes** | ✅ feito | Vitest + Testing Library (24 testes nos fluxos críticos). |
+| **CI/CD** | ✅ feito | GitHub Actions roda `tsc` + `lint` + testes (usa `npm install`). |
+| **Migrations versionadas** | ✅ feito | `supabase/migrations/` + espelho idempotente em `database/` + `estrutura_completa.sql` canônico. |
+| **Monitoramento de erros** | ✅ feito | **Sentry** (`lib/monitoring.ts`, ligado por `VITE_SENTRY_DSN`, user no login) + **ErrorBoundary** raiz e **por rota** (`RouteErrorBoundary` nos shells). |
+| **Product analytics** | ✅ feito | **PostHog** (`lib/analytics.ts`, ligado por `VITE_POSTHOG_KEY`). |
+| **Fetch via TanStack Query** | ⚠️ parcial | Instalado e com `QueryClient`/provider montados, mas **ainda não adotado** nas telas (repos seguem em `useState`/`useEffect`). Migrar tela a tela. |
+
+> *Pendente p/ produção (config, não código):* setar `VITE_SENTRY_DSN` e `VITE_POSTHOG_KEY` no host. Sem elas, ambos ficam no-op.
 
 ---
 

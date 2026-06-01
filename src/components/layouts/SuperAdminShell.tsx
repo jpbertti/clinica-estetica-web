@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Building2, LogOut, Menu, Shield, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { Avatar } from '@/components/common/Avatar';
+import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { cn } from '@/lib/cn';
 
 const items = [
@@ -103,7 +104,9 @@ export function SuperAdminShell() {
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
-          <Outlet />
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
         </main>
       </div>
     </div>

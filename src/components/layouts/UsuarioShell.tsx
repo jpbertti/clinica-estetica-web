@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useParams } from 'react-router-dom';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
+import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { BottomNav } from './BottomNav';
 
 /**
@@ -38,7 +39,9 @@ export function UsuarioShell() {
   return (
     <div className="flex min-h-screen flex-col bg-bg pb-20">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 lg:px-8">
-        <Outlet />
+        <RouteErrorBoundary>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
       <BottomNav />
     </div>
