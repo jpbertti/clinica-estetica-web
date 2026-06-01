@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { ModeloFichaModel } from '@/types/models';
+import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds';
 
 export default function ModelosFichaPage() {
   const navigate = useNavigate();
@@ -37,15 +38,22 @@ export default function ModelosFichaPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [clinicaAtivaId]);
 
-  const seed = async () => {
+  /** Copia um exemplo (Facial/Corporal) como um modelo editável da clínica e abre o editor. */
+  const copiarExemplo = async (seed: ModeloSeed) => {
     if (!clinicaAtivaId) return;
     setBusy(true);
     try {
-      await modelosFichaRepo.seedDefaults(clinicaAtivaId);
-      toast.success('Modelos padrão criados.');
-      await load();
+      const created = await modelosFichaRepo.create({
+        clinicaId: clinicaAtivaId,
+        nome: seed.nome,
+        descricao: seed.descricao,
+        schema: seed.schema,
+        ordem: modelos.length,
+      });
+      toast.success(`Exemplo "${seed.nome}" copiado. Edite como quiser.`);
+      navigate(`${base}/${created.id}`);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar modelos padrão.');
+      toast.error(e?.message ?? 'Erro ao copiar o exemplo.');
     } finally {
       setBusy(false);
     }
@@ -97,13 +105,8 @@ export default function ModelosFichaPage() {
       {modelos.length === 0 ? (
         <EmptyState
           title="Nenhum modelo ainda."
-          description="Crie modelos do zero ou comece com os modelos padrão (Facial e Corporal)."
+          description="Crie um modelo do zero ou copie um dos exemplos prontos abaixo."
           icon={<FileText className="h-10 w-10" />}
-          action={
-            <Button variant="outline" leftIcon={<Sparkles className="h-4 w-4" />} loading={busy} onClick={seed}>
-              Criar modelos padrão
-            </Button>
-          }
         />
       ) : (
         <div className="space-y-3">
@@ -128,6 +131,44 @@ export default function ModelosFichaPage() {
           ))}
         </div>
       )}
+
+      {/* Exemplos prontos — sempre disponíveis para copiar/editar */}
+      <div className="mt-8">
+        <div className="mb-1 flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-accent" />
+          <h2 className="font-display text-lg text-primary">Exemplos prontos</h2>
+        </div>
+        <p className="mb-3 text-sm text-ink-muted">
+          Baseados nas fichas de avaliação facial e corporal da clínica. Copie para a sua clínica e edite à vontade.
+        </p>
+        <div className="space-y-3">
+          {MODELOS_SEED.map((seed) => (
+            <Card key={seed.nome} className="flex items-center gap-3">
+              <span className="rounded-full bg-accent/10 p-2 text-accent">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 font-semibold text-primary">
+                  {seed.nome}
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                    Exemplo
+                  </span>
+                </p>
+                <p className="truncate text-xs text-ink-muted">{seed.descricao}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Copy className="h-4 w-4" />}
+                loading={busy}
+                onClick={() => copiarExemplo(seed)}
+              >
+                Copiar e editar
+              </Button>
+            </Card>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

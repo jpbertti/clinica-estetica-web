@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Printer, Save } from 'lucide-react';
+import { ArrowLeft, Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -22,6 +22,35 @@ import { dateTimeBR } from '@/utils/format';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
+
+/**
+ * Ficha "inteligente": como ela é vinculada a um cliente (e a um procedimento),
+ * já preenchemos os campos de identificação do modelo a partir do perfil do
+ * cliente (nome / telefone / e-mail). Preenche só as chaves que existem no schema.
+ */
+function buildClientPrefill(
+  schema: FichaSchema,
+  cliente: { nomeCompleto?: string | null; telefone?: string | null; email?: string | null } | null,
+): Record<string, unknown> {
+  if (!cliente) return {};
+  const byKey: Record<string, string> = {
+    nome: cliente.nomeCompleto ?? '',
+    nome_completo: cliente.nomeCompleto ?? '',
+    celular: cliente.telefone ?? '',
+    telefone: cliente.telefone ?? '',
+    whatsapp: cliente.telefone ?? '',
+    email: cliente.email ?? '',
+    e_mail: cliente.email ?? '',
+  };
+  const out: Record<string, unknown> = {};
+  for (const sec of schema.sections) {
+    for (const f of sec.fields) {
+      const v = byKey[f.key];
+      if (v) out[f.key] = v;
+    }
+  }
+  return out;
+}
 
 export default function AnamneseFichaPage() {
   const { id = '', fichaId = '' } = useParams<{ id: string; fichaId: string }>();
@@ -45,6 +74,10 @@ export default function AnamneseFichaPage() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(isNew);
   const [clienteNome, setClienteNome] = useState('');
+  const [clienteEmail, setClienteEmail] = useState('');
+  const [clienteTelefone, setClienteTelefone] = useState('');
+  const [procServico, setProcServico] = useState<string | null>(null);
+  const [procData, setProcData] = useState<string | null>(null);
   const [appts, setAppts] = useState<AppointmentModel[]>([]);
   const [agendamentoId, setAgendamentoId] = useState<string>(params.get('ag') ?? '');
   const [criadoEm, setCriadoEm] = useState<string | null>(null);
@@ -59,7 +92,11 @@ export default function AnamneseFichaPage() {
       setLoading(true);
       try {
         const cliente = await clientsRepo.getById(id);
-        if (!cancel) setClienteNome(cliente?.nomeCompleto ?? '');
+        if (!cancel) {
+          setClienteNome(cliente?.nomeCompleto ?? '');
+          setClienteEmail(cliente?.email ?? '');
+          setClienteTelefone(cliente?.telefone ?? '');
+        }
 
         if (isNew) {
           const modeloParam = params.get('modelo');
@@ -81,7 +118,7 @@ export default function AnamneseFichaPage() {
           setSchema(sc);
           setModeloId(modelo.id);
           setModeloNome(modelo.nome);
-          reset({ nome: cliente?.nomeCompleto ?? '', celular: cliente?.telefone ?? '' });
+          reset(buildClientPrefill(sc, cliente));
         } else {
           const ficha = await anamneseRepo.getById(fichaId);
           if (!ficha) { if (!cancel) setErro('Ficha não encontrada.'); return; }
@@ -95,6 +132,8 @@ export default function AnamneseFichaPage() {
           setModeloNome(ficha.modeloNome ?? ficha.tipo);
           setAgendamentoId(ficha.agendamentoId ?? '');
           setCriadoEm(ficha.criadoEm ?? null);
+          setProcServico(ficha.servicoNome ?? null);
+          setProcData(ficha.dataHora ?? null);
           reset(mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional));
         }
       } catch (e: any) {
@@ -168,6 +207,11 @@ export default function AnamneseFichaPage() {
     );
   }
 
+  // Procedimento vinculado: ao criar vem do atendimento selecionado; ao abrir, da ficha.
+  const selectedAppt = isNew ? appts.find((a) => a.id === agendamentoId) : null;
+  const cardServico = isNew ? selectedAppt?.servicoNome ?? null : procServico;
+  const cardData = isNew ? selectedAppt?.dataHora ?? null : procData;
+
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
@@ -193,6 +237,28 @@ export default function AnamneseFichaPage() {
           </div>
         }
       />
+
+      {/* Dados do cliente — puxados automaticamente do perfil (ficha inteligente) */}
+      <Card className="mb-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <UserRound className="h-4 w-4 text-accent" />
+          <h3 className="font-display text-base text-primary">Dados do cliente</h3>
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+            Automático
+          </span>
+        </div>
+        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <InfoField label="Nome" value={clienteNome || '—'} />
+          <InfoField label="Telefone" value={clienteTelefone || '—'} />
+          <InfoField label="E-mail" value={clienteEmail || '—'} breakAll />
+          {(cardServico || cardData) && (
+            <InfoField
+              label="Atendimento"
+              value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || '—'}
+            />
+          )}
+        </div>
+      </Card>
 
       {/* Vínculo a um atendimento (só ao criar) */}
       {isNew && (
@@ -234,6 +300,15 @@ export default function AnamneseFichaPage() {
         clienteNome={clienteNome}
         criadoEm={criadoEm}
       />
+    </div>
+  );
+}
+
+function InfoField({ label, value, breakAll }: { label: string; value: string; breakAll?: boolean }) {
+  return (
+    <div>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</p>
     </div>
   );
 }
