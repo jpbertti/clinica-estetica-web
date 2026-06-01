@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Copy, FileSignature, Plus, Power, Sparkles } from 'lucide-react';
+import { Copy, FileSignature, Plus, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -122,7 +122,7 @@ export default function ModelosTermoPage() {
               </button>
               <button onClick={() => inativar(m)} disabled={busy}
                 className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title="Inativar">
-                <Power className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
               </button>
             </Card>
           ))}
