@@ -581,6 +581,7 @@ function CategoriaFormModal({
       title={initial ? 'Editar Categoria' : 'Nova Categoria'}
       icon={<Folder className="h-5 w-5" />}
       size="sm"
+      disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button

@@ -364,13 +364,24 @@ export default function AgendamentoPage() {
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
+    // Em pacote, a sessão/serviço normalmente vêm da tela de seleção de sessões.
+    // Quando o admin agenda direto (sem passar por lá), assume a 1ª sessão do
+    // 1º serviço do pacote, garantindo serviceId/sessaoNumero válidos.
+    const pkgFirstService = state.pacote?.servicos?.[0];
+    const sessaoNumero =
+      state.sessaoNumero ?? (state.pacote ? 1 : undefined);
+    const resolvedServiceId =
+      state.service?.id ?? state.serviceId ?? pkgFirstService?.servicoId;
+    const procedimentoNome =
+      state.service?.nome ?? state.serviceName ?? pkgFirstService?.nome;
+
     const extra = {
-      serviceId: state.service?.id ?? state.serviceId,
+      serviceId: resolvedServiceId,
       serviceName: state.pacote
-        ? `${state.pacote.titulo} (Sessão ${state.sessaoNumero})`
+        ? `${state.pacote.titulo} (Sessão ${sessaoNumero})`
         : state.service?.nome ?? state.serviceName ?? 'Serviço Personalizado',
       pacoteNome: state.pacote?.titulo,
-      procedimentoNome: state.service?.nome ?? state.serviceName,
+      procedimentoNome,
       price: state.pacote
         ? 'Incluso no Pacote'
         : state.service
@@ -393,7 +404,7 @@ export default function AgendamentoPage() {
       time: selectedTime,
       duracaoMinutos: state.service?.duracaoMinutos ?? 60,
       pacote: state.pacote,
-      sessaoNumero: state.sessaoNumero,
+      sessaoNumero,
       contratoId: state.contratoId,
       clientId: state.clientId,
       clientName: state.clientName,

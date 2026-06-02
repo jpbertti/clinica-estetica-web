@@ -302,6 +302,7 @@ function AddMemberModal({
       subtitle="Vincule um usuário existente ou crie um novo para esta clínica"
       icon={<UserPlus className="h-5 w-5" />}
       size="lg"
+      disableBackdropClose
     >
       <div className="mb-4 flex rounded-lg border border-divider bg-bg p-1">
         {(['existing', 'new'] as Mode[]).map((m) => (

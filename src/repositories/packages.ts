@@ -26,11 +26,13 @@ const TEMPLATE_SELECT = `
   pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) )
 `;
 
-const CONTRACT_SELECT = `*, pacotes_templates!template_id ( id, titulo, descricao, valor_total, quantidade_sessoes, imagem_url, categoria_id, ativo, comissao_percentual, valor_promocional, data_inicio_promocao, data_fim_promocao, pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) ) ), profissional:perfis!profissional_id ( id, nome_completo, avatar_url, tipo, cargo )`;
+const CONTRACT_SELECT = `*, pacotes_templates!template_id ( id, titulo, descricao, valor_total, quantidade_sessoes, imagem_url, categoria_id, ativo, comissao_percentual, valor_promocional, data_inicio_promocao, data_fim_promocao, pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) ) ), profissional:perfis!profissional_id ( id, nome_completo, avatar_url, tipo, cargo ), clinica:clinicas!clinica_id ( id, slug )`;
 
 const mapContract = (row: any): PacoteContratadoModel => ({
   id: row.id,
   clienteId: row.cliente_id,
+  clinicaId: row.clinica_id,
+  clinicaSlug: row.clinica?.slug ?? null,
   pacoteTemplateId: row.template_id,
   profissionalId: row.profissional_id,
   dataContratacao: row.criado_em,
@@ -44,6 +46,10 @@ const mapContract = (row: any): PacoteContratadoModel => ({
   sessoesRealizadas: Number(row.sessoes_realizadas ?? 0),
   valorPago: row.valor_pago,
   caixaId: row.caixa_id,
+  pago: row.pago ?? false,
+  pagoEm: row.pago_em,
+  formaPagamento: row.forma_pagamento,
+  parcelas: row.parcelas ?? 1,
   comissaoPercentual: row.comissao_percentual,
   template: row.pacotes_templates ? mapTemplate(row.pacotes_templates) : null,
   profissional: row.profissional
@@ -89,6 +95,32 @@ export const packagesRepo = {
       .maybeSingle();
     if (error) throw error;
     return data ? mapContract(data) : null;
+  },
+
+  /**
+   * Recebe o pagamento do pacote (cobrança única na contratação).
+   * Marca o contrato como pago; a trigger `trg_pagamento_pacote` lança UMA
+   * entrada no caixa atual e marca todas as sessões do contrato como pagas.
+   */
+  async registerPayment(input: {
+    contratoId: string;
+    caixaId: string | null;
+    formaPagamento: string;
+    parcelas: number;
+    valor: number;
+  }) {
+    const { error } = await supabase
+      .from('pacotes_contratados')
+      .update({
+        pago: true,
+        pago_em: new Date().toISOString(),
+        caixa_id: input.caixaId,
+        forma_pagamento: input.formaPagamento,
+        parcelas: Math.max(1, input.parcelas),
+        valor_pago: input.valor,
+      })
+      .eq('id', input.contratoId);
+    if (error) throw error;
   },
 
   async cancelContract(id: string) {

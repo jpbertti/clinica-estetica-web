@@ -478,7 +478,7 @@ function LinkModal({
   }, [pacotes, search]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Vincular promoção" icon={<Link2 className="h-5 w-5" />} size="lg">
+    <Modal open={open} onClose={onClose} title="Vincular promoção" icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
       <Input
         leftIcon={<Search className="h-4 w-4" />}
         placeholder="Buscar serviço ou pacote..."

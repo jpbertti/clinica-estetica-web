@@ -110,21 +110,24 @@ export default function MeusPacotesPage() {
                   key={p.id}
                   pacote={p}
                   onOpen={() => {
-                    if (p.template) {
-                      navigate('/pacote-sessao-selecao', {
-                        state: {
-                          pacote: p.template,
-                          profissional:
-                            p.profissional ?? {
-                              id: p.profissionalId ?? '',
-                              nomeCompleto: 'Profissional',
-                              email: '',
-                              tipo: 'profissional',
-                            },
-                          contratoId: p.id,
-                        },
-                      });
+                    if (!p.template) return;
+                    if (!p.clinicaSlug) {
+                      setError('Não foi possível identificar a clínica deste pacote.');
+                      return;
                     }
+                    navigate(`/c/${p.clinicaSlug}/pacote-sessao-selecao`, {
+                      state: {
+                        pacote: p.template,
+                        profissional:
+                          p.profissional ?? {
+                            id: p.profissionalId ?? '',
+                            nomeCompleto: 'Profissional',
+                            email: '',
+                            tipo: 'profissional',
+                          },
+                        contratoId: p.id,
+                      },
+                    });
                   }}
                   onCancel={() => setShowCancel(p)}
                   formatDate={formatDate}
@@ -191,8 +194,21 @@ function PackageCard({
   const realizadas = pacote.sessoesRealizadas ?? 0;
   const totais = pacote.sessoesTotais;
   const progresso = totais > 0 ? Math.min(realizadas / totais, 1) : 0;
-  const concluido = pacote.status === 'concluido' || realizadas >= totais;
-  const pago = !!pacote.caixaId;
+  const cancelado = pacote.status === 'cancelado';
+  const concluido =
+    !cancelado &&
+    (pacote.status === 'concluido' || pacote.status === 'finalizado' || realizadas >= totais);
+  const pago = !!pacote.pago || !!pacote.caixaId;
+
+  // Cor/rótulo do badge de status do contrato.
+  const statusLabel = cancelado ? 'CANCELADO' : concluido ? 'CONCLUÍDO' : 'EM USO';
+  const statusBg = cancelado
+    ? 'rgba(220,38,38,0.2)'
+    : concluido
+      ? 'rgba(74,222,128,0.2)'
+      : `${COLOR_ACCENT}33`;
+  const statusBorder = cancelado ? '#DC2626' : concluido ? '#4ADE80' : COLOR_ACCENT;
+  const statusColor = cancelado ? '#FCA5A5' : concluido ? '#86EFAC' : '#FFFFFF';
 
   return (
     <div
@@ -214,12 +230,12 @@ function PackageCard({
             <span
               className="rounded-[10px] px-2.5 py-1 text-[10px] font-bold tracking-[0.5px]"
               style={{
-                backgroundColor: concluido ? 'rgba(74,222,128,0.2)' : `${COLOR_ACCENT}33`,
-                border: `1px solid ${concluido ? '#4ADE80' : COLOR_ACCENT}`,
-                color: concluido ? '#86EFAC' : '#FFFFFF',
+                backgroundColor: statusBg,
+                border: `1px solid ${statusBorder}`,
+                color: statusColor,
               }}
             >
-              {concluido ? 'CONCLUÍDO' : 'EM USO'}
+              {statusLabel}
             </span>
             <span
               className="text-[10px] font-bold"

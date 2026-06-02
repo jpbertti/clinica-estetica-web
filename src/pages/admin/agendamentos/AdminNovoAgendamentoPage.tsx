@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
@@ -24,6 +24,10 @@ type Step = 'procedure' | 'client';
 
 export default function AdminNovoAgendamentoPage() {
   const navigate = useNavigate();
+  // Encaixe vindo da Lista de espera: pré-seleciona cliente e serviço.
+  const waitlist = (useLocation().state as any)?.waitlist as
+    | { clienteId?: string; clienteNome?: string; servicoId?: string | null; profissionalId?: string | null }
+    | undefined;
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const clinicasAcessiveis = useAuth((s) => s.clinicasAcessiveis);
   const [step, setStep] = useState<Step>('procedure');
@@ -60,6 +64,29 @@ export default function AdminNovoAgendamentoPage() {
       }
     })();
   }, [clinicaAtivaId]);
+
+  // Aplica o encaixe da lista de espera assim que os procedimentos carregam.
+  const waitlistApplied = useRef(false);
+  useEffect(() => {
+    if (!waitlist || waitlistApplied.current || loadingProcedures) return;
+    waitlistApplied.current = true;
+    if (waitlist.servicoId) {
+      const svc = services.find((s) => s.id === waitlist.servicoId);
+      if (svc) {
+        setSelectedService(svc);
+        setSelectedPackage(null);
+      }
+    }
+    if (waitlist.clienteId) {
+      setSelectedClient({
+        id: waitlist.clienteId,
+        nomeCompleto: waitlist.clienteNome ?? 'Cliente',
+        email: '',
+        tipo: 'cliente',
+      } as ProfileModel);
+      setStep('client');
+    }
+  }, [waitlist, loadingProcedures, services]);
 
   useEffect(() => {
     if (step !== 'client') return;

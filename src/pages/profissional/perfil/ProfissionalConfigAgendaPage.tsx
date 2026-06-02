@@ -600,6 +600,7 @@ function NewBlockModal({
       title="Novo bloqueio"
       icon={<Lock className="h-5 w-5" />}
       size="md"
+      disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>

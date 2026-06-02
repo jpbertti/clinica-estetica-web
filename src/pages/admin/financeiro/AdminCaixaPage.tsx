@@ -420,6 +420,7 @@ function DetailModal({
       title={title}
       icon={<Wallet className="h-5 w-5" />}
       size="lg"
+      disableBackdropClose
       footer={
         <div className="flex items-center justify-between">
           <p className="text-xs text-ink-muted">
@@ -537,6 +538,7 @@ function OpenCaixaModal({
       title="Abrir caixa"
       icon={<LockOpen className="h-5 w-5" />}
       size="sm"
+      disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button
@@ -600,6 +602,7 @@ function SangriaModal({
       title="Registrar sangria"
       icon={<TrendingDown className="h-5 w-5" />}
       size="sm"
+      disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>
@@ -677,6 +680,7 @@ function CloseCaixaModal({
       title="Fechar caixa"
       icon={<Lock className="h-5 w-5" />}
       size="sm"
+      disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>

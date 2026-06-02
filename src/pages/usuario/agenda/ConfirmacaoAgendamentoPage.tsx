@@ -71,6 +71,10 @@ export default function ConfirmacaoAgendamentoPage() {
         throw new Error('Dados do agendamento incompletos.');
       }
 
+      if (!clinicaId) {
+        throw new Error('Nenhuma clínica selecionada.');
+      }
+
       if (start < new Date()) {
         throw new Error('Este horário acabou de passar. Por favor, escolha outro.');
       }
@@ -145,6 +149,7 @@ export default function ConfirmacaoAgendamentoPage() {
           const { data: created } = await supabase
             .from('pacotes_contratados')
             .insert({
+              clinica_id: clinicaId,
               cliente_id: clientId,
               template_id: pacote.id,
               profissional_id: data.professionalId,
@@ -159,9 +164,6 @@ export default function ConfirmacaoAgendamentoPage() {
         }
       }
 
-      if (!clinicaId) {
-        throw new Error('Nenhuma clínica selecionada.');
-      }
       // 4. Insere o agendamento (status pendente)
       await appointmentsRepo.create({
         clinicaId,

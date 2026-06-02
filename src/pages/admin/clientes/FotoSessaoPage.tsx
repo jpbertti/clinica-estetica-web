@@ -316,6 +316,7 @@ export default function FotoSessaoPage() {
         onClose={() => setEditOpen(false)}
         title="Editar dados da sessão"
         size="sm"
+        disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" className="text-accent hover:bg-accent/10" onClick={() => setEditOpen(false)}>

@@ -251,6 +251,10 @@ CREATE TABLE public.pacotes_contratados (
     status                  TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo','finalizado','cancelado')),
     caixa_id                UUID,
     comissao_percentual     DOUBLE PRECISION DEFAULT 0,
+    forma_pagamento         TEXT,
+    parcelas                INT NOT NULL DEFAULT 1,
+    pago                    BOOLEAN NOT NULL DEFAULT false,
+    pago_em                 TIMESTAMPTZ,
     criado_em               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_pc_clinica ON public.pacotes_contratados(clinica_id);
@@ -1025,6 +1029,11 @@ BEGIN
     IF (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL))
         OR (NEW.status = 'concluido' AND (OLD.status != 'concluido' OR OLD.status IS NULL)) THEN
 
+        -- Pacotes são pagos no contrato (uma vez). A sessão não lança no caixa.
+        IF NEW.pacote_contratado_id IS NOT NULL THEN
+            RETURN NEW;
+        END IF;
+
         IF EXISTS (
             SELECT 1 FROM public.contas
             WHERE categoria = 'procedimento'
@@ -1146,9 +1155,14 @@ CREATE TRIGGER trg_venda_produto_processamento
 AFTER INSERT ON public.vendas_produtos
 FOR EACH ROW EXECUTE FUNCTION public.fn_processar_venda_produto();
 
--- Decrementa sessão de pacote quando agendamento é concluído.
+-- Decrementa sessão de pacote quando agendamento é concluído + credita a
+-- comissão proporcional da sessão ao profissional que atendeu.
 CREATE OR REPLACE FUNCTION public.fn_atualizar_sessao_pacote()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_valor DECIMAL(10,2);
+    v_total INT;
+    v_pct   DOUBLE PRECISION;
 BEGIN
     IF (OLD.status != 'concluido' AND NEW.status = 'concluido' AND NEW.pacote_contratado_id IS NOT NULL) THEN
         UPDATE public.pacotes_contratados
@@ -1159,6 +1173,18 @@ BEGIN
         SET status = 'finalizado'
         WHERE id = NEW.pacote_contratado_id
           AND sessoes_realizadas = sessoes_totais;
+
+        -- Comissão proporcional desta sessão (não mexe na receita; revenue
+        -- continua sendo o único lançamento do contrato no caixa).
+        SELECT valor_pago, sessoes_totais, COALESCE(comissao_percentual, 0)
+            INTO v_valor, v_total, v_pct
+        FROM public.pacotes_contratados WHERE id = NEW.pacote_contratado_id;
+
+        IF v_total > 0 AND v_pct > 0 THEN
+            UPDATE public.agendamentos
+            SET valor_comissao = ROUND((v_valor / v_total) * v_pct / 100, 2)
+            WHERE id = NEW.id;
+        END IF;
     END IF;
     RETURN NEW;
 END;
@@ -1168,6 +1194,89 @@ DROP TRIGGER IF EXISTS trg_atualizar_pacote ON public.agendamentos;
 CREATE TRIGGER trg_atualizar_pacote
 AFTER UPDATE ON public.agendamentos
 FOR EACH ROW EXECUTE FUNCTION public.fn_atualizar_sessao_pacote();
+
+-- Pagamento de pacote → lança UMA entrada no caixa e marca sessões como pagas.
+CREATE OR REPLACE FUNCTION public.fn_processar_pagamento_pacote()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_cliente TEXT;
+    v_titulo  TEXT;
+BEGIN
+    IF NOT (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL)) THEN
+        RETURN NEW;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM public.contas
+        WHERE categoria = 'pacote'
+          AND (metadata->>'pacote_contratado_id') = NEW.id::text
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT nome_completo INTO v_cliente FROM public.perfis WHERE id = NEW.cliente_id;
+    SELECT titulo        INTO v_titulo  FROM public.pacotes_templates WHERE id = NEW.template_id;
+
+    INSERT INTO public.contas (
+        clinica_id, caixa_id, titulo, descricao, valor, tipo_conta, categoria,
+        forma_pagamento, status_pagamento, data_vencimento, data_pagamento,
+        cliente_id, profissional_id, metadata
+    ) VALUES (
+        NEW.clinica_id, NEW.caixa_id,
+        'Pacote: ' || COALESCE(v_titulo, 'Pacote'),
+        'Pagamento de pacote — Cliente: ' || COALESCE(v_cliente, 'N/A') ||
+            CASE WHEN COALESCE(NEW.parcelas, 1) > 1 THEN ' (' || NEW.parcelas || 'x)' ELSE '' END,
+        NEW.valor_pago, 'receber', 'pacote',
+        COALESCE(NEW.forma_pagamento, 'outro'), 'pago',
+        COALESCE(NEW.pago_em, now())::date, COALESCE(NEW.pago_em, now()),
+        NEW.cliente_id, NEW.profissional_id,
+        jsonb_build_object('pacote_contratado_id', NEW.id, 'origem', 'pacote_trigger')
+    );
+
+    UPDATE public.agendamentos
+        SET pago = true, data_pagamento = COALESCE(data_pagamento, COALESCE(NEW.pago_em, now()))
+        WHERE pacote_contratado_id = NEW.id
+          AND (pago = false OR pago IS NULL)
+          AND status <> 'cancelado';
+
+    PERFORM public.registrar_atividade_dashboard(
+        NEW.clinica_id, 'pagamento', 'Pagamento de Pacote',
+        'R$ ' || NEW.valor_pago || ' de ' || COALESCE(v_cliente, 'Cliente') ||
+            ' (' || COALESCE(v_titulo, 'Pacote') || ')',
+        jsonb_build_object('pacote_contratado_id', NEW.id, 'valor', NEW.valor_pago),
+        NEW.profissional_id
+    );
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_pagamento_pacote ON public.pacotes_contratados;
+CREATE TRIGGER trg_pagamento_pacote
+AFTER UPDATE ON public.pacotes_contratados
+FOR EACH ROW
+WHEN (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL))
+EXECUTE FUNCTION public.fn_processar_pagamento_pacote();
+
+-- Novas sessões herdam o "pago" de um contrato de pacote já pago.
+CREATE OR REPLACE FUNCTION public.fn_agendamento_herda_pagamento_pacote()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_pago BOOLEAN;
+BEGIN
+    IF NEW.pacote_contratado_id IS NOT NULL AND (NEW.pago = false OR NEW.pago IS NULL) THEN
+        SELECT pago INTO v_pago FROM public.pacotes_contratados WHERE id = NEW.pacote_contratado_id;
+        IF v_pago THEN
+            NEW.pago := true;
+            NEW.data_pagamento := COALESCE(NEW.data_pagamento, now());
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_ag_herda_pag_pacote ON public.agendamentos;
+CREATE TRIGGER trg_ag_herda_pag_pacote
+BEFORE INSERT ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.fn_agendamento_herda_pagamento_pacote();
 
 -- Cria perfil automaticamente quando um usuário é criado via Auth (signup
 -- normal: cliente). Outros papéis vêm via RPC do super-admin.
@@ -2264,6 +2373,9 @@ CREATE TABLE IF NOT EXISTS public.lista_espera (
     servico_id      UUID REFERENCES public.servicos(id) ON DELETE SET NULL,
     profissional_id UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
     preferencia     TEXT,
+    dias_semana     SMALLINT[] NOT NULL DEFAULT '{}',
+    hora_inicio     TIME,
+    hora_fim        TIME,
     observacoes     TEXT,
     status          TEXT NOT NULL DEFAULT 'aguardando'
                     CHECK (status IN ('aguardando', 'encaixado', 'cancelado')),

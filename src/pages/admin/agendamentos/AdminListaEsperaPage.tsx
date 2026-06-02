@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, Clock, Plus, Trash2, UserRound } from 'lucide-react';
+import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -15,6 +15,58 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { dateBR } from '@/utils/format';
+import { cn } from '@/lib/cn';
+
+/** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
+const DIAS = [
+  { v: 0, label: 'Dom' },
+  { v: 1, label: 'Seg' },
+  { v: 2, label: 'Ter' },
+  { v: 3, label: 'Qua' },
+  { v: 4, label: 'Qui' },
+  { v: 5, label: 'Sex' },
+  { v: 6, label: 'Sáb' },
+];
+const diaLabel = (v: number) => DIAS.find((d) => d.v === v)?.label ?? '';
+
+type SortBy = 'entrada' | 'dia' | 'cliente';
+
+/** Seletor de dias da semana em "chips" (multi-seleção). */
+function DayChips({
+  value,
+  onChange,
+  size = 'md',
+}: {
+  value: number[];
+  onChange: (v: number[]) => void;
+  size?: 'sm' | 'md';
+}) {
+  const toggle = (d: number) =>
+    onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d]);
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {DIAS.map((d) => {
+        const active = value.includes(d.v);
+        return (
+          <button
+            key={d.v}
+            type="button"
+            onClick={() => toggle(d.v)}
+            className={cn(
+              'rounded-full border font-semibold transition',
+              size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
+              active
+                ? 'border-primary bg-primary text-white'
+                : 'border-divider bg-white text-ink hover:bg-bg'
+            )}
+          >
+            {d.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function AdminListaEsperaPage() {
   const navigate = useNavigate();
@@ -26,12 +78,21 @@ export default function AdminListaEsperaPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
+  // busca / filtro / ordenação
+  const [search, setSearch] = useState('');
+  const [filterDays, setFilterDays] = useState<number[]>([]);
+  const [filterTime, setFilterTime] = useState('');
+  const [sortBy, setSortBy] = useState<SortBy>('entrada');
+
   // formulário de adição
   const [addOpen, setAddOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [cliente, setCliente] = useState<ProfileModel | null>(null);
   const [servicoId, setServicoId] = useState('');
   const [profissionalId, setProfissionalId] = useState('');
+  const [diasSemana, setDiasSemana] = useState<number[]>([]);
+  const [horaInicio, setHoraInicio] = useState('');
+  const [horaFim, setHoraFim] = useState('');
   const [preferencia, setPreferencia] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [toRemove, setToRemove] = useState<WaitlistModel | null>(null);
@@ -62,6 +123,9 @@ export default function AdminListaEsperaPage() {
     setCliente(null);
     setServicoId('');
     setProfissionalId('');
+    setDiasSemana([]);
+    setHoraInicio('');
+    setHoraFim('');
     setPreferencia('');
     setObservacoes('');
   };
@@ -69,6 +133,10 @@ export default function AdminListaEsperaPage() {
   const handleAdd = async () => {
     if (!clinicaAtivaId) return;
     if (!cliente) { toast.error('Selecione o cliente.'); return; }
+    if (horaInicio && horaFim && horaFim <= horaInicio) {
+      toast.error('O horário final deve ser maior que o inicial.');
+      return;
+    }
     setBusy(true);
     try {
       await waitlistRepo.create({
@@ -76,6 +144,9 @@ export default function AdminListaEsperaPage() {
         clienteId: cliente.id,
         servicoId: servicoId || null,
         profissionalId: profissionalId || null,
+        diasSemana,
+        horaInicio: horaInicio || null,
+        horaFim: horaFim || null,
         preferencia: preferencia.trim() || null,
         observacoes: observacoes.trim() || null,
         criadoPor: userId,
@@ -91,7 +162,8 @@ export default function AdminListaEsperaPage() {
     }
   };
 
-  // Encaixar: marca como encaixado, avisa o cliente e leva para criar o agendamento.
+  // Encaixar: marca como encaixado, avisa o cliente e leva para criar o
+  // agendamento já com cliente/serviço/profissional pré-selecionados.
   const encaixar = async (item: WaitlistModel) => {
     setBusy(true);
     try {
@@ -109,7 +181,16 @@ export default function AdminListaEsperaPage() {
           .catch(() => { /* best-effort */ });
       }
       toast.success('Cliente encaixado. Conclua o agendamento.');
-      navigate('/admin/agendamentos/novo');
+      navigate('/admin/agendamentos/novo', {
+        state: {
+          waitlist: {
+            clienteId: item.clienteId,
+            clienteNome: item.clienteNome,
+            servicoId: item.servicoId,
+            profissionalId: item.profissionalId,
+          },
+        },
+      });
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao encaixar.');
     } finally {
@@ -132,6 +213,43 @@ export default function AdminListaEsperaPage() {
     }
   };
 
+  // Aplica busca + filtros + ordenação.
+  const visiveis = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let arr = itens.filter((i) => {
+      if (q) {
+        const hay = `${i.clienteNome ?? ''} ${i.clienteTelefone ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (filterDays.length > 0) {
+        const dias = i.diasSemana ?? [];
+        // Sem dias marcados = disponível qualquer dia → casa com qualquer filtro.
+        if (dias.length > 0 && !dias.some((d) => filterDays.includes(d))) return false;
+      }
+      if (filterTime) {
+        // Sem intervalo = qualquer horário. Com intervalo, precisa conter o horário.
+        if (i.horaInicio && i.horaFim) {
+          if (filterTime < i.horaInicio || filterTime > i.horaFim) return false;
+        }
+      }
+      return true;
+    });
+
+    arr = [...arr];
+    if (sortBy === 'cliente') {
+      arr.sort((a, b) => (a.clienteNome ?? '').localeCompare(b.clienteNome ?? '', 'pt-BR'));
+    } else if (sortBy === 'dia') {
+      const minDay = (i: WaitlistModel) =>
+        (i.diasSemana && i.diasSemana.length > 0) ? Math.min(...i.diasSemana) : 99;
+      arr.sort((a, b) => minDay(a) - minDay(b));
+    } else {
+      arr.sort((a, b) => (a.criadoEm ?? '').localeCompare(b.criadoEm ?? ''));
+    }
+    return arr;
+  }, [itens, search, filterDays, filterTime, sortBy]);
+
+  const filtrosAtivos = filterDays.length > 0 || !!filterTime;
+
   if (loading) return <Loading />;
 
   return (
@@ -146,24 +264,93 @@ export default function AdminListaEsperaPage() {
         }
       />
 
-      {itens.length === 0 ? (
+      {/* Busca + ordenação */}
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Input
+          className="flex-1"
+          leftIcon={<Search className="h-4 w-4" />}
+          placeholder="Buscar por nome ou telefone…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="input-field sm:w-56"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortBy)}
+        >
+          <option value="entrada">Ordenar: entrada na fila</option>
+          <option value="dia">Ordenar: dia da semana</option>
+          <option value="cliente">Ordenar: cliente (A–Z)</option>
+        </select>
+      </div>
+
+      {/* Filtros por dia e horário */}
+      <Card className="mb-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">Filtrar</p>
+          {filtrosAtivos && (
+            <button
+              onClick={() => { setFilterDays([]); setFilterTime(''); }}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-status-error hover:underline"
+            >
+              <X className="h-3 w-3" /> Limpar filtros
+            </button>
+          )}
+        </div>
+        <div>
+          <label className="label">Dias da semana</label>
+          <DayChips value={filterDays} onChange={setFilterDays} size="sm" />
+        </div>
+        <div className="max-w-[200px]">
+          <Input
+            type="time"
+            label="Disponível no horário"
+            value={filterTime}
+            onChange={(e) => setFilterTime(e.target.value)}
+          />
+        </div>
+      </Card>
+
+      {visiveis.length === 0 ? (
         <EmptyState
           icon={<Clock className="h-10 w-10" />}
-          title="Lista de espera vazia."
-          description="Adicione clientes que aguardam uma vaga; ao abrir horário, use Encaixar."
+          title={itens.length === 0 ? 'Lista de espera vazia.' : 'Nenhum resultado para os filtros.'}
+          description={
+            itens.length === 0
+              ? 'Adicione clientes que aguardam uma vaga; ao abrir horário, use Encaixar.'
+              : 'Ajuste a busca ou os filtros de dia/horário.'
+          }
         />
       ) : (
         <div className="space-y-3">
-          {itens.map((i) => (
+          {visiveis.map((i) => (
             <Card key={i.id} className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-primary">{i.clienteNome ?? 'Cliente'}</p>
-                <div className="mt-1 space-y-0.5 text-xs text-ink-muted">
+                <div className="mt-1 space-y-1 text-xs text-ink-muted">
                   {i.clienteTelefone && <p>{i.clienteTelefone}</p>}
                   <p>
                     {i.servicoNome ?? 'Qualquer serviço'}
                     {i.profissionalNome ? ` · com ${i.profissionalNome}` : ''}
                   </p>
+                  {(i.diasSemana && i.diasSemana.length > 0) || i.horaInicio ? (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {[...(i.diasSemana ?? [])].sort((a, b) => a - b).map((d) => (
+                        <span
+                          key={d}
+                          className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary"
+                        >
+                          {diaLabel(d)}
+                        </span>
+                      ))}
+                      {i.horaInicio && i.horaFim && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                          <Clock className="h-3 w-3" />
+                          {i.horaInicio}–{i.horaFim}
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
                   {i.preferencia && <p>Preferência: {i.preferencia}</p>}
                   {i.observacoes && <p>Obs.: {i.observacoes}</p>}
                   <p>Na fila desde {dateBR(i.criadoEm)}</p>
@@ -192,6 +379,7 @@ export default function AdminListaEsperaPage() {
         onClose={() => { setAddOpen(false); resetForm(); }}
         title="Adicionar à lista de espera"
         size="md"
+        disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => { setAddOpen(false); resetForm(); }}>Cancelar</Button>
@@ -229,7 +417,15 @@ export default function AdminListaEsperaPage() {
               </select>
             </div>
           </div>
-          <Input label="Preferência (opcional)" value={preferencia} onChange={(e) => setPreferencia(e.target.value)} placeholder="Ex.: manhãs, sextas, qualquer dia" />
+          <div>
+            <label className="label">Dias da semana de preferência</label>
+            <DayChips value={diasSemana} onChange={setDiasSemana} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Input type="time" label="Horário de (opcional)" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+            <Input type="time" label="Horário até (opcional)" value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
+          </div>
+          <Input label="Outras preferências (opcional)" value={preferencia} onChange={(e) => setPreferencia(e.target.value)} placeholder="Ex.: prefere início da manhã" />
           <Textarea label="Observações (opcional)" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
         </div>
       </Modal>

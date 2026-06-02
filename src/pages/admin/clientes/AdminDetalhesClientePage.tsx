@@ -21,6 +21,7 @@ import toast from 'react-hot-toast';
 import {
   anamneseRepo,
   appointmentsRepo,
+  caixaRepo,
   clientsRepo,
   evaluationsRepo,
   packagesRepo,
@@ -29,6 +30,8 @@ import {
   fotosAntesDepoisRepo,
 } from '@/repositories';
 import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
+import { PaymentDialog, type PaymentResult } from '@/components/dialogs/PaymentDialog';
 import type {
   AppointmentModel,
   EvaluationModel,
@@ -54,6 +57,15 @@ import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 
 type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos';
+
+const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
+  dinheiro: 'Dinheiro',
+  pix: 'Pix',
+  cartao_credito: 'Cartão de crédito',
+  cartao_debito: 'Cartão de débito',
+  convenio: 'Convênio',
+};
+const formaPagamentoLabel = (f: string) => FORMA_PAGAMENTO_LABEL[f] ?? f;
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
@@ -98,6 +110,8 @@ export default function AdminDetalhesClientePage() {
   const [packageDetail, setPackageDetail] = useState<PacoteContratadoModel | null>(null);
   const [packageAppts, setPackageAppts] = useState<AppointmentModel[]>([]);
   const [packageApptsLoading, setPackageApptsLoading] = useState(false);
+  const [payPackage, setPayPackage] = useState<PacoteContratadoModel | null>(null);
+  const { descontoMaximoPercentual } = useAppConfig();
 
   const load = async () => {
     if (!id || !clinicaAtivaId) return;
@@ -144,6 +158,34 @@ export default function AdminDetalhesClientePage() {
     } finally {
       setPackageApptsLoading(false);
     }
+  };
+
+  // Pacote: o valor a cobrar é o promocional (se houver) ou o total do pacote.
+  const packageAmount = (pkg: PacoteContratadoModel) => {
+    const t = pkg.template;
+    const promo = t?.precoPromocional;
+    const total = t?.valorTotal ?? Number(pkg.valorPago ?? 0);
+    return promo != null && promo < (total ?? Infinity) ? promo : (total ?? 0);
+  };
+
+  const handlePackagePayment = async (result: PaymentResult) => {
+    if (!payPackage || !clinicaAtivaId) return;
+    const caixa = await caixaRepo.current(clinicaAtivaId).catch(() => null);
+    if (!caixa) {
+      toast.error('Abra um caixa antes de receber o pagamento.');
+      return;
+    }
+    await packagesRepo.registerPayment({
+      contratoId: payPackage.id,
+      caixaId: caixa.id,
+      formaPagamento: result.forma_pagamento,
+      parcelas: result.parcelas,
+      valor: result.valor_total,
+    });
+    toast.success('Pagamento do pacote recebido.');
+    setPayPackage(null);
+    setPackageDetail(null);
+    await load();
   };
 
   const copy = async (text: string, label: string) => {
@@ -307,10 +349,28 @@ export default function AdminDetalhesClientePage() {
         pkg={packageDetail}
         appts={packageAppts}
         loading={packageApptsLoading}
+        canReceive={isAdmin()}
+        onReceivePayment={(p) => setPayPackage(p)}
         onClose={() => {
           setPackageDetail(null);
           setPackageAppts([]);
         }}
+      />
+
+      <PaymentDialog
+        open={!!payPackage}
+        appointment={
+          payPackage
+            ? ({
+                servicoNome: payPackage.template?.titulo ?? 'Pacote',
+                valorTotal: packageAmount(payPackage),
+                valorOriginal: packageAmount(payPackage),
+              } as unknown as AppointmentModel)
+            : null
+        }
+        descontoMaximoPercentual={descontoMaximoPercentual ?? 100}
+        onClose={() => setPayPackage(null)}
+        onConfirm={handlePackagePayment}
       />
     </div>
   );
@@ -469,9 +529,18 @@ function PackagesList({
                 style={{ width: `${Math.min(100, progress * 100)}%` }}
               />
             </div>
-            <div className="mt-3 flex items-center justify-between">
+            <p className="mt-2 text-[11px] font-bold">
+              {pkg.pago || pkg.caixaId ? (
+                <span className="text-status-success">PAGO</span>
+              ) : pkg.status === 'cancelado' ? (
+                <span className="text-ink-muted">—</span>
+              ) : (
+                <span className="text-status-error">NÃO PAGO</span>
+              )}
+            </p>
+            <div className="mt-2 flex items-center justify-between">
               <p className="text-[11px] text-ink-muted">Contratado em {dateBR(pkg.dataContratacao)}</p>
-              {pkg.status === 'ativo' && (
+              {pkg.status !== 'cancelado' && (
                 <Button variant="text" size="sm" onClick={() => onOpenDetail(pkg)}>
                   Ver detalhes
                 </Button>
@@ -613,13 +682,19 @@ function PackageDetailModal({
   pkg,
   appts,
   loading,
+  canReceive,
+  onReceivePayment,
   onClose,
 }: {
   pkg: PacoteContratadoModel | null;
   appts: AppointmentModel[];
   loading: boolean;
+  canReceive: boolean;
+  onReceivePayment: (p: PacoteContratadoModel) => void;
   onClose: () => void;
 }) {
+  const pago = !!pkg?.pago || !!pkg?.caixaId;
+  const cancelado = pkg?.status === 'cancelado';
   return (
     <Modal
       open={!!pkg}
@@ -629,6 +704,27 @@ function PackageDetailModal({
       icon={<Layers className="h-5 w-5" />}
       size="lg"
     >
+      {pkg && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-bg px-4 py-3">
+          <div>
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Pagamento</p>
+            {pago ? (
+              <p className="text-sm font-bold text-status-success">
+                Pago{pkg.formaPagamento ? ` · ${formaPagamentoLabel(pkg.formaPagamento)}` : ''}
+                {pkg.parcelas && pkg.parcelas > 1 ? ` em ${pkg.parcelas}x` : ''}
+              </p>
+            ) : (
+              <p className="text-sm font-bold text-status-error">Não pago</p>
+            )}
+            <p className="mt-0.5 text-xs text-ink-muted">Valor: {currency(Number(pkg.valorPago ?? pkg.template?.valorTotal ?? 0))}</p>
+          </div>
+          {!pago && !cancelado && canReceive && (
+            <Button size="sm" onClick={() => onReceivePayment(pkg)}>
+              Receber pagamento
+            </Button>
+          )}
+        </div>
+      )}
       {loading ? (
         <Loading />
       ) : appts.length === 0 ? (

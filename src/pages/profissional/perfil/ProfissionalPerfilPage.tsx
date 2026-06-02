@@ -206,6 +206,7 @@ export default function ProfissionalPerfilPage() {
         onClose={() => !saving && setEdit(null)}
         title={edit ? `Editar ${edit.label}` : ''}
         size="sm"
+        disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => setEdit(null)} disabled={saving}>

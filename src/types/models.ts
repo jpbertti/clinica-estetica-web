@@ -193,17 +193,23 @@ export interface PacoteTemplateModel {
 export interface PacoteContratadoModel {
   id: string;
   clienteId: string;
+  clinicaId?: string | null;
+  clinicaSlug?: string | null;
   pacoteTemplateId: string;
   profissionalId?: string | null;
   dataContratacao: string;
   criadoEm?: string | null;
-  status: 'ativo' | 'concluido' | 'cancelado' | 'expirado';
+  status: 'ativo' | 'concluido' | 'finalizado' | 'cancelado' | 'expirado';
   sessoesSaldo: number;
   sessoesTotais: number;
   sessoesRealizadas?: number;
   valorPago?: number | null;
   comissaoPercentual?: number | null;
   caixaId?: string | null;
+  pago?: boolean;
+  pagoEm?: string | null;
+  formaPagamento?: string | null;
+  parcelas?: number | null;
   dataExpiracao?: string | null;
   template?: PacoteTemplateModel | null;
   profissional?: ProfileModel | null;
@@ -482,6 +488,11 @@ export interface WaitlistModel {
   servicoId?: string | null;
   profissionalId?: string | null;
   preferencia?: string | null;
+  /** Dias da semana preferidos (0=Dom … 6=Sáb). */
+  diasSemana?: number[];
+  /** Intervalo de horário preferido (HH:MM). */
+  horaInicio?: string | null;
+  horaFim?: string | null;
   observacoes?: string | null;
   status: WaitlistStatus;
   criadoEm?: string | null;
@@ -498,6 +509,9 @@ export interface WaitlistInput {
   servicoId?: string | null;
   profissionalId?: string | null;
   preferencia?: string | null;
+  diasSemana?: number[];
+  horaInicio?: string | null;
+  horaFim?: string | null;
   observacoes?: string | null;
   criadoPor?: string | null;
 }
