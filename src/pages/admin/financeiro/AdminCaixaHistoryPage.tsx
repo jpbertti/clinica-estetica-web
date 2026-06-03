@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ import { cn } from '@/lib/cn';
 
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
+  const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [items, setItems] = useState<CaixaModel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,7 +110,7 @@ export default function AdminCaixaHistoryPage() {
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/admin/caixa')}
+            onClick={() => navigate(`${base}/caixa`)}
           >
             Voltar
           </Button>

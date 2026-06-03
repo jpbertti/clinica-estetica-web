@@ -204,7 +204,7 @@ export default function AdminDetalhesClientePage() {
         title={client.nomeCompleto}
         subtitle="Informações do perfil"
         actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/clientes')}>
+          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}>
             Voltar
           </Button>
         }

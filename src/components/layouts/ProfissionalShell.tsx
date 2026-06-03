@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, CalendarDays, LogOut, Plus, User } from 'lucide-react';
+import { BarChart3, Bell, CalendarDays, Home, LogOut, Plus, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { notificationsRepo } from '@/repositories/notifications';
@@ -10,6 +10,7 @@ import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { cn } from '@/lib/cn';
 
 const tabs = [
+  { to: '/profissional/inicio', label: 'Início', icon: Home },
   { to: '/profissional/agenda', label: 'Agenda', icon: CalendarDays },
   { to: '/profissional/relatorios', label: 'Relatórios', icon: BarChart3 },
   { to: '/profissional/perfil', label: 'Perfil', icon: User },

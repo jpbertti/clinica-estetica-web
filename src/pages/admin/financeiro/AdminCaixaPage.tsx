@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowDownCircle,
@@ -86,6 +86,7 @@ function rowFromConta(c: any, saida = false): TxRow {
 
 export default function AdminCaixaPage() {
   const navigate = useNavigate();
+  const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const { userId, clinicaAtivaId } = useAuth();
   const [caixa, setCaixa] = useState<CaixaModel | null>(null);
   const [stats, setStats] = useState<CaixaDetailedStats | null>(null);
@@ -133,7 +134,7 @@ export default function AdminCaixaPage() {
           <Button
             variant="text"
             leftIcon={<History className="h-4 w-4" />}
-            onClick={() => navigate('/admin/caixa/historico')}
+            onClick={() => navigate(`${base}/caixa/historico`)}
           >
             Histórico
           </Button>
@@ -143,7 +144,7 @@ export default function AdminCaixaPage() {
       {loading ? (
         <Loading />
       ) : !caixa ? (
-        <ClosedState onOpen={() => setOpenModal('open')} onHistory={() => navigate('/admin/caixa/historico')} />
+        <ClosedState onOpen={() => setOpenModal('open')} onHistory={() => navigate(`${base}/caixa/historico`)} />
       ) : (
         <OpenState
           caixa={caixa}

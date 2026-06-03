@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ComponentType, type JSX } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RouteGuard } from './guards';
+import { PermissaoGuard } from '@/components/common/PermissaoGuard';
 
 // Layouts e guard ficam EAGER (são leves e usados em toda navegação).
 import { UsuarioShell } from '@/components/layouts/UsuarioShell';
@@ -170,14 +171,21 @@ export const router = createBrowserRouter([
   {
     element: <RouteGuard><ProfissionalShell /></RouteGuard>,
     children: [
-      { path: '/profissional', element: <Navigate to="/profissional/agenda" replace /> },
+      { path: '/profissional', element: <Navigate to="/profissional/inicio" replace /> },
+      { path: '/profissional/inicio', element: lazyPage(() => import('@/pages/profissional/inicio/ProfissionalHomePage')) },
       { path: '/profissional/agenda', element: lazyPage(() => import('@/pages/profissional/agenda/ProfissionalAgendaPage')) },
+      { path: '/profissional/caixa', element: <PermissaoGuard perm="caixa">{lazyPage(() => import('@/pages/admin/financeiro/AdminCaixaPage'))}</PermissaoGuard> },
+      { path: '/profissional/caixa/historico', element: <PermissaoGuard perm="caixa">{lazyPage(() => import('@/pages/admin/financeiro/AdminCaixaHistoryPage'))}</PermissaoGuard> },
+      { path: '/profissional/clientes', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminClientesPage'))}</PermissaoGuard> },
+      { path: '/profissional/clientes/novo', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminAddClientePage'))}</PermissaoGuard> },
+      { path: '/profissional/lista-espera', element: <PermissaoGuard perm="lista_espera">{lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage'))}</PermissaoGuard> },
       { path: '/profissional/novo-agendamento', element: lazyPage(() => import('@/pages/profissional/agenda/ProfissionalNovoAgendamentoPage')) },
       { path: '/profissional/relatorios', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalRelatoriosPage')) },
       { path: '/profissional/relatorios/detalhes/:category', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage')) },
       { path: '/profissional/perfil', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalPerfilPage')) },
       { path: '/profissional/notificacoes', element: lazyPage(() => import('@/pages/profissional/notificacoes/ProfissionalNotificacoesPage')) },
       { path: '/profissional/gerenciar-agenda', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalConfigAgendaPage')) },
+      { path: '/profissional/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
       { path: '/profissional/clientes/:id', element: lazyPage(() => import('@/pages/admin/clientes/AdminDetalhesClientePage')) },
       { path: '/profissional/clientes/:id/anamnese/:fichaId', element: lazyPage(() => import('@/pages/admin/clientes/AnamneseFichaPage')) },
       { path: '/profissional/modelos-ficha', element: lazyPage(() => import('@/pages/admin/modelos/ModelosFichaPage')) },

@@ -196,7 +196,7 @@ export default function ProfissionalPerfilPage() {
             icon={<KeyRound className="h-5 w-5" />}
             title="Alterar Senha"
             subtitle="Mantenha sua conta segura"
-            onClick={() => navigate('/alterar-senha')}
+            onClick={() => navigate('/profissional/alterar-senha')}
           />
         </div>
 

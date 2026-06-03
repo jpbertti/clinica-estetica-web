@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, RotateCcw, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
@@ -28,6 +28,7 @@ const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 export default function AdminClientesPage() {
   const navigate = useNavigate();
+  const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [data, setData] = useState<ClientWithStats[]>([]);
   const [search, setSearch] = useState('');
@@ -86,7 +87,7 @@ export default function AdminClientesPage() {
         title="Clientes"
         subtitle={`${data.length} ${data.length === 1 ? 'cadastrado' : 'cadastrados'}`}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/clientes/novo')}>
+          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
             Novo cliente
           </Button>
         }
@@ -137,7 +138,7 @@ export default function AdminClientesPage() {
           description={search ? 'Tente outra busca.' : 'Cadastre o primeiro cliente para começar.'}
           action={
             !search ? (
-              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/clientes/novo')}>
+              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
                 Cadastrar
               </Button>
             ) : undefined
@@ -148,7 +149,7 @@ export default function AdminClientesPage() {
           {filtered.map((c) => (
             <button
               key={c.id}
-              onClick={() => navigate(`/admin/clientes/${c.id}`)}
+              onClick={() => navigate(`${base}/clientes/${c.id}`)}
               className="flex items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg"
             >
               <Avatar src={c.avatarUrl} name={c.nomeCompleto} size={56} />

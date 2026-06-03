@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Camera,
@@ -21,6 +21,7 @@ import { phoneMask } from '@/utils/format';
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
+  const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [nome, setNome] = useState('');
@@ -218,7 +219,7 @@ export default function AdminAddClientePage() {
         <div className="flex justify-end gap-3 md:col-span-3">
           <Button
             variant="text"
-            onClick={() => navigate('/admin/clientes')}
+            onClick={() => navigate(`${base}/clientes`)}
             disabled={saving}
             className="text-accent hover:bg-accent/10"
           >
@@ -234,7 +235,7 @@ export default function AdminAddClientePage() {
         open={credentialsOpen}
         onClose={() => {
           setCredentialsOpen(false);
-          navigate('/admin/clientes');
+          navigate(`${base}/clientes`);
         }}
         title="Cliente cadastrado!"
         icon={<Key className="h-6 w-6" />}
@@ -248,7 +249,7 @@ export default function AdminAddClientePage() {
             <Button
               onClick={() => {
                 setCredentialsOpen(false);
-                navigate('/admin/clientes');
+                navigate(`${base}/clientes`);
               }}
             >
               Concluir

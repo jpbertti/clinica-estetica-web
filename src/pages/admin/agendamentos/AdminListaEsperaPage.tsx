@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
@@ -70,6 +70,7 @@ function DayChips({
 
 export default function AdminListaEsperaPage() {
   const navigate = useNavigate();
+  const isProf = useLocation().pathname.startsWith('/profissional');
   const { userId, clinicaAtivaId } = useAuth();
 
   const [itens, setItens] = useState<WaitlistModel[]>([]);
@@ -181,7 +182,7 @@ export default function AdminListaEsperaPage() {
           .catch(() => { /* best-effort */ });
       }
       toast.success('Cliente encaixado. Conclua o agendamento.');
-      navigate('/admin/agendamentos/novo', {
+      navigate(isProf ? '/profissional/novo-agendamento' : '/admin/agendamentos/novo', {
         state: {
           waitlist: {
             clienteId: item.clienteId,

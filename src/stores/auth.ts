@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clinicasRepo } from '@/repositories/clinicas';
+import { professionalsRepo } from '@/repositories/professionals';
 import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
@@ -26,6 +27,8 @@ interface AuthState {
   clinicasAcessiveis: ClinicaAcesso[];
   /** Clínica selecionada no shell admin/profissional. null para super_admin/cliente. */
   clinicaAtivaId: string | null;
+  /** Permissões do profissional na clínica ativa (mapa de flags). Admin tem tudo. */
+  permissoesAtivas: Record<string, boolean>;
 
   initialize: () => Promise<void>;
   clearRecoveryMode: () => void;
@@ -45,6 +48,10 @@ interface AuthState {
   refreshProfile: (presetUser?: User) => Promise<void>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
   refreshClinicas: () => Promise<void>;
+  /** Recarrega as permissões do profissional para a clínica ativa. */
+  refreshPermissoes: () => Promise<void>;
+  /** true se o profissional tem a permissão (admin/super sempre true). */
+  hasPermissao: (key: string) => boolean;
   /** Define qual clínica está ativa no shell admin/profissional (persiste). */
   setClinicaAtiva: (clinicaId: string | null) => void;
   updateProfile: (input: {
@@ -77,6 +84,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   userCriadoEm: null,
   clinicasAcessiveis: [],
   clinicaAtivaId: null,
+  permissoesAtivas: {},
 
   initialize: async () => {
     const { data } = await supabase.auth.getSession();
@@ -106,6 +114,7 @@ export const useAuth = create<AuthState>((set, get) => ({
           userCriadoEm: null,
           clinicasAcessiveis: [],
           clinicaAtivaId: null,
+          permissoesAtivas: {},
         });
         try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
         return;
@@ -195,10 +204,34 @@ export const useAuth = create<AuthState>((set, get) => ({
         lista[0]?.clinicaId ??
         null;
       set({ clinicasAcessiveis: lista, clinicaAtivaId: active });
+      await get().refreshPermissoes();
     } catch (e) {
       console.warn('refreshClinicas:', e);
       set({ clinicasAcessiveis: [], clinicaAtivaId: null });
     }
+  },
+
+  refreshPermissoes: async () => {
+    const uid = get().userId;
+    const clinicaId = get().clinicaAtivaId;
+    const tipo = get().userTipo;
+    // Admin/super não dependem do mapa (têm tudo); cliente não se aplica.
+    if (!uid || !clinicaId || tipo !== 'profissional') {
+      set({ permissoesAtivas: {} });
+      return;
+    }
+    try {
+      const p = await professionalsRepo.getPermissoes(uid, clinicaId);
+      set({ permissoesAtivas: p ?? {} });
+    } catch {
+      set({ permissoesAtivas: {} });
+    }
+  },
+
+  hasPermissao: (key) => {
+    const t = get().userTipo;
+    if (t === 'admin' || t === 'administrador' || t === 'super_admin') return true;
+    return !!get().permissoesAtivas[key];
   },
 
   setClinicaAtiva: (clinicaId) => {
@@ -207,6 +240,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       if (clinicaId) window.localStorage.setItem(ACTIVE_CLINIC_KEY, clinicaId);
       else window.localStorage.removeItem(ACTIVE_CLINIC_KEY);
     } catch { /* ignore */ }
+    void get().refreshPermissoes();
   },
 
   getClinicaAtiva: () => {
@@ -327,6 +361,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       userCriadoEm: null,
       clinicasAcessiveis: [],
       clinicaAtivaId: null,
+      permissoesAtivas: {},
     });
     try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
     track('logout');
