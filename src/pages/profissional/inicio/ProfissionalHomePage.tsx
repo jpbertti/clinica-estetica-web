@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FileSignature,
   Hourglass,
+  ShoppingBag,
   Star,
   Users,
   Wallet,
@@ -58,6 +59,7 @@ export default function ProfissionalHomePage() {
     { key: 'caixa', label: 'Caixa', desc: 'Abrir, fechar, sangria e entradas', icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
     { key: 'clientes', label: 'Clientes', desc: 'Cadastrar e gerenciar clientes', icon: Users, to: '/profissional/clientes', perm: 'clientes' },
     { key: 'lista', label: 'Lista de espera', desc: 'Ver e encaixar clientes', icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
+    { key: 'produtos', label: 'Vender produtos', desc: 'Registrar venda de produtos', icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
     { key: 'fichas', label: 'Modelos de Ficha', desc: 'Suas fichas de avaliação', icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
     { key: 'termos', label: 'Modelos de Termo', desc: 'Seus termos de consentimento', icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
   ].filter((c) => c.perm == null || hasPermissao(c.perm));

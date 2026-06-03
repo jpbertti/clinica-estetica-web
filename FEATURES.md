@@ -97,25 +97,26 @@ O que faz a clínica **pagar e ficar**:
 > (recepção/autoatendimento); outras devem seguir restritas.
 
 ### Bugs / quick wins
-- **"Alterar Senha" do profissional** navega para `/alterar-senha` (rota do cliente) —
-  apontar para página própria/guard de papel (`ProfissionalPerfilPage.tsx`).
-- **Títulos inconsistentes** no profissional (ex.: título do mês `text-xl` sem responsivo em
-  `ProfissionalAgendaPage.tsx`) — padronizar com `text-2xl md:text-3xl`.
+- ✅ **"Alterar Senha" do profissional** — agora usa rota própria `/profissional/alterar-senha`.
+- ✅ **Nome do operador no histórico de caixa** (era ID `b0000001`).
+- **Títulos inconsistentes** — revisado; o "título" do mês na agenda é um rótulo de navegação
+  (entre as setas), `text-xl` é adequado. Sem mudança necessária.
 
-### Funcionalidades a adicionar (alto valor, próprias do papel)
-- **Caixa do profissional** — abrir/fechar/sangria/entrada + histórico (reusar
-  `AdminCaixaPage`/`AdminCaixaHistoryPage` + `caixaRepo`). Liberar por permissão da clínica.
-- **Exportar relatórios (CSV/PDF)** — a infra já existe (`utils/exportCsv`, `ComissaoPrint`);
-  hoje só o admin exporta.
-- **Clientes: adicionar/editar + observações** — o profissional só vê o detalhe; falta criar
-  cliente e editar dados (reusar `AdminAddClientePage` e edição do `AdminDetalhesClientePage`).
-- **Lista de espera (ver/encaixar)** — reusar `AdminListaEsperaPage`.
-- **Home/Dashboard do profissional** — hoje cai direto na agenda; criar visão inicial com
-  KPIs próprios (atendimentos do dia, próximos, comissão do período, avaliações).
-- **Venda de produtos** ao cliente (se permitido) — reusar o dialog de venda do admin.
-- **Pacotes** — ver/contratar pacote para o cliente (hoje sem acesso).
-- **Acesso direto** às páginas compartilhadas (Modelos de Ficha/Termo, Prontuário) por menu,
-  não só via ação na agenda.
+### ✅ Funcionalidades adicionadas (implementadas — reaproveitando telas do admin)
+> Navegação: nova aba **Início** no shell do profissional (`ProfissionalHomePage`) com KPIs
+> (atendimentos hoje / próximos) + cards de acesso **gated por permissão**. Rotas sob
+> `/profissional/*` protegidas por `PermissaoGuard`; telas do admin ficaram cientes do caminho
+> (`/admin` vs `/profissional`) para a navegação interna.
+- ✅ **Caixa do profissional** — `/profissional/caixa` (+ histórico), gated por `caixa`.
+- ✅ **Clientes: adicionar/editar** — `/profissional/clientes` (+ `/novo` e detalhe), gated por `clientes`.
+- ✅ **Lista de espera (ver/encaixar)** — `/profissional/lista-espera`, gated por `lista_espera`.
+- ✅ **Home/Dashboard do profissional** — aba Início com KPIs + hub.
+- ✅ **Venda de produtos** — `/profissional/produtos`, gated por `vender_produtos`; gestão de
+  estoque (novo/editar/excluir) **oculta** para o profissional (só vender).
+- ✅ **Exportar relatórios (CSV)** — já existia em `ProfissionalDetalhesRelatorioPage`.
+- ✅ **Pacotes** — contratar pacote já é possível pelo fluxo de **novo agendamento** (lista
+  serviços + pacotes); gerenciar templates permanece do admin.
+- ✅ **Acesso às páginas compartilhadas** (Modelos de Ficha/Termo) — atalhos no Perfil e no hub.
 
 ### ✅ Modelos de Ficha e de Termo para o profissional (implementado)
 O profissional acessa **Modelos de Ficha** e **Modelos de Termo** (atalhos no Perfil) e cria
@@ -137,8 +138,8 @@ Cada vínculo `profissional_clinicas` tem um mapa `permissoes` (JSONB) com flags
 clientes, vender_produtos, lista_espera**. O admin define no **Editar Profissional** (card
 "Permissões do profissional"; só aparece para papel profissional — admin tem tudo).
 `professionalsRepo.getPermissoes/setPermissoes` + `src/features/permissoes/permissoes.ts`.
-*Pendente p/ produção:* rodar `database/migration_permissoes_profissional.sql`.
-*Próximo passo:* **gating no frontend** (menus/rotas do profissional) e **enforce no backend**
-(RLS/RPC) conforme cada feature do P4 for construída — hoje as telas-alvo ainda não existem
-para o profissional, então as flags ficam prontas para uso.
+✅ **Gating no frontend** já aplicado: `auth.hasPermissao` + `PermissaoGuard` nas rotas e cards
+do hub. *Pendente p/ produção:* rodar `database/migration_permissoes_profissional.sql`.
+*Próximo passo (hardening):* **enforce no backend** (RLS/RPC) para Caixa/Clientes/Produtos —
+hoje a RLS já é por membro da clínica; um enforce por flag exigiria checar `permissoes` no banco.
 

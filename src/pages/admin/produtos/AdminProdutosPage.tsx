@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -38,6 +38,8 @@ type Tab = 'estoque' | 'historico';
 
 export default function AdminProdutosPage() {
   const navigate = useNavigate();
+  // Profissional (com permissão) só VENDE; gestão de estoque fica oculta.
+  const isProf = useLocation().pathname.startsWith('/profissional');
   const { userId, clinicaAtivaId } = useAuth();
   void userId;
   const [tab, setTab] = useState<Tab>('estoque');
@@ -139,9 +141,11 @@ export default function AdminProdutosPage() {
             <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
               Registrar venda
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-              Novo produto
-            </Button>
+            {!isProf && (
+              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
+                Novo produto
+              </Button>
+            )}
           </div>
         }
       />
@@ -209,9 +213,11 @@ export default function AdminProdutosPage() {
               icon={<Package className="h-10 w-10" />}
               title="Nenhum produto"
               action={
-                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-                  Cadastrar
-                </Button>
+                isProf ? undefined : (
+                  <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
+                    Cadastrar
+                  </Button>
+                )
               }
             />
           ) : (
@@ -263,6 +269,8 @@ export default function AdminProdutosPage() {
                         Vender
                       </Button>
                       <div className="flex gap-1">
+                        {!isProf && (
+                          <>
                         <button
                           onClick={() =>
                             navigate('/admin/produtos/editar', { state: { product: p } })
@@ -277,6 +285,8 @@ export default function AdminProdutosPage() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </Card>

@@ -179,6 +179,7 @@ export const router = createBrowserRouter([
       { path: '/profissional/clientes', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminClientesPage'))}</PermissaoGuard> },
       { path: '/profissional/clientes/novo', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminAddClientePage'))}</PermissaoGuard> },
       { path: '/profissional/lista-espera', element: <PermissaoGuard perm="lista_espera">{lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage'))}</PermissaoGuard> },
+      { path: '/profissional/produtos', element: <PermissaoGuard perm="vender_produtos">{lazyPage(() => import('@/pages/admin/produtos/AdminProdutosPage'))}</PermissaoGuard> },
       { path: '/profissional/novo-agendamento', element: lazyPage(() => import('@/pages/profissional/agenda/ProfissionalNovoAgendamentoPage')) },
       { path: '/profissional/relatorios', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalRelatoriosPage')) },
       { path: '/profissional/relatorios/detalhes/:category', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage')) },
