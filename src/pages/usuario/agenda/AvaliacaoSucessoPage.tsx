@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Sparkles, Star, User, X } from 'lucide-react';
+import { Sparkles, Star, User, X } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
 
@@ -47,7 +47,7 @@ export default function AvaliacaoSucessoPage() {
               boxShadow: `0 10px 20px ${COLOR_PRIMARY}33`,
             }}
           >
-            <Check className="h-16 w-16 text-white" />
+            <Star className="h-16 w-16 text-white" fill="currentColor" />
           </div>
 
           <h2
