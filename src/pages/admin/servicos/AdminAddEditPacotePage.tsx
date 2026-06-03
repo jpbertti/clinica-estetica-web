@@ -7,7 +7,6 @@ import {
   ChevronRight,
   DollarSign,
   Layers,
-  Percent,
   Save,
   Search,
   Sparkles,
@@ -68,9 +67,6 @@ export default function AdminAddEditPacotePage() {
   );
   const [dataFimPromocao, setDataFimPromocao] = useState<string>(
     initial?.dataFimPromocao?.slice(0, 10) ?? ''
-  );
-  const [comissaoPercentual, setComissaoPercentual] = useState<number>(
-    Number(initial?.comissaoPercentual ?? 0)
   );
   const [ativo, setAtivo] = useState<boolean>(initial?.ativo ?? true);
   const [imagemUrl, setImagemUrl] = useState<string | null>(initial?.imagemUrl ?? null);
@@ -189,7 +185,6 @@ export default function AdminAddEditPacotePage() {
         imagemUrl: imagem,
         categoriaId: categoriaId || null,
         ativo,
-        comissaoPercentual,
         precoPromocional,
         dataInicioPromocao: dataInicioPromocao || null,
         dataFimPromocao: dataFimPromocao || null,
@@ -420,8 +415,8 @@ export default function AdminAddEditPacotePage() {
           </Card>
 
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Preço e comissão</h3>
-            <div className="grid gap-3 md:grid-cols-3">
+            <h3 className="mb-3 font-display text-lg text-primary">Preço</h3>
+            <div className="grid gap-3 md:grid-cols-2">
               <Input
                 label="Valor total *"
                 type="text"
@@ -452,15 +447,10 @@ export default function AdminAddEditPacotePage() {
                 leftIcon={<DollarSign className="h-4 w-4" />}
                 hint="Opcional"
               />
-              <Input
-                label="Comissão profissional"
-                type="text"
-                inputMode="numeric"
-                value={numberToCurrency(comissaoPercentual)}
-                onChange={(e) => setComissaoPercentual(parseCurrency(e.target.value))}
-                rightIcon={<Percent className="h-3.5 w-3.5" />}
-              />
             </div>
+            <p className="mt-2 text-[11px] text-ink-muted">
+              A comissão é definida diretamente no cadastro do profissional.
+            </p>
             {precoPromocional != null && precoPromocional > 0 && (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <Input

@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
-import { ProfissionalForm, type ProfissionalFormValues } from './_ProfissionalForm';
+import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
 import {
   PERMISSOES_PROFISSIONAL,
   type PermissaoProfissional,
@@ -30,6 +30,19 @@ export default function AdminEditProfissionalPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [permissoes, setPermissoes] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<ProfissionalFormErrors>({});
+
+  // Atualiza os valores e limpa o erro dos campos que passaram a ter conteúdo.
+  const handleChange = (next: ProfissionalFormValues) => {
+    setValues(next);
+    setErrors((prev) => {
+      const cleared = { ...prev };
+      (Object.keys(cleared) as (keyof ProfissionalFormValues)[]).forEach((k) => {
+        if (String(next[k] ?? '').trim()) delete cleared[k];
+      });
+      return cleared;
+    });
+  };
 
   useEffect(() => {
     if (!initial) {
@@ -85,23 +98,36 @@ export default function AdminEditProfissionalPage() {
   const wasAdmin = initial.tipo === 'admin' || initial.tipo === 'administrador';
   const lockTipoIfAdmin = isSelf && wasAdmin;
 
-  const validate = (): string | null => {
-    if (values.nomeCompleto.trim().length < 3) return 'Nome inválido.';
-    if (values.cargo.trim().length < 2) return 'Cargo inválido.';
-    if (values.telefone.replace(/\D/g, '').length < 10) return 'Telefone inválido.';
-    if (lockTipoIfAdmin && values.tipo === 'profissional')
-      return 'Você não pode remover sua própria permissão de Administrador.';
-    if (values.comissaoAgendamentosPercentual < 0 || values.comissaoAgendamentosPercentual > 100)
-      return 'Comissão de agenda fora do intervalo 0–100%.';
-    if (values.comissaoProdutosPercentual < 0 || values.comissaoProdutosPercentual > 100)
-      return 'Comissão de produtos fora do intervalo 0–100%.';
-    return null;
+  const OBRIGATORIO = 'Esse campo é obrigatório.';
+
+  /** Monta o mapa de erros por campo (vazios obrigatórios + formatos). */
+  const buildErrors = (): ProfissionalFormErrors => {
+    const e: ProfissionalFormErrors = {};
+    if (!values.nomeCompleto.trim()) e.nomeCompleto = OBRIGATORIO;
+    else if (values.nomeCompleto.trim().length < 3) e.nomeCompleto = 'Nome muito curto.';
+    if (!values.cargo.trim()) e.cargo = OBRIGATORIO;
+    else if (values.cargo.trim().length < 2) e.cargo = 'Cargo inválido.';
+    if (!values.telefone.trim()) e.telefone = OBRIGATORIO;
+    else if (values.telefone.replace(/\D/g, '').length < 10) e.telefone = 'Telefone inválido.';
+    return e;
   };
 
   const handleSave = async () => {
-    const err = validate();
-    if (err) {
-      toast.error(err);
+    const fieldErrors = buildErrors();
+    if (Object.keys(fieldErrors).length > 0) {
+      setErrors(fieldErrors);
+      return;
+    }
+    if (lockTipoIfAdmin && values.tipo === 'profissional') {
+      toast.error('Você não pode remover sua própria permissão de Administrador.');
+      return;
+    }
+    if (values.comissaoAgendamentosPercentual < 0 || values.comissaoAgendamentosPercentual > 100) {
+      toast.error('Comissão de agenda fora do intervalo 0–100%.');
+      return;
+    }
+    if (values.comissaoProdutosPercentual < 0 || values.comissaoProdutosPercentual > 100) {
+      toast.error('Comissão de produtos fora do intervalo 0–100%.');
       return;
     }
     setSaving(true);
@@ -152,12 +178,13 @@ export default function AdminEditProfissionalPage() {
 
       <ProfissionalForm
         values={values}
-        onChange={setValues}
+        onChange={handleChange}
         mode="edit"
         emailReadonly
         lockTipoIfAdmin={lockTipoIfAdmin}
         avatarPreview={avatarPreview}
         onAvatarPick={onAvatarPick}
+        errors={errors}
       />
 
       {/* Permissões (só para profissional; admin tem acesso total) */}
@@ -231,7 +258,12 @@ export default function AdminEditProfissionalPage() {
       </Card>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="text" onClick={() => navigate('/admin/profissionais')} disabled={saving}>
+        <Button
+          variant="text"
+          className="bg-transparent text-accent hover:bg-accent/10"
+          onClick={() => navigate('/admin/profissionais')}
+          disabled={saving}
+        >
           Cancelar
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>

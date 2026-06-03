@@ -678,6 +678,33 @@ CREATE POLICY "Perfis: ver próprio" ON public.perfis
     FOR SELECT TO authenticated USING (auth.uid() = id);
 CREATE POLICY "Perfis: atualizar próprio" ON public.perfis
     FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+-- Admin da clínica atualiza perfis de membros e clientes vinculados (ver 0017).
+CREATE POLICY "Perfis: admin atualiza membros e clientes" ON public.perfis
+    FOR UPDATE TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.profissional_clinicas pc
+            WHERE pc.profissional_id = public.perfis.id
+              AND public.is_clinic_admin(pc.clinica_id)
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.agendamentos a
+            WHERE a.cliente_id = public.perfis.id
+              AND public.is_clinic_admin(a.clinica_id)
+        )
+    )
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.profissional_clinicas pc
+            WHERE pc.profissional_id = public.perfis.id
+              AND public.is_clinic_admin(pc.clinica_id)
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.agendamentos a
+            WHERE a.cliente_id = public.perfis.id
+              AND public.is_clinic_admin(a.clinica_id)
+        )
+    );
 CREATE POLICY "Perfis: super_admin tudo" ON public.perfis
     FOR ALL TO authenticated USING (public.is_super_admin());
 -- Admin de uma clínica vê os perfis vinculados àquela clínica (profissionais e clientes que agendaram lá).
@@ -1208,10 +1235,12 @@ BEGIN
           AND sessoes_realizadas = sessoes_totais;
 
         -- Comissão proporcional desta sessão (não mexe na receita; revenue
-        -- continua sendo o único lançamento do contrato no caixa).
-        SELECT valor_pago, sessoes_totais, COALESCE(comissao_percentual, 0)
-            INTO v_valor, v_total, v_pct
+        -- continua sendo o único lançamento do contrato no caixa). O % vem do
+        -- PROFISSIONAL que realizou a sessão (ver 0018), não do pacote.
+        SELECT valor_pago, sessoes_totais INTO v_valor, v_total
         FROM public.pacotes_contratados WHERE id = NEW.pacote_contratado_id;
+        SELECT COALESCE(comissao_agendamentos_percentual, 0) INTO v_pct
+        FROM public.perfis WHERE id = NEW.profissional_id;
 
         IF v_total > 0 AND v_pct > 0 THEN
             UPDATE public.agendamentos
