@@ -29,6 +29,7 @@ export default function ModeloFichaEditorPage() {
   const [descricao, setDescricao] = useState('');
   const [schema, setSchema] = useState<FichaSchema>(emptySchema());
   const [preview, setPreview] = useState(false);
+  const [compartilhado, setCompartilhado] = useState(true);
 
   useEffect(() => {
     if (isNew) return;
@@ -41,6 +42,7 @@ export default function ModeloFichaEditorPage() {
           setNome(m.nome);
           setDescricao(m.descricao ?? '');
           setSchema(normalizeSchema(m.schema, m.nome));
+          setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
         if (!cancel) toast.error(e?.message ?? 'Erro ao carregar modelo.');
@@ -81,12 +83,12 @@ export default function ModeloFichaEditorPage() {
       const schemaToSave: FichaSchema = { ...schema, titulo: nome.trim() };
       if (isNew) {
         const created = await modelosFichaRepo.create({
-          clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave,
+          clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado,
         });
         toast.success('Modelo criado.');
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
-        await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave });
+        await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado });
         toast.success('Modelo salvo.');
       }
     } catch (e: any) {
@@ -122,9 +124,26 @@ export default function ModeloFichaEditorPage() {
         }
       />
 
-      <Card className="mb-4 grid gap-4 md:grid-cols-2">
-        <Input label="Nome do modelo" placeholder="Ex: Facial, Capilar, Pós-operatório" value={nome} onChange={(e) => setNome(e.target.value)} />
-        <Input label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <Card className="mb-4 space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Input label="Nome do modelo" placeholder="Ex: Facial, Capilar, Pós-operatório" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Input label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+        </div>
+        <label className="flex items-start gap-3 rounded-lg border border-divider bg-bg p-3">
+          <input
+            type="checkbox"
+            checked={compartilhado}
+            onChange={(e) => setCompartilhado(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span className="text-sm">
+            <span className="font-semibold text-ink">Compartilhar com a equipe</span>
+            <span className="block text-xs text-ink-muted">
+              Quando marcado, todos os profissionais e administradores da clínica veem este
+              modelo. Desmarcado, fica visível apenas para você.
+            </span>
+          </span>
+        </label>
       </Card>
 
       {preview ? (

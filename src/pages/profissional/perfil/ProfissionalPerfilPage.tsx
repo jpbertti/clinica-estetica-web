@@ -5,7 +5,9 @@ import {
   Badge as BadgeIcon,
   Camera,
   ChevronRight,
+  ClipboardList,
   Clock,
+  FileSignature,
   KeyRound,
   Loader2,
   LogOut,
@@ -177,6 +179,18 @@ export default function ProfissionalPerfilPage() {
             title="Bloqueio de Agenda"
             subtitle="Bloquear horários específicos"
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
+          />
+          <ActionCard
+            icon={<ClipboardList className="h-5 w-5" />}
+            title="Modelos de Ficha"
+            subtitle="Crie e gerencie suas fichas de avaliação"
+            onClick={() => navigate('/profissional/modelos-ficha')}
+          />
+          <ActionCard
+            icon={<FileSignature className="h-5 w-5" />}
+            title="Modelos de Termo"
+            subtitle="Crie e gerencie seus termos de consentimento"
+            onClick={() => navigate('/profissional/modelos-termo')}
           />
           <ActionCard
             icon={<KeyRound className="h-5 w-5" />}

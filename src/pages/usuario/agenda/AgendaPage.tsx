@@ -562,8 +562,15 @@ function ActionArea({
     );
   }
 
-  // Concluído + cliente: "Avaliar" ou "Atendimento avaliado"
+  // Concluído + cliente: "Avaliar" ou "Atendimento avaliado (editar)"
   if (isCompleted && !isStaff) {
+    // Edição liberada por 7 dias a partir da data da avaliação.
+    const canEdit = (() => {
+      const iso = a.evaluation?.criadoEm;
+      if (!iso) return false;
+      const dias = (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24);
+      return dias <= 7;
+    })();
     return (
       <>
         <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
@@ -571,7 +578,14 @@ function ActionArea({
           onClick={(e) => {
             e.stopPropagation();
             if (isEvaluated && a.evaluation) {
-              onShowEvaluation(a.evaluation);
+              if (canEdit) {
+                // Reabre a avaliação para edição (mesmo fluxo do detalhe).
+                navigate(`/avaliar-atendimento?id=${a.id}`, {
+                  state: { appointment: a, initialEvaluation: a.evaluation },
+                });
+              } else {
+                onShowEvaluation(a.evaluation);
+              }
             } else {
               // Navega via SPA passando o agendamento no state; o ?id= garante
               // que a página recarregue corretamente em F5/link direto.
@@ -584,18 +598,17 @@ function ActionArea({
         >
           <Star
             className={cn('h-3.5 w-3.5', isEvaluated ? 'fill-current' : '')}
-            style={{
-              color: COLOR_ACCENT,
-              filter: isEvaluated
-                ? `drop-shadow(0 0 2px ${COLOR_ACCENT}) drop-shadow(0 0 5px ${COLOR_ACCENT}99)`
-                : undefined,
-            }}
+            style={{ color: COLOR_ACCENT }}
           />
           <span
             className="text-[12px] font-extrabold"
             style={{ color: isEvaluated ? COLOR_ACCENT : COLOR_PRIMARY }}
           >
-            {isEvaluated ? 'Atendimento avaliado' : 'Avaliar atendimento'}
+            {isEvaluated
+              ? canEdit
+                ? 'Atendimento avaliado (editar)'
+                : 'Atendimento avaliado'
+              : 'Avaliar atendimento'}
           </span>
         </button>
       </>

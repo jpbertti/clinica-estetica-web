@@ -89,6 +89,68 @@ O que faz a clínica **pagar e ficar**:
 
 ---
 
+## 🔵 P4 — Paridade e melhorias da área do PROFISSIONAL
+
+> Hoje o profissional tem só **Agenda, Relatórios e Perfil** (+ páginas compartilhadas —
+> cliente, fichas, termos, fotos, modelos — acessadas só via ação na agenda). O admin tem
+> ~11 áreas. Várias capacidades do admin fazem sentido para o profissional
+> (recepção/autoatendimento); outras devem seguir restritas.
+
+### Bugs / quick wins
+- **Histórico de caixa mostra o ID do operador** (ex.: `b0000001`) em vez do nome — exibir
+  `perfis.nome_completo` via join/lookup (`AdminCaixaHistoryPage` + `caixaRepo`).
+- **"Alterar Senha" do profissional** navega para `/alterar-senha` (rota do cliente) —
+  apontar para página própria/guard de papel (`ProfissionalPerfilPage.tsx`).
+- **Títulos inconsistentes** no profissional (ex.: título do mês `text-xl` sem responsivo em
+  `ProfissionalAgendaPage.tsx`) — padronizar com `text-2xl md:text-3xl`.
+
+### Funcionalidades a adicionar (alto valor, próprias do papel)
+- **Caixa do profissional** — abrir/fechar/sangria/entrada + histórico (reusar
+  `AdminCaixaPage`/`AdminCaixaHistoryPage` + `caixaRepo`). Liberar por permissão da clínica.
+- **Exportar relatórios (CSV/PDF)** — a infra já existe (`utils/exportCsv`, `ComissaoPrint`);
+  hoje só o admin exporta.
+- **Clientes: adicionar/editar + observações** — o profissional só vê o detalhe; falta criar
+  cliente e editar dados (reusar `AdminAddClientePage` e edição do `AdminDetalhesClientePage`).
+- **Lista de espera (ver/encaixar)** — reusar `AdminListaEsperaPage`.
+- **Home/Dashboard do profissional** — hoje cai direto na agenda; criar visão inicial com
+  KPIs próprios (atendimentos do dia, próximos, comissão do período, avaliações).
+- **Venda de produtos** ao cliente (se permitido) — reusar o dialog de venda do admin.
+- **Pacotes** — ver/contratar pacote para o cliente (hoje sem acesso).
+- **Acesso direto** às páginas compartilhadas (Modelos de Ficha/Termo, Prontuário) por menu,
+  não só via ação na agenda.
+
+### ✅ Modelos de Ficha e de Termo para o profissional (implementado)
+O profissional agora acessa **Modelos de Ficha** e **Modelos de Termo** (atalhos no Perfil) e
+cria os **próprios modelos**, registrados no seu usuário (`criado_por` = `auth.uid()`). Cada
+modelo tem um toggle **"Compartilhar com a equipe"**: compartilhado → todos os profissionais
+e admin veem; privado → só o dono (RLS: `compartilhado OR criado_por = auth.uid()`; editar/
+excluir = dono OR admin da clínica OR super). Retrocompatível (modelos antigos = compartilhados).
+*Pendente p/ produção:* rodar `database/migration_modelos_compartilhamento.sql`.
+
+### Manter restrito ao admin (NÃO expor por padrão)
+Gerenciar outros profissionais e comissões (%), configurações da clínica, NFS-e, promoções,
+horários globais.
+
+### ✅ Modelo de permissões por profissional (UI no admin — implementado)
+Cada vínculo `profissional_clinicas` tem um mapa `permissoes` (JSONB) com flags **caixa,
+clientes, vender_produtos, lista_espera**. O admin define no **Editar Profissional** (card
+"Permissões do profissional"; só aparece para papel profissional — admin tem tudo).
+`professionalsRepo.getPermissoes/setPermissoes` + `src/features/permissoes/permissoes.ts`.
+*Pendente p/ produção:* rodar `database/migration_permissoes_profissional.sql`.
+*Próximo passo:* **gating no frontend** (menus/rotas do profissional) e **enforce no backend**
+(RLS/RPC) conforme cada feature do P4 for construída — hoje as telas-alvo ainda não existem
+para o profissional, então as flags ficam prontas para uso.
+
+### Caixa — modelo de data (decisão)
+Manter o **modelo híbrido** (recomendado p/ SaaS de clínica): conferência/fechamento por
+**sessão** (`caixa_id`, já implementado) + faturamento/relatórios pela **data real** do
+pagamento (`data_pagamento`, já implementado). **Não** migrar para "tudo na data de abertura"
+(distorce faturamento diário e quebra conciliação com cartão/PIX). Único ajuste sugerido
+(cosmético): rotular a sessão como "Caixa de DD/MM (aberto HH:MM)" no histórico e avisar
+quando um caixa fica aberto por mais de 1 dia.
+
+---
+
 ## Roadmap sugerido (ordem de retorno)
 
 1. **Fechar o billing** (gateway + webhook + enforcement) → sem isso não há receita recorrente.

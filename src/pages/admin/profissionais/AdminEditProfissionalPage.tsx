@@ -10,6 +10,10 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { ProfissionalForm, type ProfissionalFormValues } from './_ProfissionalForm';
+import {
+  PERMISSOES_PROFISSIONAL,
+  type PermissaoProfissional,
+} from '@/features/permissoes/permissoes';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -18,13 +22,14 @@ interface LocationState {
 export default function AdminEditProfissionalPage() {
   const navigate = useNavigate();
   const { state } = useLocation() as { state: LocationState | null };
-  const { userId } = useAuth();
+  const { userId, clinicaAtivaId } = useAuth();
   const initial = state?.professional;
 
   const [values, setValues] = useState<ProfissionalFormValues | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [permissoes, setPermissoes] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!initial) {
@@ -46,6 +51,17 @@ export default function AdminEditProfissionalPage() {
     });
     setAvatarPreview(initial.avatarUrl ?? null);
   }, [initial?.id]);
+
+  // Carrega as permissões do profissional nesta clínica.
+  useEffect(() => {
+    if (!initial?.id || !clinicaAtivaId) return;
+    let cancel = false;
+    professionalsRepo
+      .getPermissoes(initial.id, clinicaAtivaId)
+      .then((p) => { if (!cancel) setPermissoes(p ?? {}); })
+      .catch(() => { /* mantém vazio */ });
+    return () => { cancel = true; };
+  }, [initial?.id, clinicaAtivaId]);
 
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
@@ -105,6 +121,10 @@ export default function AdminEditProfissionalPage() {
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         ...(avatarUrl ? { avatarUrl } : {}),
       });
+      // Permissões só se aplicam a profissional (admin tem tudo) e com clínica ativa.
+      if (values.tipo === 'profissional' && clinicaAtivaId) {
+        await professionalsRepo.setPermissoes(initial.id, clinicaAtivaId, permissoes);
+      }
       toast.success('Profissional atualizado.');
       navigate('/admin/profissionais');
     } catch (e: any) {
@@ -139,6 +159,44 @@ export default function AdminEditProfissionalPage() {
         avatarPreview={avatarPreview}
         onAvatarPick={onAvatarPick}
       />
+
+      {/* Permissões (só para profissional; admin tem acesso total) */}
+      {values.tipo === 'profissional' && (
+        <Card className="mt-6">
+          <p className="font-display text-lg text-primary">Permissões do profissional</p>
+          <p className="mb-3 text-xs text-ink-muted">
+            Defina o que este profissional pode acessar nesta clínica. Administradores têm
+            acesso total automaticamente.
+          </p>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {PERMISSOES_PROFISSIONAL.map((p) => {
+              const checked = !!permissoes[p.key];
+              return (
+                <label
+                  key={p.key}
+                  className="flex items-start gap-3 rounded-lg border border-divider bg-white p-3 hover:bg-bg"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) =>
+                      setPermissoes((prev) => ({
+                        ...prev,
+                        [p.key as PermissaoProfissional]: e.target.checked,
+                      }))
+                    }
+                    className="mt-0.5 h-4 w-4 accent-primary"
+                  />
+                  <span className="text-sm">
+                    <span className="font-semibold text-ink">{p.label}</span>
+                    <span className="block text-xs text-ink-muted">{p.descricao}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {/* Atalhos para vínculos */}
       <Card className="mt-6">

@@ -10,6 +10,8 @@ const mapRow = (row: any): ModeloFichaModel => ({
   schema: row.schema ?? {},
   ativo: !!row.ativo,
   ordem: row.ordem ?? 0,
+  criadoPor: row.criado_por ?? null,
+  compartilhado: row.compartilhado ?? true,
   criadoEm: row.criado_em,
   atualizadoEm: row.atualizado_em,
 });
@@ -44,6 +46,7 @@ export const modelosFichaRepo = {
         schema: input.schema,
         ativo: input.ativo ?? true,
         ordem: input.ordem ?? 0,
+        compartilhado: input.compartilhado ?? true,
       })
       .select('*')
       .single();
@@ -53,7 +56,7 @@ export const modelosFichaRepo = {
 
   async update(
     id: string,
-    patch: { nome?: string; descricao?: string | null; schema?: unknown; ativo?: boolean; ordem?: number }
+    patch: { nome?: string; descricao?: string | null; schema?: unknown; ativo?: boolean; ordem?: number; compartilhado?: boolean }
   ): Promise<void> {
     const payload: Record<string, unknown> = {};
     if (patch.nome !== undefined) payload.nome = patch.nome;
@@ -61,6 +64,7 @@ export const modelosFichaRepo = {
     if (patch.schema !== undefined) payload.schema = patch.schema;
     if (patch.ativo !== undefined) payload.ativo = patch.ativo;
     if (patch.ordem !== undefined) payload.ordem = patch.ordem;
+    if (patch.compartilhado !== undefined) payload.compartilhado = patch.compartilhado;
     const { error } = await supabase.from('modelos_ficha').update(payload).eq('id', id);
     if (error) throw error;
   },

@@ -185,10 +185,7 @@ export default function AvaliarAtendimentoPage() {
     >
       <div className="mx-auto w-full max-w-3xl">
         {/* Header */}
-        <header
-          className="relative flex items-center px-6 py-5 md:py-6"
-          style={{ backgroundColor: 'rgba(255,255,255,0.5)' }}
-        >
+        <header className="relative flex items-center px-6 py-5 md:py-6">
           <button
             onClick={() => navigate(-1)}
             className="rounded-full p-1.5 transition hover:bg-black/5"
@@ -197,7 +194,7 @@ export default function AvaliarAtendimentoPage() {
             <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
           <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
+            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
             Avaliar Atendimento

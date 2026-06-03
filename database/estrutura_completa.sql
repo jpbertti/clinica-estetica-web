@@ -126,6 +126,8 @@ CREATE TABLE public.profissional_clinicas (
     clinica_id      UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
     papel           TEXT NOT NULL CHECK (papel IN ('admin','profissional','parceiro')),
     ativo           BOOLEAN NOT NULL DEFAULT true,
+    -- Permissões granulares do profissional nesta clínica (ver 0015).
+    permissoes      JSONB NOT NULL DEFAULT '{}'::jsonb,
     criado_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE(profissional_id, clinica_id)
 );
@@ -1910,6 +1912,8 @@ CREATE TABLE IF NOT EXISTS public.modelos_ficha (
     schema        JSONB NOT NULL DEFAULT '{}'::jsonb,
     ativo         BOOLEAN NOT NULL DEFAULT true,
     ordem         INTEGER NOT NULL DEFAULT 0,
+    criado_por    UUID REFERENCES public.perfis(id) ON DELETE SET NULL DEFAULT auth.uid(),
+    compartilhado BOOLEAN NOT NULL DEFAULT true,
     criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -1933,7 +1937,10 @@ ALTER TABLE public.modelos_ficha ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Modelos: ver" ON public.modelos_ficha;
 CREATE POLICY "Modelos: ver" ON public.modelos_ficha
     FOR SELECT TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (
+        public.is_super_admin()
+        OR (public.is_clinic_member(clinica_id) AND (compartilhado OR criado_por = auth.uid()))
+    );
 
 DROP POLICY IF EXISTS "Modelos: criar" ON public.modelos_ficha;
 CREATE POLICY "Modelos: criar" ON public.modelos_ficha
@@ -1943,13 +1950,13 @@ CREATE POLICY "Modelos: criar" ON public.modelos_ficha
 DROP POLICY IF EXISTS "Modelos: atualizar" ON public.modelos_ficha;
 CREATE POLICY "Modelos: atualizar" ON public.modelos_ficha
     FOR UPDATE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid())
+    WITH CHECK (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid());
 
 DROP POLICY IF EXISTS "Modelos: excluir" ON public.modelos_ficha;
 CREATE POLICY "Modelos: excluir" ON public.modelos_ficha
     FOR DELETE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid());
 
 -- ============================================================================
 -- PRONTUÁRIO / FICHA DE ANAMNESE — Fase 1
@@ -2057,6 +2064,8 @@ CREATE TABLE IF NOT EXISTS public.termos_modelo (
     conteudo      TEXT NOT NULL DEFAULT '',
     ativo         BOOLEAN NOT NULL DEFAULT true,
     ordem         INTEGER NOT NULL DEFAULT 0,
+    criado_por    UUID REFERENCES public.perfis(id) ON DELETE SET NULL DEFAULT auth.uid(),
+    compartilhado BOOLEAN NOT NULL DEFAULT true,
     criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -2080,7 +2089,10 @@ ALTER TABLE public.termos_modelo ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "TermosModelo: ver" ON public.termos_modelo;
 CREATE POLICY "TermosModelo: ver" ON public.termos_modelo
     FOR SELECT TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (
+        public.is_super_admin()
+        OR (public.is_clinic_member(clinica_id) AND (compartilhado OR criado_por = auth.uid()))
+    );
 DROP POLICY IF EXISTS "TermosModelo: criar" ON public.termos_modelo;
 CREATE POLICY "TermosModelo: criar" ON public.termos_modelo
     FOR INSERT TO authenticated
@@ -2088,12 +2100,12 @@ CREATE POLICY "TermosModelo: criar" ON public.termos_modelo
 DROP POLICY IF EXISTS "TermosModelo: atualizar" ON public.termos_modelo;
 CREATE POLICY "TermosModelo: atualizar" ON public.termos_modelo
     FOR UPDATE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid())
+    WITH CHECK (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid());
 DROP POLICY IF EXISTS "TermosModelo: excluir" ON public.termos_modelo;
 CREATE POLICY "TermosModelo: excluir" ON public.termos_modelo
     FOR DELETE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id) OR criado_por = auth.uid());
 
 CREATE TABLE IF NOT EXISTS public.termos_assinados (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),

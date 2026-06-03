@@ -16,6 +16,24 @@ const APPT_SELECT = `
   pacote_contratado:pacote_contratado_id ( pacotes_templates!template_id ( titulo ) )
 `;
 
+// O embed `evaluation:avaliacoes!agendamento_id` vem como OBJETO (avaliacoes.agendamento_id
+// é UNIQUE → relação 1-1 no PostgREST) ou, em outras versões, como array. Normaliza ambos.
+const mapEvaluation = (raw: any): EvaluationModel | undefined => {
+  const ev = Array.isArray(raw) ? raw[0] : raw;
+  if (!ev) return undefined;
+  return {
+    id: ev.id,
+    agendamentoId: ev.agendamento_id,
+    clienteId: ev.cliente_id,
+    profissionalId: ev.profissional_id,
+    nota: ev.nota,
+    comentario: ev.comentario,
+    tags: ev.tags ?? [],
+    fotos: ev.fotos ?? [],
+    criadoEm: ev.criado_em,
+  };
+};
+
 const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | null } => ({
   id: row.id,
   clinicaId: row.clinica_id ?? undefined,
@@ -53,21 +71,7 @@ const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | n
   servicoImagem: row.servicos?.imagem_url,
   servicoDuracao: row.servicos?.duracao_minutos,
   servicoPreco: row.servicos?.preco,
-  ...(row.evaluation && row.evaluation.length > 0
-    ? {
-        evaluation: {
-          id: row.evaluation[0].id,
-          agendamentoId: row.evaluation[0].agendamento_id,
-          clienteId: row.evaluation[0].cliente_id,
-          profissionalId: row.evaluation[0].profissional_id,
-          nota: row.evaluation[0].nota,
-          comentario: row.evaluation[0].comentario,
-          tags: row.evaluation[0].tags ?? [],
-          fotos: row.evaluation[0].fotos ?? [],
-          criadoEm: row.evaluation[0].criado_em,
-        },
-      }
-    : {}),
+  evaluation: mapEvaluation(row.evaluation),
 });
 
 export const appointmentsRepo = {

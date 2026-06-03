@@ -339,6 +339,31 @@ export const professionalsRepo = {
     }));
   },
 
+  /** Permissões granulares do profissional nesta clínica (mapa de flags). */
+  async getPermissoes(profId: string, clinicaId: string): Promise<Record<string, boolean>> {
+    const { data, error } = await supabase
+      .from('profissional_clinicas')
+      .select('permissoes')
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data?.permissoes ?? {}) as Record<string, boolean>;
+  },
+
+  async setPermissoes(
+    profId: string,
+    clinicaId: string,
+    permissoes: Record<string, boolean>,
+  ): Promise<void> {
+    const { error } = await supabase
+      .from('profissional_clinicas')
+      .update({ permissoes })
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId);
+    if (error) throw error;
+  },
+
   async linkServices(profId: string, serviceIds: string[]) {
     await supabase.from('profissional_servicos').delete().eq('profissional_id', profId);
     if (serviceIds.length > 0) {

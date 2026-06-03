@@ -16,6 +16,7 @@ import {
   Lock,
   Megaphone,
   Package,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -174,70 +175,67 @@ export default function PerfilPage() {
           />
         </header>
 
-        <div className="flex flex-col items-center px-6 py-6">
-          <div className="relative">
-            <div
-              className="overflow-hidden rounded-full bg-white"
-              style={{
-                width: 140,
-                height: 140,
-                border: '4px solid #FFFFFF',
-                boxShadow: '0 8px 15px rgba(0,0,0,0.1)',
-              }}
-            >
-              <img
-                src={
-                  userAvatarUrl ??
-                  `https://ui-avatars.com/api/?name=${encodeURIComponent(userNome ?? 'Cliente')}&background=2F5E46&color=fff&size=512`
-                }
-                alt=""
-                className="h-full w-full object-cover"
+        {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
+        <div className="grid grid-cols-1 gap-8 px-6 py-6 md:grid-cols-[260px,1fr] md:items-start">
+          {/* Esquerda: foto, nome e desde quando é cliente */}
+          <div className="flex flex-col items-center text-center">
+            <div className="relative">
+              <div
+                className="overflow-hidden rounded-full bg-white"
+                style={{
+                  width: 140,
+                  height: 140,
+                  border: '4px solid #FFFFFF',
+                  boxShadow: '0 8px 15px rgba(0,0,0,0.1)',
+                }}
+              >
+                <img
+                  src={
+                    userAvatarUrl ??
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(userNome ?? 'Cliente')}&background=2F5E46&color=fff&size=512`
+                  }
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <button
+                onClick={onAvatarClick}
+                disabled={updating}
+                className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60"
+                style={{
+                  backgroundColor: COLOR_ACCENT,
+                  border: '3px solid #FFFFFF',
+                  boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+                }}
+                aria-label="Trocar foto"
+              >
+                <Camera className="h-5 w-5 text-white" />
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onFileChange}
               />
             </div>
-            <button
-              onClick={onAvatarClick}
-              disabled={updating}
-              className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60"
-              style={{
-                backgroundColor: COLOR_ACCENT,
-                border: '3px solid #FFFFFF',
-                boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-              }}
-              aria-label="Trocar foto"
+
+            <h2
+              className="mt-6 font-display text-2xl font-bold md:text-[28px]"
+              style={{ color: COLOR_PRIMARY }}
             >
-              <Camera className="h-5 w-5 text-white" />
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={onFileChange}
-            />
+              {userNome ?? 'Usuário'}
+            </h2>
+            <p
+              className="mt-2 text-sm italic"
+              style={{ color: `${COLOR_SOFT_GREEN}B3` }}
+            >
+              {formatDate(userCriadoEm)}
+            </p>
           </div>
 
-          <h2
-            className="mt-6 font-display text-3xl font-bold md:text-[34px]"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {userNome ?? 'Usuário'}
-          </h2>
-          <p
-            className="mt-2 text-sm italic"
-            style={{ color: `${COLOR_SOFT_GREEN}B3` }}
-          >
-            {formatDate(userCriadoEm)}
-          </p>
-        </div>
-
-        <section className="px-6">
-          <div
-            className="rounded-[20px] bg-white p-5"
-            style={{
-              border: `1px solid ${COLOR_ACCENT}1A`,
-              boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-            }}
-          >
+          {/* Direita: título FORA do card (com ícone) + card com os dados */}
+          <div>
             <div className="flex items-center gap-3">
               <div
                 className="flex h-9 w-9 items-center justify-center rounded-[10px]"
@@ -253,33 +251,49 @@ export default function PerfilPage() {
               </h3>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-5 pl-1 md:grid-cols-2">
-              <InfoRow
-                label="NOME COMPLETO"
-                value={userNome ?? 'Não informado'}
-                onEdit={() => openEdit('nome')}
-              />
-              <InfoRow
-                label="E-MAIL"
-                value={userEmail ?? 'Não informado'}
-                onEdit={() => openEdit('email')}
-              />
-              <InfoRow
-                label="TELEFONE"
-                value={userTelefone ? phoneMask(userTelefone) : 'Não informado'}
-                onEdit={() => openEdit('telefone')}
-              />
+            <div
+              className="mt-4 rounded-[20px] bg-white p-5"
+              style={{
+                border: `1px solid ${COLOR_ACCENT}1A`,
+                boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+              }}
+            >
+              <div className="grid grid-cols-1 gap-5 pl-1">
+                <InfoRow
+                  label="NOME COMPLETO"
+                  value={userNome ?? 'Não informado'}
+                  onEdit={() => openEdit('nome')}
+                />
+                <InfoRow
+                  label="E-MAIL"
+                  value={userEmail ?? 'Não informado'}
+                  onEdit={() => openEdit('email')}
+                />
+                <InfoRow
+                  label="TELEFONE"
+                  value={userTelefone ? phoneMask(userTelefone) : 'Não informado'}
+                  onEdit={() => openEdit('telefone')}
+                />
+              </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <section className="mt-6 px-6">
-          <h3
-            className="font-display text-base font-bold"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            Configurações
-          </h3>
+        <section className="mt-8 px-6">
+          <div className="flex items-center gap-3">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-[10px]"
+              style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+            >
+              <Settings className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            </div>
+            <h3
+              className="font-display text-xl font-bold md:text-2xl"
+              style={{ color: COLOR_PRIMARY }}
+            >
+              Configurações
+            </h3>
+          </div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <ActionItem
               icon={<ShoppingBag className="h-5 w-5" />}

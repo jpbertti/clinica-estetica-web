@@ -25,6 +25,7 @@ export default function ModeloTermoEditorPage() {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [conteudo, setConteudo] = useState('');
+  const [compartilhado, setCompartilhado] = useState(true);
 
   useEffect(() => {
     if (isNew) return;
@@ -37,6 +38,7 @@ export default function ModeloTermoEditorPage() {
           setNome(m.nome);
           setDescricao(m.descricao ?? '');
           setConteudo(m.conteudo);
+          setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
         if (!cancel) toast.error(e?.message ?? 'Erro ao carregar modelo.');
@@ -55,12 +57,12 @@ export default function ModeloTermoEditorPage() {
     try {
       if (isNew) {
         const created = await termosModeloRepo.create({
-          clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, conteudo,
+          clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado,
         });
         toast.success('Modelo criado.');
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
-        await termosModeloRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, conteudo });
+        await termosModeloRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado });
         toast.success('Modelo salvo.');
       }
     } catch (e: any) {
@@ -104,6 +106,21 @@ export default function ModeloTermoEditorPage() {
         <p className="text-xs text-ink-muted">
           As quebras de linha são preservadas na impressão. O cliente assina abaixo deste texto.
         </p>
+        <label className="flex items-start gap-3 rounded-lg border border-divider bg-bg p-3">
+          <input
+            type="checkbox"
+            checked={compartilhado}
+            onChange={(e) => setCompartilhado(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span className="text-sm">
+            <span className="font-semibold text-ink">Compartilhar com a equipe</span>
+            <span className="block text-xs text-ink-muted">
+              Quando marcado, todos os profissionais e administradores da clínica veem este
+              modelo. Desmarcado, fica visível apenas para você.
+            </span>
+          </span>
+        </label>
       </Card>
     </div>
   );

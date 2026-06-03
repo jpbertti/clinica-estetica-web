@@ -25,6 +25,7 @@ import type {
   TermoAssinadoModel,
 } from '@/types/models';
 import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
+import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
 import { Modal } from '@/components/dialogs/Modal';
@@ -67,6 +68,7 @@ export default function DetalhesAgendamentoPage() {
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
+  const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
 
   // Atualiza com dados frescos do BD (status, pagamento, avaliação) — o objeto
   // veio do state da navegação e pode estar desatualizado (ex.: após avaliar).
@@ -80,6 +82,20 @@ export default function DetalhesAgendamentoPage() {
       .catch(() => { /* mantém o snapshot do state */ });
     return () => { cancel = true; };
   }, [stateAppt?.id]);
+
+  // Sessão de pacote: carrega o valor do pacote para exibir como total a pagar
+  // (a primeira sessão "paga" o pacote inteiro; o valor por sessão é R$ 0).
+  useEffect(() => {
+    if (!appointment?.pacoteContratadoId) {
+      setPkgCtx(null);
+      return;
+    }
+    let cancel = false;
+    loadPackagePayCtx(appointment)
+      .then((ctx) => { if (!cancel) setPkgCtx(ctx); })
+      .catch(() => { /* sem acesso / sem contrato */ });
+    return () => { cancel = true; };
+  }, [appointment?.id, appointment?.pacoteContratadoId]);
 
   useEffect(() => {
     const apptId = appointment?.id;
@@ -180,6 +196,9 @@ export default function DetalhesAgendamentoPage() {
     ? `${appointment.servicoNome ?? 'Serviço'} - Sessão ${appointment.sessaoNumero}`
     : appointment.servicoNome ?? 'Serviço';
 
+  // Sessão de pacote → mostra a foto do pacote; senão, a foto do serviço.
+  const heroImage = pkgCtx?.contract.template?.imagemUrl ?? appointment.servicoImagem;
+
   // Bloco de ações (reutilizado no card desktop e na barra fixa mobile).
   const renderActions = (variant: 'desktop' | 'mobile') => {
     if (isFinalizado) {
@@ -192,10 +211,10 @@ export default function DetalhesAgendamentoPage() {
                   state: { appointment, initialEvaluation: appointment.evaluation },
                 })
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
-              style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
+              className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
+              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
             >
-              <Star className="h-4 w-4" fill="currentColor" />
+              <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
               Atendimento avaliado (editar)
             </button>
           );
@@ -280,9 +299,9 @@ export default function DetalhesAgendamentoPage() {
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
               <div className="relative lg:h-full">
-                {appointment.servicoImagem ? (
+                {heroImage ? (
                   <img
-                    src={appointment.servicoImagem}
+                    src={heroImage}
                     alt={appointment.servicoNome ?? ''}
                     className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[560px]"
                   />
@@ -297,7 +316,7 @@ export default function DetalhesAgendamentoPage() {
                 {/* Status badge sobre a imagem */}
                 <span
                   className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-sm backdrop-blur"
-                  style={{ backgroundColor: statusInfo.bg }}
+                  style={{ backgroundColor: '#FFFFFF' }}
                 >
                   <statusInfo.Icon className="h-3.5 w-3.5" style={{ color: statusInfo.color }} />
                   <span
@@ -364,14 +383,18 @@ export default function DetalhesAgendamentoPage() {
                   <span className="text-[15px] font-bold uppercase" style={{ color: COLOR_ACCENT }}>
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? 'Duração'
-                      : 'Total do Serviço'}
+                      : pkgCtx
+                        ? 'Total do Pacote'
+                        : 'Total do Serviço'}
                   </span>
                   <span className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? `${duracao} min`
-                      : appointment.valorTotal != null
-                        ? currency(appointment.valorTotal)
-                        : 'Sob consulta'}
+                      : pkgCtx
+                        ? currency(pkgCtx.amount)
+                        : appointment.valorTotal != null
+                          ? currency(appointment.valorTotal)
+                          : 'Sob consulta'}
                   </span>
                 </div>
 

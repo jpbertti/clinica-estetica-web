@@ -280,6 +280,7 @@ export interface CaixaModel {
   saldoInicial: number;
   saldoFinalReal?: number | null;
   abertoPor: string;
+  abertoPorNome?: string | null;
   abertoEm: string;
   fechadoEm?: string | null;
   status: CaixaStatus;
@@ -306,6 +307,10 @@ export interface ModeloFichaModel {
   schema: unknown;
   ativo: boolean;
   ordem: number;
+  /** Dono do modelo (profissional/admin que criou). null = modelo da clínica (legado). */
+  criadoPor?: string | null;
+  /** true = visível a toda a equipe; false = privado (só o dono). */
+  compartilhado?: boolean;
   criadoEm?: string | null;
   atualizadoEm?: string | null;
 }
@@ -317,6 +322,7 @@ export interface ModeloFichaInput {
   schema: unknown;
   ativo?: boolean;
   ordem?: number;
+  compartilhado?: boolean;
 }
 
 /** Ficha de anamnese/prontuário, vinculada a um cliente (e opcionalmente a um atendimento). */
@@ -368,6 +374,10 @@ export interface TermoModeloModel {
   conteudo: string;
   ativo: boolean;
   ordem: number;
+  /** Dono do modelo (profissional/admin que criou). null = modelo da clínica (legado). */
+  criadoPor?: string | null;
+  /** true = visível a toda a equipe; false = privado (só o dono). */
+  compartilhado?: boolean;
   criadoEm?: string | null;
   atualizadoEm?: string | null;
 }
@@ -379,6 +389,7 @@ export interface TermoModeloInput {
   conteudo: string;
   ativo?: boolean;
   ordem?: number;
+  compartilhado?: boolean;
 }
 
 /** Termo assinado pelo cliente (imutável). */

@@ -109,6 +109,8 @@ export default function PacoteSessaoSelecaoPage() {
     if (appointment && appointment.id) {
       navigate('/detalhes-agendamento', { state: { appointment } });
     } else {
+      // Pacote cancelado: bloqueia novos agendamentos.
+      if (contrato?.status === 'cancelado') return;
       navigate(`${prefix}/agendamento`, {
         state: {
           pacote,
@@ -127,6 +129,10 @@ export default function PacoteSessaoSelecaoPage() {
     (contrato.sessoesRealizadas ?? 0) === 0 &&
     contrato.status !== 'cancelado';
 
+  // Pacote cancelado → não permite agendar nenhuma sessão (mesmo sem agendamentos).
+  const contractCancelled = contrato?.status === 'cancelado';
+  const pacoteImg = contrato?.template?.imagemUrl ?? pacote.imagemUrl;
+
   return (
     <div
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
@@ -143,7 +149,7 @@ export default function PacoteSessaoSelecaoPage() {
             <ChevronLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
           </button>
           <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
+            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
             Suas Sessões
@@ -182,15 +188,23 @@ export default function PacoteSessaoSelecaoPage() {
               <div className="p-5 md:p-8">
                 {/* Header info do pacote */}
                 <div className="flex items-center gap-4">
-                  <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}14` }}
-                  >
-                    <Package className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-                  </div>
+                  {pacoteImg ? (
+                    <img
+                      src={pacoteImg}
+                      alt={pacote.titulo}
+                      className="h-12 w-12 shrink-0 rounded-[15px] object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px]"
+                      style={{ backgroundColor: `${COLOR_PRIMARY}14` }}
+                    >
+                      <Package className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <p
-                      className="text-[18px] font-bold"
+                      className="font-display text-[18px] font-bold"
                       style={{ color: COLOR_PRIMARY }}
                     >
                       {pacote.titulo}
@@ -209,6 +223,7 @@ export default function PacoteSessaoSelecaoPage() {
                   pacote={pacote}
                   profissional={profissional}
                   appointments={appointments}
+                  contractCancelled={contractCancelled}
                   onTap={onSessionTap}
                 />
               </div>
@@ -266,11 +281,13 @@ function SessionGroups({
   pacote,
   profissional,
   appointments,
+  contractCancelled,
   onTap,
 }: {
   pacote: PacoteTemplateModel;
   profissional: ProfileModel;
   appointments: AppointmentModel[];
+  contractCancelled: boolean;
   onTap: (s: ServicoItem | null, n: number, a: AppointmentModel | null) => void;
 }) {
   const services = pacote.servicos;
@@ -291,6 +308,7 @@ function SessionGroups({
                 appointments={appointments}
                 service={null}
                 profissional={profissional}
+                contractCancelled={contractCancelled}
                 onTap={() => onTap(null, n, ap)}
               />
             );
@@ -317,6 +335,7 @@ function SessionGroups({
                   appointments={appointments}
                   service={service}
                   profissional={profissional}
+                  contractCancelled={contractCancelled}
                   onTap={() => onTap(service, n, ap)}
                 />
               );
@@ -358,6 +377,7 @@ function SessionCard({
   appointments,
   service,
   profissional,
+  contractCancelled,
   onTap,
 }: {
   sessaoNumero: number;
@@ -365,6 +385,7 @@ function SessionCard({
   appointments: AppointmentModel[];
   service: ServicoItem | null;
   profissional: ProfileModel;
+  contractCancelled: boolean;
   onTap: () => void;
 }) {
   const isScheduled = !!appointment;
@@ -412,6 +433,13 @@ function SessionCard({
         <span style={{ color: statusColor, fontWeight: 700 }}>{statusText}</span>
       </>
     );
+  } else if (contractCancelled) {
+    icon = <Lock className="h-5 w-5" />;
+    iconColor = '#9CA3AF';
+    iconBg = '#0000000A';
+    titleColor = '#9CA3AF';
+    isLocked = true;
+    subtitle = 'Pacote cancelado';
   } else if (!canSchedule) {
     icon = <Lock className="h-5 w-5" />;
     iconColor = '#9CA3AF';

@@ -6,11 +6,14 @@ const map = (row: any): CaixaModel => ({
   saldoInicial: Number(row.saldo_inicial ?? 0),
   saldoFinalReal: row.saldo_final_real,
   abertoPor: row.usuario_id,
+  abertoPorNome: row.usuario?.nome_completo ?? null,
   abertoEm: row.aberto_em,
   fechadoEm: row.fechado_em,
   status: row.status,
   observacoes: row.observacoes,
 });
+
+const CAIXA_SELECT = '*, usuario:usuario_id ( nome_completo )';
 
 export interface CaixaDetailedStats {
   totalEntradas: number;
@@ -34,7 +37,7 @@ export const caixaRepo = {
   async current(clinicaId: string): Promise<CaixaModel | null> {
     const { data, error } = await supabase
       .from('caixas')
-      .select('*')
+      .select(CAIXA_SELECT)
       .eq('clinica_id', clinicaId)
       .eq('status', 'aberto')
       .order('aberto_em', { ascending: false })
@@ -47,7 +50,7 @@ export const caixaRepo = {
   async history(clinicaId: string): Promise<CaixaModel[]> {
     const { data, error } = await supabase
       .from('caixas')
-      .select('*')
+      .select(CAIXA_SELECT)
       .eq('clinica_id', clinicaId)
       .order('aberto_em', { ascending: false });
     if (error) throw error;

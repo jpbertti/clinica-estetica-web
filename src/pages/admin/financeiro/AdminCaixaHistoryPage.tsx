@@ -9,7 +9,6 @@ import {
   Lock,
   LockOpen,
   RotateCcw,
-  Search,
 } from 'lucide-react';
 import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
@@ -182,7 +181,7 @@ export default function AdminCaixaHistoryPage() {
                         label="Saldo final (real)"
                         value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
                       />
-                      <Row label="Operador" value={c.abertoPor?.slice(0, 8) ?? '—'} />
+                      <Row label="Operador" value={c.abertoPorNome ?? '—'} />
                       {c.observacoes && (
                         <div className="md:col-span-2">
                           <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
