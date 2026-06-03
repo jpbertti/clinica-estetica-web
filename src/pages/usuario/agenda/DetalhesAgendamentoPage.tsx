@@ -168,6 +168,13 @@ export default function DetalhesAgendamentoPage() {
   };
 
   const hasEvaluation = !!appointment.evaluation;
+  // Edição da avaliação liberada por 7 dias a partir da data em que foi avaliada.
+  const canEditEvaluation = (() => {
+    const iso = appointment.evaluation?.criadoEm;
+    if (!iso) return false;
+    const dias = (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24);
+    return dias <= 7;
+  })();
 
   const titulo = appointment.sessaoNumero
     ? `${appointment.servicoNome ?? 'Serviço'} - Sessão ${appointment.sessaoNumero}`
@@ -177,9 +184,29 @@ export default function DetalhesAgendamentoPage() {
   const renderActions = (variant: 'desktop' | 'mobile') => {
     if (isFinalizado) {
       if (hasEvaluation) {
+        if (canEditEvaluation) {
+          return (
+            <button
+              onClick={() =>
+                navigate(`/avaliar-atendimento?id=${appointment.id}`, {
+                  state: { appointment, initialEvaluation: appointment.evaluation },
+                })
+              }
+              className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
+              style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
+            >
+              <Star className="h-4 w-4" fill="currentColor" />
+              Atendimento avaliado (editar)
+            </button>
+          );
+        }
         return (
-          <p className="text-center text-sm font-bold" style={{ color: `${COLOR_PRIMARY}80` }}>
-            Atendimento Avaliado
+          <p
+            className="flex items-center justify-center gap-2 text-center text-sm font-bold"
+            style={{ color: COLOR_PRIMARY }}
+          >
+            <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
+            Atendimento avaliado
           </p>
         );
       }
