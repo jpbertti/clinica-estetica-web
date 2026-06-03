@@ -494,6 +494,7 @@ function ActionArea({
   onShowEvaluation: (e: EvaluationModel) => void;
   onAgendarNovamente: () => void;
 }) {
+  const navigate = useNavigate();
   // Staff vendo agendamento confirmado: 2 botões
   if (status === 'confirmado' && isStaff) {
     return (
@@ -557,8 +558,11 @@ function ActionArea({
             if (isEvaluated && a.evaluation) {
               onShowEvaluation(a.evaluation);
             } else {
-              // navigate handled by parent via Link in real app; here we use window
-              window.location.assign('/avaliar-atendimento');
+              // Navega via SPA passando o agendamento no state; o ?id= garante
+              // que a página recarregue corretamente em F5/link direto.
+              navigate(`/avaliar-atendimento?id=${a.id}`, {
+                state: { appointment: a },
+              });
             }
           }}
           className="mt-3 inline-flex items-center gap-1.5"

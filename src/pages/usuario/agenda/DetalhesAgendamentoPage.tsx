@@ -171,7 +171,9 @@ export default function DetalhesAgendamentoPage() {
       }
       return (
         <button
-          onClick={() => navigate('/avaliar-atendimento', { state: { appointment } })}
+          onClick={() =>
+            navigate(`/avaliar-atendimento?id=${appointment.id}`, { state: { appointment } })
+          }
           className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
           style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
         >

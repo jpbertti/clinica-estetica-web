@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Camera, Sparkles, Star, X } from 'lucide-react';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -25,13 +25,22 @@ const MESES = [
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
-  const state = useLocation().state as {
-    appointment: AppointmentModel;
+  const locState = useLocation().state as {
+    appointment?: AppointmentModel;
     initialEvaluation?: EvaluationModel;
-  };
-  const appointment = state?.appointment;
-  const initial = state?.initialEvaluation;
+  } | null;
+  const [searchParams] = useSearchParams();
+  const apptId = searchParams.get('id');
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Vem pela navegação (state) ou, em F5/link direto, é carregado pelo ?id=.
+  const [appointment, setAppointment] = useState<AppointmentModel | null>(
+    locState?.appointment ?? null,
+  );
+  const [initial, setInitial] = useState<EvaluationModel | undefined>(
+    locState?.initialEvaluation,
+  );
+  const [loading, setLoading] = useState(false);
 
   const [rating, setRating] = useState(0);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
@@ -41,6 +50,29 @@ export default function AvaliarAtendimentoPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Carrega o agendamento (e avaliação existente) pelo id da URL quando não veio
+  // pelo state — assim a rota funciona em recarregamento de página e link direto.
+  useEffect(() => {
+    if (appointment || !apptId) return;
+    let alive = true;
+    setLoading(true);
+    appointmentsRepo
+      .getById(apptId)
+      .then((appt) => {
+        if (!alive || !appt) return;
+        setAppointment(appt);
+        const ev = (appt as AppointmentModel & { evaluation?: EvaluationModel | null }).evaluation;
+        if (ev) setInitial(ev);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [appointment, apptId]);
+
   useEffect(() => {
     if (initial) {
       setRating(initial.nota);
@@ -48,6 +80,14 @@ export default function AvaliarAtendimentoPage() {
       if (initial.tags) setSelectedTags(new Set(initial.tags));
     }
   }, [initial]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   if (!appointment) {
     return (

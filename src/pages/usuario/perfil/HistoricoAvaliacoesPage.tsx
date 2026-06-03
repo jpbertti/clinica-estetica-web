@@ -55,7 +55,7 @@ export default function HistoricoAvaliacoesPage() {
       servicoNome: av.serviceName,
       profissionalNome: av.professionalName,
     };
-    navigate('/avaliar-atendimento', {
+    navigate(`/avaliar-atendimento?id=${av.agendamentoId}`, {
       state: { appointment, initialEvaluation: av },
     });
   };
