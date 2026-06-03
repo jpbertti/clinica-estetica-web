@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   Camera,
   CalendarClock,
   ChevronRight,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
@@ -51,6 +54,7 @@ export default function PerfilPage() {
   const isAdminVal = isAdmin();
   const isProfVal = isProfissional();
   const { canInstall, promptInstall } = usePwaInstall();
+  const push = usePushNotifications();
 
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState<EditField | null>(null);
@@ -313,6 +317,22 @@ export default function PerfilPage() {
                 title="Instalar aplicativo"
                 subtitle="Adicione o app à tela inicial"
                 onClick={promptInstall}
+              />
+            )}
+            {push.available && (
+              <ActionItem
+                icon={
+                  push.enabled ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />
+                }
+                title={push.enabled ? 'Desativar notificações' : 'Ativar notificações'}
+                subtitle={
+                  push.busy
+                    ? 'Processando...'
+                    : push.enabled
+                      ? 'Você recebe avisos neste dispositivo'
+                      : 'Receba avisos de agendamentos e novidades'
+                }
+                onClick={push.toggle}
               />
             )}
             {isProfVal && (
