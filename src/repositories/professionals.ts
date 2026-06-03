@@ -339,6 +339,18 @@ export const professionalsRepo = {
     }));
   },
 
+  /** IDs dos usuários com papel 'admin' (ativos) na clínica. */
+  async getAdminIds(clinicaId: string): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('profissional_clinicas')
+      .select('profissional_id')
+      .eq('clinica_id', clinicaId)
+      .eq('papel', 'admin')
+      .eq('ativo', true);
+    if (error) throw error;
+    return (data ?? []).map((r: any) => r.profissional_id);
+  },
+
   /** Permissões granulares do profissional nesta clínica (mapa de flags). */
   async getPermissoes(profId: string, clinicaId: string): Promise<Record<string, boolean>> {
     const { data, error } = await supabase

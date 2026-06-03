@@ -11,17 +11,20 @@ const mapRow = (row: any): ModeloFichaModel => ({
   ativo: !!row.ativo,
   ordem: row.ordem ?? 0,
   criadoPor: row.criado_por ?? null,
+  criadoPorNome: row.criador?.nome_completo ?? null,
   compartilhado: row.compartilhado ?? true,
   criadoEm: row.criado_em,
   atualizadoEm: row.atualizado_em,
 });
+
+const SELECT_COM_CRIADOR = '*, criador:criado_por ( nome_completo )';
 
 export const modelosFichaRepo = {
   /** Modelos ativos da clínica (ordenados). */
   async listByClinic(clinicaId: string): Promise<ModeloFichaModel[]> {
     const { data, error } = await supabase
       .from('modelos_ficha')
-      .select('*')
+      .select(SELECT_COM_CRIADOR)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('ordem', { ascending: true })
@@ -31,7 +34,7 @@ export const modelosFichaRepo = {
   },
 
   async getById(id: string): Promise<ModeloFichaModel | null> {
-    const { data, error } = await supabase.from('modelos_ficha').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('modelos_ficha').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle();
     if (error) throw error;
     return data ? mapRow(data) : null;
   },

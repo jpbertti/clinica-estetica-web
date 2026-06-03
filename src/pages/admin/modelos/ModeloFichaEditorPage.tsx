@@ -29,7 +29,8 @@ export default function ModeloFichaEditorPage() {
   const [descricao, setDescricao] = useState('');
   const [schema, setSchema] = useState<FichaSchema>(emptySchema());
   const [preview, setPreview] = useState(false);
-  const [compartilhado, setCompartilhado] = useState(true);
+  // Novo: admin compartilha (modelo da clínica); profissional nasce privado.
+  const [compartilhado, setCompartilhado] = useState(!isProf);
 
   useEffect(() => {
     if (isNew) return;

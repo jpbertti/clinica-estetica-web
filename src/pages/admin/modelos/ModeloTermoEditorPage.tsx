@@ -25,7 +25,8 @@ export default function ModeloTermoEditorPage() {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [conteudo, setConteudo] = useState('');
-  const [compartilhado, setCompartilhado] = useState(true);
+  // Novo: admin compartilha (modelo da clínica); profissional nasce privado.
+  const [compartilhado, setCompartilhado] = useState(!isProf);
 
   useEffect(() => {
     if (isNew) return;

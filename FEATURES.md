@@ -97,8 +97,6 @@ O que faz a clínica **pagar e ficar**:
 > (recepção/autoatendimento); outras devem seguir restritas.
 
 ### Bugs / quick wins
-- **Histórico de caixa mostra o ID do operador** (ex.: `b0000001`) em vez do nome — exibir
-  `perfis.nome_completo` via join/lookup (`AdminCaixaHistoryPage` + `caixaRepo`).
 - **"Alterar Senha" do profissional** navega para `/alterar-senha` (rota do cliente) —
   apontar para página própria/guard de papel (`ProfissionalPerfilPage.tsx`).
 - **Títulos inconsistentes** no profissional (ex.: título do mês `text-xl` sem responsivo em
@@ -120,12 +118,15 @@ O que faz a clínica **pagar e ficar**:
   não só via ação na agenda.
 
 ### ✅ Modelos de Ficha e de Termo para o profissional (implementado)
-O profissional agora acessa **Modelos de Ficha** e **Modelos de Termo** (atalhos no Perfil) e
-cria os **próprios modelos**, registrados no seu usuário (`criado_por` = `auth.uid()`). Cada
-modelo tem um toggle **"Compartilhar com a equipe"**: compartilhado → todos os profissionais
-e admin veem; privado → só o dono (RLS: `compartilhado OR criado_por = auth.uid()`; editar/
-excluir = dono OR admin da clínica OR super). Retrocompatível (modelos antigos = compartilhados).
-*Pendente p/ produção:* rodar `database/migration_modelos_compartilhamento.sql`.
+O profissional acessa **Modelos de Ficha** e **Modelos de Termo** (atalhos no Perfil) e cria
+os **próprios modelos** (`criado_por` = `auth.uid()`). Toggle **"Compartilhar com a equipe"**:
+compartilhado → todos veem; privado → só o dono. Novo modelo de **profissional nasce privado**;
+de **admin nasce como Clínica** (compartilhado). RLS: ver = `compartilhado OR dono`; editar/
+excluir = dono OR admin da clínica OR super. A listagem é **categorizada**: **Clínica**
+(modelos do admin/legados), **Meus modelos** e **Modelos de [nome do profissional]** (de
+outros — somente **Copiar para os meus**, sem editar; cópia vira modelo próprio privado).
+Retrocompatível (modelos antigos = compartilhados/Clínica). *Pendente p/ produção:* rodar
+`database/migration_modelos_compartilhamento.sql`.
 
 ### Manter restrito ao admin (NÃO expor por padrão)
 Gerenciar outros profissionais e comissões (%), configurações da clínica, NFS-e, promoções,
@@ -141,29 +142,3 @@ clientes, vender_produtos, lista_espera**. O admin define no **Editar Profission
 (RLS/RPC) conforme cada feature do P4 for construída — hoje as telas-alvo ainda não existem
 para o profissional, então as flags ficam prontas para uso.
 
-### Caixa — modelo de data (decisão)
-Manter o **modelo híbrido** (recomendado p/ SaaS de clínica): conferência/fechamento por
-**sessão** (`caixa_id`, já implementado) + faturamento/relatórios pela **data real** do
-pagamento (`data_pagamento`, já implementado). **Não** migrar para "tudo na data de abertura"
-(distorce faturamento diário e quebra conciliação com cartão/PIX). Único ajuste sugerido
-(cosmético): rotular a sessão como "Caixa de DD/MM (aberto HH:MM)" no histórico e avisar
-quando um caixa fica aberto por mais de 1 dia.
-
----
-
-## Roadmap sugerido (ordem de retorno)
-
-1. **Fechar o billing** (gateway + webhook + enforcement) → sem isso não há receita recorrente.
-2. **Sentry + ErrorBoundary + CI (tsc/lint/test)** → para de quebrar em produção.
-3. **Lembretes automáticos (WhatsApp)** → maior valor percebido, reduz no-show.
-4. **TanStack Query + migrations versionadas** → saúde técnica para crescer.
-5. **Prontuário + termo digital + pagamento online** → diferencial de produto.
-6. **Onboarding + analytics + LGPD** → conversão e conformidade.
-
----
-
-## Quick wins (alto impacto, baixo esforço)
-
-- **ErrorBoundary + Sentry** (~1 sessão) — evita telas brancas em produção.
-- **Enforcement de plano + bloqueio de trial vencido** — fecha o buraco do billing que já existe.
-- **Esqueleto de lembretes via Edge Function** — a feature que mais vende.

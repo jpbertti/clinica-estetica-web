@@ -309,6 +309,8 @@ export interface ModeloFichaModel {
   ordem: number;
   /** Dono do modelo (profissional/admin que criou). null = modelo da clínica (legado). */
   criadoPor?: string | null;
+  /** Nome do criador (join), para rotular "modelos de outro profissional". */
+  criadoPorNome?: string | null;
   /** true = visível a toda a equipe; false = privado (só o dono). */
   compartilhado?: boolean;
   criadoEm?: string | null;
@@ -376,6 +378,8 @@ export interface TermoModeloModel {
   ordem: number;
   /** Dono do modelo (profissional/admin que criou). null = modelo da clínica (legado). */
   criadoPor?: string | null;
+  /** Nome do criador (join), para rotular "modelos de outro profissional". */
+  criadoPorNome?: string | null;
   /** true = visível a toda a equipe; false = privado (só o dono). */
   compartilhado?: boolean;
   criadoEm?: string | null;

@@ -20,16 +20,19 @@ const mapRow = (row: any): TermoModeloModel => ({
   ativo: !!row.ativo,
   ordem: row.ordem ?? 0,
   criadoPor: row.criado_por ?? null,
+  criadoPorNome: row.criador?.nome_completo ?? null,
   compartilhado: row.compartilhado ?? true,
   criadoEm: row.criado_em,
   atualizadoEm: row.atualizado_em,
 });
 
+const SELECT_COM_CRIADOR = '*, criador:criado_por ( nome_completo )';
+
 export const termosModeloRepo = {
   async listByClinic(clinicaId: string): Promise<TermoModeloModel[]> {
     const { data, error } = await supabase
       .from('termos_modelo')
-      .select('*')
+      .select(SELECT_COM_CRIADOR)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('ordem', { ascending: true })
@@ -39,7 +42,7 @@ export const termosModeloRepo = {
   },
 
   async getById(id: string): Promise<TermoModeloModel | null> {
-    const { data, error } = await supabase.from('termos_modelo').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('termos_modelo').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle();
     if (error) throw error;
     return data ? mapRow(data) : null;
   },
