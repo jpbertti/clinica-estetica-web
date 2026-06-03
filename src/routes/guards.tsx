@@ -75,9 +75,10 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       return <Navigate to={homeForRole()} replace />;
     }
 
-    // Super-admin: vê tudo, mas se entrar na raiz manda pra /super
-    if (sa && path === '/') {
-      return <Navigate to="/super/clinicas" replace />;
+    // Já logado entrando na raiz (`/`) → manda para a home do papel.
+    // (cliente continua em `/`; admin/profissional/super vão para sua área).
+    if (path === '/' && (sa || admin || prof)) {
+      return <Navigate to={homeForRole()} replace />;
     }
 
     // /admin/* só para admin (ou super_admin)

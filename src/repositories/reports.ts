@@ -65,6 +65,61 @@ export interface CommissionByProfRow {
   comissao: number;
 }
 
+/**
+ * Linha de comissão por profissional E faixa de % (versionamento). Como cada
+ * registro já guarda a comissão "congelada" no momento do pagamento/venda,
+ * derivamos o % efetivo (comissão ÷ faturamento) e agrupamos — assim mudanças
+ * de % no cadastro do profissional não alteram o que já foi feito, e o relatório
+ * mostra cada faixa em uma linha com seu intervalo de datas.
+ */
+export interface CommissionLineRow {
+  profissionalId: string;
+  profissionalNome: string;
+  percentual: number;
+  /** Qtd de atendimentos (ou unidades, no caso de produtos). */
+  quantidade: number;
+  faturamento: number;
+  comissao: number;
+  dataInicio: string; // yyyy-mm-dd
+  dataFim: string; // yyyy-mm-dd
+}
+
+/** Agrupa registros (faturamento/comissão/data) por profissional + % efetivo. */
+function buildCommissionLines(
+  records: { profId: string; profNome: string; valor: number; comissao: number; data: string; qtd: number }[],
+): CommissionLineRow[] {
+  const map = new Map<string, CommissionLineRow>();
+  for (const r of records) {
+    const pct = r.valor > 0 ? Math.round((r.comissao / r.valor) * 1000) / 10 : 0;
+    const key = `${r.profId}__${pct.toFixed(1)}`;
+    const dia = isoDay(new Date(r.data));
+    const existing = map.get(key);
+    if (existing) {
+      existing.quantidade += r.qtd;
+      existing.faturamento += r.valor;
+      existing.comissao += r.comissao;
+      if (dia < existing.dataInicio) existing.dataInicio = dia;
+      if (dia > existing.dataFim) existing.dataFim = dia;
+    } else {
+      map.set(key, {
+        profissionalId: r.profId,
+        profissionalNome: r.profNome,
+        percentual: pct,
+        quantidade: r.qtd,
+        faturamento: r.valor,
+        comissao: r.comissao,
+        dataInicio: dia,
+        dataFim: dia,
+      });
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) =>
+      a.profissionalNome.localeCompare(b.profissionalNome, 'pt-BR') ||
+      a.dataInicio.localeCompare(b.dataInicio),
+  );
+}
+
 export interface AdminFinancialReport {
   /** Receita bruta (sum valor_total). */
   totalRevenue: number;
@@ -605,6 +660,61 @@ export const reportsRepo = {
       map.set(id, existing);
     }
     return Array.from(map.values()).sort((a, b) => b.comissao - a.comissao);
+  },
+
+  /** Comissão de ATENDIMENTOS em linhas por profissional + % efetivo (período). */
+  async getAdminCommissionLinesAtendimentos(
+    clinicaId: string,
+    range: DateRange,
+  ): Promise<CommissionLineRow[]> {
+    const { data, error } = await supabase
+      .from('agendamentos')
+      .select('valor_total, valor_comissao, data_pagamento, profissional_id, profissional:profissional_id(id, nome_completo)')
+      .eq('clinica_id', clinicaId)
+      .eq('pago', true)
+      .not('status', 'in', '(cancelado,ausente,no_show)')
+      .gte('data_pagamento', range.start.toISOString())
+      .lte('data_pagamento', range.end.toISOString());
+    if (error) throw error;
+    return buildCommissionLines(
+      (data ?? []).map((row: any) => ({
+        profId: row.profissional_id ?? 'unknown',
+        profNome: row.profissional?.nome_completo ?? 'Sem profissional',
+        valor: Number(row.valor_total ?? 0),
+        comissao: Number(row.valor_comissao ?? 0),
+        data: row.data_pagamento ?? range.start.toISOString(),
+        qtd: 1,
+      })),
+    );
+  },
+
+  /** Comissão de PRODUTOS em linhas por profissional + % efetivo (período). */
+  async getAdminCommissionLinesProdutos(
+    clinicaId: string,
+    range: DateRange,
+  ): Promise<CommissionLineRow[]> {
+    try {
+      const { data, error } = await supabase
+        .from('vendas_produtos')
+        .select('quantidade, valor_total, valor_comissao_bruta, criado_em, profissional_id, profissional:profissional_id(id, nome_completo)')
+        .eq('clinica_id', clinicaId)
+        .not('profissional_id', 'is', null)
+        .gte('criado_em', range.start.toISOString())
+        .lte('criado_em', range.end.toISOString());
+      if (error) throw error;
+      return buildCommissionLines(
+        (data ?? []).map((row: any) => ({
+          profId: row.profissional_id ?? 'unknown',
+          profNome: row.profissional?.nome_completo ?? 'Sem profissional',
+          valor: Number(row.valor_total ?? 0),
+          comissao: Number(row.valor_comissao_bruta ?? 0),
+          data: row.criado_em ?? range.start.toISOString(),
+          qtd: Number(row.quantidade ?? 1),
+        })),
+      );
+    } catch {
+      return [];
+    }
   },
 
   async getProfessionalProductSales(

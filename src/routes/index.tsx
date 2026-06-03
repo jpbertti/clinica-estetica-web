@@ -17,9 +17,35 @@ function PageLoader() {
   );
 }
 
+/**
+ * Importa um chunk com auto-recuperação: se o `import()` falhar (ex.: bundle
+ * antigo removido após um deploy), recarrega a página UMA vez para buscar o
+ * index/assets novos — em vez de o `<Suspense>` ficar girando pra sempre.
+ * Janela de 10s evita loop quando o chunk está realmente quebrado (aí o
+ * ErrorBoundary da rota assume).
+ */
+function importWithReload(
+  factory: () => Promise<{ default: ComponentType<unknown> }>,
+): () => Promise<{ default: ComponentType<unknown> }> {
+  return () =>
+    factory().catch((err) => {
+      try {
+        const last = Number(sessionStorage.getItem('chunkReloadAt') || 0);
+        if (Date.now() - last > 10_000) {
+          sessionStorage.setItem('chunkReloadAt', String(Date.now()));
+          window.location.reload();
+          return new Promise<{ default: ComponentType<unknown> }>(() => {}); // segura até recarregar
+        }
+      } catch {
+        /* sessionStorage indisponível — propaga o erro */
+      }
+      throw err;
+    });
+}
+
 /** Carrega a página sob demanda (code-splitting) e envolve em Suspense. */
 function lazyPage(factory: () => Promise<{ default: ComponentType<unknown> }>): JSX.Element {
-  const C = lazy(factory);
+  const C = lazy(importWithReload(factory));
   return (
     <Suspense fallback={<PageLoader />}>
       <C />
@@ -93,6 +119,7 @@ export const router = createBrowserRouter([
     element: <RouteGuard><AdminShell /></RouteGuard>,
     children: [
       { path: '/admin', element: lazyPage(() => import('@/pages/admin/dashboard/AdminDashboardPage')) },
+      { path: '/admin/dashboard/detalhes/:metric', element: lazyPage(() => import('@/pages/admin/dashboard/AdminDashboardDetalhePage')) },
       { path: '/admin/atividades', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadesPage')) },
       { path: '/admin/atividades/:id', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadeDetalhesPage')) },
       { path: '/admin/agendamentos', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminAgendamentosPage')) },

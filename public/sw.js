@@ -4,7 +4,10 @@
  * - Assets com hash (/assets/...): cache-first (imutáveis).
  * - Push: exibe notificação e foca/abre a janela ao clicar.
  */
-const CACHE = 'clinica-v1';
+// Versão vinda da query do registro (/sw.js?v=BUILD_ID) — muda a cada deploy,
+// então o cache antigo é descartado no activate e a aba recarrega na versão nova.
+const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
+const CACHE = `clinica-${VERSION}`;
 const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

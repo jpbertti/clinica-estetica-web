@@ -3,15 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
+  CalendarCheck,
   CalendarDays,
   CalendarPlus,
+  CalendarX,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  MessageCircle,
   Settings,
   ShoppingBag,
+  Star,
   User,
   UserPlus,
   Users,
+  UserX,
   Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -35,7 +41,8 @@ type Period =
   | 'Mês Atual'
   | 'Mês Passado'
   | 'Ano Atual'
-  | 'Todo o período';
+  | 'Todo o período'
+  | 'Personalizado';
 
 const PERIODS: Period[] = [
   'Hoje',
@@ -45,9 +52,10 @@ const PERIODS: Period[] = [
   'Mês Passado',
   'Ano Atual',
   'Todo o período',
+  'Personalizado',
 ];
 
-function rangeFor(period: Period): { start: Date; end: Date } {
+function rangeFor(period: Period, customStart?: string, customEnd?: string): { start: Date; end: Date } {
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
   let start: Date;
@@ -72,6 +80,11 @@ function rangeFor(period: Period): { start: Date; end: Date } {
     case 'Ano Atual':
       start = new Date(now.getFullYear(), 0, 1);
       break;
+    case 'Personalizado': {
+      const s = customStart ? new Date(`${customStart}T00:00:00`) : new Date(now.getFullYear(), now.getMonth(), 1);
+      const e = customEnd ? new Date(`${customEnd}T23:59:59`) : end;
+      return { start: s, end: e };
+    }
     case 'Todo o período':
       start = new Date(2000, 0, 1);
       break;
@@ -83,6 +96,8 @@ export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const navigate = useNavigate();
   const [period, setPeriod] = useState<Period>('Hoje');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [activities, setActivities] = useState<DashboardAtividade[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,10 +119,15 @@ export default function AdminDashboardPage() {
       setLoading(false);
       return;
     }
+    // Em "Personalizado" só busca quando as duas datas estão definidas.
+    if (period === 'Personalizado' && (!customStart || !customEnd)) {
+      setLoading(false);
+      return;
+    }
     (async () => {
       setLoading(true);
       try {
-        const { start, end } = rangeFor(period);
+        const { start, end } = rangeFor(period, customStart, customEnd);
         const [s, acts] = await Promise.all([
           dashboardRepo.getStats(clinicaAtivaId, start, end),
           dashboardRepo.getRecentActivities(clinicaAtivaId, 5),
@@ -120,7 +140,21 @@ export default function AdminDashboardPage() {
         setLoading(false);
       }
     })();
-  }, [period, clinicaAtivaId]);
+  }, [period, customStart, customEnd, clinicaAtivaId]);
+
+  const { start: rangeStart, end: rangeEnd } = rangeFor(period, customStart, customEnd);
+  const fmtBR = (ymd: string) => {
+    const [y, m, d] = ymd.split('-');
+    return `${d}/${m}/${y}`;
+  };
+  const periodLabel =
+    period === 'Personalizado' && customStart && customEnd
+      ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
+      : period;
+  const goDetail = (metric: string) =>
+    navigate(
+      `/admin/dashboard/detalhes/${metric}?ini=${rangeStart.toISOString()}&fim=${rangeEnd.toISOString()}&label=${encodeURIComponent(periodLabel)}`,
+    );
 
   return (
     <div>
@@ -135,17 +169,17 @@ export default function AdminDashboardPage() {
             onClick={() => setPeriodOpen((v) => !v)}
             className="inline-flex items-center gap-2 rounded-full border border-divider bg-white px-4 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
           >
-            {period}
+            {periodLabel}
             <ChevronDown className="h-4 w-4" />
           </button>
           {periodOpen && (
-            <div className="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-divider bg-white py-1 shadow-elev">
+            <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
               {PERIODS.map((p) => (
                 <button
                   key={p}
                   onClick={() => {
                     setPeriod(p);
-                    setPeriodOpen(false);
+                    if (p !== 'Personalizado') setPeriodOpen(false);
                   }}
                   className={cn(
                     'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
@@ -155,6 +189,26 @@ export default function AdminDashboardPage() {
                   {p}
                 </button>
               ))}
+              {period === 'Personalizado' && (
+                <div className="border-t border-divider px-3 py-2">
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">De</label>
+                  <input
+                    type="date"
+                    value={customStart}
+                    max={customEnd || undefined}
+                    onChange={(e) => setCustomStart(e.target.value)}
+                    className="input-field mb-2"
+                  />
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Até</label>
+                  <input
+                    type="date"
+                    value={customEnd}
+                    min={customStart || undefined}
+                    onChange={(e) => setCustomEnd(e.target.value)}
+                    className="input-field"
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -164,18 +218,23 @@ export default function AdminDashboardPage() {
         <Loading />
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <MetricCard label="Faturamento" value={currency(stats?.faturamento ?? 0)} highlighted />
-            <MetricCard label="Quant. Atendimentos" value={String(stats?.totalAtendimentos ?? 0)} highlighted />
+          <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <MetricCard label="Faturamento (total)" value={currency(stats?.faturamento ?? 0)} highlighted onClick={() => goDetail('fat_total')} />
+            <MetricCard label="Fat. Procedimentos" value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+            <MetricCard label="Fat. Produtos" value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
           </div>
 
-          <Card className="mb-8">
-            <ul className="divide-y divide-divider">
-              <ListStat label="Total de Clientes:" value={String(stats?.totalClientes ?? 0)} />
-              <ListStat label="Quant. de Procedimentos:" value={String(stats?.totalProcedimentos ?? 0)} />
-              <ListStat label="Total de Avaliações:" value={String(stats?.totalAvaliacoes ?? 0)} />
-            </ul>
-          </Card>
+          <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <StatCard icon={<CalendarDays className="h-5 w-5" />} label="Atendimentos no período" value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
+            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label="Procedimentos concluídos" value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
+            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label="Confirmados" value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />
+            <StatCard icon={<CalendarX className="h-5 w-5" />} label="Cancelados" value={String(stats?.cancelados ?? 0)} tone="error" onClick={() => goDetail('cancelados')} />
+            <StatCard icon={<UserX className="h-5 w-5" />} label="No-show" value={String(stats?.noShow ?? 0)} tone="warning" onClick={() => goDetail('no_show')} />
+            <StatCard icon={<Users className="h-5 w-5" />} label="Clientes (base)" value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
+            <StatCard icon={<Star className="h-5 w-5" />} label="Avaliações" value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label="Lembretes enviados" value={String(stats?.lembretesEnviados ?? 0)} tone="success" onClick={() => goDetail('lembretes_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label="Lembretes não enviados" value={String(stats?.lembretesNaoEnviados ?? 0)} tone={stats?.lembretesNaoEnviados ? 'error' : undefined} onClick={() => goDetail('lembretes_nao_enviados')} />
+          </div>
 
           <h2 className="mb-3 font-display text-xl font-bold text-primary">Ações Rápidas</h2>
           <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -211,25 +270,56 @@ export default function AdminDashboardPage() {
   );
 }
 
-function MetricCard({ label, value, highlighted }: { label: string; value: string; highlighted?: boolean }) {
+function MetricCard({ label, value, highlighted, onClick }: { label: string; value: string; highlighted?: boolean; onClick?: () => void }) {
   return (
-    <div className={cn('rounded-2xl p-5 shadow-card', highlighted ? 'bg-primary text-white' : 'bg-white')}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-2xl p-5 text-left shadow-card transition',
+        highlighted ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white hover:bg-bg'
+      )}
+    >
       <p className={cn('text-[10px] font-bold uppercase tracking-widest', highlighted ? 'text-accent' : 'text-ink-muted')}>
         {label}
       </p>
       <p className={cn('mt-2 font-display text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
         {value}
       </p>
-    </div>
+    </button>
   );
 }
 
-function ListStat({ label, value }: { label: string; value: string }) {
+const STAT_TONE: Record<string, string> = {
+  success: 'text-status-success',
+  error: 'text-status-error',
+  warning: 'text-status-warning',
+  info: 'text-status-info',
+};
+
+function StatCard({
+  icon,
+  label,
+  value,
+  tone,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  tone?: 'success' | 'error' | 'warning' | 'info';
+  onClick?: () => void;
+}) {
   return (
-    <li className="flex items-center justify-between py-3">
-      <span className="text-sm font-bold text-primary">{label}</span>
-      <span className="font-display text-lg font-bold text-accent">{value}</span>
-    </li>
+    <button type="button" onClick={onClick} className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</span>
+        <span className={cn('shrink-0', tone ? STAT_TONE[tone] : 'text-accent')}>{icon}</span>
+      </div>
+      <p className={cn('font-display text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
+        {value}
+      </p>
+    </button>
   );
 }
 

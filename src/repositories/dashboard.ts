@@ -1,11 +1,23 @@
 import { supabase } from '@/lib/supabase';
 
 export interface DashboardStats {
+  /** Faturamento total no período = procedimentos + produtos. */
   faturamento: number;
+  faturamentoProcedimentos: number;
+  faturamentoProdutos: number;
+  /** Agendamentos do período (qualquer status), por data_hora. */
   totalAtendimentos: number;
+  /** Distintos de clientes da clínica (base, todo o histórico). */
   totalClientes: number;
+  /** Procedimentos concluídos no período. */
   totalProcedimentos: number;
+  /** Avaliações no período. */
   totalAvaliacoes: number;
+  confirmados: number;
+  cancelados: number;
+  noShow: number;
+  lembretesEnviados: number;
+  lembretesNaoEnviados: number;
 }
 
 export interface DashboardAtividade {
@@ -86,11 +98,9 @@ export const dashboardRepo = {
     const startIso = start.toISOString();
     const endIso = end.toISOString();
 
-    const [agAg, contas, allAg, clientes, concluidos, avaliacoes] = await Promise.all([
-      // Faturamento de agendamentos = atendimentos pagos no período. Filtra
-      // por `data_pagamento` (não por `data_hora`) pra refletir entrada real
-      // de caixa, e por `pago=true` (não exige status='concluido', já que o
-      // botão "Lançar pagamento" pode marcar pago sem concluir).
+    const [agAg, contas, agPeriodo, clientesRows, avaliacoes, lembretes] = await Promise.all([
+      // Faturamento de procedimentos = atendimentos pagos no período. Filtra
+      // por `data_pagamento` (entrada real de caixa) e por `pago=true`.
       supabase
         .from('agendamentos')
         .select('valor_total')
@@ -99,6 +109,7 @@ export const dashboardRepo = {
         .not('status', 'in', '(cancelado,ausente,no_show)')
         .gte('data_pagamento', startIso)
         .lte('data_pagamento', endIso),
+      // Faturamento de produtos (vendas registradas em `contas`).
       supabase
         .from('contas')
         .select('valor')
@@ -106,31 +117,35 @@ export const dashboardRepo = {
         .eq('categoria', 'venda_produto')
         .gte('data_pagamento', startIso)
         .lte('data_pagamento', endIso),
+      // Agendamentos do período (por data_hora) — tabula status em memória.
       supabase
         .from('agendamentos')
-        .select('id', { count: 'exact', head: true })
+        .select('status')
         .eq('clinica_id', clinicaId)
         .gte('data_hora', startIso)
         .lte('data_hora', endIso),
-      // Contagem de clientes UNIQ na clínica (que tenham pelo menos 1 agendamento).
+      // Base de clientes da clínica: DISTINTOS por cliente (todo o histórico).
       supabase
         .from('agendamentos')
-        .select('cliente_id', { count: 'exact', head: true })
+        .select('cliente_id')
         .eq('clinica_id', clinicaId),
-      supabase
-        .from('agendamentos')
-        .select('id', { count: 'exact', head: true })
-        .eq('clinica_id', clinicaId)
-        .eq('status', 'concluido')
-        .gte('data_hora', startIso)
-        .lte('data_hora', endIso),
+      // Avaliações no período.
       supabase
         .from('avaliacoes')
         .select('id', { count: 'exact', head: true })
-        .eq('clinica_id', clinicaId),
+        .eq('clinica_id', clinicaId)
+        .gte('criado_em', startIso)
+        .lte('criado_em', endIso),
+      // Lembretes (WhatsApp) disparados no período.
+      supabase
+        .from('lembretes_log')
+        .select('status')
+        .eq('clinica_id', clinicaId)
+        .gte('criado_em', startIso)
+        .lte('criado_em', endIso),
     ]);
 
-    const fatAg = (agAg.data ?? []).reduce(
+    const fatProc = (agAg.data ?? []).reduce(
       (acc: number, r: any) => acc + Number(r.valor_total ?? 0),
       0
     );
@@ -139,13 +154,145 @@ export const dashboardRepo = {
       0
     );
 
+    // Tabula status dos agendamentos do período.
+    let concluidos = 0, confirmados = 0, cancelados = 0, noShow = 0;
+    for (const r of agPeriodo.data ?? []) {
+      switch ((r as any).status) {
+        case 'concluido': concluidos += 1; break;
+        case 'confirmado': confirmados += 1; break;
+        case 'cancelado': cancelados += 1; break;
+        case 'no_show':
+        case 'ausente': noShow += 1; break;
+      }
+    }
+
+    const totalClientes = new Set(
+      (clientesRows.data ?? []).map((r: any) => r.cliente_id).filter(Boolean)
+    ).size;
+
+    // Lembretes: enviado/simulado contam como enviados; falha/sem_telefone, não.
+    let lembretesEnviados = 0, lembretesNaoEnviados = 0;
+    for (const r of lembretes.data ?? []) {
+      const s = (r as any).status;
+      if (s === 'enviado' || s === 'simulado') lembretesEnviados += 1;
+      else lembretesNaoEnviados += 1;
+    }
+
     return {
-      faturamento: fatAg + fatProd,
-      totalAtendimentos: allAg.count ?? 0,
-      totalClientes: clientes.count ?? 0,
-      totalProcedimentos: concluidos.count ?? 0,
+      faturamento: fatProc + fatProd,
+      faturamentoProcedimentos: fatProc,
+      faturamentoProdutos: fatProd,
+      totalAtendimentos: (agPeriodo.data ?? []).length,
+      totalClientes,
+      totalProcedimentos: concluidos,
       totalAvaliacoes: avaliacoes.count ?? 0,
+      confirmados,
+      cancelados,
+      noShow,
+      lembretesEnviados,
+      lembretesNaoEnviados,
     };
+  },
+
+  /* ===========================
+   *  Drill-down dos cards do dashboard
+   * =========================== */
+
+  /** Agendamentos do período. `byPayment` filtra pagos por data_pagamento;
+   *  caso contrário filtra por data_hora e (opcional) lista de status. */
+  async listAgendamentos(
+    clinicaId: string,
+    start: Date,
+    end: Date,
+    opts: { statuses?: string[]; byPayment?: boolean } = {},
+  ) {
+    let q = supabase
+      .from('agendamentos')
+      .select(
+        'id, data_hora, data_pagamento, status, valor_total, pago, cliente:cliente_id(nome_completo, telefone), servico:servicos(nome), profissional:profissional_id(nome_completo)',
+      )
+      .eq('clinica_id', clinicaId);
+    if (opts.byPayment) {
+      q = q
+        .eq('pago', true)
+        .not('status', 'in', '(cancelado,ausente,no_show)')
+        .gte('data_pagamento', start.toISOString())
+        .lte('data_pagamento', end.toISOString())
+        .order('data_pagamento', { ascending: false });
+    } else {
+      q = q
+        .gte('data_hora', start.toISOString())
+        .lte('data_hora', end.toISOString())
+        .order('data_hora', { ascending: false });
+      if (opts.statuses && opts.statuses.length) q = q.in('status', opts.statuses);
+    }
+    const { data, error } = await q;
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  /** Base de clientes (distintos) com agendamento na clínica. */
+  async listClientesBase(clinicaId: string) {
+    const { data, error } = await supabase
+      .from('agendamentos')
+      .select('cliente_id, cliente:cliente_id(nome_completo, telefone, email)')
+      .eq('clinica_id', clinicaId);
+    if (error) throw error;
+    const seen = new Map<string, any>();
+    for (const r of data ?? []) {
+      const id = (r as any).cliente_id;
+      if (id && !seen.has(id)) seen.set(id, (r as any).cliente);
+    }
+    return Array.from(seen.entries()).map(([id, c]) => ({ id, ...(c ?? {}) }));
+  },
+
+  /** Avaliações do período. */
+  async listAvaliacoes(clinicaId: string, start: Date, end: Date) {
+    const { data, error } = await supabase
+      .from('avaliacoes')
+      .select(
+        'id, nota, comentario, criado_em, cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo), agendamentos:agendamento_id(data_hora, servicos(nome))',
+      )
+      .eq('clinica_id', clinicaId)
+      .gte('criado_em', start.toISOString())
+      .lte('criado_em', end.toISOString())
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  /** Lembretes (WhatsApp) do período. `enviados` filtra enviado/simulado×falha. */
+  async listLembretes(clinicaId: string, start: Date, end: Date, enviados?: boolean) {
+    const { data, error } = await supabase
+      .from('lembretes_log')
+      .select(
+        'id, status, telefone, criado_em, erro, agendamento:agendamento_id(data_hora, cliente:cliente_id(nome_completo), servicos(nome))',
+      )
+      .eq('clinica_id', clinicaId)
+      .gte('criado_em', start.toISOString())
+      .lte('criado_em', end.toISOString())
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    const rows = data ?? [];
+    if (enviados === undefined) return rows;
+    return rows.filter((r: any) => {
+      const ok = r.status === 'enviado' || r.status === 'simulado';
+      return enviados ? ok : !ok;
+    });
+  },
+
+  /** Vendas de produtos do período (entradas em `contas`). */
+  async listVendasProdutos(clinicaId: string, start: Date, end: Date) {
+    const { data, error } = await supabase
+      .from('contas')
+      .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:cliente_id(nome_completo)')
+      .eq('clinica_id', clinicaId)
+      .eq('categoria', 'venda_produto')
+      .gte('data_pagamento', start.toISOString())
+      .lte('data_pagamento', end.toISOString())
+      .order('data_pagamento', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
   },
 
   async getRecentAppointments(clinicaId: string, limit = 5) {

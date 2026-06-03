@@ -9,7 +9,8 @@ export type PeriodKey =
   | 'ultima_semana'
   | 'mes_atual'
   | 'mes_passado'
-  | 'ano_atual';
+  | 'ano_atual'
+  | 'personalizado';
 
 export interface PeriodRange {
   key: PeriodKey;
@@ -26,6 +27,7 @@ const LABELS: Record<PeriodKey, string> = {
   mes_atual: 'Mês atual',
   mes_passado: 'Mês passado',
   ano_atual: 'Ano atual',
+  personalizado: 'Personalizado',
 };
 
 const ORDER: PeriodKey[] = [
@@ -38,10 +40,15 @@ const ORDER: PeriodKey[] = [
   'ano_atual',
 ];
 
-export function buildRange(key: PeriodKey): PeriodRange {
+export function buildRange(key: PeriodKey, customStart?: string, customEnd?: string): PeriodRange {
   const now = new Date();
   let start: Date;
   let end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  if (key === 'personalizado') {
+    start = customStart ? new Date(`${customStart}T00:00:00`) : new Date(now.getFullYear(), now.getMonth(), 1);
+    end = customEnd ? new Date(`${customEnd}T23:59:59`) : end;
+    return { key, label: LABELS[key], start, end };
+  }
   switch (key) {
     case 'hoje':
       start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -87,9 +94,17 @@ export function buildRange(key: PeriodKey): PeriodRange {
 export function PeriodFilter({
   value,
   onChange,
+  customStart,
+  customEnd,
+  onCustomChange,
 }: {
   value: PeriodKey;
   onChange: (key: PeriodKey) => void;
+  /** Datas (yyyy-mm-dd) do período personalizado. */
+  customStart?: string;
+  customEnd?: string;
+  /** Habilita a opção "Personalizado" quando fornecido. */
+  onCustomChange?: (start: string, end: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -102,6 +117,17 @@ export function PeriodFilter({
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
+  const options = onCustomChange ? [...ORDER, 'personalizado' as PeriodKey] : ORDER;
+
+  const fmtBR = (ymd: string) => {
+    const [y, m, d] = ymd.split('-');
+    return `${d}/${m}/${y}`;
+  };
+  const buttonLabel =
+    value === 'personalizado' && customStart && customEnd
+      ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
+      : LABELS[value];
+
   return (
     <div ref={ref} className="relative">
       <button
@@ -109,17 +135,17 @@ export function PeriodFilter({
         className="inline-flex items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
       >
         <CalendarDays className="h-4 w-4" />
-        Período: <span className="text-primary">{LABELS[value]}</span>
+        Período: <span className="text-primary">{buttonLabel}</span>
         <ChevronDown className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-divider bg-white py-1 shadow-elev">
-          {ORDER.map((k) => (
+        <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
+          {options.map((k) => (
             <button
               key={k}
               onClick={() => {
                 onChange(k);
-                setOpen(false);
+                if (k !== 'personalizado') setOpen(false);
               }}
               className={cn(
                 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg',
@@ -130,6 +156,26 @@ export function PeriodFilter({
               {value === k && <Check className="ml-auto h-4 w-4" />}
             </button>
           ))}
+          {value === 'personalizado' && onCustomChange && (
+            <div className="border-t border-divider px-3 py-2">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">De</label>
+              <input
+                type="date"
+                value={customStart ?? ''}
+                max={customEnd || undefined}
+                onChange={(e) => onCustomChange(e.target.value, customEnd ?? '')}
+                className="input-field mb-2"
+              />
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Até</label>
+              <input
+                type="date"
+                value={customEnd ?? ''}
+                min={customStart || undefined}
+                onChange={(e) => onCustomChange(customStart ?? '', e.target.value)}
+                className="input-field"
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

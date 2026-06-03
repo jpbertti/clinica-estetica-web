@@ -4,6 +4,11 @@ import path from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
+  // Identificador único do build — usado para versionar o service worker
+  // (força atualização/limpeza de cache a cada deploy).
+  define: {
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

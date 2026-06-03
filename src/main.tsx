@@ -11,18 +11,45 @@ import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import './index.css';
 
+// Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
+declare const __BUILD_ID__: string;
+
 // Observabilidade — inicializa antes do app subir. Ambas são no-op se as envs
 // (VITE_SENTRY_DSN / VITE_POSTHOG_KEY) não estiverem definidas.
 initMonitoring();
 initAnalytics();
 
-// PWA: registra o service worker só em produção (em dev atrapalharia o HMR).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      /* registro do SW é best-effort */
+// PWA / Service Worker.
+if ('serviceWorker' in navigator) {
+  if (import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(`/sw.js?v=${__BUILD_ID__}`).then((reg) => {
+        // Checa se há versão nova sempre que a aba volta ao foco.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      }).catch(() => {
+        /* registro do SW é best-effort */
+      });
     });
-  });
+    // Quando um SW novo assume o controle (após deploy), recarrega UMA vez para
+    // a aba passar a usar os bundles novos — evita ficar travado em chunk velho.
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+  } else {
+    // DEV: remove qualquer SW/caches de um build/preview anterior que estariam
+    // interceptando o Vite e causando "tela carregando" até o Ctrl+Shift+R.
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.unregister());
+    }).catch(() => {});
+    if (typeof caches !== 'undefined') {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+    }
+  }
 }
 
 function Boot() {

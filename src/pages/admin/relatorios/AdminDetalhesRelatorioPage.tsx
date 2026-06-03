@@ -20,7 +20,7 @@ import {
   reportsRepo,
   type AdminClientReport,
   type AdminFinancialReport,
-  type CommissionByProfRow,
+  type CommissionLineRow,
   type OperationalReport,
   type PeakTimeReport,
   type ProductSaleRow,
@@ -44,7 +44,8 @@ import {
 
 const CATEGORY_TITLES: Record<string, string> = {
   financeiro: 'Relatório Financeiro',
-  comissoes: 'Comissões por Profissional',
+  comissoes: 'Comissões de Atendimentos',
+  comissoes_produtos: 'Comissões de Produtos',
   operacional: 'Performance Operacional',
   pico: 'Horário de Pico',
   clientes: 'Clientes',
@@ -64,6 +65,8 @@ export default function AdminDetalhesRelatorioPage() {
 
   const initialPeriod = (searchParams.get('periodo') as PeriodKey) || 'mes_atual';
   const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
+  const [customStart, setCustomStart] = useState(searchParams.get('ini') ?? '');
+  const [customEnd, setCustomEnd] = useState(searchParams.get('fim') ?? '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,19 +76,24 @@ export default function AdminDetalhesRelatorioPage() {
   const [clients, setClients] = useState<AdminClientReport | null>(null);
   const [serviceSales, setServiceSales] = useState<ServiceSaleRow[]>([]);
   const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
-  const [commissions, setCommissions] = useState<CommissionByProfRow[]>([]);
+  const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
 
-  const range = useMemo(() => buildRange(periodKey), [periodKey]);
+  const isComissaoProduto = category === 'comissoes_produtos';
+  const range = useMemo(
+    () => buildRange(periodKey, customStart, customEnd),
+    [periodKey, customStart, customEnd],
+  );
   const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
 
   const handleExport = () => {
     try {
-      if (category === 'comissoes') {
+      if (category === 'comissoes' || category === 'comissoes_produtos') {
         if (commissions.length === 0) return toast.error('Sem dados para exportar.');
-        downloadCsv(slug, ['Profissional', 'Atendimentos', 'Faturamento', 'Comissão', '% sobre fat.'],
-          commissions.map((r) => [r.profissionalNome, r.atendimentos, csvMoney(r.faturamento), csvMoney(r.comissao),
-            r.faturamento > 0 ? `${((r.comissao / r.faturamento) * 100).toFixed(1)}%` : '—']));
+        const qtdLabel = isComissaoProduto ? 'Unidades' : 'Atendimentos';
+        downloadCsv(slug, ['Profissional', qtdLabel, 'Faturamento', 'Comissão', '% sobre fat.', 'Período'],
+          commissions.map((r) => [r.profissionalNome, r.quantidade, csvMoney(r.faturamento), csvMoney(r.comissao),
+            `${r.percentual.toFixed(1)}%`, `${shortDate(r.dataInicio)} a ${shortDate(r.dataFim)}`]));
       } else if (category === 'vendas_servicos') {
         if (serviceSales.length === 0) return toast.error('Sem dados para exportar.');
         downloadCsv(slug, ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'],
@@ -126,7 +134,9 @@ export default function AdminDetalhesRelatorioPage() {
         if (category === 'financeiro') {
           setFinancial(await reportsRepo.getAdminFinancial(clinicaAtivaId, range));
         } else if (category === 'comissoes') {
-          setCommissions(await reportsRepo.getAdminCommissionsByProfessional(clinicaAtivaId, range));
+          setCommissions(await reportsRepo.getAdminCommissionLinesAtendimentos(clinicaAtivaId, range));
+        } else if (category === 'comissoes_produtos') {
+          setCommissions(await reportsRepo.getAdminCommissionLinesProdutos(clinicaAtivaId, range));
         } else if (category === 'operacional') {
           setOperational(await reportsRepo.getAdminOperational(clinicaAtivaId, range));
         } else if (category === 'pico') {
@@ -153,13 +163,19 @@ export default function AdminDetalhesRelatorioPage() {
         subtitle={`${range.start.toLocaleDateString('pt-BR')} – ${range.end.toLocaleDateString('pt-BR')}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PeriodFilter value={periodKey} onChange={setPeriodKey} />
+            <PeriodFilter
+              value={periodKey}
+              onChange={setPeriodKey}
+              customStart={customStart}
+              customEnd={customEnd}
+              onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); }}
+            />
             {!loading && !error && (
               <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
                 Exportar CSV
               </Button>
             )}
-            {category === 'comissoes' && !loading && commissions.length > 0 && (
+            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && commissions.length > 0 && (
               <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
                 Fechamento (PDF)
               </Button>
@@ -175,8 +191,15 @@ export default function AdminDetalhesRelatorioPage() {
         }
       />
 
-      {category === 'comissoes' && commissions.length > 0 && (
-        <ComissaoPrint rows={commissions} periodoLabel={periodoLabel} clinicaNome={nomeComercial} logoUrl={logoUrl} />
+      {(category === 'comissoes' || category === 'comissoes_produtos') && commissions.length > 0 && (
+        <ComissaoPrint
+          lines={commissions}
+          periodoLabel={periodoLabel}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          titulo={isComissaoProduto ? 'Fechamento de Comissões — Produtos' : 'Fechamento de Comissões — Atendimentos'}
+          quantidadeLabel={isComissaoProduto ? 'Unidades' : 'Atendimentos'}
+        />
       )}
 
       {loading ? (
@@ -185,8 +208,8 @@ export default function AdminDetalhesRelatorioPage() {
         <EmptyState title="Erro ao carregar o relatório" description={error} />
       ) : category === 'financeiro' ? (
         <FinancialView report={financial} />
-      ) : category === 'comissoes' ? (
-        <CommissionsView rows={commissions} />
+      ) : category === 'comissoes' || category === 'comissoes_produtos' ? (
+        <CommissionsView rows={commissions} quantidadeLabel={isComissaoProduto ? 'Unidades' : 'Atendimentos'} />
       ) : category === 'operacional' ? (
         <OperationalView report={operational} />
       ) : category === 'pico' ? (
@@ -279,53 +302,69 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
   );
 }
 
-function CommissionsView({ rows }: { rows: CommissionByProfRow[] }) {
+function CommissionsView({
+  rows,
+  quantidadeLabel,
+}: {
+  rows: CommissionLineRow[];
+  quantidadeLabel: string;
+}) {
   if (rows.length === 0)
     return <EmptyState title="Sem comissões registradas no período." />;
   const totalFat = rows.reduce((acc, r) => acc + r.faturamento, 0);
   const totalCom = rows.reduce((acc, r) => acc + r.comissao, 0);
-  const totalAtd = rows.reduce((acc, r) => acc + r.atendimentos, 0);
+  const totalQtd = rows.reduce((acc, r) => acc + r.quantidade, 0);
+  const profSet = new Set(rows.map((r) => r.profissionalId));
+  const fmtRange = (a: string, b: string) =>
+    a === b ? shortDate(a) : `${shortDate(a)} a ${shortDate(b)}`;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label="Profissionais ativos" value={String(rows.length)} />
-        <Stat label="Atendimentos" value={String(totalAtd)} />
+        <Stat label="Profissionais" value={String(profSet.size)} />
+        <Stat label={quantidadeLabel} value={String(totalQtd)} />
         <Stat label="Comissão total" value={currency(totalCom)} />
       </div>
+      <p className="text-xs text-ink-muted">
+        Cada faixa de % vira uma linha com seu intervalo de datas. Alterar a comissão do profissional
+        não muda o que já foi realizado — vale a partir da data da mudança.
+      </p>
       <Card className="!p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
-              <th className="px-4 py-3">Profissional</th>
-              <th className="px-4 py-3 text-right">Atendimentos</th>
-              <th className="px-4 py-3 text-right">Faturamento</th>
-              <th className="px-4 py-3 text-right">Comissão</th>
-              <th className="px-4 py-3 text-right">% sobre fat.</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.profissionalId} className="border-b border-divider last:border-b-0">
-                <td className="px-4 py-3 font-semibold text-primary">{r.profissionalNome}</td>
-                <td className="px-4 py-3 text-right">{r.atendimentos}</td>
-                <td className="px-4 py-3 text-right">{currency(r.faturamento)}</td>
-                <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+                <th className="px-4 py-3">Profissional</th>
+                <th className="px-4 py-3 text-right">{quantidadeLabel}</th>
+                <th className="px-4 py-3 text-right">Faturamento</th>
+                <th className="px-4 py-3 text-right">Comissão</th>
+                <th className="px-4 py-3 text-right">% sobre fat.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={`${r.profissionalId}-${r.percentual}-${i}`} className="border-b border-divider last:border-b-0">
+                  <td className="px-4 py-3 font-semibold text-primary">{r.profissionalNome}</td>
+                  <td className="px-4 py-3 text-right">{r.quantidade}</td>
+                  <td className="px-4 py-3 text-right">{currency(r.faturamento)}</td>
+                  <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
+                  <td className="px-4 py-3 text-right text-ink-muted">
+                    {r.percentual.toFixed(1)}%
+                    <span className="ml-1 text-[11px] text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
+                  </td>
+                </tr>
+              ))}
+              <tr className="bg-soft-green font-bold">
+                <td className="px-4 py-3 text-primary">Total</td>
+                <td className="px-4 py-3 text-right">{totalQtd}</td>
+                <td className="px-4 py-3 text-right">{currency(totalFat)}</td>
+                <td className="px-4 py-3 text-right text-accent">{currency(totalCom)}</td>
                 <td className="px-4 py-3 text-right text-ink-muted">
-                  {r.faturamento > 0 ? `${((r.comissao / r.faturamento) * 100).toFixed(1)}%` : '—'}
+                  {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '—'}
                 </td>
               </tr>
-            ))}
-            <tr className="bg-soft-green font-bold">
-              <td className="px-4 py-3 text-primary">Total</td>
-              <td className="px-4 py-3 text-right">{totalAtd}</td>
-              <td className="px-4 py-3 text-right">{currency(totalFat)}</td>
-              <td className="px-4 py-3 text-right text-accent">{currency(totalCom)}</td>
-              <td className="px-4 py-3 text-right text-ink-muted">
-                {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '—'}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

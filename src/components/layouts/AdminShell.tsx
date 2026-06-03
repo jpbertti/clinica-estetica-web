@@ -4,10 +4,7 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
-  Clock,
   DollarSign,
-  FileSignature,
-  FileText,
   Hourglass,
   LayoutDashboard,
   LogOut,
@@ -15,7 +12,6 @@ import {
   Package,
   Settings,
   Sparkles,
-  Tag,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -40,10 +36,6 @@ const items = [
   { to: '/admin/produtos', label: 'Produtos', icon: Package },
   { to: '/admin/caixa', label: 'Caixa', icon: DollarSign },
   { to: '/admin/reports-admin', label: 'Relatórios', icon: BarChart3 },
-  { to: '/admin/promocoes', label: 'Promoções', icon: Tag },
-  { to: '/admin/horarios', label: 'Horários', icon: Clock },
-  { to: '/admin/modelos-ficha', label: 'Modelos de Ficha', icon: FileText },
-  { to: '/admin/modelos-termo', label: 'Modelos de Termo', icon: FileSignature },
   { to: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ];
 

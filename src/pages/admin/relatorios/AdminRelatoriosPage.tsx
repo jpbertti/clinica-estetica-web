@@ -45,9 +45,16 @@ const REPORTS: {
   {
     id: 'comissoes',
     section: 'Financeiro',
-    title: 'Comissões por profissional',
-    description: 'Repasse de comissões no período.',
+    title: 'Comissões de atendimentos',
+    description: 'Repasse por profissional e % (com faixas por período).',
     icon: PiggyBank,
+  },
+  {
+    id: 'comissoes_produtos',
+    section: 'Financeiro',
+    title: 'Comissões de produtos',
+    description: 'Repasse das vendas de produtos por profissional e %.',
+    icon: ShoppingBag,
   },
   {
     id: 'operacional',
@@ -90,8 +97,11 @@ export default function AdminRelatoriosPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [periodKey, setPeriodKey] = useState<PeriodKey>('mes_atual');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
   const [loading, setLoading] = useState(true);
   const [revenue, setRevenue] = useState(0);
+  const [revenueProdutos, setRevenueProdutos] = useState(0);
   const [appointments, setAppointments] = useState(0);
   const [averageTicket, setAverageTicket] = useState(0);
   const [growth, setGrowth] = useState(0);
@@ -102,16 +112,22 @@ export default function AdminRelatoriosPage() {
       setLoading(false);
       return;
     }
-    const range = buildRange(periodKey);
+    if (periodKey === 'personalizado' && (!customStart || !customEnd)) {
+      setLoading(false);
+      return;
+    }
+    const range = buildRange(periodKey, customStart, customEnd);
     setLoading(true);
     (async () => {
       try {
-        const [fin, op, clients] = await Promise.all([
+        const [fin, op, clients, produtos] = await Promise.all([
           reportsRepo.getAdminFinancial(clinicaAtivaId, range),
           reportsRepo.getAdminOperational(clinicaAtivaId, range),
           reportsRepo.getAdminClientReport(clinicaAtivaId, range),
+          reportsRepo.getAdminProductSales(clinicaAtivaId, range),
         ]);
         setRevenue(fin.totalRevenue);
+        setRevenueProdutos(produtos.reduce((acc, r) => acc + r.totalRevenue, 0));
         setAppointments(op.concluidos);
         setAverageTicket(fin.averageTicket);
         setGrowth(fin.revenueGrowth);
@@ -122,10 +138,11 @@ export default function AdminRelatoriosPage() {
         setLoading(false);
       }
     })();
-  }, [periodKey, clinicaAtivaId]);
+  }, [periodKey, customStart, customEnd, clinicaAtivaId]);
 
   const goDetails = (cat: string) => {
-    navigate(`/admin/reports-admin/detalhes/${cat}?periodo=${periodKey}`);
+    const extra = periodKey === 'personalizado' ? `&ini=${customStart}&fim=${customEnd}` : '';
+    navigate(`/admin/reports-admin/detalhes/${cat}?periodo=${periodKey}${extra}`);
   };
 
   const grouped = REPORTS.reduce<Record<string, typeof REPORTS>>((acc, r) => {
@@ -138,39 +155,63 @@ export default function AdminRelatoriosPage() {
       <PageHeader
         title="Relatórios"
         subtitle="Visão consolidada da clínica"
-        actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />}
+        actions={
+          <PeriodFilter
+            value={periodKey}
+            onChange={setPeriodKey}
+            customStart={customStart}
+            customEnd={customEnd}
+            onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); }}
+          />
+        }
       />
 
       {loading ? (
         <Loading />
       ) : (
-        <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-4">
-          <SummaryCard
-            title="Faturamento"
-            value={currency(revenue)}
-            icon={<DollarSign className="h-5 w-5" />}
-            trendLabel="no período"
-            growth={growth}
-          />
-          <SummaryCard
-            title="Atendimentos"
-            value={String(appointments)}
-            icon={<CalendarDays className="h-5 w-5" />}
-            trendLabel="concluídos"
-          />
-          <SummaryCard
-            title="Ticket médio"
-            value={currency(averageTicket)}
-            icon={<Wallet className="h-5 w-5" />}
-            trendLabel="por atendimento"
-          />
-          <SummaryCard
-            title="Novos clientes"
-            value={String(novos)}
-            icon={<Users className="h-5 w-5" />}
-            trendLabel="no período"
-          />
-        </div>
+        <>
+          <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <SummaryCard
+              title="Faturamento total"
+              value={currency(revenue + revenueProdutos)}
+              icon={<DollarSign className="h-5 w-5" />}
+              trendLabel="procedimentos + produtos"
+            />
+            <SummaryCard
+              title="Fat. Procedimentos"
+              value={currency(revenue)}
+              icon={<CalendarDays className="h-5 w-5" />}
+              trendLabel="no período"
+              growth={growth}
+            />
+            <SummaryCard
+              title="Fat. Produtos"
+              value={currency(revenueProdutos)}
+              icon={<ShoppingBag className="h-5 w-5" />}
+              trendLabel="no período"
+            />
+          </div>
+          <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <SummaryCard
+              title="Atendimentos"
+              value={String(appointments)}
+              icon={<CalendarDays className="h-5 w-5" />}
+              trendLabel="concluídos"
+            />
+            <SummaryCard
+              title="Ticket médio"
+              value={currency(averageTicket)}
+              icon={<Wallet className="h-5 w-5" />}
+              trendLabel="por atendimento"
+            />
+            <SummaryCard
+              title="Novos clientes"
+              value={String(novos)}
+              icon={<Users className="h-5 w-5" />}
+              trendLabel="no período"
+            />
+          </div>
+        </>
       )}
 
       <div className="mb-2">
