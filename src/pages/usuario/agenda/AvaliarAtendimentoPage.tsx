@@ -169,7 +169,7 @@ export default function AvaliarAtendimentoPage() {
       if (initial) {
         navigate(-1);
       } else {
-        navigate('/avaliar-sucesso', { state: { appointment }, replace: true });
+        navigate('/avaliar-sucesso', { state: { appointment, nota: rating }, replace: true });
       }
     } catch (e: any) {
       setError('Erro ao salvar avaliação: ' + (e?.message ?? ''));

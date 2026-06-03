@@ -10,9 +10,11 @@ const COLOR_SOFT_GREEN = '#6E8F7B';
 
 export default function AvaliacaoSucessoPage() {
   const navigate = useNavigate();
-  const appointment = (useLocation().state as any)?.appointment as
-    | AppointmentModel
-    | undefined;
+  const locState = useLocation().state as
+    | { appointment?: AppointmentModel; nota?: number }
+    | null;
+  const appointment = locState?.appointment;
+  const nota = Math.max(0, Math.min(5, Math.round(locState?.nota ?? 0)));
   const { nomeComercial } = useAppConfig();
 
   return (
@@ -30,7 +32,7 @@ export default function AvaliacaoSucessoPage() {
             <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
           <h1
-            className="absolute left-1/2 -translate-x-1/2 text-xs font-extrabold tracking-[2px]"
+            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold tracking-[2px] md:text-xl"
             style={{ color: COLOR_PRIMARY }}
           >
             FEEDBACK
@@ -78,13 +80,19 @@ export default function AvaliacaoSucessoPage() {
                   Resumo do Atendimento
                 </span>
                 <div className="flex">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <Star
-                      key={i}
-                      className="h-3.5 w-3.5"
-                      style={{ color: COLOR_ACCENT, fill: COLOR_ACCENT }}
-                    />
-                  ))}
+                  {[0, 1, 2, 3, 4].map((i) => {
+                    const filled = i < nota;
+                    return (
+                      <Star
+                        key={i}
+                        className="h-3.5 w-3.5"
+                        style={{
+                          color: filled ? COLOR_ACCENT : `${COLOR_ACCENT}66`,
+                          fill: filled ? COLOR_ACCENT : 'transparent',
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               </div>
               <h3

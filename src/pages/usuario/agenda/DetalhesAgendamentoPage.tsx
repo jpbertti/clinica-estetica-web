@@ -24,7 +24,7 @@ import type {
   FotoSessaoModel,
   TermoAssinadoModel,
 } from '@/types/models';
-import { anamneseRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
+import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
 import { Modal } from '@/components/dialogs/Modal';
@@ -57,15 +57,29 @@ function toBeginningOfSentenceCase(s: string): string {
 export default function DetalhesAgendamentoPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const appointment = (state as any)?.appointment as
+  const stateAppt = (state as any)?.appointment as
     | (AppointmentModel & { evaluation?: EvaluationModel | null })
     | undefined;
+  const [appointment, setAppointment] = useState(stateAppt);
   const { nomeComercial, endereco, cidade, uf, logoUrl } = useAppConfig();
   const [showReschedule, setShowReschedule] = useState(false);
   const [reciboOpen, setReciboOpen] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
+
+  // Atualiza com dados frescos do BD (status, pagamento, avaliação) — o objeto
+  // veio do state da navegação e pode estar desatualizado (ex.: após avaliar).
+  useEffect(() => {
+    const id = stateAppt?.id;
+    if (!id) return;
+    let cancel = false;
+    appointmentsRepo
+      .getById(id)
+      .then((fresh) => { if (!cancel && fresh) setAppointment(fresh); })
+      .catch(() => { /* mantém o snapshot do state */ });
+    return () => { cancel = true; };
+  }, [stateAppt?.id]);
 
   useEffect(() => {
     const apptId = appointment?.id;

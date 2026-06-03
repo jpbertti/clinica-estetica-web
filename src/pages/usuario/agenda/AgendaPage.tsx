@@ -107,6 +107,21 @@ export default function AgendaPage() {
     reload();
   }, [userId]);
 
+  // Recarrega ao voltar o foco/visibilidade da página — assim, depois de avaliar
+  // um atendimento e voltar, o card reflete "Atendimento avaliado" sem F5.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   // Promoções ativas da clínica (banner "Promoção Especial").
   useEffect(() => {
     if (!clinicaId) {
@@ -569,11 +584,16 @@ function ActionArea({
         >
           <Star
             className={cn('h-3.5 w-3.5', isEvaluated ? 'fill-current' : '')}
-            style={{ color: isEvaluated ? COLOR_PRIMARY : COLOR_ACCENT }}
+            style={{
+              color: COLOR_ACCENT,
+              filter: isEvaluated
+                ? `drop-shadow(0 0 2px ${COLOR_ACCENT}) drop-shadow(0 0 5px ${COLOR_ACCENT}99)`
+                : undefined,
+            }}
           />
           <span
             className="text-[12px] font-extrabold"
-            style={{ color: isEvaluated ? COLOR_PRIMARY : COLOR_ACCENT }}
+            style={{ color: isEvaluated ? COLOR_ACCENT : COLOR_PRIMARY }}
           >
             {isEvaluated ? 'Atendimento avaliado' : 'Avaliar atendimento'}
           </span>
