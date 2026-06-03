@@ -21,8 +21,10 @@ import {
   caixaRepo,
   fotosAntesDepoisRepo,
   nfseRepo,
+  packagesRepo,
   termosAssinadosRepo,
 } from '@/repositories';
+import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { supabase } from '@/lib/supabase';
 import { useAppConfig } from '@/stores/appConfig';
 import type {
@@ -69,6 +71,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
 
   const [statusOpen, setStatusOpen] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<'pagar' | 'concluido' | null>(null);
+  const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [caixaWarn, setCaixaWarn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,6 +112,9 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
     if (!clinicaId) return;
     const caixa = await caixaRepo.current(clinicaId).catch(() => null);
     if (!caixa) { setCaixaWarn(true); return; }
+    // Sessão de pacote não pago → cobra o valor do pacote (uma vez).
+    const ctx = appointment.pacoteContratadoId ? await loadPackagePayCtx(appointment) : null;
+    setPkgCtx(ctx && !ctx.alreadyPaid ? ctx : null);
     setStatusOpen(false);
     setPaymentTarget(target);
   };
@@ -116,6 +122,26 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const handlePaymentConfirm = async (result: PaymentResult) => {
     if (!clinicaId || !paymentTarget) return;
     const caixa = await caixaRepo.current(clinicaId).catch(() => null);
+    // Pagamento de pacote: registra no contrato (uma entrada no caixa; sessões herdam).
+    if (pkgCtx && !pkgCtx.alreadyPaid) {
+      try {
+        await packagesRepo.registerPayment({
+          contratoId: pkgCtx.contract.id,
+          caixaId: caixa?.id ?? null,
+          formaPagamento: result.forma_pagamento,
+          parcelas: result.parcelas,
+          valor: result.valor_total,
+        });
+        if (paymentTarget === 'concluido') await appointmentsRepo.updateStatus(ag, 'concluido');
+        toast.success('Pagamento do pacote lançado.');
+        setPaymentTarget(null);
+        setPkgCtx(null);
+        onChanged();
+      } catch (e: any) {
+        toast.error(e?.message ?? 'Erro ao lançar pagamento do pacote.');
+      }
+      return;
+    }
     let comissao = 0;
     try {
       const { data } = await supabase
@@ -277,7 +303,8 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           open
           appointment={appointment}
           descontoMaximoPercentual={descontoMaximo ?? 100}
-          onClose={() => setPaymentTarget(null)}
+          valorOverride={pkgCtx?.amount}
+          onClose={() => { setPaymentTarget(null); setPkgCtx(null); }}
           onConfirm={handlePaymentConfirm}
         />
       )}

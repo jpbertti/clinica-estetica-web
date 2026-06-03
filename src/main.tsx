@@ -56,21 +56,36 @@ function Boot() {
   const [ready, setReady] = React.useState(false);
 
   React.useEffect(() => {
-    (async () => {
-      await useAuth.getState().initialize();
-      // Em modo multi-clínica, NÃO carregamos config aqui — ela depende de
-      // qual clínica está ativa. Os shells (UsuarioShell via slug,
-      // AdminShell/ProfissionalShell via auth.clinicaAtivaId) chamam
-      // `useAppConfig.loadConfig(clinicaId)` quando souberem qual clínica.
-      // Restauramos só a seleção persistida do cliente.
-      try {
-        const { useClinicSelection } = await import('@/stores/clinicSelection');
-        await useClinicSelection.getState().restoreFromStorage();
-      } catch {
-        /* opcional */
+    let done = false;
+    const finish = () => {
+      if (!done) {
+        done = true;
+        setReady(true);
       }
-      setReady(true);
+    };
+    (async () => {
+      try {
+        await useAuth.getState().initialize();
+        // Em modo multi-clínica, NÃO carregamos config aqui — ela depende de
+        // qual clínica está ativa. Os shells (UsuarioShell via slug,
+        // AdminShell/ProfissionalShell via auth.clinicaAtivaId) chamam
+        // `useAppConfig.loadConfig(clinicaId)` quando souberem qual clínica.
+        // Restauramos só a seleção persistida do cliente.
+        try {
+          const { useClinicSelection } = await import('@/stores/clinicSelection');
+          await useClinicSelection.getState().restoreFromStorage();
+        } catch {
+          /* opcional */
+        }
+      } catch {
+        /* mesmo se a inicialização falhar, renderiza (guard manda p/ login) */
+      } finally {
+        finish();
+      }
     })();
+    // Rede travada / sessão pendurada não podem prender o app no spinner.
+    const t = setTimeout(finish, 8000);
+    return () => clearTimeout(t);
   }, []);
 
   if (!ready) {

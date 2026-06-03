@@ -33,6 +33,8 @@ import {
   PaymentDialog,
   type PaymentResult,
 } from '@/components/dialogs/PaymentDialog';
+import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
+import { packagesRepo } from '@/repositories/packages';
 import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet';
 import { SwitchProfessionalDialog } from '@/components/dialogs/SwitchProfessionalDialog';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
@@ -118,6 +120,7 @@ export default function ProfissionalAgendaPage() {
     appt: AppointmentModel;
     newStatus: AppointmentStatus | 'pagar';
   } | null>(null);
+  const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
   const [descontoMaximo, setDescontoMaximo] = useState(100);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentModel | null>(null);
   const [switchTarget, setSwitchTarget] = useState<AppointmentModel | null>(null);
@@ -269,6 +272,9 @@ export default function ProfissionalAgendaPage() {
       } catch {
         setDescontoMaximo(100);
       }
+      // Sessão de pacote ainda não pago → cobra o VALOR DO PACOTE (uma vez).
+      const ctx = appt.pacoteContratadoId ? await loadPackagePayCtx(appt) : null;
+      setPkgCtx(ctx && !ctx.alreadyPaid ? ctx : null);
       setPaymentTarget({ appt, newStatus });
       return;
     }
@@ -392,8 +398,30 @@ export default function ProfissionalAgendaPage() {
 
   const handlePaymentConfirm = async (result: PaymentResult) => {
     if (!paymentTarget) return;
-    await applyStatusUpdate(paymentTarget.appt, paymentTarget.newStatus, result);
+    const { appt, newStatus } = paymentTarget;
+    if (pkgCtx && !pkgCtx.alreadyPaid) {
+      try {
+        await packagesRepo.registerPayment({
+          contratoId: pkgCtx.contract.id,
+          caixaId: activeCaixaId,
+          formaPagamento: result.forma_pagamento,
+          parcelas: result.parcelas,
+          valor: result.valor_total,
+        });
+        if (newStatus === 'concluido') await appointmentsRepo.updateStatus(appt.id, 'concluido');
+        await sendStatusNotifications(appt, newStatus, result);
+        toast.success('Pagamento do pacote lançado.');
+        await loadAppointments();
+      } catch (e: any) {
+        toast.error(e?.message ?? 'Erro ao lançar pagamento do pacote.');
+      }
+      setPaymentTarget(null);
+      setPkgCtx(null);
+      return;
+    }
+    await applyStatusUpdate(appt, newStatus, result);
     setPaymentTarget(null);
+    setPkgCtx(null);
   };
 
   const handleMarkUnpaid = async () => {
@@ -735,7 +763,8 @@ export default function ProfissionalAgendaPage() {
           open
           appointment={paymentTarget.appt}
           descontoMaximoPercentual={descontoMaximo}
-          onClose={() => setPaymentTarget(null)}
+          valorOverride={pkgCtx?.amount}
+          onClose={() => { setPaymentTarget(null); setPkgCtx(null); }}
           onConfirm={handlePaymentConfirm}
         />
       )}

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaAcesso, UserType } from '@/types/models';
@@ -41,7 +42,7 @@ interface AuthState {
   updatePassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (presetUser?: User) => Promise<void>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
   refreshClinicas: () => Promise<void>;
   /** Define qual clínica está ativa no shell admin/profissional (persiste). */
@@ -80,18 +81,18 @@ export const useAuth = create<AuthState>((set, get) => ({
   initialize: async () => {
     const { data } = await supabase.auth.getSession();
     if (data.session) {
-      await get().refreshProfile();
+      await get().refreshProfile(data.session.user);
       await get().refreshClinicas();
       set({ isAuthenticated: true });
     }
     set({ ready: true });
 
-    supabase.auth.onAuthStateChange(async (event) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        await get().refreshProfile();
-        await get().refreshClinicas();
-        set({ isAuthenticated: true, recoveryMode: false });
-      } else if (event === 'SIGNED_OUT') {
+    supabase.auth.onAuthStateChange((event, session) => {
+      // IMPORTANTE: NÃO chamar funções do supabase (getUser/getSession/queries)
+      // diretamente aqui dentro — isso trava o lock interno do GoTrue e pendura
+      // todas as queries seguintes ("fica carregando"). Deferimos com setTimeout
+      // (roda após o callback liberar o lock) e usamos a `session` recebida.
+      if (event === 'SIGNED_OUT') {
         set({
           isAuthenticated: false,
           recoveryMode: false,
@@ -107,17 +108,42 @@ export const useAuth = create<AuthState>((set, get) => ({
           clinicaAtivaId: null,
         });
         try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
-      } else if (event === 'PASSWORD_RECOVERY') {
+        return;
+      }
+      if (event === 'PASSWORD_RECOVERY') {
         set({ recoveryMode: true });
+        return;
+      }
+      if (
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') &&
+        session?.user
+      ) {
+        const user = session.user;
+        setTimeout(() => {
+          void (async () => {
+            // Em refresh de token do MESMO usuário, o perfil não mudou — só
+            // garante o estado autenticado, sem refazer as queries.
+            if (get().userId !== user.id) {
+              await get().refreshProfile(user);
+              await get().refreshClinicas();
+            }
+            set({ isAuthenticated: true, recoveryMode: false });
+          })();
+        }, 0);
       }
     });
   },
 
   clearRecoveryMode: () => set({ recoveryMode: false }),
 
-  refreshProfile: async () => {
-    const { data: userData } = await supabase.auth.getUser();
-    const user = userData.user;
+  refreshProfile: async (presetUser?: User) => {
+    // Usa o usuário da sessão quando disponível (evita getUser(), que dentro do
+    // onAuthStateChange causaria deadlock). Só chama getUser() fora desse fluxo.
+    let user = presetUser ?? null;
+    if (!user) {
+      const { data: userData } = await supabase.auth.getUser();
+      user = userData.user;
+    }
     if (!user) return;
     const { data: profile } = await supabase
       .from('perfis')

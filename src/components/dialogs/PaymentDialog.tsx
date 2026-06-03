@@ -24,6 +24,8 @@ interface Props {
   open: boolean;
   appointment: AppointmentModel | null;
   descontoMaximoPercentual: number;
+  /** Sobrescreve o valor a cobrar (ex.: sessão de pacote → valor do pacote). */
+  valorOverride?: number;
   onClose: () => void;
   onConfirm: (result: PaymentResult) => Promise<void> | void;
 }
@@ -40,10 +42,12 @@ export function PaymentDialog({
   open,
   appointment,
   descontoMaximoPercentual,
+  valorOverride,
   onClose,
   onConfirm,
 }: Props) {
   const valorOriginal = useMemo(() => {
+    if (valorOverride != null) return valorOverride;
     if (!appointment) return 0;
     return Number(
       appointment.valorOriginal ??
@@ -51,7 +55,7 @@ export function PaymentDialog({
         appointment.servicoPreco ??
         0
     );
-  }, [appointment]);
+  }, [appointment, valorOverride]);
 
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('dinheiro');
   const [parcelas, setParcelas] = useState(1);
