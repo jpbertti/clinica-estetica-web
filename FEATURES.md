@@ -138,8 +138,11 @@ Cada vínculo `profissional_clinicas` tem um mapa `permissoes` (JSONB) com flags
 clientes, vender_produtos, lista_espera**. O admin define no **Editar Profissional** (card
 "Permissões do profissional"; só aparece para papel profissional — admin tem tudo).
 `professionalsRepo.getPermissoes/setPermissoes` + `src/features/permissoes/permissoes.ts`.
-✅ **Gating no frontend** já aplicado: `auth.hasPermissao` + `PermissaoGuard` nas rotas e cards
-do hub. *Pendente p/ produção:* rodar `database/migration_permissoes_profissional.sql`.
-*Próximo passo (hardening):* **enforce no backend** (RLS/RPC) para Caixa/Clientes/Produtos —
-hoje a RLS já é por membro da clínica; um enforce por flag exigiria checar `permissoes` no banco.
+✅ **Gating no frontend** (`auth.hasPermissao` + `PermissaoGuard`) **e enforce no backend**
+(RLS). Helper SQL `has_permissao(clinica, perm)` (admin/super sempre true) aplicado em:
+**caixas** (ler = membro p/ não quebrar pagamento; abrir/fechar/sangria = `caixa`), **contas**
+(leitura + gestão por `caixa`), **vendas_produtos** (inserir = `vender_produtos`),
+**lista_espera** (gestão = `lista_espera`). `clientes` segue só no frontend (perfis tem RLS
+ampla + criação via RPC). *Pendente p/ produção:* rodar
+`database/migration_permissoes_profissional.sql` **e** `database/migration_permissoes_enforce.sql`.
 

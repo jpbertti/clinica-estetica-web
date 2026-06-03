@@ -879,23 +879,54 @@ CREATE POLICY "Dash: membro gerencia" ON public.dashboard_atividades
     USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
     WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
 
--- ---------- caixas / contas / vendas_produtos / produtos ----------
-CREATE POLICY "Caixa: membro gerencia" ON public.caixas
-    FOR ALL TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+-- Permissão granular do profissional (admin/super sempre true). Ver 0016.
+CREATE OR REPLACE FUNCTION public.has_permissao(p_clinica UUID, p_perm TEXT)
+RETURNS BOOLEAN AS $$
+BEGIN
+    IF p_clinica IS NULL THEN
+        RETURN FALSE;
+    END IF;
+    IF public.is_super_admin() OR public.is_clinic_admin(p_clinica) THEN
+        RETURN TRUE;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profissional_clinicas
+        WHERE profissional_id = auth.uid()
+          AND clinica_id = p_clinica
+          AND ativo = true
+          AND COALESCE((permissoes ->> p_perm)::boolean, false)
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
-CREATE POLICY "Conta: admin da clínica lê" ON public.contas
+-- ---------- caixas / contas / vendas_produtos / produtos ----------
+-- Caixa: ler = membro (mantém pagamento de atendimento); abrir/fechar/sangria = flag 'caixa'.
+CREATE POLICY "Caixa: membro lê" ON public.caixas
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+CREATE POLICY "Caixa: permissao insere" ON public.caixas
+    FOR INSERT TO authenticated
+    WITH CHECK (public.has_permissao(clinica_id, 'caixa'));
+CREATE POLICY "Caixa: permissao atualiza" ON public.caixas
+    FOR UPDATE TO authenticated
+    USING (public.has_permissao(clinica_id, 'caixa'))
+    WITH CHECK (public.has_permissao(clinica_id, 'caixa'));
+CREATE POLICY "Caixa: permissao exclui" ON public.caixas
+    FOR DELETE TO authenticated
+    USING (public.has_permissao(clinica_id, 'caixa'));
+
+CREATE POLICY "Conta: leitura" ON public.contas
     FOR SELECT TO authenticated
     USING (
         public.is_clinic_admin(clinica_id)
         OR public.is_super_admin()
         OR auth.uid() = profissional_id
+        OR public.has_permissao(clinica_id, 'caixa')
     );
-CREATE POLICY "Conta: admin da clínica gerencia" ON public.contas
+CREATE POLICY "Conta: gerencia" ON public.contas
     FOR ALL TO authenticated
-    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
-    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+    USING (public.has_permissao(clinica_id, 'caixa'))
+    WITH CHECK (public.has_permissao(clinica_id, 'caixa'));
 
 CREATE POLICY "Prod: público vê ativos" ON public.produtos FOR SELECT USING (ativo = true);
 CREATE POLICY "Prod: admin gerencia" ON public.produtos
@@ -910,9 +941,9 @@ CREATE POLICY "Hist: membro lê" ON public.historico_estoque
 CREATE POLICY "Venda: cliente vê suas" ON public.vendas_produtos
     FOR SELECT TO authenticated
     USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
-CREATE POLICY "Venda: membro insere" ON public.vendas_produtos
+CREATE POLICY "Venda: permissao insere" ON public.vendas_produtos
     FOR INSERT TO authenticated
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    WITH CHECK (public.has_permissao(clinica_id, 'vender_produtos'));
 CREATE POLICY "Venda: admin atualiza" ON public.vendas_produtos
     FOR UPDATE TO authenticated
     USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
@@ -2408,20 +2439,20 @@ ALTER TABLE public.lista_espera ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "ListaEspera: ver" ON public.lista_espera;
 CREATE POLICY "ListaEspera: ver" ON public.lista_espera
     FOR SELECT TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin() OR auth.uid() = cliente_id);
+    USING (public.has_permissao(clinica_id, 'lista_espera') OR auth.uid() = cliente_id);
 DROP POLICY IF EXISTS "ListaEspera: criar" ON public.lista_espera;
 CREATE POLICY "ListaEspera: criar" ON public.lista_espera
     FOR INSERT TO authenticated
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin() OR auth.uid() = cliente_id);
+    WITH CHECK (public.has_permissao(clinica_id, 'lista_espera') OR auth.uid() = cliente_id);
 DROP POLICY IF EXISTS "ListaEspera: atualizar" ON public.lista_espera;
 CREATE POLICY "ListaEspera: atualizar" ON public.lista_espera
     FOR UPDATE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin())
-    WITH CHECK (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.has_permissao(clinica_id, 'lista_espera'))
+    WITH CHECK (public.has_permissao(clinica_id, 'lista_espera'));
 DROP POLICY IF EXISTS "ListaEspera: excluir" ON public.lista_espera;
 CREATE POLICY "ListaEspera: excluir" ON public.lista_espera
     FOR DELETE TO authenticated
-    USING (public.is_clinic_member(clinica_id) OR public.is_super_admin());
+    USING (public.has_permissao(clinica_id, 'lista_espera'));
 
 -- ===========================================================================
 -- PUSH SUBSCRIPTIONS (Web Push / PWA) — ver 0013_push_subscriptions.sql
