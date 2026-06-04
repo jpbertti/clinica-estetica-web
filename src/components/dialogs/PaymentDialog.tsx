@@ -155,7 +155,12 @@ export function PaymentDialog({
             <p className="font-display text-2xl font-bold text-primary">{currency(valorTotal)}</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="text" onClick={onClose} disabled={saving}>
+            <Button
+              variant="text"
+              className="bg-transparent text-accent hover:bg-accent/10"
+              onClick={onClose}
+              disabled={saving}
+            >
               Cancelar
             </Button>
             <Button onClick={handleConfirm} loading={saving}>

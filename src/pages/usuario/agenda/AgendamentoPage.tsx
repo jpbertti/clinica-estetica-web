@@ -70,6 +70,9 @@ export default function AgendamentoPage() {
   const [clinicConfigMap, setClinicConfigMap] = useState<Record<number, any>>({});
   const [profWorkMap, setProfWorkMap] = useState<Record<number, any> | null>(null);
   const [blockedDaysInMonth, setBlockedDaysInMonth] = useState<Set<number>>(new Set());
+  // Validação: precisa escolher o profissional ANTES de selecionar a data.
+  const [profError, setProfError] = useState(false);
+  const [shakeProfs, setShakeProfs] = useState(false);
 
   const targetServiceId = state.service?.id ?? state.serviceId;
   const targetPackageId = state.pacote?.id;
@@ -354,6 +357,7 @@ export default function AgendamentoPage() {
     }
     setSelectedProf(p);
     setSelectedTime(null);
+    setProfError(false);
     setTimeSlots([]);
   };
 
@@ -477,7 +481,15 @@ export default function AgendamentoPage() {
           >
             Selecione o Profissional
           </h2>
-          <div className="mt-4 min-h-[200px]">
+          {profError && (
+            <p className="mt-1 text-sm font-semibold" style={{ color: '#DC2626' }}>
+              Campo obrigatório — escolha o profissional antes de selecionar a data.
+            </p>
+          )}
+          <div
+            className={cn('mt-4 min-h-[200px]', shakeProfs && 'animate-shake')}
+            onAnimationEnd={() => setShakeProfs(false)}
+          >
             {loadingProfs ? (
               <div className="flex h-44 items-center justify-center">
                 <div
@@ -649,6 +661,12 @@ export default function AgendamentoPage() {
                         key={i}
                         disabled={isPast || isUnavailable}
                         onClick={() => {
+                          // Exige escolher o profissional antes da data.
+                          if (!selectedProf) {
+                            setProfError(true);
+                            setShakeProfs(true);
+                            return;
+                          }
                           setSelectedDate(
                             new Date(
                               selectedDate.getFullYear(),
