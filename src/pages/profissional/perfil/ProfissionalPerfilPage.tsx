@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Badge as BadgeIcon,
   Camera,
   ChevronRight,
   ClipboardList,
@@ -13,6 +12,7 @@ import {
   LogOut,
   Lock,
   Pencil,
+  User,
   Utensils,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
@@ -132,7 +132,7 @@ export default function ProfissionalPerfilPage() {
         <Card>
           <div className="mb-4 flex items-center gap-3">
             <span className="rounded-md bg-soft-green p-2 text-primary">
-              <BadgeIcon className="h-4 w-4" />
+              <User className="h-4 w-4" />
             </span>
             <h3 className="font-display text-xl font-bold text-primary">Dados Pessoais</h3>
           </div>

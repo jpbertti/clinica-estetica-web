@@ -411,7 +411,11 @@ function LunchTab({
             <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
               <div className="w-32 shrink-0">
                 <p className="font-semibold text-primary">{DIAS_FULL[r.diaSemana]}</p>
-                {notWorking && <p className="text-[11px] text-ink-muted">Sem expediente</p>}
+                {notWorking && (
+                  <p className="text-[11px] text-ink-muted">
+                    {isClinicClosed ? 'Clínica fechada' : 'Sem expediente'}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <input
