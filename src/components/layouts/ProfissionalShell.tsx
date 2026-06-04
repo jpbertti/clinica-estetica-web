@@ -67,7 +67,9 @@ export function ProfissionalShell() {
             >
               <Bell className="h-5 w-5" />
               {unread > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-accent ring-2 ring-white" />
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                  {unread > 99 ? '99+' : unread}
+                </span>
               )}
             </button>
             <button

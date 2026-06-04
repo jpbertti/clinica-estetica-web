@@ -176,14 +176,14 @@ function extractChanges(metadata?: Record<string, any> | null): ChangeItem[] {
  */
 export function NotificationBell() {
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
-  const [hasUnread, setHasUnread] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
 
   const checkUnread = () => {
     if (!clinicaId) return;
     dashboardRepo
       .countUnreadActivities(clinicaId)
-      .then((c) => setHasUnread(c > 0))
+      .then((c) => setUnread(c))
       .catch(() => {});
   };
 
@@ -201,18 +201,14 @@ export function NotificationBell() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="relative rounded-lg p-2 transition-colors hover:bg-bg"
+        className="relative rounded-full p-2 text-primary transition-colors hover:bg-bg"
         title="Atividades"
         aria-label="Atividades"
-        style={{ color: hasUnread ? COLOR_PRIMARY : COLOR_ACCENT }}
       >
-        <Bell className="h-[26px] w-[26px]" fill={hasUnread ? COLOR_PRIMARY : 'none'} />
-        {hasUnread && (
-          <span
-            className="absolute right-0.5 top-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full"
-            style={{ backgroundColor: COLOR_ACCENT }}
-          >
-            <span className="h-[5px] w-[5px] rounded-full bg-white" />
+        <Bell className="h-5 w-5" />
+        {unread > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+            {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
