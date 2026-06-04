@@ -254,7 +254,7 @@ export default function AdminListaEsperaPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={cn('mx-auto', isProf ? 'max-w-6xl' : 'max-w-3xl')}>
       <PageHeader
         title="Lista de espera"
         subtitle="Clientes aguardando vaga"

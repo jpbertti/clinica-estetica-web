@@ -93,7 +93,7 @@ export default function ModelosTermoPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
       <PageHeader
         title="Modelos de Termo"
         subtitle="Termos de consentimento da sua clínica"

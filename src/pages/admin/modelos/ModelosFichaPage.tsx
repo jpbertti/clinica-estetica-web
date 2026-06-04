@@ -103,7 +103,7 @@ export default function ModelosFichaPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
       <PageHeader
         title="Modelos de ficha"
         subtitle="Personalize as fichas de anamnese da sua clínica"
