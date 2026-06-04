@@ -7,6 +7,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
+import { UserNotificationsModal } from '@/components/common/UserNotificationsModal';
 import { cn } from '@/lib/cn';
 
 const tabs = [
@@ -23,6 +24,7 @@ export function ProfissionalShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [unread, setUnread] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   // Sincroniza configurações da clínica ativa sempre que ela muda.
   useEffect(() => {
@@ -59,7 +61,7 @@ export function ProfissionalShell() {
           <div className="flex items-center gap-2">
             <ClinicSwitcher compact />
             <button
-              onClick={() => navigate('/profissional/notificacoes')}
+              onClick={() => setNotifOpen(true)}
               className="relative rounded-full p-2 text-primary hover:bg-bg"
               title="Notificações"
             >
@@ -70,7 +72,7 @@ export function ProfissionalShell() {
             </button>
             <button
               onClick={() => navigate('/profissional/confirmacao-logout')}
-              className="rounded-full p-2 text-ink-muted hover:bg-bg hover:text-status-error"
+              className="rounded-full p-2 text-status-error"
               title="Sair"
             >
               <LogOut className="h-5 w-5" />
@@ -120,6 +122,10 @@ export function ProfissionalShell() {
           })}
         </div>
       </nav>
+
+      {notifOpen && userId && (
+        <UserNotificationsModal userId={userId} onClose={() => setNotifOpen(false)} />
+      )}
     </div>
   );
 }

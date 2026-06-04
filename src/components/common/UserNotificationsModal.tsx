@@ -1,0 +1,281 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  CalendarCheck,
+  CalendarOff,
+  CheckCircle,
+  Construction,
+  Layers,
+  Sparkles,
+  UserPlus,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { notificationsRepo } from '@/repositories/notifications';
+import type { NotificationModel } from '@/types/models';
+
+const COLOR_PRIMARY = '#2F5E46';
+const COLOR_ACCENT = '#C7A36B';
+
+/** Avisa o shell (badge do sino) que as notificações mudaram. */
+function notifyChanged() {
+  window.dispatchEvent(new CustomEvent('notif:changed'));
+}
+
+function iconFor(tipo?: string | null, className = 'h-5 w-5') {
+  switch (tipo) {
+    case 'agendamento': return <CalendarCheck className={className} />;
+    case 'cancelamento': return <X className={className} />;
+    case 'reagendamento': return <CalendarOff className={className} />;
+    case 'confirmado':
+    case 'concluido':
+    case 'status_change': return <CheckCircle className={className} />;
+    case 'avaliacao': return <Sparkles className={className} />;
+    case 'pagamento': return <Wallet className={className} />;
+    case 'novo_usuario': return <UserPlus className={className} />;
+    case 'novo_procedimento': return <Layers className={className} />;
+    case 'novo_profissional': return <Construction className={className} />;
+    default: return <Bell className={className} />;
+  }
+}
+
+function categoryLabel(tipo?: string | null) {
+  switch (tipo) {
+    case 'agendamento': return 'Novo Agendamento';
+    case 'cancelamento': return 'Cancelamento';
+    case 'reagendamento': return 'Reagendamento';
+    case 'confirmado':
+    case 'concluido':
+    case 'status_change': return 'Atualização';
+    case 'avaliacao': return 'Agradecimento';
+    case 'novo_usuario': return 'Novo Cliente';
+    case 'novo_procedimento': return 'Novo Procedimento';
+    case 'novo_profissional': return 'Nova Contratação';
+    case 'pagamento': return 'Pagamento';
+    case 'no_show': return 'No-show';
+    case 'foto': return 'Fotos Antes/Depois';
+    case 'logger': return 'Histórico';
+    default: return 'Sistema';
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmtHora = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtDataHora = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+function fullDateLabel(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yest = new Date(today.getTime() - 86400000);
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (day.getTime() === today.getTime()) return 'HOJE';
+  if (day.getTime() === yest.getTime()) return 'ONTEM';
+  return `${cap(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+/**
+ * Modal de notificações do usuário (profissional/cliente) — mesma UX do sino do
+ * admin: lista (Novas/Anteriores) + tela de detalhes ao tocar. Lê de `notificacoes`.
+ */
+export function UserNotificationsModal({ userId, onClose }: { userId: string; onClose: () => void }) {
+  const [items, setItems] = useState<NotificationModel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<NotificationModel | null>(null);
+
+  const load = (silent = false) => {
+    if (!silent) setLoading(true);
+    notificationsRepo
+      .listForUser(userId)
+      .then(setItems)
+      .catch(() => setItems([]))
+      .finally(() => { if (!silent) setLoading(false); });
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (detail) setDetail(null);
+      else onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [detail, onClose]);
+
+  const marcarComoLida = (id: string) => {
+    setItems((arr) => arr.map((n) => (n.id === id ? { ...n, isLida: true } : n)));
+    notificationsRepo.markRead(id).then(notifyChanged).catch(() => {});
+  };
+  const marcarTodas = () => {
+    setItems((arr) => arr.map((n) => ({ ...n, isLida: true })));
+    notificationsRepo.markAllRead(userId).then(notifyChanged).catch(() => {});
+  };
+
+  const novas = useMemo(() => items.filter((n) => !n.isLida), [items]);
+  const anteriores = useMemo(() => items.filter((n) => n.isLida), [items]);
+  const grupos = useMemo(() => {
+    const m = new Map<string, NotificationModel[]>();
+    for (const n of anteriores) {
+      const k = fullDateLabel(n.dataCriacao);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k)!.push(n);
+    }
+    return Array.from(m.entries());
+  }, [anteriores]);
+
+  const onTap = (n: NotificationModel) => {
+    if (!n.isLida) marcarComoLida(n.id);
+    setDetail({ ...n, isLida: true });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[6vh]">
+      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }}>
+        {/* Header */}
+        <div className="px-4 pt-4">
+          <div className="flex items-center justify-between">
+            <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label="Fechar">
+              <X className="h-5 w-5" />
+            </button>
+            <h2 className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>Notificações</h2>
+            <span className="w-8" />
+          </div>
+          {novas.length > 0 && (
+            <div className="mt-3 flex justify-center">
+              <button onClick={marcarTodas} className="text-[11px] font-bold uppercase tracking-[1.2px]" style={{ color: COLOR_ACCENT }}>
+                Marcar Todas como Lidas
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Lista */}
+        <div className="flex-1 overflow-y-auto px-6 py-4">
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }} />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center pt-20 text-center">
+              <Bell className="h-16 w-16" style={{ color: `${COLOR_ACCENT}33` }} />
+              <p className="mt-4 text-lg font-bold" style={{ color: COLOR_PRIMARY }}>Nenhuma notificação</p>
+            </div>
+          ) : (
+            <>
+              {novas.length > 0 && (
+                <>
+                  <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>Novas</p>
+                  <div className="mt-4 space-y-4">
+                    {novas.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
+                  </div>
+                  <div className="h-6" />
+                </>
+              )}
+              {grupos.map(([label, list], gi) => (
+                <div key={label} className={gi === 0 && novas.length > 0 ? '' : 'mt-6'}>
+                  {gi === 0 && novas.length > 0 ? (
+                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>Anteriores</p>
+                  ) : (
+                    <p className="font-display text-sm font-bold tracking-[1px]" style={{ color: `${COLOR_PRIMARY}66` }}>{label}</p>
+                  )}
+                  <div className="mt-4 space-y-4">
+                    {list.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+
+      {detail && <DetalheNotificacao n={detail} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}
+
+function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
+  return (
+    <button
+      onClick={onTap}
+      className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
+      style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? '1px solid #E0E0E0' : undefined }}
+    >
+      {!n.isLida && <span className="absolute right-3 top-3 h-2 w-2 rounded-full" style={{ backgroundColor: COLOR_ACCENT }} />}
+      <div className="flex items-start gap-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}>
+          {iconFor(n.tipo)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{n.titulo}</p>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">{n.mensagem}</p>
+          <div className="mt-3 flex items-center justify-between">
+            <span className="text-[11px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ACCENT}CC` }}>
+              {fmtHora(n.dataCriacao)} · {categoryLabel(n.tipo)}
+            </span>
+            <ArrowRight className="h-3 w-3" style={{ color: `${COLOR_ACCENT}80` }} />
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
+      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 py-4">
+          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label="Voltar">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <h3 className="font-display text-base font-bold tracking-[1.2px]" style={{ color: COLOR_PRIMARY }}>Detalhes da Notificação</h3>
+          <span className="w-9" />
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-4">
+          <div className="rounded-[24px] bg-white p-6 shadow-elev">
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}>
+                {iconFor(n.tipo, 'h-6 w-6')}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>{n.titulo}</h4>
+                <p className="text-xs font-medium text-gray-500">{fmtDataHora(n.dataCriacao)}</p>
+              </div>
+            </div>
+
+            <div className="my-6 border-t border-divider" />
+
+            <InfoRow label="Tipo" value={categoryLabel(n.tipo)} />
+
+            <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>Mensagem</p>
+            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{n.mensagem}</p>
+          </div>
+          <div className="h-4" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center">
+      <span className="flex-[2] text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{label}</span>
+      <span className="flex-[3] text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{value}</span>
+    </div>
+  );
+}
