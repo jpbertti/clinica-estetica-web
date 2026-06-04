@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
   CalendarClock,
+  ChartColumn,
   ClipboardList,
   FileSignature,
   Hourglass,
   ShoppingBag,
-  Star,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -83,7 +83,7 @@ export default function ProfissionalHomePage() {
           onClick={() => navigate('/profissional/relatorios')}
           className="text-left"
         >
-          <Kpi icon={<Star className="h-5 w-5" />} label="Ver relatórios" value="→" />
+          <Kpi icon={<ChartColumn className="h-5 w-5" />} label="Ver relatórios" value="→" />
         </button>
       </div>
 
