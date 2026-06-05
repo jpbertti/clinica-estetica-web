@@ -66,7 +66,20 @@ export default function PerfilPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  const PALAVRA_CONFIRMACAO = 'Confirmar';
+  const podeExcluir = confirmText.trim() === PALAVRA_CONFIRMACAO;
+
+  const abrirExclusao = () => {
+    setConfirmText('');
+    setConfirmDelete(true);
+  };
+  const fecharExclusao = () => {
+    setConfirmDelete(false);
+    setConfirmText('');
+  };
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -83,6 +96,7 @@ export default function PerfilPage() {
   };
 
   const handleExcluirConta = async () => {
+    if (!podeExcluir) return;
     setDeleting(true);
     try {
       await excluirMeusDados();
@@ -90,7 +104,7 @@ export default function PerfilPage() {
       navigate('/login', { replace: true });
     } catch (e: any) {
       setDeleting(false);
-      setConfirmDelete(false);
+      fecharExclusao();
       showToast(e?.message ?? 'Erro ao excluir a conta.', false);
     }
   };
@@ -431,7 +445,7 @@ export default function PerfilPage() {
               icon={<Trash2 className="h-5 w-5" />}
               title="Excluir minha conta"
               subtitle="Apagar/anonimizar meus dados (LGPD)"
-              onClick={() => setConfirmDelete(true)}
+              onClick={abrirExclusao}
             />
             <ActionItem
               icon={<LogOut className="h-5 w-5" />}
@@ -469,9 +483,27 @@ export default function PerfilPage() {
               Registros clínicos (fichas, termos e fotos) permanecem sob guarda da clínica,
               conforme obrigações legais, sem vínculo com um perfil identificável.
             </p>
+
+            <label className="mt-4 block">
+              <span className="text-sm text-ink">
+                Para confirmar, digite <strong>{PALAVRA_CONFIRMACAO}</strong> abaixo:
+              </span>
+              <input
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                disabled={deleting}
+                placeholder={PALAVRA_CONFIRMACAO}
+                autoFocus
+                autoComplete="off"
+                aria-label={`Digite ${PALAVRA_CONFIRMACAO} para confirmar`}
+                className="input-field mt-1.5"
+                onKeyDown={(e) => { if (e.key === 'Enter' && podeExcluir) handleExcluirConta(); }}
+              />
+            </label>
+
             <div className="mt-5 flex justify-end gap-2">
               <button
-                onClick={() => setConfirmDelete(false)}
+                onClick={fecharExclusao}
                 disabled={deleting}
                 className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
               >
@@ -479,8 +511,8 @@ export default function PerfilPage() {
               </button>
               <button
                 onClick={handleExcluirConta}
-                disabled={deleting}
-                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+                disabled={deleting || !podeExcluir}
+                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleting ? (
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
