@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
@@ -59,7 +60,6 @@ export default function ProfissionalConfigAgendaPage() {
   const { userId, clinicaAtivaId } = useAuth();
 
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [loading, setLoading] = useState(true);
   const [clinicDays, setClinicDays] = useState<Set<number>>(new Set());
 
   const [working, setWorking] = useState<WorkingHour[]>([]);
@@ -72,54 +72,52 @@ export default function ProfissionalConfigAgendaPage() {
   const [newBlockOpen, setNewBlockOpen] = useState(false);
   const [deleteBlockId, setDeleteBlockId] = useState<string | null>(null);
 
+  const { data: cfgData, isLoading: loading } = useQuery({
+    queryKey: ['prof', 'config-agenda', userId, clinicaAtivaId],
+    enabled: !!userId && !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const uId = userId as string;
+      const [days, workRows, lunchRows, blockRows] = await Promise.all([
+        professionalsRepo.getClinicAvailabilityDays(cId),
+        professionalsRepo.getWorkingHours(uId, cId),
+        professionalsRepo.getLunchHours(uId, cId),
+        professionalsRepo.listAgendaBlocks(cId, uId, today()),
+      ]);
+      const workMap = new Map<number, any>();
+      workRows.forEach((r: any) => workMap.set(r.dia_semana, r));
+      const work: WorkingHour[] = Array.from({ length: 7 }, (_, d) => {
+        const r = workMap.get(d);
+        return {
+          diaSemana: d,
+          horaInicio: trimSeconds(r?.hora_inicio ?? '08:00'),
+          horaFim: trimSeconds(r?.hora_fim ?? '18:00'),
+          fechado: r?.fechado ?? false,
+        };
+      });
+      const lunchMap = new Map<number, any>();
+      lunchRows.forEach((r: any) => lunchMap.set(r.dia_semana, r));
+      const lunchArr: LunchHour[] = Array.from({ length: 7 }, (_, d) => {
+        const r = lunchMap.get(d);
+        return {
+          diaSemana: d,
+          horaInicio: trimSeconds(r?.hora_inicio ?? '12:00'),
+          horaFim: trimSeconds(r?.hora_fim ?? '13:00'),
+          ativo: r?.ativo ?? d !== 0,
+        };
+      });
+      return { days, work, lunchArr, blocks: blockRows as BlockRow[] };
+    },
+  });
+
+  // Semeia o estado editável quando os dados chegam (ou mudam de clínica).
   useEffect(() => {
-    if (!userId || !clinicaAtivaId) return;
-    (async () => {
-      setLoading(true);
-      try {
-        const [days, workRows, lunchRows, blockRows] = await Promise.all([
-          professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
-          professionalsRepo.getWorkingHours(userId, clinicaAtivaId),
-          professionalsRepo.getLunchHours(userId, clinicaAtivaId),
-          professionalsRepo.listAgendaBlocks(clinicaAtivaId, userId, today()),
-        ]);
-        setClinicDays(days);
-
-        const workMap = new Map<number, any>();
-        workRows.forEach((r: any) => workMap.set(r.dia_semana, r));
-        setWorking(
-          Array.from({ length: 7 }, (_, d) => {
-            const r = workMap.get(d);
-            return {
-              diaSemana: d,
-              horaInicio: trimSeconds(r?.hora_inicio ?? '08:00'),
-              horaFim: trimSeconds(r?.hora_fim ?? '18:00'),
-              fechado: r?.fechado ?? false,
-            };
-          })
-        );
-
-        const lunchMap = new Map<number, any>();
-        lunchRows.forEach((r: any) => lunchMap.set(r.dia_semana, r));
-        setLunch(
-          Array.from({ length: 7 }, (_, d) => {
-            const r = lunchMap.get(d);
-            return {
-              diaSemana: d,
-              horaInicio: trimSeconds(r?.hora_inicio ?? '12:00'),
-              horaFim: trimSeconds(r?.hora_fim ?? '13:00'),
-              ativo: r?.ativo ?? d !== 0,
-            };
-          })
-        );
-        setBlocks(blockRows as BlockRow[]);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar configurações.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId, clinicaAtivaId]);
+    if (!cfgData) return;
+    setClinicDays(cfgData.days);
+    setWorking(cfgData.work);
+    setLunch(cfgData.lunchArr);
+    setBlocks(cfgData.blocks);
+  }, [cfgData]);
 
   const saveWorking = async () => {
     if (!userId || !clinicaAtivaId) return;

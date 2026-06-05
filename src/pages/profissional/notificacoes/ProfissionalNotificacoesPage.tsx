@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   Bell,
@@ -22,26 +23,14 @@ import { cn } from '@/lib/cn';
 
 export default function ProfissionalNotificacoesPage() {
   const { userId } = useAuth();
-  const [items, setItems] = useState<NotificationModel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
+  const queryKey = ['prof', 'notificacoes', userId] as const;
 
-  const load = async (silent = false) => {
-    if (!userId) return;
-    if (!silent) setLoading(true);
-    try {
-      const list = await notificationsRepo.listForUser(userId);
-      setItems(list);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar.');
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  const { data: items = [], isLoading: loading } = useQuery({
+    queryKey,
+    queryFn: () => notificationsRepo.listForUser(userId as string),
+    enabled: !!userId,
+  });
 
   const novas = useMemo(() => items.filter((n) => !n.isLida), [items]);
   const lidas = useMemo(() => items.filter((n) => n.isLida), [items]);
@@ -58,27 +47,31 @@ export default function ProfissionalNotificacoesPage() {
 
   const handleMarkRead = async (id: string) => {
     // atualização otimista para resposta imediata
-    setItems((arr) => arr.map((n) => (n.id === id ? { ...n, isLida: true } : n)));
+    qc.setQueryData<NotificationModel[]>(queryKey, (old) =>
+      (old ?? []).map((n) => (n.id === id ? { ...n, isLida: true } : n)),
+    );
     try {
       await notificationsRepo.markRead(id);
       notifyChanged();
-      await load(true); // reconcilia com o estado real do banco
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao marcar como lida.');
-      await load(true);
+    } finally {
+      qc.invalidateQueries({ queryKey });
     }
   };
 
   const handleMarkAll = async () => {
     if (!userId) return;
-    setItems((arr) => arr.map((n) => ({ ...n, isLida: true })));
+    qc.setQueryData<NotificationModel[]>(queryKey, (old) =>
+      (old ?? []).map((n) => ({ ...n, isLida: true })),
+    );
     try {
       await notificationsRepo.markAllRead(userId);
       notifyChanged();
-      await load(true);
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao marcar todas.');
-      await load(true);
+    } finally {
+      qc.invalidateQueries({ queryKey });
     }
   };
 

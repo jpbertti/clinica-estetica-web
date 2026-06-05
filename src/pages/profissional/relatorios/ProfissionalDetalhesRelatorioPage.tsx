@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import {
   Bar,
@@ -59,15 +60,40 @@ export default function ProfissionalDetalhesRelatorioPage() {
 
   const initialPeriod = (searchParams.get('periodo') as PeriodKey) || 'mes_atual';
   const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [financial, setFinancial] = useState<ProfessionalFinancialReport | null>(null);
-  const [operational, setOperational] = useState<OperationalReport | null>(null);
-  const [peak, setPeak] = useState<PeakTimeReport | null>(null);
-  const [serviceSales, setServiceSales] = useState<ServiceSaleRow[]>([]);
-  const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
 
   const range = useMemo(() => buildRange(periodKey), [periodKey]);
+
+  const { data, isLoading: loading, error, refetch } = useQuery({
+    queryKey: ['prof', 'relatorio', category, clinicaAtivaId, userId, periodKey],
+    enabled: !!userId && !!clinicaAtivaId && !!category,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const uId = userId as string;
+      if (category === 'financeiro' || category === 'comissoes') {
+        return { financial: await reportsRepo.getProfessionalFinancial(cId, uId, range) };
+      }
+      if (category === 'operacional') {
+        return { operational: await reportsRepo.getProfessionalOperational(cId, uId, range) };
+      }
+      if (category === 'pico') {
+        return { peak: await reportsRepo.getProfessionalPeakTime(cId, uId, range) };
+      }
+      if (category === 'vendas_servicos') {
+        return { serviceSales: await reportsRepo.getProfessionalServiceSales(cId, uId, range) };
+      }
+      if (category === 'vendas_produtos') {
+        return { productSales: await reportsRepo.getProfessionalProductSales(cId, uId, range) };
+      }
+      return {};
+    },
+  });
+
+  const financial: ProfessionalFinancialReport | null = data?.financial ?? null;
+  const operational: OperationalReport | null = data?.operational ?? null;
+  const peak: PeakTimeReport | null = data?.peak ?? null;
+  const serviceSales: ServiceSaleRow[] = useMemo(() => data?.serviceSales ?? [], [data]);
+  const productSales: ProductSaleRow[] = useMemo(() => data?.productSales ?? [], [data]);
+  const errorMsg = error ? (error as Error)?.message ?? 'Erro ao carregar o relatório.' : null;
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
   const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
 
@@ -185,31 +211,6 @@ export default function ProfissionalDetalhesRelatorioPage() {
     }
   };
 
-  useEffect(() => {
-    if (!userId || !category || !clinicaAtivaId) return;
-    setLoading(true);
-    setError(null);
-    (async () => {
-      try {
-        if (category === 'financeiro' || category === 'comissoes') {
-          setFinancial(await reportsRepo.getProfessionalFinancial(clinicaAtivaId, userId, range));
-        } else if (category === 'operacional') {
-          setOperational(await reportsRepo.getProfessionalOperational(clinicaAtivaId, userId, range));
-        } else if (category === 'pico') {
-          setPeak(await reportsRepo.getProfessionalPeakTime(clinicaAtivaId, userId, range));
-        } else if (category === 'vendas_servicos') {
-          setServiceSales(await reportsRepo.getProfessionalServiceSales(clinicaAtivaId, userId, range));
-        } else if (category === 'vendas_produtos') {
-          setProductSales(await reportsRepo.getProfessionalProductSales(clinicaAtivaId, userId, range));
-        }
-      } catch (e: any) {
-        setError(e?.message ?? 'Erro ao carregar o relatório.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId, category, range, clinicaAtivaId]);
-
   return (
     <div>
       <PageHeader
@@ -241,12 +242,12 @@ export default function ProfissionalDetalhesRelatorioPage() {
 
       {loading ? (
         <Loading />
-      ) : error ? (
+      ) : errorMsg ? (
         <EmptyState
           title="Erro ao carregar o relatório"
-          description={error}
+          description={errorMsg}
           action={
-            <Button onClick={() => setPeriodKey((k) => k)} variant="outline">
+            <Button onClick={() => refetch()} variant="outline">
               Tentar novamente
             </Button>
           }

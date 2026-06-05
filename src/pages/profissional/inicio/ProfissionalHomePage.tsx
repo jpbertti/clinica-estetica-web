@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   CalendarDays,
   CalendarClock,
@@ -18,7 +19,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { Avatar } from '@/components/common/Avatar';
-import type { AppointmentModel, AppointmentStatus } from '@/types/models';
+import type { AppointmentStatus } from '@/types/models';
 
 const STATUS_LABEL: Record<AppointmentStatus, string> = {
   pendente: 'Pendente',
@@ -62,21 +63,13 @@ export default function ProfissionalHomePage() {
   const userNome = useAuth((s) => s.userNome);
   const hasPermissao = useAuth((s) => s.hasPermissao);
 
-  const [upcoming, setUpcoming] = useState<AppointmentModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [listView, setListView] = useState<'hoje' | 'proximos' | null>(null);
 
-  useEffect(() => {
-    if (!userId) return;
-    let cancel = false;
-    setLoading(true);
-    appointmentsRepo
-      .getUpcoming(userId)
-      .then((list) => { if (!cancel) setUpcoming(list); })
-      .catch(() => {})
-      .finally(() => { if (!cancel) setLoading(false); });
-    return () => { cancel = true; };
-  }, [userId]);
+  const { data: upcoming = [], isLoading: loading } = useQuery({
+    queryKey: ['prof', 'upcoming', userId],
+    queryFn: () => appointmentsRepo.getUpcoming(userId as string),
+    enabled: !!userId,
+  });
 
   const { hoje, proximos, hojeList, proximosList } = useMemo(() => {
     const now = new Date();

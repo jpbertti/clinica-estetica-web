@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
@@ -13,7 +14,6 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { reportsRepo } from '@/repositories/reports';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -78,33 +78,29 @@ export default function ProfissionalRelatoriosPage() {
   const { userId, clinicaAtivaId } = useAuth();
   const navigate = useNavigate();
   const [periodKey, setPeriodKey] = useState<PeriodKey>('mes_atual');
-  const [loading, setLoading] = useState(true);
-  const [revenue, setRevenue] = useState(0);
-  const [appointments, setAppointments] = useState(0);
-  const [averageTicket, setAverageTicket] = useState(0);
-  const [growth, setGrowth] = useState(0);
 
-  useEffect(() => {
-    if (!userId || !clinicaAtivaId) return;
-    const range = buildRange(periodKey);
-    setLoading(true);
-    (async () => {
-      try {
-        const [fin, op] = await Promise.all([
-          reportsRepo.getProfessionalFinancial(clinicaAtivaId, userId, range),
-          reportsRepo.getProfessionalOperational(clinicaAtivaId, userId, range),
-        ]);
-        setRevenue(fin.totalRevenue);
-        setAppointments(op.concluidos);
-        setAverageTicket(fin.averageTicket);
-        setGrowth(fin.revenueGrowth);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar relatórios.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId, periodKey, clinicaAtivaId]);
+  const { data: resumo, isLoading: loading } = useQuery({
+    queryKey: ['prof', 'relatorios-resumo', clinicaAtivaId, userId, periodKey],
+    enabled: !!userId && !!clinicaAtivaId,
+    queryFn: async () => {
+      const range = buildRange(periodKey);
+      const [fin, op] = await Promise.all([
+        reportsRepo.getProfessionalFinancial(clinicaAtivaId as string, userId as string, range),
+        reportsRepo.getProfessionalOperational(clinicaAtivaId as string, userId as string, range),
+      ]);
+      return {
+        revenue: fin.totalRevenue,
+        appointments: op.concluidos,
+        averageTicket: fin.averageTicket,
+        growth: fin.revenueGrowth,
+      };
+    },
+  });
+
+  const revenue = resumo?.revenue ?? 0;
+  const appointments = resumo?.appointments ?? 0;
+  const averageTicket = resumo?.averageTicket ?? 0;
+  const growth = resumo?.growth ?? 0;
 
   const goDetails = (cat: string) => {
     navigate(`/profissional/relatorios/detalhes/${cat}?periodo=${periodKey}`);
