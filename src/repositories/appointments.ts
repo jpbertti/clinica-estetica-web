@@ -3,7 +3,6 @@ import type {
   AppointmentModel,
   AppointmentStatus,
   EvaluationModel,
-  FormaPagamento,
 } from '@/types/models';
 
 const APPT_SELECT = `
@@ -53,6 +52,8 @@ const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | n
   descontoAplicadoPor: row.desconto_aplicado_por,
   descontoAplicadoEm: row.desconto_aplicado_em,
   pago: row.pago,
+  valorPago: row.valor_pago,
+  pagamentoTipo: row.pagamento_tipo,
   formaPagamento: row.forma_pagamento,
   parcelas: row.parcelas,
   convenioNome: row.convenio_nome,
@@ -365,24 +366,32 @@ export const appointmentsRepo = {
   },
 
   /**
-   * Pagamento online feito pelo próprio cliente (checkout do app). Marca o
-   * agendamento como pago (sem vínculo a um caixa físico). Os triggers do banco
-   * cuidam do resto: `trg_recalcular_comissao` recalcula a comissão e
-   * `trg_venda_agendamento_financeiro` lança a entrada em `contas` (status pago).
+   * Pagamento online feito pelo próprio cliente (checkout do app), sem vínculo a
+   * um caixa físico.
+   * - `total`: marca pago=true; os triggers do banco recalculam a comissão e
+   *   lançam a entrada em `contas` (status pago).
+   * - `sinal`: paga só uma parte; mantém pago=false (restante na clínica), guarda
+   *   `valor_pago` e `pagamento_tipo='sinal'`. Não lança em `contas` (evita
+   *   contagem dupla quando o restante for cobrado na clínica).
    */
   async registrarPagamentoOnline(
     id: string,
-    input: { formaPagamento: 'pix' | 'cartao_credito'; parcelas?: number },
+    input: {
+      formaPagamento: 'pix' | 'cartao_credito';
+      parcelas?: number;
+      tipo: 'total' | 'sinal';
+      valorPago: number;
+    },
   ) {
-    const { error } = await supabase
-      .from('agendamentos')
-      .update({
-        pago: true,
-        forma_pagamento: input.formaPagamento,
-        parcelas: input.formaPagamento === 'cartao_credito' ? input.parcelas ?? 1 : 1,
-        data_pagamento: new Date().toISOString(),
-      })
-      .eq('id', id);
+    const updates: Record<string, any> = {
+      forma_pagamento: input.formaPagamento,
+      parcelas: input.formaPagamento === 'cartao_credito' ? input.parcelas ?? 1 : 1,
+      data_pagamento: new Date().toISOString(),
+      valor_pago: input.valorPago,
+      pagamento_tipo: input.tipo,
+    };
+    if (input.tipo === 'total') updates.pago = true;
+    const { error } = await supabase.from('agendamentos').update(updates).eq('id', id);
     if (error) throw error;
   },
 

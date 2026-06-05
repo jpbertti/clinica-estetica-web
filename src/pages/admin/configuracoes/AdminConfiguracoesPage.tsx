@@ -6,6 +6,7 @@ import {
   Camera,
   ChevronRight,
   Clock,
+  CreditCard,
   DollarSign,
   FileCheck2,
   FileSignature,
@@ -264,6 +265,12 @@ export default function AdminConfiguracoesPage() {
                 title="Taxas financeiras"
                 subtitle="Cartões, PIX e desconto"
                 onClick={() => navigate('/admin/configuracoes/taxas')}
+              />
+              <ShortcutCard
+                icon={<CreditCard className="h-5 w-5" />}
+                title="Pagamentos online"
+                subtitle="Gateway, Pix/cartão e sinal"
+                onClick={() => navigate('/admin/configuracoes/pagamentos')}
               />
               <ShortcutCard
                 icon={<FileCheck2 className="h-5 w-5" />}

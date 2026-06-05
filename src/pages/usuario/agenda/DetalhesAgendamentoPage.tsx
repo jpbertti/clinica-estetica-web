@@ -27,7 +27,8 @@ import type {
   FotoSessaoModel,
   TermoAssinadoModel,
 } from '@/types/models';
-import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, termosAssinadosRepo } from '@/repositories';
+import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, pagamentosRepo, termosAssinadosRepo } from '@/repositories';
+import type { PagamentoConfigPublico } from '@/types/models';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { useAppConfig } from '@/stores/appConfig';
 import { currency } from '@/utils/format';
@@ -80,6 +81,7 @@ export default function DetalhesAgendamentoPage() {
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
   const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
+  const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
 
   // Atualiza com dados frescos do BD (status, pagamento, avaliação) — o objeto
   // veio do state da navegação e pode estar desatualizado (ex.: após avaliar).
@@ -93,6 +95,17 @@ export default function DetalhesAgendamentoPage() {
       .catch(() => { /* mantém o snapshot do state */ });
     return () => { cancel = true; };
   }, [stateAppt?.id]);
+
+  // Config de pagamento da clínica (se oferece pagamento online).
+  useEffect(() => {
+    const cid = appointment?.clinicaId;
+    if (!cid) return;
+    let cancel = false;
+    pagamentosRepo.getConfigPublica(cid)
+      .then((c) => { if (!cancel) setPayCfg(c); })
+      .catch(() => { /* sem config / indisponível */ });
+    return () => { cancel = true; };
+  }, [appointment?.clinicaId]);
 
   // Sessão de pacote: carrega o valor do pacote para exibir como total a pagar
   // (a primeira sessão "paga" o pacote inteiro; o valor por sessão é R$ 0).
@@ -215,13 +228,17 @@ export default function DetalhesAgendamentoPage() {
   const isPacote = !!appointment.pacoteContratadoId;
   const isPaid = !!appointment.pago;
   const valorAPagar = appointment.valorTotal ?? 0;
-  const canPayOnline = !isPaid && !isCancelado && !isPacote && valorAPagar > 0;
+  const sinalPago = !isPaid && appointment.pagamentoTipo === 'sinal' && (appointment.valorPago ?? 0) > 0;
+  const canPayOnline =
+    !isPaid && !sinalPago && !isCancelado && !isPacote && valorAPagar > 0 && !!payCfg?.ativo;
   const formaPaga = appointment.formaPagamento ? FORMA_LABEL[appointment.formaPagamento] : null;
 
   const goCheckout = () => {
     navigate('/checkout', {
       state: {
         appointmentId: appointment.id,
+        clinicaId: appointment.clinicaId,
+        payCfg,
         bookingData: {
           serviceName: titulo,
           price: currency(valorAPagar),
@@ -452,6 +469,14 @@ export default function DetalhesAgendamentoPage() {
                           <BadgeCheck className="h-4 w-4" />
                           {formaPaga ? `Pago · ${formaPaga}` : 'Pago'}
                         </span>
+                      ) : sinalPago ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                        >
+                          <BadgeCheck className="h-4 w-4" />
+                          Sinal pago · {currency(appointment.valorPago ?? 0)}
+                        </span>
                       ) : (
                         <span
                           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
@@ -462,6 +487,12 @@ export default function DetalhesAgendamentoPage() {
                         </span>
                       )}
                     </div>
+
+                    {sinalPago && valorAPagar > 0 && (
+                      <p className="mt-2 text-center text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                        Restante de {currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))} a pagar na clínica.
+                      </p>
+                    )}
 
                     {canPayOnline && (
                       <button

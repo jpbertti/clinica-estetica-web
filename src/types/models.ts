@@ -135,6 +135,8 @@ export interface AppointmentModel {
 
   // Payment tracking
   pago?: boolean | null;
+  valorPago?: number | null;
+  pagamentoTipo?: 'total' | 'sinal' | null;
   formaPagamento?: FormaPagamento | string | null;
   parcelas?: number | null;
   convenioNome?: string | null;
@@ -491,6 +493,34 @@ export interface NfseConfigModel {
   codigoServico?: string | null;
   aliquotaIss: number;
   descricaoPadrao?: string | null;
+}
+
+// ── Pagamento online (config por clínica — Modelo A) ───────────────────────
+export type PagamentoProvedor = 'asaas' | 'pagarme' | 'mercadopago' | 'stripe' | 'manual';
+export type PagamentoAmbiente = 'sandbox' | 'producao';
+
+export interface PagamentoConfigModel {
+  clinicaId: string;
+  ativo: boolean;
+  provedor: PagamentoProvedor;
+  ambiente: PagamentoAmbiente;
+  chaveApi?: string | null;
+  chavePublica?: string | null;
+  aceitaPix: boolean;
+  aceitaCartao: boolean;
+  permiteSinal: boolean;
+  percentualSinal: number;
+}
+
+/** Subconjunto não-sensível lido pelo checkout do cliente (via RPC). */
+export interface PagamentoConfigPublico {
+  ativo: boolean;
+  provedor: PagamentoProvedor;
+  ambiente: PagamentoAmbiente;
+  aceitaPix: boolean;
+  aceitaCartao: boolean;
+  permiteSinal: boolean;
+  percentualSinal: number;
 }
 
 // ── Lista de espera ────────────────────────────────────────────────────────

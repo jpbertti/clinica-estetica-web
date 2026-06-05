@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, Clock, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { supabase } from '@/lib/supabase';
 import { appointmentsRepo } from '@/repositories/appointments';
+import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
+import type { PagamentoConfigPublico } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
@@ -30,6 +32,13 @@ export default function ConfirmacaoAgendamentoPage() {
   const prefix = slug ? `/c/${slug}` : '';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
+
+  // Carrega a config pública de pagamento da clínica (define se oferece online).
+  useEffect(() => {
+    if (!clinicaId) return;
+    pagamentosRepo.getConfigPublica(clinicaId).then(setPayCfg).catch(() => {});
+  }, [clinicaId]);
 
   if (!data) {
     return (
@@ -199,11 +208,12 @@ export default function ConfirmacaoAgendamentoPage() {
       // 6. Oferece o pagamento online quando faz sentido: cliente agendando para
       // si (sem clientId de admin), serviço avulso (não pacote) e com preço > 0.
       // Pacote é pago no contrato; "A consultar"/0 não tem o que cobrar.
-      const podePagarOnline = !data.clientId && !data.pacote && priceValue > 0;
+      const podePagarOnline =
+        !data.clientId && !data.pacote && priceValue > 0 && !!payCfg?.ativo;
       if (podePagarOnline) {
         navigate(`${prefix}/opcoes-pagamento`, {
           replace: true,
-          state: { bookingData: data, appointmentId: created.id },
+          state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg },
         });
       } else {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });

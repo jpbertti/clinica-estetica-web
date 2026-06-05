@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Copy, CreditCard, QrCode, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo } from '@/repositories/appointments';
+import { pagamentosRepo } from '@/repositories/pagamentos';
 import { cn } from '@/lib/cn';
+import { currency } from '@/utils/format';
+import type { PagamentoConfigPublico } from '@/types/models';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
 type Metodo = 'pix' | 'cartao_credito';
@@ -31,8 +34,25 @@ export default function CheckoutPage() {
   // Para onde ir após aprovar (ex.: vindo do /detalhes-agendamento → /agenda).
   // Sem isso, segue o fluxo padrão de novo agendamento (tela de sucesso).
   const successTo = stateData.successTo as string | undefined;
+  const clinicaId = stateData.clinicaId as string | undefined;
+
+  // Config de pagamento da clínica (meios aceitos + sinal). Vem no state ou é
+  // buscada via RPC público; fallback permissivo se indisponível.
+  const [cfg, setCfg] = useState<PagamentoConfigPublico | null>(
+    (stateData.payCfg as PagamentoConfigPublico | undefined) ?? null,
+  );
+  useEffect(() => {
+    if (cfg || !clinicaId) return;
+    pagamentosRepo.getConfigPublica(clinicaId).then(setCfg).catch(() => {});
+  }, [cfg, clinicaId]);
+
+  const aceitaPix = cfg ? cfg.aceitaPix : true;
+  const aceitaCartao = cfg ? cfg.aceitaCartao : true;
+  const permiteSinal = !!cfg?.permiteSinal;
+  const pctSinal = Math.min(Math.max(cfg?.percentualSinal ?? 50, 1), 100);
 
   const [metodo, setMetodo] = useState<Metodo>('pix');
+  const [tipo, setTipo] = useState<'total' | 'sinal'>('total');
   const [parcelas, setParcelas] = useState(1);
   const [cardNumber, setCardNumber] = useState('');
   const [cardName, setCardName] = useState('');
@@ -40,13 +60,20 @@ export default function CheckoutPage() {
   const [cardCvv, setCardCvv] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const servicePrice = data?.price ?? 'A consultar';
+  // Ajusta o método default ao que a clínica aceita.
+  useEffect(() => {
+    if (!aceitaPix && aceitaCartao) setMetodo('cartao_credito');
+    else if (aceitaPix && !aceitaCartao) setMetodo('pix');
+  }, [aceitaPix, aceitaCartao]);
+
   const priceValue = Number(data?.priceValue ?? 0);
+  const valorACobrar = tipo === 'sinal' ? Math.round(priceValue * pctSinal) / 100 : priceValue;
+  const servicePrice = currency(valorACobrar);
 
   const parcelaLabel = useMemo(() => {
-    if (metodo !== 'cartao_credito' || parcelas <= 1 || priceValue <= 0) return null;
-    return `${parcelas}x de ${(priceValue / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
-  }, [metodo, parcelas, priceValue]);
+    if (metodo !== 'cartao_credito' || parcelas <= 1 || valorACobrar <= 0) return null;
+    return `${parcelas}x de ${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+  }, [metodo, parcelas, valorACobrar]);
 
   if (!appointmentId || !data) {
     return (
@@ -86,14 +113,19 @@ export default function CheckoutPage() {
       await appointmentsRepo.registrarPagamentoOnline(appointmentId, {
         formaPagamento: metodo,
         parcelas: metodo === 'cartao_credito' ? parcelas : 1,
+        tipo,
+        valorPago: valorACobrar,
       });
-      toast.success('Pagamento aprovado!');
+      toast.success(tipo === 'sinal' ? 'Sinal pago!' : 'Pagamento aprovado!');
       if (successTo) {
         navigate(successTo, { replace: true });
       } else {
         const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
         const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
-        navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: true } });
+        navigate(`${prefix}/sucesso-agendamento`, {
+          replace: true,
+          state: { paid: tipo === 'total', sinal: tipo === 'sinal' },
+        });
       }
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao processar o pagamento.');
@@ -143,17 +175,49 @@ export default function CheckoutPage() {
                 {parcelaLabel}
               </p>
             )}
+            {tipo === 'sinal' && priceValue > 0 && (
+              <p className="mt-1 text-right text-[12px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                Sinal de {pctSinal}% · restante de {currency(priceValue - valorACobrar)} na clínica
+              </p>
+            )}
           </div>
 
+          {/* Escolha do valor: sinal x total (quando a clínica permite) */}
+          {permiteSinal && priceValue > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-center text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                Quanto deseja pagar agora?
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <ValorBtn
+                  active={tipo === 'total'}
+                  onClick={() => setTipo('total')}
+                  title="Valor total"
+                  subtitle={currency(priceValue)}
+                />
+                <ValorBtn
+                  active={tipo === 'sinal'}
+                  onClick={() => setTipo('sinal')}
+                  title={`Sinal (${pctSinal}%)`}
+                  subtitle={currency(Math.round(priceValue * pctSinal) / 100)}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Seletor de método */}
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <MetodoBtn active={metodo === 'pix'} onClick={() => setMetodo('pix')} icon={<QrCode className="h-5 w-5" />} label="Pix" />
-            <MetodoBtn
-              active={metodo === 'cartao_credito'}
-              onClick={() => setMetodo('cartao_credito')}
-              icon={<CreditCard className="h-5 w-5" />}
-              label="Cartão"
-            />
+          <div className={cn('mt-5 grid gap-3', aceitaPix && aceitaCartao ? 'grid-cols-2' : 'grid-cols-1')}>
+            {aceitaPix && (
+              <MetodoBtn active={metodo === 'pix'} onClick={() => setMetodo('pix')} icon={<QrCode className="h-5 w-5" />} label="Pix" />
+            )}
+            {aceitaCartao && (
+              <MetodoBtn
+                active={metodo === 'cartao_credito'}
+                onClick={() => setMetodo('cartao_credito')}
+                icon={<CreditCard className="h-5 w-5" />}
+                label="Cartão"
+              />
+            )}
           </div>
 
           {/* Conteúdo do método */}
@@ -223,7 +287,7 @@ export default function CheckoutPage() {
                   <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
-                        {n}x{priceValue > 0 ? ` de ${(priceValue / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+                        {n}x{valorACobrar > 0 ? ` de ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
                         {n === 1 ? ' à vista' : ''}
                       </option>
                     ))}
@@ -283,6 +347,37 @@ function MetodoBtn({
     >
       {icon}
       {label}
+    </button>
+  );
+}
+
+function ValorBtn({
+  active,
+  onClick,
+  title,
+  subtitle,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="rounded-[15px] p-3 text-left transition"
+      style={
+        active
+          ? { backgroundColor: `${COLOR_PRIMARY}0D`, border: `2px solid ${COLOR_PRIMARY}` }
+          : { backgroundColor: '#fff', border: '1px solid #E0E0E0' }
+      }
+    >
+      <span className="block text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+        {title}
+      </span>
+      <span className="block font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+        {subtitle}
+      </span>
     </button>
   );
 }

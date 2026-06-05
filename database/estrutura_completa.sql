@@ -294,6 +294,8 @@ CREATE TABLE public.agendamentos (
     caixa_id                UUID REFERENCES public.caixas(id),
     data_pagamento          TIMESTAMPTZ,
     pago                    BOOLEAN DEFAULT false,
+    valor_pago              DECIMAL(10,2) NOT NULL DEFAULT 0,
+    pagamento_tipo          TEXT CHECK (pagamento_tipo IS NULL OR pagamento_tipo IN ('total','sinal')),
     valor_comissao          DECIMAL(10,2) DEFAULT 0,
     pacote_contratado_id    UUID REFERENCES public.pacotes_contratados(id) ON DELETE SET NULL,
     sessao_numero           INT,
@@ -2424,6 +2426,69 @@ DROP POLICY IF EXISTS "NFSe_notas: admin exclui" ON public.nfse_notas;
 CREATE POLICY "NFSe_notas: admin exclui" ON public.nfse_notas
     FOR DELETE TO authenticated
     USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+-- ============================================================================
+-- PAGAMENTO ONLINE por clínica (Modelo A: cada clínica usa a própria conta no
+-- gateway). pagamentos_config guarda a config por clínica (chave secreta só-admin
+-- via RLS); get_pagamento_config_publico devolve só os campos não-sensíveis ao
+-- checkout do cliente. Ver database/migration_pagamentos_config.sql.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.pagamentos_config_touch()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.atualizado_em = now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TABLE IF NOT EXISTS public.pagamentos_config (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id        UUID NOT NULL UNIQUE REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    ativo             BOOLEAN NOT NULL DEFAULT false,
+    provedor          TEXT NOT NULL DEFAULT 'manual'
+                      CHECK (provedor IN ('asaas','pagarme','mercadopago','stripe','manual')),
+    ambiente          TEXT NOT NULL DEFAULT 'sandbox'
+                      CHECK (ambiente IN ('sandbox','producao')),
+    chave_api         TEXT,
+    chave_publica     TEXT,
+    aceita_pix        BOOLEAN NOT NULL DEFAULT true,
+    aceita_cartao     BOOLEAN NOT NULL DEFAULT true,
+    permite_sinal     BOOLEAN NOT NULL DEFAULT false,
+    percentual_sinal  NUMERIC(5,2) NOT NULL DEFAULT 50,
+    criado_em         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+DROP TRIGGER IF EXISTS trg_pagamentos_config_touch ON public.pagamentos_config;
+CREATE TRIGGER trg_pagamentos_config_touch
+    BEFORE UPDATE ON public.pagamentos_config
+    FOR EACH ROW EXECUTE FUNCTION public.pagamentos_config_touch();
+
+ALTER TABLE public.pagamentos_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "PagCfg: admin gerencia" ON public.pagamentos_config;
+CREATE POLICY "PagCfg: admin gerencia" ON public.pagamentos_config
+    FOR ALL TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin())
+    WITH CHECK (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE OR REPLACE FUNCTION public.get_pagamento_config_publico(
+    p_clinica UUID
+) RETURNS TABLE (
+    ativo            BOOLEAN,
+    provedor         TEXT,
+    ambiente         TEXT,
+    aceita_pix       BOOLEAN,
+    aceita_cartao    BOOLEAN,
+    permite_sinal    BOOLEAN,
+    percentual_sinal NUMERIC
+) SECURITY DEFINER SET search_path = public AS $$
+    SELECT ativo, provedor, ambiente, aceita_pix, aceita_cartao, permite_sinal, percentual_sinal
+    FROM public.pagamentos_config
+    WHERE clinica_id = p_clinica
+    LIMIT 1;
+$$ LANGUAGE sql STABLE;
+
+GRANT EXECUTE ON FUNCTION public.get_pagamento_config_publico(UUID) TO anon, authenticated;
 
 -- ============================================================================
 -- LISTA DE ESPERA — clientes aguardando vaga; equipe "encaixa" ao abrir horário.

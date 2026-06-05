@@ -6,7 +6,9 @@ import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 export default function SucessoAgendamentoPage() {
   const navigate = useNavigate();
   const isAdmin = useAuth((s) => s.isAdmin)();
-  const paid = Boolean((useLocation().state as any)?.paid);
+  const navState = (useLocation().state as any) ?? {};
+  const paid = Boolean(navState.paid);
+  const sinal = Boolean(navState.sinal);
 
   const goHome = () => {
     if (isAdmin) navigate('/admin/agendamentos', { replace: true });
@@ -59,16 +61,16 @@ export default function SucessoAgendamentoPage() {
             className="mt-8 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            {paid ? 'Pagamento Aprovado!' : 'Agendamento Realizado!'}
+            {paid ? 'Pagamento Aprovado!' : sinal ? 'Sinal Pago!' : 'Agendamento Realizado!'}
           </h2>
 
-          {paid && (
+          {(paid || sinal) && (
             <span
               className="mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
               style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
             >
               <BadgeCheck className="h-4 w-4" />
-              Atendimento pago
+              {paid ? 'Atendimento pago' : 'Sinal pago'}
             </span>
           )}
 
@@ -78,7 +80,9 @@ export default function SucessoAgendamentoPage() {
           >
             {paid
               ? 'Sua reserva está confirmada e o pagamento foi aprovado. Você receberá um lembrete em breve.'
-              : 'Sua reserva foi confirmada com sucesso. Você receberá um lembrete em breve.'}
+              : sinal
+                ? 'Sua reserva está confirmada e o sinal foi pago. O restante você acerta na clínica. Você receberá um lembrete em breve.'
+                : 'Sua reserva foi confirmada com sucesso. Você receberá um lembrete em breve.'}
           </p>
         </div>
 

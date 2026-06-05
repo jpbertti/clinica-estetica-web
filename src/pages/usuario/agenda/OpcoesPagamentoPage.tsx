@@ -24,7 +24,12 @@ export default function OpcoesPagamentoPage() {
 
   const pagarOnline = () => {
     navigate(`${prefix}/checkout`, {
-      state: { bookingData: data, appointmentId },
+      state: {
+        bookingData: data,
+        appointmentId,
+        clinicaId: stateData.clinicaId,
+        payCfg: stateData.payCfg,
+      },
     });
   };
 

@@ -414,6 +414,16 @@ function AppointmentCard({
             Pago
           </span>
         )}
+        {/* Sinal pago online (parcial). */}
+        {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+          >
+            <BadgeCheck className="h-2.5 w-2.5" />
+            Sinal pago
+          </span>
+        )}
       </div>
 
       {/* Body */}
