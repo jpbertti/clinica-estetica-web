@@ -1084,13 +1084,67 @@ CREATE TRIGGER trg_recalcular_comissao
 BEFORE INSERT OR UPDATE ON public.agendamentos
 FOR EACH ROW EXECUTE FUNCTION public.fn_recalcular_comissao_agendamento();
 
--- Quando um agendamento vira pago/concluído, espelha em `contas` (mantém a
--- mesma `clinica_id`). Existe um dedup pelo metadata->agendamento_id.
-CREATE OR REPLACE FUNCTION public.fn_processar_venda_agendamento()
+-- Sinal pago online (pago=false): lança o valor do sinal em `contas` como
+-- receita ONLINE (caixa_id = NULL).
+CREATE OR REPLACE FUNCTION public.fn_registrar_sinal_online()
 RETURNS TRIGGER AS $$
 DECLARE
     v_cliente TEXT;
     v_servico TEXT;
+BEGIN
+    IF NEW.pagamento_tipo = 'sinal'
+       AND COALESCE(NEW.valor_pago, 0) > 0
+       AND NEW.pago = false
+       AND COALESCE(OLD.valor_pago, 0) IS DISTINCT FROM COALESCE(NEW.valor_pago, 0)
+       AND NEW.pacote_contratado_id IS NULL THEN
+
+        IF EXISTS (
+            SELECT 1 FROM public.contas
+            WHERE categoria = 'procedimento'
+              AND (metadata->>'agendamento_id') = NEW.id::text
+              AND (metadata->>'fase') = 'sinal'
+        ) THEN
+            RETURN NEW;
+        END IF;
+
+        SELECT nome_completo INTO v_cliente FROM public.perfis WHERE id = NEW.cliente_id;
+        SELECT nome INTO v_servico FROM public.servicos WHERE id = NEW.servico_id;
+
+        INSERT INTO public.contas (
+            clinica_id, caixa_id, titulo, descricao, valor, tipo_conta, categoria,
+            forma_pagamento, status_pagamento, data_vencimento, data_pagamento,
+            cliente_id, metadata
+        ) VALUES (
+            NEW.clinica_id, NULL,
+            'Sinal: ' || COALESCE(v_servico, 'Serviço'),
+            'Sinal pago online — Cliente: ' || COALESCE(v_cliente, 'N/A'),
+            NEW.valor_pago, 'receber', 'procedimento',
+            COALESCE(NEW.forma_pagamento, 'outro'), 'pago',
+            COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
+            COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
+            NEW.cliente_id,
+            jsonb_build_object('agendamento_id', NEW.id, 'origem', 'agendamento_trigger', 'fase', 'sinal')
+        );
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_sinal_online ON public.agendamentos;
+CREATE TRIGGER trg_sinal_online
+AFTER UPDATE ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.fn_registrar_sinal_online();
+
+-- Quando um agendamento vira pago/concluído, espelha em `contas` (mantém a
+-- mesma `clinica_id`). Lança apenas o RESTANTE ainda não lançado (valor_total −
+-- já lançado), de modo que um sinal pago online não seja contado em dobro.
+CREATE OR REPLACE FUNCTION public.fn_processar_venda_agendamento()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_cliente   TEXT;
+    v_servico   TEXT;
+    v_ja        NUMERIC;
+    v_restante  NUMERIC;
 BEGIN
     IF (NEW.pago = true AND (OLD.pago = false OR OLD.pago IS NULL))
         OR (NEW.status = 'concluido' AND (OLD.status != 'concluido' OR OLD.status IS NULL)) THEN
@@ -1100,11 +1154,13 @@ BEGIN
             RETURN NEW;
         END IF;
 
-        IF EXISTS (
-            SELECT 1 FROM public.contas
-            WHERE categoria = 'procedimento'
-              AND (metadata->>'agendamento_id') = NEW.id::text
-        ) THEN
+        SELECT COALESCE(SUM(valor), 0) INTO v_ja
+        FROM public.contas
+        WHERE categoria = 'procedimento'
+          AND (metadata->>'agendamento_id') = NEW.id::text;
+
+        v_restante := COALESCE(NEW.valor_total, 0) - v_ja;
+        IF v_restante <= 0 THEN
             RETURN NEW;
         END IF;
 
@@ -1118,20 +1174,21 @@ BEGIN
         ) VALUES (
             NEW.clinica_id, NEW.caixa_id,
             'Atendimento: ' || COALESCE(v_servico, 'Serviço'),
-            'Pagamento de agendamento — Cliente: ' || COALESCE(v_cliente, 'N/A'),
-            NEW.valor_total, 'receber', 'procedimento',
+            'Pagamento de agendamento — Cliente: ' || COALESCE(v_cliente, 'N/A')
+                || CASE WHEN v_ja > 0 THEN ' (restante após sinal)' ELSE '' END,
+            v_restante, 'receber', 'procedimento',
             COALESCE(NEW.forma_pagamento, 'outro'), 'pago',
             COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
             COALESCE(NEW.data_pagamento, CURRENT_TIMESTAMP),
             NEW.cliente_id,
-            jsonb_build_object('agendamento_id', NEW.id, 'origem', 'agendamento_trigger')
+            jsonb_build_object('agendamento_id', NEW.id, 'origem', 'agendamento_trigger', 'fase', 'final')
         );
 
         PERFORM public.registrar_atividade_dashboard(
             NEW.clinica_id, 'pagamento', 'Pagamento Recebido',
-            'R$ ' || NEW.valor_total || ' de ' || COALESCE(v_cliente, 'Cliente') ||
+            'R$ ' || v_restante || ' de ' || COALESCE(v_cliente, 'Cliente') ||
             ' (' || COALESCE(v_servico, 'Serviço') || ')',
-            jsonb_build_object('agendamento_id', NEW.id, 'valor', NEW.valor_total),
+            jsonb_build_object('agendamento_id', NEW.id, 'valor', v_restante),
             NEW.profissional_id
         );
     END IF;

@@ -223,10 +223,11 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const { data, error } = await supabase
     .from('agendamentos')
     .select(
-      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, servico:servicos(id, nome), profissional:profissional_id(id, nome_completo)'
+      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, pago, valor_pago, servico:servicos(id, nome), profissional:profissional_id(id, nome_completo)'
     )
     .eq('clinica_id', clinicaId)
-    .eq('pago', true)
+    // Inclui quitados (pago=true) E sinais pagos online ainda não quitados (valor_pago > 0).
+    .or('pago.eq.true,valor_pago.gt.0')
     .not('status', 'in', '(cancelado,ausente,no_show)')
     .gte('data_pagamento', range.start.toISOString())
     .lte('data_pagamento', range.end.toISOString());
@@ -245,9 +246,28 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
 
   for (const row of data ?? []) {
     const r: any = row;
-    const valor = Number(r.valor_total ?? 0);
+    const valorTotal = Number(r.valor_total ?? 0);
+    const valorPagoOnline = Number(r.valor_pago ?? 0);
+    const fullyPaid = !!r.pago;
+
+    // `valor` = quanto efetivamente entrou no período para este agendamento.
+    // Origem: sinal sempre online; restante/integral conforme o caixa.
+    let valor: number;
+    let online: number;
+    let presencial: number;
+    if (fullyPaid) {
+      valor = valorTotal;
+      online = valorPagoOnline > 0 ? Math.min(valorPagoOnline, valorTotal) : r.caixa_id ? 0 : valorTotal;
+      presencial = valor - online;
+    } else {
+      // Sinal pago online, ainda não quitado na clínica.
+      valor = valorPagoOnline;
+      online = valorPagoOnline;
+      presencial = 0;
+    }
+
     totalRevenue += valor;
-    totalDiscounts += Number(r.desconto_valor ?? 0);
+    if (fullyPaid) totalDiscounts += Number(r.desconto_valor ?? 0);
     if (r.data_pagamento) {
       const key = isoDay(new Date(r.data_pagamento));
       byDay.set(key, (byDay.get(key) ?? 0) + valor);
@@ -261,8 +281,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     }
     const profNome = r.profissional?.nome_completo ?? 'Sem profissional';
     byProfessional[profNome] = (byProfessional[profNome] ?? 0) + valor;
-    if (r.caixa_id) byOrigin.presencial += valor;
-    else byOrigin.online += valor;
+    byOrigin.online += online;
+    byOrigin.presencial += presencial;
   }
 
   return {
