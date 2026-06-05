@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { router } from '@/routes';
 import { useAuth } from '@/stores/auth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
@@ -99,6 +100,7 @@ function Boot() {
   return (
     <>
       <RouterProvider router={router} />
+      <CookieConsentBanner />
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
     </>
   );

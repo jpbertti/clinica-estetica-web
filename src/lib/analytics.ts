@@ -17,14 +17,29 @@ import { env } from '@/lib/env';
 
 let enabled = false;
 
-export function initAnalytics(): void {
-  if (!env.posthogKey) {
-    if (env.isDev) {
-      console.info('[analytics] PostHog desligado (VITE_POSTHOG_KEY ausente).');
-    }
-    return;
-  }
+/* ===== Consentimento de cookies (LGPD) ===== */
+const CONSENT_KEY = 'cookie_consent';
+export type CookieConsent = 'accepted' | 'rejected';
 
+export function getCookieConsent(): CookieConsent | null {
+  try {
+    const v = localStorage.getItem(CONSENT_KEY);
+    return v === 'accepted' || v === 'rejected' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function setCookieConsent(v: CookieConsent): void {
+  try {
+    localStorage.setItem(CONSENT_KEY, v);
+  } catch {
+    /* ignore */
+  }
+}
+
+function doInit(): void {
+  if (enabled || !env.posthogKey) return;
   posthog.init(env.posthogKey, {
     api_host: env.posthogHost,
     person_profiles: 'identified_only',
@@ -35,6 +50,40 @@ export function initAnalytics(): void {
     },
   });
   enabled = true;
+}
+
+/**
+ * Inicializa o analytics SOMENTE se o usuário já consentiu com cookies.
+ * Sem key configurada ou sem consentimento → no-op (nenhum cookie é criado).
+ */
+export function initAnalytics(): void {
+  if (!env.posthogKey) {
+    if (env.isDev) {
+      console.info('[analytics] PostHog desligado (VITE_POSTHOG_KEY ausente).');
+    }
+    return;
+  }
+  if (getCookieConsent() === 'accepted') doInit();
+}
+
+/** Usuário aceitou os cookies — passa a rastrear a partir de agora. */
+export function enableAnalytics(): void {
+  setCookieConsent('accepted');
+  doInit();
+}
+
+/** Usuário recusou os cookies — não rastreia (e desliga se estava ligado). */
+export function disableAnalytics(): void {
+  setCookieConsent('rejected');
+  if (enabled) {
+    try {
+      posthog.opt_out_capturing();
+      posthog.reset();
+    } catch {
+      /* ignore */
+    }
+    enabled = false;
+  }
 }
 
 /** Identifica o usuário logado (chamar no login). */
