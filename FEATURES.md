@@ -89,8 +89,8 @@ e bloquear quando `status not in (trial, active)`.
 
 - ✅ **LGPD** — Política de Privacidade + Termos (`/privacidade`, `/termos`), **aceite no
   cadastro** com registro de consentimento, **exportar meus dados** (JSON), **excluir
-  minha conta** (anonimização + bloqueio de acesso) e **banner de cookies** que só liga
-  o PostHog após o aceite.
+  minha conta** (desativa o acesso — a clínica mantém o histórico; cliente fica INATIVO)
+  e **banner de cookies** que só liga o PostHog após o aceite.
 - ✅ **Onboarding guiado** — checklist no Dashboard (serviços → profissionais → horários)
   + passos opcionais (pagamento online, identidade), detecção automática e dispensar.
 - ✅ **Backups com restore testado** — runbook **[database/BACKUP_RESTORE.md](database/BACKUP_RESTORE.md)**

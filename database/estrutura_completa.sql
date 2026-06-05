@@ -2567,25 +2567,23 @@ CREATE OR REPLACE FUNCTION public.excluir_meus_dados()
 RETURNS VOID
 SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-    v_uid  UUID := auth.uid();
-    v_tipo TEXT;
+    v_uid   UUID := auth.uid();
+    v_tipo  TEXT;
+    v_email TEXT;
 BEGIN
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'Não autenticado.';
     END IF;
-    SELECT tipo INTO v_tipo FROM public.perfis WHERE id = v_uid;
+    SELECT tipo, email INTO v_tipo, v_email FROM public.perfis WHERE id = v_uid;
     IF v_tipo IS DISTINCT FROM 'cliente' THEN
         RAISE EXCEPTION 'Apenas contas de cliente podem usar a autoexclusão.';
     END IF;
     UPDATE public.agendamentos SET status = 'cancelado'
      WHERE cliente_id = v_uid AND data_hora > now() AND status NOT IN ('cancelado','concluido');
-    UPDATE public.perfis
-       SET nome_completo = 'Conta removida',
-           email = 'removido_' || v_uid::text || '@anonimizado.local',
-           telefone = NULL, avatar_url = NULL, observacoes_internas = NULL, ativo = false
-     WHERE id = v_uid;
+    -- Apenas desativa o acesso (mantém os dados do cliente para a clínica).
+    UPDATE public.perfis SET ativo = false WHERE id = v_uid;
     INSERT INTO public.consentimentos (user_id, email, documento, versao, contexto)
-    VALUES (v_uid, 'removido_' || v_uid::text || '@anonimizado.local', 'exclusao_conta', '1', 'autoexclusao_cliente');
+    VALUES (v_uid, v_email, 'exclusao_conta', '1', 'autoexclusao_cliente');
 END;
 $$ LANGUAGE plpgsql;
 GRANT EXECUTE ON FUNCTION public.excluir_meus_dados() TO authenticated;

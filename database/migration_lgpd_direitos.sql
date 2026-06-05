@@ -58,24 +58,25 @@ $$ LANGUAGE plpgsql;
 
 GRANT EXECUTE ON FUNCTION public.exportar_meus_dados() TO authenticated;
 
--- ---------- Excluir minha conta (direito ao esquecimento — anonimização) ----------
--- Anonimiza os dados pessoais do perfil e desativa o acesso. Cancela agendamentos
--- futuros. Registros clínicos (fichas/termos/fotos) permanecem sob guarda da
--- clínica (controladora), conforme obrigações legais de prontuário, mas deixam de
--- estar associados a um perfil identificável (o nome no perfil é anonimizado).
--- Restrito a contas do tipo 'cliente' (equipe/admin têm fluxo próprio).
+-- ---------- Excluir minha conta (desativação) ----------
+-- Desativa o acesso da conta (ativo=false) e cancela agendamentos futuros. Os
+-- DADOS do cliente são PRESERVADOS para a clínica (controladora) — o cliente
+-- continua aparecendo na base, apenas marcado como INATIVO. Após isso o cliente
+-- não consegue mais logar (bloqueado por ativo=false no app).
+-- Restrito a contas do tipo 'cliente'.
 CREATE OR REPLACE FUNCTION public.excluir_meus_dados()
 RETURNS VOID
 SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-    v_uid  UUID := auth.uid();
-    v_tipo TEXT;
+    v_uid   UUID := auth.uid();
+    v_tipo  TEXT;
+    v_email TEXT;
 BEGIN
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'Não autenticado.';
     END IF;
 
-    SELECT tipo INTO v_tipo FROM public.perfis WHERE id = v_uid;
+    SELECT tipo, email INTO v_tipo, v_email FROM public.perfis WHERE id = v_uid;
     IF v_tipo IS DISTINCT FROM 'cliente' THEN
         RAISE EXCEPTION 'Apenas contas de cliente podem usar a autoexclusão.';
     END IF;
@@ -87,19 +88,12 @@ BEGIN
        AND data_hora > now()
        AND status NOT IN ('cancelado','concluido');
 
-    -- Anonimiza o perfil e desativa o acesso.
-    UPDATE public.perfis
-       SET nome_completo        = 'Conta removida',
-           email                = 'removido_' || v_uid::text || '@anonimizado.local',
-           telefone             = NULL,
-           avatar_url           = NULL,
-           observacoes_internas = NULL,
-           ativo                = false
-     WHERE id = v_uid;
+    -- Apenas desativa o acesso (mantém os dados do cliente).
+    UPDATE public.perfis SET ativo = false WHERE id = v_uid;
 
-    -- Registra a solicitação de exclusão (auditoria).
+    -- Registra a solicitação (auditoria).
     INSERT INTO public.consentimentos (user_id, email, documento, versao, contexto)
-    VALUES (v_uid, 'removido_' || v_uid::text || '@anonimizado.local', 'exclusao_conta', '1', 'autoexclusao_cliente');
+    VALUES (v_uid, v_email, 'exclusao_conta', '1', 'autoexclusao_cliente');
 END;
 $$ LANGUAGE plpgsql;
 

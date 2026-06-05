@@ -45,7 +45,7 @@ interface AuthState {
   updatePassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
-  refreshProfile: (presetUser?: User) => Promise<void>;
+  refreshProfile: (presetUser?: User) => Promise<boolean>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
   refreshClinicas: () => Promise<void>;
   /** Recarrega as permissões do profissional para a clínica ativa. */
@@ -89,9 +89,12 @@ export const useAuth = create<AuthState>((set, get) => ({
   initialize: async () => {
     const { data } = await supabase.auth.getSession();
     if (data.session) {
-      await get().refreshProfile(data.session.user);
-      await get().refreshClinicas();
-      set({ isAuthenticated: true });
+      const ok = await get().refreshProfile(data.session.user);
+      // Conta inativa/excluída → refreshProfile já deslogou; não autentica.
+      if (ok) {
+        await get().refreshClinicas();
+        set({ isAuthenticated: true });
+      }
     }
     set({ ready: true });
 
@@ -133,7 +136,9 @@ export const useAuth = create<AuthState>((set, get) => ({
             // Em refresh de token do MESMO usuário, o perfil não mudou — só
             // garante o estado autenticado, sem refazer as queries.
             if (get().userId !== user.id) {
-              await get().refreshProfile(user);
+              const ok = await get().refreshProfile(user);
+              // Conta desativada/excluída → refreshProfile já deslogou; não autentica.
+              if (!ok) return;
               await get().refreshClinicas();
             }
             set({ isAuthenticated: true, recoveryMode: false });
@@ -153,12 +158,34 @@ export const useAuth = create<AuthState>((set, get) => ({
       const { data: userData } = await supabase.auth.getUser();
       user = userData.user;
     }
-    if (!user) return;
+    if (!user) return false;
     const { data: profile } = await supabase
       .from('perfis')
       .select('*')
       .eq('id', user.id)
       .maybeSingle();
+
+    // Conta excluída/anonimizada (ativo=false) ou sem perfil → encerra a sessão.
+    // Evita "entrar" num perfil vazio depois da autoexclusão (LGPD).
+    if (!profile || profile.ativo === false) {
+      try { await supabase.auth.signOut(); } catch { /* ignore */ }
+      set({
+        isAuthenticated: false,
+        userId: null,
+        userNome: null,
+        userEmail: null,
+        userTelefone: null,
+        userTipo: null,
+        userCargo: null,
+        userAvatarUrl: null,
+        userCriadoEm: null,
+        clinicasAcessiveis: [],
+        clinicaAtivaId: null,
+        permissoesAtivas: {},
+      });
+      setMonitoringUser(null);
+      return false;
+    }
 
     set({
       userId: user.id,
@@ -179,6 +206,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       tipo: (profile?.tipo as string) ?? null,
       clinicaId: get().clinicaAtivaId,
     });
+    return true;
   },
 
   refreshClinicas: async () => {
@@ -295,19 +323,11 @@ export const useAuth = create<AuthState>((set, get) => ({
   login: async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    // Conta desativada (ex.: exclusão LGPD) não pode acessar.
-    if (data.user) {
-      const { data: perfil } = await supabase
-        .from('perfis')
-        .select('ativo')
-        .eq('id', data.user.id)
-        .maybeSingle();
-      if (perfil && perfil.ativo === false) {
-        await supabase.auth.signOut();
-        throw new Error('Esta conta foi desativada.');
-      }
+    // refreshProfile bloqueia conta inativa/excluída (desloga e retorna false).
+    const ok = await get().refreshProfile(data.user ?? undefined);
+    if (!ok) {
+      throw new Error('Não há nenhuma conta ativa com este e-mail. Cadastre-se para continuar.');
     }
-    await get().refreshProfile();
     await get().refreshClinicas();
     set({ isAuthenticated: true });
     track('login', { tipo: get().userTipo });

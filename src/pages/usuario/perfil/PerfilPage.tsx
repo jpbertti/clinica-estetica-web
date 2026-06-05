@@ -476,12 +476,12 @@ export default function PerfilPage() {
               <h3 className="font-display text-lg font-bold text-primary">Excluir minha conta</h3>
             </div>
             <p className="text-sm text-ink">
-              Esta ação é <strong>irreversível</strong>. Seus dados pessoais serão anonimizados e
-              seu acesso será encerrado. Agendamentos futuros em aberto serão cancelados.
+              Esta ação <strong>encerra o seu acesso</strong> ao aplicativo: você não conseguirá
+              mais entrar com esta conta. Seus agendamentos futuros em aberto serão cancelados.
             </p>
             <p className="mt-2 text-xs text-ink-muted">
-              Registros clínicos (fichas, termos e fotos) permanecem sob guarda da clínica,
-              conforme obrigações legais, sem vínculo com um perfil identificável.
+              A clínica mantém seu histórico de atendimentos (fichas, termos e fotos) conforme
+              obrigações legais. Para voltar a usar o app, será necessário criar uma nova conta.
             </p>
 
             <label className="mt-4 block">
