@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
   Building2,
   CalendarRange,
   CheckCircle2,
@@ -394,14 +395,26 @@ function AppointmentCard({
       className="cursor-pointer overflow-hidden rounded-[24px] bg-white p-5 transition hover:shadow-elev"
       style={{ boxShadow: '0 8px 20px rgba(0,0,0,0.04)' }}
     >
-      {/* Status badge */}
-      <span
-        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
-        style={{ backgroundColor: statusInfo.bg, color: statusInfo.color }}
-      >
-        <statusInfo.icon className="h-2.5 w-2.5" />
-        {statusInfo.label}
-      </span>
+      {/* Status badges */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+          style={{ backgroundColor: statusInfo.bg, color: statusInfo.color }}
+        >
+          <statusInfo.icon className="h-2.5 w-2.5" />
+          {statusInfo.label}
+        </span>
+        {/* Pago online: pago sem vínculo a um caixa físico. */}
+        {a.pago && !a.caixaId && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+          >
+            <BadgeCheck className="h-2.5 w-2.5" />
+            Pago
+          </span>
+        )}
+      </div>
 
       {/* Body */}
       <div className="mt-4 flex items-start gap-4">
