@@ -28,6 +28,9 @@ export default function CheckoutPage() {
   const stateData = (useLocation().state as any) ?? {};
   const data = stateData.bookingData;
   const appointmentId = stateData.appointmentId as string | undefined;
+  // Para onde ir após aprovar (ex.: vindo do /detalhes-agendamento → /agenda).
+  // Sem isso, segue o fluxo padrão de novo agendamento (tela de sucesso).
+  const successTo = stateData.successTo as string | undefined;
 
   const [metodo, setMetodo] = useState<Metodo>('pix');
   const [parcelas, setParcelas] = useState(1);
@@ -85,9 +88,13 @@ export default function CheckoutPage() {
         parcelas: metodo === 'cartao_credito' ? parcelas : 1,
       });
       toast.success('Pagamento aprovado!');
-      const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
-      const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
-      navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: true } });
+      if (successTo) {
+        navigate(successTo, { replace: true });
+      } else {
+        const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
+        const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
+        navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: true } });
+      }
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao processar o pagamento.');
     } finally {

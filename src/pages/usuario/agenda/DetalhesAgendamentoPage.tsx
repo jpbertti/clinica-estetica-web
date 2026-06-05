@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  BadgeCheck,
+  Building2,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
+  CreditCard,
   FileSignature,
   FileText,
   History,
@@ -41,6 +44,14 @@ const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
+
+const FORMA_LABEL: Record<string, string> = {
+  dinheiro: 'Dinheiro',
+  pix: 'Pix',
+  cartao_credito: 'Cartão de crédito',
+  cartao_debito: 'Cartão de débito',
+  convenio: 'Convênio',
+};
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -198,6 +209,28 @@ export default function DetalhesAgendamentoPage() {
 
   // Sessão de pacote → mostra a foto do pacote; senão, a foto do serviço.
   const heroImage = pkgCtx?.contract.template?.imagemUrl ?? appointment.servicoImagem;
+
+  // ---- Pagamento ----
+  // Pacotes são pagos no contrato (fluxo próprio) — não exibe esse bloco aqui.
+  const isPacote = !!appointment.pacoteContratadoId;
+  const isPaid = !!appointment.pago;
+  const valorAPagar = appointment.valorTotal ?? 0;
+  const canPayOnline = !isPaid && !isCancelado && !isPacote && valorAPagar > 0;
+  const formaPaga = appointment.formaPagamento ? FORMA_LABEL[appointment.formaPagamento] : null;
+
+  const goCheckout = () => {
+    navigate('/checkout', {
+      state: {
+        appointmentId: appointment.id,
+        bookingData: {
+          serviceName: titulo,
+          price: currency(valorAPagar),
+          priceValue: valorAPagar,
+        },
+        successTo: '/agenda',
+      },
+    });
+  };
 
   // Bloco de ações (reutilizado no card desktop e na barra fixa mobile).
   const renderActions = (variant: 'desktop' | 'mobile') => {
@@ -397,6 +430,50 @@ export default function DetalhesAgendamentoPage() {
                           : 'Sob consulta'}
                   </span>
                 </div>
+
+                {/* Status do pagamento (serviços avulsos) */}
+                {!isPacote && (
+                  <div className="mt-4">
+                    <div
+                      className="flex items-center justify-between rounded-[15px] p-4"
+                      style={{ backgroundColor: '#F9F9F9' }}
+                    >
+                      <span
+                        className="text-[10px] font-bold uppercase tracking-[1px]"
+                        style={{ color: COLOR_ACCENT }}
+                      >
+                        Pagamento
+                      </span>
+                      {isPaid ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                        >
+                          <BadgeCheck className="h-4 w-4" />
+                          {formaPaga ? `Pago · ${formaPaga}` : 'Pago'}
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                        >
+                          <Building2 className="h-4 w-4" />
+                          Pagamento na clínica
+                        </span>
+                      )}
+                    </div>
+
+                    {canPayOnline && (
+                      <button
+                        onClick={goCheckout}
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3.5 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
+                        style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                      >
+                        <CreditCard className="h-4 w-4" /> Pagar online agora
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Recibo (quando pago) */}
                 {appointment.pago && appointment.valorTotal != null && (

@@ -101,6 +101,7 @@ export const router = createBrowserRouter([
       { path: '/ajuda-suporte', element: lazyPage(() => import('@/pages/usuario/perfil/AjudaSuportePage')) },
       { path: '/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
       { path: '/detalhes-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/DetalhesAgendamentoPage')) },
+      { path: '/checkout', element: lazyPage(() => import('@/pages/usuario/agenda/CheckoutPage')) },
       { path: '/minha-ficha/:fichaId', element: lazyPage(() => import('@/pages/usuario/agenda/ClienteFichaPage')) },
       { path: '/minhas-fichas', element: lazyPage(() => import('@/pages/usuario/perfil/MinhasFichasPage')) },
       { path: '/meu-termo/:termoId', element: lazyPage(() => import('@/pages/usuario/agenda/ClienteTermoPage')) },
