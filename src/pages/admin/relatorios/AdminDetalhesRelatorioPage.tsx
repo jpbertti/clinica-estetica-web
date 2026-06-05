@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { ComissaoPrint } from '@/features/relatorios/ComissaoPrint';
+import { RelatorioPrint, type PrintStat, type PrintTable } from '@/features/relatorios/RelatorioPrint';
 import {
   PeriodFilter,
   buildRange,
@@ -85,6 +86,108 @@ export default function AdminDetalhesRelatorioPage() {
   );
   const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
+
+  // Payload do PDF (categorias não-comissão; comissões usam ComissaoPrint).
+  const printData = useMemo<{ titulo: string; stats: PrintStat[]; tables: PrintTable[] } | null>(() => {
+    const titulo = CATEGORY_TITLES[category] ?? 'Relatório';
+    const entries = (rec: Record<string, number>): (string | number)[][] =>
+      Object.entries(rec)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => [k, currency(v)]);
+
+    if (category === 'financeiro' && financial) {
+      const tables: PrintTable[] = [
+        { title: 'Evolução no período', columns: ['Data', 'Faturamento'], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
+        { title: 'Por profissional', columns: ['Profissional', 'Faturamento'], rows: entries(financial.revenueByProfessional) },
+        { title: 'Por serviço', columns: ['Serviço', 'Faturamento'], rows: entries(financial.revenueByService) },
+        { title: 'Por forma de pagamento', columns: ['Forma', 'Faturamento'], rows: entries(financial.revenueByPaymentMethod) },
+      ];
+      if (Object.keys(financial.revenueByConvenio).length > 0) {
+        tables.push({ title: 'Por convênio', columns: ['Convênio', 'Faturamento'], rows: entries(financial.revenueByConvenio) });
+      }
+      return {
+        titulo,
+        stats: [
+          { label: 'Faturamento', value: currency(financial.totalRevenue) },
+          { label: 'Atendimentos pagos', value: String(financial.totalAppointments) },
+          { label: 'Ticket médio', value: currency(financial.averageTicket) },
+          { label: 'Descontos', value: currency(financial.totalDiscounts) },
+        ],
+        tables,
+      };
+    }
+    if (category === 'operacional' && operational) {
+      return {
+        titulo,
+        stats: [
+          { label: 'Total', value: String(operational.totalAgendamentos) },
+          { label: 'Concluídos', value: String(operational.concluidos) },
+          { label: 'Cancelados', value: String(operational.cancelados) },
+          { label: 'No-show', value: String(operational.ausentes) },
+          { label: 'Taxa cancelamento', value: `${operational.cancelRate.toFixed(1)}%` },
+          { label: 'Taxa no-show', value: `${operational.noShowRate.toFixed(1)}%` },
+        ],
+        tables: [
+          { title: 'Atendimentos por dia', columns: ['Data', 'Atendimentos'], rows: operational.appointmentsByDay.map((d) => [shortDate(d.date), d.value]) },
+        ],
+      };
+    }
+    if (category === 'pico' && peak) {
+      return {
+        titulo,
+        stats: [],
+        tables: [
+          { title: 'Por hora do dia', columns: ['Hora', 'Atendimentos'], rows: peak.hourlyData.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
+          { title: 'Por dia da semana', columns: ['Dia', 'Atendimentos'], rows: peak.dailyData.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
+        ],
+      };
+    }
+    if (category === 'clientes' && clients) {
+      return {
+        titulo,
+        stats: [
+          { label: 'Total cadastrados', value: String(clients.totalPatients) },
+          { label: 'Novos no período', value: String(clients.newPatients) },
+          { label: 'Recorrentes (2+)', value: String(clients.recurringCount) },
+          { label: 'Retenção', value: `${clients.retentionRate.toFixed(1)}%` },
+        ],
+        tables: [
+          { title: 'Novos clientes por dia', columns: ['Data', 'Novos clientes'], rows: clients.newPatientsByDay.map((d) => [shortDate(d.date), d.value]) },
+        ],
+      };
+    }
+    if (category === 'vendas_servicos' && serviceSales.length > 0) {
+      const fat = serviceSales.reduce((a, r) => a + r.totalRevenue, 0);
+      const com = serviceSales.reduce((a, r) => a + r.totalCommission, 0);
+      return {
+        titulo,
+        stats: [
+          { label: 'Serviços', value: String(serviceSales.length) },
+          { label: 'Faturamento', value: currency(fat) },
+          { label: 'Comissão', value: currency(com) },
+        ],
+        tables: [
+          { title: 'Serviços', columns: ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'], rows: serviceSales.map((r) => [r.servicoNome, r.count, currency(r.totalRevenue), currency(r.totalCommission)]) },
+        ],
+      };
+    }
+    if (category === 'vendas_produtos' && productSales.length > 0) {
+      const fat = productSales.reduce((a, r) => a + r.totalRevenue, 0);
+      const com = productSales.reduce((a, r) => a + r.totalCommission, 0);
+      return {
+        titulo,
+        stats: [
+          { label: 'Produtos', value: String(productSales.length) },
+          { label: 'Faturamento', value: currency(fat) },
+          { label: 'Comissão', value: currency(com) },
+        ],
+        tables: [
+          { title: 'Produtos', columns: ['Produto', 'Quantidade', 'Faturamento', 'Comissão'], rows: productSales.map((r) => [r.produtoNome, r.quantity, currency(r.totalRevenue), currency(r.totalCommission)]) },
+        ],
+      };
+    }
+    return null;
+  }, [category, financial, operational, peak, clients, serviceSales, productSales]);
 
   const handleExport = () => {
     try {
@@ -180,6 +283,11 @@ export default function AdminDetalhesRelatorioPage() {
                 Fechamento (PDF)
               </Button>
             )}
+            {!loading && !error && printData && (
+              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
+                Exportar PDF
+              </Button>
+            )}
             <Button
               variant="text"
               leftIcon={<ArrowLeft className="h-4 w-4" />}
@@ -199,6 +307,17 @@ export default function AdminDetalhesRelatorioPage() {
           logoUrl={logoUrl}
           titulo={isComissaoProduto ? 'Fechamento de Comissões — Produtos' : 'Fechamento de Comissões — Atendimentos'}
           quantidadeLabel={isComissaoProduto ? 'Unidades' : 'Atendimentos'}
+        />
+      )}
+
+      {printData && (
+        <RelatorioPrint
+          titulo={printData.titulo}
+          periodoLabel={periodoLabel}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          stats={printData.stats}
+          tables={printData.tables}
         />
       )}
 

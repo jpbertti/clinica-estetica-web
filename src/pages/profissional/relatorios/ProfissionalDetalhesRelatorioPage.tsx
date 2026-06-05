@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, Printer } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
 import {
   reportsRepo,
   type OperationalReport,
@@ -25,6 +26,7 @@ import {
   type ProfessionalFinancialReport,
   type ServiceSaleRow,
 } from '@/repositories/reports';
+import { RelatorioPrint, type PrintStat, type PrintTable } from '@/features/relatorios/RelatorioPrint';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
@@ -52,6 +54,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
   const { category = '' } = useParams<{ category: string }>();
   const [searchParams] = useSearchParams();
   const { userId, clinicaAtivaId } = useAuth();
+  const { nomeComercial, logoUrl } = useAppConfig();
 
   const initialPeriod = (searchParams.get('periodo') as PeriodKey) || 'mes_atual';
   const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
@@ -65,6 +68,96 @@ export default function ProfissionalDetalhesRelatorioPage() {
 
   const range = useMemo(() => buildRange(periodKey), [periodKey]);
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
+  const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
+
+  // Payload do PDF (print nativo → "Salvar como PDF").
+  const printData = useMemo<{ titulo: string; stats: PrintStat[]; tables: PrintTable[] } | null>(() => {
+    const titulo = CATEGORY_TITLES[category] ?? 'Relatório';
+    const entries = (rec: Record<string, number>): (string | number)[][] =>
+      Object.entries(rec)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => [k, currency(v)]);
+
+    if ((category === 'financeiro' || category === 'comissoes') && financial) {
+      const comissaoMode = category === 'comissoes';
+      const tables: PrintTable[] = [
+        { title: comissaoMode ? 'Comissão por dia' : 'Faturamento por dia', columns: ['Data', comissaoMode ? 'Comissão' : 'Faturamento'], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
+        { title: 'Por serviço', columns: ['Serviço', 'Valor'], rows: entries(financial.revenueByService) },
+        { title: 'Por forma de pagamento', columns: ['Forma', 'Valor'], rows: entries(financial.revenueByPaymentMethod) },
+      ];
+      if (Object.keys(financial.revenueByConvenio).length > 0) {
+        tables.push({ title: 'Por convênio', columns: ['Convênio', 'Valor'], rows: entries(financial.revenueByConvenio) });
+      }
+      return {
+        titulo,
+        stats: [
+          { label: comissaoMode ? 'Comissão total' : 'Faturamento líquido', value: currency(financial.totalRevenue) },
+          { label: 'Atendimentos pagos', value: String(financial.totalAppointments) },
+          { label: 'Comissão média', value: currency(financial.averageTicket) },
+        ],
+        tables,
+      };
+    }
+    if (category === 'operacional' && operational) {
+      return {
+        titulo,
+        stats: [
+          { label: 'Total', value: String(operational.totalAgendamentos) },
+          { label: 'Concluídos', value: String(operational.concluidos) },
+          { label: 'Cancelados', value: String(operational.cancelados) },
+          { label: 'No-show', value: String(operational.ausentes) },
+          { label: 'Taxa cancelamento', value: `${operational.cancelRate.toFixed(1)}%` },
+          { label: 'Taxa no-show', value: `${operational.noShowRate.toFixed(1)}%` },
+        ],
+        tables: [
+          { title: 'Atendimentos por dia', columns: ['Data', 'Atendimentos'], rows: operational.appointmentsByDay.map((d) => [shortDate(d.date), d.value]) },
+        ],
+      };
+    }
+    if (category === 'pico' && peak) {
+      return {
+        titulo,
+        stats: [],
+        tables: [
+          { title: 'Por hora do dia', columns: ['Hora', 'Atendimentos'], rows: peak.hourlyData.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
+          { title: 'Por dia da semana', columns: ['Dia', 'Atendimentos'], rows: peak.dailyData.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
+        ],
+      };
+    }
+    if (category === 'vendas_servicos' && serviceSales.length > 0) {
+      const fat = serviceSales.reduce((a, r) => a + r.totalRevenue, 0);
+      const com = serviceSales.reduce((a, r) => a + r.totalCommission, 0);
+      const cnt = serviceSales.reduce((a, r) => a + r.count, 0);
+      return {
+        titulo,
+        stats: [
+          { label: 'Atendimentos', value: String(cnt) },
+          { label: 'Faturamento', value: currency(fat) },
+          { label: 'Comissão', value: currency(com) },
+        ],
+        tables: [
+          { title: 'Serviços', columns: ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'], rows: serviceSales.map((r) => [r.servicoNome, r.count, currency(r.totalRevenue), currency(r.totalCommission)]) },
+        ],
+      };
+    }
+    if (category === 'vendas_produtos' && productSales.length > 0) {
+      const fat = productSales.reduce((a, r) => a + r.totalRevenue, 0);
+      const com = productSales.reduce((a, r) => a + r.totalCommission, 0);
+      const qty = productSales.reduce((a, r) => a + r.quantity, 0);
+      return {
+        titulo,
+        stats: [
+          { label: 'Unidades', value: String(qty) },
+          { label: 'Faturamento', value: currency(fat) },
+          { label: 'Comissão', value: currency(com) },
+        ],
+        tables: [
+          { title: 'Produtos', columns: ['Produto', 'Quantidade', 'Faturamento', 'Comissão'], rows: productSales.map((r) => [r.produtoNome, r.quantity, currency(r.totalRevenue), currency(r.totalCommission)]) },
+        ],
+      };
+    }
+    return null;
+  }, [category, financial, operational, peak, serviceSales, productSales]);
 
   const handleExport = () => {
     try {
@@ -129,6 +222,11 @@ export default function ProfissionalDetalhesRelatorioPage() {
                 Exportar CSV
               </Button>
             )}
+            {!loading && !error && printData && (
+              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
+                Exportar PDF
+              </Button>
+            )}
             <Button
               variant="text"
               leftIcon={<ArrowLeft className="h-4 w-4" />}
@@ -164,6 +262,17 @@ export default function ProfissionalDetalhesRelatorioPage() {
         <ProductSalesView rows={productSales} />
       ) : (
         <EmptyState title="Relatório não encontrado" />
+      )}
+
+      {printData && (
+        <RelatorioPrint
+          titulo={printData.titulo}
+          periodoLabel={periodoLabel}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          stats={printData.stats}
+          tables={printData.tables}
+        />
       )}
     </div>
   );
