@@ -39,8 +39,14 @@ export const professionalsRepo = {
    * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
    * Quando `excludeAdmins=true` (padrão), retorna apenas papel='profissional'.
    * Quando false, inclui também 'admin' e 'parceiro'.
+   * Por padrão exclui contas removidas (perfil `ativo=false`) — passe
+   * `includeInactive=true` para a tela de gestão de profissionais.
    */
-  async list(clinicaId: string, excludeAdmins = true): Promise<ProfessionalModel[]> {
+  async list(
+    clinicaId: string,
+    excludeAdmins = true,
+    includeInactive = false,
+  ): Promise<ProfessionalModel[]> {
     const papeis = excludeAdmins ? ['profissional'] : ['profissional', 'admin', 'parceiro'];
     const { data, error } = await supabase
       .from('profissional_clinicas')
@@ -57,6 +63,7 @@ export const professionalsRepo = {
       .map((r: any) => r.profissional)
       .filter(Boolean)
       .map(mapProfessional)
+      .filter((p) => includeInactive || p.ativo !== false)
       .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto));
     return list;
   },
@@ -94,6 +101,7 @@ export const professionalsRepo = {
       .from('perfis')
       .select('*')
       .in('id', ids)
+      .eq('ativo', true)
       .order('nome_completo');
     if (error) throw error;
     return (data ?? []).map(mapProfessional);
@@ -111,6 +119,7 @@ export const professionalsRepo = {
       .from('perfis')
       .select('*')
       .in('id', ids)
+      .eq('ativo', true)
       .order('nome_completo');
     if (error) throw error;
     return (data ?? []).map(mapProfessional);

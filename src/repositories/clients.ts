@@ -60,6 +60,7 @@ export const clientsRepo = {
         .select('*')
         .in('id', ids)
         .eq('tipo', 'cliente')
+        .eq('ativo', true)
         .order('nome_completo');
       const term = sanitizeSearch(search);
       if (term) {
@@ -73,6 +74,7 @@ export const clientsRepo = {
       .from('perfis')
       .select('*')
       .eq('tipo', 'cliente')
+      .eq('ativo', true)
       .order('nome_completo');
     const term = sanitizeSearch(search);
     if (term) {

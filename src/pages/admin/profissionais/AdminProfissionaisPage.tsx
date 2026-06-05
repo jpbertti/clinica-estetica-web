@@ -43,7 +43,8 @@ export default function AdminProfissionaisPage() {
   const { data: list = EMPTY_PROFS, isLoading: loading, refetch } = useQuery({
     queryKey: ['admin', 'profissionais', clinicaAtivaId],
     enabled: !!clinicaAtivaId,
-    queryFn: () => professionalsRepo.list(clinicaAtivaId as string, false),
+    // Inclui inativos: a gestão precisa ver/reativar contas removidas.
+    queryFn: () => professionalsRepo.list(clinicaAtivaId as string, false, true),
   });
   const load = async () => { await refetch(); };
 
