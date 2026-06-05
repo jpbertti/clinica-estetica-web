@@ -165,7 +165,7 @@ export default function ConfirmacaoAgendamentoPage() {
       }
 
       // 4. Insere o agendamento (status pendente)
-      await appointmentsRepo.create({
+      const created = await appointmentsRepo.create({
         clinicaId,
         clienteId: clientId,
         profissionalId: data.professionalId,
@@ -196,7 +196,18 @@ export default function ConfirmacaoAgendamentoPage() {
         // optional
       }
 
-      navigate(`${prefix}/sucesso-agendamento`, { replace: true });
+      // 6. Oferece o pagamento online quando faz sentido: cliente agendando para
+      // si (sem clientId de admin), serviço avulso (não pacote) e com preço > 0.
+      // Pacote é pago no contrato; "A consultar"/0 não tem o que cobrar.
+      const podePagarOnline = !data.clientId && !data.pacote && priceValue > 0;
+      if (podePagarOnline) {
+        navigate(`${prefix}/opcoes-pagamento`, {
+          replace: true,
+          state: { bookingData: data, appointmentId: created.id },
+        });
+      } else {
+        navigate(`${prefix}/sucesso-agendamento`, { replace: true });
+      }
     } catch (e: any) {
       const msg = (e?.message ?? '').replace('Exception: ', '') || 'Ocorreu um erro inesperado.';
       setError(msg);

@@ -364,6 +364,28 @@ export const appointmentsRepo = {
     if (error) throw error;
   },
 
+  /**
+   * Pagamento online feito pelo próprio cliente (checkout do app). Marca o
+   * agendamento como pago (sem vínculo a um caixa físico). Os triggers do banco
+   * cuidam do resto: `trg_recalcular_comissao` recalcula a comissão e
+   * `trg_venda_agendamento_financeiro` lança a entrada em `contas` (status pago).
+   */
+  async registrarPagamentoOnline(
+    id: string,
+    input: { formaPagamento: 'pix' | 'cartao_credito'; parcelas?: number },
+  ) {
+    const { error } = await supabase
+      .from('agendamentos')
+      .update({
+        pago: true,
+        forma_pagamento: input.formaPagamento,
+        parcelas: input.formaPagamento === 'cartao_credito' ? input.parcelas ?? 1 : 1,
+        data_pagamento: new Date().toISOString(),
+      })
+      .eq('id', id);
+    if (error) throw error;
+  },
+
   /** Troca o profissional responsável por um agendamento. */
   async switchProfessional(id: string, newProfId: string) {
     const { error } = await supabase

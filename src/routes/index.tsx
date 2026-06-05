@@ -87,6 +87,8 @@ export const router = createBrowserRouter([
       { path: '/c/:slug/pacote-sessao-selecao', element: lazyPage(() => import('@/pages/usuario/servicos/PacoteSessaoSelecaoPage')) },
       { path: '/c/:slug/agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/AgendamentoPage')) },
       { path: '/c/:slug/confirmacao-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/ConfirmacaoAgendamentoPage')) },
+      { path: '/c/:slug/opcoes-pagamento', element: lazyPage(() => import('@/pages/usuario/agenda/OpcoesPagamentoPage')) },
+      { path: '/c/:slug/checkout', element: lazyPage(() => import('@/pages/usuario/agenda/CheckoutPage')) },
       { path: '/c/:slug/sucesso-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/SucessoAgendamentoPage')) },
 
       // Áreas do cliente (cross-clínica) — sem slug

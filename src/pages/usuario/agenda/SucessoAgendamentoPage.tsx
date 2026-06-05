@@ -1,11 +1,12 @@
-import { useNavigate } from 'react-router-dom';
-import { Check, Sparkles, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BadgeCheck, Check, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
 export default function SucessoAgendamentoPage() {
   const navigate = useNavigate();
   const isAdmin = useAuth((s) => s.isAdmin)();
+  const paid = Boolean((useLocation().state as any)?.paid);
 
   const goHome = () => {
     if (isAdmin) navigate('/admin/agendamentos', { replace: true });
@@ -58,13 +59,26 @@ export default function SucessoAgendamentoPage() {
             className="mt-8 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Agendamento Realizado!
+            {paid ? 'Pagamento Aprovado!' : 'Agendamento Realizado!'}
           </h2>
+
+          {paid && (
+            <span
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+              style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+            >
+              <BadgeCheck className="h-4 w-4" />
+              Atendimento pago
+            </span>
+          )}
+
           <p
             className="mt-3 max-w-md text-base leading-relaxed"
             style={{ color: 'rgba(0,0,0,0.54)' }}
           >
-            Sua reserva foi confirmada com sucesso. Você receberá um lembrete em breve.
+            {paid
+              ? 'Sua reserva está confirmada e o pagamento foi aprovado. Você receberá um lembrete em breve.'
+              : 'Sua reserva foi confirmada com sucesso. Você receberá um lembrete em breve.'}
           </p>
         </div>
 
