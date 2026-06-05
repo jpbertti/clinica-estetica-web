@@ -1,148 +1,133 @@
-# FEATURES — Roadmap de Profissionalização (visão SaaS)
+# FEATURES — Roadmap & Estado do Produto (visão SaaS)
 
-> Auditoria do projeto **Clínica Estética — Web** (React 18 + TS + Vite + Tailwind + Supabase)
-> sob a ótica de um SaaS. Lista o que falta para sair de "sistema que funciona" para
-> "produto SaaS que escala e fatura".
+> Auditoria viva do **Clínica Estética — Web** (React 18 + TS + Vite + Tailwind +
+> Supabase). Mostra o que já está pronto e o que falta para escalar e faturar.
 
-## Estado atual (base já madura)
+> 📘 **Manual do Administrador:** veja **[MANUAL_ADMIN.md](MANUAL_ADMIN.md)** — guia
+> completo, do cadastro à operação. **Documento vivo: ainda será revisado/expandido**
+> conforme o produto evolui. Ao mexer em qualquer funcionalidade do admin, atualize
+> o manual junto.
 
-A fundação já está acima de um MVP típico:
+---
+
+## Estado atual (fundação madura)
 
 - **Multi-tenant real** — clínicas + super-admin + papéis (cliente / profissional / admin).
-- **Self-signup de clínica** (`CadastroClinicaPage`).
-- **Conceito de planos / trial** (`repositories/subscriptions.ts` + `components/common/TrialBanner.tsx`).
-- **Log de auditoria** (`dashboard_atividades` + triggers de log completo).
-- **Caixa / financeiro** (abertura/fechamento, sangria, vendas).
-- **RLS** no Supabase.
-
-O que falta é o que separa "funciona" de "produto SaaS que escala e fatura".
+- **Self-signup de clínica** com aceite de Política/Termos (LGPD).
+- **Planos / trial** + banner de trial.
+- **Log de auditoria** (`dashboard_atividades` + triggers).
+- **Caixa / financeiro**, **RLS** em todo o Supabase.
+- **Pagamento online do cliente** (Pix/cartão simulado + sinal) com **config de gateway por clínica**.
+- **LGPD completo** (consentimento, exportar e excluir dados, banner de cookies).
+- **Onboarding guiado**, **PWA + Push**, **lembretes WhatsApp**, **NFS-e configurável**.
+- **Dados via TanStack Query** (cache/revalidação) nas telas de leitura.
 
 ---
 
 ## 🔴 P0 — Bloqueiam virar um SaaS de verdade
 
-### 1. Cobrança real (billing está "meio-pronto")
-Hoje o sistema **lê** `status` (trial/active/past_due) mas **ninguém grava `active`** — não há gateway.
-Sem isso, o trial expira e não há como converter em pago.
-
-- Integrar **gateway** (BR: **Stripe**, **Pagar.me** ou **Asaas** — Asaas/Pagar.me têm Pix + boleto + cartão recorrente).
-- **Webhook** (Supabase Edge Function) que recebe o evento de pagamento e flipa `assinaturas_clinicas.status`.
-- **Dunning**: e-mail automático em `past_due`, retry, e *grace period* antes de bloquear.
-- **Self-service**: upgrade/downgrade de plano, trocar cartão, histórico de faturas, cancelamento.
+### 1. Cobrança real (gateway + assinatura da clínica)
+A **configuração** do gateway por clínica já existe (Modelo A — cada clínica usa a
+própria conta; ver Configurações → Pagamentos), mas o **checkout ainda é simulado**.
+Falta:
+- **Edge Function de cobrança** (cria a cobrança Pix/cartão no provedor) + **webhook**
+  que confirma o pagamento e marca o agendamento como pago de verdade.
+- **Assinatura da própria clínica**: gateway grava `assinaturas_clinicas.status` =
+  `active`, **dunning** (e-mail em `past_due`, retry, grace period) e **self-service**
+  (upgrade/downgrade, trocar cartão, faturas, cancelar).
 
 ### 2. Enforcement dos limites de plano
-Existe `max_profissionais` e `max_clientes_ativos` no modelo, mas **nada bloqueia**. Plano sem enforcement é plano de mentira.
-
-- Checar limite no **backend** (RLS / RPC `SECURITY DEFINER`), não só na UI (UI é burlável).
-- Bloquear ações quando `status not in (trial, active)` — hoje um trial vencido provavelmente continua usando tudo.
+`max_profissionais` / `max_clientes_ativos` existem no modelo mas **nada bloqueia**;
+trial vencido continua usando tudo. Checar no **backend** (RLS/RPC `SECURITY DEFINER`)
+e bloquear quando `status not in (trial, active)`.
 
 ### 3. Segredos e ambientes
-- `.env.example` e `BANCO_DE_DADOS.md` têm **URL + anon key reais commitadas**. A anon key é "pública", mas commitar credencial real vaza o `project_ref`. Usar placeholders e mover segredos reais para variáveis do host (Vercel/Netlify).
-- Separar ambientes **staging × produção** (hoje parece haver 1 só Supabase, compartilhado até com o Flutter). Misturar dev e produção é risco sério.
+- Tirar credenciais reais commitadas (placeholders + variáveis do host).
+- Separar **staging × produção** (hoje há um único Supabase).
 
 ---
 
-## 🟠 P1 — Profissionalização de engenharia (confiabilidade)
+## 🟠 P1 — Profissionalização de engenharia ✅ CONCLUÍDO
 
-| Item | Status | Observação |
-|---|---|---|
-| **Testes** | ✅ feito | Vitest + Testing Library (24 testes nos fluxos críticos). |
-| **CI/CD** | ✅ feito | GitHub Actions roda `tsc` + `lint` + testes (usa `npm install`). |
-| **Migrations versionadas** | ✅ feito | `supabase/migrations/` + espelho idempotente em `database/` + `estrutura_completa.sql` canônico. |
-| **Monitoramento de erros** | ✅ feito | **Sentry** (`lib/monitoring.ts`, ligado por `VITE_SENTRY_DSN`, user no login) + **ErrorBoundary** raiz e **por rota** (`RouteErrorBoundary` nos shells). |
-| **Product analytics** | ✅ feito | **PostHog** (`lib/analytics.ts`, ligado por `VITE_POSTHOG_KEY`). |
-| **Fetch via TanStack Query** | ⚠️ parcial | Instalado e com `QueryClient`/provider montados, mas **ainda não adotado** nas telas (repos seguem em `useState`/`useEffect`). Migrar tela a tela. |
+| Item | Status |
+|---|---|
+| **Testes** (Vitest + Testing Library) | ✅ |
+| **CI/CD** (GitHub Actions: tsc + lint + testes) | ✅ |
+| **Migrations versionadas** (`estrutura_completa.sql` canônico + migrações idempotentes) | ✅ |
+| **Monitoramento de erros** (Sentry + ErrorBoundary raiz e por rota) | ✅ |
+| **Product analytics** (PostHog, com consentimento de cookies) | ✅ |
+| **Fetch via TanStack Query** | ✅ telas de dados/listas (admin, profissional, usuário) |
 
-> *Pendente p/ produção (config, não código):* setar `VITE_SENTRY_DSN` e `VITE_POSTHOG_KEY` no host. Sem elas, ambos ficam no-op.
+> *Pendente p/ produção (config, não código):* `VITE_SENTRY_DSN` e `VITE_POSTHOG_KEY` no host.
+> Telas de **formulário/detalhe** e páginas baseadas no store `appConfig` seguem em
+> `useState` por design (ganho de cache baixo) — migração incremental se necessário.
 
 ---
 
-## 🟡 P2 — Funcionalidades de produto (diferencial p/ clínica estética)
+## 🟡 P2 — Funcionalidades de produto ✅ (essencial entregue)
 
-O que faz a clínica **pagar e ficar**:
-
-- ✅ **Lembretes automáticos** de agendamento via WhatsApp — *maior redutor de no-show; recurso #1 pedido por clínicas.* **Implementado** (infra agnóstica): config por clínica (`lembretes_config`), log/dedupe (`lembretes_log`), Edge Function `send-whatsapp-reminders` com adapter plugável (simulado→evolution→meta) e número central. Tela **Admin → Lembretes**. *Pendente p/ produção:* rodar migration, `supabase functions deploy`, agendar cron e setar `WHATSAPP_PROVIDER` real.
-- ✅ **Confirmação de presença pelo cliente** (link `{{link}}` no lembrete) — página pública `/lembrete/:token` (sem login) com Confirmar / Falar com atendente / Cancelar. Token por agendamento (`acao_token`) + RPCs `agendamento_por_token`/`agendamento_acao_token` (SECURITY DEFINER). Ação só no clique (seguro contra prefetch). *Pendente:* setar `APP_BASE_URL` na Edge Function.
-- **Confirmação de presença pelo cliente** (link no lembrete) + **lista de espera**.
-- ✅ **Prontuário / ficha de anamnese** (Fase 1) — fichas schema-driven (campos declarados, respostas em JSONB), versionadas por cliente, vínculo opcional a um atendimento. Edição **por papel**: cliente preenche auto-relato, profissional/admin a avaliação técnica (separação garantida por RLS + trigger). Aba **Prontuário** no detalhe do cliente; cliente acessa pelo detalhe do atendimento (`/minha-ficha/:id`). IMC calculado, tabelas (perimetria/bioimpedância) e **impressão A4 fiel ao PDF** (rodapé com criada em / impressa em). *Pendente p/ produção:* rodar `database/migration_fichas_anamnese.sql`.
-- ✅ **Modelos de ficha personalizáveis** — a clínica cria/edita os próprios modelos (não só Facial/Corporal): tela **Modelos de Ficha**, editor simples (seções com "quem preenche", campos de vários tipos com opções de resposta próprias, reordenar, pré-visualizar). Tabela `modelos_ficha` (schema em JSONB por clínica). Facial/Corporal viram modelos-semente ("Criar modelos padrão"). A ficha preenchida guarda um **snapshot do schema** (`fichas_anamnese.schema_snapshot`) — editar o modelo não altera fichas antigas. Admin + profissional editam. *Pendente p/ produção:* rodar `database/migration_modelos_ficha.sql`.
-- ✅ **Fotos antes/depois** (Fase 2) — álbum por **sessão** (`fotos_sessoes`) com N fotos marcadas antes/depois (`fotos_arquivos`); cada sessão pode ser vinculada a um atendimento. Imagens em **bucket privado** `antes-depois` (não público como os demais), exibidas via **URL assinada** temporária; path `{clinica_id}/{cliente_id}/{sessao_id}/...` autoriza a RLS de storage por membro da clínica OU pelo próprio cliente. Compressão no front via `<canvas>` (sem libs, ~JPEG 1600px). Aba **Fotos** no detalhe do cliente (criar sessão, adicionar/remover fotos, editar dados, imprimir A4 com comparação); cliente vê em **Perfil → Fotos Antes/Depois** e no detalhe do atendimento. Atalho **"Fotos antes/depois"** no menu da agenda. Notifica o cliente ao criar a sessão (tipo `foto`). *Pendente p/ produção:* rodar `database/migration_fotos_antes_depois.sql` (cria as tabelas **e o bucket privado + policies de storage**).
-- ✅ **Termo de consentimento digital** (Fase 3) — modelos de termo editáveis por clínica (`termos_modelo`, tela **Modelos de Termo**), assinatura **na tela** (canvas, sem libs) coletada pela equipe, vinculada a um atendimento. Termo assinado (`termos_assinados`) guarda **snapshot do texto + imagem da assinatura (base64)** e é **imutável** (sem UPDATE na RLS). Aba **Termos** no detalhe do cliente; cliente vê em **Perfil → Termos de Consentimento** e no detalhe do atendimento. Impressão A4 (texto + assinatura + rodapé assinado/impresso em). *Pendente p/ produção:* rodar `database/migration_termos_consentimento.sql`.
-- ✅ **Recibo do procedimento** — no detalhe do atendimento do cliente, quando pago, botão **Recibo** abre pré-visualização com **Imprimir** e **Salvar PDF** (documento A4 via impressão do navegador, sem libs). Mostra cliente, procedimento, valor pago, forma e data.
-- ✅ **Relatórios exportáveis (CSV)** + **fechamento de comissão (PDF)** — botão **Exportar CSV** em todas as categorias (admin e profissional; `;`+BOM p/ Excel) e **Fechamento (PDF)** na aba Comissões (documento A4 imprimível por profissional/período). Sem libs novas (`utils/exportCsv.ts` + `ComissaoPrint`).
-- ✅ **PWA instalável + Push completo** — `manifest.webmanifest` + service worker (`public/sw.js`, offline básico + handlers `push`/`notificationclick`) + botão **Instalar aplicativo** no Perfil. **Notificações push:** inscrição por dispositivo (`push_subscriptions` + RLS por dono), toggle **Ativar/Desativar notificações** no Perfil (`lib/push.ts` + `usePushNotifications`), Edge Function **`send-push`** (VAPID via `web-push`, poda inscrições mortas 404/410) e trigger `trg_notificacao_push` que dispara o push a cada nova `notificacao` (via `pg_net`, best-effort). *Pendente p/ produção:* rodar `database/migration_push_subscriptions.sql`, gerar par VAPID (`npx web-push generate-vapid-keys`), setar `VITE_VAPID_PUBLIC_KEY` no host + secrets `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` e `supabase functions deploy send-push` (opcional: `pg_net` + `app.settings.*` para o disparo automático).
-- ✅ **NFS-e configurável por clínica** — config fiscal por clínica (`nfse_config`: provedor, ambiente, CNPJ, IM, regime, código de serviço, alíquota ISS) na tela **Configurações → NFS-e**, e log de notas (`nfse_notas`). *Pendente p/ produção:* rodar `database/migration_nfse.sql` e implantar a Edge Function `emitir-nfse` do provedor (token nas secrets).
-- ✅ **Pagamento de pacote (cobrança única)** — a clínica "recebe o pagamento do pacote" uma vez (à vista ou parcelado no cartão) pelo detalhe do cliente → aba **Pacotes** → **Receber pagamento** (reusa o `PaymentDialog`). Lança **uma** entrada no caixa (categoria `pacote`), marca **todas as sessões como pagas** (inclusive futuras, que herdam) e distribui a **comissão por sessão concluída**. Contrato passa a exibir Pago/Parcelas. *Pendente p/ produção:* rodar `database/migration_pacote_pagamento.sql`.
-- **Pagamento online do cliente** (Pix/cartão no ato do agendamento) + sinal/antecipação.
-- ✅ **Lista de espera + encaixe** — tabela `lista_espera` (cliente + serviço/profissional opcionais + preferência), tela **Admin → Lista de espera** (adicionar via busca de cliente, **Encaixar** quando abre vaga → notifica o cliente e leva ao novo agendamento, remover). *Pendente p/ produção:* rodar `database/migration_lista_espera.sql`.
+- ✅ **Lembretes automáticos por WhatsApp** (config por clínica, dedupe, Edge Function com adapter).
+- ✅ **Confirmação de presença pelo cliente** (link no lembrete, RPCs SECURITY DEFINER).
+- ✅ **Lista de espera + encaixe**.
+- ✅ **Prontuário / fichas de anamnese** schema-driven + **modelos personalizáveis** (clínica/meus/de outros).
+- ✅ **Termo de consentimento digital** (assinatura na tela, imutável).
+- ✅ **Fotos antes/depois** (bucket privado + URL assinada).
+- ✅ **Recibo do procedimento** (PDF via impressão).
+- ✅ **Relatórios** exportáveis em **CSV e PDF** (todas as categorias), comissões com
+  filtro por profissional, formas de pagamento com rótulos corretos, **faturamento por
+  origem (online × presencial)**.
+- ✅ **NFS-e configurável por clínica**.
+- ✅ **Pagamento de pacote** (cobrança única) + **pacotes** no fluxo de agendamento.
+- ✅ **Pagamento online do cliente**: após confirmar o agendamento, escolhe **pagar na
+  clínica** ou **online** (checkout Pix/cartão), com opção de **sinal (parcial)** ou
+  **valor total**, conforme a config da clínica. Selo "Pago"/"Sinal pago" na agenda e nos detalhes.
+- ⏳ Falta: **pagamento online real** (depende do P0.1 — gateway).
 
 ---
 
 ## 🟢 P3 — Crescimento e operação
 
-- **Onboarding guiado** pós-signup (checklist: cadastre serviços → profissionais → horários). Hoje o dono cai numa tela vazia.
-- **Página pública de planos** + landing de marketing.
-- **Status page** + **backups testados** (não basta o backup do Supabase — testar o *restore*).
-- **LGPD**: aceite de termos/privacidade, exportar e excluir dados do titular, registro de consentimento.
-- **i18n / acessibilidade** (a11y) para escalar além do nicho.
-- **Feature flags** (de graça com PostHog) para liberar features por plano.
+- ✅ **LGPD** — Política de Privacidade + Termos (`/privacidade`, `/termos`), **aceite no
+  cadastro** com registro de consentimento, **exportar meus dados** (JSON), **excluir
+  minha conta** (anonimização + bloqueio de acesso) e **banner de cookies** que só liga
+  o PostHog após o aceite.
+- ✅ **Onboarding guiado** — checklist no Dashboard (serviços → profissionais → horários)
+  + passos opcionais (pagamento online, identidade), detecção automática e dispensar.
+- ✅ **Backups com restore testado** — runbook **[database/BACKUP_RESTORE.md](database/BACKUP_RESTORE.md)**
+  + scripts `scripts/db-backup.ps1` e `scripts/db-restore-test.ps1` (restaura num
+  Postgres descartável em Docker e roda validações). *Operacional: agendar o backup
+  diário e registrar os testes de restore.*
+- ✅ **i18n (fundação)** — infraestrutura leve (`src/i18n`, sem dependência nova),
+  seletor de idioma (PT/EN) persistido, `<html lang>` dinâmico e **navegação dos shells
+  traduzida**. *Conteúdo das telas migra incrementalmente (mesma estratégia da TanStack).* 
+- ✅ **Acessibilidade (baseline)** — foco visível por teclado (`:focus-visible`),
+  respeito a **prefers-reduced-motion**, `aria-label` em botões de ícone, utilitário de
+  "pular para o conteúdo". *Auditoria completa (contraste, leitores de tela) é contínua.*
+- **Falta:** **Página pública de planos + landing** • **Status page** • **Feature flags
+  por plano** (de graça com PostHog).
 
 ---
 
-## 🔵 P4 — Paridade e melhorias da área do PROFISSIONAL
+## 🔵 P4 — Área do PROFISSIONAL ✅ CONCLUÍDO
 
-> Hoje o profissional tem só **Agenda, Relatórios e Perfil** (+ páginas compartilhadas —
-> cliente, fichas, termos, fotos, modelos — acessadas só via ação na agenda). O admin tem
-> ~11 áreas. Várias capacidades do admin fazem sentido para o profissional
-> (recepção/autoatendimento); outras devem seguir restritas.
+Aba **Início** (hub + KPIs), Agenda, Relatórios, Perfil, e — **gated por permissão da
+clínica** — Caixa, Clientes, Lista de espera, Vender produtos, Modelos de ficha/termo.
+Permissões definidas no Editar Profissional e **enforce no backend** (RLS +
+`has_permissao`). Mantêm-se restritos ao admin: gerenciar profissionais/comissões,
+configurações da clínica, NFS-e, promoções e horários globais.
 
-### Bugs / quick wins
-- ✅ **"Alterar Senha" do profissional** — agora usa rota própria `/profissional/alterar-senha`.
-- ✅ **Nome do operador no histórico de caixa** (era ID `b0000001`).
-- **Títulos inconsistentes** — revisado; o "título" do mês na agenda é um rótulo de navegação
-  (entre as setas), `text-xl` é adequado. Sem mudança necessária.
+---
 
-### ✅ Funcionalidades adicionadas (implementadas — reaproveitando telas do admin)
-> Navegação: nova aba **Início** no shell do profissional (`ProfissionalHomePage`) com KPIs
-> (atendimentos hoje / próximos) + cards de acesso **gated por permissão**. Rotas sob
-> `/profissional/*` protegidas por `PermissaoGuard`; telas do admin ficaram cientes do caminho
-> (`/admin` vs `/profissional`) para a navegação interna.
-- ✅ **Caixa do profissional** — `/profissional/caixa` (+ histórico), gated por `caixa`.
-- ✅ **Clientes: adicionar/editar** — `/profissional/clientes` (+ `/novo` e detalhe), gated por `clientes`.
-- ✅ **Lista de espera (ver/encaixar)** — `/profissional/lista-espera`, gated por `lista_espera`.
-- ✅ **Home/Dashboard do profissional** — aba Início com KPIs + hub.
-- ✅ **Venda de produtos** — `/profissional/produtos`, gated por `vender_produtos`; gestão de
-  estoque (novo/editar/excluir) **oculta** para o profissional (só vender).
-- ✅ **Exportar relatórios (CSV)** — já existia em `ProfissionalDetalhesRelatorioPage`.
-- ✅ **Pacotes** — contratar pacote já é possível pelo fluxo de **novo agendamento** (lista
-  serviços + pacotes); gerenciar templates permanece do admin.
-- ✅ **Acesso às páginas compartilhadas** (Modelos de Ficha/Termo) — atalhos no Perfil e no hub.
+## ⚙️ Checklist de produção (config/deploy — não é código)
 
-### ✅ Modelos de Ficha e de Termo para o profissional (implementado)
-O profissional acessa **Modelos de Ficha** e **Modelos de Termo** (atalhos no Perfil) e cria
-os **próprios modelos** (`criado_por` = `auth.uid()`). Toggle **"Compartilhar com a equipe"**:
-compartilhado → todos veem; privado → só o dono. Novo modelo de **profissional nasce privado**;
-de **admin nasce como Clínica** (compartilhado). RLS: ver = `compartilhado OR dono`; editar/
-excluir = dono OR admin da clínica OR super. A listagem é **categorizada**: **Clínica**
-(modelos do admin/legados), **Meus modelos** e **Modelos de [nome do profissional]** (de
-outros — somente **Copiar para os meus**, sem editar; cópia vira modelo próprio privado).
-Retrocompatível (modelos antigos = compartilhados/Clínica). *Pendente p/ produção:* rodar
-`database/migration_modelos_compartilhamento.sql`.
-
-### Manter restrito ao admin (NÃO expor por padrão)
-Gerenciar outros profissionais e comissões (%), configurações da clínica, NFS-e, promoções,
-horários globais.
-
-### ✅ Modelo de permissões por profissional (UI no admin — implementado)
-Cada vínculo `profissional_clinicas` tem um mapa `permissoes` (JSONB) com flags **caixa,
-clientes, vender_produtos, lista_espera**. O admin define no **Editar Profissional** (card
-"Permissões do profissional"; só aparece para papel profissional — admin tem tudo).
-`professionalsRepo.getPermissoes/setPermissoes` + `src/features/permissoes/permissoes.ts`.
-✅ **Gating no frontend** (`auth.hasPermissao` + `PermissaoGuard`) **e enforce no backend**
-(RLS). Helper SQL `has_permissao(clinica, perm)` (admin/super sempre true) aplicado em:
-**caixas** (ler = membro p/ não quebrar pagamento; abrir/fechar/sangria = `caixa`), **contas**
-(leitura + gestão por `caixa`), **vendas_produtos** (inserir = `vender_produtos`),
-**lista_espera** (gestão = `lista_espera`). `clientes` segue só no frontend (perfis tem RLS
-ampla + criação via RPC). *Pendente p/ produção:* rodar
-`database/migration_permissoes_profissional.sql` **e** `database/migration_permissoes_enforce.sql`.
-
+- **Env no host:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SENTRY_DSN`,
+  `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY`.
+- **Edge Functions:** deploy + secrets de `send-push` (VAPID), `send-whatsapp-reminders`
+  (`WHATSAPP_PROVIDER`, cron, `APP_BASE_URL`) e `emitir-nfse` (token do provedor).
+- **Migrações SQL** a rodar no Supabase (idempotentes; já espelhadas no
+  `estrutura_completa.sql` para bancos novos):
+  - `database/migration_pagamentos_config.sql`
+  - `database/migration_lgpd_consentimentos.sql`
+  - `database/migration_lgpd_direitos.sql`
+- **Backups:** agendar `scripts/db-backup.ps1` (diário, cópia off-site) e executar o
+  **teste de restore** periodicamente (ver runbook), registrando o resultado.

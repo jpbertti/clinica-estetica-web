@@ -24,19 +24,21 @@ import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { TrialBanner } from '@/components/common/TrialBanner';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 const items = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/agendamentos', label: 'Agendamentos', icon: CalendarDays },
-  { to: '/admin/lembretes', label: 'Lembretes', icon: WhatsAppIcon },
-  { to: '/admin/lista-espera', label: 'Lista de espera', icon: Hourglass },
-  { to: '/admin/servicos', label: 'Serviços', icon: Sparkles },
-  { to: '/admin/clientes', label: 'Clientes', icon: Users },
-  { to: '/admin/profissionais', label: 'Profissionais', icon: UserCog },
-  { to: '/admin/produtos', label: 'Produtos', icon: Package },
-  { to: '/admin/caixa', label: 'Caixa', icon: DollarSign },
-  { to: '/admin/reports-admin', label: 'Relatórios', icon: BarChart3 },
-  { to: '/admin/configuracoes', label: 'Configurações', icon: Settings },
+  { to: '/admin', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/agendamentos', label: 'nav.agendamentos', icon: CalendarDays },
+  { to: '/admin/lembretes', label: 'nav.lembretes', icon: WhatsAppIcon },
+  { to: '/admin/lista-espera', label: 'nav.lista_espera', icon: Hourglass },
+  { to: '/admin/servicos', label: 'nav.servicos', icon: Sparkles },
+  { to: '/admin/clientes', label: 'nav.clientes', icon: Users },
+  { to: '/admin/profissionais', label: 'nav.profissionais', icon: UserCog },
+  { to: '/admin/produtos', label: 'nav.produtos', icon: Package },
+  { to: '/admin/caixa', label: 'nav.caixa', icon: DollarSign },
+  { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
+  { to: '/admin/configuracoes', label: 'nav.configuracoes', icon: Settings },
 ];
 
 const STORAGE_KEY = 'admin-sidebar-collapsed';
@@ -44,6 +46,7 @@ const STORAGE_KEY = 'admin-sidebar-collapsed';
 export function AdminShell() {
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
   const { userNome, userEmail, userAvatarUrl } = useAuth();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { nomeComercial, logoUrl, loadConfig } = useAppConfig();
@@ -133,7 +136,7 @@ export function AdminShell() {
                 key={it.to}
                 to={it.to}
                 end={it.end}
-                title={collapsed ? it.label : undefined}
+                title={collapsed ? t(it.label) : undefined}
                 className={({ isActive }) =>
                   cn(
                     'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
@@ -145,11 +148,11 @@ export function AdminShell() {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className={cn(collapsed && 'md:hidden')}>{it.label}</span>
+                <span className={cn(collapsed && 'md:hidden')}>{t(it.label)}</span>
                 {/* Tooltip quando colapsado */}
                 {collapsed && (
                   <span className="pointer-events-none absolute left-full top-1/2 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-primary px-2 py-1 text-xs font-bold text-white opacity-0 shadow-elev transition-opacity md:group-hover:block md:group-hover:opacity-100">
-                    {it.label}
+                    {t(it.label)}
                   </span>
                 )}
               </NavLink>
@@ -160,14 +163,14 @@ export function AdminShell() {
         <div className="border-t border-divider p-2">
           <button
             onClick={() => navigate('/admin/confirmacao-logout')}
-            title={collapsed ? 'Sair' : undefined}
+            title={collapsed ? t('common.sair') : undefined}
             className={cn(
               'group relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-status-error hover:bg-status-error-light',
               collapsed && 'md:justify-center md:px-2'
             )}
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            <span className={cn(collapsed && 'md:hidden')}>Sair</span>
+            <span className={cn(collapsed && 'md:hidden')}>{t('common.sair')}</span>
           </button>
         </div>
       </aside>
@@ -189,6 +192,7 @@ export function AdminShell() {
           </div>
 
           <div className="ml-auto flex items-center gap-3">
+            <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
             <NotificationBell />
             <ClinicSwitcher compact />
             <div className="hidden text-right sm:block">

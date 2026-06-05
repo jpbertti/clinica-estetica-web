@@ -9,12 +9,14 @@ import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { UserNotificationsModal } from '@/components/common/UserNotificationsModal';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 const tabs = [
-  { to: '/profissional/inicio', label: 'Início', icon: Home },
-  { to: '/profissional/agenda', label: 'Agenda', icon: CalendarDays },
-  { to: '/profissional/relatorios', label: 'Relatórios', icon: BarChart3 },
-  { to: '/profissional/perfil', label: 'Perfil', icon: User },
+  { to: '/profissional/inicio', label: 'nav.inicio', icon: Home },
+  { to: '/profissional/agenda', label: 'nav.agenda', icon: CalendarDays },
+  { to: '/profissional/relatorios', label: 'nav.relatorios', icon: BarChart3 },
+  { to: '/profissional/perfil', label: 'nav.perfil', icon: User },
 ];
 
 export function ProfissionalShell() {
@@ -23,6 +25,7 @@ export function ProfissionalShell() {
   const loadConfig = useAppConfig((s) => s.loadConfig);
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
   const [unread, setUnread] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -59,6 +62,7 @@ export function ProfissionalShell() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex"><LanguageSwitcher compact /></span>
             <ClinicSwitcher compact />
             <button
               onClick={() => setNotifOpen(true)}
@@ -104,12 +108,12 @@ export function ProfissionalShell() {
       {/* Navegação inferior */}
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
         <div className="mx-auto flex max-w-md items-stretch justify-around px-2 py-2">
-          {tabs.map((t) => {
-            const Icon = t.icon;
+          {tabs.map((tt) => {
+            const Icon = tt.icon;
             return (
               <NavLink
-                key={t.to}
-                to={t.to}
+                key={tt.to}
+                to={tt.to}
                 className={({ isActive }) =>
                   cn(
                     'flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-bold uppercase tracking-wide transition-colors',
@@ -118,7 +122,7 @@ export function ProfissionalShell() {
                 }
               >
                 <Icon className="h-6 w-6" />
-                {t.label}
+                {t(tt.label)}
               </NavLink>
             );
           })}

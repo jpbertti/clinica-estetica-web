@@ -22,3 +22,7 @@ supabase/.branches
 
 # Fichas em PDF de referência (documentos da clínica — não versionar)
 *.pdf
+
+# Dumps de backup do banco (nunca versionar dados)
+backups/
+*.dump
