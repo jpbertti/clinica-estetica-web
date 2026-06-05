@@ -27,3 +27,30 @@ export async function registrarConsentimento(
     /* não bloqueia o cadastro */
   }
 }
+
+/** Exporta todos os dados pessoais do titular autenticado (LGPD) como objeto. */
+export async function exportarMeusDados(): Promise<unknown> {
+  const { data, error } = await supabase.rpc('exportar_meus_dados');
+  if (error) throw error;
+  return data;
+}
+
+/** Baixa os dados do titular como arquivo JSON. */
+export async function baixarMeusDados(): Promise<void> {
+  const dados = await exportarMeusDados();
+  const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Exclui (anonimiza) a conta do titular autenticado. Irreversível. */
+export async function excluirMeusDados(): Promise<void> {
+  const { error } = await supabase.rpc('excluir_meus_dados');
+  if (error) throw error;
+}

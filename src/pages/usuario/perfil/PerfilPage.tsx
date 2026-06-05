@@ -20,12 +20,14 @@ import {
   ShieldCheck,
   ShoppingBag,
   Star,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
+import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -51,6 +53,7 @@ export default function PerfilPage() {
     updateProfile,
     isAdmin,
     isProfissional,
+    logout,
   } = useAuth();
   const isAdminVal = isAdmin();
   const isProfVal = isProfissional();
@@ -62,8 +65,35 @@ export default function PerfilPage() {
   const [editValue, setEditValue] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleBaixarDados = async () => {
+    setUpdating(true);
+    try {
+      await baixarMeusDados();
+      showToast('Seus dados foram baixados.');
+    } catch (e: any) {
+      showToast(e?.message ?? 'Erro ao exportar dados.', false);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleExcluirConta = async () => {
+    setDeleting(true);
+    try {
+      await excluirMeusDados();
+      await logout();
+      navigate('/login', { replace: true });
+    } catch (e: any) {
+      setDeleting(false);
+      setConfirmDelete(false);
+      showToast(e?.message ?? 'Erro ao excluir a conta.', false);
+    }
+  };
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -392,6 +422,18 @@ export default function PerfilPage() {
               onClick={() => navigate('/ajuda-suporte')}
             />
             <ActionItem
+              icon={<Download className="h-5 w-5" />}
+              title="Baixar meus dados"
+              subtitle="Exportar meus dados pessoais (LGPD)"
+              onClick={handleBaixarDados}
+            />
+            <ActionItem
+              icon={<Trash2 className="h-5 w-5" />}
+              title="Excluir minha conta"
+              subtitle="Apagar/anonimizar meus dados (LGPD)"
+              onClick={() => setConfirmDelete(true)}
+            />
+            <ActionItem
               icon={<LogOut className="h-5 w-5" />}
               title="Sair da conta"
               subtitle="Encerrar sessão no aplicativo"
@@ -407,6 +449,48 @@ export default function PerfilPage() {
             className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
             style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
           />
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-elev">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-status-error-light text-status-error">
+                <Trash2 className="h-5 w-5" />
+              </span>
+              <h3 className="font-display text-lg font-bold text-primary">Excluir minha conta</h3>
+            </div>
+            <p className="text-sm text-ink">
+              Esta ação é <strong>irreversível</strong>. Seus dados pessoais serão anonimizados e
+              seu acesso será encerrado. Agendamentos futuros em aberto serão cancelados.
+            </p>
+            <p className="mt-2 text-xs text-ink-muted">
+              Registros clínicos (fichas, termos e fotos) permanecem sob guarda da clínica,
+              conforme obrigações legais, sem vínculo com um perfil identificável.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleExcluirConta}
+                disabled={deleting}
+                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                {deleting ? (
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                Excluir definitivamente
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

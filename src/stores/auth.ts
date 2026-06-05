@@ -293,8 +293,20 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   login: async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    // Conta desativada (ex.: exclusão LGPD) não pode acessar.
+    if (data.user) {
+      const { data: perfil } = await supabase
+        .from('perfis')
+        .select('ativo')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      if (perfil && perfil.ativo === false) {
+        await supabase.auth.signOut();
+        throw new Error('Esta conta foi desativada.');
+      }
+    }
     await get().refreshProfile();
     await get().refreshClinicas();
     set({ isAuthenticated: true });
