@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Award,
@@ -22,6 +23,8 @@ import type { NotificationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+
+const EMPTY: NotificationModel[] = [];
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -84,50 +87,42 @@ function categoryForTipo(tipo?: string | null) {
 export default function NotificacoesPage() {
   const navigate = useNavigate();
   const { userId } = useAuth();
-  const [items, setItems] = useState<NotificationModel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(
-    async (silent = false) => {
-      if (!userId) return;
-      if (!silent) setLoading(true);
-      try {
-        const data = await notificationsRepo.listForUser(userId);
-        setItems(data);
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [userId]
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const queryKey = ['cliente', 'notificacoes', userId] as const;
+  const { data: items = EMPTY, isLoading: loading, refetch } = useQuery({
+    queryKey,
+    enabled: !!userId,
+    queryFn: () => notificationsRepo.listForUser(userId as string),
+  });
 
   const markRead = async (id: string) => {
-    setItems((arr) => arr.map((y) => (y.id === id ? { ...y, isLida: true } : y)));
+    qc.setQueryData<NotificationModel[]>(queryKey, (old) =>
+      (old ?? []).map((y) => (y.id === id ? { ...y, isLida: true } : y)),
+    );
     try {
       await notificationsRepo.markRead(id);
-    } catch {
-      // revert? ignore for now
+    } finally {
+      qc.invalidateQueries({ queryKey });
     }
   };
 
   const markAllRead = async () => {
     if (!userId) return;
-    setItems((arr) => arr.map((y) => ({ ...y, isLida: true })));
+    qc.setQueryData<NotificationModel[]>(queryKey, (old) =>
+      (old ?? []).map((y) => ({ ...y, isLida: true })),
+    );
     try {
       await notificationsRepo.markAllRead(userId);
-    } catch {
-      // ignore
+    } finally {
+      qc.invalidateQueries({ queryKey });
     }
   };
 
   const refresh = async () => {
     setRefreshing(true);
-    await load(true);
+    await refetch();
     setRefreshing(false);
   };
 

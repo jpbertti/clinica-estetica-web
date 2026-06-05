@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CalendarDays, ChevronRight, Images } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fotosAntesDepoisRepo } from '@/repositories';
 import type { FotoSessaoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
+
+const EMPTY: FotoSessaoModel[] = [];
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -13,20 +15,12 @@ const COLOR_BG = '#F6F4EF';
 export default function MinhasFotosPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
-  const [items, setItems] = useState<FotoSessaoModel[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!userId) { setLoading(false); return; }
-    let cancel = false;
-    setLoading(true);
-    fotosAntesDepoisRepo
-      .listByClient(userId)
-      .then((list) => { if (!cancel) setItems(list); })
-      .catch(() => { if (!cancel) setItems([]); })
-      .finally(() => { if (!cancel) setLoading(false); });
-    return () => { cancel = true; };
-  }, [userId]);
+  const { data: items = EMPTY, isLoading: loading } = useQuery({
+    queryKey: ['cliente', 'fotos', userId],
+    enabled: !!userId,
+    queryFn: () => fotosAntesDepoisRepo.listByClient(userId as string),
+  });
 
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>

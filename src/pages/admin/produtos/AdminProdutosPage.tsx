@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -36,6 +37,9 @@ import { cn } from '@/lib/cn';
 
 type Tab = 'estoque' | 'historico';
 
+const EMPTY_PRODUCTS: ProductModel[] = [];
+const EMPTY_MOVEMENTS: any[] = [];
+
 export default function AdminProdutosPage() {
   const navigate = useNavigate();
   // Profissional (com permissão) só VENDE; gestão de estoque fica oculta.
@@ -43,9 +47,6 @@ export default function AdminProdutosPage() {
   const { userId, clinicaAtivaId } = useAuth();
   void userId;
   const [tab, setTab] = useState<Tab>('estoque');
-  const [products, setProducts] = useState<ProductModel[]>([]);
-  const [movements, setMovements] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'todos' | 'ativo' | 'inativo' | 'vencimento'>('todos');
   const [sellTarget, setSellTarget] = useState<ProductModel | null>(null);
@@ -54,30 +55,21 @@ export default function AdminProdutosPage() {
   const [pickProductOpen, setPickProductOpen] = useState(false);
   const [pickSearch, setPickSearch] = useState('');
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'produtos', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
       const [p, m] = await Promise.all([
-        productsRepo.list(clinicaAtivaId, false),
-        productsRepo.listMovements(clinicaAtivaId, { tipo: 'todos' }),
+        productsRepo.list(cId, false),
+        productsRepo.listMovements(cId, { tipo: 'todos' }),
       ]);
-      setProducts(p);
-      setMovements(m);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar produtos.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+      return { products: p, movements: m };
+    },
+  });
+  const products = data?.products ?? EMPTY_PRODUCTS;
+  const movements = data?.movements ?? EMPTY_MOVEMENTS;
+  const load = async () => { await refetch(); };
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();

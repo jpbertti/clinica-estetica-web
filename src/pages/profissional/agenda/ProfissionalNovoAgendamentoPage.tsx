@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
@@ -24,6 +25,10 @@ import { cn } from '@/lib/cn';
 
 type Step = 'procedure' | 'client';
 
+const EMPTY_SERVICES: ServiceModel[] = [];
+const EMPTY_PACKAGES: PacoteTemplateModel[] = [];
+const EMPTY_CLIENTS: ProfileModel[] = [];
+
 export default function ProfissionalNovoAgendamentoPage() {
   const navigate = useNavigate();
   const { userId, userNome, userEmail, userAvatarUrl, userCargo, clinicaAtivaId } = useAuth();
@@ -31,66 +36,50 @@ export default function ProfissionalNovoAgendamentoPage() {
   const [step, setStep] = useState<Step>('procedure');
 
   // Step 0 — Procedimentos
-  const [services, setServices] = useState<ServiceModel[]>([]);
-  const [packages, setPackages] = useState<PacoteTemplateModel[]>([]);
   const [procedureSearch, setProcedureSearch] = useState('');
-  const [loadingProcedures, setLoadingProcedures] = useState(true);
   const [selectedService, setSelectedService] = useState<ServiceModel | null>(null);
   const [selectedPackage, setSelectedPackage] = useState<PacoteTemplateModel | null>(null);
 
   // Step 1 — Clientes
-  const [clients, setClients] = useState<ProfileModel[]>([]);
-  const [loadingClients, setLoadingClients] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
+  const [debouncedClientSearch, setDebouncedClientSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState<ProfileModel | null>(null);
 
-  // ====== Load procedimentos =====================================
-  useEffect(() => {
-    if (!userId || !clinicaAtivaId) return;
-    (async () => {
-      setLoadingProcedures(true);
-      try {
-        const [allServices, serviceIds, allPackages, pacoteIds] = await Promise.all([
-          servicesRepo.listActive(clinicaAtivaId),
-          professionalsRepo.getLinkedServiceIds(userId),
-          packagesRepo.listTemplates(clinicaAtivaId, true),
-          professionalsRepo.getLinkedPackageIds(userId),
-        ]);
-        // Se não tem vínculos definidos, mostra todos os ativos
-        const filteredServices =
-          serviceIds.length === 0
-            ? allServices
-            : allServices.filter((s) => serviceIds.includes(s.id));
-        const filteredPackages =
-          pacoteIds.length === 0
-            ? allPackages
-            : allPackages.filter((p) => pacoteIds.includes(p.id));
-        setServices(filteredServices);
-        setPackages(filteredPackages);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar procedimentos.');
-      } finally {
-        setLoadingProcedures(false);
-      }
-    })();
-  }, [userId]);
+  // ====== Load procedimentos (vinculados ao profissional) ========
+  const { data: procData, isLoading: loadingProcedures } = useQuery({
+    queryKey: ['prof', 'novo-ag-procedimentos', clinicaAtivaId, userId],
+    enabled: !!userId && !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const uId = userId as string;
+      const [allServices, serviceIds, allPackages, pacoteIds] = await Promise.all([
+        servicesRepo.listActive(cId),
+        professionalsRepo.getLinkedServiceIds(uId),
+        packagesRepo.listTemplates(cId, true),
+        professionalsRepo.getLinkedPackageIds(uId),
+      ]);
+      // Sem vínculos definidos → mostra todos os ativos.
+      return {
+        services: serviceIds.length === 0 ? allServices : allServices.filter((s) => serviceIds.includes(s.id)),
+        packages: pacoteIds.length === 0 ? allPackages : allPackages.filter((p) => pacoteIds.includes(p.id)),
+      };
+    },
+  });
+  const services = procData?.services ?? EMPTY_SERVICES;
+  const packages = procData?.packages ?? EMPTY_PACKAGES;
 
-  // ====== Load clientes ==========================================
+  // ====== Load clientes (busca com debounce) =====================
   useEffect(() => {
-    if (step !== 'client') return;
-    const handle = setTimeout(async () => {
-      setLoadingClients(true);
-      try {
-        const all = await clientsRepo.list(clientSearch.trim() || undefined);
-        setClients(all.slice(0, 30));
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar clientes.');
-      } finally {
-        setLoadingClients(false);
-      }
-    }, 250);
-    return () => clearTimeout(handle);
-  }, [step, clientSearch]);
+    const h = setTimeout(() => setDebouncedClientSearch(clientSearch.trim()), 250);
+    return () => clearTimeout(h);
+  }, [clientSearch]);
+
+  const { data: clientsData, isFetching: loadingClients } = useQuery({
+    queryKey: ['prof', 'novo-ag-clientes', debouncedClientSearch],
+    enabled: step === 'client',
+    queryFn: async () => (await clientsRepo.list(debouncedClientSearch || undefined)).slice(0, 30),
+  });
+  const clients = clientsData ?? EMPTY_CLIENTS;
 
   // ====== Filtros derivados =====================================
   const filteredServices = useMemo(() => {

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
 import { Plus, RotateCcw, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
@@ -25,35 +25,21 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+const EMPTY_CLIENTS: ClientWithStats[] = [];
 
 export default function AdminClientesPage() {
   const navigate = useNavigate();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [data, setData] = useState<ClientWithStats[]>([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterKey>('todos');
-  const [loading, setLoading] = useState(true);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      setData(await clientsRepo.listWithStats(clinicaAtivaId));
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar clientes.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  const { data = EMPTY_CLIENTS, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'clientes', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => clientsRepo.listWithStats(clinicaAtivaId as string),
+  });
+  const load = () => { refetch(); };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

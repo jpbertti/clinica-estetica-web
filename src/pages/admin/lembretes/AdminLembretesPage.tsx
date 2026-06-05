@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Check,
@@ -24,6 +25,8 @@ import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/t
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 
+const EMPTY_LOG: LembreteLogModel[] = [];
+
 const ANTECEDENCIA_OPCOES = [
   { horas: 2, label: '2 horas antes' },
   { horas: 4, label: '4 horas antes' },
@@ -38,37 +41,25 @@ export default function AdminLembretesPage() {
   const nomeComercial = useAppConfig((s) => s.nomeComercial);
 
   const [config, setConfig] = useState<LembretesConfigModel | null>(null);
-  const [log, setLog] = useState<LembreteLogModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const { data: lembretesData, isLoading: loading } = useQuery({
+    queryKey: ['admin', 'lembretes', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const [cfg, logs] = await Promise.all([
+        remindersRepo.getConfig(cId),
+        remindersRepo.listLog(cId, 50).catch(() => [] as LembreteLogModel[]),
+      ]);
+      return { config: cfg, log: logs };
+    },
+  });
   useEffect(() => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    let cancel = false;
-    setLoading(true);
-    Promise.all([
-      remindersRepo.getConfig(clinicaAtivaId),
-      remindersRepo.listLog(clinicaAtivaId, 50).catch(() => []),
-    ])
-      .then(([cfg, logs]) => {
-        if (cancel) return;
-        setConfig(cfg);
-        setLog(logs);
-      })
-      .catch((e: any) => {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar lembretes.');
-      })
-      .finally(() => {
-        if (!cancel) setLoading(false);
-      });
-    return () => {
-      cancel = true;
-    };
-  }, [clinicaAtivaId]);
+    if (lembretesData) setConfig(lembretesData.config);
+  }, [lembretesData]);
+  const log = lembretesData?.log ?? EMPTY_LOG;
 
   const preview = useMemo(() => {
     if (!config) return '';

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   Camera,
@@ -43,14 +44,14 @@ interface Categoria {
   iconeUrl?: string | null;
 }
 
+const EMPTY_CATEGORIAS: Categoria[] = [];
+const EMPTY_SERVICOS: ServiceModel[] = [];
+const EMPTY_PACOTES: PacoteTemplateModel[] = [];
+
 export default function AdminServicosPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [tab, setTab] = useState<Tab>('procedimentos');
-  const [loading, setLoading] = useState(true);
-  const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [servicos, setServicos] = useState<ServiceModel[]>([]);
-  const [pacotes, setPacotes] = useState<PacoteTemplateModel[]>([]);
   const [search, setSearch] = useState('');
   const [categoriaFilter, setCategoriaFilter] = useState<string>('');
 
@@ -58,32 +59,27 @@ export default function AdminServicosPage() {
   const [newCategoriaOpen, setNewCategoriaOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ kind: 'cat' | 'svc' | 'pkg'; id: string; name: string } | null>(null);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'servicos', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
       const [cats, svcs, pkgs] = await Promise.all([
-        servicesRepo.listCategories(clinicaAtivaId),
-        servicesRepo.listAll(clinicaAtivaId),
-        packagesRepo.listTemplates(clinicaAtivaId, false),
+        servicesRepo.listCategories(cId),
+        servicesRepo.listAll(cId),
+        packagesRepo.listTemplates(cId, false),
       ]);
-      setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome, iconeUrl: c.iconeUrl })));
-      setServicos(svcs);
-      setPacotes(pkgs);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+      return {
+        categorias: cats.map((c) => ({ id: c.id, nome: c.nome, iconeUrl: c.iconeUrl })) as Categoria[],
+        servicos: svcs,
+        pacotes: pkgs,
+      };
+    },
+  });
+  const categorias = data?.categorias ?? EMPTY_CATEGORIAS;
+  const servicos = data?.servicos ?? EMPTY_SERVICOS;
+  const pacotes = data?.pacotes ?? EMPTY_PACOTES;
+  const load = async () => { await refetch(); };
 
   const procedimentosFiltrados = useMemo(() => {
     const q = search.trim().toLowerCase();

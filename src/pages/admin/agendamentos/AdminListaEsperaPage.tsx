@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel, ProfileModel, ServiceModel, WaitlistModel } from '@/types/models';
+
+const EMPTY_WAITLIST: WaitlistModel[] = [];
+const EMPTY_SERVICES: ServiceModel[] = [];
+const EMPTY_PROFS: ProfessionalModel[] = [];
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -73,10 +78,6 @@ export default function AdminListaEsperaPage() {
   const isProf = useLocation().pathname.startsWith('/profissional');
   const { userId, clinicaAtivaId } = useAuth();
 
-  const [itens, setItens] = useState<WaitlistModel[]>([]);
-  const [servicos, setServicos] = useState<ServiceModel[]>([]);
-  const [profissionais, setProfissionais] = useState<ProfessionalModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   // busca / filtro / ordenação
@@ -98,27 +99,23 @@ export default function AdminListaEsperaPage() {
   const [observacoes, setObservacoes] = useState('');
   const [toRemove, setToRemove] = useState<WaitlistModel | null>(null);
 
-  const load = async () => {
-    if (!clinicaAtivaId) { setLoading(false); return; }
-    setLoading(true);
-    try {
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey: ['lista-espera', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
       const [list, svc, profs] = await Promise.all([
-        waitlistRepo.listByClinic(clinicaAtivaId, 'aguardando'),
-        servicesRepo.listActive(clinicaAtivaId).catch(() => []),
-        professionalsRepo.list(clinicaAtivaId, false).catch(() => []),
+        waitlistRepo.listByClinic(cId, 'aguardando'),
+        servicesRepo.listActive(cId).catch(() => [] as ServiceModel[]),
+        professionalsRepo.list(cId, false).catch(() => [] as ProfessionalModel[]),
       ]);
-      setItens(list);
-      setServicos(svc);
-      setProfissionais(profs);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar a lista de espera.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [clinicaAtivaId]);
+      return { itens: list, servicos: svc, profissionais: profs };
+    },
+  });
+  const itens = data?.itens ?? EMPTY_WAITLIST;
+  const servicos = data?.servicos ?? EMPTY_SERVICES;
+  const profissionais = data?.profissionais ?? EMPTY_PROFS;
+  const load = async () => { await refetch(); };
 
   const resetForm = () => {
     setCliente(null);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   ArrowDownCircle,
@@ -88,37 +89,20 @@ export default function AdminCaixaPage() {
   const navigate = useNavigate();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const { userId, clinicaAtivaId } = useAuth();
-  const [caixa, setCaixa] = useState<CaixaModel | null>(null);
-  const [stats, setStats] = useState<CaixaDetailedStats | null>(null);
-  const [loading, setLoading] = useState(true);
   const [openModal, setOpenModal] = useState<'open' | 'close' | 'sangria' | null>(null);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const c = await caixaRepo.current(clinicaAtivaId);
-      setCaixa(c);
-      if (c) {
-        const s = await caixaRepo.getDetailedStats(c.id);
-        setStats(s);
-      } else {
-        setStats(null);
-      }
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar caixa.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'caixa', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const c = await caixaRepo.current(clinicaAtivaId as string);
+      const s = c ? await caixaRepo.getDetailedStats(c.id) : null;
+      return { caixa: c, stats: s };
+    },
+  });
+  const caixa = data?.caixa ?? null;
+  const stats = data?.stats ?? null;
+  const load = async () => { await refetch(); };
 
   const saldoEsperado =
     (caixa?.saldoInicial ?? 0) +

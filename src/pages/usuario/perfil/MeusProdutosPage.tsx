@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Badge,
@@ -30,24 +31,18 @@ interface Purchase {
   profissional?: { id: string; nome_completo: string } | null;
 }
 
+const EMPTY: Purchase[] = [];
+
 export default function MeusProdutosPage() {
   const navigate = useNavigate();
   const { userId } = useAuth();
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Purchase | null>(null);
 
-  useEffect(() => {
-    if (!userId) return;
-    (async () => {
-      try {
-        const data = (await productsRepo.getPurchasesByClient(userId)) as Purchase[];
-        setPurchases(data);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [userId]);
+  const { data: purchases = EMPTY, isLoading: loading } = useQuery({
+    queryKey: ['cliente', 'produtos', userId],
+    enabled: !!userId,
+    queryFn: () => productsRepo.getPurchasesByClient(userId as string) as Promise<Purchase[]>,
+  });
 
   return (
     <div

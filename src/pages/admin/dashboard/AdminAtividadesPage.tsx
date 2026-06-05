@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   ArrowLeft,
@@ -35,67 +36,61 @@ interface AdminUser {
   email: string;
 }
 
+const EMPTY_USERS: AdminUser[] = [];
+const EMPTY_ACTS: DashboardAtividade[] = [];
+
 export default function AdminAtividadesPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [items, setItems] = useState<DashboardAtividade[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const qc = useQueryClient();
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [userId, setUserId] = useState<string>('');
   const [newestFirst, setNewestFirst] = useState(true);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await dashboardRepo.getAllActivities(clinicaAtivaId, {
+  const { data: adminUsers = EMPTY_USERS } = useQuery({
+    queryKey: ['admin', 'clinic-members', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => (await dashboardRepo.getClinicMembers(clinicaAtivaId as string)) as AdminUser[],
+  });
+
+  const activitiesKey = ['admin', 'atividades', clinicaAtivaId, startDate, endDate, userId, newestFirst] as const;
+  const { data: items = EMPTY_ACTS, isLoading: loading } = useQuery({
+    queryKey: activitiesKey,
+    enabled: !!clinicaAtivaId,
+    queryFn: () =>
+      dashboardRepo.getAllActivities(clinicaAtivaId as string, {
         start: startDate ? new Date(startDate) : undefined,
         end: endDate ? new Date(`${endDate}T23:59:59`) : undefined,
         userId: userId || undefined,
         newestFirst,
-      });
-      setItems(data);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar atividades.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!clinicaAtivaId) return;
-    dashboardRepo
-      .getClinicMembers(clinicaAtivaId)
-      .then((m) => setAdminUsers(m as any))
-      .catch(() => {});
-  }, [clinicaAtivaId]);
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDate, endDate, userId, newestFirst, clinicaAtivaId]);
+      }),
+  });
 
   const handleMarkRead = async (id: string) => {
-    setItems((arr) => arr.map((a) => (a.id === id ? { ...a, isLida: true } : a)));
+    qc.setQueryData<DashboardAtividade[]>(activitiesKey, (old) =>
+      (old ?? []).map((a) => (a.id === id ? { ...a, isLida: true } : a)),
+    );
     try {
       await dashboardRepo.markActivityRead(id);
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao marcar como lida.');
+    } finally {
+      qc.invalidateQueries({ queryKey: activitiesKey });
     }
   };
 
   const handleMarkAll = async () => {
     if (!clinicaAtivaId) return;
+    qc.setQueryData<DashboardAtividade[]>(activitiesKey, (old) =>
+      (old ?? []).map((a) => ({ ...a, isLida: true })),
+    );
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaAtivaId);
-      setItems((arr) => arr.map((a) => ({ ...a, isLida: true })));
     } catch (e: any) {
       toast.error(e?.message ?? 'Erro ao marcar todas.');
+    } finally {
+      qc.invalidateQueries({ queryKey: activitiesKey });
     }
   };
 

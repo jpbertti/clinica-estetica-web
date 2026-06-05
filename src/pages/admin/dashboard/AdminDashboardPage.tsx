@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
@@ -20,12 +21,10 @@ import {
   UserX,
   Wallet,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import {
   dashboardRepo,
   activityDisplayDescription,
   type DashboardAtividade,
-  type DashboardStats,
 } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
@@ -43,6 +42,8 @@ type Period =
   | 'Ano Atual'
   | 'Todo o período'
   | 'Personalizado';
+
+const EMPTY_ACTIVITIES: DashboardAtividade[] = [];
 
 const PERIODS: Period[] = [
   'Hoje',
@@ -98,9 +99,6 @@ export default function AdminDashboardPage() {
   const [period, setPeriod] = useState<Period>('Hoje');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [activities, setActivities] = useState<DashboardAtividade[]>([]);
-  const [loading, setLoading] = useState(true);
   const [periodOpen, setPeriodOpen] = useState(false);
   const periodRef = useRef<HTMLDivElement>(null);
 
@@ -114,33 +112,25 @@ export default function AdminDashboardPage() {
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  useEffect(() => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    // Em "Personalizado" só busca quando as duas datas estão definidas.
-    if (period === 'Personalizado' && (!customStart || !customEnd)) {
-      setLoading(false);
-      return;
-    }
-    (async () => {
-      setLoading(true);
-      try {
-        const { start, end } = rangeFor(period, customStart, customEnd);
-        const [s, acts] = await Promise.all([
-          dashboardRepo.getStats(clinicaAtivaId, start, end),
-          dashboardRepo.getRecentActivities(clinicaAtivaId, 5),
-        ]);
-        setStats(s);
-        setActivities(acts);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar dados.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [period, customStart, customEnd, clinicaAtivaId]);
+  // Em "Personalizado" só busca quando as duas datas estão definidas.
+  const aguardandoDatas = period === 'Personalizado' && (!customStart || !customEnd);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin', 'dashboard', clinicaAtivaId, period, customStart, customEnd],
+    enabled: !!clinicaAtivaId && !aguardandoDatas,
+    queryFn: async () => {
+      const { start, end } = rangeFor(period, customStart, customEnd);
+      const [s, acts] = await Promise.all([
+        dashboardRepo.getStats(clinicaAtivaId as string, start, end),
+        dashboardRepo.getRecentActivities(clinicaAtivaId as string, 5),
+      ]);
+      return { stats: s, activities: acts };
+    },
+  });
+
+  const stats = data?.stats ?? null;
+  const activities = data?.activities ?? EMPTY_ACTIVITIES;
+  const loading = (isLoading && !aguardandoDatas && !!clinicaAtivaId);
 
   const { start: rangeStart, end: rangeEnd } = rangeFor(period, customStart, customEnd);
   const fmtBR = (ymd: string) => {

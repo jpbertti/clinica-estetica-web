@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   Calendar,
@@ -87,6 +88,7 @@ const STATUS_OPCOES: {
 
 /** Pseudo-id usado pelo seletor de profissional pra representar "todos". */
 const ALL_PROFS = '__all__';
+const EMPTY_PROFS: ProfessionalModel[] = [];
 
 export default function AdminAgendamentosPage() {
   const navigate = useNavigate();
@@ -124,7 +126,6 @@ export default function AdminAgendamentosPage() {
   const filterMenuRef = useRef<HTMLDivElement>(null);
 
   // Profissionais
-  const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProfId, setSelectedProfId] = useState<string>(ALL_PROFS);
 
   // Dialogs
@@ -141,17 +142,11 @@ export default function AdminAgendamentosPage() {
   const [statusSubMenu, setStatusSubMenu] = useState<AppointmentModel | null>(null);
 
   // ====== Carregar profissionais =================================
-  useEffect(() => {
-    if (!clinicaAtivaId) return;
-    (async () => {
-      try {
-        const list = await professionalsRepo.list(clinicaAtivaId);
-        setProfessionals(list);
-      } catch (e) {
-        console.warn('Erro ao carregar profissionais:', e);
-      }
-    })();
-  }, [clinicaAtivaId]);
+  const { data: professionals = EMPTY_PROFS } = useQuery({
+    queryKey: ['admin', 'agenda-profs', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => professionalsRepo.list(clinicaAtivaId as string),
+  });
 
   // Visualização "Todos" desabilita grid (só funciona em lista/mensal)
   const showProfessionalCol = selectedProfId === ALL_PROFS;
@@ -163,110 +158,85 @@ export default function AdminAgendamentosPage() {
   // No modo "Todos" mostramos só os dias fechados da clínica (sem bloqueios
   // de profissionais, pois cada um tem os seus). Com um profissional selecionado
   // mostramos clínica + bloqueios daquele profissional no mês.
-  const loadAvailability = useCallback(async () => {
-    if (!clinicaAtivaId) return;
-    try {
-      const days = await professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId);
-      setClinicAvailableDays(days);
-
-      if (selectedProfId === ALL_PROFS) {
-        setBlockedDays(new Set());
-        return;
-      }
+  const availQuery = useQuery({
+    queryKey: ['admin', 'agenda-avail', clinicaAtivaId, selectedProfId, selectedDate.getFullYear(), selectedDate.getMonth()],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const days = await professionalsRepo.getClinicAvailabilityDays(cId);
+      if (selectedProfId === ALL_PROFS) return { days, blockedDays: new Set<string>() };
       const blocks = await professionalsRepo.getMonthlyBlocks(
-        clinicaAtivaId,
+        cId,
         selectedProfId,
         selectedDate.getFullYear(),
-        selectedDate.getMonth() + 1
+        selectedDate.getMonth() + 1,
       );
       const set = new Set<string>();
-      blocks.forEach((b: any) => {
-        if (b.dia_todo) set.add(b.data);
-      });
-      setBlockedDays(set);
-    } catch (e) {
-      console.warn('Erro disponibilidade:', e);
-    }
-  }, [selectedProfId, selectedDate, clinicaAtivaId]);
+      blocks.forEach((b: any) => { if (b.dia_todo) set.add(b.data); });
+      return { days, blockedDays: set };
+    },
+  });
+  useEffect(() => {
+    if (!availQuery.data) return;
+    setClinicAvailableDays(availQuery.data.days);
+    setBlockedDays(availQuery.data.blockedDays);
+  }, [availQuery.data]);
 
   // ====== Carregar agendamentos =================================
-  const loadAppointments = useCallback(async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      try {
-        const caixa = await caixaRepo.current(clinicaAtivaId);
-        setActiveCaixaId(caixa?.id ?? null);
-      } catch {
-        setActiveCaixaId(null);
-      }
+  const dayKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
+  const apptQuery = useQuery({
+    queryKey: ['admin', 'agenda', clinicaAtivaId, selectedProfId, dayKey, viewMode, statusFilter],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      let caixaId: string | null = null;
+      try { const caixa = await caixaRepo.current(cId); caixaId = caixa?.id ?? null; } catch { /* opcional */ }
 
+      let lunchVal: LunchTime | null = null;
+      let agendaBlocksVal: AgendaBlock[] = [];
       if (selectedProfId !== ALL_PROFS) {
-        const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(
-          clinicaAtivaId,
-          selectedProfId,
-          selectedDate
-        );
+        const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, selectedProfId, selectedDate);
         const lunchRaw = blocks.lunch as any;
         if (lunchRaw?.hora_inicio && lunchRaw?.hora_fim) {
           const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
           const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
-          setLunch({ inicio: { h: ih, m: im }, fim: { h: fh, m: fm } });
-        } else {
-          setLunch(null);
+          lunchVal = { inicio: { h: ih, m: im }, fim: { h: fh, m: fm } };
         }
-        setAgendaBlocks(blocks.blocks as AgendaBlock[]);
-      } else {
-        setLunch(null);
-        setAgendaBlocks([]);
+        agendaBlocksVal = blocks.blocks as AgendaBlock[];
       }
 
       const isMonthly = viewMode === 'monthly';
       const start = isMonthly
         ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 0, 0, 0)
-        : new Date(
-            selectedDate.getFullYear(),
-            selectedDate.getMonth(),
-            selectedDate.getDate(),
-            0, 0, 0
-          );
+        : new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 0, 0, 0);
       const end = isMonthly
         ? new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0, 23, 59, 59)
-        : new Date(
-            selectedDate.getFullYear(),
-            selectedDate.getMonth(),
-            selectedDate.getDate(),
-            23, 59, 59
-          );
+        : new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 59, 59);
 
       const list = await appointmentsRepo.listAll({
-        clinicaId: clinicaAtivaId,
+        clinicaId: cId,
         profissionalId: selectedProfId === ALL_PROFS ? undefined : selectedProfId,
         status: statusFilter === 'todos' ? undefined : statusFilter,
         fromIso: start.toISOString(),
         toIso: end.toISOString(),
       });
-      // listAll sorts desc; queremos asc dentro de um dia/mês
       list.sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime());
-      setAppointments(list);
-    } catch (e: any) {
-      console.error(e);
-      setError(e?.message ?? 'Erro ao carregar agendamentos.');
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedProfId, selectedDate, statusFilter, viewMode, clinicaAtivaId]);
-
+      return { activeCaixaId: caixaId, lunch: lunchVal, agendaBlocks: agendaBlocksVal, appointments: list };
+    },
+  });
   useEffect(() => {
-    loadAppointments();
-  }, [loadAppointments]);
+    const d = apptQuery.data;
+    if (!d) return;
+    setActiveCaixaId(d.activeCaixaId);
+    setLunch(d.lunch);
+    setAgendaBlocks(d.agendaBlocks);
+    setAppointments(d.appointments);
+  }, [apptQuery.data]);
+  useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
   useEffect(() => {
-    loadAvailability();
-  }, [loadAvailability]);
+    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? 'Erro ao carregar agendamentos.') : null);
+  }, [apptQuery.error]);
+  const loadAppointments = useCallback(async () => { await apptQuery.refetch(); }, [apptQuery]);
 
   // Click fora fecha menu de filtro
   useEffect(() => {

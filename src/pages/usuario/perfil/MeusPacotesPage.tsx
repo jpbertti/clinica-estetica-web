@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CalendarRange, Package } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
+
+const EMPTY: PacoteContratadoModel[] = [];
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -12,28 +15,16 @@ const COLOR_BG = '#F6F4EF';
 export default function MeusPacotesPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
-  const [items, setItems] = useState<PacoteContratadoModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showCancel, setShowCancel] = useState<PacoteContratadoModel | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
-    if (!userId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setItems(await packagesRepo.listContractedByClient(userId));
-    } catch (e: any) {
-      setError(e?.message ?? 'Erro ao carregar.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, [userId]);
+  const { data: items = EMPTY, isLoading: loading, refetch } = useQuery({
+    queryKey: ['cliente', 'pacotes', userId],
+    enabled: !!userId,
+    queryFn: () => packagesRepo.listContractedByClient(userId as string),
+  });
+  const load = async () => { await refetch(); };
 
   const confirmCancel = async () => {
     if (!showCancel) return;

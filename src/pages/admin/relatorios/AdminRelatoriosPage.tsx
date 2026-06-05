@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
@@ -14,7 +15,6 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { reportsRepo } from '@/repositories/reports';
 import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
@@ -99,46 +99,39 @@ export default function AdminRelatoriosPage() {
   const [periodKey, setPeriodKey] = useState<PeriodKey>('mes_atual');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [revenue, setRevenue] = useState(0);
-  const [revenueProdutos, setRevenueProdutos] = useState(0);
-  const [appointments, setAppointments] = useState(0);
-  const [averageTicket, setAverageTicket] = useState(0);
-  const [growth, setGrowth] = useState(0);
-  const [novos, setNovos] = useState(0);
 
-  useEffect(() => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    if (periodKey === 'personalizado' && (!customStart || !customEnd)) {
-      setLoading(false);
-      return;
-    }
-    const range = buildRange(periodKey, customStart, customEnd);
-    setLoading(true);
-    (async () => {
-      try {
-        const [fin, op, clients, produtos] = await Promise.all([
-          reportsRepo.getAdminFinancial(clinicaAtivaId, range),
-          reportsRepo.getAdminOperational(clinicaAtivaId, range),
-          reportsRepo.getAdminClientReport(clinicaAtivaId, range),
-          reportsRepo.getAdminProductSales(clinicaAtivaId, range),
-        ]);
-        setRevenue(fin.totalRevenue);
-        setRevenueProdutos(produtos.reduce((acc, r) => acc + r.totalRevenue, 0));
-        setAppointments(op.concluidos);
-        setAverageTicket(fin.averageTicket);
-        setGrowth(fin.revenueGrowth);
-        setNovos(clients.newPatients);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar relatórios.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [periodKey, customStart, customEnd, clinicaAtivaId]);
+  const aguardandoDatas = periodKey === 'personalizado' && (!customStart || !customEnd);
+
+  const { data: resumo, isLoading } = useQuery({
+    queryKey: ['admin', 'relatorios-resumo', clinicaAtivaId, periodKey, customStart, customEnd],
+    enabled: !!clinicaAtivaId && !aguardandoDatas,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const range = buildRange(periodKey, customStart, customEnd);
+      const [fin, op, clients, produtos] = await Promise.all([
+        reportsRepo.getAdminFinancial(cId, range),
+        reportsRepo.getAdminOperational(cId, range),
+        reportsRepo.getAdminClientReport(cId, range),
+        reportsRepo.getAdminProductSales(cId, range),
+      ]);
+      return {
+        revenue: fin.totalRevenue,
+        revenueProdutos: produtos.reduce((acc, r) => acc + r.totalRevenue, 0),
+        appointments: op.concluidos,
+        averageTicket: fin.averageTicket,
+        growth: fin.revenueGrowth,
+        novos: clients.newPatients,
+      };
+    },
+  });
+
+  const loading = isLoading && !aguardandoDatas && !!clinicaAtivaId;
+  const revenue = resumo?.revenue ?? 0;
+  const revenueProdutos = resumo?.revenueProdutos ?? 0;
+  const appointments = resumo?.appointments ?? 0;
+  const averageTicket = resumo?.averageTicket ?? 0;
+  const growth = resumo?.growth ?? 0;
+  const novos = resumo?.novos ?? 0;
 
   const goDetails = (cat: string) => {
     const extra = periodKey === 'personalizado' ? `&ini=${customStart}&fim=${customEnd}` : '';

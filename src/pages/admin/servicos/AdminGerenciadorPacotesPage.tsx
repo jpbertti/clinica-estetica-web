@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel } from '@/types/models';
+
+const EMPTY_PACOTES: PacoteTemplateModel[] = [];
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -19,30 +22,15 @@ import { cn } from '@/lib/cn';
 export default function AdminGerenciadorPacotesPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [items, setItems] = useState<PacoteTemplateModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<PacoteTemplateModel | null>(null);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const list = await packagesRepo.listTemplates(clinicaAtivaId, false);
-      setItems(list);
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar pacotes.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
+  const { data: items = EMPTY_PACOTES, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'pacotes', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => packagesRepo.listTemplates(clinicaAtivaId as string, false),
+  });
+  const load = async () => { await refetch(); };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

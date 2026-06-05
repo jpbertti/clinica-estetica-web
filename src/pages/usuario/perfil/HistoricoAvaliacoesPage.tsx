@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Star, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { evaluationsRepo } from '@/repositories/evaluations';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
+
+const EMPTY: EvaluationModel[] = [];
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -14,22 +16,12 @@ const MESES_ABBR = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set
 export default function HistoricoAvaliacoesPage() {
   const navigate = useNavigate();
   const { userId } = useAuth();
-  const [items, setItems] = useState<EvaluationModel[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  const load = async () => {
-    if (!userId) return;
-    setLoading(true);
-    try {
-      setItems(await evaluationsRepo.listByClient(userId));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, [userId]);
+  const { data: items = EMPTY, isLoading: loading } = useQuery({
+    queryKey: ['cliente', 'avaliacoes', userId],
+    enabled: !!userId,
+    queryFn: () => evaluationsRepo.listByClient(userId as string),
+  });
 
   const formatDate = (iso?: string | null) => {
     if (!iso) return 'Data desconhecida';

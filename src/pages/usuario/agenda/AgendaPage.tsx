@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,6 +24,9 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
 import { cn } from '@/lib/cn';
+
+const EMPTY_APPTS: AppointmentModel[] = [];
+const EMPTY_PROMOS: PromotionModel[] = [];
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -77,36 +81,33 @@ export default function AgendaPage() {
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const [tab, setTab] = useState<Tab>('proximos');
-  const [upcoming, setUpcoming] = useState<AppointmentModel[]>([]);
-  const [history, setHistory] = useState<AppointmentModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [evaluationModal, setEvaluationModal] = useState<EvaluationModel | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
-  const [promocoes, setPromocoes] = useState<PromotionModel[]>([]);
   const [currentOffer, setCurrentOffer] = useState(0);
 
   const isStaff = isAdmin() || isProfissional();
 
-  const reload = async () => {
-    if (!userId) return;
-    setLoading(true);
-    try {
+  const { data: agendaData, isLoading: loading, refetch } = useQuery({
+    queryKey: ['cliente', 'agenda', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const uId = userId as string;
       const [up, hist] = await Promise.all([
-        appointmentsRepo.getUpcoming(userId),
-        appointmentsRepo.getPastForUser(userId),
+        appointmentsRepo.getUpcoming(uId),
+        appointmentsRepo.getPastForUser(uId),
       ]);
-      setUpcoming(up);
-      setHistory(hist);
-    } catch (e) {
-      // ignore
-    } finally {
-      setLoading(false);
-    }
-  };
+      return { upcoming: up, history: hist };
+    },
+  });
+  const upcoming = agendaData?.upcoming ?? EMPTY_APPTS;
+  const history = agendaData?.history ?? EMPTY_APPTS;
+  const reload = async () => { await refetch(); };
 
-  useEffect(() => {
-    reload();
-  }, [userId]);
+  const { data: promocoes = EMPTY_PROMOS } = useQuery({
+    queryKey: ['cliente', 'promocoes', clinicaId],
+    enabled: !!clinicaId,
+    queryFn: () => promotionsRepo.listActive(clinicaId as string),
+  });
 
   // Recarrega ao voltar o foco/visibilidade da página — assim, depois de avaliar
   // um atendimento e voltar, o card reflete "Atendimento avaliado" sem F5.
@@ -122,18 +123,6 @@ export default function AgendaPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
-
-  // Promoções ativas da clínica (banner "Promoção Especial").
-  useEffect(() => {
-    if (!clinicaId) {
-      setPromocoes([]);
-      return;
-    }
-    promotionsRepo
-      .listActive(clinicaId)
-      .then(setPromocoes)
-      .catch(() => setPromocoes([]));
-  }, [clinicaId]);
 
   // Auto-rotaciona o carrossel de promoções a cada 5s.
   useEffect(() => {

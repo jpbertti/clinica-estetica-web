@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   CalendarClock,
@@ -27,36 +28,24 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 
+const EMPTY_PROFS: ProfessionalModel[] = [];
+
 type TipoFilter = 'todos' | 'profissional' | 'admin';
 type StatusFilter = 'todos' | 'ativo' | 'inativo';
 
 export default function AdminProfissionaisPage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [list, setList] = useState<ProfessionalModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [tipo, setTipo] = useState<TipoFilter>('todos');
   const [status, setStatus] = useState<StatusFilter>('todos');
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      setList(await professionalsRepo.list(clinicaAtivaId, false));
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar profissionais.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
+  const { data: list = EMPTY_PROFS, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'profissionais', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => professionalsRepo.list(clinicaAtivaId as string, false),
+  });
+  const load = async () => { await refetch(); };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

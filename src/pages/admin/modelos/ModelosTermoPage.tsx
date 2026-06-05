@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Copy, FileSignature, Plus, Sparkles, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
@@ -12,6 +13,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { TermoModeloModel } from '@/types/models';
 import { categorizeModelos } from '@/features/modelos/categorize';
 
+const EMPTY_MODELOS: TermoModeloModel[] = [];
+const EMPTY_IDS = new Set<string>();
+
 export default function ModelosTermoPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,30 +25,23 @@ export default function ModelosTermoPage() {
   const userId = useAuth((s) => s.userId);
   const isAdmin = useAuth((s) => s.isAdmin());
 
-  const [modelos, setModelos] = useState<TermoModeloModel[]>([]);
-  const [adminIds, setAdminIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
-    if (!clinicaAtivaId) { setLoading(false); return; }
-    setLoading(true);
-    try {
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey: ['modelos-termo', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
       const [lista, admins] = await Promise.all([
-        termosModeloRepo.listByClinic(clinicaAtivaId),
-        professionalsRepo.getAdminIds(clinicaAtivaId).catch(() => [] as string[]),
+        termosModeloRepo.listByClinic(cId),
+        professionalsRepo.getAdminIds(cId).catch(() => [] as string[]),
       ]);
-      setModelos(lista);
-      setAdminIds(new Set(admins));
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar modelos.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [clinicaAtivaId]);
+      return { modelos: lista, adminIds: new Set(admins) };
+    },
+  });
+  const modelos = data?.modelos ?? EMPTY_MODELOS;
+  const adminIds = data?.adminIds ?? EMPTY_IDS;
+  const load = async () => { await refetch(); };
 
   const seed = async () => {
     if (!clinicaAtivaId) return;

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Star } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -44,6 +44,8 @@ interface Item {
   right?: React.ReactNode;
 }
 
+const EMPTY_ITEMS: Item[] = [];
+
 export default function AdminDashboardDetalhePage() {
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -60,24 +62,11 @@ export default function AdminDashboardDetalhePage() {
     return { start, end };
   }, [iniIso, fimIso]);
 
-  const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!clinicaAtivaId) { setLoading(false); return; }
-    setLoading(true);
-    (async () => {
-      try {
-        const it = await loadItems(clinicaAtivaId, metric, range.start, range.end);
-        setItems(it);
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar.');
-      } finally {
-        setLoading(false);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metric, clinicaAtivaId, iniIso, fimIso]);
+  const { data: items = EMPTY_ITEMS, isLoading: loading } = useQuery({
+    queryKey: ['admin', 'dashboard-detalhe', clinicaAtivaId, metric, iniIso, fimIso],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => loadItems(clinicaAtivaId as string, metric, range.start, range.end),
+  });
 
   const isBase = metric === 'clientes';
 

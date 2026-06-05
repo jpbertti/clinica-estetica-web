@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
@@ -25,12 +26,12 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 
+const EMPTY_CAIXAS: CaixaModel[] = [];
+
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [items, setItems] = useState<CaixaModel[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterDate, setFilterDate] = useState<string>('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [detailTarget, setDetailTarget] = useState<CaixaModel | null>(null);
@@ -38,25 +39,12 @@ export default function AdminCaixaHistoryPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<CaixaModel | null>(null);
 
-  const load = async () => {
-    if (!clinicaAtivaId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      setItems(await caixaRepo.history(clinicaAtivaId));
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar histórico.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  const { data: items = EMPTY_CAIXAS, isLoading: loading, refetch } = useQuery({
+    queryKey: ['admin', 'caixa-historico', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => caixaRepo.history(clinicaAtivaId as string),
+  });
+  const load = async () => { await refetch(); };
 
   const filtered = useMemo(() => {
     if (!filterDate) return items;

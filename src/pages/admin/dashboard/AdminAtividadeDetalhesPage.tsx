@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowLeft,
@@ -10,11 +10,9 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import {
   dashboardRepo,
   activityDisplayDescription,
-  type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -25,27 +23,18 @@ import { Button } from '@/components/ui/Button';
 export default function AdminAtividadeDetalhesPage() {
   const navigate = useNavigate();
   const { id = '' } = useParams<{ id: string }>();
-  const [item, setItem] = useState<DashboardAtividade | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!id) return;
-    (async () => {
-      try {
-        const a = await dashboardRepo.getActivityById(id);
-        setItem(a);
-        if (a && !a.isLida) {
-          try {
-            await dashboardRepo.markActivityRead(id);
-          } catch {/* ignora */}
-        }
-      } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar atividade.');
-      } finally {
-        setLoading(false);
+  const { data: item = null, isLoading: loading } = useQuery({
+    queryKey: ['admin', 'atividade', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const a = await dashboardRepo.getActivityById(id);
+      if (a && !a.isLida) {
+        try { await dashboardRepo.markActivityRead(id); } catch { /* ignora */ }
       }
-    })();
-  }, [id]);
+      return a;
+    },
+  });
 
   return (
     <div>

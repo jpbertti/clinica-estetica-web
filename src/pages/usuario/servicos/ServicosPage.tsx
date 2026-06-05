@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Accessibility,
   ArrowLeft,
@@ -74,7 +75,6 @@ export default function ServicosPage() {
   );
   const [maxPrice, setMaxPrice] = useState(2000);
   const [sortBy, setSortBy] = useState<SortBy>('Popularidade');
-  const [loading, setLoading] = useState(true);
 
   // Search
   const [showSearch, setShowSearch] = useState(false);
@@ -91,56 +91,55 @@ export default function ServicosPage() {
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
   const categoryMenuRef = useRef<HTMLDivElement | null>(null);
 
-  // Load data
+  // Load data (TanStack Query: busca; o efeito abaixo semeia os estados locais).
+  const { data: pageData, isLoading: loading } = useQuery({
+    queryKey: ['cliente', 'servicos-page', clinicaId],
+    enabled: !!clinicaId,
+    queryFn: async () => {
+      const cId = clinicaId as string;
+      const [srvs, cats, pkgs, promos, profs, avals, hours] = await Promise.all([
+        servicesRepo.listActive(cId),
+        servicesRepo.listCategories(cId),
+        packagesRepo.listTemplates(cId, true),
+        promotionsRepo.listActive(cId),
+        professionalsRepo.listClinicPublic(cId).catch(() => [] as ProfessionalModel[]),
+        evaluationsRepo.listByClinic(cId).catch(() => [] as EvaluationModel[]),
+        professionalsRepo.getClinicHours(cId).catch(() => ({} as Record<number, any>)),
+      ]);
+      return { srvs, cats, pkgs, promos, profs, avals, hours };
+    },
+  });
+
   useEffect(() => {
-    if (!clinicaId) {
-      setLoading(false);
-      return;
-    }
-    (async () => {
-      try {
-        const [srvs, cats, pkgs, promos, profs, avals, hours] = await Promise.all([
-          servicesRepo.listActive(clinicaId),
-          servicesRepo.listCategories(clinicaId),
-          packagesRepo.listTemplates(clinicaId, true),
-          promotionsRepo.listActive(clinicaId),
-          professionalsRepo.listClinicPublic(clinicaId).catch(() => [] as ProfessionalModel[]),
-          evaluationsRepo.listByClinic(clinicaId).catch(() => [] as EvaluationModel[]),
-          professionalsRepo.getClinicHours(clinicaId).catch(() => ({} as Record<number, any>)),
-        ]);
-        setServices(srvs);
-        setPacotes(pkgs);
-        setProfissionais(profs as ProfessionalModel[]);
-        setAvaliacoes(avals as EvaluationModel[]);
-        setClinicHours(hours as Record<number, any>);
-        const sIds = new Set<string>();
-        const pIds = new Set<string>();
-        promos.forEach((p) => {
-          if (p.servicoId) sIds.add(p.servicoId);
-          if (p.pacoteId) pIds.add(p.pacoteId);
-        });
-        setServicoPromoIds(sIds);
-        setPacotePromoIds(pIds);
+    if (!pageData) return;
+    const { srvs, cats, pkgs, promos, profs, avals, hours } = pageData;
+    setServices(srvs);
+    setPacotes(pkgs);
+    setProfissionais(profs as ProfessionalModel[]);
+    setAvaliacoes(avals as EvaluationModel[]);
+    setClinicHours(hours as Record<number, any>);
+    const sIds = new Set<string>();
+    const pIds = new Set<string>();
+    promos.forEach((p) => {
+      if (p.servicoId) sIds.add(p.servicoId);
+      if (p.pacoteId) pIds.add(p.pacoteId);
+    });
+    setServicoPromoIds(sIds);
+    setPacotePromoIds(pIds);
 
-        // Filter categories that have active services
-        const ativasLower = new Set(srvs.map((s) => s.categoriaNome?.toLowerCase()).filter(Boolean));
-        const visibleCats = cats.filter((c) => ativasLower.has(c.nome.toLowerCase())).map((c) => c.nome);
-        setCategoriasDisponiveis(visibleCats);
+    const ativasLower = new Set(srvs.map((s) => s.categoriaNome?.toLowerCase()).filter(Boolean));
+    const visibleCats = cats.filter((c) => ativasLower.has(c.nome.toLowerCase())).map((c) => c.nome);
+    setCategoriasDisponiveis(visibleCats);
 
-        // initialServiceId: set category + scroll
-        if (initialState.initialServiceId) {
-          const target = srvs.find((s) => s.id === initialState.initialServiceId);
-          if (target) {
-            setCategoriaSelecionada(target.categoriaNome ?? null);
-            setHighlightedId(target.id);
-          }
-        }
-      } finally {
-        setLoading(false);
+    if (initialState.initialServiceId) {
+      const target = srvs.find((s) => s.id === initialState.initialServiceId);
+      if (target) {
+        setCategoriaSelecionada(target.categoriaNome ?? null);
+        setHighlightedId(target.id);
       }
-    })();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialState.initialServiceId, clinicaId]);
+  }, [pageData, initialState.initialServiceId]);
 
   const [categoriasDisponiveis, setCategoriasDisponiveis] = useState<string[]>([]);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);

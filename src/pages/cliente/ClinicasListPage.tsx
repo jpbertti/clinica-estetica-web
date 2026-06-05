@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   CalendarDays,
@@ -22,6 +23,8 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
+
+const EMPTY_CLINICAS: ClinicaModel[] = [];
 
 type Coord = { lat: number; lng: number };
 
@@ -82,8 +85,10 @@ export default function ClinicasListPage() {
   const { isAuthenticated, userNome, userAvatarUrl } = useAuth();
   const { setFromSlug } = useClinicSelection();
 
-  const [clinicas, setClinicas] = useState<ClinicaModel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: clinicas = EMPTY_CLINICAS, isLoading: loading } = useQuery({
+    queryKey: ['cliente', 'clinicas-ativas'],
+    queryFn: () => clinicasRepo.listAtivas(),
+  });
   const [search, setSearch] = useState('');
 
   // Menu do usuário
@@ -112,16 +117,6 @@ export default function ClinicasListPage() {
   const [ordenarProximidade, setOrdenarProximidade] = useState(false);
   const [localizando, setLocalizando] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const list = await clinicasRepo.listAtivas();
-        setClinicas(list);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
 
   const buscarPorProximidade = () => {
     if (!('geolocation' in navigator)) {

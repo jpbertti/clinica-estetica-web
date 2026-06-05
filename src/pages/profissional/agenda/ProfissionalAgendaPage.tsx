@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -128,97 +129,93 @@ export default function ProfissionalAgendaPage() {
   const [closedCaixaOpen, setClosedCaixaOpen] = useState(false);
   const [statusSubMenu, setStatusSubMenu] = useState<AppointmentModel | null>(null);
 
-  // ====== Data loaders ============================================
-  const loadAvailability = useCallback(async () => {
-    if (!userId || !clinicaAtivaId) return;
-    try {
+  // ====== Data loaders (TanStack Query) ===========================
+  // Disponibilidade do mês (dias da clínica + bloqueios de dia inteiro).
+  const availQuery = useQuery({
+    queryKey: ['prof', 'agenda-avail', clinicaAtivaId, userId, selectedDate.getFullYear(), selectedDate.getMonth()],
+    enabled: !!userId && !!clinicaAtivaId,
+    queryFn: async () => {
       const [days, blocks] = await Promise.all([
-        professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
+        professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId as string),
         professionalsRepo.getMonthlyBlocks(
-          clinicaAtivaId,
-          userId,
+          clinicaAtivaId as string,
+          userId as string,
           selectedDate.getFullYear(),
-          selectedDate.getMonth() + 1
+          selectedDate.getMonth() + 1,
         ),
       ]);
-      setClinicAvailableDays(days);
       const set = new Set<string>();
-      blocks.forEach((b: any) => {
-        if (b.dia_todo) set.add(b.data);
-      });
-      setBlockedDays(set);
-    } catch (e) {
-      console.warn('Erro ao carregar disponibilidade:', e);
-    }
-  }, [userId, selectedDate, clinicaAtivaId]);
+      blocks.forEach((b: any) => { if (b.dia_todo) set.add(b.data); });
+      return { days, blockedDays: set };
+    },
+  });
+  useEffect(() => {
+    if (!availQuery.data) return;
+    setClinicAvailableDays(availQuery.data.days);
+    setBlockedDays(availQuery.data.blockedDays);
+  }, [availQuery.data]);
 
-  const loadAppointments = useCallback(async () => {
-    if (!userId || !clinicaAtivaId) return;
-    setLoading(true);
-    setError(null);
-    try {
+  // Agendamentos do dia/mês + caixa ativo + almoço + bloqueios do dia.
+  const dayKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
+  const apptQuery = useQuery({
+    queryKey: ['prof', 'agenda', clinicaAtivaId, userId, dayKey, viewMode, statusFilter],
+    enabled: !!userId && !!clinicaAtivaId,
+    queryFn: async () => {
+      const cId = clinicaAtivaId as string;
+      const uId = userId as string;
       // Caixa é opcional — não deve impedir o carregamento da agenda.
+      let caixaId: string | null = null;
       try {
-        const caixa = await caixaRepo.current(clinicaAtivaId);
-        setActiveCaixaId(caixa?.id ?? null);
+        const caixa = await caixaRepo.current(cId);
+        caixaId = caixa?.id ?? null;
       } catch (e) {
         console.warn('Não foi possível carregar o caixa ativo:', e);
-        setActiveCaixaId(null);
       }
 
-      // Almoço + bloqueios do dia
-      const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(clinicaAtivaId, userId, selectedDate);
+      const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, uId, selectedDate);
       const lunchRaw = blocks.lunch as any;
+      let lunchVal: LunchTime | null = null;
       if (lunchRaw?.hora_inicio && lunchRaw?.hora_fim) {
         const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
         const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
-        setLunch({ inicio: { h: ih, m: im }, fim: { h: fh, m: fm } });
-      } else {
-        setLunch(null);
+        lunchVal = { inicio: { h: ih, m: im }, fim: { h: fh, m: fm } };
       }
-      setAgendaBlocks(blocks.blocks as AgendaBlock[]);
 
-      // Range
       const isMonthly = viewMode === 'monthly';
       const start = isMonthly
         ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 0, 0, 0)
-        : new Date(
-            selectedDate.getFullYear(),
-            selectedDate.getMonth(),
-            selectedDate.getDate(),
-            0, 0, 0
-          );
+        : new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 0, 0, 0);
       const end = isMonthly
         ? new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0, 23, 59, 59)
-        : new Date(
-            selectedDate.getFullYear(),
-            selectedDate.getMonth(),
-            selectedDate.getDate(),
-            23, 59, 59
-          );
+        : new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 59, 59);
 
       const list = await appointmentsRepo.listForProfessionalInRange(
-        userId,
+        uId,
         start.toISOString(),
         end.toISOString(),
-        statusFilter === 'todos' ? undefined : statusFilter
+        statusFilter === 'todos' ? undefined : statusFilter,
       );
-      setAppointments(list);
-    } catch (e: any) {
-      console.error(e);
-      setError(e?.message ?? 'Erro ao carregar agendamentos.');
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, selectedDate, statusFilter, viewMode, clinicaAtivaId]);
-
+      return {
+        activeCaixaId: caixaId,
+        lunch: lunchVal,
+        agendaBlocks: blocks.blocks as AgendaBlock[],
+        appointments: list,
+      };
+    },
+  });
   useEffect(() => {
-    loadAppointments();
-  }, [loadAppointments]);
-
+    const d = apptQuery.data;
+    if (!d) return;
+    setActiveCaixaId(d.activeCaixaId);
+    setLunch(d.lunch);
+    setAgendaBlocks(d.agendaBlocks);
+    setAppointments(d.appointments);
+  }, [apptQuery.data]);
+  useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
   useEffect(() => {
-    loadAvailability();
-  }, [loadAvailability]);
+    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? 'Erro ao carregar agendamentos.') : null);
+  }, [apptQuery.error]);
+  const loadAppointments = useCallback(async () => { await apptQuery.refetch(); }, [apptQuery]);
 
   // Fecha menu de filtro ao clicar fora
   useEffect(() => {
