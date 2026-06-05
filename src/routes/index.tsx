@@ -68,6 +68,10 @@ export const router = createBrowserRouter([
   { path: '/esqueci-senha', element: guardedLazy(() => import('@/pages/auth/EsqueciSenhaPage')) },
   { path: '/redefinir-senha', element: guardedLazy(() => import('@/pages/auth/RedefinirSenhaPage')) },
 
+  // Páginas legais (públicas, sem guarda — acessíveis logado ou não)
+  { path: '/privacidade', element: lazyPage(() => import('@/pages/legal/PoliticaPrivacidadePage')) },
+  { path: '/termos', element: lazyPage(() => import('@/pages/legal/TermosUsoPage')) },
+
   // Seletor de clínica (admin/prof multi-clínica)
   { path: '/escolher-clinica', element: guardedLazy(() => import('@/pages/EscolherClinicaPage')) },
 

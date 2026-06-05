@@ -223,7 +223,7 @@ export default function LoginPage() {
                 Registre-se
               </Link>
             </div>
-            <div className="mb-8 mt-3 text-center text-sm" style={{ color: '#6B6B6B' }}>
+            <div className="mb-4 mt-3 text-center text-sm" style={{ color: '#6B6B6B' }}>
               É dono de uma clínica?{' '}
               <Link
                 to="/cadastro-clinica"
@@ -232,6 +232,11 @@ export default function LoginPage() {
               >
                 Cadastre sua clínica
               </Link>
+            </div>
+            <div className="mb-8 text-center text-xs" style={{ color: '#9A9A9A' }}>
+              <Link to="/privacidade" className="hover:underline">Política de Privacidade</Link>
+              {' · '}
+              <Link to="/termos" className="hover:underline">Termos de Uso</Link>
             </div>
           </form>
         </div>

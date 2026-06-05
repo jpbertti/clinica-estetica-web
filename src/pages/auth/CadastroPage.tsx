@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { BottomNav } from '@/components/layouts/BottomNav';
 import { phoneMask } from '@/utils/format';
+import { registrarConsentimento } from '@/features/lgpd/consent';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG, COLOR_INK_MUTED } from '@/theme/tokens';
 const COLOR_SOFT_GREEN = COLOR_INK_MUTED;
@@ -17,6 +18,7 @@ export default function CadastroPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [aceito, setAceito] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -35,10 +37,15 @@ export default function CadastroPage() {
       setError('Por favor, insira um telefone válido com DDD.');
       return;
     }
+    if (!aceito) {
+      setError('Você precisa aceitar a Política de Privacidade e os Termos de Uso.');
+      return;
+    }
 
     setLoading(true);
     try {
       await register({ nome, email: email.trim(), telefone: unmasked, password });
+      await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setSuccess('Conta criada com sucesso! Faça login.');
       setTimeout(() => navigate('/login'), 1500);
     } catch (err: any) {
@@ -110,6 +117,25 @@ export default function CadastroPage() {
               </button>
             }
           />
+
+          <label className="flex items-start gap-2 text-[13px]" style={{ color: '#6B6B6B' }}>
+            <input
+              type="checkbox"
+              checked={aceito}
+              onChange={(e) => setAceito(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+            />
+            <span>
+              Li e aceito a{' '}
+              <Link to="/privacidade" target="_blank" className="font-bold hover:underline" style={{ color: COLOR_PRIMARY }}>
+                Política de Privacidade
+              </Link>{' '}
+              e os{' '}
+              <Link to="/termos" target="_blank" className="font-bold hover:underline" style={{ color: COLOR_PRIMARY }}>
+                Termos de Uso
+              </Link>.
+            </span>
+          </label>
 
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
           {success && (

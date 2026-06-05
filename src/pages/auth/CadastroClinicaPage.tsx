@@ -28,6 +28,7 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { cepMask, currency, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { registrarConsentimento } from '@/features/lgpd/consent';
 
 function slugify(s: string) {
   return s
@@ -73,6 +74,9 @@ export default function CadastroClinicaPage() {
 
   // Plano
   const [planoId, setPlanoId] = useState<string>('');
+
+  // LGPD — aceite obrigatório na revisão
+  const [aceito, setAceito] = useState(false);
 
   // Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -193,6 +197,10 @@ export default function CadastroClinicaPage() {
   };
 
   const handleSubmit = async () => {
+    if (!aceito) {
+      toast.error('Você precisa aceitar a Política de Privacidade e os Termos de Uso.');
+      return;
+    }
     setSubmitting(true);
     try {
       const { clinicaId } = await subscriptionsRepo.registerClinicOwner({
@@ -210,6 +218,8 @@ export default function CadastroClinicaPage() {
       });
       // Auto-login
       await login(ownerEmail.trim(), ownerPassword);
+      // Registra o consentimento (LGPD)
+      await registrarConsentimento(ownerEmail.trim(), 'cadastro_clinica');
       // Grava o endereço completo na config (RLS exige estar logado como admin).
       const endereco = montarEndereco();
       if (endereco) {
@@ -483,6 +493,25 @@ export default function CadastroClinicaPage() {
                   ]}
                   onEdit={() => setStep(3)}
                 />
+
+                <label className="flex items-start gap-2 text-sm text-ink-muted">
+                  <input
+                    type="checkbox"
+                    checked={aceito}
+                    onChange={(e) => setAceito(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-primary"
+                  />
+                  <span>
+                    Li e aceito a{' '}
+                    <Link to="/privacidade" target="_blank" className="font-semibold text-primary hover:underline">
+                      Política de Privacidade
+                    </Link>{' '}
+                    e os{' '}
+                    <Link to="/termos" target="_blank" className="font-semibold text-primary hover:underline">
+                      Termos de Uso
+                    </Link>.
+                  </span>
+                </label>
               </div>
             </Card>
           )}
