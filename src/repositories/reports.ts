@@ -133,6 +133,8 @@ export interface AdminFinancialReport {
   revenueByPaymentMethod: Record<string, number>;
   revenueByConvenio: Record<string, number>;
   revenueByProfessional: Record<string, number>;
+  /** Faturamento por origem: online (app) × presencial (caixa). */
+  revenueByOrigin: { online: number; presencial: number };
 }
 
 export interface AdminClientReport {
@@ -221,7 +223,7 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const { data, error } = await supabase
     .from('agendamentos')
     .select(
-      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, servico:servicos(id, nome), profissional:profissional_id(id, nome_completo)'
+      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, servico:servicos(id, nome), profissional:profissional_id(id, nome_completo)'
     )
     .eq('clinica_id', clinicaId)
     .eq('pago', true)
@@ -237,6 +239,9 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const byMethod: Record<string, number> = {};
   const byConvenio: Record<string, number> = {};
   const byProfessional: Record<string, number> = {};
+  // Origem: "online" = pago pelo app (sem caixa físico vinculado);
+  // "presencial" = lançado num caixa da clínica.
+  const byOrigin = { online: 0, presencial: 0 };
 
   for (const row of data ?? []) {
     const r: any = row;
@@ -256,6 +261,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     }
     const profNome = r.profissional?.nome_completo ?? 'Sem profissional';
     byProfessional[profNome] = (byProfessional[profNome] ?? 0) + valor;
+    if (r.caixa_id) byOrigin.presencial += valor;
+    else byOrigin.online += valor;
   }
 
   return {
@@ -269,6 +276,7 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     revenueByPaymentMethod: byMethod,
     revenueByConvenio: byConvenio,
     revenueByProfessional: byProfessional,
+    revenueByOrigin: byOrigin,
   };
 }
 

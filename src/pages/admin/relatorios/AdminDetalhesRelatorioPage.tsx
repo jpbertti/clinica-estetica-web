@@ -98,6 +98,10 @@ export default function AdminDetalhesRelatorioPage() {
     if (category === 'financeiro' && financial) {
       const tables: PrintTable[] = [
         { title: 'Evolução no período', columns: ['Data', 'Faturamento'], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
+        { title: 'Por origem', columns: ['Origem', 'Faturamento'], rows: [
+          ['Online (app)', currency(financial.revenueByOrigin.online)],
+          ['Presencial (caixa)', currency(financial.revenueByOrigin.presencial)],
+        ] },
         { title: 'Por profissional', columns: ['Profissional', 'Faturamento'], rows: entries(financial.revenueByProfessional) },
         { title: 'Por serviço', columns: ['Serviço', 'Faturamento'], rows: entries(financial.revenueByService) },
         { title: 'Por forma de pagamento', columns: ['Forma', 'Faturamento'], rows: entries(financial.revenueByPaymentMethod) },
@@ -355,6 +359,11 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
         <Stat label="Atendimentos pagos" value={String(report.totalAppointments)} />
         <Stat label="Ticket médio" value={currency(report.averageTicket)} />
         <Stat label="Descontos" value={currency(report.totalDiscounts)} tone="warning" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
+        <Stat label="Recebido online (app)" value={currency(report.revenueByOrigin.online)} />
+        <Stat label="Recebido presencial (caixa)" value={currency(report.revenueByOrigin.presencial)} />
       </div>
 
       <Card>
