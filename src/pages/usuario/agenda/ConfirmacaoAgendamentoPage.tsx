@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, Clock, Sparkles, User } from 'lucide-react';
+import { CalendarDays, Clock, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { BackButton } from '@/components/common/BackButton';
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -231,16 +232,10 @@ export default function ConfirmacaoAgendamentoPage() {
       className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
         <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="-ml-1.5 rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Voltar"
-          >
-            <ChevronLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton className="-ml-1.5" />
           <h1
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}

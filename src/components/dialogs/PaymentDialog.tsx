@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
+import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import type { AppointmentModel, FormaPagamento } from '@/types/models';
 
 export interface PaymentResult {
@@ -98,6 +99,17 @@ export function PaymentDialog({
 
   const valorTotal = Math.max(0, valorOriginal - descontoEmReais);
 
+  // Quitação de um sinal pago online: já recebemos `valorPago`; na clínica
+  // cobra-se apenas o restante, mas o valor_total (faturamento/comissão) é o cheio.
+  const sinalPago =
+    !!appointment &&
+    !appointment.pago &&
+    appointment.pagamentoTipo === 'sinal' &&
+    Number(appointment.valorPago ?? 0) > 0 &&
+    valorOverride == null;
+  const jaPago = sinalPago ? Number(appointment?.valorPago ?? 0) : 0;
+  const aReceberAgora = Math.max(0, valorTotal - jaPago);
+
   const descontoPercentual = valorOriginal > 0 ? (descontoEmReais / valorOriginal) * 100 : 0;
   const descontoExcedido = descontoPercentual > descontoMaximoPercentual + 0.001;
 
@@ -151,8 +163,12 @@ export function PaymentDialog({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-right">
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Total a pagar</p>
-            <p className="font-display text-2xl font-bold text-primary">{currency(valorTotal)}</p>
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">
+              {sinalPago ? 'A receber agora' : 'Total a pagar'}
+            </p>
+            <p className="font-display text-2xl font-bold text-primary">
+              {currency(sinalPago ? aReceberAgora : valorTotal)}
+            </p>
           </div>
           <div className="flex gap-2">
             <Button
@@ -171,6 +187,18 @@ export function PaymentDialog({
       }
     >
       <div className="space-y-5">
+        {sinalPago && (
+          <div className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
+            <p className="font-semibold text-primary">
+              Sinal já pago online: {currency(jaPago)}
+              {appointment?.formaPagamento ? ` · ${formaPagamentoLabel(appointment.formaPagamento)}` : ''}
+            </p>
+            <p className="mt-0.5 text-ink-muted">
+              Valor do serviço {currency(valorTotal)} · receber na clínica{' '}
+              <span className="font-bold text-primary">{currency(aReceberAgora)}</span>
+            </p>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-soft-green px-4 py-3">
             <p className="text-[11px] uppercase tracking-widest text-primary/70">Valor original</p>

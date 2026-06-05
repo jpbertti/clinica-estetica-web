@@ -446,7 +446,7 @@ export default function AgendamentoPage() {
         className="border-b"
         style={{ borderColor: `${COLOR_ACCENT}66`, backgroundColor: COLOR_BG }}
       >
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-2 md:px-8 md:py-3 lg:px-10">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-6 py-2 md:px-8 md:py-3 lg:px-10">
           <button
             onClick={() => navigate(-1)}
             className="-ml-2 rounded-full p-2 transition hover:bg-black/5"
@@ -467,7 +467,7 @@ export default function AgendamentoPage() {
 
       {/* Scrollable body */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl px-6 py-6 md:px-8 lg:px-10 lg:py-8">
+        <div className="mx-auto w-full max-w-6xl px-6 py-6 md:px-8 lg:px-10 lg:py-8">
           {/* Profissional */}
           <p
             className="text-[11px] font-bold uppercase tracking-[1.6px]"

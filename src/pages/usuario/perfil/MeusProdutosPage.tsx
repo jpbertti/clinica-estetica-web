@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Badge,
   Calendar,
   Clock,
@@ -16,6 +14,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
 import { currency } from '@/utils/format';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -34,7 +33,6 @@ interface Purchase {
 const EMPTY: Purchase[] = [];
 
 export default function MeusProdutosPage() {
-  const navigate = useNavigate();
   const { userId } = useAuth();
   const [detail, setDetail] = useState<Purchase | null>(null);
 
@@ -49,15 +47,9 @@ export default function MeusProdutosPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-5xl pb-10">
+      <div className="mx-auto w-full max-w-6xl pb-10">
         <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton />
           <h1
             className="absolute left-1/2 -translate-x-1/2 font-display text-xl font-bold md:text-2xl"
             style={{ color: COLOR_PRIMARY }}

@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Award,
   Bell,
   BellOff,
@@ -21,6 +19,7 @@ import { useAuth } from '@/stores/auth';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { NotificationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
+import { BackButton } from '@/components/common/BackButton';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
@@ -85,7 +84,6 @@ function categoryForTipo(tipo?: string | null) {
 }
 
 export default function NotificacoesPage() {
-  const navigate = useNavigate();
   const { userId } = useAuth();
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -144,17 +142,11 @@ export default function NotificacoesPage() {
 
   return (
     <div className="min-h-full" style={{ backgroundColor: COLOR_BG }}>
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="-mx-4 -mt-6 px-4 pt-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 lg:-mx-8 lg:px-8">
           <div className="flex items-center justify-between">
-            <button
-              onClick={() => navigate(-1)}
-              className="rounded-full p-2 transition hover:bg-black/5"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-            </button>
+            <BackButton />
             <h1
               className="font-display text-xl font-bold md:text-2xl"
               style={{ color: COLOR_PRIMARY }}

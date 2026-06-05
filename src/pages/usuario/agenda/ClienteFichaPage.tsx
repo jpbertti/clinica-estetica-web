@@ -87,7 +87,7 @@ export default function ClienteFichaPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title={`Ficha ${ficha.modeloNome ?? ficha.tipo}`}
         subtitle={ficha.servicoNome ?? undefined}

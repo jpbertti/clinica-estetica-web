@@ -8,7 +8,7 @@
 // então o cache antigo é descartado no activate e a aba recarrega na versão nova.
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `clinica-${VERSION}`;
-const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+const APP_SHELL = ['/', '/index.html', '/favicon.ico', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -63,8 +63,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',
-      icon: '/favicon.svg',
-      badge: '/favicon.svg',
+      icon: '/Vellora_logo.png',
+      badge: '/Vellora_logo.png',
       data: { url: data.url || '/' },
     }),
   );

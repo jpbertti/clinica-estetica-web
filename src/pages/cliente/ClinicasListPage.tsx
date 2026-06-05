@@ -194,6 +194,11 @@ export default function ClinicasListPage() {
 
   return (
     <div>
+      {/* Marca Vellora — mobile: centralizada, antes do nome do cliente */}
+      <div className="mb-5 flex justify-center md:hidden">
+        <img src="/vellora_escrito.png" alt="Vellora" className="h-8 w-auto" />
+      </div>
+
       <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
@@ -281,6 +286,9 @@ export default function ClinicasListPage() {
               </Link>
             </>
           )}
+
+          {/* Marca Vellora — desktop: após o bloco do usuário */}
+          <img src="/vellora_escrito.png" alt="Vellora" className="ml-1 hidden h-7 w-auto md:block" />
         </div>
       </header>
 

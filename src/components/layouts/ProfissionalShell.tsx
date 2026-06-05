@@ -53,6 +53,8 @@ export function ProfissionalShell() {
       <header className="sticky top-0 z-20 border-b border-divider bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
+            {/* Marca Vellora — escondida no mobile */}
+            <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
             <Avatar src={userAvatarUrl} name={userNome} size={40} />
             <div>
               <div className="text-[10px] font-bold uppercase tracking-widest text-accent">

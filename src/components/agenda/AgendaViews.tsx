@@ -27,6 +27,7 @@ import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
+import { getPaymentInfo } from '@/utils/formaPagamento';
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -81,12 +82,15 @@ const STATUS_TONE: Record<string, { bg: string; text: string }> = {
 
 export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   const tone = STATUS_TONE[appt.status] ?? STATUS_TONE.pendente;
+  const pi = getPaymentInfo(appt);
   const label =
     appt.status === 'no_show'
       ? 'NO-SHOW'
-      : appt.pago
+      : pi.isPaid
         ? `PAGO – ${appt.status.toUpperCase()}`
-        : appt.status.toUpperCase();
+        : pi.isSinal
+          ? `SINAL – ${appt.status.toUpperCase()}`
+          : appt.status.toUpperCase();
   return (
     <span
       className={cn(

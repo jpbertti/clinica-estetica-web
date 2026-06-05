@@ -1,6 +1,6 @@
 {
-  "name": "Clínica Estética",
-  "short_name": "Clínica",
+  "name": "Vellora",
+  "short_name": "Vellora",
   "description": "Agendamentos, prontuário e gestão da sua clínica de estética.",
   "start_url": "/",
   "scope": "/",
@@ -11,9 +11,9 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/Vellora_logo.png",
+      "sizes": "683x672",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

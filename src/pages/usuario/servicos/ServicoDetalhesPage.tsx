@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarRange,
-  ChevronLeft,
   Clock,
   Sparkles,
   Wallet,
@@ -10,6 +9,7 @@ import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -39,16 +39,10 @@ export default function ServicoDetalhesPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
         <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="-ml-1.5 rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Voltar"
-          >
-            <ChevronLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton className="-ml-1.5" />
           <h1
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}

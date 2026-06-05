@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, ChevronRight, Images } from 'lucide-react';
+import { CalendarDays, ChevronRight, Images } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fotosAntesDepoisRepo } from '@/repositories';
+import { BackButton } from '@/components/common/BackButton';
 import type { FotoSessaoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 
@@ -24,11 +25,9 @@ export default function MinhasFotosPage() {
 
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
-      <div className="mx-auto w-full max-w-3xl pb-10">
+      <div className="mx-auto w-full max-w-6xl pb-10">
         <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <button onClick={() => navigate(-1)} className="rounded-full p-1.5 transition hover:bg-black/5" aria-label="Voltar">
-            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton />
           <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
             Fotos Antes/Depois
           </h1>

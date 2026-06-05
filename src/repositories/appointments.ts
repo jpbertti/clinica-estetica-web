@@ -368,11 +368,13 @@ export const appointmentsRepo = {
   /**
    * Pagamento online feito pelo próprio cliente (checkout do app), sem vínculo a
    * um caixa físico.
-   * - `total`: marca pago=true; os triggers do banco recalculam a comissão e
-   *   lançam a entrada em `contas` (status pago).
+   * - `total`: marca pago=true e confirma o agendamento; os triggers do banco
+   *   recalculam a comissão do profissional e lançam a entrada em `contas`
+   *   (faturamento, status pago — com `caixa_id` nulo por ser online).
    * - `sinal`: paga só uma parte; mantém pago=false (restante na clínica), guarda
-   *   `valor_pago` e `pagamento_tipo='sinal'`. Não lança em `contas` (evita
-   *   contagem dupla quando o restante for cobrado na clínica).
+   *   `valor_pago` e `pagamento_tipo='sinal'`. Não lança em `contas` nem gera
+   *   comissão ainda (evita contagem dupla); o faturamento/comissão cheios são
+   *   reconhecidos quando o restante for cobrado na clínica.
    */
   async registrarPagamentoOnline(
     id: string,
@@ -390,7 +392,11 @@ export const appointmentsRepo = {
       valor_pago: input.valorPago,
       pagamento_tipo: input.tipo,
     };
-    if (input.tipo === 'total') updates.pago = true;
+    if (input.tipo === 'total') {
+      updates.pago = true;
+      // Pagamento adiantado integral confirma o agendamento.
+      updates.status = 'confirmado';
+    }
     const { error } = await supabase.from('agendamentos').update(updates).eq('id', id);
     if (error) throw error;
   },

@@ -41,6 +41,7 @@ import { PaymentDialog, type PaymentResult } from '@/components/dialogs/PaymentD
 import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { currency, dateTimeBR } from '@/utils/format';
+import { getPaymentInfo } from '@/utils/formaPagamento';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -78,6 +79,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
 
   const ag = appointment.id;
   const pago = !!appointment.pago;
+  const payInfo = getPaymentInfo(appointment);
 
   const loadDocs = () => {
     anamneseRepo.listByAppointment(ag).then(setFichas).catch(() => setFichas([]));
@@ -200,12 +202,25 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       >
         <div className="space-y-5">
           {/* Status + valor */}
-          <div className="flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
-            <span className="font-semibold uppercase text-primary">{appointment.status}</span>
-            <span className="text-ink-muted">
-              {appointment.valorTotal != null ? currency(appointment.valorTotal) : '—'}
-              {pago ? ' · pago' : ''}
-            </span>
+          <div className="rounded-xl bg-bg p-3 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold uppercase text-primary">{appointment.status}</span>
+              <span className="text-ink-muted">
+                {appointment.valorTotal != null ? currency(appointment.valorTotal) : '—'}
+                {payInfo.isPaid
+                  ? ` · Pago${payInfo.formaLabel ? ` (${payInfo.formaLabel})` : ''}`
+                  : payInfo.isSinal
+                    ? ' · Sinal pago'
+                    : ''}
+              </span>
+            </div>
+            {payInfo.isSinal && (
+              <div className="mt-1.5 text-xs text-ink-muted">
+                Sinal de {currency(payInfo.paidAmount)}
+                {payInfo.formaLabel ? ` · ${payInfo.formaLabel}` : ''} · falta{' '}
+                <span className="font-bold text-status-error">{currency(payInfo.remaining)}</span>
+              </div>
+            )}
           </div>
 
           {/* Ações do atendimento */}
@@ -213,7 +228,11 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             <div className="grid grid-cols-2 gap-2">
               <ActionBtn icon={<CheckCircle className="h-4 w-4" />} label="Alterar status" onClick={() => setStatusOpen((v) => !v)} />
               {!pago && (
-                <ActionBtn icon={<DollarSign className="h-4 w-4" />} label="Lançar pagamento" onClick={() => openPayment('pagar')} />
+                <ActionBtn
+                  icon={<DollarSign className="h-4 w-4" />}
+                  label={payInfo.isSinal ? 'Cobrar restante' : 'Lançar pagamento'}
+                  onClick={() => openPayment('pagar')}
+                />
               )}
               <ActionBtn icon={<CalendarClock className="h-4 w-4" />} label="Reagendar" onClick={() => setRescheduleOpen(true)} />
               {pago && appointment.valorTotal != null && (

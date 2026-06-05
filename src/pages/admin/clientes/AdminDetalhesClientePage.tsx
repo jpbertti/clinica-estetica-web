@@ -55,6 +55,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { getPaymentInfo } from '@/utils/formaPagamento';
 
 type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos';
 
@@ -412,7 +413,6 @@ function AppointmentsList({
 }) {
   if (appointments.length === 0)
     return <EmptyState icon={<Calendar className="h-10 w-10" />} title="Nenhum agendamento encontrado" />;
-  const pagoVisivel = (a: AppointmentModel) => a.pago && a.status !== 'no_show' && a.status !== 'ausente';
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">
@@ -426,10 +426,30 @@ function AppointmentsList({
                 <ApptInfo label="Status">
                   <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{a.status.toUpperCase()}</Badge>
                 </ApptInfo>
-                <ApptInfo label="Pagamento">
-                  <Badge tone={pagoVisivel(a) ? 'success' : 'neutral'}>{pagoVisivel(a) ? 'PAGO' : 'NÃO PAGO'}</Badge>
-                </ApptInfo>
-                {a.valorTotal != null && <ApptInfo label="Valor" value={currency(a.valorTotal)} />}
+                {(() => {
+                  const pi = getPaymentInfo(a);
+                  const blocked = a.status === 'no_show' || a.status === 'ausente';
+                  return (
+                    <>
+                      <ApptInfo label="Pagamento">
+                        {pi.isPaid && !blocked ? (
+                          <Badge tone="success">PAGO{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                        ) : pi.isSinal && !blocked ? (
+                          <Badge tone="warning">SINAL{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                        ) : (
+                          <Badge tone="neutral">NÃO PAGO</Badge>
+                        )}
+                      </ApptInfo>
+                      {a.valorTotal != null && <ApptInfo label="Valor" value={currency(a.valorTotal)} />}
+                      {pi.isSinal && !blocked && (
+                        <>
+                          <ApptInfo label="Pago" value={currency(pi.paidAmount)} />
+                          <ApptInfo label="Falta" value={currency(pi.remaining)} />
+                        </>
+                      )}
+                    </>
+                  );
+                })()}
               </dl>
             </div>
             <button

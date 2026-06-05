@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
@@ -65,15 +66,9 @@ export default function AlterarSenhaPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-2xl pb-10">
+      <div className="mx-auto w-full max-w-6xl pb-10">
         <header className="relative flex items-center px-4 py-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton />
           <h1
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}

@@ -1066,7 +1066,11 @@ BEGIN
         RETURN NEW;
     END IF;
     IF TG_OP = 'INSERT'
-       OR (TG_OP = 'UPDATE' AND COALESCE(OLD.valor_total, -1) IS DISTINCT FROM COALESCE(NEW.valor_total, -1)) THEN
+       OR (TG_OP = 'UPDATE' AND (
+              COALESCE(OLD.valor_total, -1) IS DISTINCT FROM COALESCE(NEW.valor_total, -1)
+              OR (NEW.pago = true AND COALESCE(OLD.pago, false) = false)
+              OR (NEW.status = 'concluido' AND COALESCE(OLD.status, '') <> 'concluido')
+          )) THEN
         SELECT comissao_agendamentos_percentual INTO v_pct
         FROM public.perfis WHERE id = NEW.profissional_id;
         NEW.valor_comissao := ROUND((NEW.valor_total * COALESCE(v_pct, 0) / 100)::numeric, 2);
@@ -2570,6 +2574,7 @@ DECLARE
     v_uid   UUID := auth.uid();
     v_tipo  TEXT;
     v_email TEXT;
+    v_freed TEXT;
 BEGIN
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'Não autenticado.';
@@ -2578,10 +2583,21 @@ BEGIN
     IF v_tipo IS DISTINCT FROM 'cliente' THEN
         RAISE EXCEPTION 'Apenas contas de cliente podem usar a autoexclusão.';
     END IF;
+    -- Placeholder único que libera o e-mail real para um novo cadastro do zero.
+    v_freed := 'encerrada+' || v_uid::text || '@conta-encerrada.local';
     UPDATE public.agendamentos SET status = 'cancelado'
      WHERE cliente_id = v_uid AND data_hora > now() AND status NOT IN ('cancelado','concluido');
-    -- Apenas desativa o acesso (mantém os dados do cliente para a clínica).
-    UPDATE public.perfis SET ativo = false WHERE id = v_uid;
+    -- Desativa o acesso e libera o e-mail (mantém nome + histórico p/ a clínica).
+    UPDATE public.perfis SET ativo = false, email = v_freed WHERE id = v_uid;
+    -- Libera o e-mail no Auth para permitir um novo signup com o mesmo e-mail.
+    UPDATE auth.users
+       SET email = v_freed, email_change = '', email_change_token_new = ''
+     WHERE id = v_uid;
+    UPDATE auth.identities
+       SET identity_data = jsonb_set(COALESCE(identity_data, '{}'::jsonb), '{email}', to_jsonb(v_freed), true),
+           provider_id = CASE WHEN provider_id = v_email THEN v_freed ELSE provider_id END
+     WHERE user_id = v_uid AND provider = 'email';
+    -- Auditoria com o e-mail REAL.
     INSERT INTO public.consentimentos (user_id, email, documento, versao, contexto)
     VALUES (v_uid, v_email, 'exclusao_conta', '1', 'autoexclusao_cliente');
 END;

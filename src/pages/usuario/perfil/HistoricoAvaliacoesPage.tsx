@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star, User } from 'lucide-react';
+import { Star, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { evaluationsRepo } from '@/repositories/evaluations';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
+import { BackButton } from '@/components/common/BackButton';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -57,16 +58,10 @@ export default function HistoricoAvaliacoesPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-4xl pb-10">
+      <div className="mx-auto w-full max-w-6xl pb-10">
         <header className="px-6 pt-6">
           <div className="relative flex items-center">
-            <button
-              onClick={() => navigate(-1)}
-              className="rounded-full p-1.5 transition hover:bg-black/5"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-            </button>
+            <BackButton />
             <h1
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}

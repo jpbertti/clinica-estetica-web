@@ -42,7 +42,7 @@ export default function ClienteTermoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title={termo.titulo}
         subtitle={termo.servicoNome ?? undefined}

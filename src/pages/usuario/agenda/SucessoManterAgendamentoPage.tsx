@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
@@ -13,15 +14,9 @@ export default function SucessoManterAgendamentoPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         <header className="relative flex items-center px-4 py-2 md:px-6">
-          <button
-            onClick={goHome}
-            className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
-          </button>
+          <BackButton onClick={goHome} />
           <h1
             className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
             style={{ color: COLOR_PRIMARY }}

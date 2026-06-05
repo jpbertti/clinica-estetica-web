@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Accessibility,
-  ArrowLeft,
   ArrowRight,
   Baby,
   Banknote,
@@ -49,6 +48,7 @@ import type {
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { BackButton } from '@/components/common/BackButton';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
@@ -234,13 +234,7 @@ export default function ServicosPage() {
           <div className="flex items-center gap-3 px-4 py-4 md:px-6 lg:px-8">
             {!showSearch ? (
               <>
-                <button
-                  onClick={() => navigate('/')}
-                  className="rounded-full p-1.5 transition hover:bg-black/5"
-                  aria-label="Voltar"
-                >
-                  <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-                </button>
+                <BackButton onClick={() => navigate('/')} />
                 <h1
                   className="flex-1 text-center font-display text-xl font-bold md:text-2xl"
                   style={{ color: COLOR_PRIMARY }}

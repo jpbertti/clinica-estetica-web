@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   Building2,
@@ -24,6 +23,7 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
 import { cn } from '@/lib/cn';
+import { BackButton } from '@/components/common/BackButton';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -154,17 +154,11 @@ export default function AgendaPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
         <header className="px-4 pt-6 md:px-6 lg:px-8">
           <div className="relative flex items-center">
-            <button
-              onClick={() => navigate('/inicio')}
-              className="rounded-full p-1.5 transition hover:bg-black/5"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-            </button>
+            <BackButton onClick={() => navigate('/inicio')} />
             <h1
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
               style={{ color: COLOR_PRIMARY }}

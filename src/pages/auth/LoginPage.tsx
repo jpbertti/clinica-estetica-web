@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, LogIn, Mail, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { useAppConfig } from '@/stores/appConfig';
 import { BottomNav } from '@/components/layouts/BottomNav';
 import { cn } from '@/lib/cn';
 
@@ -19,7 +18,6 @@ export default function LoginPage() {
   const isAdmin = useAuth((s) => s.isAdmin);
   const isProfissional = useAuth((s) => s.isProfissional);
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin);
-  const { logoUrl } = useAppConfig();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -76,32 +74,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen pb-20" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
-        {/* Hero image (300px, rounded 30px, with gradient overlay) */}
+        {/* Marca Vellora — sempre exibida na tela de login (300px, rounded 30px) */}
         <div className="p-5">
           <div className="relative h-[300px] overflow-hidden rounded-[30px]">
-            {logoUrl ? (
-              <img src={logoUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div
-                className="flex h-full w-full flex-col items-center justify-center"
-                style={{
-                  background: `linear-gradient(135deg, ${COLOR_PRIMARY} 0%, ${COLOR_PRIMARY}cc 100%)`,
-                }}
-              >
-                <div
-                  className="flex h-20 w-20 items-center justify-center rounded-full"
-                  style={{ background: `${COLOR_ACCENT}33`, border: `1.5px solid ${COLOR_ACCENT}` }}
-                >
-                  <Sparkles className="h-10 w-10" style={{ color: COLOR_ACCENT }} />
-                </div>
-              </div>
-            )}
-            {/* Gradient overlay (bottom -> transparent) */}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: 'linear-gradient(to top, rgba(0,0,0,0.10), transparent)',
-              }}
+            <img
+              src="/Vellora.png"
+              alt="Vellora"
+              className="h-full w-full object-cover"
             />
           </div>
         </div>

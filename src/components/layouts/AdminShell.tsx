@@ -191,6 +191,9 @@ export function AdminShell() {
             {nomeComercial}
           </div>
 
+          {/* Marca Vellora — lado esquerdo (desktop) */}
+          <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
+
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
             <NotificationBell />

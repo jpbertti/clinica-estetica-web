@@ -14,7 +14,7 @@ export default function SucessoCancelamentoPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
         <header className="relative flex items-center px-6 py-3">
           <div className="w-12" />

@@ -20,7 +20,7 @@ export default function SucessoAgendamentoPage() {
       className="-mx-4 -mt-6 flex min-h-[calc(100vh-80px)] flex-col md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
         <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
           <div className="w-9 shrink-0" />
           <h1

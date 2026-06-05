@@ -47,7 +47,7 @@ export default function ClienteFotoPage() {
   const depois = arquivos.filter((a) => a.momento === 'depois');
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title={sessao.titulo}
         subtitle={[sessao.regiao, sessao.servicoNome].filter(Boolean).join(' · ') || undefined}

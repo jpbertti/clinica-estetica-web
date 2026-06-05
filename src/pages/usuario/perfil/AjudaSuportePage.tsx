@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   CalendarDays,
   ChevronRight,
   HelpCircle,
@@ -14,6 +12,7 @@ import {
 import { useAppConfig } from '@/stores/appConfig';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { professionalsRepo } from '@/repositories/professionals';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -28,7 +27,6 @@ interface FAQ {
 }
 
 export default function AjudaSuportePage() {
-  const navigate = useNavigate();
   const {
     endereco,
     whatsapp,
@@ -150,16 +148,10 @@ export default function AjudaSuportePage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-4xl pb-10">
+      <div className="mx-auto w-full max-w-6xl pb-10">
         <header className="px-6 pt-6">
           <div className="relative flex items-center">
-            <button
-              onClick={() => navigate(-1)}
-              className="rounded-full p-1.5 transition hover:bg-black/5"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-            </button>
+            <BackButton />
             <h1
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}

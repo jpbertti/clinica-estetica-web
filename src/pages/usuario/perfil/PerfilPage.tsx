@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Bell,
   BellOff,
   Camera,
@@ -28,6 +27,7 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
+import { BackButton } from '@/components/common/BackButton';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -196,16 +196,10 @@ export default function PerfilPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-4xl pb-14">
+      <div className="mx-auto w-full max-w-6xl pb-14">
         <header className="px-6 pt-6">
           <div className="relative flex items-center">
-            <button
-              onClick={() => navigate('/inicio')}
-              className="rounded-full p-1.5 transition hover:bg-black/5"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
-            </button>
+            <BackButton onClick={() => navigate('/inicio')} />
             <h1
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
@@ -220,7 +214,7 @@ export default function PerfilPage() {
         </header>
 
         {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
-        <div className="grid grid-cols-1 gap-8 px-6 py-6 md:grid-cols-[260px,1fr] md:items-start">
+        <div className="grid grid-cols-1 gap-8 px-6 py-6 md:grid-cols-[420px,1fr] md:items-start">
           {/* Esquerda: foto, nome e desde quando é cliente */}
           <div className="flex flex-col items-center text-center">
             <div className="relative">
