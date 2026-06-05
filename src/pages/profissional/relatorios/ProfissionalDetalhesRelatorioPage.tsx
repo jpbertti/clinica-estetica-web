@@ -33,6 +33,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
@@ -83,7 +84,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
       const tables: PrintTable[] = [
         { title: comissaoMode ? 'Comissão por dia' : 'Faturamento por dia', columns: ['Data', comissaoMode ? 'Comissão' : 'Faturamento'], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
         { title: 'Por serviço', columns: ['Serviço', 'Valor'], rows: entries(financial.revenueByService) },
-        { title: 'Por forma de pagamento', columns: ['Forma', 'Valor'], rows: entries(financial.revenueByPaymentMethod) },
+        { title: 'Por forma de pagamento', columns: ['Forma', 'Valor'], rows: entries(relabelFormasPagamento(financial.revenueByPaymentMethod)) },
       ];
       if (Object.keys(financial.revenueByConvenio).length > 0) {
         tables.push({ title: 'Por convênio', columns: ['Convênio', 'Valor'], rows: entries(financial.revenueByConvenio) });
@@ -327,7 +328,7 @@ function FinancialView({
               <PieChart>
                 <Pie
                   dataKey="value"
-                  data={Object.entries(report.revenueByPaymentMethod).map(([name, value]) => ({
+                  data={Object.entries(relabelFormasPagamento(report.revenueByPaymentMethod)).map(([name, value]) => ({
                     name,
                     value,
                   }))}
@@ -343,7 +344,7 @@ function FinancialView({
               </PieChart>
             </ResponsiveContainer>
           )}
-          <Breakdown data={report.revenueByPaymentMethod} format="currency" />
+          <Breakdown data={relabelFormasPagamento(report.revenueByPaymentMethod)} format="currency" />
         </Card>
       </div>
 

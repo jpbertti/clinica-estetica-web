@@ -34,6 +34,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { ComissaoPrint } from '@/features/relatorios/ComissaoPrint';
 import { RelatorioPrint, type PrintStat, type PrintTable } from '@/features/relatorios/RelatorioPrint';
@@ -78,8 +79,24 @@ export default function AdminDetalhesRelatorioPage() {
   const [serviceSales, setServiceSales] = useState<ServiceSaleRow[]>([]);
   const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
   const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
+  const [comissaoProf, setComissaoProf] = useState<string>('');
 
   const isComissaoProduto = category === 'comissoes_produtos';
+
+  // Profissionais distintos das comissões carregadas (para o filtro).
+  const comissaoProfs = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of commissions) m.set(r.profissionalId, r.profissionalNome);
+    return Array.from(m.entries())
+      .map(([id, nome]) => ({ id, nome }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }, [commissions]);
+
+  // Comissões aplicando o filtro por profissional (ou todas).
+  const commissionsView = useMemo(
+    () => (comissaoProf ? commissions.filter((r) => r.profissionalId === comissaoProf) : commissions),
+    [commissions, comissaoProf],
+  );
   const range = useMemo(
     () => buildRange(periodKey, customStart, customEnd),
     [periodKey, customStart, customEnd],
@@ -104,7 +121,7 @@ export default function AdminDetalhesRelatorioPage() {
         ] },
         { title: 'Por profissional', columns: ['Profissional', 'Faturamento'], rows: entries(financial.revenueByProfessional) },
         { title: 'Por serviço', columns: ['Serviço', 'Faturamento'], rows: entries(financial.revenueByService) },
-        { title: 'Por forma de pagamento', columns: ['Forma', 'Faturamento'], rows: entries(financial.revenueByPaymentMethod) },
+        { title: 'Por forma de pagamento', columns: ['Forma', 'Faturamento'], rows: entries(relabelFormasPagamento(financial.revenueByPaymentMethod)) },
       ];
       if (Object.keys(financial.revenueByConvenio).length > 0) {
         tables.push({ title: 'Por convênio', columns: ['Convênio', 'Faturamento'], rows: entries(financial.revenueByConvenio) });
@@ -196,10 +213,10 @@ export default function AdminDetalhesRelatorioPage() {
   const handleExport = () => {
     try {
       if (category === 'comissoes' || category === 'comissoes_produtos') {
-        if (commissions.length === 0) return toast.error('Sem dados para exportar.');
+        if (commissionsView.length === 0) return toast.error('Sem dados para exportar.');
         const qtdLabel = isComissaoProduto ? 'Unidades' : 'Atendimentos';
         downloadCsv(slug, ['Profissional', qtdLabel, 'Faturamento', 'Comissão', '% sobre fat.', 'Período'],
-          commissions.map((r) => [r.profissionalNome, r.quantidade, csvMoney(r.faturamento), csvMoney(r.comissao),
+          commissionsView.map((r) => [r.profissionalNome, r.quantidade, csvMoney(r.faturamento), csvMoney(r.comissao),
             `${r.percentual.toFixed(1)}%`, `${shortDate(r.dataInicio)} a ${shortDate(r.dataFim)}`]));
       } else if (category === 'vendas_servicos') {
         if (serviceSales.length === 0) return toast.error('Sem dados para exportar.');
@@ -236,6 +253,7 @@ export default function AdminDetalhesRelatorioPage() {
     }
     setLoading(true);
     setError(null);
+    setComissaoProf('');
     (async () => {
       try {
         if (category === 'financeiro') {
@@ -277,12 +295,27 @@ export default function AdminDetalhesRelatorioPage() {
               customEnd={customEnd}
               onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); }}
             />
+            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && comissaoProfs.length > 0 && (
+              <select
+                value={comissaoProf}
+                onChange={(e) => setComissaoProf(e.target.value)}
+                className="input-field !w-auto !py-2"
+                title="Filtrar por profissional"
+              >
+                <option value="">Todos os profissionais</option>
+                {comissaoProfs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+              </select>
+            )}
             {!loading && !error && (
               <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
                 Exportar CSV
               </Button>
             )}
-            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && commissions.length > 0 && (
+            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && commissionsView.length > 0 && (
               <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
                 Fechamento (PDF)
               </Button>
@@ -303,9 +336,9 @@ export default function AdminDetalhesRelatorioPage() {
         }
       />
 
-      {(category === 'comissoes' || category === 'comissoes_produtos') && commissions.length > 0 && (
+      {(category === 'comissoes' || category === 'comissoes_produtos') && commissionsView.length > 0 && (
         <ComissaoPrint
-          lines={commissions}
+          lines={commissionsView}
           periodoLabel={periodoLabel}
           clinicaNome={nomeComercial}
           logoUrl={logoUrl}
@@ -332,7 +365,7 @@ export default function AdminDetalhesRelatorioPage() {
       ) : category === 'financeiro' ? (
         <FinancialView report={financial} />
       ) : category === 'comissoes' || category === 'comissoes_produtos' ? (
-        <CommissionsView rows={commissions} quantidadeLabel={isComissaoProduto ? 'Unidades' : 'Atendimentos'} />
+        <CommissionsView rows={commissionsView} quantidadeLabel={isComissaoProduto ? 'Unidades' : 'Atendimentos'} />
       ) : category === 'operacional' ? (
         <OperationalView report={operational} />
       ) : category === 'pico' ? (
@@ -401,7 +434,7 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
               <PieChart>
                 <Pie
                   dataKey="value"
-                  data={Object.entries(report.revenueByPaymentMethod).map(([name, value]) => ({
+                  data={Object.entries(relabelFormasPagamento(report.revenueByPaymentMethod)).map(([name, value]) => ({
                     name,
                     value,
                   }))}
@@ -417,7 +450,7 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
               </PieChart>
             </ResponsiveContainer>
           )}
-          <Breakdown data={report.revenueByPaymentMethod} format="currency" />
+          <Breakdown data={relabelFormasPagamento(report.revenueByPaymentMethod)} format="currency" />
         </Card>
         {Object.keys(report.revenueByConvenio).length > 0 && (
           <Card>
