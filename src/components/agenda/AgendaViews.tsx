@@ -5,6 +5,7 @@
  * de dados e no escopo de ações.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarDays,
   Clock,
@@ -109,14 +110,38 @@ export function ActionMenu({
   activeCaixaId: string | null;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    const update = () => {
+      const r = btnRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const right = Math.max(8, window.innerWidth - r.right);
+      const spaceBelow = window.innerHeight - r.bottom;
+      // Abre para cima quando há pouco espaço abaixo (evita sair da tela).
+      if (spaceBelow < 340 && r.top > spaceBelow) {
+        setPos({ bottom: window.innerHeight - r.top + 4, right });
+      } else {
+        setPos({ top: r.bottom + 4, right });
+      }
+    };
+    update();
     const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
   }, [open]);
 
   const status = appt.status;
@@ -128,16 +153,21 @@ export function ActionMenu({
   };
 
   return (
-    <div ref={ref} className="relative">
+    <>
       <button
+        ref={btnRef}
         onClick={() => setOpen((v) => !v)}
         className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
         aria-label="Ações"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
-      {open && (
-        <div className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
+      {open && pos && createPortal(
+        <div
+          ref={menuRef}
+          style={{ top: pos.top, bottom: pos.bottom, right: pos.right }}
+          className="fixed z-50 max-h-[80vh] w-56 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
+        >
           {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
           <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
             Alterar status
@@ -195,9 +225,10 @@ export function ActionMenu({
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             Ver dados do cliente
           </MenuItem>
-        </div>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }
 
