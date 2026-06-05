@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Building2,
   Check,
   Clock,
+  CreditCard,
   PartyPopper,
   Sparkles,
   UserCog,
@@ -19,13 +21,35 @@ const COLOR_ACCENT = '#C7A36B';
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
 
 interface StepDef {
-  key: keyof Pick<OnboardingStatus, 'temServico' | 'temProfissional' | 'temHorario'>;
+  key: keyof Pick<
+    OnboardingStatus,
+    'temServico' | 'temProfissional' | 'temHorario' | 'temPagamento' | 'temIdentidade'
+  >;
   titulo: string;
   descricao: string;
   cta: string;
   to: string;
   Icon: typeof Sparkles;
 }
+
+const OPTIONAL_STEPS: StepDef[] = [
+  {
+    key: 'temPagamento',
+    titulo: 'Ative o pagamento online',
+    descricao: 'Receba Pix/cartão pelo app (e opção de sinal).',
+    cta: 'Configurar pagamento',
+    to: '/admin/configuracoes/pagamentos',
+    Icon: CreditCard,
+  },
+  {
+    key: 'temIdentidade',
+    titulo: 'Personalize sua identidade',
+    descricao: 'Adicione o logotipo e os dados da clínica.',
+    cta: 'Adicionar logo',
+    to: '/admin/configuracoes',
+    Icon: Building2,
+  },
+];
 
 const STEPS: StepDef[] = [
   {
@@ -158,49 +182,64 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
         </div>
       </div>
 
-      {/* Passos */}
-      <ul className="divide-y divide-divider bg-white px-5 pb-2">
-        {STEPS.map((step) => {
-          const done = status[step.key];
-          const Icon = step.Icon;
-          return (
-            <li key={step.key} className="flex items-center gap-3 py-3">
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                style={
-                  done
-                    ? { backgroundColor: COLOR_PRIMARY, color: '#fff' }
-                    : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }
-                }
-              >
-                {done ? <Check className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="font-semibold"
-                  style={{
-                    color: done ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY,
-                    textDecoration: done ? 'line-through' : 'none',
-                  }}
-                >
-                  {step.titulo}
-                </p>
-                {!done && <p className="text-xs text-ink-muted">{step.descricao}</p>}
-              </div>
-              {!done && (
-                <button
-                  onClick={() => go(step)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-card transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: COLOR_PRIMARY }}
-                >
-                  {step.cta}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </li>
-          );
-        })}
+      {/* Passos essenciais */}
+      <ul className="divide-y divide-divider bg-white px-5 pb-1">
+        {STEPS.map((step) => (
+          <StepRow key={step.key} step={step} done={!!status[step.key]} onGo={() => go(step)} />
+        ))}
       </ul>
+
+      {/* Passos opcionais (não contam no progresso) */}
+      <div className="bg-white px-5 pb-2">
+        <p className="mt-1 mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+          Opcional
+        </p>
+        <ul className="divide-y divide-divider">
+          {OPTIONAL_STEPS.map((step) => (
+            <StepRow key={step.key} step={step} done={!!status[step.key]} onGo={() => go(step)} />
+          ))}
+        </ul>
+      </div>
     </div>
+  );
+}
+
+function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () => void }) {
+  const Icon = step.Icon;
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+        style={
+          done
+            ? { backgroundColor: COLOR_PRIMARY, color: '#fff' }
+            : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }
+        }
+      >
+        {done ? <Check className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p
+          className="font-semibold"
+          style={{
+            color: done ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY,
+            textDecoration: done ? 'line-through' : 'none',
+          }}
+        >
+          {step.titulo}
+        </p>
+        {!done && <p className="text-xs text-ink-muted">{step.descricao}</p>}
+      </div>
+      {!done && (
+        <button
+          onClick={onGo}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-card transition-opacity hover:opacity-90"
+          style={{ backgroundColor: COLOR_PRIMARY }}
+        >
+          {step.cta}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </li>
   );
 }
