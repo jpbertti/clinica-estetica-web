@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Cookie } from 'lucide-react';
 import { getCookieConsent, enableAnalytics, disableAnalytics } from '@/lib/analytics';
 
@@ -31,9 +30,9 @@ export function CookieConsentBanner() {
         <p className="flex-1 text-sm text-ink">
           Usamos cookies para melhorar sua experiência e entender o uso do app. Você pode aceitar
           ou recusar os cookies de análise. Saiba mais na{' '}
-          <Link to="/privacidade" className="font-semibold text-primary hover:underline">
+          <a href="/privacidade" className="font-semibold text-primary hover:underline">
             Política de Privacidade
-          </Link>
+          </a>
           .
         </p>
         <div className="flex shrink-0 gap-2">
