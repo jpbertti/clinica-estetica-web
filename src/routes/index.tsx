@@ -2,6 +2,7 @@ import { Suspense, lazy, type ComponentType, type JSX } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RouteGuard } from './guards';
 import { PermissaoGuard } from '@/components/common/PermissaoGuard';
+import { RootLayout } from './RootLayout';
 
 // Layouts e guard ficam EAGER (são leves e usados em toda navegação).
 import { UsuarioShell } from '@/components/layouts/UsuarioShell';
@@ -60,6 +61,10 @@ const guardedLazy = (factory: () => Promise<{ default: ComponentType<unknown> }>
 );
 
 export const router = createBrowserRouter([
+  {
+    // Layout raiz (sem path) — só para manter o título da aba sincronizado.
+    element: <RootLayout />,
+    children: [
   // ============ Público / cliente ============
   // Auth
   { path: '/login', element: guardedLazy(() => import('@/pages/auth/LoginPage')) },
@@ -221,4 +226,6 @@ export const router = createBrowserRouter([
   // Legacy /inicio → redireciona pra raiz
   { path: '/inicio', element: <Navigate to="/" replace /> },
   { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
 ]);
