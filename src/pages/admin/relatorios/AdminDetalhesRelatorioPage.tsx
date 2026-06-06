@@ -122,6 +122,7 @@ export default function AdminDetalhesRelatorioPage() {
         { title: 'Por profissional', columns: ['Profissional', 'Faturamento'], rows: entries(financial.revenueByProfessional) },
         { title: 'Por serviço', columns: ['Serviço', 'Faturamento'], rows: entries(financial.revenueByService) },
         { title: 'Por forma de pagamento', columns: ['Forma', 'Faturamento'], rows: entries(relabelFormasPagamento(financial.revenueByPaymentMethod)) },
+        { title: 'Repasse de comissão por profissional', columns: ['Profissional', 'Comissão'], rows: entries(financial.commissionByProfessional) },
       ];
       if (Object.keys(financial.revenueByConvenio).length > 0) {
         tables.push({ title: 'Por convênio', columns: ['Convênio', 'Faturamento'], rows: entries(financial.revenueByConvenio) });
@@ -133,6 +134,7 @@ export default function AdminDetalhesRelatorioPage() {
           { label: 'Atendimentos pagos', value: String(financial.totalAppointments) },
           { label: 'Ticket médio', value: currency(financial.averageTicket) },
           { label: 'Descontos', value: currency(financial.totalDiscounts) },
+          { label: 'Repasse de comissão', value: currency(financial.totalCommission) },
         ],
         tables,
       };
@@ -394,9 +396,10 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
         <Stat label="Descontos" value={currency(report.totalDiscounts)} tone="warning" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Stat label="Recebido online (app)" value={currency(report.revenueByOrigin.online)} />
         <Stat label="Recebido presencial (caixa)" value={currency(report.revenueByOrigin.presencial)} />
+        <Stat label="Repasse de comissão" value={currency(report.totalCommission)} tone="warning" />
       </div>
 
       <Card>
@@ -451,6 +454,33 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
             </ResponsiveContainer>
           )}
           <Breakdown data={relabelFormasPagamento(report.revenueByPaymentMethod)} format="currency" />
+        </Card>
+        <Card>
+          <h3 className="mb-3 font-display text-lg text-primary">Repasse de comissão</h3>
+          {Object.keys(report.commissionByProfessional).length === 0 ? (
+            <p className="text-sm text-ink-muted">Sem comissões no período.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie
+                  dataKey="value"
+                  data={Object.entries(report.commissionByProfessional).map(([name, value]) => ({
+                    name,
+                    value,
+                  }))}
+                  innerRadius={50}
+                  outerRadius={80}
+                  paddingAngle={2}
+                >
+                  {Object.keys(report.commissionByProfessional).map((_, i) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: number) => currency(v)} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+          <Breakdown data={report.commissionByProfessional} format="currency" />
         </Card>
         {Object.keys(report.revenueByConvenio).length > 0 && (
           <Card>

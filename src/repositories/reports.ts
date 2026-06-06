@@ -135,6 +135,10 @@ export interface AdminFinancialReport {
   revenueByProfessional: Record<string, number>;
   /** Faturamento por origem: online (app) × presencial (caixa). */
   revenueByOrigin: { online: number; presencial: number };
+  /** Total de comissão a repassar aos profissionais (atendimentos pagos). */
+  totalCommission: number;
+  /** Comissão a repassar por profissional. */
+  commissionByProfessional: Record<string, number>;
 }
 
 export interface AdminClientReport {
@@ -243,6 +247,9 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   // Origem: "online" = pago pelo app (sem caixa físico vinculado);
   // "presencial" = lançado num caixa da clínica.
   const byOrigin = { online: 0, presencial: 0 };
+  // Comissão a repassar (somente atendimentos quitados).
+  let totalCommission = 0;
+  const commissionByProfessional: Record<string, number> = {};
 
   for (const row of data ?? []) {
     const r: any = row;
@@ -283,6 +290,13 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     byProfessional[profNome] = (byProfessional[profNome] ?? 0) + valor;
     byOrigin.online += online;
     byOrigin.presencial += presencial;
+    if (fullyPaid) {
+      const com = Number(r.valor_comissao ?? 0);
+      if (com > 0) {
+        totalCommission += com;
+        commissionByProfessional[profNome] = (commissionByProfessional[profNome] ?? 0) + com;
+      }
+    }
   }
 
   return {
@@ -297,6 +311,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     revenueByConvenio: byConvenio,
     revenueByProfessional: byProfessional,
     revenueByOrigin: byOrigin,
+    totalCommission,
+    commissionByProfessional,
   };
 }
 
