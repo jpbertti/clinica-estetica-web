@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { cn } from '@/lib/cn';
 
 const EMPTY_CAIXAS: CaixaModel[] = [];
@@ -181,7 +182,7 @@ export default function AdminCaixaHistoryPage() {
                       )}
                     </dl>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openDetail(c)}>
+                      <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
                         Ver detalhes
                       </Button>
                       {isFechado && (
@@ -215,6 +216,14 @@ export default function AdminCaixaHistoryPage() {
           <div className="space-y-3">
             <div className="rounded-lg bg-soft-green p-4">
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
+                <dt className="text-primary/70">Abertura</dt>
+                <dd className="text-right font-bold text-primary">
+                  {detailTarget ? dateTimeBR(detailTarget.abertoEm) : '—'}
+                </dd>
+                <dt className="text-primary/70">Fechamento</dt>
+                <dd className="text-right font-bold text-primary">
+                  {detailTarget?.fechadoEm ? dateTimeBR(detailTarget.fechadoEm) : 'Em aberto'}
+                </dd>
                 <dt className="text-primary/70">Saldo inicial</dt>
                 <dd className="text-right font-bold text-primary">
                   {currency(detailTarget?.saldoInicial ?? 0)}
@@ -249,6 +258,26 @@ export default function AdminCaixaHistoryPage() {
                 </dd>
               </dl>
             </div>
+
+            {Object.entries(detailStats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0).length > 0 && (
+              <div>
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
+                  Entradas por meio de pagamento
+                </p>
+                <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
+                  {Object.entries(detailStats.porMeioPagamento)
+                    .filter(([, v]) => v.valorTotal > 0)
+                    .sort((a, b) => b[1].valorTotal - a[1].valorTotal)
+                    .map(([forma, v]) => (
+                      <li key={forma} className="flex items-center justify-between px-3 py-2 text-sm">
+                        <span className="font-semibold text-primary">{formaPagamentoLabel(forma)}</span>
+                        <span className="font-bold text-status-success">{currency(v.valorTotal)}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+
             <SectionList
               title="Entradas"
               items={[
