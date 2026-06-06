@@ -5,13 +5,7 @@ import {
   Activity,
   ArrowLeft,
   ArrowUpDown,
-  Calendar,
-  CalendarDays,
   CheckCheck,
-  Settings,
-  User,
-  Users,
-  Wallet,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -27,6 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { cn } from '@/lib/cn';
 
 interface AdminUser {
@@ -260,7 +255,6 @@ function Section({
 }
 
 function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => void }) {
-  const Icon = iconForActivity(a.tipo);
   const description = activityDisplayDescription(a);
   const date = new Date(a.criadoEm);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -274,7 +268,7 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
       )}
     >
       <span className="rounded-full bg-bg p-2 text-primary">
-        <Icon className="h-4 w-4" />
+        <ActivityTypeIcon tipo={a.tipo} className="h-4 w-4" />
       </span>
       <div className="flex-1 min-w-0">
         <p className={cn('font-display text-base font-bold', a.isLida ? 'text-primary/60' : 'text-primary')}>
@@ -291,27 +285,6 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
       {!a.isLida && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label="Nova" />}
     </button>
   );
-}
-
-function iconForActivity(tipo: string) {
-  switch (tipo) {
-    case 'agendamento':
-    case 'reagendamento':
-    case 'confirmacao':
-      return CalendarDays;
-    case 'cliente':
-      return User;
-    case 'configuracao':
-      return Settings;
-    case 'caixa':
-      return Wallet;
-    case 'profissional':
-      return Users;
-    case 'avaliacao':
-      return Activity;
-    default:
-      return Calendar;
-  }
 }
 
 function fullDateLabel(date: Date) {

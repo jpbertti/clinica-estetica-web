@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
   BarChart3,
   CalendarCheck,
   CalendarDays,
@@ -15,7 +14,6 @@ import {
   Settings,
   ShoppingBag,
   Star,
-  User,
   UserPlus,
   Users,
   UserX,
@@ -30,6 +28,7 @@ import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
+import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 
@@ -324,13 +323,12 @@ function ActionCard({ icon, title, onClick }: { icon: React.ReactNode; title: st
 }
 
 function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => void }) {
-  const Icon = iconForActivity(a.tipo);
   const description = useMemo(() => activityDisplayDescription(a), [a]);
   const timeStr = relativeTime(new Date(a.criadoEm));
   return (
     <button onClick={onClick} className="flex w-full items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg">
       <span className="rounded-full bg-primary/10 p-2 text-primary">
-        <Icon className="h-4 w-4" />
+        <ActivityTypeIcon tipo={a.tipo} className="h-4 w-4" />
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-primary">{a.titulo}</p>
@@ -339,27 +337,6 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
       <span className="shrink-0 text-[10px] font-bold uppercase text-ink-muted">{timeStr}</span>
     </button>
   );
-}
-
-function iconForActivity(tipo: string) {
-  switch (tipo) {
-    case 'agendamento':
-    case 'reagendamento':
-    case 'confirmacao':
-      return CalendarDays;
-    case 'cliente':
-      return User;
-    case 'configuracao':
-      return Settings;
-    case 'caixa':
-      return Wallet;
-    case 'profissional':
-      return Users;
-    case 'avaliacao':
-      return Activity;
-    default:
-      return Activity;
-  }
 }
 
 function relativeTime(d: Date) {
