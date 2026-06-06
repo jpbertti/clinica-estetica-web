@@ -32,6 +32,7 @@ interface AppointmentRow {
   id: string;
   data_hora: string;
   clinica_id: string;
+  cliente_id: string | null;
   acao_token: string | null;
   cliente: { nome_completo: string | null; telefone: string | null } | null;
   profissional: { nome_completo: string | null } | null;
@@ -146,7 +147,7 @@ Deno.serve(async (req: Request) => {
     const { data: appts, error: apptErr } = await supabase
       .from('agendamentos')
       .select(
-        `id, data_hora, clinica_id, acao_token,
+        `id, data_hora, clinica_id, cliente_id, acao_token,
          cliente:cliente_id ( nome_completo, telefone ),
          profissional:profissional_id ( nome_completo ),
          servicos:servico_id ( nome ),
@@ -199,6 +200,28 @@ Deno.serve(async (req: Request) => {
           erro = result.error ?? 'erro desconhecido';
           summary.falhas++;
         }
+      }
+
+      // 4b. Notificação IN-APP para o cliente (lembrete do dia, com data/hora).
+      //     Mesma deduplicação do log (só roda uma vez por agendamento).
+      if (appt.cliente_id) {
+        const dt = new Date(appt.data_hora);
+        const dataFmt = new Intl.DateTimeFormat('pt-BR', {
+          timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric',
+        }).format(dt);
+        const horaFmt = new Intl.DateTimeFormat('pt-BR', {
+          timeZone: TZ, hour: '2-digit', minute: '2-digit',
+        }).format(dt);
+        const comProf = appt.profissional?.nome_completo ? ` com ${appt.profissional.nome_completo}` : '';
+        const { error: notifErr } = await supabase.from('notificacoes').insert({
+          user_id: appt.cliente_id,
+          clinica_id: cfg.clinica_id,
+          titulo: 'Lembrete de agendamento',
+          mensagem: `Você tem ${appt.servicos?.nome ?? 'um atendimento'} em ${dataFmt} às ${horaFmt}${comProf}.`,
+          tipo: 'lembrete',
+          metadata: { agendamento_id: appt.id },
+        });
+        if (notifErr) console.error(`[reminders] notif in-app falhou (${appt.id}): ${notifErr.message}`);
       }
 
       // 4. Log (dedupe por unique(agendamento_id) — ignora corrida).

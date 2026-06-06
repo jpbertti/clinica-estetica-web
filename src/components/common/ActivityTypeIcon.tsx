@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarClock,
   CalendarDays,
+  Pencil,
   Plus,
   Settings,
   User,
@@ -32,6 +33,8 @@ export function ActivityTypeIcon({ tipo, className = 'h-4 w-4' }: { tipo: string
     case 'status_change':
     case 'mudanca_status':
       return <CalendarClock className={className} />;
+    case 'edicao':
+      return <Pencil className={className} />;
     case 'agendamento':
     case 'reagendamento':
     case 'confirmacao':
