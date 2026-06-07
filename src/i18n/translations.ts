@@ -1120,6 +1120,29 @@ const ptBR: Dict = {
   'chr.noBlocks': 'Sem bloqueios cadastrados',
   'chr.newBlockTitle': 'Novo bloqueio da clínica',
   'chr.reasonPlaceholder': 'Ex: Feriado, reforma, evento...',
+
+  // Admin — Pagamentos online
+  'pag.subtitle': 'Gateway de pagamento da clínica',
+  'pag.loadError': 'Erro ao carregar.',
+  'pag.apiKeyRequired': 'Informe a chave de API do provedor para ativar o pagamento online.',
+  'pag.atLeastOne': 'Habilite ao menos um meio de pagamento (Pix ou cartão).',
+  'pag.saved': 'Configuração de pagamento salva.',
+  'pag.providerManual': 'Manual (sem gateway)',
+  'pag.infoNote': 'Cada clínica usa a própria conta no gateway. Crie sua conta no provedor, gere a chave de API e cole abaixo — os pagamentos caem direto na sua conta. A chave fica protegida (somente o admin da clínica a acessa). No ambiente sandbox nada é cobrado de verdade. A cobrança real depende da função de checkout do provedor (implantação em produção).',
+  'pag.active': 'Pagamento online ativo',
+  'pag.provider': 'Provedor (gateway)',
+  'pag.environment': 'Ambiente',
+  'pag.sandbox': 'Sandbox (teste)',
+  'pag.production': 'Produção',
+  'pag.apiKey': 'Chave de API (secret)',
+  'pag.apiKeyPlaceholder': 'Token secreto do provedor',
+  'pag.publicKey': 'Chave pública (opcional)',
+  'pag.publicKeyPlaceholder': 'Publishable key',
+  'pag.acceptedMethods': 'Meios de pagamento aceitos',
+  'pag.allowSinal': 'Permitir pagamento de sinal (parcial)',
+  'pag.sinalPercent': 'Percentual do sinal (%)',
+  'pag.sinalHintA': 'O cliente poderá escolher pagar',
+  'pag.sinalHintB': 'como sinal e o restante na clínica.',
 };
 
 const enUS: Dict = {
@@ -2165,6 +2188,28 @@ const enUS: Dict = {
   'chr.noBlocks': 'No blocks registered',
   'chr.newBlockTitle': 'New clinic block',
   'chr.reasonPlaceholder': 'E.g.: Holiday, renovation, event...',
+
+  'pag.subtitle': 'Clinic payment gateway',
+  'pag.loadError': 'Error loading.',
+  'pag.apiKeyRequired': 'Enter the provider API key to enable online payment.',
+  'pag.atLeastOne': 'Enable at least one payment method (Pix or card).',
+  'pag.saved': 'Payment settings saved.',
+  'pag.providerManual': 'Manual (no gateway)',
+  'pag.infoNote': 'Each clinic uses its own account on the gateway. Create your account with the provider, generate the API key and paste it below — payments go straight to your account. The key is protected (only the clinic admin can access it). In the sandbox environment nothing is actually charged. Real charging depends on the provider checkout function (production deployment).',
+  'pag.active': 'Online payment active',
+  'pag.provider': 'Provider (gateway)',
+  'pag.environment': 'Environment',
+  'pag.sandbox': 'Sandbox (test)',
+  'pag.production': 'Production',
+  'pag.apiKey': 'API key (secret)',
+  'pag.apiKeyPlaceholder': 'Provider secret token',
+  'pag.publicKey': 'Public key (optional)',
+  'pag.publicKeyPlaceholder': 'Publishable key',
+  'pag.acceptedMethods': 'Accepted payment methods',
+  'pag.allowSinal': 'Allow deposit payment (partial)',
+  'pag.sinalPercent': 'Deposit percentage (%)',
+  'pag.sinalHintA': 'The client can choose to pay',
+  'pag.sinalHintB': 'as a deposit and the rest at the clinic.',
 };
 
 export const translations: Record<Lang, Dict> = {

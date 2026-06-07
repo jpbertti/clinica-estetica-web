@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -33,6 +34,7 @@ const DEFAULT_CFG: Omit<PagamentoConfigModel, 'clinicaId'> = {
 
 export default function AdminPagamentosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [cfg, setCfg] = useState<Omit<PagamentoConfigModel, 'clinicaId'>>(DEFAULT_CFG);
   const [loading, setLoading] = useState(true);
@@ -49,9 +51,10 @@ export default function AdminPagamentosPage() {
         const { clinicaId: _omit, ...rest } = c;
         setCfg(rest);
       })
-      .catch((e: any) => toast.error(e?.message ?? 'Erro ao carregar.'))
+      .catch((e: any) => toast.error(e?.message ?? t('pag.loadError')))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaAtivaId]);
 
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
@@ -60,11 +63,11 @@ export default function AdminPagamentosPage() {
   const handleSave = async () => {
     if (!clinicaAtivaId) return;
     if (cfg.ativo && cfg.provedor !== 'manual' && !cfg.chaveApi?.trim()) {
-      toast.error('Informe a chave de API do provedor para ativar o pagamento online.');
+      toast.error(t('pag.apiKeyRequired'));
       return;
     }
     if (cfg.ativo && !cfg.aceitaPix && !cfg.aceitaCartao) {
-      toast.error('Habilite ao menos um meio de pagamento (Pix ou cartão).');
+      toast.error(t('pag.atLeastOne'));
       return;
     }
     setSaving(true);
@@ -73,9 +76,9 @@ export default function AdminPagamentosPage() {
         ...cfg,
         percentualSinal: Math.min(Math.max(cfg.percentualSinal || 0, 1), 100),
       });
-      toast.success('Configuração de pagamento salva.');
+      toast.success(t('pag.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -86,15 +89,15 @@ export default function AdminPagamentosPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title="Pagamentos online"
-        subtitle="Gateway de pagamento da clínica"
+        title={t('cfg.scPayments')}
+        subtitle={t('pag.subtitle')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/configuracoes')}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              Salvar
+              {t('common.salvar')}
             </Button>
           </div>
         }
@@ -103,53 +106,53 @@ export default function AdminPagamentosPage() {
       <Card className="mb-4 flex items-start gap-3 border border-accent/40 bg-accent/5">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <p className="text-sm text-ink-muted">
-          Cada clínica usa a <strong>própria conta</strong> no gateway. Crie sua conta no provedor,
-          gere a <strong>chave de API</strong> e cole abaixo — os pagamentos caem direto na sua conta.
-          A chave fica protegida (somente o admin da clínica a acessa). No ambiente
-          <strong> sandbox</strong> nada é cobrado de verdade. A cobrança real depende da função de
-          checkout do provedor (implantação em produção).
+          {t('pag.infoNote')}
         </p>
       </Card>
 
       <Card className="space-y-4">
         <label className="flex items-center gap-3">
           <input type="checkbox" checked={cfg.ativo} onChange={(e) => set('ativo', e.target.checked)} className="h-4 w-4 accent-primary" />
-          <span className="font-semibold text-primary">Pagamento online ativo</span>
+          <span className="font-semibold text-primary">{t('pag.active')}</span>
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="label">Provedor (gateway)</label>
+            <label className="label">{t('pag.provider')}</label>
             <select className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value as PagamentoProvedor)}>
-              {PROVEDORES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+              {PROVEDORES.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.value === 'manual' ? t('pag.providerManual') : p.label}
+                </option>
+              ))}
             </select>
           </div>
           <div>
-            <label className="label">Ambiente</label>
+            <label className="label">{t('pag.environment')}</label>
             <select className="input-field" value={cfg.ambiente} onChange={(e) => set('ambiente', e.target.value as PagamentoConfigModel['ambiente'])}>
-              <option value="sandbox">Sandbox (teste)</option>
-              <option value="producao">Produção</option>
+              <option value="sandbox">{t('pag.sandbox')}</option>
+              <option value="producao">{t('pag.production')}</option>
             </select>
           </div>
           <Input
-            label="Chave de API (secret)"
+            label={t('pag.apiKey')}
             type="password"
             value={cfg.chaveApi ?? ''}
             onChange={(e) => set('chaveApi', e.target.value)}
-            placeholder="Token secreto do provedor"
+            placeholder={t('pag.apiKeyPlaceholder')}
             autoComplete="off"
           />
           <Input
-            label="Chave pública (opcional)"
+            label={t('pag.publicKey')}
             value={cfg.chavePublica ?? ''}
             onChange={(e) => set('chavePublica', e.target.value)}
-            placeholder="Publishable key"
+            placeholder={t('pag.publicKeyPlaceholder')}
             autoComplete="off"
           />
         </div>
 
         <div>
-          <label className="label">Meios de pagamento aceitos</label>
+          <label className="label">{t('pag.acceptedMethods')}</label>
           <div className="flex flex-wrap gap-4">
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={cfg.aceitaPix} onChange={(e) => set('aceitaPix', e.target.checked)} className="h-4 w-4 accent-primary" />
@@ -157,7 +160,7 @@ export default function AdminPagamentosPage() {
             </label>
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={cfg.aceitaCartao} onChange={(e) => set('aceitaCartao', e.target.checked)} className="h-4 w-4 accent-primary" />
-              <span className="font-semibold text-primary">Cartão de crédito</span>
+              <span className="font-semibold text-primary">{t('forma.cartao_credito')}</span>
             </label>
           </div>
         </div>
@@ -165,12 +168,12 @@ export default function AdminPagamentosPage() {
         <div className="rounded-xl border border-divider p-3">
           <label className="flex items-center gap-3">
             <input type="checkbox" checked={cfg.permiteSinal} onChange={(e) => set('permiteSinal', e.target.checked)} className="h-4 w-4 accent-primary" />
-            <span className="font-semibold text-primary">Permitir pagamento de sinal (parcial)</span>
+            <span className="font-semibold text-primary">{t('pag.allowSinal')}</span>
           </label>
           {cfg.permiteSinal && (
             <div className="mt-3 max-w-[220px]">
               <Input
-                label="Percentual do sinal (%)"
+                label={t('pag.sinalPercent')}
                 type="number"
                 min="1"
                 max="100"
@@ -179,8 +182,7 @@ export default function AdminPagamentosPage() {
                 onChange={(e) => set('percentualSinal', Number(e.target.value) || 0)}
               />
               <p className="mt-1 text-xs text-ink-muted">
-                O cliente poderá escolher pagar {Math.min(Math.max(cfg.percentualSinal || 0, 1), 100)}% como
-                sinal e o restante na clínica.
+                {t('pag.sinalHintA')} {Math.min(Math.max(cfg.percentualSinal || 0, 1), 100)}% {t('pag.sinalHintB')}
               </p>
             </div>
           )}
