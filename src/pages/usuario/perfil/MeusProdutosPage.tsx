@@ -15,6 +15,7 @@ import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
 import { currency } from '@/utils/format';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -34,6 +35,7 @@ const EMPTY: Purchase[] = [];
 
 export default function MeusProdutosPage() {
   const { userId } = useAuth();
+  const t = useT();
   const [detail, setDetail] = useState<Purchase | null>(null);
 
   const { data: purchases = EMPTY, isLoading: loading } = useQuery({
@@ -54,7 +56,7 @@ export default function MeusProdutosPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-xl font-bold md:text-2xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Produtos Comprados
+            {t('cli.prod.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -77,10 +79,10 @@ export default function MeusProdutosPage() {
                 className="mt-6 font-display text-xl font-bold"
                 style={{ color: `${COLOR_PRIMARY}80` }}
               >
-                Nenhuma compra encontrada
+                {t('cli.prod.emptyTitle')}
               </p>
               <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}66` }}>
-                Seus produtos aparecerão aqui após a compra.
+                {t('cli.prod.emptyDesc')}
               </p>
             </div>
           ) : (
@@ -109,6 +111,7 @@ function PurchaseCard({
   purchase: Purchase;
   onClick: () => void;
 }) {
+  const t = useT();
   const date = new Date(purchase.criado_em);
   const formatted = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   return (
@@ -137,19 +140,19 @@ function PurchaseCard({
             className="font-display text-lg font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
-            {purchase.produtos?.nome ?? 'Produto'}
+            {purchase.produtos?.nome ?? t('cli.prod.product')}
           </p>
           <p className="mt-1 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-            Quantidade: {purchase.quantidade}
+            {t('cli.prod.quantity')}: {purchase.quantidade}
           </p>
           {purchase.profissional && (
             <p className="mt-0.5 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-              Vendedor: {purchase.profissional.nome_completo}
+              {t('cli.prod.seller')}: {purchase.profissional.nome_completo}
             </p>
           )}
           {purchase.forma_pagamento && (
             <p className="mt-0.5 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-              Pagamento: {(purchase.forma_pagamento ?? '').replace(/_/g, ' ').toUpperCase()}
+              {t('cli.prod.payment')}: {(purchase.forma_pagamento ?? '').replace(/_/g, ' ').toUpperCase()}
             </p>
           )}
         </div>
@@ -170,7 +173,7 @@ function PurchaseCard({
             color: '#15803D',
           }}
         >
-          PAGO
+          {t('cli.prod.paidBadge')}
         </span>
       </div>
     </button>
@@ -184,6 +187,7 @@ function PurchaseDetailDialog({
   purchase: Purchase;
   onClose: () => void;
 }) {
+  const t = useT();
   const date = new Date(purchase.criado_em);
   return (
     <div
@@ -206,15 +210,15 @@ function PurchaseDetailDialog({
             className="mt-5 font-display text-2xl font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Detalhes da Compra
+            {t('cli.prod.detailTitle')}
           </h3>
           <p className="mt-2 text-xs font-bold tracking-[0.5px] text-gray-500">
-            ID da Transação: #{purchase.id.slice(0, 8).toUpperCase()}
+            {t('cli.prod.transactionId')}: #{purchase.id.slice(0, 8).toUpperCase()}
           </p>
           <button
             onClick={onClose}
             className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-black/5"
-            aria-label="Fechar"
+            aria-label={t('common.fechar')}
           >
             <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
@@ -223,40 +227,40 @@ function PurchaseDetailDialog({
         <div className="space-y-6 p-6">
           <Row
             icon={<PackageIcon className="h-4 w-4" />}
-            label="Produto"
-            value={purchase.produtos?.nome ?? 'Indefinido'}
+            label={t('cli.prod.product')}
+            value={purchase.produtos?.nome ?? t('cli.prod.undefined')}
           />
           <div className="grid grid-cols-2 gap-4">
             <Row
               icon={<Tag className="h-4 w-4" />}
-              label="Quantidade"
-              value={`${purchase.quantidade} un`}
+              label={t('cli.prod.quantity')}
+              value={`${purchase.quantidade} ${t('cli.prod.units')}`}
             />
             <Row
               icon={<Wallet className="h-4 w-4" />}
-              label="Valor Total"
+              label={t('cli.prod.totalValue')}
               value={currency(purchase.valor_total ?? 0)}
             />
           </div>
           <Row
             icon={<Badge className="h-4 w-4" />}
-            label="Vendedor"
-            value={purchase.profissional?.nome_completo ?? 'Não informado'}
+            label={t('cli.prod.seller')}
+            value={purchase.profissional?.nome_completo ?? t('cli.prod.notInformed')}
           />
           <Row
             icon={<CreditCard className="h-4 w-4" />}
-            label="Forma de Pagamento"
-            value={(purchase.forma_pagamento ?? 'Não informada').replace(/_/g, ' ').toUpperCase()}
+            label={t('cli.prod.paymentMethod')}
+            value={(purchase.forma_pagamento ?? t('cli.prod.notInformedF')).replace(/_/g, ' ').toUpperCase()}
           />
           <div className="grid grid-cols-2 gap-4">
             <Row
               icon={<Calendar className="h-4 w-4" />}
-              label="Data"
+              label={t('cfm.dateLabel')}
               value={`${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`}
             />
             <Row
               icon={<Clock className="h-4 w-4" />}
-              label="Hora"
+              label={t('cli.prod.time')}
               value={`${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`}
             />
           </div>
@@ -268,7 +272,7 @@ function PurchaseDetailDialog({
             className="w-full rounded-[14px] py-3 text-sm font-bold text-gray-500"
             style={{ border: '1px solid #E5E7EB' }}
           >
-            Fechar
+            {t('common.fechar')}
           </button>
         </div>
       </div>

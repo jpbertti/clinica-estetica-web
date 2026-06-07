@@ -5,6 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { evaluationsRepo } from '@/repositories/evaluations';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -12,10 +13,10 @@ const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 
-const MESES_ABBR = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-
 export default function HistoricoAvaliacoesPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { userId } = useAuth();
 
   const { data: items = EMPTY, isLoading: loading } = useQuery({
@@ -25,9 +26,9 @@ export default function HistoricoAvaliacoesPage() {
   });
 
   const formatDate = (iso?: string | null) => {
-    if (!iso) return 'Data desconhecida';
+    if (!iso) return t('cli.aval.unknownDate');
     const d = new Date(iso);
-    return `${d.getDate()} de ${MESES_ABBR[d.getMonth()]} de ${d.getFullYear()}`;
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
   };
 
   const podeEditar = (iso?: string | null) => {
@@ -66,7 +67,7 @@ export default function HistoricoAvaliacoesPage() {
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Minhas Avaliações
+              {t('cli.aval.title')}
             </h1>
           </div>
           <div
@@ -88,7 +89,7 @@ export default function HistoricoAvaliacoesPage() {
               className="py-20 text-center text-sm"
               style={{ color: COLOR_PRIMARY }}
             >
-              Você ainda não fez avaliações.
+              {t('cli.aval.empty')}
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -120,6 +121,7 @@ function EvaluationCard({
   formatDate: (iso?: string | null) => string;
   onEdit: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className="rounded-[20px] bg-white p-5"
@@ -134,13 +136,13 @@ function EvaluationCard({
             className="text-lg font-bold leading-tight"
             style={{ color: '#2B2B2B' }}
           >
-            {avaliacao.serviceName ?? 'Procedimento'}
+            {avaliacao.serviceName ?? t('common.procedimento')}
           </p>
           <p
             className="mt-1 text-[10px] font-bold uppercase tracking-[1.2px]"
             style={{ color: `${COLOR_PRIMARY}99` }}
           >
-            Avaliação em {formatDate(avaliacao.criadoEm)}
+            {t('cli.aval.ratedOnPrefix')}{formatDate(avaliacao.criadoEm)}
           </p>
         </div>
         <div className="flex shrink-0">
@@ -170,7 +172,7 @@ function EvaluationCard({
           className="flex-1 text-sm italic leading-relaxed"
           style={{ color: 'rgba(43,43,43,0.8)' }}
         >
-          {avaliacao.comentario ?? 'Sem comentário.'}
+          {avaliacao.comentario ?? t('cli.aval.noComment')}
         </p>
       </div>
 
@@ -186,8 +188,8 @@ function EvaluationCard({
             <User className="h-3.5 w-3.5" style={{ color: COLOR_PRIMARY }} />
           </div>
           <p className="text-xs" style={{ color: COLOR_PRIMARY }}>
-            Profissional:{' '}
-            <span className="font-bold">{avaliacao.professionalName ?? 'Profissional'}</span>
+            {t('common.profissional')}:{' '}
+            <span className="font-bold">{avaliacao.professionalName ?? t('common.profissional')}</span>
           </p>
         </div>
         {editavel && (
@@ -196,7 +198,7 @@ function EvaluationCard({
             className="text-[10px] font-bold uppercase tracking-[0.5px]"
             style={{ color: COLOR_ACCENT }}
           >
-            Editar
+            {t('ana.edit')}
           </button>
         )}
       </div>

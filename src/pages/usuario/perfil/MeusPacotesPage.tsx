@@ -6,6 +6,7 @@ import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
 import { BackButton } from '@/components/common/BackButton';
 import type { PacoteContratadoModel } from '@/types/models';
+import { useT } from '@/i18n';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -16,6 +17,7 @@ const COLOR_BG = '#F6F4EF';
 export default function MeusPacotesPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
+  const t = useT();
   const [showCancel, setShowCancel] = useState<PacoteContratadoModel | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function MeusPacotesPage() {
       setShowCancel(null);
       await load();
     } catch (e: any) {
-      setError(e?.message ?? 'Erro ao cancelar.');
+      setError(e?.message ?? t('cli.pkg.cancelError'));
     } finally {
       setCancelling(false);
     }
@@ -59,7 +61,7 @@ export default function MeusPacotesPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Meus Pacotes
+            {t('cli.pkg.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -83,10 +85,10 @@ export default function MeusPacotesPage() {
                 className="mt-4 font-display text-xl font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
-                Nenhum pacote encontrado
+                {t('cli.pkg.emptyTitle')}
               </p>
               <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                Você ainda não possui pacotes contratados.
+                {t('cli.pkg.emptyDesc')}
               </p>
             </div>
           ) : (
@@ -98,7 +100,7 @@ export default function MeusPacotesPage() {
                   onOpen={() => {
                     if (!p.template) return;
                     if (!p.clinicaSlug) {
-                      setError('Não foi possível identificar a clínica deste pacote.');
+                      setError(t('cli.pkg.noClinic'));
                       return;
                     }
                     navigate(`/c/${p.clinicaSlug}/pacote-sessao-selecao`, {
@@ -107,7 +109,7 @@ export default function MeusPacotesPage() {
                         profissional:
                           p.profissional ?? {
                             id: p.profissionalId ?? '',
-                            nomeCompleto: 'Profissional',
+                            nomeCompleto: t('common.profissional'),
                             email: '',
                             tipo: 'profissional',
                           },
@@ -137,11 +139,10 @@ export default function MeusPacotesPage() {
               className="font-display text-xl font-bold"
               style={{ color: COLOR_PRIMARY }}
             >
-              Cancelar Pacote
+              {t('cli.pkg.cancelTitle')}
             </h3>
             <p className="mt-2 text-sm text-ink/70">
-              Tem certeza que deseja cancelar este pacote? Esta ação cancelará o contrato
-              e todos os agendamentos futuros vinculados a ele.
+              {t('cli.pkg.cancelDesc')}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
@@ -149,14 +150,14 @@ export default function MeusPacotesPage() {
                 disabled={cancelling}
                 className="px-4 py-2 text-sm font-bold text-gray-500"
               >
-                Não
+                {t('cli.pkg.no')}
               </button>
               <button
                 onClick={confirmCancel}
                 disabled={cancelling}
                 className="px-4 py-2 text-sm font-bold text-red-500 disabled:opacity-60"
               >
-                {cancelling ? 'Cancelando...' : 'Sim, Cancelar'}
+                {cancelling ? t('cli.pkg.cancelling') : t('cli.pkg.yesCancel')}
               </button>
             </div>
           </div>
@@ -177,6 +178,7 @@ function PackageCard({
   onCancel: () => void;
   formatDate: (iso?: string | null) => string;
 }) {
+  const t = useT();
   const realizadas = pacote.sessoesRealizadas ?? 0;
   const totais = pacote.sessoesTotais;
   const progresso = totais > 0 ? Math.min(realizadas / totais, 1) : 0;
@@ -187,7 +189,7 @@ function PackageCard({
   const pago = !!pacote.pago || !!pacote.caixaId;
 
   // Cor/rótulo do badge de status do contrato.
-  const statusLabel = cancelado ? 'CANCELADO' : concluido ? 'CONCLUÍDO' : 'EM USO';
+  const statusLabel = cancelado ? t('cli.pkg.statusCancelled') : concluido ? t('cli.pkg.statusDone') : t('cli.pkg.statusInUse');
   const statusBg = cancelado
     ? 'rgba(220,38,38,0.2)'
     : concluido
@@ -210,7 +212,7 @@ function PackageCard({
       >
         <div className="flex items-start justify-between gap-3">
           <h3 className="flex-1 font-display text-xl font-bold leading-tight text-white">
-            {pacote.template?.titulo ?? 'Pacote de Tratamento'}
+            {pacote.template?.titulo ?? t('cli.pkg.defaultTitle')}
           </h3>
           <div className="flex flex-col items-end gap-1">
             <span
@@ -229,7 +231,7 @@ function PackageCard({
                 color: pago ? 'rgba(255,255,255,0.7)' : 'rgba(252,165,165,0.9)',
               }}
             >
-              {pago ? 'Pago' : 'Não Pago'}
+              {pago ? t('cli.pkg.paid') : t('cli.pkg.unpaid')}
             </span>
           </div>
         </div>
@@ -243,7 +245,7 @@ function PackageCard({
             overflow: 'hidden',
           }}
         >
-          {pacote.template?.descricao ?? 'Tratamento estético personalizado'}
+          {pacote.template?.descricao ?? t('cli.pkg.defaultDesc')}
         </p>
       </div>
 
@@ -254,7 +256,7 @@ function PackageCard({
             className="text-[13px] font-medium"
             style={{ color: 'rgba(0,0,0,0.4)' }}
           >
-            Sessões concluídas
+            {t('cli.pkg.sessionsDone')}
           </span>
           <span
             className="text-[15px] font-bold"
@@ -278,7 +280,7 @@ function PackageCard({
         <div className="mt-5 flex items-center gap-2">
           <CalendarRange className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
           <span className="text-xs text-gray-500">
-            Contratado em {formatDate(pacote.criadoEm ?? pacote.dataContratacao)}
+            {t('cli.pkg.purchasedOnPrefix')}{formatDate(pacote.criadoEm ?? pacote.dataContratacao)}
           </span>
         </div>
 
@@ -287,7 +289,7 @@ function PackageCard({
           className="mt-5 w-full rounded-[16px] py-3.5 text-sm font-bold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
-          Visualizar Pacote
+          {t('cli.pkg.view')}
         </button>
 
         {realizadas === 0 && pacote.status !== 'cancelado' && (
@@ -295,7 +297,7 @@ function PackageCard({
             onClick={onCancel}
             className="mt-3 w-full py-2 text-[13px] font-bold text-red-500"
           >
-            Cancelar Pacote
+            {t('cli.pkg.cancelTitle')}
           </button>
         )}
       </div>

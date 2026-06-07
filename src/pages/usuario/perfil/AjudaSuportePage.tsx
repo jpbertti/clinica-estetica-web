@@ -13,13 +13,12 @@ import { useAppConfig } from '@/stores/appConfig';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { professionalsRepo } from '@/repositories/professionals';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 const COLOR_SOFT_GREEN = '#6E8F7B';
-
-const DIAS_ABBR = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 interface FAQ {
   p: string;
@@ -27,6 +26,7 @@ interface FAQ {
 }
 
 export default function AjudaSuportePage() {
+  const t = useT();
   const {
     endereco,
     whatsapp,
@@ -38,7 +38,7 @@ export default function AjudaSuportePage() {
   // Pelo Perfil pode não haver clínica "selecionada"; cai pro id da config carregada.
   const clinicaId = selectedClinicaId ?? configClinicaId;
 
-  const [horarios, setHorarios] = useState('Carregando horários...');
+  const [horarios, setHorarios] = useState(t('cli.help.loadingHours'));
   const emailContato = emailGlobal ?? 'suporte@clinicapremium.com';
   // Guarda só o título da categoria aberta; as perguntas são lidas "ao vivo"
   // de `categorias` no render, pra refletir horários/pagamentos que chegam
@@ -47,10 +47,10 @@ export default function AjudaSuportePage() {
 
   useEffect(() => {
     if (!clinicaId) {
-      setHorarios('Horários não informados');
+      setHorarios(t('cli.help.noHours'));
       return;
     }
-    setHorarios('Carregando horários...');
+    setHorarios(t('cli.help.loadingHours'));
     professionalsRepo
       .getClinicHours(clinicaId)
       .then((map) => {
@@ -58,87 +58,89 @@ export default function AjudaSuportePage() {
         for (let idx = 0; idx < 7; idx++) {
           const h = map[idx];
           if (!h) continue;
+          const dia = t(`day.short.${idx}`);
           if (h.fechado) {
-            lines.push(`${DIAS_ABBR[idx]}: Fechado`);
+            lines.push(`${dia}: ${t('cli.help.closed')}`);
           } else {
             const ini = (h.hora_inicio as string)?.slice(0, 5) ?? '';
             const fim = (h.hora_fim as string)?.slice(0, 5) ?? '';
-            lines.push(`${DIAS_ABBR[idx]}: ${ini} às ${fim}`);
+            lines.push(`${dia}: ${ini} ${t('apd.to')} ${fim}`);
           }
         }
-        setHorarios(lines.length > 0 ? lines.join('\n') : 'Horários não informados');
+        setHorarios(lines.length > 0 ? lines.join('\n') : t('cli.help.noHours'));
       })
-      .catch(() => setHorarios('Horários não informados'));
+      .catch(() => setHorarios(t('cli.help.noHours')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaId]);
 
   // Resposta de formas de pagamento montada a partir das ativas nas configurações.
   const pagamentoLabels: Record<string, string> = {
-    pix: 'PIX',
-    debito: 'cartão de débito',
-    credito: 'cartão de crédito',
-    dinheiro: 'dinheiro',
+    pix: t('cli.help.payPix'),
+    debito: t('cli.help.payDebit'),
+    credito: t('cli.help.payCredit'),
+    dinheiro: t('cli.help.payCash'),
   };
   const pagamentosAtivos = (Object.keys(pagamentoLabels) as Array<keyof typeof pagamentoLabels>)
     .filter((k) => formasPagamento?.[k as keyof typeof formasPagamento])
     .map((k) => pagamentoLabels[k]);
   const respostaPagamento = (() => {
     if (pagamentosAtivos.length === 0) {
-      return 'Entre em contato com a clínica para confirmar as formas de pagamento aceitas.';
+      return t('cli.help.payContact');
     }
     const lista =
       pagamentosAtivos.length === 1
         ? pagamentosAtivos[0]
-        : `${pagamentosAtivos.slice(0, -1).join(', ')} e ${pagamentosAtivos[pagamentosAtivos.length - 1]}`;
-    const frase = `aceitamos ${lista} diretamente na clínica.`;
+        : `${pagamentosAtivos.slice(0, -1).join(', ')}${t('cli.help.payAnd')}${pagamentosAtivos[pagamentosAtivos.length - 1]}`;
+    const frase = `${t('cli.help.payAcceptPrefix')}${lista}${t('cli.help.payAcceptSuffix')}`;
     return frase.charAt(0).toUpperCase() + frase.slice(1);
   })();
 
   const abrirWhatsApp = () => {
     const phone = (whatsapp ?? '').replace(/\D/g, '');
     if (!phone) return;
-    const message = 'Olá! Gostaria de tirar uma dúvida sobre os serviços da clínica.';
+    const message = t('cli.help.waMsg');
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   const abrirEmail = () => {
-    window.location.href = `mailto:${emailContato}?subject=${encodeURIComponent('Suporte App - Clínica Estética')}`;
+    window.location.href = `mailto:${emailContato}?subject=${encodeURIComponent(t('cli.help.emailSubject'))}`;
   };
 
   const categorias: { title: string; icon: React.ReactNode; questions: FAQ[] }[] = [
     {
-      title: 'Dúvidas Frequentes',
+      title: t('cli.help.cat.faq'),
       icon: <HelpCircle className="h-7 w-7" />,
       questions: [
-        { p: 'Como funciona o app?', r: 'O app permite agendar procedimentos, gerenciar seus horários e receber avisos sobre sua beleza.' },
-        { p: 'Onde fica a clínica?', r: `Estamos localizados em: ${endereco ?? 'aguardando configuração'}.` },
-        { p: 'Horário de funcionamento', r: horarios },
+        { p: t('cli.help.q.howApp'), r: t('cli.help.a.howApp') },
+        { p: t('cli.help.q.where'), r: `${t('cli.help.a.wherePrefix')}${endereco ?? t('cli.help.awaitingConfig')}.` },
+        { p: t('cli.help.q.hours'), r: horarios },
       ],
     },
     {
-      title: 'Pagamentos',
+      title: t('cli.help.cat.payments'),
       icon: <Wallet className="h-7 w-7" />,
       questions: [
-        { p: 'Quais as formas de pagamento?', r: respostaPagamento },
-        { p: 'Posso parcelar?', r: 'Sim, parcelamos em até 6x sem juros em procedimentos acima de R$ 500,00.' },
-        { p: 'É seguro pagar pelo app?', r: 'No momento, os pagamentos são realizados presencialmente na clínica.' },
+        { p: t('cli.help.q.payMethods'), r: respostaPagamento },
+        { p: t('cli.help.q.installments'), r: t('cli.help.a.installments') },
+        { p: t('cli.help.q.safe'), r: t('cli.help.a.safe') },
       ],
     },
     {
-      title: 'Procedimentos',
+      title: t('cli.help.cat.procedures'),
       icon: <Stethoscope className="h-7 w-7" />,
       questions: [
-        { p: 'Como escolher o serviço?', r: 'Você pode ver todos os detalhes na aba "Serviços" e escolher o que melhor se adapta a você.' },
-        { p: 'Preciso de avaliação?', r: 'Alguns procedimentos exigem avaliação prévia. Nossos profissionais informarão no primeiro contato.' },
-        { p: 'Tem contraindicações?', r: 'Cada serviço tem suas especificações. Consulte a descrição detalhada.' },
+        { p: t('cli.help.q.chooseService'), r: t('cli.help.a.chooseService') },
+        { p: t('cli.help.q.needAssessment'), r: t('cli.help.a.needAssessment') },
+        { p: t('cli.help.q.contraindications'), r: t('cli.help.a.contraindications') },
       ],
     },
     {
-      title: 'Agendamentos',
+      title: t('cli.help.cat.appointments'),
       icon: <CalendarDays className="h-7 w-7" />,
       questions: [
-        { p: 'Como desmarcar?', r: 'Acesse "Minha Agenda", selecione o horário e clique em cancelar (mínimo 24h de antecedência).' },
-        { p: 'Posso reagendar?', r: 'Sim, dentro do prazo de 24h você pode trocar o horário diretamente no app.' },
-        { p: 'E se eu me atrasar?', r: 'Tolerância de 15 minutos. Após isso, o atendimento pode ser reagendado.' },
+        { p: t('cli.help.q.cancel'), r: t('cli.help.a.cancel') },
+        { p: t('cli.help.q.reschedule'), r: t('cli.help.a.reschedule') },
+        { p: t('cli.help.q.late'), r: t('cli.help.a.late') },
       ],
     },
   ];
@@ -156,7 +158,7 @@ export default function AjudaSuportePage() {
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Ajuda &amp; Suporte
+              {t('cli.help.title')}
             </h1>
           </div>
           <div
@@ -197,19 +199,19 @@ export default function AjudaSuportePage() {
             className="font-display text-lg font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Canais de Atendimento
+            {t('cli.help.channels')}
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             <ContactItem
               icon={<MessageCircle className="h-5 w-5" />}
-              title="Falar com Atendimento"
-              subtitle="Inicie uma conversa no WhatsApp"
+              title={t('cli.help.waTitle')}
+              subtitle={t('cli.help.waSubtitle')}
               onClick={abrirWhatsApp}
             />
             <ContactItem
               icon={<Mail className="h-5 w-5" />}
-              title="Enviar E-mail"
-              subtitle="Retornamos em até 24 horas"
+              title={t('cli.help.emailTitle')}
+              subtitle={t('cli.help.emailSubtitle')}
               onClick={abrirEmail}
             />
           </div>
@@ -219,7 +221,7 @@ export default function AjudaSuportePage() {
           className="mt-12 text-center text-xs"
           style={{ color: `${COLOR_SOFT_GREEN}99` }}
         >
-          Versão 2.4.0 - Aesthetic Clinic Premium
+          {t('cli.help.version')} 2.4.0 - Aesthetic Clinic Premium
         </p>
       </div>
 
