@@ -6,6 +6,7 @@ import { anamneseRepo } from '@/repositories';
 import { BackButton } from '@/components/common/BackButton';
 import type { FichaAnamneseModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 const EMPTY: FichaAnamneseModel[] = [];
 
@@ -16,6 +17,7 @@ const COLOR_BG = '#F6F4EF';
 export default function MinhasFichasPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
+  const t = useT();
 
   const { data: items = EMPTY, isLoading: loading } = useQuery({
     queryKey: ['cliente', 'fichas', userId],
@@ -29,7 +31,7 @@ export default function MinhasFichasPage() {
         <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
           <BackButton />
           <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-            Fichas de Avaliação
+            {t('cli.fichas.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -44,10 +46,10 @@ export default function MinhasFichasPage() {
             <div className="flex flex-col items-center py-20 text-center">
               <ClipboardList className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
               <p className="mt-4 font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
-                Nenhuma ficha ainda
+                {t('cli.fichas.emptyTitle')}
               </p>
               <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                Suas fichas de avaliação aparecerão aqui após o atendimento.
+                {t('cli.fichas.emptyDesc')}
               </p>
             </div>
           ) : (
@@ -65,7 +67,7 @@ export default function MinhasFichasPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-                      Ficha {f.modeloNome ?? f.tipo}
+                      {t('apd.formPrefix')}{f.modeloNome ?? f.tipo}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" style={{ color: COLOR_PRIMARY + '99' }}>
                       {f.servicoNome && (

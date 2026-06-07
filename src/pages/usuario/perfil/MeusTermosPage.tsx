@@ -6,6 +6,7 @@ import { termosAssinadosRepo } from '@/repositories';
 import { BackButton } from '@/components/common/BackButton';
 import type { TermoAssinadoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 const EMPTY: TermoAssinadoModel[] = [];
 
@@ -16,6 +17,7 @@ const COLOR_BG = '#F6F4EF';
 export default function MeusTermosPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
+  const t = useT();
 
   const { data: items = EMPTY, isLoading: loading } = useQuery({
     queryKey: ['cliente', 'termos', userId],
@@ -29,7 +31,7 @@ export default function MeusTermosPage() {
         <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
           <BackButton />
           <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-            Termos de Consentimento
+            {t('cli.termos.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -44,18 +46,18 @@ export default function MeusTermosPage() {
             <div className="flex flex-col items-center py-20 text-center">
               <FileSignature className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
               <p className="mt-4 font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
-                Nenhum termo ainda
+                {t('cli.termos.emptyTitle')}
               </p>
               <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                Seus termos de consentimento assinados aparecerão aqui.
+                {t('cli.termos.emptyDesc')}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {items.map((t) => (
+              {items.map((termo) => (
                 <button
-                  key={t.id}
-                  onClick={() => navigate(`/meu-termo/${t.id}`)}
+                  key={termo.id}
+                  onClick={() => navigate(`/meu-termo/${termo.id}`)}
                   className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
                   style={{ border: `1px solid ${COLOR_ACCENT}1A`, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}
                 >
@@ -64,13 +66,13 @@ export default function MeusTermosPage() {
                     <FileSignature className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{t.titulo}</p>
+                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{termo.titulo}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" style={{ color: COLOR_PRIMARY + '99' }}>
-                      {t.servicoNome && (
-                        <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />{t.servicoNome}</span>
+                      {termo.servicoNome && (
+                        <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />{termo.servicoNome}</span>
                       )}
                       <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3 w-3" />{dateBR(t.assinadoEm)}
+                        <CalendarDays className="h-3 w-3" />{dateBR(termo.assinadoEm)}
                       </span>
                     </div>
                   </div>

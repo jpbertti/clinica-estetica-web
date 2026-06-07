@@ -18,6 +18,7 @@ import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseVal
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
 import type { FichaAnamneseModel } from '@/types/models';
 import { dateTimeBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 // O cliente só edita as seções de auto-relato.
 const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
@@ -25,6 +26,7 @@ const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
 export default function ClienteFichaPage() {
   const { fichaId = '' } = useParams<{ fichaId: string }>();
   const navigate = useNavigate();
+  const t = useT();
   const { nomeComercial, logoUrl } = useAppConfig();
   const userNome = useAuth((s) => s.userNome);
 
@@ -52,7 +54,7 @@ export default function ClienteFichaPage() {
           reset(mergeRespostas(f.respostasCliente, f.respostasProfissional));
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar ficha.');
+        if (!cancel) toast.error(e?.message ?? t('ana.loadError'));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -67,10 +69,10 @@ export default function ClienteFichaPage() {
       // O cliente só pode gravar respostas_cliente (o banco também garante isso).
       const { cliente } = splitRespostas(schema, values);
       await anamneseRepo.update(fichaId, { respostasCliente: cliente });
-      toast.success('Ficha salva.');
+      toast.success(t('ana.saved'));
       setEditing(false);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('mod.saveError'));
     } finally {
       setSaving(false);
     }
@@ -80,8 +82,8 @@ export default function ClienteFichaPage() {
   if (!ficha) {
     return (
       <div className="p-6">
-        <EmptyState title="Ficha não encontrada." />
-        <button onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">Voltar</button>
+        <EmptyState title={t('ana.notFound')} />
+        <button onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">{t('common.voltar')}</button>
       </div>
     );
   }
@@ -89,23 +91,23 @@ export default function ClienteFichaPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title={`Ficha ${ficha.modeloNome ?? ficha.tipo}`}
+        title={`${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}`}
         subtitle={ficha.servicoNome ?? undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              Imprimir
+              {t('apd.print')}
             </Button>
             {editing ? (
               <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-                Salvar
+                {t('common.salvar')}
               </Button>
             ) : (
               <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
-                Preencher meus dados
+                {t('cli.fichaView.fillMyData')}
               </Button>
             )}
           </div>
@@ -117,18 +119,18 @@ export default function ClienteFichaPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {ficha.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Atendimento</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{ficha.servicoNome}</p>
             </div>
           )}
           {ficha.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Profissional</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{ficha.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Data</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('cfm.dateLabel')}</p>
             <p className="text-ink">{dateTimeBR(ficha.dataHora ?? ficha.criadoEm)}</p>
           </div>
         </div>
@@ -137,8 +139,8 @@ export default function ClienteFichaPage() {
       <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2 text-sm text-ink-muted">
         <Eye className="h-4 w-4 text-accent" />
         {editing
-          ? 'Você pode editar apenas as seções de auto-relato. A avaliação profissional é somente leitura.'
-          : 'Modo leitura. Use "Preencher meus dados" para completar as seções de auto-relato.'}
+          ? t('cli.fichaView.editInfo')
+          : t('cli.fichaView.readInfo')}
       </div>
 
       <AnamneseForm

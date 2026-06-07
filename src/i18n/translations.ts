@@ -1657,6 +1657,26 @@ const ptBR: Dict = {
   'apd.receiptProfPrefix': ' · Profissional: ',
   'apd.pdfHintA': 'Para salvar em PDF, clique em ',
   'apd.pdfHintB': ' e escolha “Salvar como PDF” no destino da impressão.',
+
+  // Cliente — listas e visualizadores (fichas, fotos, termos)
+  'cli.fichas.title': 'Fichas de Avaliação',
+  'cli.fichas.emptyTitle': 'Nenhuma ficha ainda',
+  'cli.fichas.emptyDesc': 'Suas fichas de avaliação aparecerão aqui após o atendimento.',
+  'cli.fotos.title': 'Fotos Antes/Depois',
+  'cli.fotos.emptyTitle': 'Nenhuma foto ainda',
+  'cli.fotos.emptyDesc': 'Suas fotos de evolução registradas na clínica aparecerão aqui.',
+  'cli.termos.title': 'Termos de Consentimento',
+  'cli.termos.emptyTitle': 'Nenhum termo ainda',
+  'cli.termos.emptyDesc': 'Seus termos de consentimento assinados aparecerão aqui.',
+  'cli.termoView.loadError': 'Erro ao carregar termo.',
+  'cli.termoView.notFound': 'Termo não encontrado.',
+  'cli.termoView.signedAt': 'Assinado em',
+  'cli.termoView.signatureAlt': 'Assinatura',
+  'cli.fichaView.fillMyData': 'Preencher meus dados',
+  'cli.fichaView.editInfo': 'Você pode editar apenas as seções de auto-relato. A avaliação profissional é somente leitura.',
+  'cli.fichaView.readInfo': 'Modo leitura. Use "Preencher meus dados" para completar as seções de auto-relato.',
+  'cli.fotoView.loadError': 'Erro ao carregar fotos.',
+  'cli.fotoView.notFound': 'Sessão de fotos não encontrada.',
 };
 
 const enUS: Dict = {
@@ -3231,6 +3251,26 @@ const enUS: Dict = {
   'apd.receiptProfPrefix': ' · Professional: ',
   'apd.pdfHintA': 'To save as PDF, click ',
   'apd.pdfHintB': ' and choose “Save as PDF” as the print destination.',
+
+  // Client — lists and viewers (forms, photos, consent)
+  'cli.fichas.title': 'Assessment Forms',
+  'cli.fichas.emptyTitle': 'No forms yet',
+  'cli.fichas.emptyDesc': 'Your assessment forms will appear here after your appointment.',
+  'cli.fotos.title': 'Before/After Photos',
+  'cli.fotos.emptyTitle': 'No photos yet',
+  'cli.fotos.emptyDesc': 'Your progress photos recorded at the clinic will appear here.',
+  'cli.termos.title': 'Consent Forms',
+  'cli.termos.emptyTitle': 'No consent forms yet',
+  'cli.termos.emptyDesc': 'Your signed consent forms will appear here.',
+  'cli.termoView.loadError': 'Error loading consent form.',
+  'cli.termoView.notFound': 'Consent form not found.',
+  'cli.termoView.signedAt': 'Signed on',
+  'cli.termoView.signatureAlt': 'Signature',
+  'cli.fichaView.fillMyData': 'Fill in my data',
+  'cli.fichaView.editInfo': 'You can only edit the self-report sections. The professional assessment is read-only.',
+  'cli.fichaView.readInfo': 'Read mode. Use "Fill in my data" to complete the self-report sections.',
+  'cli.fotoView.loadError': 'Error loading photos.',
+  'cli.fotoView.notFound': 'Photo session not found.',
 };
 
 export const translations: Record<Lang, Dict> = {

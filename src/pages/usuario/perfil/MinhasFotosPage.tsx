@@ -6,6 +6,7 @@ import { fotosAntesDepoisRepo } from '@/repositories';
 import { BackButton } from '@/components/common/BackButton';
 import type { FotoSessaoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 const EMPTY: FotoSessaoModel[] = [];
 
@@ -16,6 +17,7 @@ const COLOR_BG = '#F6F4EF';
 export default function MinhasFotosPage() {
   const { userId } = useAuth();
   const navigate = useNavigate();
+  const t = useT();
 
   const { data: items = EMPTY, isLoading: loading } = useQuery({
     queryKey: ['cliente', 'fotos', userId],
@@ -29,7 +31,7 @@ export default function MinhasFotosPage() {
         <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
           <BackButton />
           <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-            Fotos Antes/Depois
+            {t('cli.fotos.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -44,10 +46,10 @@ export default function MinhasFotosPage() {
             <div className="flex flex-col items-center py-20 text-center">
               <Images className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
               <p className="mt-4 font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
-                Nenhuma foto ainda
+                {t('cli.fotos.emptyTitle')}
               </p>
               <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                Suas fotos de evolução registradas na clínica aparecerão aqui.
+                {t('cli.fotos.emptyDesc')}
               </p>
             </div>
           ) : (
