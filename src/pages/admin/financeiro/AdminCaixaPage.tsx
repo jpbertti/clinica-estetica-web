@@ -28,16 +28,18 @@ import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency, currencyInputToCents, currencyMaskFromCents, dateTimeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
-const FORMA_LABELS: Record<string, string> = {
-  dinheiro: 'Dinheiro',
-  pix: 'Pix',
-  cartao_credito: 'Cartão de Crédito',
-  cartao_debito: 'Cartão de Débito',
-  transferencia: 'Transferência',
-  convenio: 'Convênio',
-  outro: 'Outro',
+const FORMA_KEY: Record<string, string> = {
+  dinheiro: 'forma.dinheiro',
+  pix: 'forma.pix',
+  cartao_credito: 'forma.cartao_credito',
+  cartao_debito: 'forma.cartao_debito',
+  transferencia: 'forma.transferencia',
+  convenio: 'forma.convenio',
+  outro: 'forma.outro',
 };
+const formaLabel = (t: (k: string) => string, f: string) => (FORMA_KEY[f] ? t(FORMA_KEY[f]) : f);
 
 /** Ícone visual por forma de pagamento. O Pix usa o glyph oficial via FontAwesome. */
 function FormaIcon({ forma, className = 'h-4 w-4' }: { forma: string; className?: string }) {
@@ -79,6 +81,7 @@ export default function AdminCaixaPage() {
   const navigate = useNavigate();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const { userId, clinicaAtivaId } = useAuth();
+  const t = useT();
   const [openModal, setOpenModal] = useState<'open' | 'close' | 'sangria' | null>(null);
 
   const { data, isLoading: loading, refetch } = useQuery({
@@ -102,15 +105,15 @@ export default function AdminCaixaPage() {
   return (
     <div>
       <PageHeader
-        title="Caixa"
-        subtitle={caixa ? 'Caixa aberto' : 'Nenhum caixa aberto'}
+        title={t('nav.caixa')}
+        subtitle={caixa ? t('caixa.openSubtitle') : t('caixa.noneSubtitle')}
         actions={
           <Button
             variant="text"
             leftIcon={<History className="h-4 w-4" />}
             onClick={() => navigate(`${base}/caixa/historico`)}
           >
-            Histórico
+            {t('caixa.history')}
           </Button>
         }
       />
@@ -136,11 +139,11 @@ export default function AdminCaixaPage() {
           if (!userId || !clinicaAtivaId) return;
           try {
             await caixaRepo.open(clinicaAtivaId, saldo, userId);
-            toast.success('Caixa aberto.');
+            toast.success(t('caixa.cashOpened'));
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? 'Erro ao abrir caixa.');
+            toast.error(e?.message ?? t('caixa.openError'));
           }
         }}
       />
@@ -159,11 +162,11 @@ export default function AdminCaixaPage() {
               meio: input.meio,
               usuarioId: userId,
             });
-            toast.success('Sangria registrada.');
+            toast.success(t('caixa.sangriaDone'));
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? 'Erro ao registrar sangria.');
+            toast.error(e?.message ?? t('caixa.sangriaError'));
           }
         }}
       />
@@ -176,11 +179,11 @@ export default function AdminCaixaPage() {
           if (!caixa) return;
           try {
             await caixaRepo.close(caixa.id, saldoReal, obs);
-            toast.success('Caixa fechado.');
+            toast.success(t('caixa.cashClosed'));
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? 'Erro ao fechar caixa.');
+            toast.error(e?.message ?? t('caixa.closeError'));
           }
         }}
       />
@@ -189,21 +192,22 @@ export default function AdminCaixaPage() {
 }
 
 function ClosedState({ onOpen, onHistory }: { onOpen: () => void; onHistory: () => void }) {
+  const t = useT();
   return (
     <Card className="flex flex-col items-center py-12 text-center">
       <div className="rounded-full bg-bg p-4">
         <Lock className="h-10 w-10 text-ink-muted" />
       </div>
-      <h2 className="mt-4 font-display text-2xl font-bold text-primary">O caixa está fechado</h2>
+      <h2 className="mt-4 font-display text-2xl font-bold text-primary">{t('caixa.closedTitle')}</h2>
       <p className="mt-2 max-w-sm text-sm text-ink-muted">
-        Abra o caixa do dia para registrar pagamentos de agendamentos e vendas de produtos.
+        {t('caixa.closedDesc')}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button leftIcon={<LockOpen className="h-4 w-4" />} onClick={onOpen}>
-          Abrir caixa hoje
+          {t('caixa.openToday')}
         </Button>
         <Button variant="outline" leftIcon={<History className="h-4 w-4" />} onClick={onHistory}>
-          Acessar caixas anteriores
+          {t('caixa.accessPrevious')}
         </Button>
       </div>
     </Card>
@@ -230,6 +234,7 @@ function OpenState({
   onSangria: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [detail, setDetail] = useState<DetailKind | null>(null);
 
   /** Lista plana de transações conforme o card clicado. */
@@ -265,12 +270,12 @@ function OpenState({
 
   const detailTitle = (() => {
     if (!detail) return '';
-    if (detail.kind === 'forma') return `Movimentações – ${FORMA_LABELS[detail.forma] ?? detail.forma}`;
+    if (detail.kind === 'forma') return `${t('caixa.movimentacoes')} – ${formaLabel(t, detail.forma)}`;
     return {
-      entradas: 'Entradas',
-      saidas: 'Saídas',
-      sangrias: 'Sangrias',
-      movimentacoes: 'Todas as movimentações',
+      entradas: t('caixa.entradas'),
+      saidas: t('caixa.saidas'),
+      sangrias: t('caixa.sangrias'),
+      movimentacoes: t('caixa.allTransactions'),
     }[detail.kind];
   })();
 
@@ -279,14 +284,14 @@ function OpenState({
       <Card className="bg-primary text-white">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">Saldo esperado</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">{t('caixa.expectedBalance')}</p>
             <p className="font-display text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
             <p className="mt-1 text-xs text-white/70">
-              Aberto em {dateTimeBR(caixa.abertoEm)}
+              {t('caixa.openedAt')} {dateTimeBR(caixa.abertoEm)}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">Saldo inicial</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">{t('caixa.initialBalance')}</p>
             <p className="font-display text-xl font-bold text-white">{currency(caixa.saldoInicial)}</p>
           </div>
         </div>
@@ -294,28 +299,28 @@ function OpenState({
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <MetricCard
-          label="Entradas"
+          label={t('caixa.entradas')}
           value={currency(stats?.totalEntradas ?? 0)}
           icon={<ArrowDownCircle className="h-5 w-5" />}
           tone="success"
           onClick={() => setDetail({ kind: 'entradas' })}
         />
         <MetricCard
-          label="Saídas"
+          label={t('caixa.saidas')}
           value={currency(stats?.totalApenasSaidas ?? 0)}
           icon={<ArrowUpCircle className="h-5 w-5" />}
           tone="error"
           onClick={() => setDetail({ kind: 'saidas' })}
         />
         <MetricCard
-          label="Sangrias"
+          label={t('caixa.sangrias')}
           value={currency(stats?.totalSangrias ?? 0)}
           icon={<TrendingDown className="h-5 w-5" />}
           tone="warning"
           onClick={() => setDetail({ kind: 'sangrias' })}
         />
         <MetricCard
-          label="Movimentações"
+          label={t('caixa.movimentacoes')}
           value={String(stats?.numMovimentacoes ?? 0)}
           icon={<Wallet className="h-5 w-5" />}
           onClick={() => setDetail({ kind: 'movimentacoes' })}
@@ -323,7 +328,7 @@ function OpenState({
       </div>
 
       <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">Por forma de pagamento</h3>
+        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.byPayment')}</h3>
         {stats && Object.entries(stats.porMeioPagamento).some(([, v]) => v.valorTotal > 0) ? (
           <ul className="divide-y divide-divider">
             {Object.entries(stats.porMeioPagamento).map(([forma, info]) => {
@@ -339,9 +344,9 @@ function OpenState({
                       <FormaIcon forma={forma} />
                     </span>
                     <div className="flex-1">
-                      <p className="font-semibold text-primary">{FORMA_LABELS[forma] ?? forma}</p>
+                      <p className="font-semibold text-primary">{formaLabel(t, forma)}</p>
                       <p className="text-xs text-ink-muted">
-                        {info.transacoes.length} transação{info.transacoes.length === 1 ? '' : 'ões'} · ver detalhes
+                        {info.transacoes.length} {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')} · {t('caixa.seeDetails')}
                       </p>
                     </div>
                     <p className="font-display text-base font-bold text-primary">{currency(info.valorTotal)}</p>
@@ -351,16 +356,16 @@ function OpenState({
             })}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">Nenhuma transação registrada ainda.</p>
+          <p className="text-sm text-ink-muted">{t('caixa.noTransactions')}</p>
         )}
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="outline" leftIcon={<TrendingDown className="h-4 w-4" />} onClick={onSangria}>
-          Registrar sangria
+          {t('caixa.registerSangria')}
         </Button>
         <Button variant="danger" leftIcon={<Lock className="h-4 w-4" />} onClick={onClose}>
-          Fechar caixa
+          {t('caixa.closeCash')}
         </Button>
       </div>
 
@@ -385,6 +390,7 @@ function DetailModal({
   rows: TxRow[];
   onClose: () => void;
 }) {
+  const t = useT();
   const total = rows.reduce((acc, r) => acc + (r.saida ? -r.valor : r.valor), 0);
   return (
     <Modal
@@ -397,14 +403,14 @@ function DetailModal({
       footer={
         <div className="flex items-center justify-between">
           <p className="text-xs text-ink-muted">
-            {rows.length} {rows.length === 1 ? 'item' : 'itens'}
+            {rows.length} {rows.length === 1 ? t('caixa.item1') : t('caixa.itemN')}
           </p>
           <p className="font-display text-lg font-bold text-primary">{currency(total)}</p>
         </div>
       }
     >
       {rows.length === 0 ? (
-        <EmptyState icon={<Wallet className="h-10 w-10" />} title="Sem movimentações" />
+        <EmptyState icon={<Wallet className="h-10 w-10" />} title={t('caixa.noMovements')} />
       ) : (
         <ul className="divide-y divide-divider">
           {rows.map((r) => (
@@ -423,7 +429,7 @@ function DetailModal({
                   <p className="truncate text-xs text-ink-muted">{r.subtitulo}</p>
                 )}
                 <p className="text-[11px] text-ink-muted">
-                  {r.meio ? FORMA_LABELS[r.meio] ?? r.meio : '—'}
+                  {r.meio ? formaLabel(t, r.meio) : '—'}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
               </div>
@@ -496,6 +502,7 @@ function OpenCaixaModal({
   onClose: () => void;
   onConfirm: (saldo: number) => Promise<void>;
 }) {
+  const t = useT();
   const [saldoCents, setSaldoCents] = useState(0);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -508,7 +515,7 @@ function OpenCaixaModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Abrir caixa"
+      title={t('caixa.openTitle')}
       icon={<LockOpen className="h-5 w-5" />}
       size="sm"
       disableBackdropClose
@@ -520,7 +527,7 @@ function OpenCaixaModal({
             disabled={saving}
             className="text-accent hover:bg-accent/10"
           >
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button
             loading={saving}
@@ -530,17 +537,17 @@ function OpenCaixaModal({
               setSaving(false);
             }}
           >
-            Abrir
+            {t('caixa.openBtn')}
           </Button>
         </div>
       }
     >
       <Input
-        label="Saldo inicial em dinheiro"
+        label={t('caixa.initialCash')}
         inputMode="numeric"
         value={currencyMaskFromCents(saldoCents)}
         onChange={(e) => setSaldoCents(currencyInputToCents(e.target.value))}
-        hint="Valor em dinheiro disponível na gaveta no momento da abertura."
+        hint={t('caixa.initialCashHint')}
       />
     </Modal>
   );
@@ -555,6 +562,7 @@ function SangriaModal({
   onClose: () => void;
   onConfirm: (input: { valor: number; motivo: string; meio: string }) => Promise<void>;
 }) {
+  const t = useT();
   const [valorCents, setValorCents] = useState(0);
   const [motivo, setMotivo] = useState('');
   const [meio, setMeio] = useState('dinheiro');
@@ -572,14 +580,14 @@ function SangriaModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Registrar sangria"
+      title={t('caixa.sangriaTitle')}
       icon={<TrendingDown className="h-5 w-5" />}
       size="sm"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button
             loading={saving}
@@ -591,29 +599,29 @@ function SangriaModal({
               setSaving(false);
             }}
           >
-            Registrar
+            {t('caixa.register')}
           </Button>
         </div>
       }
     >
       <div className="space-y-3">
         <Input
-          label="Valor"
+          label={t('common.valor')}
           inputMode="numeric"
           value={currencyMaskFromCents(valorCents)}
           onChange={(e) => setValorCents(currencyInputToCents(e.target.value))}
         />
         <Input
-          label="Motivo"
+          label={t('caixa.reason')}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Ex: Troco, despesa fornecedor..."
+          placeholder={t('caixa.reasonPlaceholder')}
         />
         <div>
-          <label className="label">Meio</label>
+          <label className="label">{t('caixa.meio')}</label>
           <select value={meio} onChange={(e) => setMeio(e.target.value)} className="input-field">
-            <option value="dinheiro">Dinheiro</option>
-            <option value="pix">Pix</option>
+            <option value="dinheiro">{t('forma.dinheiro')}</option>
+            <option value="pix">{t('forma.pix')}</option>
           </select>
         </div>
       </div>
@@ -632,6 +640,7 @@ function CloseCaixaModal({
   onClose: () => void;
   onConfirm: (saldoReal: number, obs?: string) => Promise<void>;
 }) {
+  const t = useT();
   const [saldoRealCents, setSaldoRealCents] = useState(Math.round(saldoEsperado * 100));
   const [obs, setObs] = useState('');
   const [saving, setSaving] = useState(false);
@@ -650,14 +659,14 @@ function CloseCaixaModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Fechar caixa"
+      title={t('caixa.closeTitle')}
       icon={<Lock className="h-5 w-5" />}
       size="sm"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button
             variant="danger"
@@ -668,18 +677,18 @@ function CloseCaixaModal({
               setSaving(false);
             }}
           >
-            Confirmar fechamento
+            {t('caixa.confirmClose')}
           </Button>
         </div>
       }
     >
       <div className="space-y-3">
         <div className="rounded-lg bg-soft-green p-3">
-          <p className="text-[11px] uppercase tracking-widest text-primary/70">Saldo esperado</p>
+          <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('caixa.expectedBalance')}</p>
           <p className="font-display text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
         </div>
         <Input
-          label="Saldo final em dinheiro contado"
+          label={t('caixa.countedFinal')}
           inputMode="numeric"
           value={currencyMaskFromCents(saldoRealCents)}
           onChange={(e) => setSaldoRealCents(currencyInputToCents(e.target.value))}
@@ -691,17 +700,17 @@ function CloseCaixaModal({
               diff >= 0 ? 'bg-status-success-light text-status-success' : 'bg-status-error-light text-status-error'
             )}
           >
-            Diferença: {currency(diff)} {diff >= 0 ? '(sobra)' : '(falta)'}
+            {t('caixa.difference')}: {currency(diff)} {diff >= 0 ? t('caixa.surplus') : t('caixa.shortage')}
           </p>
         )}
         <div>
-          <label className="label">Observações (opcional)</label>
+          <label className="label">{t('caixa.obsOptional')}</label>
           <textarea
             value={obs}
             onChange={(e) => setObs(e.target.value)}
             rows={3}
             className="input-field resize-none"
-            placeholder="Diferenças, ocorrências..."
+            placeholder={t('caixa.obsPlaceholder')}
           />
         </div>
       </div>

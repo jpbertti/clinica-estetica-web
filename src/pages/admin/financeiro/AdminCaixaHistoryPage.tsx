@@ -24,13 +24,24 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
-import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 const EMPTY_CAIXAS: CaixaModel[] = [];
 
+const FORMA_KEY: Record<string, string> = {
+  dinheiro: 'forma.dinheiro',
+  pix: 'forma.pix',
+  cartao_credito: 'forma.cartao_credito',
+  cartao_debito: 'forma.cartao_debito',
+  transferencia: 'forma.transferencia',
+  convenio: 'forma.convenio',
+  outro: 'forma.outro',
+};
+
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
+  const t = useT();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [filterDate, setFilterDate] = useState<string>('');
@@ -72,7 +83,7 @@ export default function AdminCaixaHistoryPage() {
       const s = await caixaRepo.getDetailedStats(c.id);
       setDetailStats(s);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar detalhes.');
+      toast.error(e?.message ?? t('caixahist.loadDetailError'));
     } finally {
       setDetailLoading(false);
     }
@@ -82,26 +93,26 @@ export default function AdminCaixaHistoryPage() {
     if (!reopenTarget || !clinicaAtivaId) return;
     try {
       await caixaRepo.reopen(clinicaAtivaId, reopenTarget.id);
-      toast.success('Caixa reaberto.');
+      toast.success(t('caixahist.reopened'));
       setReopenTarget(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao reabrir.');
+      toast.error(e?.message ?? t('caixahist.reopenError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Histórico de Caixas"
-        subtitle={`${items.length} sessões registradas`}
+        title={t('caixahist.title')}
+        subtitle={`${items.length} ${t('caixahist.sessions')}`}
         actions={
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate(`${base}/caixa`)}
           >
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -110,7 +121,7 @@ export default function AdminCaixaHistoryPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Input
             type="date"
-            label="Filtrar por data de abertura"
+            label={t('caixahist.filterByDate')}
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
             className="md:flex-1"
@@ -119,7 +130,7 @@ export default function AdminCaixaHistoryPage() {
             <button
               onClick={() => setFilterDate('')}
               className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
-              title="Limpar"
+              title={t('common.limpar')}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -132,7 +143,7 @@ export default function AdminCaixaHistoryPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<History className="h-10 w-10" />}
-          title={filterDate ? `Nenhum caixa em ${dateBR(filterDate)}` : 'Sem histórico ainda'}
+          title={filterDate ? `${t('caixahist.noneOn')} ${dateBR(filterDate)}` : t('caixahist.noHistory')}
         />
       ) : (
         <div className="space-y-3">
@@ -154,28 +165,28 @@ export default function AdminCaixaHistoryPage() {
                     </p>
                     <p className="text-xs text-ink-muted">
                       {isFechado
-                        ? `Fechado em ${dateTimeBR(c.fechadoEm)}`
-                        : `Aberto em ${dateTimeBR(c.abertoEm)}`}
+                        ? `${t('caixahist.closedOn')} ${dateTimeBR(c.fechadoEm)}`
+                        : `${t('caixahist.openedOn')} ${dateTimeBR(c.abertoEm)}`}
                     </p>
                   </div>
                   <Badge tone={isFechado ? 'neutral' : 'success'}>
-                    {isFechado ? 'FECHADO' : 'ABERTO'}
+                    {isFechado ? t('caixahist.closed') : t('caixahist.open')}
                   </Badge>
                   {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
                 {isOpen && (
                   <div className="border-t border-divider px-5 py-4">
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
-                      <Row label="Saldo inicial" value={currency(c.saldoInicial)} />
+                      <Row label={t('caixa.initialBalance')} value={currency(c.saldoInicial)} />
                       <Row
-                        label="Saldo final (real)"
+                        label={t('caixahist.finalBalanceReal')}
                         value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
                       />
-                      <Row label="Operador" value={c.abertoPorNome ?? '—'} />
+                      <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
                       {c.observacoes && (
                         <div className="md:col-span-2">
                           <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-                            Observações
+                            {t('common.observacoes')}
                           </dt>
                           <dd className="text-sm text-ink">{c.observacoes}</dd>
                         </div>
@@ -183,11 +194,11 @@ export default function AdminCaixaHistoryPage() {
                     </dl>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
-                        Ver detalhes
+                        {t('common.verDetalhes')}
                       </Button>
                       {isFechado && (
                         <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
-                          Reabrir caixa
+                          {t('caixahist.reopen')}
                         </Button>
                       )}
                     </div>
@@ -205,7 +216,7 @@ export default function AdminCaixaHistoryPage() {
           setDetailTarget(null);
           setDetailStats(null);
         }}
-        title="Detalhes do Caixa"
+        title={t('caixahist.detailTitle')}
         subtitle={detailTarget ? dateTimeBR(detailTarget.abertoEm) : undefined}
         icon={<History className="h-5 w-5" />}
         size="lg"
@@ -216,32 +227,32 @@ export default function AdminCaixaHistoryPage() {
           <div className="space-y-3">
             <div className="rounded-lg bg-soft-green p-4">
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
-                <dt className="text-primary/70">Abertura</dt>
+                <dt className="text-primary/70">{t('caixahist.opening')}</dt>
                 <dd className="text-right font-bold text-primary">
                   {detailTarget ? dateTimeBR(detailTarget.abertoEm) : '—'}
                 </dd>
-                <dt className="text-primary/70">Fechamento</dt>
+                <dt className="text-primary/70">{t('caixahist.closing')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {detailTarget?.fechadoEm ? dateTimeBR(detailTarget.fechadoEm) : 'Em aberto'}
+                  {detailTarget?.fechadoEm ? dateTimeBR(detailTarget.fechadoEm) : t('caixahist.stillOpen')}
                 </dd>
-                <dt className="text-primary/70">Saldo inicial</dt>
+                <dt className="text-primary/70">{t('caixa.initialBalance')}</dt>
                 <dd className="text-right font-bold text-primary">
                   {currency(detailTarget?.saldoInicial ?? 0)}
                 </dd>
-                <dt className="text-primary/70">Entradas (+)</dt>
+                <dt className="text-primary/70">{t('caixahist.entradasPlus')}</dt>
                 <dd className="text-right font-bold text-status-success">
                   {currency(detailStats.totalEntradas)}
                 </dd>
-                <dt className="text-primary/70">Saídas (−)</dt>
+                <dt className="text-primary/70">{t('caixahist.saidasMinus')}</dt>
                 <dd className="text-right font-bold text-status-error">
                   {currency(detailStats.totalApenasSaidas)}
                 </dd>
-                <dt className="text-primary/70">Sangrias (−)</dt>
+                <dt className="text-primary/70">{t('caixahist.sangriasMinus')}</dt>
                 <dd className="text-right font-bold text-status-warning">
                   {currency(detailStats.totalSangrias)}
                 </dd>
                 <dt className="border-t border-primary/20 pt-2 font-bold text-primary">
-                  Saldo esperado
+                  {t('caixa.expectedBalance')}
                 </dt>
                 <dd className="border-t border-primary/20 pt-2 text-right font-display text-base font-bold text-primary">
                   {currency(
@@ -250,7 +261,7 @@ export default function AdminCaixaHistoryPage() {
                       detailStats.totalSaidas
                   )}
                 </dd>
-                <dt className="font-bold text-primary">Saldo final (real)</dt>
+                <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
                 <dd className="text-right font-display text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
                     ? currency(detailTarget.saldoFinalReal)
@@ -262,7 +273,7 @@ export default function AdminCaixaHistoryPage() {
             {Object.entries(detailStats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0).length > 0 && (
               <div>
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
-                  Entradas por meio de pagamento
+                  {t('caixahist.entradasByPayment')}
                 </p>
                 <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
                   {Object.entries(detailStats.porMeioPagamento)
@@ -270,7 +281,7 @@ export default function AdminCaixaHistoryPage() {
                     .sort((a, b) => b[1].valorTotal - a[1].valorTotal)
                     .map(([forma, v]) => (
                       <li key={forma} className="flex items-center justify-between px-3 py-2 text-sm">
-                        <span className="font-semibold text-primary">{formaPagamentoLabel(forma)}</span>
+                        <span className="font-semibold text-primary">{FORMA_KEY[forma] ? t(FORMA_KEY[forma]) : forma}</span>
                         <span className="font-bold text-status-success">{currency(v.valorTotal)}</span>
                       </li>
                     ))}
@@ -279,7 +290,7 @@ export default function AdminCaixaHistoryPage() {
             )}
 
             <SectionList
-              title="Entradas"
+              title={t('caixa.entradas')}
               items={[
                 ...detailStats.entradasAgendamentos.map((c) => ({
                   id: c.id,
@@ -298,7 +309,7 @@ export default function AdminCaixaHistoryPage() {
               ]}
             />
             <SectionList
-              title="Saídas"
+              title={t('caixa.saidas')}
               items={detailStats.saidasDetalhes.map((c) => ({
                 id: c.id,
                 title: c.titulo ?? 'Saída',
@@ -308,7 +319,7 @@ export default function AdminCaixaHistoryPage() {
               }))}
             />
             <SectionList
-              title="Sangrias"
+              title={t('caixa.sangrias')}
               items={detailStats.sangriasDetalhes.map((c) => ({
                 id: c.id,
                 title: c.titulo ?? 'Sangria',
@@ -323,10 +334,10 @@ export default function AdminCaixaHistoryPage() {
 
       <ConfirmDialog
         open={!!reopenTarget}
-        title="Reabrir caixa?"
-        message="Apenas é possível reabrir se não houver outro caixa atualmente aberto."
+        title={t('caixahist.reopenTitle')}
+        message={t('caixahist.reopenMsg')}
         variant="primary"
-        confirmLabel="Reabrir"
+        confirmLabel={t('caixahist.reopen')}
         onConfirm={handleReopen}
         onCancel={() => setReopenTarget(null)}
       />
