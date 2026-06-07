@@ -19,15 +19,16 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { Avatar } from '@/components/common/Avatar';
+import { useT } from '@/i18n';
 import type { AppointmentStatus } from '@/types/models';
 
-const STATUS_LABEL: Record<AppointmentStatus, string> = {
-  pendente: 'Pendente',
-  confirmado: 'Confirmado',
-  cancelado: 'Cancelado',
-  concluido: 'Concluído',
-  no_show: 'Não compareceu',
-  ausente: 'Ausente',
+const STATUS_KEY: Record<AppointmentStatus, string> = {
+  pendente: 'status.pendente',
+  confirmado: 'status.confirmado',
+  cancelado: 'status.cancelado',
+  concluido: 'status.concluido',
+  no_show: 'status.no_show',
+  ausente: 'status.ausente',
 };
 
 const STATUS_CLASS: Record<AppointmentStatus, string> = {
@@ -59,6 +60,7 @@ function isSameDay(a: Date, b: Date) {
 
 export default function ProfissionalHomePage() {
   const navigate = useNavigate();
+  const t = useT();
   const userId = useAuth((s) => s.userId);
   const userNome = useAuth((s) => s.userNome);
   const hasPermissao = useAuth((s) => s.hasPermissao);
@@ -86,12 +88,12 @@ export default function ProfissionalHomePage() {
   }, [upcoming]);
 
   const cards = [
-    { key: 'caixa', label: 'Caixa', desc: 'Abrir, fechar, sangria e entradas', icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
-    { key: 'clientes', label: 'Clientes', desc: 'Cadastrar e gerenciar clientes', icon: Users, to: '/profissional/clientes', perm: 'clientes' },
-    { key: 'lista', label: 'Lista de espera', desc: 'Ver e encaixar clientes', icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
-    { key: 'produtos', label: 'Vender produtos', desc: 'Registrar venda de produtos', icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
-    { key: 'fichas', label: 'Modelos de Ficha', desc: 'Suas fichas de avaliação', icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
-    { key: 'termos', label: 'Modelos de Termo', desc: 'Seus termos de consentimento', icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
+    { key: 'caixa', label: t('nav.caixa'), desc: t('prof.card.caixa.desc'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
+    { key: 'clientes', label: t('nav.clientes'), desc: t('prof.card.clientes.desc'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
+    { key: 'lista', label: t('prof.card.lista.label'), desc: t('prof.card.lista.desc'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
+    { key: 'produtos', label: t('prof.card.produtos.label'), desc: t('prof.card.produtos.desc'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
+    { key: 'fichas', label: t('prof.card.fichas.label'), desc: t('prof.card.fichas.desc'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
+    { key: 'termos', label: t('prof.card.termos.label'), desc: t('prof.card.termos.desc'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
   ].filter((c) => c.perm == null || hasPermissao(c.perm));
 
   if (loading) return <Loading />;
@@ -100,30 +102,30 @@ export default function ProfissionalHomePage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-primary md:text-3xl">
-          Olá, {userNome?.split(' ')[0] ?? 'Profissional'} 👋
+          {t('prof.home.hello')}, {userNome?.split(' ')[0] ?? t('prof.role')} 👋
         </h1>
-        <p className="text-sm text-ink-muted">Seu resumo e atalhos rápidos</p>
+        <p className="text-sm text-ink-muted">{t('prof.home.subtitle')}</p>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <button onClick={() => setListView('hoje')} className="h-full w-full text-left transition hover:opacity-90">
-          <Kpi icon={<CalendarDays className="h-5 w-5" />} label="Atendimentos hoje" value={hoje} />
+          <Kpi icon={<CalendarDays className="h-5 w-5" />} label={t('prof.home.kpiToday')} value={hoje} />
         </button>
         <button onClick={() => setListView('proximos')} className="h-full w-full text-left transition hover:opacity-90">
-          <Kpi icon={<CalendarClock className="h-5 w-5" />} label="Próximos agendados" value={proximos} />
+          <Kpi icon={<CalendarClock className="h-5 w-5" />} label={t('prof.home.kpiUpcoming')} value={proximos} />
         </button>
         <button
           onClick={() => navigate('/profissional/relatorios')}
           className="h-full w-full text-left transition hover:opacity-90"
         >
-          <Kpi icon={<ChartColumn className="h-5 w-5" />} label="Ver relatórios" value="→" />
+          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value="→" />
         </button>
       </div>
 
       {/* Hub de acessos */}
       <div>
-        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Acessos</h2>
+        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('prof.home.access')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {cards.map((c) => {
             const Icon = c.icon;
@@ -149,11 +151,11 @@ export default function ProfissionalHomePage() {
       <Modal
         open={listView != null}
         onClose={() => setListView(null)}
-        title={listView === 'hoje' ? 'Atendimentos de hoje' : 'Próximos agendados'}
+        title={listView === 'hoje' ? t('prof.home.todayTitle') : t('prof.home.upcomingTitle')}
         subtitle={
           listView === 'hoje'
-            ? `${hojeList.length} atendimento(s) hoje`
-            : `${proximosList.length} agendamento(s) à frente`
+            ? `${hojeList.length} ${t('prof.home.apptsToday')}`
+            : `${proximosList.length} ${t('prof.home.apptsAhead')}`
         }
         icon={listView === 'hoje' ? <CalendarDays className="h-6 w-6" /> : <CalendarClock className="h-6 w-6" />}
         size="lg"
@@ -164,11 +166,11 @@ export default function ProfissionalHomePage() {
             return (
               <EmptyState
                 icon={<CalendarDays className="h-10 w-10" />}
-                title="Nada por aqui"
+                title={t('prof.home.emptyTitle')}
                 description={
                   listView === 'hoje'
-                    ? 'Você não tem atendimentos para hoje.'
-                    : 'Você não tem próximos agendamentos.'
+                    ? t('prof.home.emptyToday')
+                    : t('prof.home.emptyUpcoming')
                 }
               />
             );
@@ -189,10 +191,10 @@ export default function ProfissionalHomePage() {
                       <Avatar src={a.clienteAvatar} name={a.clienteNome ?? '?'} size={40} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-primary">
-                          {a.clienteNome ?? 'Cliente'}
+                          {a.clienteNome ?? t('common.cliente')}
                         </p>
                         <p className="truncate text-xs text-ink-muted">
-                          {a.servicoNome ?? 'Serviço'}
+                          {a.servicoNome ?? t('common.servico')}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -200,7 +202,7 @@ export default function ProfissionalHomePage() {
                           {listView === 'hoje' ? fmtHora(a.dataHora) : fmtDiaHora(a.dataHora)}
                         </span>
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_CLASS[status]}`}>
-                          {STATUS_LABEL[status]}
+                          {t(STATUS_KEY[status])}
                         </span>
                       </div>
                     </button>

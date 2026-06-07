@@ -106,9 +106,9 @@ e bloquear quando `status not in (trial, active)`.
 - ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
   **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
   (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
-  `aria-invalid`/`aria-describedby`, `aria-label` em botões de ícone. *Ponto aberto:
-  contraste do dourado da marca (`#C7A36B`) em textos pequenos — decisão de identidade
-  visual, requer aprovação para ajustar.*
+  `aria-invalid`/`aria-describedby`, `aria-label` em botões de ícone. *Decisão de marca:
+  o dourado (`#C7A36B`) é **mantido** como identidade visual (usado sobretudo em títulos
+  e elementos de destaque, não em texto corrido pequeno).*
 - **Falta:** **Página pública de planos + landing** • **Status page** • **Feature flags
   por plano** (de graça com PostHog).
 

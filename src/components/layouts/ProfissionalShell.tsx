@@ -59,7 +59,7 @@ export function ProfissionalShell() {
             <Avatar src={userAvatarUrl} name={userNome} size={40} />
             <div>
               <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
-                Profissional
+                {t('prof.role')}
               </div>
               <div className="font-display text-lg font-bold text-primary">{userNome}</div>
             </div>
@@ -70,7 +70,7 @@ export function ProfissionalShell() {
             <button
               onClick={() => setNotifOpen(true)}
               className="relative rounded-full p-2 text-primary hover:bg-bg"
-              title="Notificações"
+              title={t('common.notificacoes')}
             >
               <Bell className="h-5 w-5" />
               {unread > 0 && (
@@ -82,7 +82,7 @@ export function ProfissionalShell() {
             <button
               onClick={() => navigate('/profissional/confirmacao-logout')}
               className="rounded-full p-2 text-status-error"
-              title="Sair"
+              title={t('common.sair')}
             >
               <LogOut className="h-5 w-5" />
             </button>
@@ -102,7 +102,7 @@ export function ProfissionalShell() {
         <button
           onClick={() => navigate('/profissional/novo-agendamento')}
           className="fixed bottom-24 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-elev transition hover:opacity-90"
-          title="Novo agendamento"
+          title={t('prof.novoAgendamento')}
         >
           <Plus className="h-6 w-6" />
         </button>

@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { phoneMask } from '@/utils/format';
+import { useT } from '@/i18n';
 
 type Field = 'nome' | 'cargo' | 'email' | 'telefone';
 
@@ -32,6 +33,7 @@ interface EditState {
 
 export default function ProfissionalPerfilPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { userNome, userEmail, userTelefone, userCargo, userAvatarUrl, updateProfile, uploadAvatar } =
     useAuth();
 
@@ -45,9 +47,9 @@ export default function ProfissionalPerfilPage() {
     setUploading(true);
     try {
       await uploadAvatar(file);
-      toast.success('Foto de perfil atualizada!');
+      toast.success(t('prof.perfil.photoUpdated'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar imagem.');
+      toast.error(e?.message ?? t('prof.perfil.photoError'));
     } finally {
       setUploading(false);
     }
@@ -62,14 +64,14 @@ export default function ProfissionalPerfilPage() {
     const raw = edit.value.trim();
     if (edit.field === 'email') {
       if (!raw.includes('@') || !raw.includes('.')) {
-        toast.error('E-mail inválido.');
+        toast.error(t('prof.perfil.invalidEmail'));
         return;
       }
     }
     if (edit.field === 'telefone') {
       const digits = raw.replace(/\D/g, '');
       if (digits.length !== 11 && digits.length !== 10) {
-        toast.error('Telefone inválido.');
+        toast.error(t('prof.perfil.invalidPhone'));
         return;
       }
     }
@@ -81,10 +83,10 @@ export default function ProfissionalPerfilPage() {
       if (edit.field === 'email') updates.email = raw;
       if (edit.field === 'telefone') updates.telefone = raw;
       await updateProfile(updates);
-      toast.success('Perfil atualizado!');
+      toast.success(t('prof.perfil.updated'));
       setEdit(null);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? t('prof.perfil.updateError'));
     } finally {
       setSaving(false);
     }
@@ -109,7 +111,7 @@ export default function ProfissionalPerfilPage() {
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-accent text-white shadow-card hover:opacity-90 disabled:opacity-50"
-            title="Trocar foto"
+            title={t('prof.perfil.changePhoto')}
           >
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
           </button>
@@ -123,7 +125,7 @@ export default function ProfissionalPerfilPage() {
         </div>
         <h2 className="mt-5 font-display text-3xl font-bold text-primary">{userNome}</h2>
         <p className="mt-1 text-xs font-bold uppercase tracking-widest text-accent">
-          {userCargo ?? 'Cargo não informado'}
+          {userCargo ?? t('prof.perfil.noRole')}
         </p>
       </Card>
 
@@ -134,29 +136,33 @@ export default function ProfissionalPerfilPage() {
             <span className="rounded-md bg-soft-green p-2 text-primary">
               <User className="h-4 w-4" />
             </span>
-            <h3 className="font-display text-xl font-bold text-primary">Dados Pessoais</h3>
+            <h3 className="font-display text-xl font-bold text-primary">{t('prof.perfil.personalData')}</h3>
           </div>
 
           <ul className="divide-y divide-divider">
             <InfoItem
-              label="Nome completo"
-              value={userNome ?? 'Não informado'}
-              onEdit={() => openEdit('nome', 'Nome', userNome)}
+              label={t('prof.perfil.fullName')}
+              value={userNome ?? t('common.naoInformado')}
+              onEdit={() => openEdit('nome', t('prof.perfil.editName'), userNome)}
+              editLabel={t('common.editar')}
             />
             <InfoItem
-              label="Cargo"
-              value={userCargo ?? 'Não informado'}
-              onEdit={() => openEdit('cargo', 'Cargo', userCargo)}
+              label={t('prof.perfil.role')}
+              value={userCargo ?? t('common.naoInformado')}
+              onEdit={() => openEdit('cargo', t('prof.perfil.role'), userCargo)}
+              editLabel={t('common.editar')}
             />
             <InfoItem
-              label="E-mail"
-              value={userEmail ?? 'Não informado'}
-              onEdit={() => openEdit('email', 'E-mail', userEmail)}
+              label={t('prof.perfil.email')}
+              value={userEmail ?? t('common.naoInformado')}
+              onEdit={() => openEdit('email', t('prof.perfil.email'), userEmail)}
+              editLabel={t('common.editar')}
             />
             <InfoItem
-              label="Telefone"
-              value={userTelefone ?? 'Não informado'}
-              onEdit={() => openEdit('telefone', 'Telefone', userTelefone)}
+              label={t('prof.perfil.phone')}
+              value={userTelefone ?? t('common.naoInformado')}
+              onEdit={() => openEdit('telefone', t('prof.perfil.phone'), userTelefone)}
+              editLabel={t('common.editar')}
             />
           </ul>
         </Card>
@@ -164,38 +170,38 @@ export default function ProfissionalPerfilPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <ActionCard
             icon={<Clock className="h-5 w-5" />}
-            title="Horário de Trabalho"
-            subtitle="Defina seus horários de trabalho"
+            title={t('prof.perfil.workHours')}
+            subtitle={t('prof.perfil.workHoursDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=0')}
           />
           <ActionCard
             icon={<Utensils className="h-5 w-5" />}
-            title="Horário de Almoço"
-            subtitle="Defina seu intervalo diário"
+            title={t('prof.perfil.lunch')}
+            subtitle={t('prof.perfil.lunchDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=1')}
           />
           <ActionCard
             icon={<Lock className="h-5 w-5" />}
-            title="Bloqueio de Agenda"
-            subtitle="Bloquear horários específicos"
+            title={t('prof.perfil.block')}
+            subtitle={t('prof.perfil.blockDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
           />
           <ActionCard
             icon={<ClipboardList className="h-5 w-5" />}
-            title="Modelos de Ficha"
-            subtitle="Crie e gerencie suas fichas de avaliação"
+            title={t('prof.perfil.formTemplates')}
+            subtitle={t('prof.perfil.formTemplatesDesc')}
             onClick={() => navigate('/profissional/modelos-ficha')}
           />
           <ActionCard
             icon={<FileSignature className="h-5 w-5" />}
-            title="Modelos de Termo"
-            subtitle="Crie e gerencie seus termos de consentimento"
+            title={t('prof.perfil.consentTemplates')}
+            subtitle={t('prof.perfil.consentTemplatesDesc')}
             onClick={() => navigate('/profissional/modelos-termo')}
           />
           <ActionCard
             icon={<KeyRound className="h-5 w-5" />}
-            title="Alterar Senha"
-            subtitle="Mantenha sua conta segura"
+            title={t('prof.perfil.changePassword')}
+            subtitle={t('prof.perfil.changePasswordDesc')}
             onClick={() => navigate('/profissional/alterar-senha')}
           />
         </div>
@@ -208,8 +214,8 @@ export default function ProfissionalPerfilPage() {
             <LogOut className="h-5 w-5" />
           </span>
           <div className="flex-1">
-            <p className="font-display text-lg font-bold text-status-error">Sair da conta</p>
-            <p className="text-xs text-ink-muted">Encerrar sessão no aplicativo</p>
+            <p className="font-display text-lg font-bold text-status-error">{t('prof.perfil.logout')}</p>
+            <p className="text-xs text-ink-muted">{t('prof.perfil.logoutDesc')}</p>
           </div>
           <ChevronRight className="h-4 w-4 text-status-error" />
         </button>
@@ -218,16 +224,16 @@ export default function ProfissionalPerfilPage() {
       <Modal
         open={!!edit}
         onClose={() => !saving && setEdit(null)}
-        title={edit ? `Editar ${edit.label}` : ''}
+        title={edit ? `${t('common.editar')} ${edit.label}` : ''}
         size="sm"
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => setEdit(null)} disabled={saving}>
-              Cancelar
+              {t('common.cancelar')}
             </Button>
             <Button onClick={saveEdit} loading={saving}>
-              Salvar
+              {t('common.salvar')}
             </Button>
           </div>
         }
@@ -247,7 +253,7 @@ export default function ProfissionalPerfilPage() {
             }
             type={edit.field === 'email' ? 'email' : 'text'}
             inputMode={edit.field === 'telefone' ? 'tel' : 'text'}
-            placeholder={`Digite o novo ${edit.label.toLowerCase()}`}
+            placeholder={`${t('prof.perfil.newValuePrefix')} ${edit.label.toLowerCase()}`}
             autoFocus
           />
         )}
@@ -260,10 +266,12 @@ function InfoItem({
   label,
   value,
   onEdit,
+  editLabel,
 }: {
   label: string;
   value: string;
   onEdit: () => void;
+  editLabel: string;
 }) {
   return (
     <li className="flex items-center justify-between py-3">
@@ -275,7 +283,7 @@ function InfoItem({
         onClick={onEdit}
         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-accent hover:bg-bg"
       >
-        <Pencil className="h-3 w-3" /> Editar
+        <Pencil className="h-3 w-3" /> {editLabel}
       </button>
     </li>
   );
