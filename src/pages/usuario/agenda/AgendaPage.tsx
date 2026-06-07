@@ -25,6 +25,7 @@ import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
+import { useT, useI18n, type Lang } from '@/i18n';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -33,40 +34,27 @@ const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 
-const DIAS_SEMANA = [
-  'Domingo',
-  'Segunda-Feira',
-  'Terça-Feira',
-  'Quarta-Feira',
-  'Quinta-Feira',
-  'Sexta-Feira',
-  'Sábado',
-];
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-const MESES_ABBR = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
-
-function dateGroupLabel(date: Date): string {
+function dateGroupLabel(date: Date, t: (k: string) => string, lang: Lang): string {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const checkDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(date).toUpperCase();
   if (checkDate.getTime() === today.getTime()) {
-    return `HOJE, ${DIAS_SEMANA[date.getDay()].toUpperCase()}`;
+    return `${t('cli.today').toUpperCase()}, ${weekday}`;
   }
   if (checkDate.getTime() === tomorrow.getTime()) {
-    return `AMANHÃ, ${DIAS_SEMANA[date.getDay()].toUpperCase()}`;
+    return `${t('cli.tomorrow').toUpperCase()}, ${weekday}`;
   }
-  return `${date.getDate()} DE ${MESES[date.getMonth()].toUpperCase()}, ${DIAS_SEMANA[date.getDay()].toUpperCase()}`;
+  const dayMonth = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(date).toUpperCase();
+  return `${dayMonth}, ${weekday}`;
 }
 
-function groupByDate(items: AppointmentModel[]) {
+function groupByDate(items: AppointmentModel[], t: (k: string) => string, lang: Lang) {
   const groups: Map<string, AppointmentModel[]> = new Map();
   items.forEach((a) => {
-    const key = dateGroupLabel(new Date(a.dataHora));
+    const key = dateGroupLabel(new Date(a.dataHora), t, lang);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(a);
   });
@@ -77,6 +65,8 @@ type Tab = 'proximos' | 'historico';
 
 export default function AgendaPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { userId, isAdmin, isProfissional } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
@@ -147,8 +137,10 @@ export default function AgendaPage() {
     }
   };
 
-  const groupsUpcoming = useMemo(() => groupByDate(upcoming), [upcoming]);
-  const groupsHistory = useMemo(() => groupByDate(history), [history]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const groupsUpcoming = useMemo(() => groupByDate(upcoming, t, lang), [upcoming, lang]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const groupsHistory = useMemo(() => groupByDate(history, t, lang), [history, lang]);
 
   return (
     <div
@@ -167,7 +159,7 @@ export default function AgendaPage() {
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Minha Agenda
+              {t('cli.agenda.title')}
             </h1>
           </div>
           <div className="mt-4 border-t" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -176,12 +168,12 @@ export default function AgendaPage() {
         {/* Tabs */}
         <div className="mt-6 flex justify-center gap-8 px-4 md:px-6">
           <TabItem
-            label="Próximos"
+            label={t('cli.agenda.upcoming')}
             selected={tab === 'proximos'}
             onClick={() => setTab('proximos')}
           />
           <TabItem
-            label="Histórico"
+            label={t('cli.agenda.history')}
             selected={tab === 'historico'}
             onClick={() => setTab('historico')}
           />
@@ -198,7 +190,7 @@ export default function AgendaPage() {
             </div>
           ) : tab === 'proximos' ? (
             groupsUpcoming.length === 0 ? (
-              <EmptyText text="Nenhum agendamento próximo." />
+              <EmptyText text={t('cli.agenda.emptyUpcoming')} />
             ) : (
               <GroupsList
                 groups={groupsUpcoming}
@@ -210,7 +202,7 @@ export default function AgendaPage() {
               />
             )
           ) : groupsHistory.length === 0 ? (
-            <EmptyText text="Nenhum agendamento no histórico." />
+            <EmptyText text={t('cli.agenda.emptyHistory')} />
           ) : (
             <GroupsList
               groups={groupsHistory}
@@ -229,7 +221,7 @@ export default function AgendaPage() {
                 className="mb-4 font-display text-xl font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
-                Promoção Especial
+                {t('cli.agenda.specialOffer')}
               </h3>
               <PromoCarousel
                 promos={promocoes}
@@ -360,6 +352,8 @@ function AppointmentCard({
   onShowEvaluation: (e: EvaluationModel) => void;
 }) {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const dt = new Date(a.dataHora);
   const time = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   const duracao = a.servicoDuracao ?? 60;
@@ -371,10 +365,10 @@ function AppointmentCard({
   const isCancelled = status === 'cancelado' || status === 'ausente' || status === 'no_show';
   const isEvaluated = !!(a as any).evaluation;
 
-  const statusInfo = getStatusInfo(status);
+  const statusInfo = getStatusInfo(status, t);
   const title = a.sessaoNumero
-    ? `${a.servicoNome ?? 'Serviço'} - Sessão ${a.sessaoNumero}`
-    : a.servicoNome ?? 'Serviço';
+    ? `${a.servicoNome ?? t('common.servico')} - ${t('apd.session')} ${a.sessaoNumero}`
+    : a.servicoNome ?? t('common.servico');
 
   return (
     <div
@@ -398,7 +392,7 @@ function AppointmentCard({
             style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
-            Pago
+            {t('apd.paid')}
           </span>
         )}
         {/* Sinal pago online (parcial). */}
@@ -408,7 +402,7 @@ function AppointmentCard({
             style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
-            Sinal pago
+            {t('apd.depositPaid')}
           </span>
         )}
       </div>
@@ -424,7 +418,7 @@ function AppointmentCard({
             {String(dt.getDate()).padStart(2, '0')}
           </span>
           <span className="mt-0.5 text-[10px] font-bold leading-none text-white/90">
-            {MESES_ABBR[dt.getMonth()]}
+            {new Intl.DateTimeFormat(lang, { month: 'short' }).format(dt).toUpperCase()}
           </span>
         </div>
 
@@ -453,7 +447,7 @@ function AppointmentCard({
               className="truncate text-[12px] font-medium"
               style={{ color: `${COLOR_PRIMARY}99` }}
             >
-              {a.profissionalNome ?? 'Profissional'}
+              {a.profissionalNome ?? t('common.profissional')}
             </p>
           </div>
           <div className="mt-1 flex items-center gap-1.5">
@@ -472,7 +466,7 @@ function AppointmentCard({
                 className="truncate text-[11px] font-semibold italic"
                 style={{ color: `${COLOR_PRIMARY}66` }}
               >
-                Plano: {(a as any).pacoteNome}
+                {t('apd.planPrefix')}{(a as any).pacoteNome}
               </p>
             </div>
           )}
@@ -520,6 +514,7 @@ function ActionArea({
   onAgendarNovamente: () => void;
 }) {
   const navigate = useNavigate();
+  const t = useT();
   // Staff vendo agendamento confirmado: 2 botões
   if (status === 'confirmado' && isStaff) {
     return (
@@ -535,7 +530,7 @@ function ActionArea({
             className="flex-1 rounded-[10px] px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
             style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#16A34A', border: '1px solid rgba(34,197,94,0.5)' }}
           >
-            Compareceu
+            {t('cli.agenda.attended')}
           </button>
           <button
             disabled={updating}
@@ -546,7 +541,7 @@ function ActionArea({
             className="flex-1 rounded-[10px] px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
             style={{ backgroundColor: 'rgba(37,99,235,0.1)', color: '#2563EB', border: '1px solid rgba(37,99,235,0.5)' }}
           >
-            Faltou
+            {t('cli.agenda.missed')}
           </button>
         </div>
       </>
@@ -566,7 +561,7 @@ function ActionArea({
           className="mt-3 inline-block text-[12px] font-extrabold underline"
           style={{ color: COLOR_ACCENT }}
         >
-          Agendar novamente
+          {t('cli.agenda.bookAgain')}
         </button>
       </>
     );
@@ -616,9 +611,9 @@ function ActionArea({
           >
             {isEvaluated
               ? canEdit
-                ? 'Atendimento avaliado (editar)'
-                : 'Atendimento avaliado'
-              : 'Avaliar atendimento'}
+                ? t('apd.ratedEdit')
+                : t('apd.rated')
+              : t('apd.rate')}
           </span>
         </button>
       </>
@@ -632,7 +627,7 @@ function ActionArea({
         <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
         <div className="mt-3 flex items-center gap-1">
           <span className="text-[12px] font-extrabold" style={{ color: COLOR_PRIMARY }}>
-            Ver detalhes
+            {t('cli.agenda.viewDetails')}
           </span>
           <ArrowRight className="h-3.5 w-3.5" style={{ color: COLOR_PRIMARY }} />
         </div>
@@ -643,35 +638,35 @@ function ActionArea({
   return null;
 }
 
-function getStatusInfo(status: string) {
+function getStatusInfo(status: string, t: (k: string) => string) {
   switch (status) {
     case 'concluido':
       return {
         bg: `${COLOR_PRIMARY}1A`,
         color: COLOR_PRIMARY,
         icon: CheckCircle2,
-        label: 'FINALIZADO',
+        label: t('apd.statusFinished'),
       };
     case 'confirmado':
       return {
         bg: `${COLOR_PRIMARY}1A`,
         color: COLOR_PRIMARY,
         icon: CheckCircle2,
-        label: 'CONFIRMADO',
+        label: t('status.confirmado'),
       };
     case 'pendente':
       return {
         bg: `${COLOR_ACCENT}1A`,
         color: COLOR_ACCENT,
         icon: Clock,
-        label: 'AGUARDANDO',
+        label: t('cli.agenda.waiting'),
       };
     case 'cancelado':
       return {
         bg: 'rgba(239,68,68,0.1)',
         color: '#991B1B',
         icon: XCircle,
-        label: 'CANCELADO',
+        label: t('status.cancelado'),
       };
     case 'ausente':
     case 'no_show':
@@ -679,7 +674,7 @@ function getStatusInfo(status: string) {
         bg: 'rgba(37,99,235,0.1)',
         color: '#1E40AF',
         icon: UserX,
-        label: 'NÃO COMPARECEU',
+        label: t('cli.agenda.noShow'),
       };
     default:
       return {
@@ -702,6 +697,7 @@ function PromoCarousel({
   onChange: (i: number) => void;
   onSelect: (p: PromotionModel) => void;
 }) {
+  const t = useT();
   const item = promos[current];
   if (!item) return null;
   return (
@@ -720,7 +716,7 @@ function PromoCarousel({
             className="rounded-[10px] px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white"
             style={{ backgroundColor: COLOR_ACCENT }}
           >
-            Oferta limitada
+            {t('cli.agenda.limitedOffer')}
           </span>
           <h3 className="mt-3 font-display text-2xl font-bold text-white md:text-3xl">
             {item.titulo}
@@ -736,14 +732,14 @@ function PromoCarousel({
           <button
             onClick={() => onChange((current - 1 + promos.length) % promos.length)}
             className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
-            aria-label="Anterior"
+            aria-label={t('cli.agenda.prev')}
           >
             <ChevronLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
           <button
             onClick={() => onChange((current + 1) % promos.length)}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
-            aria-label="Próxima"
+            aria-label={t('cli.agenda.next')}
           >
             <ChevronRight className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
@@ -752,7 +748,7 @@ function PromoCarousel({
               <button
                 key={i}
                 onClick={() => onChange(i)}
-                aria-label={`Slide ${i + 1}`}
+                aria-label={`${t('cli.agenda.slide')} ${i + 1}`}
                 className={cn(
                   'h-1.5 rounded-full transition-all',
                   i === current ? 'w-6 bg-white' : 'w-1.5 bg-white/60'
@@ -773,6 +769,7 @@ function EvaluationSummary({
   evaluation: EvaluationModel;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:items-center"
@@ -789,7 +786,7 @@ function EvaluationSummary({
             className="font-display text-xl font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Sua Avaliação
+            {t('cli.agenda.yourReview')}
           </h2>
           <button onClick={onClose}>
             <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
@@ -813,7 +810,7 @@ function EvaluationSummary({
           className="mt-6 text-[10px] font-bold uppercase tracking-[1.2px]"
           style={{ color: `${COLOR_PRIMARY}80` }}
         >
-          Comentário
+          {t('cli.agenda.comment')}
         </p>
         <div
           className="mt-2 rounded-[15px] bg-white p-4"
@@ -823,7 +820,7 @@ function EvaluationSummary({
             className="text-sm italic leading-relaxed"
             style={{ color: `${COLOR_PRIMARY}CC` }}
           >
-            {evaluation.comentario ?? 'Sem comentário escrito.'}
+            {evaluation.comentario ?? t('cli.agenda.noWrittenComment')}
           </p>
         </div>
 
@@ -833,7 +830,7 @@ function EvaluationSummary({
               className="mt-6 text-[10px] font-bold uppercase tracking-[1.2px]"
               style={{ color: `${COLOR_PRIMARY}80` }}
             >
-              Fotos Compartilhadas
+              {t('cli.agenda.sharedPhotos')}
             </p>
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {evaluation.fotos.map((url, i) => (
@@ -853,7 +850,7 @@ function EvaluationSummary({
           className="mt-8 w-full rounded-[15px] py-3.5 text-[12px] font-bold uppercase tracking-[1px] text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
-          Fechar
+          {t('common.fechar')}
         </button>
       </div>
     </div>

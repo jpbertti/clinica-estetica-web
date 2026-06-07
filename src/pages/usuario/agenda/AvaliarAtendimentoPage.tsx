@@ -7,26 +7,22 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 const COLOR_SOFT_GREEN = '#6E8F7B';
 
-const TAGS = [
-  'Atendimento Excelente',
-  'Ambiente Acolhedor',
-  'Profissionalismo',
-  'Resultados Imediatos',
-];
-
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const TAGS = [
+    t('cli.eval.tag1'),
+    t('cli.eval.tag2'),
+    t('cli.eval.tag3'),
+    t('cli.eval.tag4'),
+  ];
   const locState = useLocation().state as {
     appointment?: AppointmentModel;
     initialEvaluation?: EvaluationModel;
@@ -94,12 +90,12 @@ export default function AvaliarAtendimentoPage() {
   if (!appointment) {
     return (
       <div className="p-6">
-        <p>Agendamento não encontrado.</p>
+        <p>{t('cancelAppt.notFound')}</p>
         <button
           onClick={() => navigate('/agenda')}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -123,11 +119,11 @@ export default function AvaliarAtendimentoPage() {
     setPreviews((arr) => arr.filter((_, idx) => idx !== i));
   };
 
-  const toggleTag = (t: string) => {
+  const toggleTag = (tag: string) => {
     setSelectedTags((set) => {
       const newSet = new Set(set);
-      if (newSet.has(t)) newSet.delete(t);
-      else newSet.add(t);
+      if (newSet.has(tag)) newSet.delete(tag);
+      else newSet.add(tag);
       return newSet;
     });
   };
@@ -205,7 +201,7 @@ export default function AvaliarAtendimentoPage() {
         navigate('/avaliar-sucesso', { state: { appointment, nota: rating }, replace: true });
       }
     } catch (e: any) {
-      setError('Erro ao salvar avaliação: ' + (e?.message ?? ''));
+      setError(t('cli.eval.saveError') + (e?.message ?? ''));
     } finally {
       setSubmitting(false);
     }
@@ -224,7 +220,7 @@ export default function AvaliarAtendimentoPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Avaliar Atendimento
+            {t('apd.rate')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -256,19 +252,19 @@ export default function AvaliarAtendimentoPage() {
                 className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
                 style={{ color: COLOR_ACCENT }}
               >
-                Procedimento
+                {t('common.procedimento')}
               </p>
               <p
                 className="text-[18px] font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
-                {appointment.servicoNome ?? 'Procedimento'}
+                {appointment.servicoNome ?? t('common.procedimento')}
               </p>
               <p
                 className="text-[14px] font-medium"
                 style={{ color: COLOR_SOFT_GREEN }}
               >
-                {appointment.profissionalNome ?? 'Profissional'}
+                {appointment.profissionalNome ?? t('common.profissional')}
               </p>
             </div>
           </div>
@@ -279,13 +275,13 @@ export default function AvaliarAtendimentoPage() {
               className="font-display text-[26px] font-bold md:text-[28px]"
               style={{ color: COLOR_PRIMARY }}
             >
-              Como foi sua experiência?
+              {t('cli.eval.howWas')}
             </h2>
             <p
               className="mt-2 text-sm font-medium"
               style={{ color: COLOR_SOFT_GREEN }}
             >
-              Sua opinião é fundamental para nossa excelência.
+              {t('cli.eval.opinionMatters')}
             </p>
             <div className="mt-8 flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
@@ -293,7 +289,7 @@ export default function AvaliarAtendimentoPage() {
                   key={n}
                   onClick={() => setRating(n)}
                   className="px-1"
-                  aria-label={`${n} estrelas`}
+                  aria-label={`${n} ${t('cli.eval.stars')}`}
                 >
                   <Star
                     className="h-12 w-12 transition md:h-14 md:w-14"
@@ -313,15 +309,15 @@ export default function AvaliarAtendimentoPage() {
               className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
               style={{ color: `${COLOR_PRIMARY}80` }}
             >
-              Destaques do atendimento
+              {t('cli.eval.highlights')}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {TAGS.map((t) => {
-                const isSel = selectedTags.has(t);
+              {TAGS.map((tag) => {
+                const isSel = selectedTags.has(tag);
                 return (
                   <button
-                    key={t}
-                    onClick={() => toggleTag(t)}
+                    key={tag}
+                    onClick={() => toggleTag(tag)}
                     className="rounded-full px-4 py-2.5 text-[12px] font-bold transition"
                     style={{
                       backgroundColor: isSel ? COLOR_PRIMARY : '#FFFFFF',
@@ -330,7 +326,7 @@ export default function AvaliarAtendimentoPage() {
                       boxShadow: isSel ? `0 4px 8px ${COLOR_PRIMARY}4D` : 'none',
                     }}
                   >
-                    {t}
+                    {tag}
                   </button>
                 );
               })}
@@ -343,13 +339,13 @@ export default function AvaliarAtendimentoPage() {
               className="mb-2 ml-1 text-sm font-bold"
               style={{ color: COLOR_PRIMARY }}
             >
-              Deixe um comentário (opcional)
+              {t('cli.eval.commentLabel')}
             </p>
             <textarea
               rows={4}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Conte-nos mais sobre os detalhes que tornaram sua visita especial..."
+              placeholder={t('cli.eval.commentPlaceholder')}
               className="w-full rounded-[16px] bg-white p-5 text-sm outline-none"
               style={{ color: COLOR_PRIMARY }}
             />
@@ -361,7 +357,7 @@ export default function AvaliarAtendimentoPage() {
               className="mb-3 ml-1 text-sm font-bold"
               style={{ color: COLOR_PRIMARY }}
             >
-              Compartilhe fotos do seu resultado (opcional)
+              {t('cli.eval.photosLabel')}
             </p>
             <div className="flex flex-wrap gap-3">
               {previews.map((url, i) => (
@@ -374,7 +370,7 @@ export default function AvaliarAtendimentoPage() {
                   <button
                     onClick={() => removeImage(i)}
                     className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white"
-                    aria-label="Remover foto"
+                    aria-label={t('cli.eval.removePhoto')}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -393,7 +389,7 @@ export default function AvaliarAtendimentoPage() {
                     className="mt-1 text-[10px] font-extrabold"
                     style={{ color: COLOR_ACCENT }}
                   >
-                    ADICIONAR
+                    {t('cli.eval.add')}
                   </span>
                 </button>
               )}
@@ -403,7 +399,7 @@ export default function AvaliarAtendimentoPage() {
                 className="mt-2 ml-1 text-[11px] italic"
                 style={{ color: COLOR_SOFT_GREEN }}
               >
-                Você pode adicionar até 3 fotos do antes e depois.
+                {t('cli.eval.photosHint')}
               </p>
             )}
             <input
@@ -433,7 +429,7 @@ export default function AvaliarAtendimentoPage() {
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
               <>
-                <span>Enviar Avaliação</span>
+                <span>{t('cli.eval.submit')}</span>
                 <Sparkles
                   className="h-5 w-5"
                   style={{

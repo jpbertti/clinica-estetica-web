@@ -20,26 +20,22 @@ import { notificationsRepo } from '@/repositories/notifications';
 import type { NotificationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n, type Lang } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
 const EMPTY: NotificationModel[] = [];
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
-function fullDateLabel(iso: string): string {
+function fullDateLabel(iso: string, t: (k: string) => string, lang: Lang): string {
   const d = new Date(iso);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yest = new Date(today);
   yest.setDate(yest.getDate() - 1);
   const dDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (dDate.getTime() === today.getTime()) return 'Hoje';
-  if (dDate.getTime() === yest.getTime()) return 'Ontem';
-  return `${d.getDate()} de ${MESES[d.getMonth()]}`;
+  if (dDate.getTime() === today.getTime()) return t('cli.today');
+  if (dDate.getTime() === yest.getTime()) return t('cli.yesterday');
+  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
 }
 
 function formattedTime(iso: string): string {
@@ -66,27 +62,29 @@ function iconForTipo(tipo?: string | null) {
   }
 }
 
-function categoryForTipo(tipo?: string | null) {
+function categoryKeyForTipo(tipo?: string | null): string {
   switch (tipo) {
-    case 'agendamento': return 'NOVO AGENDAMENTO';
-    case 'cancelamento': return 'CANCELAMENTO';
-    case 'reagendamento': return 'REAGENDAMENTO';
+    case 'agendamento': return 'notif.cat.agendamento';
+    case 'cancelamento': return 'notif.cat.cancelamento';
+    case 'reagendamento': return 'notif.cat.reagendamento';
     case 'confirmado':
     case 'concluido':
-    case 'status_change': return 'ATUALIZAÇÃO';
-    case 'avaliacao': return 'AGRADECIMENTO';
-    case 'avaliacao_recebida': return 'AVALIAÇÃO RECEBIDA';
-    case 'novo_usuario': return 'NOVO CLIENTE';
-    case 'novo_procedimento': return 'NOVO PROCEDIMENTO';
-    case 'novo_profissional': return 'NOVA CONTRATAÇÃO';
-    case 'config_change': return 'CONFIGURAÇÃO ALTERADA';
-    case 'promocao': return 'PROMOÇÃO';
-    default: return 'SISTEMA';
+    case 'status_change': return 'notif.cat.atualizacao';
+    case 'avaliacao': return 'notif.cat.agradecimento';
+    case 'avaliacao_recebida': return 'notif.cat.avaliacaoRecebida';
+    case 'novo_usuario': return 'notif.cat.novoCliente';
+    case 'novo_procedimento': return 'notif.cat.novoProcedimento';
+    case 'novo_profissional': return 'notif.cat.novaContratacao';
+    case 'config_change': return 'cli.notif.cat.config';
+    case 'promocao': return 'cli.notif.cat.promocao';
+    default: return 'notif.cat.sistema';
   }
 }
 
 export default function NotificacoesPage() {
   const { userId } = useAuth();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -131,7 +129,7 @@ export default function NotificacoesPage() {
     const lidas = items.filter((n) => n.isLida);
     const groups: { label: string; items: NotificationModel[] }[] = [];
     lidas.forEach((n) => {
-      const label = fullDateLabel(n.dataCriacao);
+      const label = fullDateLabel(n.dataCriacao, t, lang);
       let g = groups.find((x) => x.label === label);
       if (!g) {
         g = { label, items: [] };
@@ -140,7 +138,8 @@ export default function NotificacoesPage() {
       g.items.push(n);
     });
     return groups;
-  }, [items]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, lang]);
 
   return (
     <div className="min-h-full" style={{ backgroundColor: COLOR_BG }}>
@@ -153,13 +152,13 @@ export default function NotificacoesPage() {
               className="font-display text-xl font-bold md:text-2xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Notificações
+              {t('cli.notif.title')}
             </h1>
             <button
               onClick={refresh}
               disabled={refreshing}
               className="rounded-full p-2 transition hover:bg-black/5 disabled:opacity-50"
-              aria-label="Atualizar"
+              aria-label={t('cli.notif.refresh')}
             >
               <RefreshCcw
                 className={cn('h-5 w-5', refreshing && 'animate-spin')}
@@ -175,7 +174,7 @@ export default function NotificacoesPage() {
               className="text-[11px] font-bold uppercase tracking-[1.2px] disabled:opacity-40"
               style={{ color: COLOR_ACCENT }}
             >
-              Marcar todas como lidas
+              {t('cli.notif.markAllRead')}
             </button>
           </div>
           <div className="border-b" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -195,7 +194,7 @@ export default function NotificacoesPage() {
             <>
               {novas.length > 0 && (
                 <section className="mb-6">
-                  <SectionLabel label="Novas" />
+                  <SectionLabel label={t('cli.notif.new')} />
                   <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
                     {novas.map((n) => (
                       <NotificationCard key={n.id} n={n} onClick={() => markRead(n.id)} />
@@ -206,7 +205,7 @@ export default function NotificacoesPage() {
 
               {lidasGroups.length > 0 && (
                 <section>
-                  {novas.length > 0 && <SectionLabel label="Anteriores" />}
+                  {novas.length > 0 && <SectionLabel label={t('cli.notif.previous')} />}
                   {lidasGroups.map((g, idx) => (
                     <div key={g.label} className={cn(idx > 0 || novas.length > 0 ? 'mt-6' : '')}>
                       {(novas.length > 0 || idx > 0) && <DateLabel label={g.label} />}
@@ -251,6 +250,7 @@ function DateLabel({ label }: { label: string }) {
 }
 
 function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () => void }) {
+  const t = useT();
   const Icon = iconForTipo(n.tipo);
   const changes =
     n.metadata && typeof n.metadata === 'object' && Array.isArray((n.metadata as any).changes)
@@ -301,7 +301,7 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
           {changes && changes.length > 0 && (
             <div className="mt-3 space-y-3">
               {changes.map((c, i) => (
-                <ChangeCard key={i} field={c.field ?? 'Alteração'} oldVal={String(c.old ?? '-')} newVal={String(c.new ?? '-')} />
+                <ChangeCard key={i} field={c.field ?? t('cli.notif.changeField')} oldVal={String(c.old ?? '-')} newVal={String(c.new ?? '-')} />
               ))}
             </div>
           )}
@@ -310,7 +310,7 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
             className="mt-3 text-[11px] font-bold tracking-wide"
             style={{ color: '#A0A0A0', letterSpacing: '0.5px' }}
           >
-            {formattedTime(n.dataCriacao)} · {categoryForTipo(n.tipo)}
+            {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo)).toUpperCase()}
           </p>
         </div>
       </div>
@@ -319,6 +319,7 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
 }
 
 function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; newVal: string }) {
+  const t = useT();
   return (
     <div
       className="rounded-xl p-3"
@@ -331,7 +332,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
         {field}
       </p>
       <div className="mt-3 rounded-lg bg-white px-3 py-2.5">
-        <p className="text-[9px] font-bold uppercase text-[#A0A0A0]">Antigo:</p>
+        <p className="text-[9px] font-bold uppercase text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
         <p className="text-[13px] text-[#999] line-through">{oldVal}</p>
       </div>
       <div
@@ -339,7 +340,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
         style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px solid ${COLOR_PRIMARY}1A` }}
       >
         <p className="text-[9px] font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
-          Novo:
+          {t('cli.notif.changeNew')}
         </p>
         <p className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
           {newVal}
@@ -350,6 +351,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
 }
 
 function EmptyView() {
+  const t = useT();
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
       <BellOff className="h-16 w-16" style={{ color: `${COLOR_ACCENT}40` }} />
@@ -357,10 +359,10 @@ function EmptyView() {
         className="mt-4 font-display text-lg font-bold md:text-xl"
         style={{ color: COLOR_PRIMARY }}
       >
-        Nenhuma notificação
+        {t('cli.notif.emptyTitle')}
       </p>
       <p className="mt-1 text-sm" style={{ color: `${COLOR_PRIMARY}80` }}>
-        Você está em dia. Volte mais tarde.
+        {t('cli.notif.emptyDesc')}
       </p>
     </div>
   );
