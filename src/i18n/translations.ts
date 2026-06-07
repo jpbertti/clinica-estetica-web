@@ -1169,6 +1169,29 @@ const ptBR: Dict = {
   'nfse.statusEmitida': 'Emitida',
   'nfse.statusErro': 'Erro',
   'nfse.statusCancelada': 'Cancelada',
+
+  // Admin — Detalhes da clínica
+  'det.subtitle': 'Informações exibidas na aba "Detalhes" para os clientes',
+  'det.saved': 'Detalhes salvos.',
+  'det.parking': 'Estacionamento',
+  'det.accessibility': 'Acessibilidade',
+  'det.childCare': 'Atendimento a crianças',
+  'det.about': 'Sobre',
+  'det.aboutPlaceholder': 'Conte a história, o diferencial e a proposta da clínica...',
+  'det.amenities': 'Comodidades',
+  'det.amenitiesHint': 'O que estiver habilitado aparece com ícone para o cliente.',
+  'det.free': 'Gratuito',
+  'det.paid': 'Pago',
+  'det.paymentMethods': 'Formas de pagamento',
+  'det.paymentHint': 'Marque as formas aceitas para exibir aos clientes.',
+  'det.social': 'Redes sociais',
+  'det.noSocial': 'Nenhuma rede adicionada.',
+  'det.network': 'Rede',
+  'det.handle': '@ / usuário',
+  'det.handlePlaceholder': 'sua.clinica',
+  'det.alsoShown': 'Também exibidos na aba "Detalhes" (configurados em outras telas):',
+  'det.serviceHours': 'Horários de atendimento',
+  'det.addressContact': 'Endereço e contato',
 };
 
 const enUS: Dict = {
@@ -2261,6 +2284,28 @@ const enUS: Dict = {
   'nfse.statusEmitida': 'Issued',
   'nfse.statusErro': 'Error',
   'nfse.statusCancelada': 'Canceled',
+
+  'det.subtitle': 'Information shown on the "Details" tab for clients',
+  'det.saved': 'Details saved.',
+  'det.parking': 'Parking',
+  'det.accessibility': 'Accessibility',
+  'det.childCare': 'Child-friendly',
+  'det.about': 'About',
+  'det.aboutPlaceholder': 'Tell the story, differentials and proposal of the clinic...',
+  'det.amenities': 'Amenities',
+  'det.amenitiesHint': 'Whatever is enabled appears with an icon to the client.',
+  'det.free': 'Free',
+  'det.paid': 'Paid',
+  'det.paymentMethods': 'Payment methods',
+  'det.paymentHint': 'Check the accepted methods to display to clients.',
+  'det.social': 'Social media',
+  'det.noSocial': 'No social media added.',
+  'det.network': 'Network',
+  'det.handle': '@ / username',
+  'det.handlePlaceholder': 'your.clinic',
+  'det.alsoShown': 'Also shown on the "Details" tab (configured on other screens):',
+  'det.serviceHours': 'Service hours',
+  'det.addressContact': 'Address and contact',
 };
 
 export const translations: Record<Lang, Dict> = {

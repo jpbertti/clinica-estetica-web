@@ -33,19 +33,20 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 
-const COMODIDADES: Array<{ key: keyof Comodidades; label: string; icon: any }> = [
-  { key: 'wifi', label: 'Wi-Fi', icon: Wifi },
-  { key: 'estacionamento', label: 'Estacionamento', icon: Car },
-  { key: 'acessibilidade', label: 'Acessibilidade', icon: Accessibility },
-  { key: 'atendimento_crianca', label: 'Atendimento a crianças', icon: Baby },
+const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }> = [
+  { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
+  { key: 'estacionamento', labelKey: 'det.parking', icon: Car },
+  { key: 'acessibilidade', labelKey: 'det.accessibility', icon: Accessibility },
+  { key: 'atendimento_crianca', labelKey: 'det.childCare', icon: Baby },
 ];
 
-const PAGAMENTOS: Array<{ key: keyof FormasPagamento; label: string; icon: any }> = [
-  { key: 'pix', label: 'PIX', icon: QrCode },
-  { key: 'debito', label: 'Cartão de débito', icon: CreditCard },
-  { key: 'credito', label: 'Cartão de crédito', icon: CreditCard },
-  { key: 'dinheiro', label: 'Dinheiro', icon: Banknote },
+const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: any }> = [
+  { key: 'pix', labelKey: 'PIX', icon: QrCode },
+  { key: 'debito', labelKey: 'forma.cartao_debito', icon: CreditCard },
+  { key: 'credito', labelKey: 'forma.cartao_credito', icon: CreditCard },
+  { key: 'dinheiro', labelKey: 'forma.dinheiro', icon: Banknote },
 ];
 
 export const REDES_OPCOES: Array<{ value: string; label: string; icon: any }> = [
@@ -58,6 +59,7 @@ export const REDES_OPCOES: Array<{ value: string; label: string; icon: any }> = 
 
 export default function AdminDetalhesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
@@ -105,7 +107,7 @@ export default function AdminDetalhesPage() {
 
   const handleSave = async () => {
     if (!clinicaAtivaId) {
-      toast.error('Nenhuma clínica ativa selecionada.');
+      toast.error(t('srv.noActiveClinic'));
       return;
     }
     setSaving(true);
@@ -132,9 +134,9 @@ export default function AdminDetalhesPage() {
         if (error) throw error;
       }
       await config.loadConfig(clinicaAtivaId);
-      toast.success('Detalhes salvos.');
+      toast.success(t('det.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -145,11 +147,11 @@ export default function AdminDetalhesPage() {
   return (
     <div>
       <PageHeader
-        title="Detalhes da clínica"
-        subtitle="Informações exibidas na aba “Detalhes” para os clientes"
+        title={t('cfg.scDetails')}
+        subtitle={t('det.subtitle')}
         actions={
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-            Salvar
+            {t('common.salvar')}
           </Button>
         }
       />
@@ -157,28 +159,28 @@ export default function AdminDetalhesPage() {
       <div className="grid gap-6 md:grid-cols-2">
         {/* Sobre */}
         <Card className="md:col-span-2">
-          <h3 className="mb-3 font-display text-lg text-primary">Sobre</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('det.about')}</h3>
           <textarea
             value={sobre}
             onChange={(e) => setSobre(e.target.value)}
             rows={4}
             className="input-field resize-none"
-            placeholder="Conte a história, o diferencial e a proposta da clínica..."
+            placeholder={t('det.aboutPlaceholder')}
           />
         </Card>
 
         {/* Comodidades */}
         <Card>
-          <h3 className="mb-1 font-display text-lg text-primary">Comodidades</h3>
+          <h3 className="mb-1 font-display text-lg text-primary">{t('det.amenities')}</h3>
           <p className="mb-3 text-xs text-ink-muted">
-            O que estiver habilitado aparece com ícone para o cliente.
+            {t('det.amenitiesHint')}
           </p>
           <div className="space-y-2">
-            {COMODIDADES.map(({ key, label, icon: Icon }) => (
+            {COMODIDADES.map(({ key, labelKey, icon: Icon }) => (
               <div key={key}>
                 <ToggleRow
                   icon={<Icon className="h-5 w-5" />}
-                  label={label}
+                  label={t(labelKey)}
                   checked={!!comodidades[key]}
                   onToggle={() => toggleComodidade(key)}
                 />
@@ -194,7 +196,7 @@ export default function AdminDetalhesPage() {
                           : 'border-divider bg-white text-ink-muted hover:border-primary/40'
                       }`}
                     >
-                      Gratuito
+                      {t('det.free')}
                     </button>
                     <button
                       type="button"
@@ -206,7 +208,7 @@ export default function AdminDetalhesPage() {
                       }`}
                     >
                       <Banknote className="h-4 w-4" />
-                      Pago
+                      {t('det.paid')}
                     </button>
                   </div>
                 )}
@@ -217,16 +219,16 @@ export default function AdminDetalhesPage() {
 
         {/* Formas de pagamento */}
         <Card>
-          <h3 className="mb-1 font-display text-lg text-primary">Formas de pagamento</h3>
+          <h3 className="mb-1 font-display text-lg text-primary">{t('det.paymentMethods')}</h3>
           <p className="mb-3 text-xs text-ink-muted">
-            Marque as formas aceitas para exibir aos clientes.
+            {t('det.paymentHint')}
           </p>
           <div className="space-y-2">
-            {PAGAMENTOS.map(({ key, label, icon: Icon }) => (
+            {PAGAMENTOS.map(({ key, labelKey, icon: Icon }) => (
               <ToggleRow
                 key={key}
                 icon={<Icon className="h-5 w-5" />}
-                label={label}
+                label={t(labelKey)}
                 checked={!!formasPagamento[key]}
                 onToggle={() => togglePagamento(key)}
               />
@@ -237,19 +239,19 @@ export default function AdminDetalhesPage() {
         {/* Redes sociais */}
         <Card className="md:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-lg text-primary">Redes sociais</h3>
+            <h3 className="font-display text-lg text-primary">{t('det.social')}</h3>
             <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede}>
-              Adicionar
+              {t('common.adicionar')}
             </Button>
           </div>
           {redes.length === 0 ? (
-            <p className="text-sm text-ink-muted">Nenhuma rede adicionada.</p>
+            <p className="text-sm text-ink-muted">{t('det.noSocial')}</p>
           ) : (
             <div className="space-y-3">
               {redes.map((r, i) => (
                 <div key={i} className="flex flex-wrap items-end gap-3">
                   <div className="w-44">
-                    <label className="label">Rede</label>
+                    <label className="label">{t('det.network')}</label>
                     <select
                       value={r.rede}
                       onChange={(e) => updateRede(i, { rede: e.target.value })}
@@ -264,16 +266,16 @@ export default function AdminDetalhesPage() {
                   </div>
                   <div className="min-w-[180px] flex-1">
                     <Input
-                      label="@ / usuário"
+                      label={t('det.handle')}
                       value={r.handle}
                       onChange={(e) => updateRede(i, { handle: e.target.value })}
-                      placeholder="sua.clinica"
+                      placeholder={t('det.handlePlaceholder')}
                     />
                   </div>
                   <button
                     onClick={() => removeRede(i)}
                     className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg text-status-error hover:bg-status-error/10"
-                    aria-label="Remover"
+                    aria-label={t('common.remover')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -286,20 +288,20 @@ export default function AdminDetalhesPage() {
         {/* Atalhos pra dados configurados em outras telas */}
         <Card className="md:col-span-2 bg-bg">
           <p className="mb-3 text-sm font-semibold text-primary">
-            Também exibidos na aba “Detalhes” (configurados em outras telas):
+            {t('det.alsoShown')}
           </p>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => navigate('/admin/horarios')}
               className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >
-              <Clock className="h-4 w-4" /> Horários de atendimento
+              <Clock className="h-4 w-4" /> {t('det.serviceHours')}
             </button>
             <button
               onClick={() => navigate('/admin/configuracoes')}
               className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >
-              <MapPin className="h-4 w-4" /> Endereço e contato
+              <MapPin className="h-4 w-4" /> {t('det.addressContact')}
             </button>
           </div>
         </Card>
