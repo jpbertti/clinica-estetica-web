@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { currency, dateBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 const PROVEDORES = [
   { value: 'focus_nfe', label: 'Focus NFe' },
@@ -25,8 +26,9 @@ const REGIMES = [
   { value: 'lucro_presumido', label: 'Lucro Presumido' },
   { value: 'lucro_real', label: 'Lucro Real' },
 ];
-const STATUS_LABEL: Record<string, string> = {
-  pendente: 'Pendente', processando: 'Processando', emitida: 'Emitida', erro: 'Erro', cancelada: 'Cancelada',
+const STATUS_KEY: Record<string, string> = {
+  pendente: 'nfse.statusPendente', processando: 'nfse.statusProcessando', emitida: 'nfse.statusEmitida',
+  erro: 'nfse.statusErro', cancelada: 'nfse.statusCancelada',
 };
 
 const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
@@ -44,6 +46,7 @@ const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
 
 export default function AdminNfsePage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [cfg, setCfg] = useState<Omit<NfseConfigModel, 'clinicaId'>>(DEFAULT_CFG);
   const [notas, setNotas] = useState<NfseNotaModel[]>([]);
@@ -66,9 +69,10 @@ export default function AdminNfsePage() {
         }
         setNotas(ns);
       })
-      .catch((e: any) => toast.error(e?.message ?? 'Erro ao carregar.'))
+      .catch((e: any) => toast.error(e?.message ?? t('pag.loadError')))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaAtivaId]);
 
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
@@ -79,9 +83,9 @@ export default function AdminNfsePage() {
     setSaving(true);
     try {
       await nfseRepo.saveConfig(clinicaAtivaId, cfg);
-      toast.success('Configuração de NFS-e salva.');
+      toast.success(t('nfse.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -92,15 +96,15 @@ export default function AdminNfsePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title="NFS-e (Nota Fiscal de Serviço)"
-        subtitle="Configuração fiscal da clínica"
+        title={t('nfse.title')}
+        subtitle={t('nfse.subtitle')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/configuracoes')}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              Salvar
+              {t('common.salvar')}
             </Button>
           </div>
         }
@@ -109,44 +113,46 @@ export default function AdminNfsePage() {
       <Card className="mb-4 flex items-start gap-3 border border-accent/40 bg-accent/5">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <p className="text-sm text-ink-muted">
-          Configure aqui os dados fiscais. A <strong>emissão automática</strong> depende da função de
-          emissão do provedor (token nas variáveis de ambiente seguras) — pendente de implantação em produção.
-          No modo <strong>homologação</strong> as notas são de teste.
+          {t('nfse.infoNote')}
         </p>
       </Card>
 
       <Card className="space-y-4">
         <label className="flex items-center gap-3">
           <input type="checkbox" checked={cfg.ativo} onChange={(e) => set('ativo', e.target.checked)} className="h-4 w-4" />
-          <span className="font-semibold text-primary">Emissão de NFS-e ativa</span>
+          <span className="font-semibold text-primary">{t('nfse.active')}</span>
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="label">Provedor</label>
+            <label className="label">{t('nfse.provider')}</label>
             <select className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value)}>
-              {PROVEDORES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+              {PROVEDORES.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.value === 'manual' ? t('nfse.providerManual') : p.label}
+                </option>
+              ))}
             </select>
           </div>
           <div>
-            <label className="label">Ambiente</label>
+            <label className="label">{t('pag.environment')}</label>
             <select className="input-field" value={cfg.ambiente} onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}>
-              <option value="homologacao">Homologação (teste)</option>
-              <option value="producao">Produção</option>
+              <option value="homologacao">{t('nfse.homolog')}</option>
+              <option value="producao">{t('pag.production')}</option>
             </select>
           </div>
-          <Input label="Razão social" value={cfg.razaoSocial ?? ''} onChange={(e) => set('razaoSocial', e.target.value)} />
+          <Input label={t('nfse.companyName')} value={cfg.razaoSocial ?? ''} onChange={(e) => set('razaoSocial', e.target.value)} />
           <Input label="CNPJ" value={cfg.cnpj ?? ''} onChange={(e) => set('cnpj', e.target.value)} placeholder="00.000.000/0000-00" />
-          <Input label="Inscrição municipal" value={cfg.inscricaoMunicipal ?? ''} onChange={(e) => set('inscricaoMunicipal', e.target.value)} />
+          <Input label={t('nfse.municipalReg')} value={cfg.inscricaoMunicipal ?? ''} onChange={(e) => set('inscricaoMunicipal', e.target.value)} />
           <div>
-            <label className="label">Regime tributário</label>
+            <label className="label">{t('nfse.taxRegime')}</label>
             <select className="input-field" value={cfg.regimeTributario ?? ''} onChange={(e) => set('regimeTributario', e.target.value)}>
               {REGIMES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
           </div>
-          <Input label="Código do serviço (LC 116)" value={cfg.codigoServico ?? ''} onChange={(e) => set('codigoServico', e.target.value)} placeholder="Ex.: 0601" />
+          <Input label={t('nfse.serviceCode')} value={cfg.codigoServico ?? ''} onChange={(e) => set('codigoServico', e.target.value)} placeholder={t('nfse.serviceCodePlaceholder')} />
           <Input
-            label="Alíquota ISS (%)"
+            label={t('nfse.issRate')}
             type="number"
             step="0.01"
             value={String(cfg.aliquotaIss ?? 0)}
@@ -155,29 +161,29 @@ export default function AdminNfsePage() {
         </div>
 
         <Textarea
-          label="Descrição padrão do serviço"
+          label={t('nfse.defaultDesc')}
           value={cfg.descricaoPadrao ?? ''}
           onChange={(e) => set('descricaoPadrao', e.target.value)}
-          placeholder="Ex.: Procedimento estético"
+          placeholder={t('nfse.defaultDescPlaceholder')}
         />
       </Card>
 
       <div className="mt-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-lg text-primary">
-          <FileCheck2 className="h-5 w-5 text-accent" /> Notas emitidas
+          <FileCheck2 className="h-5 w-5 text-accent" /> {t('nfse.issued')}
         </h2>
         {notas.length === 0 ? (
-          <Card><p className="text-sm text-ink-muted">Nenhuma nota emitida ainda.</p></Card>
+          <Card><p className="text-sm text-ink-muted">{t('nfse.noneIssued')}</p></Card>
         ) : (
           <Card className="!p-0">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
-                  <th className="px-4 py-3">Data</th>
-                  <th className="px-4 py-3">Cliente</th>
-                  <th className="px-4 py-3 text-right">Valor</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Número</th>
+                  <th className="px-4 py-3">{t('common.data')}</th>
+                  <th className="px-4 py-3">{t('common.cliente')}</th>
+                  <th className="px-4 py-3 text-right">{t('common.valor')}</th>
+                  <th className="px-4 py-3">{t('common.status')}</th>
+                  <th className="px-4 py-3">{t('nfse.number')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,7 +192,7 @@ export default function AdminNfsePage() {
                     <td className="px-4 py-3">{dateBR(n.criadoEm)}</td>
                     <td className="px-4 py-3">{n.clienteNome ?? '—'}</td>
                     <td className="px-4 py-3 text-right">{currency(n.valor)}</td>
-                    <td className="px-4 py-3">{STATUS_LABEL[n.status] ?? n.status}</td>
+                    <td className="px-4 py-3">{STATUS_KEY[n.status] ? t(STATUS_KEY[n.status]) : n.status}</td>
                     <td className="px-4 py-3">
                       {n.urlPdf ? (
                         <a href={n.urlPdf} target="_blank" rel="noreferrer" className="text-primary underline">{n.numero ?? 'PDF'}</a>
