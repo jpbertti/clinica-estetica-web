@@ -29,21 +29,19 @@ import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 const COLOR_SOFT_GREEN = '#6E8F7B';
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
 type EditField = 'nome' | 'email' | 'telefone';
 
 export default function PerfilPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const {
     userNome,
     userEmail,
@@ -70,7 +68,7 @@ export default function PerfilPage() {
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
 
-  const PALAVRA_CONFIRMACAO = 'Confirmar';
+  const PALAVRA_CONFIRMACAO = t('cli.perfil.confirmWord');
   const podeExcluir = confirmText.trim() === PALAVRA_CONFIRMACAO;
 
   const abrirExclusao = () => {
@@ -88,9 +86,9 @@ export default function PerfilPage() {
     setUpdating(true);
     try {
       await baixarMeusDados();
-      showToast('Seus dados foram baixados.');
+      showToast(t('cli.perfil.dataDownloaded'));
     } catch (e: any) {
-      showToast(e?.message ?? 'Erro ao exportar dados.', false);
+      showToast(e?.message ?? t('cli.perfil.exportError'), false);
     } finally {
       setUpdating(false);
     }
@@ -106,7 +104,7 @@ export default function PerfilPage() {
     } catch (e: any) {
       setDeleting(false);
       fecharExclusao();
-      showToast(e?.message ?? 'Erro ao excluir a conta.', false);
+      showToast(e?.message ?? t('cli.perfil.deleteError'), false);
     }
   };
 
@@ -116,13 +114,13 @@ export default function PerfilPage() {
   };
 
   const formatDate = (iso: string | null) => {
-    if (!iso) return 'Cliente desde 14 de Março de 2024';
+    const fmt = (d: Date) =>
+      `${t('cli.perfil.clientSincePrefix')}${new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d)}`;
+    if (!iso) return fmt(new Date('2024-03-14T00:00:00'));
     try {
-      const d = new Date(iso);
-      const day = String(d.getDate()).padStart(2, '0');
-      return `Cliente desde ${day} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+      return fmt(new Date(iso));
     } catch {
-      return 'Cliente desde 14 de Março de 2024';
+      return fmt(new Date('2024-03-14T00:00:00'));
     }
   };
 
@@ -135,9 +133,9 @@ export default function PerfilPage() {
     setUpdating(true);
     try {
       await uploadAvatar(file);
-      showToast('Foto de perfil atualizada!');
+      showToast(t('cli.perfil.avatarUpdated'));
     } catch (err: any) {
-      showToast('Erro ao atualizar imagem: ' + (err?.message ?? ''), false);
+      showToast(t('cli.perfil.avatarError') + (err?.message ?? ''), false);
     } finally {
       setUpdating(false);
     }
@@ -158,18 +156,18 @@ export default function PerfilPage() {
 
     if (editing === 'email') {
       if (!value.includes('@') || !value.includes('.')) {
-        setEditError('E-mail inválido.');
+        setEditError(t('cli.perfil.invalidEmail'));
         return;
       }
     } else if (editing === 'telefone') {
       const digits = value.replace(/\D/g, '');
       if (digits.length < 10) {
-        setEditError('Telefone inválido.');
+        setEditError(t('cli.perfil.invalidPhone'));
         return;
       }
     } else if (editing === 'nome') {
       if (value.length < 2) {
-        setEditError('Nome inválido.');
+        setEditError(t('cli.perfil.invalidName'));
         return;
       }
     }
@@ -183,10 +181,10 @@ export default function PerfilPage() {
       } else if (editing === 'telefone') {
         await updateProfile({ telefone: value.replace(/\D/g, '') });
       }
-      showToast('Perfil atualizado!');
+      showToast(t('cli.perfil.updated'));
       setEditing(null);
     } catch (err: any) {
-      setEditError(err?.message ?? 'Erro ao atualizar.');
+      setEditError(err?.message ?? t('cli.perfil.updateError'));
     } finally {
       setUpdating(false);
     }
@@ -208,7 +206,7 @@ export default function PerfilPage() {
               className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Perfil
+              {t('cli.perfil.title')}
             </h1>
           </div>
           <div
@@ -234,7 +232,7 @@ export default function PerfilPage() {
                 <img
                   src={
                     userAvatarUrl ??
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(userNome ?? 'Cliente')}&background=2F5E46&color=fff&size=512`
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(userNome ?? t('common.cliente'))}&background=2F5E46&color=fff&size=512`
                   }
                   alt=""
                   className="h-full w-full object-cover"
@@ -249,7 +247,7 @@ export default function PerfilPage() {
                   border: '3px solid #FFFFFF',
                   boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
                 }}
-                aria-label="Trocar foto"
+                aria-label={t('cli.perfil.changePhoto')}
               >
                 <Camera className="h-5 w-5 text-white" />
               </button>
@@ -266,7 +264,7 @@ export default function PerfilPage() {
               className="mt-6 font-display text-2xl font-bold md:text-[28px]"
               style={{ color: COLOR_PRIMARY }}
             >
-              {userNome ?? 'Usuário'}
+              {userNome ?? t('cli.perfil.user')}
             </h2>
             <p
               className="mt-2 text-sm italic"
@@ -289,7 +287,7 @@ export default function PerfilPage() {
                 className="font-display text-xl font-bold md:text-2xl"
                 style={{ color: COLOR_PRIMARY }}
               >
-                Informações Pessoais
+                {t('cli.perfil.personalInfo')}
               </h3>
             </div>
 
@@ -302,18 +300,18 @@ export default function PerfilPage() {
             >
               <div className="grid grid-cols-1 gap-5 pl-1">
                 <InfoRow
-                  label="NOME COMPLETO"
-                  value={userNome ?? 'Não informado'}
+                  label={t('cli.perfil.fullName')}
+                  value={userNome ?? t('cli.prod.notInformed')}
                   onEdit={() => openEdit('nome')}
                 />
                 <InfoRow
-                  label="E-MAIL"
-                  value={userEmail ?? 'Não informado'}
+                  label={t('pwd.emailLabel')}
+                  value={userEmail ?? t('cli.prod.notInformed')}
                   onEdit={() => openEdit('email')}
                 />
                 <InfoRow
-                  label="TELEFONE"
-                  value={userTelefone ? phoneMask(userTelefone) : 'Não informado'}
+                  label={t('cli.perfil.phoneLabel')}
+                  value={userTelefone ? phoneMask(userTelefone) : t('cli.prod.notInformed')}
                   onEdit={() => openEdit('telefone')}
                 />
               </div>
@@ -333,45 +331,45 @@ export default function PerfilPage() {
               className="font-display text-xl font-bold md:text-2xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Configurações
+              {t('nav.configuracoes')}
             </h3>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <ActionItem
               icon={<ShoppingBag className="h-5 w-5" />}
-              title="Produtos Comprados"
-              subtitle="Histórico de compras de produtos"
+              title={t('cli.prod.title')}
+              subtitle={t('cli.perfil.subProducts')}
               onClick={() => navigate('/meus-produtos')}
             />
             <ActionItem
               icon={<Package className="h-5 w-5" />}
-              title="Meus Pacotes"
-              subtitle="Visualize seus pacotes e sessões"
+              title={t('cli.pkg.title')}
+              subtitle={t('cli.perfil.subPackages')}
               onClick={() => navigate('/meus-pacotes')}
             />
             <ActionItem
               icon={<ClipboardList className="h-5 w-5" />}
-              title="Fichas de Avaliação"
-              subtitle="Suas fichas de anamnese e atendimentos"
+              title={t('cli.fichas.title')}
+              subtitle={t('cli.perfil.subForms')}
               onClick={() => navigate('/minhas-fichas')}
             />
             <ActionItem
               icon={<FileSignature className="h-5 w-5" />}
-              title="Termos de Consentimento"
-              subtitle="Seus termos assinados"
+              title={t('cli.termos.title')}
+              subtitle={t('cli.perfil.subTerms')}
               onClick={() => navigate('/meus-termos')}
             />
             <ActionItem
               icon={<Images className="h-5 w-5" />}
-              title="Fotos Antes/Depois"
-              subtitle="Acompanhe sua evolução em fotos"
+              title={t('cli.fotos.title')}
+              subtitle={t('cli.perfil.subPhotos')}
               onClick={() => navigate('/minhas-fotos')}
             />
             {canInstall && (
               <ActionItem
                 icon={<Download className="h-5 w-5" />}
-                title="Instalar aplicativo"
-                subtitle="Adicione o app à tela inicial"
+                title={t('cli.perfil.installTitle')}
+                subtitle={t('cli.perfil.installSub')}
                 onClick={promptInstall}
               />
             )}
@@ -380,13 +378,13 @@ export default function PerfilPage() {
                 icon={
                   push.enabled ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />
                 }
-                title={push.enabled ? 'Desativar notificações' : 'Ativar notificações'}
+                title={push.enabled ? t('cli.perfil.pushOff') : t('cli.perfil.pushOn')}
                 subtitle={
                   push.busy
-                    ? 'Processando...'
+                    ? t('cli.perfil.processing')
                     : push.enabled
-                      ? 'Você recebe avisos neste dispositivo'
-                      : 'Receba avisos de agendamentos e novidades'
+                      ? t('cli.perfil.pushOnSub')
+                      : t('cli.perfil.pushOffSub')
                 }
                 onClick={push.toggle}
               />
@@ -394,8 +392,8 @@ export default function PerfilPage() {
             {isProfVal && (
               <ActionItem
                 icon={<CalendarClock className="h-5 w-5" />}
-                title="Gerenciar Agenda"
-                subtitle="Configurar horário de almoço e bloqueios"
+                title={t('cli.perfil.manageAgenda')}
+                subtitle={t('cli.perfil.manageAgendaSub')}
                 onClick={() => navigate('/profissional/gerenciar-agenda')}
               />
             )}
@@ -403,52 +401,52 @@ export default function PerfilPage() {
               <>
                 <ActionItem
                   icon={<Megaphone className="h-5 w-5" />}
-                  title="Gerenciador de Promoções"
-                  subtitle="Gerencie os banners da tela inicial"
+                  title={t('cli.perfil.promoManager')}
+                  subtitle={t('cli.perfil.promoManagerSub')}
                   onClick={() => navigate('/admin/promocoes')}
                 />
                 <ActionItem
                   icon={<ShieldCheck className="h-5 w-5" />}
-                  title="Continuar no Painel"
-                  subtitle="Voltar ao menu administrativo"
+                  title={t('cli.perfil.backPanel')}
+                  subtitle={t('cli.perfil.backPanelSub')}
                   onClick={() => navigate('/admin')}
                 />
               </>
             )}
             <ActionItem
               icon={<Lock className="h-5 w-5" />}
-              title="Alterar Senha"
-              subtitle="Mantenha sua conta segura"
+              title={t('pwd.changeTitle')}
+              subtitle={t('cli.perfil.changePwdSub')}
               onClick={() => navigate('/alterar-senha')}
             />
             <ActionItem
               icon={<Star className="h-5 w-5" />}
-              title="Histórico de Avaliações"
-              subtitle="Minhas notas e comentários"
+              title={t('cli.perfil.reviewHistory')}
+              subtitle={t('cli.perfil.reviewHistorySub')}
               onClick={() => navigate('/historico-avaliacoes')}
             />
             <ActionItem
               icon={<HelpCircle className="h-5 w-5" />}
-              title="Ajuda & Suporte"
-              subtitle="Tire dúvidas e fale com a gente"
+              title={t('cli.help.title')}
+              subtitle={t('cli.perfil.helpSub')}
               onClick={() => navigate('/ajuda-suporte')}
             />
             <ActionItem
               icon={<Download className="h-5 w-5" />}
-              title="Baixar meus dados"
-              subtitle="Exportar meus dados pessoais (LGPD)"
+              title={t('cli.perfil.downloadData')}
+              subtitle={t('cli.perfil.downloadDataSub')}
               onClick={handleBaixarDados}
             />
             <ActionItem
               icon={<Trash2 className="h-5 w-5" />}
-              title="Excluir minha conta"
-              subtitle="Apagar/anonimizar meus dados (LGPD)"
+              title={t('cli.perfil.deleteAccount')}
+              subtitle={t('cli.perfil.deleteAccountSub')}
               onClick={abrirExclusao}
             />
             <ActionItem
               icon={<LogOut className="h-5 w-5" />}
-              title="Sair da conta"
-              subtitle="Encerrar sessão no aplicativo"
+              title={t('clogout.confirm')}
+              subtitle={t('cli.perfil.logoutSub')}
               onClick={() => navigate('/confirmacao-logout')}
             />
           </div>
@@ -471,20 +469,18 @@ export default function PerfilPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-status-error-light text-status-error">
                 <Trash2 className="h-5 w-5" />
               </span>
-              <h3 className="font-display text-lg font-bold text-primary">Excluir minha conta</h3>
+              <h3 className="font-display text-lg font-bold text-primary">{t('cli.perfil.deleteAccount')}</h3>
             </div>
             <p className="text-sm text-ink">
-              Esta ação <strong>encerra o seu acesso</strong> ao aplicativo: você não conseguirá
-              mais entrar com esta conta. Seus agendamentos futuros em aberto serão cancelados.
+              {t('cli.perfil.deleteBody1A')}<strong>{t('cli.perfil.deleteBodyStrong')}</strong>{t('cli.perfil.deleteBody1B')}
             </p>
             <p className="mt-2 text-xs text-ink-muted">
-              A clínica mantém seu histórico de atendimentos (fichas, termos e fotos) conforme
-              obrigações legais. Para voltar a usar o app, será necessário criar uma nova conta.
+              {t('cli.perfil.deleteBody2')}
             </p>
 
             <label className="mt-4 block">
               <span className="text-sm text-ink">
-                Para confirmar, digite <strong>{PALAVRA_CONFIRMACAO}</strong> abaixo:
+                {t('cli.perfil.confirmTypeA')}<strong>{PALAVRA_CONFIRMACAO}</strong>{t('cli.perfil.confirmTypeB')}
               </span>
               <input
                 value={confirmText}
@@ -493,7 +489,7 @@ export default function PerfilPage() {
                 placeholder={PALAVRA_CONFIRMACAO}
                 autoFocus
                 autoComplete="off"
-                aria-label={`Digite ${PALAVRA_CONFIRMACAO} para confirmar`}
+                aria-label={`${t('cli.perfil.typeAriaA')}${PALAVRA_CONFIRMACAO}${t('cli.perfil.typeAriaB')}`}
                 className="input-field mt-1.5"
                 onKeyDown={(e) => { if (e.key === 'Enter' && podeExcluir) handleExcluirConta(); }}
               />
@@ -505,7 +501,7 @@ export default function PerfilPage() {
                 disabled={deleting}
                 className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
               >
-                Cancelar
+                {t('common.cancelar')}
               </button>
               <button
                 onClick={handleExcluirConta}
@@ -517,7 +513,7 @@ export default function PerfilPage() {
                 ) : (
                   <Trash2 className="h-4 w-4" />
                 )}
-                Excluir definitivamente
+                {t('cli.perfil.deletePermanently')}
               </button>
             </div>
           </div>
@@ -559,6 +555,7 @@ function InfoRow({
   value: string;
   onEdit: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-end gap-3">
       <div className="flex-1 min-w-0">
@@ -577,7 +574,7 @@ function InfoRow({
         className="text-xs font-bold uppercase"
         style={{ color: COLOR_ACCENT }}
       >
-        Editar
+        {t('ana.edit')}
       </button>
     </div>
   );
@@ -644,8 +641,9 @@ function EditDialog({
   error: string | null;
   saving: boolean;
 }) {
+  const t = useT();
   const title =
-    field === 'nome' ? 'Nome' : field === 'email' ? 'E-mail' : 'Telefone';
+    field === 'nome' ? t('cli.perfil.fieldName') : field === 'email' ? t('cli.perfil.fieldEmail') : t('cli.perfil.fieldPhone');
   const handleChange = (v: string) => {
     if (field === 'telefone') onChange(phoneMask(v));
     else onChange(v);
@@ -663,13 +661,13 @@ function EditDialog({
           className="font-display text-xl font-bold"
           style={{ color: COLOR_PRIMARY }}
         >
-          Editar {title}
+          {t('ana.edit')} {title}
         </h3>
         <div className="mt-4">
           <input
             value={value}
             onChange={(e) => handleChange(e.target.value)}
-            placeholder={`Digite o novo ${title}`}
+            placeholder={`${t('cli.perfil.enterNew')} ${title}`}
             type={field === 'email' ? 'email' : 'text'}
             inputMode={field === 'telefone' ? 'tel' : 'text'}
             className="w-full border-b bg-transparent py-2 outline-none transition"
@@ -690,7 +688,7 @@ function EditDialog({
               border: `1px solid ${COLOR_PRIMARY}1A`,
             }}
           >
-            Cancelar
+            {t('common.cancelar')}
           </button>
           <button
             onClick={onSave}
@@ -701,7 +699,7 @@ function EditDialog({
             {saving ? (
               <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Salvar'
+              t('common.salvar')
             )}
           </button>
         </div>
