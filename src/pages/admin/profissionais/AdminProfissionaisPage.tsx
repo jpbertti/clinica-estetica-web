@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -35,6 +36,7 @@ type StatusFilter = 'todos' | 'ativo' | 'inativo';
 
 export default function AdminProfissionaisPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
   const [tipo, setTipo] = useState<TipoFilter>('todos');
@@ -66,14 +68,14 @@ export default function AdminProfissionaisPage() {
   return (
     <div>
       <PageHeader
-        title="Profissionais"
-        subtitle={`${list.length} ${list.length === 1 ? 'cadastrado' : 'cadastrados'}`}
+        title={t('nav.profissionais')}
+        subtitle={`${list.length} ${list.length === 1 ? t('cli.registered1') : t('cli.registeredN')}`}
         actions={
           <Button
             leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => navigate('/admin/profissionais/novo')}
           >
-            Novo profissional
+            {t('profm.new')}
           </Button>
         }
       />
@@ -82,7 +84,7 @@ export default function AdminProfissionaisPage() {
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder="Buscar por nome ou e-mail..."
+            placeholder={t('cli.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="md:flex-1"
@@ -92,18 +94,18 @@ export default function AdminProfissionaisPage() {
             onChange={(e) => setTipo(e.target.value as TipoFilter)}
             className="input-field md:w-44"
           >
-            <option value="todos">Todos os tipos</option>
-            <option value="profissional">Profissional</option>
-            <option value="admin">Administrador</option>
+            <option value="todos">{t('profm.allTypes')}</option>
+            <option value="profissional">{t('common.profissional')}</option>
+            <option value="admin">{t('papel.admin')}</option>
           </select>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as StatusFilter)}
             className="input-field md:w-36"
           >
-            <option value="todos">Todos status</option>
-            <option value="ativo">Ativos</option>
-            <option value="inativo">Inativos</option>
+            <option value="todos">{t('prod.allStatus')}</option>
+            <option value="ativo">{t('cli.active')}</option>
+            <option value="inativo">{t('cli.inactive')}</option>
           </select>
         </div>
       </Card>
@@ -113,10 +115,10 @@ export default function AdminProfissionaisPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<UserCog className="h-10 w-10" />}
-          title="Nenhum profissional encontrado"
+          title={t('profm.none')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/profissionais/novo')}>
-              Cadastrar
+              {t('cli.register')}
             </Button>
           }
         />
@@ -139,13 +141,14 @@ function ProfessionalCard({
   onChanged: () => void;
 }) {
   const navigate = useNavigate();
+  const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = prof.tipo === 'admin' || prof.tipo === 'administrador';
   const isActive = prof.ativo !== false;
 
   const blockIfInactive = () => {
     if (!isActive) {
-      toast.error('Profissional inativo — ative antes de vincular itens.');
+      toast.error(t('profm.inactiveBlock'));
       return true;
     }
     return false;
@@ -165,8 +168,8 @@ function ProfessionalCard({
             <p className="truncate font-display text-base font-bold text-primary">
               {prof.nomeCompleto}
             </p>
-            {isAdmin && <Badge tone="info">ADMIN</Badge>}
-            {!isActive && <Badge tone="error">INATIVO</Badge>}
+            {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
+            {!isActive && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
           </div>
           <p className="truncate text-xs text-ink-muted">{prof.cargo ?? '—'}</p>
           <p className="truncate text-xs text-ink-muted">{prof.email}</p>
@@ -175,7 +178,7 @@ function ProfessionalCard({
           <button
             onClick={() => setMenuOpen((v) => !v)}
             className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
-            aria-label="Ações"
+            aria-label={t('common.acoes')}
           >
             <MoreVertical className="h-4 w-4" />
           </button>
@@ -190,7 +193,7 @@ function ProfessionalCard({
                     navigate('/admin/profissionais/editar', { state: { professional: prof } });
                   }}
                 >
-                  Editar dados
+                  {t('profm.editData')}
                 </MenuItem>
                 <MenuItem
                   icon={<Sparkles className="h-4 w-4" />}
@@ -200,7 +203,7 @@ function ProfessionalCard({
                     navigate('/admin/profissionais/vincular', { state: { professional: prof } });
                   }}
                 >
-                  Vincular serviços
+                  {t('profm.linkServices')}
                 </MenuItem>
                 <MenuItem
                   icon={<Layers className="h-4 w-4" />}
@@ -212,7 +215,7 @@ function ProfessionalCard({
                     });
                   }}
                 >
-                  Vincular pacotes
+                  {t('profm.linkPackages')}
                 </MenuItem>
                 <MenuItem
                   icon={<CalendarClock className="h-4 w-4" />}
@@ -221,7 +224,7 @@ function ProfessionalCard({
                     navigate(`/admin/profissionais/horarios-trabalho/${prof.id}`);
                   }}
                 >
-                  Horários de trabalho
+                  {t('profm.workingHours')}
                 </MenuItem>
                 <MenuItem
                   icon={<Utensils className="h-4 w-4" />}
@@ -230,7 +233,7 @@ function ProfessionalCard({
                     navigate(`/admin/profissionais/almoco/${prof.id}`);
                   }}
                 >
-                  Horário de almoço
+                  {t('profm.lunchTime')}
                 </MenuItem>
                 <div className="my-1 border-t border-divider" />
                 <MenuItem
@@ -245,14 +248,14 @@ function ProfessionalCard({
                     setMenuOpen(false);
                     try {
                       await professionalsRepo.update(prof.id, { ativo: !isActive });
-                      toast.success(isActive ? 'Profissional inativado.' : 'Profissional ativado.');
+                      toast.success(isActive ? t('profm.inactivated') : t('profm.activated'));
                       onChanged();
                     } catch (e: any) {
-                      toast.error(e?.message ?? 'Erro ao alterar status.');
+                      toast.error(e?.message ?? t('srv.statusError'));
                     }
                   }}
                 >
-                  {isActive ? 'Inativar' : 'Ativar'}
+                  {isActive ? t('profm.inactivate') : t('profm.activate')}
                 </MenuItem>
               </div>
             </>
@@ -260,7 +263,7 @@ function ProfessionalCard({
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between text-[11px] text-ink-muted">
-        <span>Comissão: {prof.comissaoAgendamentosPercentual ?? 0}% / {prof.comissaoProdutosPercentual ?? 0}%</span>
+        <span>{t('common.comissao')}: {prof.comissaoAgendamentosPercentual ?? 0}% / {prof.comissaoProdutosPercentual ?? 0}%</span>
       </div>
     </div>
   );

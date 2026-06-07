@@ -949,6 +949,22 @@ const ptBR: Dict = {
   'prodf.forAlert': 'Para alerta',
   'prodf.validity': 'Validade',
   'prodf.createBtn': 'Cadastrar produto',
+
+  // Admin — Profissionais (gestão)
+  'profm.new': 'Novo profissional',
+  'profm.allTypes': 'Todos os tipos',
+  'profm.none': 'Nenhum profissional encontrado',
+  'profm.badgeAdmin': 'ADMIN',
+  'profm.inactiveBlock': 'Profissional inativo — ative antes de vincular itens.',
+  'profm.editData': 'Editar dados',
+  'profm.linkServices': 'Vincular serviços',
+  'profm.linkPackages': 'Vincular pacotes',
+  'profm.workingHours': 'Horários de trabalho',
+  'profm.lunchTime': 'Horário de almoço',
+  'profm.inactivated': 'Profissional inativado.',
+  'profm.activated': 'Profissional ativado.',
+  'profm.inactivate': 'Inativar',
+  'profm.activate': 'Ativar',
 };
 
 const enUS: Dict = {
@@ -1831,6 +1847,21 @@ const enUS: Dict = {
   'prodf.forAlert': 'For alert',
   'prodf.validity': 'Validity',
   'prodf.createBtn': 'Register product',
+
+  'profm.new': 'New professional',
+  'profm.allTypes': 'All types',
+  'profm.none': 'No professionals found',
+  'profm.badgeAdmin': 'ADMIN',
+  'profm.inactiveBlock': 'Inactive professional — activate before linking items.',
+  'profm.editData': 'Edit data',
+  'profm.linkServices': 'Link services',
+  'profm.linkPackages': 'Link packages',
+  'profm.workingHours': 'Working hours',
+  'profm.lunchTime': 'Lunch time',
+  'profm.inactivated': 'Professional deactivated.',
+  'profm.activated': 'Professional activated.',
+  'profm.inactivate': 'Deactivate',
+  'profm.activate': 'Activate',
 };
 
 export const translations: Record<Lang, Dict> = {
