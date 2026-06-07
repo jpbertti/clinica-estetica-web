@@ -30,6 +30,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 
 interface LocationState {
   product?: ProductModel;
@@ -37,6 +38,7 @@ interface LocationState {
 
 export default function AdminAddEditProdutoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { state } = useLocation() as { state: LocationState | null };
   const initial = state?.product ?? null;
@@ -65,7 +67,7 @@ export default function AdminAddEditProdutoPage() {
   useEffect(() => {
     if (!isEdit) return;
     if (!initial) {
-      toast.error('Produto não encontrado.');
+      toast.error(t('prodf.notFound'));
       navigate('/admin/produtos');
     }
   }, [isEdit, initial]);
@@ -73,7 +75,7 @@ export default function AdminAddEditProdutoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -84,8 +86,8 @@ export default function AdminAddEditProdutoPage() {
 
   const handleSave = async () => {
     const newErrors: { nome?: string; precoVenda?: string } = {};
-    if (!nome.trim()) newErrors.nome = 'Este campo é obrigatório';
-    if (precoVenda <= 0) newErrors.precoVenda = 'Este campo é obrigatório';
+    if (!nome.trim()) newErrors.nome = t('common.requiredField');
+    if (precoVenda <= 0) newErrors.precoVenda = t('common.requiredField');
     if (newErrors.nome || newErrors.precoVenda) {
       setErrors(newErrors);
       return;
@@ -97,7 +99,7 @@ export default function AdminAddEditProdutoPage() {
         imagem = await productsRepo.uploadProductImage(imageFile);
       }
       if (!clinicaAtivaId) {
-        toast.error('Nenhuma clínica ativa.');
+        toast.error(t('srv.noActiveClinic'));
         return;
       }
       await productsRepo.upsert(clinicaAtivaId, {
@@ -114,10 +116,10 @@ export default function AdminAddEditProdutoPage() {
         ativo,
         dataVencimento: dataVencimento || null,
       });
-      toast.success(isEdit ? 'Produto atualizado.' : 'Produto cadastrado.');
+      toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -128,8 +130,8 @@ export default function AdminAddEditProdutoPage() {
   return (
     <div>
       <PageHeader
-        title={isEdit ? 'Editar Produto' : 'Novo Produto'}
-        subtitle={isEdit ? nome : 'Cadastre um novo item no estoque'}
+        title={isEdit ? t('prodf.editTitle') : t('prodf.newTitle')}
+        subtitle={isEdit ? nome : t('prodf.newSubtitle')}
       />
 
       <div className="grid gap-6 md:grid-cols-3">
@@ -159,11 +161,11 @@ export default function AdminAddEditProdutoPage() {
               onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
             />
           </div>
-          <p className="mt-4 text-center text-xs text-ink-muted">Foto do produto (opcional).</p>
+          <p className="mt-4 text-center text-xs text-ink-muted">{t('prodf.photoHint')}</p>
 
           <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
             <label className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-primary">Produto ativo</span>
+              <span className="font-semibold text-primary">{t('prodf.activeProduct')}</span>
               <input
                 type="checkbox"
                 checked={ativo}
@@ -171,23 +173,23 @@ export default function AdminAddEditProdutoPage() {
                 className="h-5 w-5 accent-primary"
               />
             </label>
-            <p className="mt-1 text-[11px] text-ink-muted">Produtos inativos não aparecem para venda.</p>
+            <p className="mt-1 text-[11px] text-ink-muted">{t('prodf.inactiveHint')}</p>
           </div>
 
           {estoqueAtual <= estoqueMinimo && (
             <div className="mt-3 w-full rounded-lg bg-status-warning-light p-3 text-xs text-status-warning">
               <AlertTriangle className="mr-1 inline h-3 w-3" />
-              Estoque atual abaixo ou igual ao mínimo.
+              {t('prodf.lowStockWarn')}
             </div>
           )}
         </Card>
 
         <div className="space-y-4 md:col-span-2">
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Identificação</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('prodf.identification')}</h3>
             <div className="space-y-3">
               <Input
-                label="Nome *"
+                label={t('prodf.nameReq')}
                 value={nome}
                 error={errors.nome}
                 onChange={(e) => {
@@ -197,7 +199,7 @@ export default function AdminAddEditProdutoPage() {
                 leftIcon={<ShoppingBag className="h-4 w-4" />}
               />
               <div>
-                <label className="label">Descrição</label>
+                <label className="label">{t('procf.description')}</label>
                 <textarea
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
@@ -209,10 +211,10 @@ export default function AdminAddEditProdutoPage() {
           </Card>
 
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Preços e código de barras</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('prodf.pricesBarcode')}</h3>
             <div className="grid gap-3 md:grid-cols-3">
               <Input
-                label="Preço de venda *"
+                label={t('prodf.salePrice')}
                 type="text"
                 inputMode="numeric"
                 value={precoVenda ? numberToCurrency(precoVenda) : ''}
@@ -225,7 +227,7 @@ export default function AdminAddEditProdutoPage() {
                 leftIcon={<DollarSign className="h-4 w-4" />}
               />
               <Input
-                label="Preço de custo"
+                label={t('prodf.costPrice')}
                 type="text"
                 inputMode="numeric"
                 value={precoCusto != null && precoCusto > 0 ? numberToCurrency(precoCusto) : ''}
@@ -235,10 +237,10 @@ export default function AdminAddEditProdutoPage() {
                 }}
                 placeholder="0,00"
                 leftIcon={<DollarSign className="h-4 w-4" />}
-                hint="Opcional"
+                hint={t('common.optional')}
               />
               <Input
-                label="Código de barras (opcional)"
+                label={t('prodf.barcode')}
                 value={codigoBarras}
                 onChange={(e) => setCodigoBarras(e.target.value)}
                 placeholder="789..."
@@ -248,10 +250,10 @@ export default function AdminAddEditProdutoPage() {
           </Card>
 
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Estoque e validade</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('prodf.stockValidity')}</h3>
             <div className="grid gap-3 md:grid-cols-3">
               <Input
-                label="Estoque atual"
+                label={t('prodf.currentStock')}
                 type="number"
                 min="0"
                 step="1"
@@ -259,21 +261,21 @@ export default function AdminAddEditProdutoPage() {
                 onChange={(e) => setEstoqueAtual(parseInt(e.target.value || '0', 10))}
               />
               <Input
-                label="Estoque mínimo"
+                label={t('prodf.minStock')}
                 type="number"
                 min="0"
                 step="1"
                 value={estoqueMinimo}
                 onChange={(e) => setEstoqueMinimo(parseInt(e.target.value || '0', 10))}
-                hint="Para alerta"
+                hint={t('prodf.forAlert')}
               />
               <Input
-                label="Validade"
+                label={t('prodf.validity')}
                 type="date"
                 value={dataVencimento}
                 onChange={(e) => setDataVencimento(e.target.value)}
                 leftIcon={<CalendarDays className="h-4 w-4" />}
-                hint="Opcional"
+                hint={t('common.optional')}
               />
             </div>
           </Card>
@@ -287,10 +289,10 @@ export default function AdminAddEditProdutoPage() {
           disabled={saving}
           className="text-accent hover:bg-accent/10"
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {isEdit ? 'Salvar alterações' : 'Cadastrar produto'}
+          {isEdit ? t('common.saveChanges') : t('prodf.createBtn')}
         </Button>
       </div>
     </div>

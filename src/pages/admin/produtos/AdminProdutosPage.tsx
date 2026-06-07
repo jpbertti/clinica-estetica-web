@@ -34,6 +34,7 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Tab = 'estoque' | 'historico';
 
@@ -44,6 +45,7 @@ export default function AdminProdutosPage() {
   const navigate = useNavigate();
   // Profissional (com permissão) só VENDE; gestão de estoque fica oculta.
   const isProf = useLocation().pathname.startsWith('/profissional');
+  const t = useT();
   const { userId, clinicaAtivaId } = useAuth();
   void userId;
   const [tab, setTab] = useState<Tab>('estoque');
@@ -107,7 +109,7 @@ export default function AdminProdutosPage() {
       }
       setSellTarget(prod);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao verificar caixa.');
+      toast.error(e?.message ?? t('prod.checkCashError'));
     }
   };
 
@@ -115,27 +117,27 @@ export default function AdminProdutosPage() {
     if (!deleteTarget) return;
     try {
       await productsRepo.remove(deleteTarget.id);
-      toast.success('Produto removido.');
+      toast.success(t('prod.removed'));
       setDeleteTarget(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao remover.');
+      toast.error(e?.message ?? t('prod.removeError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Produtos"
-        subtitle="Estoque e histórico de vendas"
+        title={t('nav.produtos')}
+        subtitle={t('prod.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
-              Registrar venda
+              {t('prod.registerSale')}
             </Button>
             {!isProf && (
               <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-                Novo produto
+                {t('prod.new')}
               </Button>
             )}
           </div>
@@ -145,20 +147,20 @@ export default function AdminProdutosPage() {
       <div className="mb-4 flex gap-2 rounded-lg border border-divider bg-white p-1 shadow-card">
         {(
           [
-            { id: 'estoque', label: 'Estoque', icon: <Package className="h-4 w-4" /> },
-            { id: 'historico', label: 'Histórico', icon: <History className="h-4 w-4" /> },
+            { id: 'estoque', label: t('prod.tabStock'), icon: <Package className="h-4 w-4" /> },
+            { id: 'historico', label: t('prod.tabHistory'), icon: <History className="h-4 w-4" /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]
-        ).map((t) => (
+        ).map((tb) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={tb.id}
+            onClick={() => setTab(tb.id)}
             className={cn(
               'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition',
-              tab === t.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
+              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
             )}
           >
-            {t.icon}
-            {t.label}
+            {tb.icon}
+            {tb.label}
           </button>
         ))}
       </div>
@@ -167,11 +169,11 @@ export default function AdminProdutosPage() {
         <>
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <Card>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Itens em estoque</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('prod.itemsInStock')}</p>
               <p className="mt-1 font-display text-3xl font-bold text-primary">{stats.totalItens}</p>
             </Card>
             <Card>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Valor total</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('prod.totalValueLabel')}</p>
               <p className="mt-1 font-display text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
             </Card>
           </div>
@@ -180,7 +182,7 @@ export default function AdminProdutosPage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-center">
               <Input
                 leftIcon={<Search className="h-4 w-4" />}
-                placeholder="Buscar produto..."
+                placeholder={t('prod.searchProduct')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="md:flex-1"
@@ -190,10 +192,10 @@ export default function AdminProdutosPage() {
                 onChange={(e) => setActiveFilter(e.target.value as any)}
                 className="input-field md:w-48"
               >
-                <option value="todos">Todos status</option>
-                <option value="ativo">Ativos</option>
-                <option value="inativo">Inativos</option>
-                <option value="vencimento">Próximos do vencimento</option>
+                <option value="todos">{t('prod.allStatus')}</option>
+                <option value="ativo">{t('cli.active')}</option>
+                <option value="inativo">{t('cli.inactive')}</option>
+                <option value="vencimento">{t('prod.expiringSoon')}</option>
               </select>
             </div>
           </Card>
@@ -203,11 +205,11 @@ export default function AdminProdutosPage() {
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               icon={<Package className="h-10 w-10" />}
-              title="Nenhum produto"
+              title={t('prod.none')}
               action={
                 isProf ? undefined : (
                   <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-                    Cadastrar
+                    {t('cli.register')}
                   </Button>
                 )
               }
@@ -238,13 +240,13 @@ export default function AdminProdutosPage() {
                         <p className="text-sm font-bold text-accent">{currency(p.precoVenda)}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <Badge tone={empty ? 'error' : lowStock ? 'warning' : 'success'}>
-                            {p.estoqueAtual} em estoque
+                            {p.estoqueAtual} {t('prod.inStock')}
                           </Badge>
-                          {!p.ativo && <Badge tone="neutral">INATIVO</Badge>}
+                          {!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
                           {proxVenc && (
                             <Badge tone="warning">
                               <AlertTriangle className="mr-1 inline h-3 w-3" />
-                              vence {dateBR(p.dataVencimento)}
+                              {t('prod.expires')} {dateBR(p.dataVencimento)}
                             </Badge>
                           )}
                         </div>
@@ -258,7 +260,7 @@ export default function AdminProdutosPage() {
                         disabled={empty || !p.ativo}
                         onClick={() => onSellRequest(p)}
                       >
-                        Vender
+                        {t('prod.sell')}
                       </Button>
                       <div className="flex gap-1">
                         {!isProf && (
@@ -297,15 +299,15 @@ export default function AdminProdutosPage() {
       <Modal
         open={pickProductOpen}
         onClose={() => { setPickProductOpen(false); setPickSearch(''); }}
-        title="Registrar venda"
-        subtitle="Escolha o produto"
+        title={t('prod.registerSale')}
+        subtitle={t('prod.chooseProduct')}
         icon={<ShoppingBag className="h-5 w-5" />}
         size="md"
       >
         <div className="space-y-3">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder="Buscar produto…"
+            placeholder={t('prod.searchProduct')}
             value={pickSearch}
             onChange={(e) => setPickSearch(e.target.value)}
             autoFocus
@@ -329,12 +331,12 @@ export default function AdminProdutosPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-primary">{p.nome}</p>
-                    <p className="text-xs text-ink-muted">{p.estoqueAtual} em estoque · {currency(p.precoVenda)}</p>
+                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {currency(p.precoVenda)}</p>
                   </span>
                 </button>
               ))}
             {products.filter((p) => p.ativo && p.estoqueAtual > 0).length === 0 && (
-              <p className="py-6 text-center text-sm text-ink-muted">Nenhum produto com estoque disponível.</p>
+              <p className="py-6 text-center text-sm text-ink-muted">{t('prod.noStockAvailable')}</p>
             )}
           </div>
         </div>
@@ -350,33 +352,34 @@ export default function AdminProdutosPage() {
       />
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Remover produto?"
-        message={`Deseja remover "${deleteTarget?.nome}"? Esta ação não pode ser desfeita.`}
+        title={t('prod.removeTitle')}
+        message={`${t('srv.removeMsgA')} "${deleteTarget?.nome}"? ${t('prof.config.cannotUndo')}`}
         variant="danger"
-        confirmLabel="Remover"
+        confirmLabel={t('common.remover')}
         onConfirm={onDelete}
         onCancel={() => setDeleteTarget(null)}
       />
       <Modal
         open={closedCaixaOpen}
         onClose={() => setClosedCaixaOpen(false)}
-        title="Caixa fechado"
+        title={t('agenda.caixaClosedTitle')}
         icon={<Lock className="h-5 w-5" />}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => setClosedCaixaOpen(false)}>Fechar</Button>
-            <Button onClick={() => navigate('/admin/caixa')}>Abrir caixa</Button>
+            <Button variant="text" onClick={() => setClosedCaixaOpen(false)}>{t('common.fechar')}</Button>
+            <Button onClick={() => navigate('/admin/caixa')}>{t('agenda.openCash')}</Button>
           </div>
         }
       >
-        <p className="text-sm">É necessário abrir o caixa para registrar vendas de produtos.</p>
+        <p className="text-sm">{t('prod.caixaClosedBody')}</p>
       </Modal>
     </div>
   );
 }
 
 function HistoryView({ movements, loading }: { movements: any[]; loading: boolean }) {
+  const t = useT();
   const grouped = useMemo(() => {
     const map = new Map<string, any[]>();
     for (const m of movements) {
@@ -390,7 +393,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
 
   if (loading) return <Loading />;
   if (movements.length === 0)
-    return <EmptyState icon={<History className="h-10 w-10" />} title="Sem movimentações." />;
+    return <EmptyState icon={<History className="h-10 w-10" />} title={t('prod.noMovements')} />;
 
   return (
     <div className="space-y-6">
@@ -412,7 +415,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-display text-base font-bold text-primary">
-                      {m.produtos?.nome ?? 'Produto'}
+                      {m.produtos?.nome ?? t('common.produto')}
                     </p>
                     <p className="text-xs text-ink-muted">
                       {new Date(m.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -443,6 +446,7 @@ function SellProductModal({
   onClose: () => void;
   onSold: () => void;
 }) {
+  const t = useT();
   const { userId, clinicaAtivaId } = useAuth();
   const [qty, setQty] = useState(1);
   const [forma, setForma] = useState('dinheiro');
@@ -471,7 +475,7 @@ function SellProductModal({
   const total = qty * product.precoVenda;
   const handleSave = async () => {
     if (qty <= 0 || qty > product.estoqueAtual) {
-      toast.error('Quantidade inválida.');
+      toast.error(t('prod.invalidQty'));
       return;
     }
     if (!clinicaAtivaId) return;
@@ -479,7 +483,7 @@ function SellProductModal({
     try {
       const caixa = await caixaRepo.current(clinicaAtivaId);
       if (!caixa) {
-        toast.error('Caixa fechado.');
+        toast.error(t('caixa.cashClosed'));
         return;
       }
       await productsRepo.registerSale({
@@ -493,10 +497,10 @@ function SellProductModal({
         formaPagamento: forma,
         parcelas: forma === 'cartao_credito' ? parcelas : 1,
       });
-      toast.success('Venda registrada.');
+      toast.success(t('prod.saleRegistered'));
       onSold();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao registrar venda.');
+      toast.error(e?.message ?? t('prod.saleError'));
     } finally {
       setSaving(false);
     }
@@ -507,7 +511,7 @@ function SellProductModal({
     <Modal
       open={!!product}
       onClose={onClose}
-      title="Vender produto"
+      title={t('prod.sellTitle')}
       subtitle={product.nome}
       icon={<ShoppingBag className="h-5 w-5" />}
       size="md"
@@ -515,15 +519,15 @@ function SellProductModal({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-ink-muted">Total</p>
+            <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.total')}</p>
             <p className="font-display text-2xl font-bold text-primary">{currency(total)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="text" onClick={onClose} disabled={saving}>
-              Cancelar
+              {t('common.cancelar')}
             </Button>
             <Button onClick={handleSave} loading={saving}>
-              Confirmar venda
+              {t('prod.confirmSale')}
             </Button>
           </div>
         </div>
@@ -552,23 +556,23 @@ function SellProductModal({
             <Plus className="h-4 w-4" />
           </button>
           <span className="ml-auto text-xs text-ink-muted">
-            {product.estoqueAtual} em estoque · {currency(product.precoVenda)} cada
+            {product.estoqueAtual} {t('prod.inStock')} · {currency(product.precoVenda)} {t('prod.eachUnit')}
           </span>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <label className="label">Forma de pagamento</label>
+            <label className="label">{t('clidet.paymentMethod')}</label>
             <select value={forma} onChange={(e) => setForma(e.target.value)} className="input-field">
-              <option value="dinheiro">Dinheiro</option>
-              <option value="pix">Pix</option>
-              <option value="cartao_debito">Cartão de Débito</option>
-              <option value="cartao_credito">Cartão de Crédito</option>
-              <option value="convenio">Convênio</option>
+              <option value="dinheiro">{t('forma.dinheiro')}</option>
+              <option value="pix">{t('forma.pix')}</option>
+              <option value="cartao_debito">{t('forma.cartao_debito')}</option>
+              <option value="cartao_credito">{t('forma.cartao_credito')}</option>
+              <option value="convenio">{t('forma.convenio')}</option>
             </select>
           </div>
           {forma === 'cartao_credito' && (
             <div>
-              <label className="label">Parcelas</label>
+              <label className="label">{t('prod.installments')}</label>
               <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
@@ -579,7 +583,7 @@ function SellProductModal({
             </div>
           )}
           <div>
-            <label className="label">Cliente (opcional)</label>
+            <label className="label">{t('prod.clientOptional')}</label>
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
@@ -587,19 +591,19 @@ function SellProductModal({
             >
               <UserRound className="h-4 w-4 shrink-0 text-ink-muted" />
               <span className={cn('flex-1 truncate', clienteNome ? 'text-ink' : 'text-ink-muted')}>
-                {clienteNome || 'Selecionar cliente…'}
+                {clienteNome || t('prod.selectClient')}
               </span>
               <Search className="h-4 w-4 shrink-0 text-ink-muted" />
             </button>
           </div>
           <div className="md:col-span-2">
-            <label className="label">Profissional (vendedor)</label>
+            <label className="label">{t('prod.sellerProfessional')}</label>
             <select
               value={profissionalId}
               onChange={(e) => setProfissionalId(e.target.value)}
               className="input-field"
             >
-              <option value="">— Sem vendedor —</option>
+              <option value="">{t('prod.noSeller')}</option>
               {profissionais.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nomeCompleto}
