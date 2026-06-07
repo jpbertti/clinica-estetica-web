@@ -1108,6 +1108,18 @@ const ptBR: Dict = {
   'taxa.maxDiscount': 'Desconto máximo permitido',
   'taxa.maxDiscountHint': '100% = sem limite. Aplica-se ao diálogo de pagamento.',
   'taxa.saveBtn': 'Salvar taxas',
+
+  // Admin — Horários e bloqueios da clínica
+  'chr.title': 'Horários e Bloqueios',
+  'chr.subtitle': 'Funcionamento da clínica',
+  'chr.loadError': 'Erro ao carregar horários.',
+  'chr.hoursSection': 'Horário de funcionamento',
+  'chr.open': 'Aberto',
+  'chr.saved': 'Horários salvos.',
+  'chr.blocksTitle': 'Bloqueios da clínica (feriados/folgas)',
+  'chr.noBlocks': 'Sem bloqueios cadastrados',
+  'chr.newBlockTitle': 'Novo bloqueio da clínica',
+  'chr.reasonPlaceholder': 'Ex: Feriado, reforma, evento...',
 };
 
 const enUS: Dict = {
@@ -2142,6 +2154,17 @@ const enUS: Dict = {
   'taxa.maxDiscount': 'Maximum allowed discount',
   'taxa.maxDiscountHint': '100% = no limit. Applies to the payment dialog.',
   'taxa.saveBtn': 'Save fees',
+
+  'chr.title': 'Hours and Blocks',
+  'chr.subtitle': 'Clinic operation',
+  'chr.loadError': 'Error loading hours.',
+  'chr.hoursSection': 'Business hours',
+  'chr.open': 'Open',
+  'chr.saved': 'Hours saved.',
+  'chr.blocksTitle': 'Clinic blocks (holidays/days off)',
+  'chr.noBlocks': 'No blocks registered',
+  'chr.newBlockTitle': 'New clinic block',
+  'chr.reasonPlaceholder': 'E.g.: Holiday, renovation, event...',
 };
 
 export const translations: Record<Lang, Dict> = {

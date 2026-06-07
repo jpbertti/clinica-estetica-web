@@ -21,10 +21,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
-const DIAS_FULL = [
-  'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
-  'Quinta-feira', 'Sexta-feira', 'Sábado',
+const DIA_KEYS = [
+  'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
+  'day.full.4', 'day.full.5', 'day.full.6',
 ];
 
 interface ClinicHour {
@@ -54,6 +55,7 @@ const toMin = (t: string) => {
 
 export default function AdminHorariosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { userId } = useAuth();
   const [loading, setLoading] = useState(true);
   const [hours, setHours] = useState<ClinicHour[]>([]);
@@ -91,7 +93,7 @@ export default function AdminHorariosPage() {
       setHours(filled);
       setBlocks(bRes.data as ClinicBlock[]);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar horários.');
+      toast.error(e?.message ?? t('chr.loadError'));
     } finally {
       setLoading(false);
     }
@@ -99,12 +101,13 @@ export default function AdminHorariosPage() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const saveHours = async () => {
     for (const h of hours) {
       if (!h.fechado && toMin(h.horaFim) <= toMin(h.horaInicio)) {
-        toast.error(`Horário inválido em ${DIAS_FULL[h.diaSemana]}.`);
+        toast.error(`${t('prof.config.invalidHourPrefix')} ${t(DIA_KEYS[h.diaSemana])}.`);
         return;
       }
     }
@@ -129,10 +132,10 @@ export default function AdminHorariosPage() {
           });
         }
       }
-      toast.success('Horários salvos.');
+      toast.success(t('chr.saved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSavingHours(false);
     }
@@ -148,24 +151,24 @@ export default function AdminHorariosPage() {
       if (error) throw error;
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
-      toast.success('Bloqueio removido.');
+      toast.success(t('prof.config.blockRemoved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao remover.');
+      toast.error(e?.message ?? t('prof.config.removeError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Horários e Bloqueios"
-        subtitle="Funcionamento da clínica"
+        title={t('chr.title')}
+        subtitle={t('chr.subtitle')}
         actions={
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate('/admin/configuracoes')}
           >
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -176,13 +179,13 @@ export default function AdminHorariosPage() {
         <>
           <Card className="mb-6">
             <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-              <Clock className="h-5 w-5" /> Horário de funcionamento
+              <Clock className="h-5 w-5" /> {t('chr.hoursSection')}
             </h3>
             <ul className="divide-y divide-divider">
               {hours.map((h) => (
                 <li key={h.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
                   <div className="w-32 shrink-0">
-                    <p className="font-semibold text-primary">{DIAS_FULL[h.diaSemana]}</p>
+                    <p className="font-semibold text-primary">{t(DIA_KEYS[h.diaSemana])}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -198,7 +201,7 @@ export default function AdminHorariosPage() {
                       }
                       className="input-field !py-2"
                     />
-                    <span className="text-ink-muted">até</span>
+                    <span className="text-ink-muted">{t('common.to')}</span>
                     <input
                       type="time"
                       value={h.horaFim}
@@ -225,7 +228,7 @@ export default function AdminHorariosPage() {
                       }
                     />
                     <span className={cn('font-semibold', h.fechado ? 'text-ink-muted' : 'text-primary')}>
-                      {h.fechado ? 'Fechado' : 'Aberto'}
+                      {h.fechado ? t('prof.config.closed') : t('chr.open')}
                     </span>
                   </label>
                 </li>
@@ -233,24 +236,24 @@ export default function AdminHorariosPage() {
             </ul>
             <div className="mt-4 flex justify-end">
               <Button leftIcon={<Save className="h-4 w-4" />} loading={savingHours} onClick={saveHours}>
-                Salvar horários
+                {t('prof.config.saveHours')}
               </Button>
             </div>
           </Card>
 
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-primary">
-              Bloqueios da clínica (feriados/folgas)
+              {t('chr.blocksTitle')}
             </h2>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNewBlockOpen(true)}>
-              Novo bloqueio
+              {t('prof.config.newBlock')}
             </Button>
           </div>
 
           {blocks.length === 0 ? (
             <EmptyState
               icon={<CalendarOff className="h-10 w-10" />}
-              title="Sem bloqueios cadastrados"
+              title={t('chr.noBlocks')}
             />
           ) : (
             <Card className="!p-0">
@@ -266,7 +269,7 @@ export default function AdminHorariosPage() {
                       </p>
                       <p className="text-xs text-ink-muted">
                         {b.dia_todo
-                          ? 'Dia todo'
+                          ? t('prof.config.allDay')
                           : `${trimSec(b.hora_inicio ?? '')} - ${trimSec(b.hora_fim ?? '')}`}
                         {b.motivo ? ` · ${b.motivo}` : ''}
                       </p>
@@ -274,7 +277,7 @@ export default function AdminHorariosPage() {
                     <button
                       onClick={() => setDeleteBlockId(b.id)}
                       className="rounded-md p-2 text-status-error hover:bg-status-error-light"
-                      title="Remover"
+                      title={t('common.remover')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -297,9 +300,9 @@ export default function AdminHorariosPage() {
       />
       <ConfirmDialog
         open={!!deleteBlockId}
-        title="Remover bloqueio?"
-        message="Esta ação não pode ser desfeita."
-        confirmLabel="Remover"
+        title={t('prof.config.removeBlockTitle')}
+        message={t('prof.config.cannotUndo')}
+        confirmLabel={t('common.remover')}
         variant="danger"
         onConfirm={removeBlock}
         onCancel={() => setDeleteBlockId(null)}
@@ -319,6 +322,7 @@ function NewBlockModal({
   onCreated: () => void;
   userId: string | null;
 }) {
+  const t = useT();
   const [data, setData] = useState(today());
   const [diaTodo, setDiaTodo] = useState(true);
   const [horaInicio, setHoraInicio] = useState('08:00');
@@ -338,11 +342,11 @@ function NewBlockModal({
 
   const handleSave = async () => {
     if (!data) {
-      toast.error('Escolha uma data.');
+      toast.error(t('prof.config.chooseDate'));
       return;
     }
     if (!diaTodo && toMin(horaFim) <= toMin(horaInicio)) {
-      toast.error('Horário final precisa ser após o inicial.');
+      toast.error(t('prof.config.endAfterStart'));
       return;
     }
     setSaving(true);
@@ -357,10 +361,10 @@ function NewBlockModal({
         usuario_id: userId,
       });
       if (error) throw error;
-      toast.success('Bloqueio criado.');
+      toast.success(t('prof.config.blockCreated'));
       onCreated();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar bloqueio.');
+      toast.error(e?.message ?? t('prof.config.createBlockError'));
     } finally {
       setSaving(false);
     }
@@ -370,38 +374,38 @@ function NewBlockModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Novo bloqueio da clínica"
+      title={t('chr.newBlockTitle')}
       icon={<Lock className="h-5 w-5" />}
       size="md"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            Salvar
+            {t('common.salvar')}
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
-        <Input type="date" label="Data" value={data} min={today()} onChange={(e) => setData(e.target.value)} />
+        <Input type="date" label={t('prof.config.fieldDate')} value={data} min={today()} onChange={(e) => setData(e.target.value)} />
         <label className="inline-flex items-center gap-2 text-sm">
           <Switch checked={diaTodo} onChange={setDiaTodo} />
-          <span className="font-semibold text-primary">Dia inteiro</span>
+          <span className="font-semibold text-primary">{t('prof.config.allDayField')}</span>
         </label>
         {!diaTodo && (
           <div className="grid grid-cols-2 gap-3">
-            <Input type="time" label="Início" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
-            <Input type="time" label="Fim" value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
+            <Input type="time" label={t('prof.config.start')} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+            <Input type="time" label={t('prof.config.end')} value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
           </div>
         )}
         <Input
-          label="Motivo (opcional)"
+          label={t('prof.config.reason')}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Ex: Feriado, reforma, evento..."
+          placeholder={t('chr.reasonPlaceholder')}
         />
       </div>
     </Modal>
