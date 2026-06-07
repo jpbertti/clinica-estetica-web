@@ -1015,6 +1015,17 @@ const ptBR: Dict = {
   'vinc.serviceN': 'serviços',
   'vinc.package1': 'pacote',
   'vinc.packageN': 'pacotes',
+
+  // Admin — Horários de trabalho / almoço do profissional
+  'profh.title': 'Horários de Trabalho',
+  'profh.hint': 'Defina os horários de atendimento de cada dia',
+  'profh.attends': 'Atende',
+  'profl.title': 'Horário de Almoço',
+  'profl.hint': 'Defina o intervalo de almoço de cada dia',
+  'profl.saved': 'Horários de almoço salvos.',
+  'profl.withBreak': 'Com pausa',
+  'profl.noBreak': 'Sem pausa',
+  'profl.saveBtn': 'Salvar almoço',
 };
 
 const enUS: Dict = {
@@ -1960,6 +1971,16 @@ const enUS: Dict = {
   'vinc.serviceN': 'services',
   'vinc.package1': 'package',
   'vinc.packageN': 'packages',
+
+  'profh.title': 'Working Hours',
+  'profh.hint': 'Set the service hours for each day',
+  'profh.attends': 'Open',
+  'profl.title': 'Lunch Break',
+  'profl.hint': 'Set the lunch break for each day',
+  'profl.saved': 'Lunch hours saved.',
+  'profl.withBreak': 'With break',
+  'profl.noBreak': 'No break',
+  'profl.saveBtn': 'Save lunch',
 };
 
 export const translations: Record<Lang, Dict> = {

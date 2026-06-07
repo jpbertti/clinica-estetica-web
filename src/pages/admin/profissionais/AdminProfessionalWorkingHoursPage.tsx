@@ -10,10 +10,11 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
-const DIAS_FULL = [
-  'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
-  'Quinta-feira', 'Sexta-feira', 'Sábado',
+const DIA_KEYS = [
+  'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
+  'day.full.4', 'day.full.5', 'day.full.6',
 ];
 
 interface WorkHour {
@@ -25,6 +26,7 @@ interface WorkHour {
 
 export default function AdminProfessionalWorkingHoursPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { id = '' } = useParams<{ id: string }>();
   const [prof, setProf] = useState<ProfessionalModel | null>(null);
@@ -56,21 +58,22 @@ export default function AdminProfessionalWorkingHoursPage() {
           })
         );
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar dados.');
+        toast.error(e?.message ?? t('pacf.loadError'));
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, clinicaAtivaId]);
 
   const handleSave = async () => {
     if (!id || !clinicaAtivaId) {
-      toast.error('Selecione uma clínica.');
+      toast.error(t('procf.selectClinic'));
       return;
     }
     for (const r of rows) {
       if (!r.fechado && timeToMin(r.horaFim) <= timeToMin(r.horaInicio)) {
-        toast.error(`Horário inválido em ${DIAS_FULL[r.diaSemana]}.`);
+        toast.error(`${t('prof.config.invalidHourPrefix')} ${t(DIA_KEYS[r.diaSemana])}.`);
         return;
       }
     }
@@ -86,10 +89,10 @@ export default function AdminProfessionalWorkingHoursPage() {
           r.fechado
         );
       }
-      toast.success('Horários de trabalho salvos.');
+      toast.success(t('prof.config.hoursSaved'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -98,11 +101,11 @@ export default function AdminProfessionalWorkingHoursPage() {
   return (
     <div>
       <PageHeader
-        title="Horários de Trabalho"
+        title={t('profh.title')}
         subtitle={prof?.nomeCompleto ?? ''}
         actions={
           <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -112,13 +115,13 @@ export default function AdminProfessionalWorkingHoursPage() {
       ) : (
         <Card>
           <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
-            <CalendarClock className="h-4 w-4" /> Defina os horários de atendimento de cada dia
+            <CalendarClock className="h-4 w-4" /> {t('profh.hint')}
           </p>
           <ul className="divide-y divide-divider">
             {rows.map((r) => (
               <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="w-32 shrink-0">
-                  <p className="font-semibold text-primary">{DIAS_FULL[r.diaSemana]}</p>
+                  <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <input
@@ -134,7 +137,7 @@ export default function AdminProfessionalWorkingHoursPage() {
                     }
                     className="input-field !py-2"
                   />
-                  <span className="text-ink-muted">até</span>
+                  <span className="text-ink-muted">{t('common.to')}</span>
                   <input
                     type="time"
                     value={r.horaFim}
@@ -161,7 +164,7 @@ export default function AdminProfessionalWorkingHoursPage() {
                     }
                   />
                   <span className={cn('font-semibold', !r.fechado ? 'text-primary' : 'text-ink-muted')}>
-                    {!r.fechado ? 'Atende' : 'Fechado'}
+                    {!r.fechado ? t('profh.attends') : t('prof.config.closed')}
                   </span>
                 </label>
               </li>
@@ -169,7 +172,7 @@ export default function AdminProfessionalWorkingHoursPage() {
           </ul>
           <div className="mt-4 flex justify-end">
             <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-              Salvar horários
+              {t('prof.config.saveHours')}
             </Button>
           </div>
         </Card>
