@@ -1,0 +1,190 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import {
+  CalendarClock,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  MoreVertical,
+  User,
+  UserX,
+  XCircle,
+} from 'lucide-react';
+import { appointmentsRepo } from '@/repositories/appointments';
+import { useAuth } from '@/stores/auth';
+import type { AppointmentModel, AppointmentStatus } from '@/types/models';
+import { Modal } from '@/components/dialogs/Modal';
+import { dateTimeBR } from '@/utils/format';
+import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+
+const EMPTY: AppointmentModel[] = [];
+
+/**
+ * Card do Dashboard com os agendamentos pendentes. Ao clicar, abre um modal
+ * com a lista e um menu (kebab) para trocar o status de cada um — espelha o
+ * menu de ações da tela de Agendamentos.
+ */
+export function PendingAppointmentsCard() {
+  const t = useT();
+  const navigate = useNavigate();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+
+  const [open, setOpen] = useState(false);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const { data: pendentes = EMPTY, refetch } = useQuery({
+    queryKey: ['admin', 'dashboard', 'pendentes', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () =>
+      appointmentsRepo.listAll({ clinicaId: clinicaAtivaId as string, status: 'pendente' }),
+  });
+
+  const total = pendentes.length;
+
+  const change = async (id: string, status: AppointmentStatus) => {
+    setBusyId(id);
+    setMenuId(null);
+    try {
+      await appointmentsRepo.updateStatus(id, status);
+      toast.success(t('dash.pending.updated'));
+      await refetch();
+    } catch (e: any) {
+      toast.error(e?.message ?? t('srv.statusError'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={cn(
+          'flex w-full items-center gap-4 rounded-2xl p-4 text-left shadow-card transition',
+          total > 0 ? 'bg-status-warning-light hover:brightness-[.98]' : 'bg-white hover:bg-bg'
+        )}
+      >
+        <span
+          className={cn(
+            'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
+            total > 0 ? 'bg-status-warning/20 text-status-warning' : 'bg-primary/10 text-primary'
+          )}
+        >
+          <CalendarClock className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-2xl font-bold leading-none text-primary">{total}</p>
+          <p className="mt-1 text-sm font-bold text-primary">{t('dash.pending.title')}</p>
+          <p className="truncate text-xs text-ink-muted">{t('dash.pending.subtitle')}</p>
+        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
+      </button>
+
+      <Modal
+        open={open}
+        onClose={() => { setOpen(false); setMenuId(null); }}
+        title={t('dash.pending.title')}
+        icon={<CalendarClock className="h-5 w-5" />}
+        size="lg"
+      >
+        {total === 0 ? (
+          <p className="py-10 text-center text-sm text-ink-muted">{t('dash.pending.empty')}</p>
+        ) : (
+          <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
+            {pendentes.map((a) => (
+              <li
+                key={a.id}
+                className={cn(
+                  'relative flex items-start gap-3 rounded-xl border border-divider p-3',
+                  menuId === a.id && 'z-20'
+                )}
+              >
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft-green text-primary">
+                  <CalendarDays className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-primary">
+                    {a.clienteNome ?? t('common.cliente')}
+                  </p>
+                  <p className="truncate text-xs text-ink-muted">
+                    {a.servicoNome ?? '—'}
+                    {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
+                  </p>
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                    <Clock className="h-3 w-3" />
+                    {dateTimeBR(a.dataHora)}
+                  </p>
+                </div>
+
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    disabled={busyId === a.id}
+                    onClick={() => setMenuId((v) => (v === a.id ? null : a.id))}
+                    className="rounded-full p-1.5 text-ink-muted hover:bg-bg disabled:opacity-50"
+                    aria-label={t('common.acoes')}
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                  {menuId === a.id && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setMenuId(null)} />
+                      <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev">
+                        <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(a.id, 'confirmado')}>
+                          {t('dash.pending.confirm')}
+                        </MenuItem>
+                        <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(a.id, 'concluido')}>
+                          {t('dash.pending.complete')}
+                        </MenuItem>
+                        <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(a.id, 'ausente')}>
+                          {t('dash.pending.noShow')}
+                        </MenuItem>
+                        <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(a.id, 'cancelado')}>
+                          {t('common.cancelar')}
+                        </MenuItem>
+                        <div className="my-1 border-t border-divider" />
+                        <MenuItem
+                          icon={<User className="h-4 w-4 text-accent" />}
+                          onClick={() => { setOpen(false); setMenuId(null); navigate('/admin/agendamentos'); }}
+                        >
+                          {t('dash.pending.openAgenda')}
+                        </MenuItem>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
+    </>
+  );
+}
+
+function MenuItem({
+  icon,
+  children,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-bg"
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}

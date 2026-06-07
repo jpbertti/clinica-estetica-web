@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -29,6 +29,7 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
+import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -108,9 +109,14 @@ export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const navigate = useNavigate();
   const t = useT();
-  const [period, setPeriod] = useState<Period>('Hoje');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  // Mantém o filtro ao voltar de um card (detalhe) — o estado vem via navegação.
+  // Ao entrar por outra tela (caixa, produtos…) não há state → volta para "Hoje".
+  const navState = useLocation().state as
+    | { dashPeriod?: Period; dashCS?: string; dashCE?: string }
+    | null;
+  const [period, setPeriod] = useState<Period>(navState?.dashPeriod ?? 'Hoje');
+  const [customStart, setCustomStart] = useState(navState?.dashCS ?? '');
+  const [customEnd, setCustomEnd] = useState(navState?.dashCE ?? '');
   const [periodOpen, setPeriodOpen] = useState(false);
   const periodRef = useRef<HTMLDivElement>(null);
 
@@ -156,6 +162,7 @@ export default function AdminDashboardPage() {
   const goDetail = (metric: string) =>
     navigate(
       `/admin/dashboard/detalhes/${metric}?ini=${rangeStart.toISOString()}&fim=${rangeEnd.toISOString()}&label=${encodeURIComponent(periodLabel)}`,
+      { state: { dashPeriod: period, dashCS: customStart, dashCE: customEnd } },
     );
 
   return (
@@ -224,6 +231,11 @@ export default function AdminDashboardPage() {
             <MetricCard label={t('dash.revenueTotal')} value={currency(stats?.faturamento ?? 0)} highlighted onClick={() => goDetail('fat_total')} />
             <MetricCard label={t('dash.revenueProc')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
             <MetricCard label={t('dash.revenueProd')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+          </div>
+
+          {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
+          <div className="mb-8">
+            <PendingAppointmentsCard />
           </div>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

@@ -290,17 +290,19 @@ export default function AdminListaEsperaPage() {
             </button>
           )}
         </div>
-        <div>
-          <label className="label">{t('wl.weekDays')}</label>
-          <DayChips value={filterDays} onChange={setFilterDays} size="sm" />
-        </div>
-        <div className="max-w-[200px]">
-          <Input
-            type="time"
-            label={t('wl.availableAt')}
-            value={filterTime}
-            onChange={(e) => setFilterTime(e.target.value)}
-          />
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-6">
+          <div className="md:flex-1">
+            <label className="label">{t('wl.weekDays')}</label>
+            <DayChips value={filterDays} onChange={setFilterDays} size="sm" />
+          </div>
+          <div className="w-full md:w-48 md:shrink-0">
+            <Input
+              type="time"
+              label={t('wl.availableAt')}
+              value={filterTime}
+              onChange={(e) => setFilterTime(e.target.value)}
+            />
+          </div>
         </div>
       </Card>
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Star } from 'lucide-react';
 import { dashboardRepo } from '@/repositories/dashboard';
@@ -52,6 +52,8 @@ export default function AdminDashboardDetalhePage() {
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { metric = '' } = useParams<{ metric: string }>();
+  // Mantém o filtro do dashboard ao voltar (vem via state da navegação).
+  const dashState = useLocation().state;
   const [searchParams] = useSearchParams();
   const iniIso = searchParams.get('ini');
   const fimIso = searchParams.get('fim');
@@ -78,7 +80,7 @@ export default function AdminDashboardDetalhePage() {
         title={t(TITLE_KEY[metric] ?? 'admin.detalhe.fallback')}
         subtitle={isBase ? t('admin.detalhe.allBase') : label || t('admin.detalhe.selectedPeriod')}
         actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin')}>
+          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin', { state: dashState })}>
             {t('common.voltar')}
           </Button>
         }
