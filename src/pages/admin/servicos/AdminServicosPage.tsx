@@ -29,6 +29,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 import {
   CATEGORY_ICONS,
   CATEGORY_ICON_KEYS,
@@ -50,6 +51,7 @@ const EMPTY_PACOTES: PacoteTemplateModel[] = [];
 
 export default function AdminServicosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [tab, setTab] = useState<Tab>('procedimentos');
   const [search, setSearch] = useState('');
@@ -106,21 +108,21 @@ export default function AdminServicosPage() {
     try {
       if (deleteTarget.kind === 'cat') {
         await servicesRepo.removeCategory(deleteTarget.id);
-        toast.success('Categoria removida.');
+        toast.success(t('srv.catRemoved'));
       } else if (deleteTarget.kind === 'svc') {
         await servicesRepo.remove(deleteTarget.id);
-        toast.success('Procedimento removido.');
+        toast.success(t('srv.procRemoved'));
       } else {
         // pacote: soft via update ativo=false (Flutter mostra exclusão definitiva via repo)
         await packagesRepo.updateTemplate(deleteTarget.id, { ativo: false });
-        toast.success('Pacote desativado.');
+        toast.success(t('srv.pkgDeactivated'));
       }
       await load();
     } catch (e: any) {
       // Fecha o diálogo SEMPRE para que o toast de erro fique visível —
       // sem isso a modal ficava sobreposta ao toast e parecia que o botão
       // "Remover" não fazia nada.
-      toast.error(e?.message ?? 'Não foi possível remover.');
+      toast.error(e?.message ?? t('srv.removeFail'));
     } finally {
       setDeleteTarget(null);
       setDeleting(false);
@@ -130,20 +132,20 @@ export default function AdminServicosPage() {
   return (
     <div>
       <PageHeader
-        title="Serviços"
-        subtitle="Categorias, procedimentos e pacotes"
+        title={t('nav.servicos')}
+        subtitle={t('srv.subtitle')}
         actions={
           tab === 'procedimentos' ? (
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/novo')}>
-              Novo procedimento
+              {t('srv.newProcedure')}
             </Button>
           ) : tab === 'pacotes' ? (
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/pacotes/novo')}>
-              Novo pacote
+              {t('srv.newPackage')}
             </Button>
           ) : (
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNewCategoriaOpen(true)}>
-              Nova categoria
+              {t('srv.newCategory')}
             </Button>
           )
         }
@@ -152,21 +154,21 @@ export default function AdminServicosPage() {
       <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">
         {(
           [
-            { id: 'procedimentos', label: 'Procedimentos', icon: <Sparkles className="h-4 w-4" /> },
-            { id: 'pacotes', label: 'Pacotes', icon: <Layers className="h-4 w-4" /> },
-            { id: 'categorias', label: 'Categorias', icon: <Folder className="h-4 w-4" /> },
+            { id: 'procedimentos', label: t('srv.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
+            { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+            { id: 'categorias', label: t('srv.tabCategories'), icon: <Folder className="h-4 w-4" /> },
           ] as { id: Tab; label: string; icon: React.ReactNode }[]
-        ).map((t) => (
+        ).map((tb) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={tb.id}
+            onClick={() => setTab(tb.id)}
             className={cn(
               'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition',
-              tab === t.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
+              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
             )}
           >
-            {t.icon}
-            {t.label}
+            {tb.icon}
+            {tb.label}
           </button>
         ))}
       </div>
@@ -176,7 +178,7 @@ export default function AdminServicosPage() {
           <div className="flex flex-col gap-2 md:flex-row md:items-center">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder={`Buscar ${tab}...`}
+              placeholder={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="md:flex-1"
@@ -187,7 +189,7 @@ export default function AdminServicosPage() {
                 onChange={(e) => setCategoriaFilter(e.target.value)}
                 className="input-field md:w-56"
               >
-                <option value="">Todas as categorias</option>
+                <option value="">{t('srv.allCategories')}</option>
                 {categorias.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}
@@ -219,7 +221,7 @@ export default function AdminServicosPage() {
               await servicesRepo.update(s.id, { ativo: !s.ativo });
               await load();
             } catch (e: any) {
-              toast.error(e?.message ?? 'Erro ao alterar status.');
+              toast.error(e?.message ?? t('srv.statusError'));
             }
           }}
         />
@@ -233,7 +235,7 @@ export default function AdminServicosPage() {
               await packagesRepo.updateTemplate(p.id, { ativo: !p.ativo });
               await load();
             } catch (e: any) {
-              toast.error(e?.message ?? 'Erro ao alterar status.');
+              toast.error(e?.message ?? t('srv.statusError'));
             }
           }}
         />
@@ -255,15 +257,15 @@ export default function AdminServicosPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={deleteTarget?.kind === 'pkg' ? 'Desativar pacote?' : 'Remover?'}
+        title={deleteTarget?.kind === 'pkg' ? t('srv.deactivatePkgTitle') : t('srv.removeTitle')}
         message={
           deleteTarget?.kind === 'pkg'
-            ? `Deseja desativar o pacote "${deleteTarget?.name}"?`
-            : `Deseja remover "${deleteTarget?.name}"? Esta ação não pode ser desfeita.`
+            ? `${t('srv.deactivatePkgMsgA')} "${deleteTarget?.name}"?`
+            : `${t('srv.removeMsgA')} "${deleteTarget?.name}"? ${t('prof.config.cannotUndo')}`
         }
         variant="danger"
         loading={deleting}
-        confirmLabel={deleteTarget?.kind === 'pkg' ? 'Desativar' : 'Remover'}
+        confirmLabel={deleteTarget?.kind === 'pkg' ? t('srv.deactivate') : t('common.remover')}
         onConfirm={handleDelete}
         onCancel={() => !deleting && setDeleteTarget(null)}
       />
@@ -290,7 +292,8 @@ function CategoriasList({
   onEdit: (c: Categoria) => void;
   onDelete: (c: Categoria) => void;
 }) {
-  if (items.length === 0) return <EmptyState icon={<Folder className="h-10 w-10" />} title="Nenhuma categoria" />;
+  const t = useT();
+  if (items.length === 0) return <EmptyState icon={<Folder className="h-10 w-10" />} title={t('srv.noCategories')} />;
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((c) => {
@@ -303,7 +306,7 @@ function CategoriasList({
             <div className="flex-1 min-w-0">
               <p className="truncate font-display text-base font-bold text-primary">{c.nome}</p>
               <p className="text-xs text-ink-muted">
-                {count} {count === 1 ? 'procedimento' : 'procedimentos'}
+                {count} {count === 1 ? t('srv.procedure1') : t('srv.procedureN')}
               </p>
             </div>
             <button onClick={() => onEdit(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary">
@@ -332,8 +335,9 @@ function ProcedimentosList({
   onDelete: (s: ServiceModel) => void;
   onToggleActive: (s: ServiceModel) => void;
 }) {
+  const t = useT();
   if (items.length === 0)
-    return <EmptyState icon={<Sparkles className="h-10 w-10" />} title="Nenhum procedimento" />;
+    return <EmptyState icon={<Sparkles className="h-10 w-10" />} title={t('srv.noProcedures')} />;
   const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? '—';
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -360,7 +364,7 @@ function ProcedimentosList({
                     <>
                       <span className="text-sm font-bold text-accent">{currency(s.precoPromocional!)}</span>
                       <span className="text-xs text-ink-muted line-through">{currency(s.preco)}</span>
-                      <Badge tone="warning">OFERTA</Badge>
+                      <Badge tone="warning">{t('srv.offer')}</Badge>
                     </>
                   ) : (
                     <span className="text-sm font-bold text-primary">{currency(s.preco)}</span>
@@ -377,7 +381,7 @@ function ProcedimentosList({
                   onChange={() => onToggleActive(s)}
                   className="h-4 w-4 accent-primary"
                 />
-                <span className="font-semibold text-primary">{s.ativo ? 'Ativo' : 'Inativo'}</span>
+                <span className="font-semibold text-primary">{s.ativo ? t('common.ativo') : t('common.inativo')}</span>
               </label>
               <div className="flex gap-1">
                 <button onClick={() => onEdit(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
@@ -406,7 +410,8 @@ function PacotesList({
   onDelete: (p: PacoteTemplateModel) => void;
   onToggleActive: (p: PacoteTemplateModel) => void;
 }) {
-  if (items.length === 0) return <EmptyState icon={<Layers className="h-10 w-10" />} title="Nenhum pacote" />;
+  const t = useT();
+  if (items.length === 0) return <EmptyState icon={<Layers className="h-10 w-10" />} title={t('srv.noPackages')} />;
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((p) => {
@@ -431,12 +436,12 @@ function PacotesList({
                     <>
                       <span className="text-sm font-bold text-accent">{currency(p.precoPromocional!)}</span>
                       <span className="text-xs text-ink-muted line-through">{currency(p.valorTotal)}</span>
-                      <Badge tone="warning">OFERTA</Badge>
+                      <Badge tone="warning">{t('srv.offer')}</Badge>
                     </>
                   ) : (
                     <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
                   )}
-                  <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} sessões</span>
+                  <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
                 </div>
               </div>
             </div>
@@ -448,7 +453,7 @@ function PacotesList({
                   onChange={() => onToggleActive(p)}
                   className="h-4 w-4 accent-primary"
                 />
-                <span className="font-semibold text-primary">{p.ativo ? 'Ativo' : 'Inativo'}</span>
+                <span className="font-semibold text-primary">{p.ativo ? t('common.ativo') : t('common.inativo')}</span>
               </label>
               <div className="flex gap-1">
                 <button onClick={() => onEdit(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
@@ -477,6 +482,7 @@ function CategoriaFormModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [nome, setNome] = useState('');
   /** Valor canônico que será salvo em `icone_url`: nome de ícone OU URL http. */
@@ -501,7 +507,7 @@ function CategoriaFormModal({
   const handlePickFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Selecione uma imagem.');
+      toast.error(t('srv.selectImage'));
       return;
     }
     setUploadFile(file);
@@ -528,7 +534,7 @@ function CategoriaFormModal({
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error('Nome obrigatório.');
+      toast.error(t('srv.nameRequired'));
       return;
     }
     setSaving(true);
@@ -539,7 +545,7 @@ function CategoriaFormModal({
         if (uploaded) {
           finalIcone = uploaded;
         } else if (!initial) {
-          toast.error('Falha no upload. Selecione um ícone ou tente outra imagem.');
+          toast.error(t('srv.uploadFail'));
           setSaving(false);
           return;
         }
@@ -550,21 +556,21 @@ function CategoriaFormModal({
           nome: nome.trim(),
           iconeUrl: finalIcone,
         });
-        toast.success('Categoria atualizada.');
+        toast.success(t('srv.catUpdated'));
       } else {
         if (!clinicaAtivaId) {
-          toast.error('Nenhuma clínica ativa.');
+          toast.error(t('srv.noActiveClinic'));
           return;
         }
         await servicesRepo.createCategory(clinicaAtivaId, {
           nome: nome.trim(),
           iconeUrl: finalIcone,
         });
-        toast.success('Categoria criada.');
+        toast.success(t('srv.catCreated'));
       }
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -574,7 +580,7 @@ function CategoriaFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? 'Editar Categoria' : 'Nova Categoria'}
+      title={initial ? t('srv.editCategory') : t('srv.newCategoryTitle')}
       icon={<Folder className="h-5 w-5" />}
       size="sm"
       disableBackdropClose
@@ -586,10 +592,10 @@ function CategoriaFormModal({
             disabled={saving}
             className="text-accent hover:bg-accent/10"
           >
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            Salvar
+            {t('common.salvar')}
           </Button>
         </div>
       }
@@ -606,12 +612,12 @@ function CategoriaFormModal({
           </div>
         </div>
 
-        <Input label="Nome da categoria" value={nome} onChange={(e) => setNome(e.target.value)} />
+        <Input label={t('srv.categoryName')} value={nome} onChange={(e) => setNome(e.target.value)} />
 
         {/* Grade de ícones predefinidos + opção de upload */}
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-ink-muted">
-            Ícone
+            {t('srv.icon')}
           </p>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
             {/* Botão upload */}
@@ -624,7 +630,7 @@ function CategoriaFormModal({
                   ? 'border-accent bg-primary text-white shadow-card'
                   : 'border-divider bg-white text-primary hover:bg-bg'
               )}
-              title="Enviar imagem"
+              title={t('srv.sendImage')}
             >
               <Camera className="h-5 w-5" />
             </button>
@@ -672,7 +678,7 @@ function CategoriaFormModal({
               }}
               className="mt-2 text-xs font-semibold text-status-error hover:underline"
             >
-              Remover imagem e usar ícone padrão
+              {t('srv.removeImageUseDefault')}
             </button>
           )}
         </div>
