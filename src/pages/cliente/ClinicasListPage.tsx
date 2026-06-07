@@ -22,6 +22,7 @@ import type { ClinicaModel } from '@/types/models';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { cn } from '@/lib/cn';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
@@ -212,6 +213,7 @@ export default function ClinicasListPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageSwitcher compact />
           {isAuthenticated ? (
             <div className="relative" ref={userMenuRef}>
               <button

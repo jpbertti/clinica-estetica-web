@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from '@/lib/cn';
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
@@ -14,7 +14,9 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
   { label, hint, error, leftIcon, rightIcon, className, id, ...rest },
   ref
 ) {
-  const inputId = id ?? rest.name ?? Math.random().toString(36).slice(2);
+  const reactId = useId();
+  const inputId = id ?? rest.name ?? reactId;
+  const descId = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className="w-full">
       {label && (
@@ -27,6 +29,8 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         <input
           ref={ref}
           id={inputId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={descId}
           className={cn(
             'input-field',
             leftIcon && 'pl-10',
@@ -39,9 +43,9 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         {rightIcon && <div className="absolute inset-y-0 right-3 flex items-center text-ink-muted">{rightIcon}</div>}
       </div>
       {error ? (
-        <p className="mt-1 text-xs text-status-error">{error}</p>
+        <p id={`${inputId}-err`} className="mt-1 text-xs text-status-error">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-ink-muted">{hint}</p>
+        <p id={`${inputId}-hint`} className="mt-1 text-xs text-ink-muted">{hint}</p>
       ) : null}
     </div>
   );

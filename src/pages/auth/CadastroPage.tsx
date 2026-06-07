@@ -5,6 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { BottomNav } from '@/components/layouts/BottomNav';
 import { phoneMask } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
+import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG, COLOR_INK_MUTED } from '@/theme/tokens';
 const COLOR_SOFT_GREEN = COLOR_INK_MUTED;
@@ -12,6 +13,7 @@ const COLOR_SOFT_GREEN = COLOR_INK_MUTED;
 export default function CadastroPage() {
   const navigate = useNavigate();
   const register = useAuth((s) => s.register);
+  const t = useT();
 
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -29,16 +31,16 @@ export default function CadastroPage() {
     setSuccess(null);
 
     if (!nome.trim() || !telefone.trim() || !email.trim() || !password) {
-      setError('Por favor, preencha todos os campos obrigatórios.');
+      setError(t('auth.register.fillRequired'));
       return;
     }
     const unmasked = telefone.replace(/\D/g, '');
     if (unmasked.length < 10) {
-      setError('Por favor, insira um telefone válido com DDD.');
+      setError(t('auth.register.invalidPhone'));
       return;
     }
     if (!aceito) {
-      setError('Você precisa aceitar a Política de Privacidade e os Termos de Uso.');
+      setError(t('auth.register.mustAccept'));
       return;
     }
 
@@ -46,10 +48,10 @@ export default function CadastroPage() {
     try {
       await register({ nome, email: email.trim(), telefone: unmasked, password });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
-      setSuccess('Conta criada com sucesso! Faça login.');
+      setSuccess(t('auth.register.success'));
       setTimeout(() => navigate('/login'), 1500);
     } catch (err: any) {
-      setError((err?.message ?? '').replace('Exception: ', '') || 'Falha ao cadastrar.');
+      setError((err?.message ?? '').replace('Exception: ', '') || t('auth.register.fail'));
     } finally {
       setLoading(false);
     }
@@ -63,27 +65,27 @@ export default function CadastroPage() {
             className="font-display text-[36px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
-            Registrar-se
+            {t('auth.register.title')}
           </h1>
           <p
             className="mt-2 text-sm font-light"
             style={{ color: COLOR_SOFT_GREEN }}
           >
-            Crie sua conta para uma experiência exclusiva e personalizada em nossa clínica.
+            {t('auth.register.subtitle')}
           </p>
         </div>
 
         <form onSubmit={submit} className="mt-8 space-y-4">
           <Field
-            label="NOME COMPLETO"
+            label={t('auth.fullName')}
             icon={<User className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-            placeholder="Como gostaria de ser chamada(o)?"
+            placeholder={t('auth.register.namePlaceholder')}
             value={nome}
             onChange={setNome}
           />
 
           <Field
-            label="TELEFONE"
+            label={t('auth.phone')}
             icon={<Phone className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
             placeholder="(00) 00000-0000"
             value={telefone}
@@ -92,7 +94,7 @@ export default function CadastroPage() {
           />
 
           <Field
-            label="E-MAIL"
+            label={t('auth.email')}
             icon={<Mail className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
             placeholder="seuemail@exemplo.com"
             value={email}
@@ -101,9 +103,9 @@ export default function CadastroPage() {
           />
 
           <Field
-            label="SENHA"
+            label={t('auth.password')}
             icon={<Lock className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-            placeholder="Crie a sua senha"
+            placeholder={t('auth.register.passwordPlaceholder')}
             value={password}
             onChange={setPassword}
             type={showPassword ? 'text' : 'password'}
@@ -126,13 +128,13 @@ export default function CadastroPage() {
               className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
             />
             <span>
-              Li e aceito a{' '}
+              {t('auth.register.accept1')}{' '}
               <Link to="/privacidade" target="_blank" className="font-bold hover:underline" style={{ color: COLOR_PRIMARY }}>
-                Política de Privacidade
+                {t('legal.privacy')}
               </Link>{' '}
-              e os{' '}
+              {t('auth.register.accept2')}{' '}
               <Link to="/termos" target="_blank" className="font-bold hover:underline" style={{ color: COLOR_PRIMARY }}>
-                Termos de Uso
+                {t('legal.terms')}
               </Link>.
             </span>
           </label>
@@ -153,14 +155,14 @@ export default function CadastroPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Criar Conta'
+              t('auth.register.submit')
             )}
           </button>
 
           <div className="pt-6 text-center text-sm" style={{ color: '#6B6B6B' }}>
-            Já possui uma conta?{' '}
+            {t('auth.register.haveAccount')}{' '}
             <Link to="/login" className="font-bold hover:underline" style={{ color: COLOR_PRIMARY }}>
-              Faça Login
+              {t('auth.register.login')}
             </Link>
           </div>
         </form>

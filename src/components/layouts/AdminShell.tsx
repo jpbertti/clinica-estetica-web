@@ -79,6 +79,7 @@ export function AdminShell() {
 
   return (
     <div className="flex min-h-screen bg-bg">
+      <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       {/* Overlay mobile */}
       {mobileOpen && (
         <div
@@ -208,7 +209,7 @@ export function AdminShell() {
 
         {clinicaAtivaId && <TrialBanner clinicaId={clinicaAtivaId} />}
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6">
+        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 focus:outline-none">
           <RouteErrorBoundary>
             <Outlet />
           </RouteErrorBoundary>

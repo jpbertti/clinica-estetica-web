@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { BottomNav } from '@/components/layouts/BottomNav';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const isAdmin = useAuth((s) => s.isAdmin);
   const isProfissional = useAuth((s) => s.isProfissional);
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin);
+  const t = useT();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,8 +65,8 @@ export default function LoginPage() {
         raw.includes('invalid login credentials') ||
         raw.includes('invalid credentials') ||
         raw.includes('senha')
-          ? 'Senha ou e-mail inválido. Tente novamente.'
-          : err?.message ?? 'Falha ao entrar. Tente novamente.';
+          ? t('auth.error.invalidCredentials')
+          : err?.message ?? t('auth.error.generic');
       setError(friendly);
     } finally {
       setLoading(false);
@@ -91,10 +93,10 @@ export default function LoginPage() {
             className="font-display text-[32px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
-            Seja Bem-Vinda(o)
+            {t('auth.login.title')}
           </h1>
           <p className="mt-2 text-sm text-[#6B6B6B]">
-            Entre em sua conta para gerenciar seus agendamentos.
+            {t('auth.login.subtitle')}
           </p>
 
           <form onSubmit={submit} className="mt-8">
@@ -103,7 +105,7 @@ export default function LoginPage() {
               className="text-xs font-bold"
               style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
             >
-              E-MAIL
+              {t('auth.email')}
             </p>
             <div
               className={cn(
@@ -125,7 +127,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 onFocus={() => setEmailFocused(true)}
                 onBlur={() => setEmailFocused(false)}
-                placeholder="exemplo@email.com"
+                placeholder={t('auth.login.emailPlaceholder')}
                 className="w-full bg-transparent text-[15px] font-medium text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
             </div>
@@ -135,7 +137,7 @@ export default function LoginPage() {
               className="mt-4 text-xs font-bold"
               style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
             >
-              SENHA
+              {t('auth.password')}
             </p>
             <div
               className={cn(
@@ -186,36 +188,36 @@ export default function LoginPage() {
                 <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
               ) : (
                 <>
-                  <span>Entrar</span>
+                  <span>{t('auth.login.submit')}</span>
                   <LogIn className="h-[18px] w-[18px]" />
                 </>
               )}
             </button>
 
             <div className="mt-8 text-center text-sm" style={{ color: '#6B6B6B' }}>
-              Não possui uma conta?{' '}
+              {t('auth.login.noAccount')}{' '}
               <Link
                 to="/cadastro"
                 className="font-bold hover:underline"
                 style={{ color: COLOR_PRIMARY, letterSpacing: '0.5px' }}
               >
-                Registre-se
+                {t('auth.login.register')}
               </Link>
             </div>
             <div className="mb-4 mt-3 text-center text-sm" style={{ color: '#6B6B6B' }}>
-              É dono de uma clínica?{' '}
+              {t('auth.login.ownerQuestion')}{' '}
               <Link
                 to="/cadastro-clinica"
                 className="font-bold hover:underline"
                 style={{ color: COLOR_ACCENT, letterSpacing: '0.5px' }}
               >
-                Cadastre sua clínica
+                {t('auth.login.registerClinic')}
               </Link>
             </div>
             <div className="mb-8 text-center text-xs" style={{ color: '#9A9A9A' }}>
-              <Link to="/privacidade" className="hover:underline">Política de Privacidade</Link>
+              <Link to="/privacidade" className="hover:underline">{t('legal.privacy')}</Link>
               {' · '}
-              <Link to="/termos" className="hover:underline">Termos de Uso</Link>
+              <Link to="/termos" className="hover:underline">{t('legal.terms')}</Link>
             </div>
           </form>
         </div>

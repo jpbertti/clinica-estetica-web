@@ -98,12 +98,17 @@ e bloquear quando `status not in (trial, active)`.
   + scripts `scripts/db-backup.ps1` e `scripts/db-restore-test.ps1` (restaura num
   Postgres descartável em Docker e roda validações). *Operacional: agendar o backup
   diário e registrar os testes de restore.*
-- ✅ **i18n (fundação)** — infraestrutura leve (`src/i18n`, sem dependência nova),
-  seletor de idioma (PT/EN) persistido, `<html lang>` dinâmico e **navegação dos shells
-  traduzida**. *Conteúdo das telas migra incrementalmente (mesma estratégia da TanStack).* 
-- ✅ **Acessibilidade (baseline)** — foco visível por teclado (`:focus-visible`),
-  respeito a **prefers-reduced-motion**, `aria-label` em botões de ícone, utilitário de
-  "pular para o conteúdo". *Auditoria completa (contraste, leitores de tela) é contínua.*
+- ✅ **i18n (PT/EN)** — infraestrutura leve (`src/i18n`, sem dependência nova), seletor
+  de idioma persistido e visível também na **área do cliente**, `<html lang>` dinâmico,
+  **navegação dos shells** + **funil de entrada do cliente traduzidos** (login, cadastro,
+  bottom nav). *Conteúdo das telas internas (admin/profissional) migra incrementalmente
+  com o mesmo padrão `useT()`.*
+- ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
+  **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
+  (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
+  `aria-invalid`/`aria-describedby`, `aria-label` em botões de ícone. *Ponto aberto:
+  contraste do dourado da marca (`#C7A36B`) em textos pequenos — decisão de identidade
+  visual, requer aprovação para ajustar.*
 - **Falta:** **Página pública de planos + landing** • **Status page** • **Feature flags
   por plano** (de graça com PostHog).
 

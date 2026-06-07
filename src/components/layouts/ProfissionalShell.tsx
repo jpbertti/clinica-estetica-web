@@ -49,6 +49,7 @@ export function ProfissionalShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
+      <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-divider bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6">
@@ -90,7 +91,7 @@ export function ProfissionalShell() {
       </header>
 
       {/* Conteúdo (com espaço pro bottom nav) */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6">
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6 focus:outline-none">
         <RouteErrorBoundary>
           <Outlet />
         </RouteErrorBoundary>
