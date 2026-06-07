@@ -24,10 +24,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
-const DIAS_FULL = [
-  'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
-  'Quinta-feira', 'Sexta-feira', 'Sábado',
+const DIA_KEYS = [
+  'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
+  'day.full.4', 'day.full.5', 'day.full.6',
 ];
 
 interface WorkingHour {
@@ -55,6 +56,7 @@ type Tab = 0 | 1 | 2;
 
 export default function ProfissionalConfigAgendaPage() {
   const navigate = useNavigate();
+  const tr = useT();
   const [searchParams] = useSearchParams();
   const initialTab = (Number(searchParams.get('tab') ?? '0') || 0) as Tab;
   const { userId, clinicaAtivaId } = useAuth();
@@ -123,11 +125,11 @@ export default function ProfissionalConfigAgendaPage() {
     if (!userId || !clinicaAtivaId) return;
     for (const w of working) {
       if (!w.fechado && clinicDays.size > 0 && !clinicDays.has(w.diaSemana)) {
-        toast.error(`A clínica não funciona ${DIAS_FULL[w.diaSemana].toLowerCase()}.`);
+        toast.error(`${tr('prof.config.clinicNotOpenPrefix')} ${tr(DIA_KEYS[w.diaSemana]).toLowerCase()}.`);
         return;
       }
       if (!w.fechado && timeToMin(w.horaFim) <= timeToMin(w.horaInicio)) {
-        toast.error(`Horário inválido em ${DIAS_FULL[w.diaSemana]}.`);
+        toast.error(`${tr('prof.config.invalidHourPrefix')} ${tr(DIA_KEYS[w.diaSemana])}.`);
         return;
       }
     }
@@ -145,21 +147,21 @@ export default function ProfissionalConfigAgendaPage() {
       }
       const ativos = working
         .filter((w) => !w.fechado && (clinicDays.size === 0 || clinicDays.has(w.diaSemana)))
-        .map((w) => DIAS_FULL[w.diaSemana].slice(0, 3))
+        .map((w) => tr(DIA_KEYS[w.diaSemana]).slice(0, 3))
         .join(', ');
       try {
         await notificationsRepo.create({
           userId,
-          titulo: 'Agenda Atualizada',
+          titulo: tr('prof.config.notifHoursTitle'),
           mensagem: ativos
-            ? `Você atualizou seus horários de trabalho (${ativos}).`
-            : 'Você marcou todos os dias como fechados.',
+            ? `${tr('prof.config.notifHoursMsgA')} (${ativos}).`
+            : tr('prof.config.notifHoursAllClosed'),
           tipo: 'logger',
         });
       } catch {/* não bloqueia */}
-      toast.success('Horários de trabalho salvos!');
+      toast.success(tr('prof.config.hoursSaved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? tr('common.saveError'));
     } finally {
       setSavingWork(false);
     }
@@ -169,11 +171,11 @@ export default function ProfissionalConfigAgendaPage() {
     if (!userId || !clinicaAtivaId) return;
     for (const l of lunch) {
       if (l.ativo && clinicDays.size > 0 && !clinicDays.has(l.diaSemana)) {
-        toast.error(`A clínica não funciona ${DIAS_FULL[l.diaSemana].toLowerCase()}.`);
+        toast.error(`${tr('prof.config.clinicNotOpenPrefix')} ${tr(DIA_KEYS[l.diaSemana]).toLowerCase()}.`);
         return;
       }
       if (l.ativo && timeToMin(l.horaFim) <= timeToMin(l.horaInicio)) {
-        toast.error(`Horário de almoço inválido em ${DIAS_FULL[l.diaSemana]}.`);
+        toast.error(`${tr('prof.config.invalidLunchPrefix')} ${tr(DIA_KEYS[l.diaSemana])}.`);
         return;
       }
     }
@@ -189,20 +191,20 @@ export default function ProfissionalConfigAgendaPage() {
           l.ativo
         );
       }
-      const ativos = lunch.filter((l) => l.ativo).map((l) => DIAS_FULL[l.diaSemana].slice(0, 3));
+      const ativos = lunch.filter((l) => l.ativo).map((l) => tr(DIA_KEYS[l.diaSemana]).slice(0, 3));
       try {
         await notificationsRepo.create({
           userId,
-          titulo: 'Intervalos Atualizados',
+          titulo: tr('prof.config.notifLunchTitle'),
           mensagem: ativos.length
-            ? `Você atualizou seus horários de almoço (${ativos.join(', ')}).`
-            : 'Você removeu todos os horários de almoço.',
+            ? `${tr('prof.config.notifLunchMsgA')} (${ativos.join(', ')}).`
+            : tr('prof.config.notifLunchAllRemoved'),
           tipo: 'logger',
         });
       } catch {/* não bloqueia */}
-      toast.success('Horários de almoço salvos!');
+      toast.success(tr('prof.config.lunchSaved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? tr('common.saveError'));
     } finally {
       setSavingLunch(false);
     }
@@ -214,9 +216,9 @@ export default function ProfissionalConfigAgendaPage() {
       await professionalsRepo.removeAgendaBlock(deleteBlockId);
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
-      toast.success('Bloqueio removido.');
+      toast.success(tr('prof.config.blockRemoved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao remover.');
+      toast.error(e?.message ?? tr('prof.config.removeError'));
     }
   };
 
@@ -227,39 +229,39 @@ export default function ProfissionalConfigAgendaPage() {
   };
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 0, label: 'Horário de Trabalho', icon: <Clock className="h-4 w-4" /> },
-    { id: 1, label: 'Horário de Almoço', icon: <Utensils className="h-4 w-4" /> },
-    { id: 2, label: 'Bloqueio de Agenda', icon: <Lock className="h-4 w-4" /> },
+    { id: 0, label: tr('prof.perfil.workHours'), icon: <Clock className="h-4 w-4" /> },
+    { id: 1, label: tr('prof.perfil.lunch'), icon: <Utensils className="h-4 w-4" /> },
+    { id: 2, label: tr('prof.perfil.block'), icon: <Lock className="h-4 w-4" /> },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Configurações da Agenda"
-        subtitle="Defina sua disponibilidade"
+        title={tr('prof.config.title')}
+        subtitle={tr('prof.config.subtitle')}
         actions={
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate('/profissional/perfil')}
           >
-            Voltar
+            {tr('common.voltar')}
           </Button>
         }
       />
 
       <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={tb.id}
+            onClick={() => setTab(tb.id)}
             className={cn(
               'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition',
-              tab === t.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
+              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
             )}
           >
-            {t.icon}
-            <span className="whitespace-nowrap">{t.label}</span>
+            {tb.icon}
+            <span className="whitespace-nowrap">{tb.label}</span>
           </button>
         ))}
       </div>
@@ -302,9 +304,9 @@ export default function ProfissionalConfigAgendaPage() {
       />
       <ConfirmDialog
         open={!!deleteBlockId}
-        title="Remover bloqueio?"
-        message="Esta ação não pode ser desfeita."
-        confirmLabel="Remover"
+        title={tr('prof.config.removeBlockTitle')}
+        message={tr('prof.config.cannotUndo')}
+        confirmLabel={tr('common.remover')}
         variant="danger"
         onConfirm={removeBlock}
         onCancel={() => setDeleteBlockId(null)}
@@ -326,6 +328,7 @@ function WorkingTab({
   onSave: () => void;
   saving: boolean;
 }) {
+  const t = useT();
   return (
     <Card>
       <ul className="divide-y divide-divider">
@@ -334,8 +337,8 @@ function WorkingTab({
           return (
             <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
               <div className="w-32 shrink-0">
-                <p className="font-semibold text-primary">{DIAS_FULL[r.diaSemana]}</p>
-                {isClinicClosed && <p className="text-[11px] text-status-error">Clínica fechada</p>}
+                <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
+                {isClinicClosed && <p className="text-[11px] text-status-error">{t('prof.config.clinicClosed')}</p>}
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -347,7 +350,7 @@ function WorkingTab({
                   }
                   className="input-field !py-2"
                 />
-                <span className="text-ink-muted">até</span>
+                <span className="text-ink-muted">{t('common.to')}</span>
                 <input
                   type="time"
                   value={r.horaFim}
@@ -367,7 +370,7 @@ function WorkingTab({
                   }
                 />
                 <span className={cn('font-semibold', r.fechado || isClinicClosed ? 'text-ink-muted' : 'text-primary')}>
-                  {isClinicClosed ? 'Fechado' : r.fechado ? 'Não trabalha' : 'Trabalha'}
+                  {isClinicClosed ? t('prof.config.closed') : r.fechado ? t('prof.config.notWork') : t('prof.config.work')}
                 </span>
               </label>
             </li>
@@ -376,7 +379,7 @@ function WorkingTab({
       </ul>
       <div className="mt-4 flex justify-end">
         <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={onSave}>
-          Salvar horários
+          {t('prof.config.saveHours')}
         </Button>
       </div>
     </Card>
@@ -398,6 +401,7 @@ function LunchTab({
   onSave: () => void;
   saving: boolean;
 }) {
+  const t = useT();
   return (
     <Card>
       <ul className="divide-y divide-divider">
@@ -408,10 +412,10 @@ function LunchTab({
           return (
             <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
               <div className="w-32 shrink-0">
-                <p className="font-semibold text-primary">{DIAS_FULL[r.diaSemana]}</p>
+                <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
                 {notWorking && (
                   <p className="text-[11px] text-ink-muted">
-                    {isClinicClosed ? 'Clínica fechada' : 'Sem expediente'}
+                    {isClinicClosed ? t('prof.config.clinicClosed') : t('prof.config.noExpedient')}
                   </p>
                 )}
               </div>
@@ -425,7 +429,7 @@ function LunchTab({
                   }
                   className="input-field !py-2"
                 />
-                <span className="text-ink-muted">até</span>
+                <span className="text-ink-muted">{t('common.to')}</span>
                 <input
                   type="time"
                   value={r.horaFim}
@@ -445,7 +449,7 @@ function LunchTab({
                   }
                 />
                 <span className={cn('font-semibold', r.ativo && !notWorking ? 'text-primary' : 'text-ink-muted')}>
-                  {notWorking ? 'Indisponível' : r.ativo ? 'Com pausa' : 'Sem pausa'}
+                  {notWorking ? t('prof.config.unavailable') : r.ativo ? t('prof.config.withBreak') : t('prof.config.noBreak')}
                 </span>
               </label>
             </li>
@@ -454,7 +458,7 @@ function LunchTab({
       </ul>
       <div className="mt-4 flex justify-end">
         <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={onSave}>
-          Salvar almoço
+          {t('prof.config.saveLunch')}
         </Button>
       </div>
     </Card>
@@ -470,18 +474,19 @@ function BlocksTab({
   onRequestDelete: (id: string) => void;
   onRequestNew: () => void;
 }) {
+  const t = useT();
   return (
     <div>
       <div className="mb-3 flex justify-end">
         <Button leftIcon={<Plus className="h-4 w-4" />} onClick={onRequestNew}>
-          Novo bloqueio
+          {t('prof.config.newBlock')}
         </Button>
       </div>
       {blocks.length === 0 ? (
         <EmptyState
           icon={<CalendarOff className="h-10 w-10" />}
-          title="Nenhum bloqueio cadastrado"
-          description="Você ainda não bloqueou nenhuma data ou horário futuro."
+          title={t('prof.config.noBlocks')}
+          description={t('prof.config.noBlocksDesc')}
         />
       ) : (
         <Card className="!p-0">
@@ -495,7 +500,7 @@ function BlocksTab({
                   <p className="font-display text-base font-bold text-primary">{formatDateBR(b.data)}</p>
                   <p className="text-xs text-ink-muted">
                     {b.dia_todo
-                      ? 'Dia todo'
+                      ? t('prof.config.allDay')
                       : `${trimSeconds(b.hora_inicio ?? '')} - ${trimSeconds(b.hora_fim ?? '')}`}
                     {b.motivo ? ` · ${b.motivo}` : ''}
                   </p>
@@ -503,7 +508,7 @@ function BlocksTab({
                 <button
                   onClick={() => onRequestDelete(b.id)}
                   className="rounded-md p-2 text-status-error hover:bg-status-error-light"
-                  title="Remover"
+                  title={t('common.remover')}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -527,6 +532,7 @@ function NewBlockModal({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [data, setData] = useState(today());
   const [diaTodo, setDiaTodo] = useState(true);
@@ -548,21 +554,21 @@ function NewBlockModal({
   const handleSave = async () => {
     if (!profissionalId) return;
     if (!data) {
-      toast.error('Escolha uma data.');
+      toast.error(t('prof.config.chooseDate'));
       return;
     }
     if (!diaTodo) {
       if (!horaInicio || !horaFim) {
-        toast.error('Escolha o horário de início e fim.');
+        toast.error(t('prof.config.chooseTimes'));
         return;
       }
       if (timeToMin(horaFim) <= timeToMin(horaInicio)) {
-        toast.error('O horário final precisa ser após o inicial.');
+        toast.error(t('prof.config.endAfterStart'));
         return;
       }
     }
     if (!clinicaAtivaId) {
-      toast.error('Selecione uma clínica antes de bloquear.');
+      toast.error(t('prof.config.selectClinic'));
       return;
     }
     setSaving(true);
@@ -579,17 +585,17 @@ function NewBlockModal({
       try {
         await notificationsRepo.create({
           userId: profissionalId,
-          titulo: 'Agenda Bloqueada',
+          titulo: t('prof.config.notifBlockTitle'),
           mensagem: motivo
-            ? `Você bloqueou ${formatDateBR(data)}: ${motivo}.`
-            : `Você bloqueou ${formatDateBR(data)}.`,
+            ? `${t('prof.config.notifBlockMsg')} ${formatDateBR(data)}: ${motivo}.`
+            : `${t('prof.config.notifBlockMsg')} ${formatDateBR(data)}.`,
           tipo: 'logger',
         });
       } catch {/* não bloqueia */}
-      toast.success('Bloqueio criado.');
+      toast.success(t('prof.config.blockCreated'));
       onCreated();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar bloqueio.');
+      toast.error(e?.message ?? t('prof.config.createBlockError'));
     } finally {
       setSaving(false);
     }
@@ -599,17 +605,17 @@ function NewBlockModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Novo bloqueio"
+      title={t('prof.config.newBlock')}
       icon={<Lock className="h-5 w-5" />}
       size="md"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            Salvar
+            {t('common.salvar')}
           </Button>
         </div>
       }
@@ -617,36 +623,36 @@ function NewBlockModal({
       <div className="space-y-4">
         <Input
           type="date"
-          label="Data"
+          label={t('prof.config.fieldDate')}
           value={data}
           min={today()}
           onChange={(e) => setData(e.target.value)}
         />
         <label className="inline-flex items-center gap-2 text-sm">
           <Switch checked={diaTodo} onChange={setDiaTodo} />
-          <span className="font-semibold text-primary">Dia inteiro</span>
+          <span className="font-semibold text-primary">{t('prof.config.allDayField')}</span>
         </label>
         {!diaTodo && (
           <div className="grid grid-cols-2 gap-3">
             <Input
               type="time"
-              label="Início"
+              label={t('prof.config.start')}
               value={horaInicio}
               onChange={(e) => setHoraInicio(e.target.value)}
             />
             <Input
               type="time"
-              label="Fim"
+              label={t('prof.config.end')}
               value={horaFim}
               onChange={(e) => setHoraFim(e.target.value)}
             />
           </div>
         )}
         <Input
-          label="Motivo (opcional)"
+          label={t('prof.config.reason')}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          placeholder="Ex: Compromisso pessoal, treinamento..."
+          placeholder={t('prof.config.reasonPlaceholder')}
         />
       </div>
     </Modal>
