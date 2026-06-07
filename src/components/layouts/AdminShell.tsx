@@ -117,16 +117,16 @@ export function AdminShell() {
 
         <div className="flex items-center gap-3 p-4">
           <ClinicLogo logoUrl={logoUrl} collapsed={collapsed} />
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-display text-base font-bold text-primary">
-                {nomeComercial}
-              </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
-                {t('admin.shell.panel')}
-              </div>
+          {/* Nome + "Painel Administrativo": sempre visível no drawer mobile;
+              escondido apenas no desktop quando a barra está colapsada. */}
+          <div className={cn('min-w-0 flex-1', collapsed && 'md:hidden')}>
+            <div className="truncate font-display text-base font-bold text-primary">
+              {nomeComercial}
             </div>
-          )}
+            <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+              {t('admin.shell.panel')}
+            </div>
+          </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-2">
