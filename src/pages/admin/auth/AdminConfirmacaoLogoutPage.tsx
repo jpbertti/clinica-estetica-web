@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { useT } from '@/i18n';
 
 export default function AdminConfirmacaoLogoutPage() {
   const navigate = useNavigate();
+  const t = useT();
   const logout = useAuth((s) => s.logout);
   const [loading, setLoading] = useState(false);
 
@@ -40,10 +42,10 @@ export default function AdminConfirmacaoLogoutPage() {
           <LogOut className="h-9 w-9 text-primary" />
         </div>
         <h2 className="mt-8 text-center font-display text-[28px] font-bold text-ink">
-          Sair do Painel Admin?
+          {t('alo.title')}
         </h2>
         <p className="mx-auto mt-3 max-w-md text-center text-base leading-relaxed text-ink-muted">
-          Tem certeza que deseja encerrar sua sessão administrativa e sair do painel de controle?
+          {t('alo.desc')}
         </p>
         <div className="mt-10 space-y-3">
           <button
@@ -55,7 +57,7 @@ export default function AdminConfirmacaoLogoutPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Sair do Painel'
+              t('alo.confirm')
             )}
           </button>
           <button
@@ -67,7 +69,7 @@ export default function AdminConfirmacaoLogoutPage() {
             disabled={loading}
             className="w-full rounded-[15px] border border-primary/10 bg-white py-4 text-base font-bold tracking-wide text-primary disabled:opacity-50"
           >
-            Continuar no Painel
+            {t('alo.cancel')}
           </button>
         </div>
       </div>

@@ -13,10 +13,12 @@ import type { FichaSchema, SectionDef } from '@/features/anamnese/schema/types';
 import { normalizeSchema, emptySchema, emptySection, uniqueKey, collectKeys } from '@/features/anamnese/schema/validate';
 import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
 import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
+import { useT } from '@/i18n';
 
 export default function ModeloFichaEditorPage() {
   const { modeloId = '' } = useParams<{ modeloId: string }>();
   const navigate = useNavigate();
+  const t = useT();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
@@ -46,12 +48,13 @@ export default function ModeloFichaEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar modelo.');
+        if (!cancel) toast.error(e?.message ?? t('mod.loadError'));
       } finally {
         if (!cancel) setLoading(false);
       }
     })();
     return () => { cancel = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeloId, isNew]);
 
   const makeFieldKey = (label: string) => uniqueKey(label, collectKeys(schema));
@@ -74,11 +77,11 @@ export default function ModeloFichaEditorPage() {
       return { ...s, sections };
     });
   const addSection = () =>
-    setSchema((s) => ({ ...s, sections: [...s.sections, emptySection(`Seção ${s.sections.length + 1}`)] }));
+    setSchema((s) => ({ ...s, sections: [...s.sections, emptySection(`${t('mod.sectionPrefix')}${s.sections.length + 1}`)] }));
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error('Selecione uma clínica.'); return; }
-    if (!nome.trim()) { toast.error('Dê um nome ao modelo.'); return; }
+    if (!clinicaAtivaId) { toast.error(t('mod.selectClinic')); return; }
+    if (!nome.trim()) { toast.error(t('mod.nameRequired')); return; }
     setSaving(true);
     try {
       const schemaToSave: FichaSchema = { ...schema, titulo: nome.trim() };
@@ -86,14 +89,14 @@ export default function ModeloFichaEditorPage() {
         const created = await modelosFichaRepo.create({
           clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado,
         });
-        toast.success('Modelo criado.');
+        toast.success(t('mod.created'));
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
         await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado });
-        toast.success('Modelo salvo.');
+        toast.success(t('mod.saved'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('mod.saveError'));
     } finally {
       setSaving(false);
     }
@@ -104,22 +107,22 @@ export default function ModeloFichaEditorPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        title={isNew ? 'Novo modelo de ficha' : `Editar modelo`}
-        subtitle="Monte as seções e perguntas da ficha"
+        title={isNew ? t('mod.fichaEditor.newTitle') : t('mod.fichaEditor.editTitle')}
+        subtitle={t('mod.fichaEditor.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(base)}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button
               variant="outline"
               leftIcon={preview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               onClick={() => setPreview((v) => !v)}
             >
-              {preview ? 'Fechar prévia' : 'Pré-visualizar'}
+              {preview ? t('mod.preview.close') : t('mod.preview.open')}
             </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              Salvar
+              {t('common.salvar')}
             </Button>
           </div>
         }
@@ -127,8 +130,8 @@ export default function ModeloFichaEditorPage() {
 
       <Card className="mb-4 space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <Input label="Nome do modelo" placeholder="Ex: Facial, Capilar, Pós-operatório" value={nome} onChange={(e) => setNome(e.target.value)} />
-          <Input label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Input label={t('mod.nameLabel')} placeholder={t('mod.fichaEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </div>
         <label className="flex items-start gap-3 rounded-lg border border-divider bg-bg p-3">
           <input
@@ -138,10 +141,9 @@ export default function ModeloFichaEditorPage() {
             className="mt-0.5 h-4 w-4 accent-primary"
           />
           <span className="text-sm">
-            <span className="font-semibold text-ink">Compartilhar com a equipe</span>
+            <span className="font-semibold text-ink">{t('mod.share.title')}</span>
             <span className="block text-xs text-ink-muted">
-              Quando marcado, todos os profissionais e administradores da clínica veem este
-              modelo. Desmarcado, fica visível apenas para você.
+              {t('mod.share.desc')}
             </span>
           </span>
         </label>
@@ -169,7 +171,7 @@ export default function ModeloFichaEditorPage() {
             />
           ))}
           <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection}>
-            Adicionar seção
+            {t('mod.addSection')}
           </Button>
         </>
       )}

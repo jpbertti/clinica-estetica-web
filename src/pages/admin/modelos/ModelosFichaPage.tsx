@@ -13,12 +13,14 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds';
 import { categorizeModelos } from '@/features/modelos/categorize';
+import { useT } from '@/i18n';
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
 const EMPTY_IDS = new Set<string>();
 
 export default function ModelosFichaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
@@ -57,10 +59,10 @@ export default function ModelosFichaPage() {
         ordem: modelos.length,
         compartilhado: isAdmin,
       });
-      toast.success(`Exemplo "${seed.nome}" copiado. Edite como quiser.`);
+      toast.success(`${t('mod.ficha.copiedPrefix')}"${seed.nome}"${t('mod.ficha.copiedSuffix')}`);
       navigate(`${base}/${created.id}`);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao copiar o exemplo.');
+      toast.error(e?.message ?? t('mod.ficha.copyExampleError'));
     } finally {
       setBusy(false);
     }
@@ -72,13 +74,13 @@ export default function ModelosFichaPage() {
     try {
       // Cópia vira modelo do usuário atual. Profissional → privado; admin → da clínica.
       await modelosFichaRepo.create({
-        clinicaId: clinicaAtivaId, nome: `${m.nome} (cópia)`, descricao: m.descricao, schema: m.schema, ordem: m.ordem + 1,
+        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('mod.copySuffix')}`, descricao: m.descricao, schema: m.schema, ordem: m.ordem + 1,
         compartilhado: isAdmin,
       });
-      toast.success('Modelo copiado para os seus modelos.');
+      toast.success(t('mod.copiedToMine'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao duplicar.');
+      toast.error(e?.message ?? t('mod.duplicateError'));
     } finally {
       setBusy(false);
     }
@@ -88,10 +90,10 @@ export default function ModelosFichaPage() {
     setBusy(true);
     try {
       await modelosFichaRepo.setAtivo(m.id, false);
-      toast.success('Modelo inativado.');
+      toast.success(t('mod.inactivated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao inativar.');
+      toast.error(e?.message ?? t('mod.inactivateError'));
     } finally {
       setBusy(false);
     }
@@ -102,11 +104,11 @@ export default function ModelosFichaPage() {
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
       <PageHeader
-        title="Modelos de ficha"
-        subtitle="Personalize as fichas de anamnese da sua clínica"
+        title={t('mod.ficha.title')}
+        subtitle={t('mod.ficha.subtitle')}
         actions={
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)}>
-            Novo modelo
+            {t('mod.newModel')}
           </Button>
         }
       />
@@ -131,12 +133,12 @@ export default function ModelosFichaPage() {
               </div>
             )}
             <button onClick={() => duplicar(m)} disabled={busy}
-              className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title="Copiar para os meus">
+              className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={t('mod.copyToMine')}>
               <Copy className="h-4 w-4" />
             </button>
             {editavel && (
               <button onClick={() => inativar(m)} disabled={busy}
-                className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title="Inativar">
+                className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title={t('mod.inactivate')}>
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
@@ -146,8 +148,8 @@ export default function ModelosFichaPage() {
         if (modelos.length === 0) {
           return (
             <EmptyState
-              title="Nenhum modelo ainda."
-              description="Crie um modelo do zero ou copie um dos exemplos prontos abaixo."
+              title={t('mod.ficha.empty.title')}
+              description={t('mod.ficha.empty.desc')}
               icon={<FileText className="h-10 w-10" />}
             />
           );
@@ -157,20 +159,20 @@ export default function ModelosFichaPage() {
           <div className="space-y-6">
             {clinica.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Clínica</h2>
+                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
                 <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
               </section>
             )}
             {meus.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Meus modelos</h2>
+                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
                 <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
               </section>
             )}
             {outros.map((g) => (
               <section key={g.criadorId}>
                 <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-                  Modelos de {g.criadorNome}
+                  {t('mod.section.outrosPrefix')}{g.criadorNome}
                 </h2>
                 <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
               </section>
@@ -183,10 +185,10 @@ export default function ModelosFichaPage() {
       <div className="mt-8">
         <div className="mb-1 flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-accent" />
-          <h2 className="font-display text-lg text-primary">Exemplos prontos</h2>
+          <h2 className="font-display text-lg text-primary">{t('mod.examples.title')}</h2>
         </div>
         <p className="mb-3 text-sm text-ink-muted">
-          Baseados nas fichas de avaliação facial e corporal da clínica. Copie para a sua clínica e edite à vontade.
+          {t('mod.examples.desc')}
         </p>
         <div className="space-y-3">
           {MODELOS_SEED.map((seed) => (
@@ -198,7 +200,7 @@ export default function ModelosFichaPage() {
                 <p className="flex items-center gap-2 font-semibold text-primary">
                   {seed.nome}
                   <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
-                    Exemplo
+                    {t('mod.examples.badge')}
                   </span>
                 </p>
                 <p className="truncate text-xs text-ink-muted">{seed.descricao}</p>
@@ -210,7 +212,7 @@ export default function ModelosFichaPage() {
                 loading={busy}
                 onClick={() => copiarExemplo(seed)}
               >
-                Copiar e editar
+                {t('mod.examples.copyEdit')}
               </Button>
             </Card>
           ))}

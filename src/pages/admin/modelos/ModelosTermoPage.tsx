@@ -12,12 +12,14 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { TermoModeloModel } from '@/types/models';
 import { categorizeModelos } from '@/features/modelos/categorize';
+import { useT } from '@/i18n';
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
 const EMPTY_IDS = new Set<string>();
 
 export default function ModelosTermoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-termo' : '/admin/modelos-termo';
@@ -48,10 +50,10 @@ export default function ModelosTermoPage() {
     setBusy(true);
     try {
       await termosModeloRepo.seedDefault(clinicaAtivaId);
-      toast.success('Modelo padrão criado.');
+      toast.success(t('mod.termo.defaultCreated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar modelo padrão.');
+      toast.error(e?.message ?? t('mod.termo.defaultError'));
     } finally {
       setBusy(false);
     }
@@ -62,13 +64,13 @@ export default function ModelosTermoPage() {
     setBusy(true);
     try {
       await termosModeloRepo.create({
-        clinicaId: clinicaAtivaId, nome: `${m.nome} (cópia)`, descricao: m.descricao, conteudo: m.conteudo, ordem: m.ordem + 1,
+        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('mod.copySuffix')}`, descricao: m.descricao, conteudo: m.conteudo, ordem: m.ordem + 1,
         compartilhado: isAdmin,
       });
-      toast.success('Modelo copiado para os seus modelos.');
+      toast.success(t('mod.copiedToMine'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao duplicar.');
+      toast.error(e?.message ?? t('mod.duplicateError'));
     } finally {
       setBusy(false);
     }
@@ -78,10 +80,10 @@ export default function ModelosTermoPage() {
     setBusy(true);
     try {
       await termosModeloRepo.setAtivo(m.id, false);
-      toast.success('Modelo inativado.');
+      toast.success(t('mod.inactivated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao inativar.');
+      toast.error(e?.message ?? t('mod.inactivateError'));
     } finally {
       setBusy(false);
     }
@@ -92,23 +94,23 @@ export default function ModelosTermoPage() {
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
       <PageHeader
-        title="Modelos de Termo"
-        subtitle="Termos de consentimento da sua clínica"
+        title={t('mod.termo.title')}
+        subtitle={t('mod.termo.subtitle')}
         actions={
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)}>
-            Novo modelo
+            {t('mod.newModel')}
           </Button>
         }
       />
 
       {modelos.length === 0 ? (
         <EmptyState
-          title="Nenhum modelo de termo ainda."
-          description="Crie do zero ou comece com um modelo padrão de consentimento."
+          title={t('mod.termo.empty.title')}
+          description={t('mod.termo.empty.desc')}
           icon={<FileSignature className="h-10 w-10" />}
           action={
             <Button variant="outline" leftIcon={<Sparkles className="h-4 w-4" />} loading={busy} onClick={seed}>
-              Criar modelo padrão
+              {t('mod.termo.createDefault')}
             </Button>
           }
         />
@@ -133,12 +135,12 @@ export default function ModelosTermoPage() {
                 </div>
               )}
               <button onClick={() => duplicar(m)} disabled={busy}
-                className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title="Copiar para os meus">
+                className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={t('mod.copyToMine')}>
                 <Copy className="h-4 w-4" />
               </button>
               {editavel && (
                 <button onClick={() => inativar(m)} disabled={busy}
-                  className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title="Inativar">
+                  className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title={t('mod.inactivate')}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
@@ -149,20 +151,20 @@ export default function ModelosTermoPage() {
             <div className="space-y-6">
               {clinica.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Clínica</h2>
+                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
                   <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
                 </section>
               )}
               {meus.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">Meus modelos</h2>
+                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
                   <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
                 </section>
               )}
               {outros.map((g) => (
                 <section key={g.criadorId}>
                   <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-                    Modelos de {g.criadorNome}
+                    {t('mod.section.outrosPrefix')}{g.criadorNome}
                   </h2>
                   <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
                 </section>

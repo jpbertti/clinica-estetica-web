@@ -10,10 +10,12 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 
 export default function ModeloTermoEditorPage() {
   const { modeloId = '' } = useParams<{ modeloId: string }>();
   const navigate = useNavigate();
+  const t = useT();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-termo' : '/admin/modelos-termo';
@@ -42,32 +44,33 @@ export default function ModeloTermoEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar modelo.');
+        if (!cancel) toast.error(e?.message ?? t('mod.loadError'));
       } finally {
         if (!cancel) setLoading(false);
       }
     })();
     return () => { cancel = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeloId, isNew]);
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error('Selecione uma clínica.'); return; }
-    if (!nome.trim()) { toast.error('Dê um nome ao modelo.'); return; }
-    if (!conteudo.trim()) { toast.error('O texto do termo não pode ficar vazio.'); return; }
+    if (!clinicaAtivaId) { toast.error(t('mod.selectClinic')); return; }
+    if (!nome.trim()) { toast.error(t('mod.nameRequired')); return; }
+    if (!conteudo.trim()) { toast.error(t('mod.termoEditor.emptyContent')); return; }
     setSaving(true);
     try {
       if (isNew) {
         const created = await termosModeloRepo.create({
           clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado,
         });
-        toast.success('Modelo criado.');
+        toast.success(t('mod.created'));
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
         await termosModeloRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado });
-        toast.success('Modelo salvo.');
+        toast.success(t('mod.saved'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('mod.saveError'));
     } finally {
       setSaving(false);
     }
@@ -78,15 +81,15 @@ export default function ModeloTermoEditorPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={isNew ? 'Novo modelo de termo' : 'Editar modelo de termo'}
-        subtitle="Texto do termo de consentimento"
+        title={isNew ? t('mod.termoEditor.newTitle') : t('mod.termoEditor.editTitle')}
+        subtitle={t('mod.termoEditor.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(base)}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              Salvar
+              {t('common.salvar')}
             </Button>
           </div>
         }
@@ -94,18 +97,18 @@ export default function ModeloTermoEditorPage() {
 
       <Card className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <Input label="Nome do modelo" placeholder="Ex: Termo geral, Peeling químico" value={nome} onChange={(e) => setNome(e.target.value)} />
-          <Input label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Input label={t('mod.nameLabel')} placeholder={t('mod.termoEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </div>
         <Textarea
-          label="Texto do termo"
+          label={t('mod.termoEditor.contentLabel')}
           rows={18}
           value={conteudo}
           onChange={(e) => setConteudo(e.target.value)}
-          placeholder="Escreva o texto completo do termo de consentimento…"
+          placeholder={t('mod.termoEditor.contentPlaceholder')}
         />
         <p className="text-xs text-ink-muted">
-          As quebras de linha são preservadas na impressão. O cliente assina abaixo deste texto.
+          {t('mod.termoEditor.contentHint')}
         </p>
         <label className="flex items-start gap-3 rounded-lg border border-divider bg-bg p-3">
           <input
@@ -115,10 +118,9 @@ export default function ModeloTermoEditorPage() {
             className="mt-0.5 h-4 w-4 accent-primary"
           />
           <span className="text-sm">
-            <span className="font-semibold text-ink">Compartilhar com a equipe</span>
+            <span className="font-semibold text-ink">{t('mod.share.title')}</span>
             <span className="block text-xs text-ink-muted">
-              Quando marcado, todos os profissionais e administradores da clínica veem este
-              modelo. Desmarcado, fica visível apenas para você.
+              {t('mod.share.desc')}
             </span>
           </span>
         </label>
