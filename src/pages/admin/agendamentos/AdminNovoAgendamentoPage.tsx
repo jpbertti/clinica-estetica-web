@@ -19,11 +19,13 @@ import { Avatar } from '@/components/common/Avatar';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Step = 'procedure' | 'client';
 
 export default function AdminNovoAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   // Encaixe vindo da Lista de espera: pré-seleciona cliente e serviço.
   const waitlist = (useLocation().state as any)?.waitlist as
     | { clienteId?: string; clienteNome?: string; servicoId?: string | null; profissionalId?: string | null }
@@ -58,11 +60,12 @@ export default function AdminNovoAgendamentoPage() {
         setServices(s);
         setPackages(p);
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar procedimentos.');
+        toast.error(e?.message ?? t('anovoag.loadProcError'));
       } finally {
         setLoadingProcedures(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaAtivaId]);
 
   // Aplica o encaixe da lista de espera assim que os procedimentos carregam.
@@ -80,12 +83,13 @@ export default function AdminNovoAgendamentoPage() {
     if (waitlist.clienteId) {
       setSelectedClient({
         id: waitlist.clienteId,
-        nomeCompleto: waitlist.clienteNome ?? 'Cliente',
+        nomeCompleto: waitlist.clienteNome ?? t('common.cliente'),
         email: '',
         tipo: 'cliente',
       } as ProfileModel);
       setStep('client');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitlist, loadingProcedures, services]);
 
   useEffect(() => {
@@ -96,12 +100,13 @@ export default function AdminNovoAgendamentoPage() {
         const all = await clientsRepo.list(clientSearch.trim() || undefined);
         setClients(all.slice(0, 30));
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar clientes.');
+        toast.error(e?.message ?? t('anovoag.loadClientsError'));
       } finally {
         setLoadingClients(false);
       }
     }, 250);
     return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, clientSearch]);
 
   const filteredServices = useMemo(() => {
@@ -118,21 +123,21 @@ export default function AdminNovoAgendamentoPage() {
   const goNext = () => {
     if (step === 'procedure') {
       if (!selectedService && !selectedPackage) {
-        toast.error('Selecione um serviço ou pacote.');
+        toast.error(t('prof.novoag.errSelectProc'));
         return;
       }
       setStep('client');
       return;
     }
     if (!selectedClient) {
-      toast.error('Selecione um cliente.');
+      toast.error(t('prof.novoag.errSelectClient'));
       return;
     }
     // A página de agendamento vive sob /c/:slug — sem o slug, o router cai na
     // home (Clínicas). Resolve o slug da clínica ativa do admin.
     const slug = clinicasAcessiveis.find((c) => c.clinicaId === clinicaAtivaId)?.slug;
     if (!slug) {
-      toast.error('Não foi possível identificar a clínica ativa.');
+      toast.error(t('anovoag.noClinic'));
       return;
     }
     // Admin não pré-seleciona profissional — a página de agendamento irá escolher.
@@ -149,8 +154,8 @@ export default function AdminNovoAgendamentoPage() {
   return (
     <div>
       <PageHeader
-        title={step === 'procedure' ? 'Selecionar procedimento' : 'Selecionar cliente'}
-        subtitle="Novo agendamento"
+        title={step === 'procedure' ? t('prof.novoag.selectProcedure') : t('prof.novoag.selectClient')}
+        subtitle={t('anovoag.subtitle')}
         actions={
           step === 'client' ? (
             <Button
@@ -158,7 +163,7 @@ export default function AdminNovoAgendamentoPage() {
               leftIcon={<ArrowLeft className="h-4 w-4" />}
               onClick={() => setStep('procedure')}
             >
-              Voltar
+              {t('common.voltar')}
             </Button>
           ) : (
             <Button
@@ -166,16 +171,16 @@ export default function AdminNovoAgendamentoPage() {
               leftIcon={<ArrowLeft className="h-4 w-4" />}
               onClick={() => navigate('/admin/agendamentos')}
             >
-              Voltar
+              {t('common.voltar')}
             </Button>
           )
         }
       />
 
       <div className="mb-4 flex items-center gap-2 text-xs">
-        <StepIndicator n={1} label="Procedimento" active={step === 'procedure'} done={step === 'client'} />
+        <StepIndicator n={1} label={t('prof.novoag.stepProcedure')} active={step === 'procedure'} done={step === 'client'} />
         <div className="h-px flex-1 bg-divider" />
-        <StepIndicator n={2} label="Cliente" active={step === 'client'} done={false} />
+        <StepIndicator n={2} label={t('common.cliente')} active={step === 'client'} done={false} />
       </div>
 
       {step === 'procedure' ? (
@@ -211,7 +216,7 @@ export default function AdminNovoAgendamentoPage() {
       <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         {step === 'client' && (
           <Button variant="text" onClick={() => setStep('procedure')}>
-            Voltar
+            {t('common.voltar')}
           </Button>
         )}
         <Button
@@ -221,7 +226,7 @@ export default function AdminNovoAgendamentoPage() {
             step === 'procedure' ? !selectedService && !selectedPackage : !selectedClient
           }
         >
-          {step === 'procedure' ? 'Próximo: Selecionar cliente' : 'Agendar'}
+          {step === 'procedure' ? t('prof.novoag.next') : t('prof.novoag.schedule')}
         </Button>
       </div>
     </div>
@@ -265,25 +270,26 @@ function ProcedureStep({
   onPickService: (s: ServiceModel) => void;
   onPickPackage: (p: PacoteTemplateModel) => void;
 }) {
+  const t = useT();
   return (
     <div>
       <Card className="mb-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar serviço ou pacote..."
+          placeholder={t('prof.novoag.searchProc')}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
         />
       </Card>
 
       {loading ? (
-        <Loading label="Carregando procedimentos..." />
+        <Loading label={t('prof.novoag.loadingProc')} />
       ) : services.length === 0 && packages.length === 0 ? (
-        <Card className="text-center text-sm text-ink-muted">Nenhum procedimento ativo.</Card>
+        <Card className="text-center text-sm text-ink-muted">{t('anovoag.noActiveProc')}</Card>
       ) : (
         <div className="space-y-6">
           {services.length > 0 && (
-            <Section title="Serviços" icon={<Sparkles className="h-4 w-4" />}>
+            <Section title={t('nav.servicos')} icon={<Sparkles className="h-4 w-4" />}>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {services.map((s) => (
                   <SelectionCard
@@ -300,13 +306,13 @@ function ProcedureStep({
             </Section>
           )}
           {packages.length > 0 && (
-            <Section title="Pacotes" icon={<Layers className="h-4 w-4" />}>
+            <Section title={t('prof.novoag.packages')} icon={<Layers className="h-4 w-4" />}>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {packages.map((p) => (
                   <SelectionCard
                     key={p.id}
                     title={p.titulo}
-                    subtitle={`${p.quantidadeSessoes} sessões · ${currency(p.valorTotal)}`}
+                    subtitle={`${p.quantidadeSessoes} ${t('prof.novoag.sessions')} · ${currency(p.valorTotal)}`}
                     imageUrl={p.imagemUrl ?? undefined}
                     isSelected={selectedPackage?.id === p.id}
                     onClick={() => onPickPackage(p)}
@@ -339,12 +345,13 @@ function ClientStep({
   onPick: (p: ProfileModel) => void;
   selectedProcedure: string;
 }) {
+  const t = useT();
   return (
     <div>
       {selectedProcedure && (
         <Card className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Procedimento</p>
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('prof.novoag.stepProcedure')}</p>
             <p className="font-display text-base font-bold text-primary">{selectedProcedure}</p>
           </div>
         </Card>
@@ -353,16 +360,16 @@ function ClientStep({
       <Card className="mb-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar cliente por nome..."
+          placeholder={t('prof.novoag.searchClient')}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
         />
       </Card>
 
       {loading ? (
-        <Loading label="Carregando clientes..." />
+        <Loading label={t('prof.novoag.loadingClients')} />
       ) : clients.length === 0 ? (
-        <Card className="text-center text-sm text-ink-muted">Nenhum cliente encontrado.</Card>
+        <Card className="text-center text-sm text-ink-muted">{t('prof.novoag.noClients')}</Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {clients.map((c) => (

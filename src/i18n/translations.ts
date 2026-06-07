@@ -1246,6 +1246,13 @@ const ptBR: Dict = {
   'wl.removeTitle': 'Remover da lista?',
   'wl.removeConfirmA': 'Remover',
   'wl.removeConfirmB': 'da lista de espera?',
+
+  // Admin — Novo agendamento (extras)
+  'anovoag.subtitle': 'Novo agendamento',
+  'anovoag.loadProcError': 'Erro ao carregar procedimentos.',
+  'anovoag.loadClientsError': 'Erro ao carregar clientes.',
+  'anovoag.noClinic': 'Não foi possível identificar a clínica ativa.',
+  'anovoag.noActiveProc': 'Nenhum procedimento ativo.',
 };
 
 const enUS: Dict = {
@@ -2413,6 +2420,12 @@ const enUS: Dict = {
   'wl.removeTitle': 'Remove from list?',
   'wl.removeConfirmA': 'Remove',
   'wl.removeConfirmB': 'from the waitlist?',
+
+  'anovoag.subtitle': 'New appointment',
+  'anovoag.loadProcError': 'Error loading procedures.',
+  'anovoag.loadClientsError': 'Error loading clients.',
+  'anovoag.noClinic': 'Could not identify the active clinic.',
+  'anovoag.noActiveProc': 'No active procedure.',
 };
 
 export const translations: Record<Lang, Dict> = {
