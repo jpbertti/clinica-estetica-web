@@ -19,6 +19,7 @@ import { FichaPrint } from '@/features/anamnese/components/FichaPrint';
 import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseValues';
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
 import { dateTimeBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
@@ -54,6 +55,7 @@ function buildClientPrefill(
 
 export default function AnamneseFichaPage() {
   const { id = '', fichaId = '' } = useParams<{ id: string; fichaId: string }>();
+  const t = useT();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -101,12 +103,12 @@ export default function AnamneseFichaPage() {
         if (isNew) {
           const modeloParam = params.get('modelo');
           if (!modeloParam) {
-            if (!cancel) setErro('Modelo não informado.');
+            if (!cancel) setErro(t('termo.modeloNotInformed'));
             return;
           }
           const modelo = await modelosFichaRepo.getById(modeloParam);
           if (!modelo) {
-            if (!cancel) setErro('Modelo não encontrado.');
+            if (!cancel) setErro(t('termo.modeloNotFound'));
             return;
           }
           const sc = normalizeSchema(modelo.schema, modelo.nome);
@@ -121,7 +123,7 @@ export default function AnamneseFichaPage() {
           reset(buildClientPrefill(sc, cliente));
         } else {
           const ficha = await anamneseRepo.getById(fichaId);
-          if (!ficha) { if (!cancel) setErro('Ficha não encontrada.'); return; }
+          if (!ficha) { if (!cancel) setErro(t('ana.notFound')); return; }
           if (cancel) return;
           // Schema: snapshot da ficha (preferido) → fallback no schema embutido por tipo.
           const sc = ficha.schemaSnapshot
@@ -137,7 +139,7 @@ export default function AnamneseFichaPage() {
           reset(mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional));
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar ficha.');
+        if (!cancel) toast.error(e?.message ?? t('ana.loadError'));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -147,7 +149,7 @@ export default function AnamneseFichaPage() {
   }, [id, fichaId]);
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error('Selecione uma clínica.'); return; }
+    if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }
     setSaving(true);
     try {
       const { cliente, profissional } = splitRespostas(schema, values);
@@ -166,18 +168,18 @@ export default function AnamneseFichaPage() {
           respostasProfissional: profissional,
         });
         // Notifica o cliente, registrando quem adicionou (profissional ou admin).
-        const quem = `${isProfRole ? 'Profissional' : 'Administrador'} ${userNome ?? ''}`.trim();
+        const quem = `${isProfRole ? t('common.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
         notificationsRepo
           .create({
             userId: id,
             clinicaId: clinicaAtivaId,
-            titulo: 'Nova ficha de avaliação',
-            mensagem: `${quem} adicionou a ficha "${modeloNome}" ao seu prontuário.`,
+            titulo: t('ana.newNotifTitle'),
+            mensagem: `${quem} ${t('ana.notifAddedA')} "${modeloNome}" ${t('ana.notifAddedB')}`,
             tipo: 'ficha',
             metadata: { fichaId: created.id, adicionadoPor: userNome, papel: isProfRole ? 'profissional' : 'admin' },
           })
           .catch(() => { /* notificação é best-effort */ });
-        toast.success('Ficha criada.');
+        toast.success(t('ana.created'));
         navigate(`${basePath}/anamnese/${created.id}`, { replace: true });
         setEditing(false);
       } else {
@@ -185,11 +187,11 @@ export default function AnamneseFichaPage() {
           respostasCliente: cliente,
           respostasProfissional: profissional,
         });
-        toast.success('Ficha salva.');
+        toast.success(t('ana.saved'));
         setEditing(false);
       }
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -201,7 +203,7 @@ export default function AnamneseFichaPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(basePath)}>Voltar</Button>
+          <Button variant="text" onClick={() => navigate(basePath)}>{t('common.voltar')}</Button>
         </div>
       </div>
     );
@@ -215,23 +217,23 @@ export default function AnamneseFichaPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        title={`Ficha ${modeloNome}`}
+        title={`${t('ana.fichaPrefix')} ${modeloNome}`}
         subtitle={clienteNome}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(basePath)}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              Imprimir
+              {t('foto.print')}
             </Button>
             {editing ? (
               <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-                Salvar
+                {t('common.salvar')}
               </Button>
             ) : (
               <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
-                Editar
+                {t('ana.edit')}
               </Button>
             )}
           </div>
@@ -242,18 +244,18 @@ export default function AnamneseFichaPage() {
       <Card className="mb-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <UserRound className="h-4 w-4 text-accent" />
-          <h3 className="font-display text-base text-primary">Dados do cliente</h3>
+          <h3 className="font-display text-base text-primary">{t('ana.clientData')}</h3>
           <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
-            Automático
+            {t('ana.automatic')}
           </span>
         </div>
         <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <InfoField label="Nome" value={clienteNome || '—'} />
-          <InfoField label="Telefone" value={clienteTelefone || '—'} />
-          <InfoField label="E-mail" value={clienteEmail || '—'} breakAll />
+          <InfoField label={t('ana.name')} value={clienteNome || '—'} />
+          <InfoField label={t('prof.perfil.phone')} value={clienteTelefone || '—'} />
+          <InfoField label={t('ana.email')} value={clienteEmail || '—'} breakAll />
           {(cardServico || cardData) && (
             <InfoField
-              label="Atendimento"
+              label={t('common.atendimento')}
               value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || '—'}
             />
           )}
@@ -263,16 +265,16 @@ export default function AnamneseFichaPage() {
       {/* Vínculo a um atendimento (só ao criar) */}
       {isNew && (
         <Card className="mb-4">
-          <span className="label">Vincular a um atendimento (opcional)</span>
+          <span className="label">{t('foto.linkAppt')}</span>
           <select
             className="input-field"
             value={agendamentoId}
             onChange={(e) => setAgendamentoId(e.target.value)}
           >
-            <option value="">— Sem vínculo —</option>
+            <option value="">{t('foto.noLink')}</option>
             {appts.map((a) => (
               <option key={a.id} value={a.id}>
-                {dateTimeBR(a.dataHora)} · {a.servicoNome ?? 'Atendimento'}
+                {dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}
               </option>
             ))}
           </select>
@@ -281,7 +283,7 @@ export default function AnamneseFichaPage() {
 
       {!editing && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2 text-sm text-ink-muted">
-          <Eye className="h-4 w-4 text-accent" /> Modo leitura — clique em Editar para alterar.
+          <Eye className="h-4 w-4 text-accent" /> {t('ana.readMode')}
         </div>
       )}
 
