@@ -32,6 +32,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface EditState {
   id?: string;
@@ -51,6 +52,7 @@ interface EditState {
 
 export default function AdminGerenciadorPromocoesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [promos, setPromos] = useState<EditState[]>([]);
   const [pendingDeletions, setPendingDeletions] = useState<Set<string>>(new Set());
@@ -80,7 +82,7 @@ export default function AdminGerenciadorPromocoesPage() {
       setPacotes(pkgs);
       setPendingDeletions(new Set());
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar promoções.');
+      toast.error(e?.message ?? t('promo.loadError'));
     } finally {
       setLoading(false);
     }
@@ -100,7 +102,7 @@ export default function AdminGerenciadorPromocoesPage() {
     setPromos((prev) => [
       ...prev,
       {
-        titulo: 'Nova Promoção',
+        titulo: t('promo.newDefault'),
         subtitulo: '',
         imagemUrl: '',
         ordem: prev.length + 1,
@@ -133,7 +135,7 @@ export default function AdminGerenciadorPromocoesPage() {
   const pickImage = async (idx: number, file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     const reader = new FileReader();
@@ -192,10 +194,10 @@ export default function AdminGerenciadorPromocoesPage() {
           ativo: p.ativo,
         });
       }
-      toast.success('Promoções salvas.');
+      toast.success(t('promo.saved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -206,11 +208,11 @@ export default function AdminGerenciadorPromocoesPage() {
   return (
     <div>
       <PageHeader
-        title="Promoções"
-        subtitle="Banners e ofertas exibidos na home do cliente"
+        title={t('promo.title')}
+        subtitle={t('promo.subtitle')}
         actions={
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
-            Novo banner
+            {t('promo.newBanner')}
           </Button>
         }
       />
@@ -218,11 +220,11 @@ export default function AdminGerenciadorPromocoesPage() {
       {promos.length === 0 ? (
         <EmptyState
           icon={<Tag className="h-10 w-10" />}
-          title="Sem promoções"
-          description="Crie banners para destacar serviços ou pacotes na home do cliente."
+          title={t('promo.none')}
+          description={t('promo.noneDesc')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
-              Adicionar
+              {t('common.adicionar')}
             </Button>
           }
         />
@@ -251,10 +253,10 @@ export default function AdminGerenciadorPromocoesPage() {
           leftIcon={<ArrowLeft className="h-4 w-4" />}
           onClick={() => navigate('/admin/configuracoes')}
         >
-          Voltar
+          {t('common.voltar')}
         </Button>
         <Button onClick={handleSaveAll} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Salvar alterações
+          {t('common.saveChanges')}
         </Button>
       </div>
 
@@ -276,10 +278,10 @@ export default function AdminGerenciadorPromocoesPage() {
 
       <ConfirmDialog
         open={deleteIndex !== null}
-        title="Remover promoção?"
-        message="A promoção será excluída ao salvar as alterações."
+        title={t('promo.removeTitle')}
+        message={t('promo.removeMsg')}
         variant="danger"
-        confirmLabel="Remover"
+        confirmLabel={t('common.remover')}
         onConfirm={() => {
           if (deleteIndex !== null) removePromo(deleteIndex);
           setDeleteIndex(null);
@@ -324,19 +326,20 @@ function PromoEditor({
   onLink: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-widest text-accent">
-          Banner #{index + 1}
+          {t('promo.banner')} #{index + 1}
         </p>
         <div className="flex items-center gap-1">
           <button
             onClick={() => onMove(-1)}
             disabled={index === 0}
             className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
-            title="Mover para cima"
+            title={t('promo.moveUp')}
           >
             <ArrowUp className="h-4 w-4" />
           </button>
@@ -344,7 +347,7 @@ function PromoEditor({
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
-            title="Mover para baixo"
+            title={t('promo.moveDown')}
           >
             <ArrowDown className="h-4 w-4" />
           </button>
@@ -355,12 +358,12 @@ function PromoEditor({
               onChange={(e) => onChange({ ativo: e.target.checked })}
               className="h-4 w-4 accent-primary"
             />
-            <span className="font-semibold text-primary">{promo.ativo ? 'Ativo' : 'Inativo'}</span>
+            <span className="font-semibold text-primary">{promo.ativo ? t('common.ativo') : t('common.inativo')}</span>
           </label>
           <button
             onClick={onRemove}
             className="ml-2 rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error"
-            title="Remover"
+            title={t('common.remover')}
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -395,25 +398,25 @@ function PromoEditor({
           <Input
             value={promo.imagemUrl}
             onChange={(e) => onChange({ imagemUrl: e.target.value })}
-            placeholder="ou cole a URL aqui"
+            placeholder={t('promo.imageUrlPlaceholder')}
             className="mt-2 !py-2 text-xs"
           />
         </div>
 
         <div className="space-y-3 md:col-span-2">
           <Input
-            label="Título"
+            label={t('promo.titleLabel')}
             value={promo.titulo}
             onChange={(e) => onChange({ titulo: e.target.value })}
           />
           <Input
-            label="Subtítulo"
+            label={t('promo.subtitleLabel')}
             value={promo.subtitulo}
             onChange={(e) => onChange({ subtitulo: e.target.value })}
-            placeholder="Texto curto que aparece abaixo do título"
+            placeholder={t('promo.subtitlePlaceholder')}
           />
           <div>
-            <label className="label">Vínculo</label>
+            <label className="label">{t('promo.link')}</label>
             <button
               type="button"
               onClick={onLink}
@@ -425,16 +428,16 @@ function PromoEditor({
               <div className="flex-1 min-w-0">
                 {promo.servicoNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">Serviço</p>
+                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.servico')}</p>
                     <p className="font-semibold text-primary">{promo.servicoNome}</p>
                   </>
                 ) : promo.pacoteNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">Pacote</p>
+                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('clidet.pkgFallback')}</p>
                     <p className="font-semibold text-primary">{promo.pacoteNome}</p>
                   </>
                 ) : (
-                  <p className="text-sm text-ink-muted">Clique para vincular serviço ou pacote</p>
+                  <p className="text-sm text-ink-muted">{t('promo.clickToLink')}</p>
                 )}
               </div>
               <Link2 className="h-4 w-4 text-accent" />
@@ -462,6 +465,7 @@ function LinkModal({
   onPick: (kind: 'servico' | 'pacote' | 'clear', id?: string, nome?: string) => void;
   current: { servicoId: string | null; pacoteId: string | null } | null;
 }) {
+  const t = useT();
   const [search, setSearch] = useState('');
   useEffect(() => {
     if (open) setSearch('');
@@ -478,10 +482,10 @@ function LinkModal({
   }, [pacotes, search]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Vincular promoção" icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
+    <Modal open={open} onClose={onClose} title={t('promo.linkTitle')} icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
       <Input
         leftIcon={<Search className="h-4 w-4" />}
-        placeholder="Buscar serviço ou pacote..."
+        placeholder={t('prof.novoag.searchProc')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
@@ -490,13 +494,13 @@ function LinkModal({
           onClick={() => onPick('clear')}
           className="mt-3 inline-flex items-center gap-2 rounded-md bg-status-error-light px-3 py-2 text-xs font-bold text-status-error hover:opacity-90"
         >
-          <X className="h-3 w-3" /> Remover vínculo atual
+          <X className="h-3 w-3" /> {t('promo.removeCurrentLink')}
         </button>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
-            <Sparkles className="mr-1 inline h-3 w-3" /> Serviços
+            <Sparkles className="mr-1 inline h-3 w-3" /> {t('nav.servicos')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
             {filteredServices.map((s) => (
@@ -513,13 +517,13 @@ function LinkModal({
               </li>
             ))}
             {filteredServices.length === 0 && (
-              <li className="px-3 py-2 text-xs text-ink-muted">Nenhum serviço encontrado.</li>
+              <li className="px-3 py-2 text-xs text-ink-muted">{t('promo.noServiceFound')}</li>
             )}
           </ul>
         </div>
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
-            <Layers className="mr-1 inline h-3 w-3" /> Pacotes
+            <Layers className="mr-1 inline h-3 w-3" /> {t('prof.novoag.packages')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
             {filteredPacotes.map((p) => (
@@ -536,7 +540,7 @@ function LinkModal({
               </li>
             ))}
             {filteredPacotes.length === 0 && (
-              <li className="px-3 py-2 text-xs text-ink-muted">Nenhum pacote encontrado.</li>
+              <li className="px-3 py-2 text-xs text-ink-muted">{t('promo.noPackageFound')}</li>
             )}
           </ul>
         </div>
