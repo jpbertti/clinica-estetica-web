@@ -36,27 +36,36 @@ import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
+import { useT, useI18n } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
-const CATEGORY_TITLES: Record<string, string> = {
-  financeiro: 'Relatório Financeiro',
-  comissoes: 'Relatório de Comissões',
-  operacional: 'Performance Operacional',
-  pico: 'Horário de Pico',
-  vendas_produtos: 'Vendas de Produtos',
-  vendas_servicos: 'Vendas de Serviços',
+const CATEGORY_TITLE_KEYS: Record<string, string> = {
+  financeiro: 'report.financeiro.title',
+  comissoes: 'report.comissoes.title',
+  operacional: 'report.operacional.title',
+  pico: 'report.pico.title',
+  vendas_produtos: 'report.vendas_produtos.title',
+  vendas_servicos: 'report.vendas_servicos.title',
 };
 
 const CHART_COLORS = ['#2F5E46', '#C7A36B', '#6E8F7B', '#1976D2', '#ED6C02', '#B00020'];
 
-const DIAS_SEMANA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+/** Rótulos curtos dos dias da semana (0 = domingo), localizados e em maiúsculas. */
+function weekdayShortLabels(lang: string) {
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(2023, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' }).toUpperCase(),
+  );
+}
 
 export default function ProfissionalDetalhesRelatorioPage() {
   const navigate = useNavigate();
+  const tr = useT();
+  const lang = useI18n((s) => s.lang);
   const { category = '' } = useParams<{ category: string }>();
   const [searchParams] = useSearchParams();
   const { userId, clinicaAtivaId } = useAuth();
   const { nomeComercial, logoUrl } = useAppConfig();
+  const DIAS_SEMANA = useMemo(() => weekdayShortLabels(lang), [lang]);
 
   const initialPeriod = (searchParams.get('periodo') as PeriodKey) || 'mes_atual';
   const [periodKey, setPeriodKey] = useState<PeriodKey>(initialPeriod);
@@ -93,13 +102,13 @@ export default function ProfissionalDetalhesRelatorioPage() {
   const peak: PeakTimeReport | null = data?.peak ?? null;
   const serviceSales: ServiceSaleRow[] = useMemo(() => data?.serviceSales ?? [], [data]);
   const productSales: ProductSaleRow[] = useMemo(() => data?.productSales ?? [], [data]);
-  const errorMsg = error ? (error as Error)?.message ?? 'Erro ao carregar o relatório.' : null;
+  const errorMsg = error ? (error as Error)?.message ?? tr('reldet.loadError') : null;
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
-  const periodoLabel = `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`;
+  const periodoLabel = `${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`;
 
   // Payload do PDF (print nativo → "Salvar como PDF").
   const printData = useMemo<{ titulo: string; stats: PrintStat[]; tables: PrintTable[] } | null>(() => {
-    const titulo = CATEGORY_TITLES[category] ?? 'Relatório';
+    const titulo = tr(CATEGORY_TITLE_KEYS[category] ?? 'reldet.fallbackTitle');
     const entries = (rec: Record<string, number>): (string | number)[][] =>
       Object.entries(rec)
         .sort((a, b) => b[1] - a[1])
@@ -108,19 +117,19 @@ export default function ProfissionalDetalhesRelatorioPage() {
     if ((category === 'financeiro' || category === 'comissoes') && financial) {
       const comissaoMode = category === 'comissoes';
       const tables: PrintTable[] = [
-        { title: comissaoMode ? 'Comissão por dia' : 'Faturamento por dia', columns: ['Data', comissaoMode ? 'Comissão' : 'Faturamento'], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
-        { title: 'Por serviço', columns: ['Serviço', 'Valor'], rows: entries(financial.revenueByService) },
-        { title: 'Por forma de pagamento', columns: ['Forma', 'Valor'], rows: entries(relabelFormasPagamento(financial.revenueByPaymentMethod)) },
+        { title: comissaoMode ? tr('reldet.fin.commissionByDay') : tr('reldet.fin.revenueByDay'), columns: [tr('common.data'), comissaoMode ? tr('common.comissao') : tr('common.faturamento')], rows: financial.revenueByDay.map((d) => [shortDate(d.date), currency(d.value)]) },
+        { title: tr('reldet.byService'), columns: [tr('common.servico'), tr('common.valor')], rows: entries(financial.revenueByService) },
+        { title: tr('reldet.byPayment'), columns: [tr('common.forma'), tr('common.valor')], rows: entries(relabelFormasPagamento(financial.revenueByPaymentMethod)) },
       ];
       if (Object.keys(financial.revenueByConvenio).length > 0) {
-        tables.push({ title: 'Por convênio', columns: ['Convênio', 'Valor'], rows: entries(financial.revenueByConvenio) });
+        tables.push({ title: tr('reldet.byConvenio'), columns: [tr('common.convenio'), tr('common.valor')], rows: entries(financial.revenueByConvenio) });
       }
       return {
         titulo,
         stats: [
-          { label: comissaoMode ? 'Comissão total' : 'Faturamento líquido', value: currency(financial.totalRevenue) },
-          { label: 'Atendimentos pagos', value: String(financial.totalAppointments) },
-          { label: 'Comissão média', value: currency(financial.averageTicket) },
+          { label: comissaoMode ? tr('reldet.svc.totalCommission') : tr('reldet.fin.netRevenueShort'), value: currency(financial.totalRevenue) },
+          { label: tr('reldet.fin.paidAppointments'), value: String(financial.totalAppointments) },
+          { label: tr('reldet.fin.avgCommission'), value: currency(financial.averageTicket) },
         ],
         tables,
       };
@@ -129,15 +138,15 @@ export default function ProfissionalDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: 'Total', value: String(operational.totalAgendamentos) },
-          { label: 'Concluídos', value: String(operational.concluidos) },
-          { label: 'Cancelados', value: String(operational.cancelados) },
-          { label: 'No-show', value: String(operational.ausentes) },
-          { label: 'Taxa cancelamento', value: `${operational.cancelRate.toFixed(1)}%` },
-          { label: 'Taxa no-show', value: `${operational.noShowRate.toFixed(1)}%` },
+          { label: tr('reldet.op.total'), value: String(operational.totalAgendamentos) },
+          { label: tr('reldet.op.completed'), value: String(operational.concluidos) },
+          { label: tr('reldet.op.canceled'), value: String(operational.cancelados) },
+          { label: tr('reldet.noShow'), value: String(operational.ausentes) },
+          { label: tr('reldet.op.cancelRateShort'), value: `${operational.cancelRate.toFixed(1)}%` },
+          { label: tr('reldet.op.noShowRateShort'), value: `${operational.noShowRate.toFixed(1)}%` },
         ],
         tables: [
-          { title: 'Atendimentos por dia', columns: ['Data', 'Atendimentos'], rows: operational.appointmentsByDay.map((d) => [shortDate(d.date), d.value]) },
+          { title: tr('reldet.op.apptsByDay'), columns: [tr('common.data'), tr('reldet.appointments')], rows: operational.appointmentsByDay.map((d) => [shortDate(d.date), d.value]) },
         ],
       };
     }
@@ -146,8 +155,8 @@ export default function ProfissionalDetalhesRelatorioPage() {
         titulo,
         stats: [],
         tables: [
-          { title: 'Por hora do dia', columns: ['Hora', 'Atendimentos'], rows: peak.hourlyData.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
-          { title: 'Por dia da semana', columns: ['Dia', 'Atendimentos'], rows: peak.dailyData.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
+          { title: tr('reldet.peak.byHour'), columns: [tr('common.hora'), tr('reldet.appointments')], rows: peak.hourlyData.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
+          { title: tr('reldet.peak.byWeekday'), columns: [tr('common.dia'), tr('reldet.appointments')], rows: peak.dailyData.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
         ],
       };
     }
@@ -158,12 +167,12 @@ export default function ProfissionalDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: 'Atendimentos', value: String(cnt) },
-          { label: 'Faturamento', value: currency(fat) },
-          { label: 'Comissão', value: currency(com) },
+          { label: tr('reldet.appointments'), value: String(cnt) },
+          { label: tr('common.faturamento'), value: currency(fat) },
+          { label: tr('common.comissao'), value: currency(com) },
         ],
         tables: [
-          { title: 'Serviços', columns: ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'], rows: serviceSales.map((r) => [r.servicoNome, r.count, currency(r.totalRevenue), currency(r.totalCommission)]) },
+          { title: tr('reldet.svc.tableTitle'), columns: [tr('common.servico'), tr('reldet.appointments'), tr('common.faturamento'), tr('common.comissao')], rows: serviceSales.map((r) => [r.servicoNome, r.count, currency(r.totalRevenue), currency(r.totalCommission)]) },
         ],
       };
     }
@@ -174,59 +183,59 @@ export default function ProfissionalDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: 'Unidades', value: String(qty) },
-          { label: 'Faturamento', value: currency(fat) },
-          { label: 'Comissão', value: currency(com) },
+          { label: tr('reldet.prod.units'), value: String(qty) },
+          { label: tr('common.faturamento'), value: currency(fat) },
+          { label: tr('common.comissao'), value: currency(com) },
         ],
         tables: [
-          { title: 'Produtos', columns: ['Produto', 'Quantidade', 'Faturamento', 'Comissão'], rows: productSales.map((r) => [r.produtoNome, r.quantity, currency(r.totalRevenue), currency(r.totalCommission)]) },
+          { title: tr('reldet.prod.tableTitle'), columns: [tr('common.produto'), tr('common.quantidade'), tr('common.faturamento'), tr('common.comissao')], rows: productSales.map((r) => [r.produtoNome, r.quantity, currency(r.totalRevenue), currency(r.totalCommission)]) },
         ],
       };
     }
     return null;
-  }, [category, financial, operational, peak, serviceSales, productSales]);
+  }, [category, financial, operational, peak, serviceSales, productSales, tr, DIAS_SEMANA]);
 
   const handleExport = () => {
     try {
       if ((category === 'financeiro' || category === 'comissoes') && financial) {
-        downloadCsv(slug, ['Data', category === 'comissoes' ? 'Comissão' : 'Faturamento'],
+        downloadCsv(slug, [tr('common.data'), category === 'comissoes' ? tr('common.comissao') : tr('common.faturamento')],
           financial.revenueByDay.map((d) => [d.date, csvMoney(d.value)]));
       } else if (category === 'vendas_servicos') {
-        if (serviceSales.length === 0) return toast.error('Sem dados para exportar.');
-        downloadCsv(slug, ['Serviço', 'Atendimentos', 'Faturamento', 'Comissão'],
+        if (serviceSales.length === 0) return toast.error(tr('reldet.noExportData'));
+        downloadCsv(slug, [tr('common.servico'), tr('reldet.appointments'), tr('common.faturamento'), tr('common.comissao')],
           serviceSales.map((r) => [r.servicoNome, r.count, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
       } else if (category === 'vendas_produtos') {
-        if (productSales.length === 0) return toast.error('Sem dados para exportar.');
-        downloadCsv(slug, ['Produto', 'Quantidade', 'Faturamento', 'Comissão'],
+        if (productSales.length === 0) return toast.error(tr('reldet.noExportData'));
+        downloadCsv(slug, [tr('common.produto'), tr('common.quantidade'), tr('common.faturamento'), tr('common.comissao')],
           productSales.map((r) => [r.produtoNome, r.quantity, csvMoney(r.totalRevenue), csvMoney(r.totalCommission)]));
       } else if (category === 'operacional' && operational) {
-        downloadCsv(slug, ['Data', 'Atendimentos'], operational.appointmentsByDay.map((d) => [d.date, d.value]));
+        downloadCsv(slug, [tr('common.data'), tr('reldet.appointments')], operational.appointmentsByDay.map((d) => [d.date, d.value]));
       } else if (category === 'pico' && peak) {
-        downloadCsv(slug, ['Hora', 'Atendimentos'], peak.hourlyData.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
+        downloadCsv(slug, [tr('common.hora'), tr('reldet.appointments')], peak.hourlyData.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
       } else {
-        toast.error('Exportação indisponível para esta categoria.');
+        toast.error(tr('reldet.exportUnavailable'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao exportar.');
+      toast.error(e?.message ?? tr('reldet.exportError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title={CATEGORY_TITLES[category] ?? 'Relatório'}
-        subtitle={`${range.start.toLocaleDateString('pt-BR')} – ${range.end.toLocaleDateString('pt-BR')}`}
+        title={tr(CATEGORY_TITLE_KEYS[category] ?? 'reldet.fallbackTitle')}
+        subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <PeriodFilter value={periodKey} onChange={setPeriodKey} />
             {!loading && !error && (
               <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
-                Exportar CSV
+                {tr('reldet.exportCsv')}
               </Button>
             )}
             {!loading && !error && printData && (
               <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-                Exportar PDF
+                {tr('reldet.exportPdf')}
               </Button>
             )}
             <Button
@@ -234,7 +243,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
               leftIcon={<ArrowLeft className="h-4 w-4" />}
               onClick={() => navigate('/profissional/relatorios')}
             >
-              Voltar
+              {tr('common.voltar')}
             </Button>
           </div>
         }
@@ -244,11 +253,11 @@ export default function ProfissionalDetalhesRelatorioPage() {
         <Loading />
       ) : errorMsg ? (
         <EmptyState
-          title="Erro ao carregar o relatório"
+          title={tr('reldet.errorTitle')}
           description={errorMsg}
           action={
             <Button onClick={() => refetch()} variant="outline">
-              Tentar novamente
+              {tr('common.tryAgain')}
             </Button>
           }
         />
@@ -257,13 +266,13 @@ export default function ProfissionalDetalhesRelatorioPage() {
       ) : category === 'operacional' ? (
         <OperationalView report={operational} />
       ) : category === 'pico' ? (
-        <PeakTimeView report={peak} />
+        <PeakTimeView report={peak} diasSemana={DIAS_SEMANA} />
       ) : category === 'vendas_servicos' ? (
         <ServiceSalesView rows={serviceSales} />
       ) : category === 'vendas_produtos' ? (
         <ProductSalesView rows={productSales} />
       ) : (
-        <EmptyState title="Relatório não encontrado" />
+        <EmptyState title={tr('reldet.notFound')} />
       )}
 
       {printData && (
@@ -288,20 +297,21 @@ function FinancialView({
   report: ProfessionalFinancialReport | null;
   commissionMode: boolean;
 }) {
+  const tr = useT();
   if (!report) return <Loading />;
-  const totalLabel = commissionMode ? 'Comissão Total' : 'Faturamento Líquido (Comissão)';
+  const totalLabel = commissionMode ? tr('reldet.fin.commissionTotal') : tr('reldet.fin.netRevenue');
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Stat label={totalLabel} value={currency(report.totalRevenue)} />
-        <Stat label="Atendimentos pagos" value={String(report.totalAppointments)} />
-        <Stat label="Comissão média" value={currency(report.averageTicket)} />
+        <Stat label={tr('reldet.fin.paidAppointments')} value={String(report.totalAppointments)} />
+        <Stat label={tr('reldet.fin.avgCommission')} value={currency(report.averageTicket)} />
       </div>
 
       <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">Evolução no período</h3>
+        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.fin.evolution')}</h3>
         {report.revenueByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">Sem dados no período.</p>
+          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
@@ -317,13 +327,13 @@ function FinancialView({
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Por serviço</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byService')}</h3>
           <Breakdown data={report.revenueByService} format="currency" />
         </Card>
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Por forma de pagamento</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byPayment')}</h3>
           {Object.keys(report.revenueByPaymentMethod).length === 0 ? (
-            <p className="text-sm text-ink-muted">Sem dados.</p>
+            <p className="text-sm text-ink-muted">{tr('reldet.noData')}</p>
           ) : (
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
@@ -351,7 +361,7 @@ function FinancialView({
 
       {Object.keys(report.revenueByConvenio).length > 0 && (
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Por convênio</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byConvenio')}</h3>
           <Breakdown data={report.revenueByConvenio} format="currency" />
         </Card>
       )}
@@ -361,23 +371,24 @@ function FinancialView({
 
 // ====== Operacional ==============================================
 function OperationalView({ report }: { report: OperationalReport | null }) {
+  const tr = useT();
   if (!report) return <Loading />;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Total" value={String(report.totalAgendamentos)} />
-        <Stat label="Concluídos" value={String(report.concluidos)} tone="success" />
-        <Stat label="Cancelados" value={String(report.cancelados)} tone="error" />
-        <Stat label="No-show" value={String(report.ausentes)} tone="warning" />
+        <Stat label={tr('reldet.op.total')} value={String(report.totalAgendamentos)} />
+        <Stat label={tr('reldet.op.completed')} value={String(report.concluidos)} tone="success" />
+        <Stat label={tr('reldet.op.canceled')} value={String(report.cancelados)} tone="error" />
+        <Stat label={tr('reldet.noShow')} value={String(report.ausentes)} tone="warning" />
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Stat label="Taxa de cancelamento" value={`${report.cancelRate.toFixed(1)}%`} tone="error" />
-        <Stat label="Taxa de no-show" value={`${report.noShowRate.toFixed(1)}%`} tone="warning" />
+        <Stat label={tr('reldet.op.cancelRate')} value={`${report.cancelRate.toFixed(1)}%`} tone="error" />
+        <Stat label={tr('reldet.op.noShowRate')} value={`${report.noShowRate.toFixed(1)}%`} tone="warning" />
       </div>
       <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">Atendimentos por dia</h3>
+        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.op.apptsByDay')}</h3>
         {report.appointmentsByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">Sem dados no período.</p>
+          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
@@ -395,15 +406,16 @@ function OperationalView({ report }: { report: OperationalReport | null }) {
 }
 
 // ====== Pico =====================================================
-function PeakTimeView({ report }: { report: PeakTimeReport | null }) {
+function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; diasSemana: string[] }) {
+  const tr = useT();
   if (!report) return <Loading />;
   const hourly = report.hourlyData.filter((h) => h.count > 0);
   return (
     <div className="space-y-6">
       <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">Por hora do dia</h3>
+        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.peak.byHour')}</h3>
         {hourly.length === 0 ? (
-          <p className="text-sm text-ink-muted">Sem dados no período.</p>
+          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
@@ -417,10 +429,10 @@ function PeakTimeView({ report }: { report: PeakTimeReport | null }) {
         )}
       </Card>
       <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">Por dia da semana</h3>
+        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.peak.byWeekday')}</h3>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart
-            data={report.dailyData.map((d) => ({ label: DIAS_SEMANA[d.weekday], count: d.count, revenue: d.revenue }))}
+            data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count, revenue: d.revenue }))}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
             <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
@@ -436,25 +448,26 @@ function PeakTimeView({ report }: { report: PeakTimeReport | null }) {
 
 // ====== Vendas de Serviços =======================================
 function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
-  if (rows.length === 0) return <EmptyState title="Sem vendas de serviços no período." />;
+  const tr = useT();
+  if (rows.length === 0) return <EmptyState title={tr('reldet.svc.empty')} />;
   const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
   const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label="Atendimentos" value={String(totalCount)} />
-        <Stat label="Faturamento bruto" value={currency(totalRevenue)} />
-        <Stat label="Comissão total" value={currency(totalCommission)} />
+        <Stat label={tr('reldet.appointments')} value={String(totalCount)} />
+        <Stat label={tr('reldet.svc.grossRevenue')} value={currency(totalRevenue)} />
+        <Stat label={tr('reldet.svc.totalCommission')} value={currency(totalCommission)} />
       </div>
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
-              <th className="px-4 py-3">Serviço</th>
-              <th className="px-4 py-3 text-right">Atendimentos</th>
-              <th className="px-4 py-3 text-right">Faturamento</th>
-              <th className="px-4 py-3 text-right">Comissão</th>
+              <th className="px-4 py-3">{tr('common.servico')}</th>
+              <th className="px-4 py-3 text-right">{tr('reldet.appointments')}</th>
+              <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
+              <th className="px-4 py-3 text-right">{tr('common.comissao')}</th>
             </tr>
           </thead>
           <tbody>
@@ -475,25 +488,26 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
 
 // ====== Vendas de Produtos =======================================
 function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
-  if (rows.length === 0) return <EmptyState title="Sem vendas de produtos no período." />;
+  const tr = useT();
+  if (rows.length === 0) return <EmptyState title={tr('reldet.prod.empty')} />;
   const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
   const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantity, 0);
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label="Unidades" value={String(totalQty)} />
-        <Stat label="Faturamento" value={currency(totalRevenue)} />
-        <Stat label="Comissão total" value={currency(totalCommission)} />
+        <Stat label={tr('reldet.prod.units')} value={String(totalQty)} />
+        <Stat label={tr('common.faturamento')} value={currency(totalRevenue)} />
+        <Stat label={tr('reldet.svc.totalCommission')} value={currency(totalCommission)} />
       </div>
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
-              <th className="px-4 py-3">Produto</th>
-              <th className="px-4 py-3 text-right">Quantidade</th>
-              <th className="px-4 py-3 text-right">Faturamento</th>
-              <th className="px-4 py-3 text-right">Comissão</th>
+              <th className="px-4 py-3">{tr('common.produto')}</th>
+              <th className="px-4 py-3 text-right">{tr('common.quantidade')}</th>
+              <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
+              <th className="px-4 py-3 text-right">{tr('common.comissao')}</th>
             </tr>
           </thead>
           <tbody>
@@ -542,8 +556,9 @@ function Breakdown({
   data: Record<string, number>;
   format: 'currency' | 'number';
 }) {
+  const tr = useT();
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <p className="text-sm text-ink-muted">Sem dados.</p>;
+  if (entries.length === 0) return <p className="text-sm text-ink-muted">{tr('reldet.noData')}</p>;
   const total = entries.reduce((acc, [, v]) => acc + v, 0);
   return (
     <ul className="divide-y divide-divider">

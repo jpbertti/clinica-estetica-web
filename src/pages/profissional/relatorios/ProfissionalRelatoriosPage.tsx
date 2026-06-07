@@ -21,55 +21,56 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
 const REPORTS: {
   id: string;
-  section: 'Financeiro' | 'Operacional' | 'Vendas';
-  title: string;
-  description: string;
+  sectionKey: string;
+  titleKey: string;
+  descKey: string;
   icon: React.ComponentType<any>;
 }[] = [
   {
     id: 'financeiro',
-    section: 'Financeiro',
-    title: 'Relatório Financeiro',
-    description: 'Detalhamento de faturamento e margens no período.',
+    sectionKey: 'report.section.financeiro',
+    titleKey: 'report.financeiro.title',
+    descKey: 'report.financeiro.desc',
     icon: Wallet,
   },
   {
     id: 'comissoes',
-    section: 'Financeiro',
-    title: 'Relatório de Comissões',
-    description: 'Cálculo detalhado das suas comissões no período.',
+    sectionKey: 'report.section.financeiro',
+    titleKey: 'report.comissoes.title',
+    descKey: 'report.comissoes.desc',
     icon: PiggyBank,
   },
   {
     id: 'operacional',
-    section: 'Operacional',
-    title: 'Performance Operacional',
-    description: 'Taxa de ocupação, cancelamentos e no-shows.',
+    sectionKey: 'report.section.operacional',
+    titleKey: 'report.operacional.title',
+    descKey: 'report.operacional.desc',
     icon: Activity,
   },
   {
     id: 'pico',
-    section: 'Operacional',
-    title: 'Horário de Pico',
-    description: 'Seus horários e dias com maior volume.',
+    sectionKey: 'report.section.operacional',
+    titleKey: 'report.pico.title',
+    descKey: 'report.pico.desc',
     icon: Clock,
   },
   {
     id: 'vendas_produtos',
-    section: 'Vendas',
-    title: 'Vendas de Produtos',
-    description: 'Produtos vendidos por você no período.',
+    sectionKey: 'report.section.vendas',
+    titleKey: 'report.vendas_produtos.title',
+    descKey: 'report.vendas_produtos.desc',
     icon: ShoppingBag,
   },
   {
     id: 'vendas_servicos',
-    section: 'Vendas',
-    title: 'Vendas de Serviços',
-    description: 'Serviços realizados e faturamento por atendimento.',
+    sectionKey: 'report.section.vendas',
+    titleKey: 'report.vendas_servicos.title',
+    descKey: 'report.vendas_servicos.desc',
     icon: BarChart3,
   },
 ];
@@ -77,6 +78,7 @@ const REPORTS: {
 export default function ProfissionalRelatoriosPage() {
   const { userId, clinicaAtivaId } = useAuth();
   const navigate = useNavigate();
+  const t = useT();
   const [periodKey, setPeriodKey] = useState<PeriodKey>('mes_atual');
 
   const { data: resumo, isLoading: loading } = useQuery({
@@ -107,55 +109,55 @@ export default function ProfissionalRelatoriosPage() {
   };
 
   const grouped = REPORTS.reduce<Record<string, typeof REPORTS>>((acc, r) => {
-    (acc[r.section] ??= []).push(r);
+    (acc[r.sectionKey] ??= []).push(r);
     return acc;
   }, {});
 
   return (
     <div>
       <PageHeader
-        title="Meu Desempenho"
-        subtitle="Seus indicadores e relatórios detalhados"
+        title={t('prof.rel.title')}
+        subtitle={t('prof.rel.subtitle')}
         actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />}
       />
 
       {/* Summary cards */}
       {loading ? (
-        <Loading label="Carregando indicadores..." />
+        <Loading label={t('prof.rel.loading')} />
       ) : (
         <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
           <SummaryCard
-            title="Comissão recebida"
+            title={t('prof.rel.commissionReceived')}
             value={currency(revenue)}
             icon={<DollarSign className="h-5 w-5" />}
-            trendLabel="no período"
+            trendLabel={t('prof.rel.inPeriod')}
             growth={growth}
           />
           <SummaryCard
-            title="Atendimentos"
+            title={t('prof.rel.appointments')}
             value={String(appointments)}
             icon={<CalendarDays className="h-5 w-5" />}
-            trendLabel="concluídos"
+            trendLabel={t('prof.rel.completed')}
           />
           <SummaryCard
-            title="Comissão média"
+            title={t('prof.rel.avgCommission')}
             value={currency(averageTicket)}
             icon={<Wallet className="h-5 w-5" />}
-            trendLabel="por atendimento"
+            trendLabel={t('prof.rel.perAppointment')}
           />
         </div>
       )}
 
       <div className="mb-2">
-        <h2 className="font-display text-2xl font-bold text-primary">Relatórios detalhados</h2>
-        <p className="text-sm text-ink-muted">Selecione uma área para visualizar métricas avançadas.</p>
+        <h2 className="font-display text-2xl font-bold text-primary">{t('prof.rel.detailedReports')}</h2>
+        <p className="text-sm text-ink-muted">{t('prof.rel.detailedReportsDesc')}</p>
       </div>
 
       <div className="space-y-6">
-        {Object.entries(grouped).map(([section, items]) => (
-          <div key={section}>
+        {Object.entries(grouped).map(([sectionKey, items]) => (
+          <div key={sectionKey}>
             <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
-              {section}
+              {t(sectionKey)}
             </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {items.map((r) => {
@@ -170,8 +172,8 @@ export default function ProfissionalRelatoriosPage() {
                       <Icon className="h-5 w-5" />
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-display text-base font-bold text-primary">{r.title}</p>
-                      <p className="text-xs text-ink-muted">{r.description}</p>
+                      <p className="font-display text-base font-bold text-primary">{t(r.titleKey)}</p>
+                      <p className="text-xs text-ink-muted">{t(r.descKey)}</p>
                     </div>
                     <ChevronRight className="h-4 w-4 text-accent" />
                   </button>
