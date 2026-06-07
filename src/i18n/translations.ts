@@ -998,6 +998,23 @@ const ptBR: Dict = {
   'proff.permsTitle': 'Permissões do profissional',
   'proff.permsDesc': 'Defina o que este profissional pode acessar nesta clínica. Administradores têm acesso total automaticamente.',
   'proff.linksHours': 'Vínculos e horários',
+
+  // Admin — Vincular serviços/pacotes
+  'vinc.servicesTitle': 'Vincular Serviços',
+  'vinc.packagesTitle': 'Vincular Pacotes',
+  'vinc.loadServicesError': 'Erro ao carregar serviços.',
+  'vinc.loadPackagesError': 'Erro ao carregar pacotes.',
+  'vinc.servicesLinked': 'Serviços vinculados com sucesso.',
+  'vinc.packagesLinked': 'Pacotes vinculados com sucesso.',
+  'vinc.noServices': 'Nenhum serviço ativo.',
+  'vinc.noPackages': 'Nenhum pacote ativo.',
+  'vinc.saveLinks': 'Salvar vínculos',
+  'vinc.of': 'de',
+  'vinc.linkedSuffix': 'vinculado(s)',
+  'vinc.service1': 'serviço',
+  'vinc.serviceN': 'serviços',
+  'vinc.package1': 'pacote',
+  'vinc.packageN': 'pacotes',
 };
 
 const enUS: Dict = {
@@ -1927,6 +1944,22 @@ const enUS: Dict = {
   'proff.permsTitle': 'Professional permissions',
   'proff.permsDesc': 'Define what this professional can access in this clinic. Administrators have full access automatically.',
   'proff.linksHours': 'Links and schedules',
+
+  'vinc.servicesTitle': 'Link Services',
+  'vinc.packagesTitle': 'Link Packages',
+  'vinc.loadServicesError': 'Error loading services.',
+  'vinc.loadPackagesError': 'Error loading packages.',
+  'vinc.servicesLinked': 'Services linked successfully.',
+  'vinc.packagesLinked': 'Packages linked successfully.',
+  'vinc.noServices': 'No active services.',
+  'vinc.noPackages': 'No active packages.',
+  'vinc.saveLinks': 'Save links',
+  'vinc.of': 'of',
+  'vinc.linkedSuffix': 'linked',
+  'vinc.service1': 'service',
+  'vinc.serviceN': 'services',
+  'vinc.package1': 'package',
+  'vinc.packageN': 'packages',
 };
 
 export const translations: Record<Lang, Dict> = {

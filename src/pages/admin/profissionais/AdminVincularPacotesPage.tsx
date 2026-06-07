@@ -15,6 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -22,6 +23,7 @@ interface LocationState {
 
 export default function AdminVincularPacotesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { id: routeId = '' } = useParams<{ id: string }>();
   const { state } = useLocation() as { state: LocationState | null };
   const { userId, clinicaAtivaId } = useAuth();
@@ -39,7 +41,7 @@ export default function AdminVincularPacotesPage() {
         if (!prof && routeId) {
           const p = await professionalsRepo.getById(routeId);
           if (!p) {
-            toast.error('Profissional não encontrado.');
+            toast.error(t('proff.notFound'));
             navigate('/admin/profissionais');
             return;
           }
@@ -55,7 +57,7 @@ export default function AdminVincularPacotesPage() {
         setPackages(all);
         setLinkedIds(new Set(linked));
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar pacotes.');
+        toast.error(e?.message ?? t('vinc.loadPackagesError'));
       } finally {
         setLoading(false);
       }
@@ -93,10 +95,10 @@ export default function AdminVincularPacotesPage() {
           );
         } catch {/* ignora */}
       }
-      toast.success('Pacotes vinculados com sucesso.');
+      toast.success(t('vinc.packagesLinked'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -105,11 +107,11 @@ export default function AdminVincularPacotesPage() {
   return (
     <div>
       <PageHeader
-        title="Vincular Pacotes"
+        title={t('vinc.packagesTitle')}
         subtitle={prof?.nomeCompleto ?? ''}
         actions={
           <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -117,7 +119,7 @@ export default function AdminVincularPacotesPage() {
       <Card className="mb-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar pacote..."
+          placeholder={t('srv.searchPkg')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -126,7 +128,7 @@ export default function AdminVincularPacotesPage() {
       {loading ? (
         <Loading />
       ) : filtered.length === 0 ? (
-        <EmptyState icon={<Layers className="h-10 w-10" />} title="Nenhum pacote ativo." />
+        <EmptyState icon={<Layers className="h-10 w-10" />} title={t('vinc.noPackages')} />
       ) : (
         <Card className="!p-0">
           <ul className="divide-y divide-divider">
@@ -158,7 +160,7 @@ export default function AdminVincularPacotesPage() {
                     <div className="flex-1 min-w-0">
                       <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
                       <p className="text-xs text-ink-muted">
-                        {p.quantidadeSessoes} sessões · {currency(p.valorTotal)}
+                        {p.quantidadeSessoes} {t('srv.sessions')} · {currency(p.valorTotal)}
                       </p>
                     </div>
                   </label>
@@ -171,14 +173,14 @@ export default function AdminVincularPacotesPage() {
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">
-          {linkedIds.size} de {packages.length} {packages.length === 1 ? 'pacote' : 'pacotes'} vinculado(s)
+          {linkedIds.size} {t('vinc.of')} {packages.length} {packages.length === 1 ? t('vinc.package1') : t('vinc.packageN')} {t('vinc.linkedSuffix')}
         </p>
         <div className="flex gap-2">
           <Button variant="text" onClick={() => navigate(-1)} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-            Salvar vínculos
+            {t('vinc.saveLinks')}
           </Button>
         </div>
       </div>

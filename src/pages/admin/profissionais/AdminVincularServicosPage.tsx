@@ -15,6 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface LocationState {
   professional: ProfessionalModel;
@@ -22,6 +23,7 @@ interface LocationState {
 
 export default function AdminVincularServicosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { state } = useLocation() as { state: LocationState | null };
   const { userId, clinicaAtivaId } = useAuth();
   const prof = state?.professional ?? null;
@@ -34,7 +36,7 @@ export default function AdminVincularServicosPage() {
 
   useEffect(() => {
     if (!prof) {
-      toast.error('Profissional não encontrado.');
+      toast.error(t('proff.notFound'));
       navigate('/admin/profissionais');
       return;
     }
@@ -48,7 +50,7 @@ export default function AdminVincularServicosPage() {
         setServices(all);
         setLinkedIds(new Set(linked));
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar serviços.');
+        toast.error(e?.message ?? t('vinc.loadServicesError'));
       } finally {
         setLoading(false);
       }
@@ -84,10 +86,10 @@ export default function AdminVincularServicosPage() {
           );
         } catch {/* ignora */}
       }
-      toast.success('Serviços vinculados com sucesso.');
+      toast.success(t('vinc.servicesLinked'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -98,11 +100,11 @@ export default function AdminVincularServicosPage() {
   return (
     <div>
       <PageHeader
-        title="Vincular Serviços"
+        title={t('vinc.servicesTitle')}
         subtitle={prof.nomeCompleto}
         actions={
           <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -110,7 +112,7 @@ export default function AdminVincularServicosPage() {
       <Card className="mb-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar serviço..."
+          placeholder={t('pacf.searchService')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -119,7 +121,7 @@ export default function AdminVincularServicosPage() {
       {loading ? (
         <Loading />
       ) : filtered.length === 0 ? (
-        <EmptyState icon={<Sparkles className="h-10 w-10" />} title="Nenhum serviço ativo." />
+        <EmptyState icon={<Sparkles className="h-10 w-10" />} title={t('vinc.noServices')} />
       ) : (
         <Card className="!p-0">
           <ul className="divide-y divide-divider">
@@ -164,14 +166,14 @@ export default function AdminVincularServicosPage() {
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">
-          {linkedIds.size} de {services.length} {services.length === 1 ? 'serviço' : 'serviços'} vinculado(s)
+          {linkedIds.size} {t('vinc.of')} {services.length} {services.length === 1 ? t('vinc.service1') : t('vinc.serviceN')} {t('vinc.linkedSuffix')}
         </p>
         <div className="flex gap-2">
           <Button variant="text" onClick={() => navigate(-1)} disabled={saving}>
-            Cancelar
+            {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-            Salvar vínculos
+            {t('vinc.saveLinks')}
           </Button>
         </div>
       </div>
