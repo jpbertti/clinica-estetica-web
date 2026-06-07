@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { cn } from '@/lib/cn';
+import { useT, useI18n } from '@/i18n';
 
 interface AdminUser {
   id: string;
@@ -36,6 +37,8 @@ const EMPTY_ACTS: DashboardAtividade[] = [];
 
 export default function AdminAtividadesPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const qc = useQueryClient();
   const [startDate, setStartDate] = useState<string>('');
@@ -69,7 +72,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markActivityRead(id);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao marcar como lida.');
+      toast.error(e?.message ?? t('notif.markReadError'));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }
@@ -83,7 +86,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaAtivaId);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao marcar todas.');
+      toast.error(e?.message ?? t('notif.markAllError'));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }
@@ -95,12 +98,12 @@ export default function AdminAtividadesPage() {
   const anterioresAgrupadas = useMemo(() => {
     const map = new Map<string, DashboardAtividade[]>();
     for (const n of anteriores) {
-      const label = fullDateLabel(new Date(n.criadoEm));
+      const label = fullDateLabel(new Date(n.criadoEm), t, lang);
       if (!map.has(label)) map.set(label, []);
       map.get(label)!.push(n);
     }
     return Array.from(map.entries());
-  }, [anteriores]);
+  }, [anteriores, t, lang]);
 
   const clearFilters = () => {
     setStartDate('');
@@ -112,19 +115,19 @@ export default function AdminAtividadesPage() {
   return (
     <div>
       <PageHeader
-        title="Atividades"
-        subtitle="Histórico de ações no sistema"
+        title={t('admin.act.title')}
+        subtitle={t('admin.act.subtitle')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin')}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button
               leftIcon={<CheckCheck className="h-4 w-4" />}
               disabled={novas.length === 0}
               onClick={handleMarkAll}
             >
-              Marcar todas
+              {t('admin.act.markAll')}
             </Button>
           </div>
         }
@@ -135,24 +138,24 @@ export default function AdminAtividadesPage() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <Input
             type="date"
-            label="De"
+            label={t('period.de')}
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
           <Input
             type="date"
-            label="Até"
+            label={t('period.ate')}
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
           <div>
-            <label className="label">Usuário</label>
+            <label className="label">{t('admin.act.user')}</label>
             <select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               className="input-field"
             >
-              <option value="">Todos</option>
+              <option value="">{t('common.todos')}</option>
               {adminUsers.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nome_completo} ({u.tipo})
@@ -164,16 +167,16 @@ export default function AdminAtividadesPage() {
             <button
               onClick={() => setNewestFirst((v) => !v)}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-divider bg-white px-3 py-3 text-sm font-semibold text-primary hover:bg-bg"
-              title="Inverter ordem"
+              title={t('admin.act.invertOrder')}
             >
               <ArrowUpDown className="h-4 w-4" />
-              {newestFirst ? 'Mais recentes' : 'Mais antigos'}
+              {newestFirst ? t('admin.act.newest') : t('admin.act.oldest')}
             </button>
             {hasFilters && (
               <button
                 onClick={clearFilters}
                 className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
-                title="Limpar filtros"
+                title={t('admin.act.clearFilters')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -188,13 +191,13 @@ export default function AdminAtividadesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={<Activity className="h-10 w-10" />}
-          title="Nenhuma atividade encontrada"
-          description={hasFilters ? 'Tente ajustar os filtros.' : undefined}
+          title={t('admin.act.none')}
+          description={hasFilters ? t('admin.act.adjustFilters') : undefined}
         />
       ) : (
         <div className="space-y-6">
           {novas.length > 0 && (
-            <Section title="Novas Atividades">
+            <Section title={t('admin.act.newActivities')}>
               <div className="space-y-3">
                 {novas.map((a) => (
                   <ActivityCard
@@ -212,7 +215,7 @@ export default function AdminAtividadesPage() {
           {anterioresAgrupadas.map(([label, group], i) => (
             <Section
               key={label}
-              title={i === 0 && novas.length > 0 ? 'Anteriores' : label}
+              title={i === 0 && novas.length > 0 ? t('notif.sectionPrevious') : label}
               subTitle={i === 0 && novas.length > 0 ? label : undefined}
             >
               <div className="space-y-3">
@@ -255,6 +258,7 @@ function Section({
 }
 
 function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => void }) {
+  const t = useT();
   const description = activityDisplayDescription(a);
   const date = new Date(a.criadoEm);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -282,21 +286,21 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
           {a.actorName ? ` · ${a.actorName}` : ''}
         </p>
       </div>
-      {!a.isLida && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label="Nova" />}
+      {!a.isLida && <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label={t('admin.act.new')} />}
     </button>
   );
 }
 
-function fullDateLabel(date: Date) {
+function fullDateLabel(date: Date, t: (k: string) => string, lang: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const yest = new Date(today);
   yest.setDate(today.getDate() - 1);
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  if (d.getTime() === today.getTime()) return 'HOJE';
-  if (d.getTime() === yest.getTime()) return 'ONTEM';
+  if (d.getTime() === today.getTime()) return t('date.today').toUpperCase();
+  if (d.getTime() === yest.getTime()) return t('date.yesterday').toUpperCase();
   return d
-    .toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+    .toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
     .toUpperCase();
 }

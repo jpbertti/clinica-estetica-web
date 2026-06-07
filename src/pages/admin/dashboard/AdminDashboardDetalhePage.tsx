@@ -11,20 +11,21 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
-const TITLES: Record<string, string> = {
-  atendimentos: 'Atendimentos no período',
-  concluidos: 'Procedimentos concluídos',
-  confirmados: 'Confirmados',
-  cancelados: 'Cancelados',
-  no_show: 'No-show',
-  clientes: 'Clientes (base)',
-  avaliacoes: 'Avaliações',
-  lembretes_enviados: 'Lembretes enviados',
-  lembretes_nao_enviados: 'Lembretes não enviados',
-  fat_total: 'Faturamento (total)',
-  fat_procedimentos: 'Faturamento — Procedimentos',
-  fat_produtos: 'Faturamento — Produtos',
+const TITLE_KEY: Record<string, string> = {
+  atendimentos: 'dash.apptsInPeriod',
+  concluidos: 'dash.completedProc',
+  confirmados: 'dash.confirmed',
+  cancelados: 'dash.canceled',
+  no_show: 'dash.noShow',
+  clientes: 'dash.clientsBase',
+  avaliacoes: 'dash.reviews',
+  lembretes_enviados: 'dash.remindersSent',
+  lembretes_nao_enviados: 'dash.remindersNotSent',
+  fat_total: 'dash.revenueTotal',
+  fat_procedimentos: 'admin.detalhe.fatProc',
+  fat_produtos: 'admin.detalhe.fatProd',
 };
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
@@ -48,6 +49,7 @@ const EMPTY_ITEMS: Item[] = [];
 
 export default function AdminDashboardDetalhePage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { metric = '' } = useParams<{ metric: string }>();
   const [searchParams] = useSearchParams();
@@ -65,7 +67,7 @@ export default function AdminDashboardDetalhePage() {
   const { data: items = EMPTY_ITEMS, isLoading: loading } = useQuery({
     queryKey: ['admin', 'dashboard-detalhe', clinicaAtivaId, metric, iniIso, fimIso],
     enabled: !!clinicaAtivaId,
-    queryFn: () => loadItems(clinicaAtivaId as string, metric, range.start, range.end),
+    queryFn: () => loadItems(clinicaAtivaId as string, metric, range.start, range.end, t),
   });
 
   const isBase = metric === 'clientes';
@@ -73,11 +75,11 @@ export default function AdminDashboardDetalhePage() {
   return (
     <div>
       <PageHeader
-        title={TITLES[metric] ?? 'Detalhes'}
-        subtitle={isBase ? 'Toda a base da clínica' : label || 'Período selecionado'}
+        title={t(TITLE_KEY[metric] ?? 'admin.detalhe.fallback')}
+        subtitle={isBase ? t('admin.detalhe.allBase') : label || t('admin.detalhe.selectedPeriod')}
         actions={
           <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin')}>
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -85,7 +87,7 @@ export default function AdminDashboardDetalhePage() {
       {loading ? (
         <Loading />
       ) : items.length === 0 ? (
-        <EmptyState title="Nenhum registro encontrado." description="Não há dados para este filtro no período." />
+        <EmptyState title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
       ) : (
         <Card className="!p-0">
           <ul className="divide-y divide-divider">
@@ -106,15 +108,25 @@ export default function AdminDashboardDetalhePage() {
   );
 }
 
-async function loadItems(clinicaId: string, metric: string, start: Date, end: Date): Promise<Item[]> {
+const STATUS_KEY: Record<string, string> = {
+  pendente: 'status.pendente',
+  confirmado: 'status.confirmado',
+  concluido: 'status.concluido',
+  cancelado: 'status.cancelado',
+  no_show: 'status.no_show',
+  ausente: 'status.ausente',
+};
+
+async function loadItems(clinicaId: string, metric: string, start: Date, end: Date, t: (k: string) => string): Promise<Item[]> {
+  const statusLabel = (s: string) => (STATUS_KEY[s] ? t(STATUS_KEY[s]) : String(s)).toUpperCase();
   const apptItem = (a: any): Item => ({
     key: a.id,
-    title: a.cliente?.nome_completo ?? 'Cliente',
-    subtitle: `${a.servico?.nome ?? 'Serviço'}${a.profissional?.nome_completo ? ` · ${a.profissional.nome_completo}` : ''}`,
+    title: a.cliente?.nome_completo ?? t('common.cliente'),
+    subtitle: `${a.servico?.nome ?? t('common.servico')}${a.profissional?.nome_completo ? ` · ${a.profissional.nome_completo}` : ''}`,
     date: dateTimeBR(a.data_hora),
     right: (
       <div className="flex flex-col items-end gap-1">
-        <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{String(a.status).toUpperCase()}</Badge>
+        <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{statusLabel(a.status)}</Badge>
         {a.valor_total != null && <span className="text-xs text-ink-muted">{currency(Number(a.valor_total))}</span>}
       </div>
     ),
@@ -122,8 +134,8 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
 
   const fatApptItem = (a: any): Item => ({
     key: a.id,
-    title: a.cliente?.nome_completo ?? 'Cliente',
-    subtitle: a.servico?.nome ?? 'Atendimento',
+    title: a.cliente?.nome_completo ?? t('common.cliente'),
+    subtitle: a.servico?.nome ?? t('common.atendimento'),
     date: a.data_pagamento ? dateTimeBR(a.data_pagamento) : dateTimeBR(a.data_hora),
     right: <span className="font-bold text-accent">{currency(Number(a.valor_total ?? 0))}</span>,
   });
@@ -142,14 +154,14 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     case 'clientes':
       return (await dashboardRepo.listClientesBase(clinicaId)).map((c: any) => ({
         key: c.id,
-        title: c.nome_completo ?? 'Cliente',
+        title: c.nome_completo ?? t('common.cliente'),
         subtitle: [c.telefone, c.email].filter(Boolean).join(' · ') || undefined,
       }));
     case 'avaliacoes':
       return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a: any) => ({
         key: a.id,
-        title: a.cliente?.nome_completo ?? 'Cliente',
-        subtitle: `${a.agendamentos?.servicos?.nome ?? 'Atendimento'}${a.comentario ? ` — "${a.comentario}"` : ''}`,
+        title: a.cliente?.nome_completo ?? t('common.cliente'),
+        subtitle: `${a.agendamentos?.servicos?.nome ?? t('common.atendimento')}${a.comentario ? ` — "${a.comentario}"` : ''}`,
         date: dateBR(a.criado_em),
         right: (
           <span className="inline-flex items-center gap-1 font-bold text-accent">
@@ -162,8 +174,8 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       const enviados = metric === 'lembretes_enviados';
       return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l: any) => ({
         key: l.id,
-        title: l.agendamento?.cliente?.nome_completo ?? l.telefone ?? 'Cliente',
-        subtitle: `${l.agendamento?.servicos?.nome ?? 'Lembrete'}${l.erro ? ` · ${l.erro}` : ''}`,
+        title: l.agendamento?.cliente?.nome_completo ?? l.telefone ?? t('common.cliente'),
+        subtitle: `${l.agendamento?.servicos?.nome ?? t('common.lembrete')}${l.erro ? ` · ${l.erro}` : ''}`,
         date: dateTimeBR(l.criado_em),
         right: (
           <Badge tone={enviados ? 'success' : 'error'}>{String(l.status).toUpperCase()}</Badge>
@@ -175,7 +187,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     case 'fat_produtos':
       return (await dashboardRepo.listVendasProdutos(clinicaId, start, end)).map((v: any) => ({
         key: v.id,
-        title: v.titulo ?? 'Venda de produto',
+        title: v.titulo ?? t('common.vendaProduto'),
         subtitle: v.cliente?.nome_completo ?? v.descricao ?? undefined,
         date: v.data_pagamento ? dateTimeBR(v.data_pagamento) : undefined,
         right: <span className="font-bold text-accent">{currency(Number(v.valor ?? 0))}</span>,
@@ -188,7 +200,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       const procItems = proc.map(fatApptItem);
       const prodItems = prod.map((v: any) => ({
         key: `prod-${v.id}`,
-        title: v.titulo ?? 'Venda de produto',
+        title: v.titulo ?? t('common.vendaProduto'),
         subtitle: v.cliente?.nome_completo ?? v.descricao ?? undefined,
         date: v.data_pagamento ? dateTimeBR(v.data_pagamento) : undefined,
         right: <span className="font-bold text-accent">{currency(Number(v.valor ?? 0))}</span>,

@@ -12,9 +12,12 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { useT, useI18n } from '@/i18n';
 
 export default function AdminAtividadeDetalhesPage() {
   const navigate = useNavigate();
+  const tr = useT();
+  const lang = useI18n((s) => s.lang);
   const { id = '' } = useParams<{ id: string }>();
 
   const { data: item = null, isLoading: loading } = useQuery({
@@ -32,10 +35,10 @@ export default function AdminAtividadeDetalhesPage() {
   return (
     <div>
       <PageHeader
-        title="Detalhes da Atividade"
+        title={tr('admin.actdet.title')}
         actions={
           <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            Voltar
+            {tr('common.voltar')}
           </Button>
         }
       />
@@ -43,7 +46,7 @@ export default function AdminAtividadeDetalhesPage() {
       {loading ? (
         <Loading />
       ) : !item ? (
-        <EmptyState title="Atividade não encontrada" />
+        <EmptyState title={tr('admin.actdet.notFound')} />
       ) : (
         <div className="space-y-4">
           <Card>
@@ -58,15 +61,15 @@ export default function AdminAtividadeDetalhesPage() {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
                   <span className="font-bold uppercase tracking-widest">
-                    {formatFullDate(new Date(item.criadoEm))}
+                    {formatFullDate(new Date(item.criadoEm), lang)}
                   </span>
                   {item.actorName && (
                     <span>
-                      <strong className="text-primary">Por:</strong> {item.actorName}
+                      <strong className="text-primary">{tr('admin.actdet.by')}</strong> {item.actorName}
                     </span>
                   )}
                   <span>
-                    <strong className="text-primary">Tipo:</strong> {tipoLabel(item.tipo)}
+                    <strong className="text-primary">{tr('admin.actdet.type')}</strong> {tipoLabel(item.tipo, tr)}
                   </span>
                 </div>
               </div>
@@ -75,15 +78,15 @@ export default function AdminAtividadeDetalhesPage() {
 
           {item.metadata && metaEntries(item.metadata).length > 0 && (
             <Card>
-              <p className="mb-3 font-display text-lg text-primary">Detalhes</p>
+              <p className="mb-3 font-display text-lg text-primary">{tr('admin.actdet.details')}</p>
               <ul className="divide-y divide-divider">
                 {metaEntries(item.metadata).map(([k, v]) => (
                   <li key={k} className="flex flex-wrap items-start gap-3 py-2">
                     <span className="w-44 shrink-0 text-xs font-bold uppercase tracking-widest text-ink-muted">
-                      {metaKeyLabel(k)}
+                      {metaKeyLabel(k, tr)}
                     </span>
                     <span className="flex-1 break-words text-sm text-ink">
-                      {formatMetaValue(k, v)}
+                      {formatMetaValue(k, v, tr)}
                     </span>
                   </li>
                 ))}
@@ -96,68 +99,69 @@ export default function AdminAtividadeDetalhesPage() {
   );
 }
 
-function tipoLabel(t: string): string {
-  switch (t) {
-    case 'agendamento': return 'Agendamento';
-    case 'confirmacao': return 'Confirmação';
-    case 'reagendamento': return 'Reagendamento';
-    case 'cancelamento': return 'Cancelamento';
-    case 'cliente': return 'Cliente';
-    case 'configuracao': return 'Configuração';
-    case 'profissional': return 'Profissional';
-    case 'avaliacao': return 'Avaliação';
-    case 'caixa': return 'Caixa';
-    case 'edicao': return 'Edição';
-    case 'status_change':
-    case 'mudanca_status': return 'Mudança de Status';
-    case 'pagamento': return 'Pagamento';
-    case 'venda': return 'Venda';
-    case 'conclusao':
-    case 'concluido': return 'Conclusão';
-    default:
-      return t
-        ? t
-            .split(/[_\s]+/)
-            .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
-            .join(' ')
-        : 'Sistema';
-  }
+const ACTTYPE_KEY: Record<string, string> = {
+  agendamento: 'acttype.agendamento',
+  confirmacao: 'acttype.confirmacao',
+  reagendamento: 'acttype.reagendamento',
+  cancelamento: 'acttype.cancelamento',
+  cliente: 'acttype.cliente',
+  configuracao: 'acttype.configuracao',
+  profissional: 'acttype.profissional',
+  avaliacao: 'acttype.avaliacao',
+  caixa: 'acttype.caixa',
+  edicao: 'acttype.edicao',
+  status_change: 'acttype.mudanca_status',
+  mudanca_status: 'acttype.mudanca_status',
+  pagamento: 'acttype.pagamento',
+  venda: 'acttype.venda',
+  conclusao: 'acttype.conclusao',
+  concluido: 'acttype.conclusao',
+};
+
+function tipoLabel(type: string, tr: (k: string) => string): string {
+  const key = ACTTYPE_KEY[type];
+  if (key) return tr(key);
+  return type
+    ? type
+        .split(/[_\s]+/)
+        .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
+        .join(' ')
+    : tr('acttype.sistema');
 }
 
-/** Papel (pt-BR). */
-function papelLabel(v: unknown): string {
+/** Papel traduzido. */
+function papelLabel(v: unknown, tr: (k: string) => string): string {
   switch (String(v)) {
-    case 'admin': return 'Administrador';
-    case 'super_admin': return 'Super Admin';
-    case 'profissional': return 'Profissional';
-    case 'cliente': return 'Cliente';
-    case 'parceiro': return 'Parceiro';
+    case 'admin': return tr('papel.admin');
+    case 'super_admin': return tr('papel.super_admin');
+    case 'profissional': return tr('papel.profissional');
+    case 'cliente': return tr('papel.cliente');
+    case 'parceiro': return tr('papel.parceiro');
     default: return String(v);
   }
 }
 
-/** Rótulos amigáveis das chaves de metadados. */
-const META_KEY_LABELS: Record<string, string> = {
-  origem: 'Origem',
-  ator_nome: 'Usuário',
-  ator_papel: 'Papel',
-  data_hora: 'Data e hora',
-  cliente: 'Cliente',
-  procedimento: 'Procedimento',
-  profissional: 'Profissional',
-  agendamento_id: 'ID do agendamento',
-  duracao_minutos: 'Duração do atendimento',
-  changes: 'Alterações',
-  valor: 'Valor',
-  venda_id: 'ID da venda',
-  produto_id: 'ID do produto',
+/** Chaves de metadados com rótulo amigável. */
+const META_KEY_I18N: Record<string, string> = {
+  origem: 'meta.origem',
+  ator_nome: 'meta.ator_nome',
+  ator_papel: 'meta.ator_papel',
+  data_hora: 'meta.data_hora',
+  cliente: 'meta.cliente',
+  procedimento: 'meta.procedimento',
+  profissional: 'meta.profissional',
+  agendamento_id: 'meta.agendamento_id',
+  duracao_minutos: 'meta.duracao_minutos',
+  changes: 'meta.changes',
+  valor: 'meta.valor',
+  venda_id: 'meta.venda_id',
+  produto_id: 'meta.produto_id',
 };
 
-function metaKeyLabel(k: string): string {
-  return (
-    META_KEY_LABELS[k] ??
-    k.split(/[_\s]+/).map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : '')).join(' ')
-  );
+function metaKeyLabel(k: string, tr: (key: string) => string): string {
+  const key = META_KEY_I18N[k];
+  if (key) return tr(key);
+  return k.split(/[_\s]+/).map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : '')).join(' ');
 }
 
 /** Entradas de metadados a exibir (oculta o id cru do ator — já há o nome). */
@@ -170,9 +174,9 @@ function pad(n: number) {
 }
 
 /** Formata um valor de metadado conforme a chave. */
-function formatMetaValue(k: string, v: unknown): string {
-  if (k === 'ator_papel') return papelLabel(v);
-  if (k === 'duracao_minutos') return `${v} minutos`;
+function formatMetaValue(k: string, v: unknown, tr: (key: string) => string): string {
+  if (k === 'ator_papel') return papelLabel(v, tr);
+  if (k === 'duracao_minutos') return `${v} ${tr('admin.actdet.minutes')}`;
   if (k === 'valor' && (typeof v === 'number' || !Number.isNaN(Number(v)))) {
     return currency(Number(v));
   }
@@ -186,7 +190,7 @@ function formatMetaValue(k: string, v: unknown): string {
   if (k === 'changes' && Array.isArray(v)) {
     return v
       .map((c: any) => {
-        const campo = metaKeyLabel(String(c?.field ?? 'campo'));
+        const campo = metaKeyLabel(String(c?.field ?? 'campo'), tr);
         return `${campo}: ${c?.old ?? '—'} → ${c?.new ?? '—'}`;
       })
       .join(' · ');
@@ -194,8 +198,8 @@ function formatMetaValue(k: string, v: unknown): string {
   return typeof v === 'object' ? JSON.stringify(v) : String(v);
 }
 
-function formatFullDate(d: Date) {
-  return d.toLocaleString('pt-BR', {
+function formatFullDate(d: Date, lang: string) {
+  return d.toLocaleString(lang, {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
