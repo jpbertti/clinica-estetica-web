@@ -24,6 +24,7 @@ import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -155,8 +156,11 @@ export default function AgendaPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
+        {/* Cabeçalho do cliente (igual ao da home logada) */}
+        <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
+
         {/* Header */}
-        <header className="px-4 pt-6 md:px-6 lg:px-8">
+        <header className="mt-6 px-4 md:px-6 lg:px-8">
           <div className="relative flex items-center">
             <BackButton onClick={() => navigate('/inicio')} />
             <h1

@@ -299,24 +299,16 @@ export const useAuth = create<AuthState>((set, get) => ({
     const userId = get().userId;
     if (!userId) throw new Error('Usuário não autenticado.');
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const path = `${userId}/avatar_${Date.now()}.${ext}`;
-    const { error: upErr } = await supabase.storage.from('avatares').upload(path, file, {
+    // Usa o bucket `perfis` — o mesmo de profissionais/clientes (os antigos
+    // `avatares`/`avatars` não existem no projeto → "Bucket not found").
+    const fileName = `avatar_${userId}_${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage.from('perfis').upload(fileName, file, {
       cacheControl: '3600',
       upsert: true,
     });
-    if (upErr) {
-      // Fallback: try a different bucket name common in Supabase
-      const { error: upErr2 } = await supabase.storage.from('avatars').upload(path, file, {
-        cacheControl: '3600',
-        upsert: true,
-      });
-      if (upErr2) throw upErr2;
-      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-      await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
-    } else {
-      const { data } = supabase.storage.from('avatares').getPublicUrl(path);
-      await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
-    }
+    if (upErr) throw upErr;
+    const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
+    await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
     await get().refreshProfile();
   },
 

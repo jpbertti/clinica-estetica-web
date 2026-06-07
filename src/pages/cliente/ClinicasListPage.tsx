@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
-  CalendarDays,
-  ChevronDown,
   ChevronRight,
   Loader2,
-  LogIn,
-  LogOut,
   MapPin,
   Navigation,
   Search,
-  User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clinicasRepo } from '@/repositories/clinicas';
@@ -22,7 +17,7 @@ import type { ClinicaModel } from '@/types/models';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 
@@ -86,7 +81,7 @@ export default function ClinicasListPage() {
   const navigate = useNavigate();
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const { isAuthenticated, userNome, userAvatarUrl } = useAuth();
+  const { isAuthenticated, userNome } = useAuth();
   const { setFromSlug } = useClinicSelection();
 
   const { data: clinicas = EMPTY_CLINICAS, isLoading: loading } = useQuery({
@@ -95,19 +90,12 @@ export default function ClinicasListPage() {
   });
   const [search, setSearch] = useState('');
 
-  // Menu do usuário
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement | null>(null);
-
   // Autocomplete da busca
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
-        setUserMenuOpen(false);
-      }
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
       }
@@ -199,91 +187,7 @@ export default function ClinicasListPage() {
   return (
     <div>
       {/* Barra superior: marca Vellora à esquerda + ações à direita */}
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto md:h-8" />
-
-        <div className="flex items-center gap-2">
-          {isAuthenticated ? (
-            <>
-              <LanguageSwitcher compact />
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  onClick={() => setUserMenuOpen((v) => !v)}
-                  className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-card transition hover:shadow-elev"
-                >
-                  <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-divider">
-                    {userAvatarUrl ? (
-                      <img src={userAvatarUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center bg-soft-green">
-                        <User className="h-4 w-4 text-primary" />
-                      </span>
-                    )}
-                  </span>
-                  <span className="hidden max-w-[140px] truncate text-sm font-semibold text-primary sm:block">
-                    {userNome ?? t('home.myAccount')}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'h-4 w-4 text-ink-muted transition-transform',
-                      userMenuOpen && 'rotate-180'
-                    )}
-                  />
-                </button>
-
-                {userMenuOpen && (
-                  <div className="absolute right-0 top-full z-30 mt-2 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-elev">
-                    <UserMenuItem
-                      icon={<User className="h-4 w-4" />}
-                      label={t('nav.perfil')}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/perfil');
-                      }}
-                    />
-                    <UserMenuItem
-                      icon={<CalendarDays className="h-4 w-4" />}
-                      label={t('nav.agendamentos')}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/agenda');
-                      }}
-                    />
-                    <div className="my-1 border-t border-divider" />
-                    <UserMenuItem
-                      icon={<LogOut className="h-4 w-4" />}
-                      label={t('common.sair')}
-                      danger
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/confirmacao-logout');
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Desktop: "Cadastre sua clínica" antes do idioma e do Entrar */}
-              <Link
-                to="/cadastro-clinica"
-                className="hidden text-sm font-semibold text-primary hover:underline sm:inline"
-              >
-                {t('auth.login.registerClinic')} →
-              </Link>
-              <LanguageSwitcher />
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-card hover:bg-primary-600"
-              >
-                <LogIn className="h-4 w-4" />
-                {t('auth.login.submit')}
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+      <ClienteTopBar className="mb-6" />
 
       <header className="mb-6">
         <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
@@ -426,31 +330,6 @@ function CardSkeleton() {
         <div className="h-4 w-1/2 animate-pulse rounded bg-divider/40" />
       </div>
     </div>
-  );
-}
-
-function UserMenuItem({
-  icon,
-  label,
-  onClick,
-  danger,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-bg',
-        danger ? 'text-status-error' : 'text-primary'
-      )}
-    >
-      <span className={danger ? 'text-status-error' : 'text-accent'}>{icon}</span>
-      {label}
-    </button>
   );
 }
 
