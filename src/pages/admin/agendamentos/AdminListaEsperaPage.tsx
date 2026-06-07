@@ -21,18 +21,11 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
-const DIAS = [
-  { v: 0, label: 'Dom' },
-  { v: 1, label: 'Seg' },
-  { v: 2, label: 'Ter' },
-  { v: 3, label: 'Qua' },
-  { v: 4, label: 'Qui' },
-  { v: 5, label: 'Sex' },
-  { v: 6, label: 'Sáb' },
-];
-const diaLabel = (v: number) => DIAS.find((d) => d.v === v)?.label ?? '';
+const DIAS = [0, 1, 2, 3, 4, 5, 6];
+const diaKey = (v: number) => `day.short.${v}`;
 
 type SortBy = 'entrada' | 'dia' | 'cliente';
 
@@ -46,17 +39,18 @@ function DayChips({
   onChange: (v: number[]) => void;
   size?: 'sm' | 'md';
 }) {
+  const t = useT();
   const toggle = (d: number) =>
     onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d]);
   return (
     <div className="flex flex-wrap gap-1.5">
       {DIAS.map((d) => {
-        const active = value.includes(d.v);
+        const active = value.includes(d);
         return (
           <button
-            key={d.v}
+            key={d}
             type="button"
-            onClick={() => toggle(d.v)}
+            onClick={() => toggle(d)}
             className={cn(
               'rounded-full border font-semibold transition',
               size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
@@ -65,7 +59,7 @@ function DayChips({
                 : 'border-divider bg-white text-ink hover:bg-bg'
             )}
           >
-            {d.label}
+            {t(diaKey(d))}
           </button>
         );
       })}
@@ -75,6 +69,7 @@ function DayChips({
 
 export default function AdminListaEsperaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const isProf = useLocation().pathname.startsWith('/profissional');
   const { userId, clinicaAtivaId } = useAuth();
 
@@ -130,9 +125,9 @@ export default function AdminListaEsperaPage() {
 
   const handleAdd = async () => {
     if (!clinicaAtivaId) return;
-    if (!cliente) { toast.error('Selecione o cliente.'); return; }
+    if (!cliente) { toast.error(t('wl.selectClient')); return; }
     if (horaInicio && horaFim && horaFim <= horaInicio) {
-      toast.error('O horário final deve ser maior que o inicial.');
+      toast.error(t('wl.endAfterStart'));
       return;
     }
     setBusy(true);
@@ -149,12 +144,12 @@ export default function AdminListaEsperaPage() {
         observacoes: observacoes.trim() || null,
         criadoPor: userId,
       });
-      toast.success('Cliente adicionado à lista de espera.');
+      toast.success(t('wl.added'));
       setAddOpen(false);
       resetForm();
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao adicionar.');
+      toast.error(e?.message ?? t('wl.addError'));
     } finally {
       setBusy(false);
     }
@@ -171,14 +166,14 @@ export default function AdminListaEsperaPage() {
           .create({
             userId: item.clienteId,
             clinicaId: clinicaAtivaId,
-            titulo: 'Vaga disponível!',
-            mensagem: `Abriu uma vaga${item.servicoNome ? ` para ${item.servicoNome}` : ''}. Entre em contato para agendar.`,
+            titulo: t('wl.slotTitle'),
+            mensagem: `${t('wl.slotMsgA')}${item.servicoNome ? ` ${t('wl.slotMsgFor')} ${item.servicoNome}` : ''}${t('wl.slotMsgB')}`,
             tipo: 'agendamento',
             metadata: { listaEsperaId: item.id },
           })
           .catch(() => { /* best-effort */ });
       }
-      toast.success('Cliente encaixado. Conclua o agendamento.');
+      toast.success(t('wl.fitted'));
       navigate(isProf ? '/profissional/novo-agendamento' : '/admin/agendamentos/novo', {
         state: {
           waitlist: {
@@ -190,7 +185,7 @@ export default function AdminListaEsperaPage() {
         },
       });
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao encaixar.');
+      toast.error(e?.message ?? t('wl.fitError'));
     } finally {
       setBusy(false);
     }
@@ -201,11 +196,11 @@ export default function AdminListaEsperaPage() {
     setBusy(true);
     try {
       await waitlistRepo.remove(toRemove.id);
-      toast.success('Removido da lista.');
+      toast.success(t('wl.removed'));
       setToRemove(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao remover.');
+      toast.error(e?.message ?? t('wl.removeError'));
     } finally {
       setBusy(false);
     }
@@ -253,11 +248,11 @@ export default function AdminListaEsperaPage() {
   return (
     <div className={cn('mx-auto', isProf ? 'max-w-6xl' : 'max-w-3xl')}>
       <PageHeader
-        title="Lista de espera"
-        subtitle="Clientes aguardando vaga"
+        title={t('wl.title')}
+        subtitle={t('wl.subtitle')}
         actions={
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>
-            Adicionar
+            {t('common.adicionar')}
           </Button>
         }
       />
@@ -267,7 +262,7 @@ export default function AdminListaEsperaPage() {
         <Input
           className="flex-1"
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar por nome ou telefone…"
+          placeholder={t('wl.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -276,33 +271,33 @@ export default function AdminListaEsperaPage() {
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortBy)}
         >
-          <option value="entrada">Ordenar: entrada na fila</option>
-          <option value="dia">Ordenar: dia da semana</option>
-          <option value="cliente">Ordenar: cliente (A–Z)</option>
+          <option value="entrada">{t('wl.sortEntrada')}</option>
+          <option value="dia">{t('wl.sortDia')}</option>
+          <option value="cliente">{t('wl.sortCliente')}</option>
         </select>
       </div>
 
       {/* Filtros por dia e horário */}
       <Card className="mb-4 space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">Filtrar</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{t('wl.filter')}</p>
           {filtrosAtivos && (
             <button
               onClick={() => { setFilterDays([]); setFilterTime(''); }}
               className="inline-flex items-center gap-1 text-xs font-semibold text-status-error hover:underline"
             >
-              <X className="h-3 w-3" /> Limpar filtros
+              <X className="h-3 w-3" /> {t('wl.clearFilters')}
             </button>
           )}
         </div>
         <div>
-          <label className="label">Dias da semana</label>
+          <label className="label">{t('wl.weekDays')}</label>
           <DayChips value={filterDays} onChange={setFilterDays} size="sm" />
         </div>
         <div className="max-w-[200px]">
           <Input
             type="time"
-            label="Disponível no horário"
+            label={t('wl.availableAt')}
             value={filterTime}
             onChange={(e) => setFilterTime(e.target.value)}
           />
@@ -312,11 +307,11 @@ export default function AdminListaEsperaPage() {
       {visiveis.length === 0 ? (
         <EmptyState
           icon={<Clock className="h-10 w-10" />}
-          title={itens.length === 0 ? 'Lista de espera vazia.' : 'Nenhum resultado para os filtros.'}
+          title={itens.length === 0 ? t('wl.empty') : t('wl.noResults')}
           description={
             itens.length === 0
-              ? 'Adicione clientes que aguardam uma vaga; ao abrir horário, use Encaixar.'
-              : 'Ajuste a busca ou os filtros de dia/horário.'
+              ? t('wl.emptyDesc')
+              : t('wl.noResultsDesc')
           }
         />
       ) : (
@@ -324,12 +319,12 @@ export default function AdminListaEsperaPage() {
           {visiveis.map((i) => (
             <Card key={i.id} className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-primary">{i.clienteNome ?? 'Cliente'}</p>
+                <p className="font-semibold text-primary">{i.clienteNome ?? t('common.cliente')}</p>
                 <div className="mt-1 space-y-1 text-xs text-ink-muted">
                   {i.clienteTelefone && <p>{i.clienteTelefone}</p>}
                   <p>
-                    {i.servicoNome ?? 'Qualquer serviço'}
-                    {i.profissionalNome ? ` · com ${i.profissionalNome}` : ''}
+                    {i.servicoNome ?? t('wl.anyService')}
+                    {i.profissionalNome ? ` · ${t('wl.withProf')} ${i.profissionalNome}` : ''}
                   </p>
                   {(i.diasSemana && i.diasSemana.length > 0) || i.horaInicio ? (
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -338,7 +333,7 @@ export default function AdminListaEsperaPage() {
                           key={d}
                           className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary"
                         >
-                          {diaLabel(d)}
+                          {t(diaKey(d))}
                         </span>
                       ))}
                       {i.horaInicio && i.horaFim && (
@@ -349,19 +344,19 @@ export default function AdminListaEsperaPage() {
                       )}
                     </div>
                   ) : null}
-                  {i.preferencia && <p>Preferência: {i.preferencia}</p>}
-                  {i.observacoes && <p>Obs.: {i.observacoes}</p>}
-                  <p>Na fila desde {dateBR(i.criadoEm)}</p>
+                  {i.preferencia && <p>{t('wl.preference')}: {i.preferencia}</p>}
+                  {i.observacoes && <p>{t('wl.obs')}: {i.observacoes}</p>}
+                  <p>{t('wl.inQueueSince')} {dateBR(i.criadoEm)}</p>
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
                 <Button size="sm" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
-                  Encaixar
+                  {t('wl.fit')}
                 </Button>
                 <button
                   onClick={() => setToRemove(i)}
                   className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
-                  title="Remover"
+                  title={t('common.remover')}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -375,19 +370,19 @@ export default function AdminListaEsperaPage() {
       <Modal
         open={addOpen}
         onClose={() => { setAddOpen(false); resetForm(); }}
-        title="Adicionar à lista de espera"
+        title={t('wl.addTitle')}
         size="md"
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => { setAddOpen(false); resetForm(); }}>Cancelar</Button>
-            <Button loading={busy} onClick={handleAdd}>Adicionar</Button>
+            <Button variant="text" onClick={() => { setAddOpen(false); resetForm(); }}>{t('common.cancelar')}</Button>
+            <Button loading={busy} onClick={handleAdd}>{t('common.adicionar')}</Button>
           </div>
         }
       >
         <div className="space-y-4">
           <div>
-            <label className="label">Cliente</label>
+            <label className="label">{t('common.cliente')}</label>
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
@@ -395,36 +390,36 @@ export default function AdminListaEsperaPage() {
             >
               <UserRound className="h-4 w-4 shrink-0 text-ink-muted" />
               <span className={cliente ? 'text-ink' : 'text-ink-muted'}>
-                {cliente?.nomeCompleto ?? 'Selecionar cliente…'}
+                {cliente?.nomeCompleto ?? t('prod.selectClient')}
               </span>
             </button>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <div>
-              <label className="label">Serviço (opcional)</label>
+              <label className="label">{t('wl.serviceOptional')}</label>
               <select className="input-field" value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
-                <option value="">Qualquer serviço</option>
+                <option value="">{t('wl.anyService')}</option>
                 {servicos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">Profissional (opcional)</label>
+              <label className="label">{t('wl.professionalOptional')}</label>
               <select className="input-field" value={profissionalId} onChange={(e) => setProfissionalId(e.target.value)}>
-                <option value="">Qualquer profissional</option>
+                <option value="">{t('wl.anyProfessional')}</option>
                 {profissionais.map((p) => <option key={p.id} value={p.id}>{p.nomeCompleto}</option>)}
               </select>
             </div>
           </div>
           <div>
-            <label className="label">Dias da semana de preferência</label>
+            <label className="label">{t('wl.preferredDays')}</label>
             <DayChips value={diasSemana} onChange={setDiasSemana} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Input type="time" label="Horário de (opcional)" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
-            <Input type="time" label="Horário até (opcional)" value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
+            <Input type="time" label={t('wl.timeFrom')} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+            <Input type="time" label={t('wl.timeTo')} value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
           </div>
-          <Input label="Outras preferências (opcional)" value={preferencia} onChange={(e) => setPreferencia(e.target.value)} placeholder="Ex.: prefere início da manhã" />
-          <Textarea label="Observações (opcional)" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
+          <Input label={t('wl.otherPrefs')} value={preferencia} onChange={(e) => setPreferencia(e.target.value)} placeholder={t('wl.otherPrefsPlaceholder')} />
+          <Textarea label={t('wl.obsOptional')} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
         </div>
       </Modal>
 
@@ -440,16 +435,16 @@ export default function AdminListaEsperaPage() {
       <Modal
         open={!!toRemove}
         onClose={() => setToRemove(null)}
-        title="Remover da lista?"
+        title={t('wl.removeTitle')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => setToRemove(null)}>Cancelar</Button>
-            <Button variant="danger" loading={busy} onClick={confirmRemove}>Remover</Button>
+            <Button variant="text" onClick={() => setToRemove(null)}>{t('common.cancelar')}</Button>
+            <Button variant="danger" loading={busy} onClick={confirmRemove}>{t('common.remover')}</Button>
           </div>
         }
       >
-        <p className="text-sm text-ink">Remover {toRemove?.clienteNome} da lista de espera?</p>
+        <p className="text-sm text-ink">{t('wl.removeConfirmA')} {toRemove?.clienteNome} {t('wl.removeConfirmB')}</p>
       </Modal>
     </div>
   );
