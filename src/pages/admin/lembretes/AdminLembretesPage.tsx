@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Check,
   CheckCheck,
+  ChevronDown,
   Clock,
   Info,
   PhoneOff,
@@ -17,6 +18,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 import {
   remindersRepo,
   TEMPLATE_PLACEHOLDERS,
@@ -45,6 +47,17 @@ export default function AdminLembretesPage() {
   const [config, setConfig] = useState<LembretesConfigModel | null>(null);
   const [saving, setSaving] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Dropdown da antecedência (abre verticalmente, mostra a opção ativa).
+  const [antecOpen, setAntecOpen] = useState(false);
+  const antecRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => {
+      if (antecRef.current && !antecRef.current.contains(e.target as Node)) setAntecOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
 
   const { data: lembretesData, isLoading: loading } = useQuery({
     queryKey: ['admin', 'lembretes', clinicaAtivaId],
@@ -134,33 +147,30 @@ export default function AdminLembretesPage() {
     );
   }
 
+  const antecLabel =
+    ANTECEDENCIA_OPCOES.find((o) => o.horas === config.antecedenciaHoras)?.label ??
+    `${config.antecedenciaHoras} horas antes`;
+
   return (
-    <div className="mx-auto max-w-6xl">
-      {/* Cabeçalho */}
-      <div className="mb-6 flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <WhatsAppIcon className="h-6 w-6" />
-        </span>
-        <div>
-          <h1 className="font-display text-2xl font-bold text-primary">Lembretes WhatsApp</h1>
-          <p className="text-sm text-ink-muted">
-            Reduza faltas avisando o cliente antes do horário.
-          </p>
-        </div>
-      </div>
+    <div className="w-full">
+      <PageHeader
+        title="Lembretes WhatsApp"
+        subtitle="Reduza faltas avisando o cliente antes do horário."
+        actions={<ComoFunciona />}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-        {/* ===== Coluna esquerda: configuração + histórico ===== */}
-        <div className="space-y-6">
-          <Card className="space-y-6">
-            {/* Liga/desliga */}
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="font-semibold text-primary">Ativar lembretes automáticos</p>
-                <p className="text-sm text-ink-muted">
-                  Quando desligado, nenhum lembrete é enviado.
-                </p>
-              </div>
+        {/* ===== Coluna esquerda: configuração ===== */}
+        <Card className="space-y-6">
+          {/* Liga/desliga + antecedência no fim da linha */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold text-primary">Ativar lembretes automáticos</p>
+              <p className="text-sm text-ink-muted">
+                Quando desligado, nenhum lembrete é enviado.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 role="switch"
@@ -178,110 +188,105 @@ export default function AdminLembretesPage() {
                   )}
                 />
               </button>
-            </div>
 
-            <div className="border-t border-divider" />
-
-            {/* Antecedência */}
-            <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
-                <Clock className="h-4 w-4 text-accent" />
-                Antecedência do envio
-              </label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {ANTECEDENCIA_OPCOES.map((opt) => (
-                  <button
-                    key={opt.horas}
-                    type="button"
-                    onClick={() => patch({ antecedenciaHoras: opt.horas })}
-                    className={cn(
-                      'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                      config.antecedenciaHoras === opt.horas
-                        ? 'border-primary bg-primary-50 text-primary'
-                        : 'border-divider text-ink hover:bg-bg'
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Mensagem */}
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-primary">
-                Mensagem do lembrete
-              </label>
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {TEMPLATE_PLACEHOLDERS.map((p) => (
-                  <button
-                    key={p.key}
-                    type="button"
-                    onClick={() => insertPlaceholder(p.key)}
-                    title={`Inserir ${p.label}`}
-                    className="rounded-full border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
-                  >
-                    {p.key}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                ref={textareaRef}
-                value={config.templateMensagem}
-                onChange={(e) => patch({ templateMensagem: e.target.value })}
-                rows={7}
-                className="w-full rounded-lg border border-divider bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Escreva a mensagem do lembrete…"
-              />
-              <div className="mt-1 flex items-center justify-between">
+              {/* Filtro de antecedência (abre verticalmente) */}
+              <div className="relative w-44" ref={antecRef}>
                 <button
                   type="button"
-                  onClick={() => patch({ templateMensagem: DEFAULT_TEMPLATE })}
-                  className="text-xs font-medium text-accent hover:underline"
+                  aria-haspopup="listbox"
+                  aria-expanded={antecOpen}
+                  title="Antecedência do envio"
+                  onClick={() => setAntecOpen((v) => !v)}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
-                  Restaurar texto padrão
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Clock className="h-4 w-4 shrink-0 text-accent" />
+                    <span className="truncate">{antecLabel}</span>
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 shrink-0 text-ink-muted transition-transform',
+                      antecOpen && 'rotate-180'
+                    )}
+                  />
                 </button>
-                <span className="text-xs text-ink-muted">{config.templateMensagem.length} caracteres</span>
+
+                {antecOpen && (
+                  <div
+                    role="listbox"
+                    className="absolute right-0 top-full z-20 mt-1 max-h-64 w-48 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
+                  >
+                    {ANTECEDENCIA_OPCOES.map((opt) => {
+                      const active = config.antecedenciaHoras === opt.horas;
+                      return (
+                        <button
+                          key={opt.horas}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            patch({ antecedenciaHoras: opt.horas });
+                            setAntecOpen(false);
+                          }}
+                          className={cn(
+                            'flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors hover:bg-bg',
+                            active ? 'bg-primary-50 font-semibold text-primary' : 'text-ink'
+                          )}
+                        >
+                          {opt.label}
+                          {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
-          </Card>
+          </div>
 
-          {/* Histórico */}
+          <div className="border-t border-divider" />
+
+          {/* Mensagem */}
           <div>
-            <h2 className="mb-3 font-display text-lg font-bold text-primary">Histórico de envios</h2>
-            {log.length === 0 ? (
-              <Card className="text-center text-sm text-ink-muted">
-                Nenhum lembrete enviado ainda. Assim que houver agendamentos na janela configurada,
-                eles aparecem aqui.
-              </Card>
-            ) : (
-              <div className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
-                {log.map((l) => (
-                  <LogRow key={l.id} log={l} />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ===== Coluna direita (fixa): como funciona + prévia + salvar ===== */}
-        <div className="space-y-4 lg:sticky lg:top-6">
-          {/* Como funciona */}
-          <div className="flex gap-3 rounded-2xl border border-accent/40 bg-accent/5 p-4">
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-            <div className="text-sm text-ink">
-              <p className="font-semibold text-primary">Como funciona</p>
-              <p className="mt-1 text-ink-muted">
-                O envio é automático e roda no servidor — você só liga, escolhe a antecedência e
-                escreve a mensagem. O sistema dispara o lembrete pelo número da plataforma e
-                registra tudo no histórico. Cada agendamento recebe no máximo um lembrete. Use o{' '}
-                <span className="font-semibold text-accent">{'{{link}}'}</span> para o cliente
-                confirmar ou cancelar com um toque.
-              </p>
+            <label className="mb-2 block text-sm font-semibold text-primary">
+              Mensagem do lembrete
+            </label>
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {TEMPLATE_PLACEHOLDERS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => insertPlaceholder(p.key)}
+                  title={`Inserir ${p.label}`}
+                  className="rounded-full border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+                >
+                  {p.key}
+                </button>
+              ))}
+            </div>
+            <textarea
+              ref={textareaRef}
+              value={config.templateMensagem}
+              onChange={(e) => patch({ templateMensagem: e.target.value })}
+              rows={8}
+              className="w-full rounded-lg border border-divider bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="Escreva a mensagem do lembrete…"
+            />
+            <div className="mt-1 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => patch({ templateMensagem: DEFAULT_TEMPLATE })}
+                className="text-xs font-medium text-accent hover:underline"
+              >
+                Restaurar texto padrão
+              </button>
+              <span className="text-xs text-ink-muted">{config.templateMensagem.length} caracteres</span>
             </div>
           </div>
+        </Card>
 
-          {/* Pré-visualização — mock de conversa do WhatsApp */}
+        {/* ===== Coluna direita (fixa): prévia + salvar ===== */}
+        <div className="space-y-4 lg:sticky lg:top-6">
           <div>
             <p className="mb-2 text-sm font-semibold text-primary">Pré-visualização</p>
             <WhatsAppPreview
@@ -301,6 +306,64 @@ export default function AdminLembretesPage() {
           </Button>
         </div>
       </div>
+
+      {/* ===== Histórico de envios (largura total) ===== */}
+      <div className="mt-8">
+        <h2 className="mb-3 font-display text-lg font-bold text-primary">Histórico de envios</h2>
+        {log.length === 0 ? (
+          <Card className="text-center text-sm text-ink-muted">
+            Nenhum lembrete enviado ainda. Assim que houver agendamentos na janela configurada,
+            eles aparecem aqui.
+          </Card>
+        ) : (
+          <div className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
+            {log.map((l) => (
+              <LogRow key={l.id} log={l} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Gatilho "Como funciona": abre a explicação por cima ao passar o mouse ou clicar. */
+function ComoFunciona() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/5 px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
+      >
+        <Info className="h-4 w-4" />
+        Como funciona
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-divider bg-white p-4 text-sm shadow-elev">
+          <p className="leading-relaxed text-ink-muted">
+            O envio é automático e roda no servidor — você só liga, escolhe a antecedência e escreve
+            a mensagem. O sistema dispara o lembrete pelo número da plataforma e registra tudo no
+            histórico. Cada agendamento recebe no máximo um lembrete. Use o{' '}
+            <span className="font-semibold text-accent">{'{{link}}'}</span> para o cliente confirmar
+            ou cancelar com um toque.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
