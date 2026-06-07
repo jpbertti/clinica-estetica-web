@@ -10,7 +10,7 @@ import {
   RefreshCcw,
   RefreshCw,
   Settings,
-  Sparkles,
+  Star,
   Tag,
   UserPlus,
   X,
@@ -55,7 +55,8 @@ function iconForTipo(tipo?: string | null) {
     case 'confirmado':
     case 'concluido':
     case 'status_change': return CheckCircle2;
-    case 'avaliacao': return Sparkles;
+    case 'avaliacao':
+    case 'avaliacao_recebida': return Star;
     case 'novo_usuario': return UserPlus;
     case 'novo_procedimento': return Award;
     case 'novo_profissional': return IdCard;
@@ -74,6 +75,7 @@ function categoryForTipo(tipo?: string | null) {
     case 'concluido':
     case 'status_change': return 'ATUALIZAÇÃO';
     case 'avaliacao': return 'AGRADECIMENTO';
+    case 'avaliacao_recebida': return 'AVALIAÇÃO RECEBIDA';
     case 'novo_usuario': return 'NOVO CLIENTE';
     case 'novo_procedimento': return 'NOVO PROCEDIMENTO';
     case 'novo_profissional': return 'NOVA CONTRATAÇÃO';

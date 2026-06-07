@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +14,7 @@ import {
   Info,
   Settings,
   ShoppingBag,
+  Star,
   User,
   UserPlus,
   Wallet,
@@ -47,6 +49,8 @@ function listIcon(tipo: string, className: string) {
       return <Wallet className={className} />;
     case 'venda':
       return <ShoppingBag className={className} />;
+    case 'avaliacao':
+      return <Star className={className} />;
     default:
       return <Info className={className} />;
   }
@@ -74,6 +78,8 @@ function detailIcon(tipo: string, className: string) {
       return <Settings className={className} />;
     case 'profissional':
       return <Briefcase className={className} />;
+    case 'avaliacao':
+      return <Star className={className} />;
     default:
       return <Bell className={className} />;
   }
@@ -93,6 +99,7 @@ function tipoLabel(tipo: string): string {
     case 'mudanca_status': return 'Mudança de Status';
     case 'pagamento': return 'Pagamento';
     case 'venda': return 'Venda';
+    case 'avaliacao': return 'Avaliação';
     case 'ficha': return 'Ficha de Avaliação';
     case 'termo': return 'Termo de Consentimento';
     case 'foto': return 'Fotos Antes/Depois';
@@ -213,15 +220,17 @@ export function NotificationBell() {
         )}
       </button>
 
-      {open && (
-        <AtividadesScreen
-          clinicaId={clinicaId}
-          onClose={() => {
-            setOpen(false);
-            checkUnread();
-          }}
-        />
-      )}
+      {open &&
+        createPortal(
+          <AtividadesScreen
+            clinicaId={clinicaId}
+            onClose={() => {
+              setOpen(false);
+              checkUnread();
+            }}
+          />,
+          document.body,
+        )}
     </>
   );
 }

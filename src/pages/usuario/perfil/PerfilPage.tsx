@@ -28,6 +28,7 @@ import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { BackButton } from '@/components/common/BackButton';
+import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -197,7 +198,10 @@ export default function PerfilPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-14">
-        <header className="px-6 pt-6">
+        {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
+        <ClienteTopBar className="px-6 pt-6" />
+
+        <header className="mt-6 px-6">
           <div className="relative flex items-center">
             <BackButton onClick={() => navigate('/inicio')} />
             <h1

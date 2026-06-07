@@ -8,7 +8,7 @@ import {
   CheckCircle,
   Construction,
   Layers,
-  Sparkles,
+  Star,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -221,7 +221,8 @@ function iconForType(tipo?: string | null) {
     case 'status_change':
       return CheckCircle;
     case 'avaliacao':
-      return Sparkles;
+    case 'avaliacao_recebida':
+      return Star;
     case 'novo_usuario':
       return UserPlus;
     case 'novo_procedimento':
@@ -247,6 +248,8 @@ function categoryLabelKey(tipo?: string | null) {
       return 'notif.cat.atualizacao';
     case 'avaliacao':
       return 'notif.cat.agradecimento';
+    case 'avaliacao_recebida':
+      return 'notif.cat.avaliacaoRecebida';
     case 'novo_usuario':
       return 'notif.cat.novoCliente';
     case 'novo_procedimento':

@@ -4,6 +4,7 @@ import { Camera, Sparkles, Star, X } from 'lucide-react';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
+import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 
@@ -157,6 +158,7 @@ export default function AvaliarAtendimentoPage() {
           const dt = new Date(appointment.dataHora);
           const fmtDate = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
           const fmtTime = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+          // 1) Agradecimento ao cliente.
           await notificationsRepo.create({
             userId: appointment.clienteId,
             titulo: 'Avaliação Recebida! ✨',
@@ -165,6 +167,36 @@ export default function AvaliarAtendimentoPage() {
           });
         } catch {
           // optional
+        }
+        // 2) Avisa a equipe que o cliente avaliou.
+        const clienteNome = appointment.clienteNome ?? 'Um cliente';
+        const servico = appointment.servicoNome ?? 'o atendimento';
+        const resumo = `${clienteNome} avaliou ${servico} com ${rating}/5 estrelas.`;
+        // 2a) Profissional do atendimento (aba de notificações).
+        if (appointment.profissionalId) {
+          notificationsRepo
+            .create({
+              userId: appointment.profissionalId,
+              clinicaId: appointment.clinicaId ?? null,
+              titulo: 'Nova avaliação ⭐',
+              mensagem: resumo,
+              tipo: 'avaliacao_recebida',
+              metadata: { agendamentoId: appointment.id, nota: rating },
+            })
+            .catch(() => { /* best-effort */ });
+        }
+        // 2b) Painel do admin (sino → dashboard_atividades).
+        if (appointment.clinicaId) {
+          dashboardRepo
+            .logActivity({
+              clinicaId: appointment.clinicaId,
+              tipo: 'avaliacao',
+              titulo: 'Nova avaliação recebida',
+              descricao: comment.trim() ? `${resumo} "${comment.trim()}"` : resumo,
+              userId: appointment.clienteId,
+              metadata: { agendamentoId: appointment.id, nota: rating, profissionalId: appointment.profissionalId },
+            })
+            .catch(() => { /* best-effort */ });
         }
       }
       if (initial) {
