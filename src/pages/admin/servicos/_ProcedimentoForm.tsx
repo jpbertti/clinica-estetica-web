@@ -10,6 +10,9 @@ import type { ServiceModel } from '@/types/models';
 import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+
+type TFn = (k: string) => string;
 
 export interface ProcedimentoFormValues {
   nome: string;
@@ -54,11 +57,11 @@ export function numberToCurrency(value: number): string {
 }
 
 /** Valida os campos obrigatórios e devolve mensagens por campo. */
-export function validateProcedimentoFields(v: ProcedimentoFormValues): ProcedimentoErrors {
+export function validateProcedimentoFields(v: ProcedimentoFormValues, t: TFn): ProcedimentoErrors {
   const errors: ProcedimentoErrors = {};
-  if (v.nome.trim().length < 2) errors.nome = 'Este campo é obrigatório';
-  if (!v.categoriaId) errors.categoriaId = 'Este campo é obrigatório';
-  if (v.preco <= 0) errors.preco = 'Este campo é obrigatório';
+  if (v.nome.trim().length < 2) errors.nome = t('common.requiredField');
+  if (!v.categoriaId) errors.categoriaId = t('common.requiredField');
+  if (v.preco <= 0) errors.preco = t('common.requiredField');
   return errors;
 }
 
@@ -79,6 +82,7 @@ export function ProcedimentoForm({
   errors?: ProcedimentoErrors;
   clearError?: (field: keyof ProcedimentoErrors) => void;
 }) {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [categorias, setCategorias] = useState<{ id: string; nome: string }[]>([]);
@@ -126,11 +130,11 @@ export function ProcedimentoForm({
             onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
           />
         </div>
-        <p className="mt-4 text-center text-xs text-ink-muted">Foto do procedimento (opcional).</p>
+        <p className="mt-4 text-center text-xs text-ink-muted">{t('procf.photoHint')}</p>
 
         <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
           <label className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-primary">Procedimento ativo</span>
+            <span className="font-semibold text-primary">{t('procf.activeProcedure')}</span>
             <input
               type="checkbox"
               checked={values.ativo}
@@ -143,10 +147,10 @@ export function ProcedimentoForm({
 
       <div className="space-y-4 md:col-span-2">
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Dados do procedimento</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('procf.dataTitle')}</h3>
           <div className="space-y-3">
             <Input
-              label="Nome"
+              label={t('procf.name')}
               value={values.nome}
               error={errors?.nome}
               onChange={(e) => {
@@ -154,10 +158,10 @@ export function ProcedimentoForm({
                 if (errors?.nome) clearError?.('nome');
               }}
               leftIcon={<Sparkles className="h-4 w-4" />}
-              placeholder="Ex: Limpeza de Pele Profunda"
+              placeholder={t('procf.namePlaceholder')}
             />
             <div>
-              <label className="label">Categoria</label>
+              <label className="label">{t('procf.category')}</label>
               <select
                 value={values.categoriaId}
                 onChange={(e) => {
@@ -170,7 +174,7 @@ export function ProcedimentoForm({
                     'border-status-error focus:border-status-error focus:ring-status-error/20'
                 )}
               >
-                <option value="">Selecione...</option>
+                <option value="">{t('procf.selectDots')}</option>
                 {categorias.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}
@@ -182,23 +186,23 @@ export function ProcedimentoForm({
               )}
             </div>
             <div>
-              <label className="label">Descrição</label>
+              <label className="label">{t('procf.description')}</label>
               <textarea
                 value={values.descricao}
                 onChange={(e) => update({ descricao: e.target.value })}
                 rows={4}
                 className="input-field resize-none"
-                placeholder="Conte sobre o procedimento..."
+                placeholder={t('procf.descPlaceholder')}
               />
             </div>
           </div>
         </Card>
 
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Preço e duração</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('procf.priceDuration')}</h3>
           <div className="grid gap-3 md:grid-cols-3">
             <Input
-              label="Preço"
+              label={t('procf.price')}
               type="text"
               inputMode="numeric"
               value={values.preco ? numberToCurrency(values.preco) : ''}
@@ -211,7 +215,7 @@ export function ProcedimentoForm({
               placeholder="0,00"
             />
             <Input
-              label="Preço promocional"
+              label={t('procf.promoPrice')}
               type="text"
               inputMode="numeric"
               value={
@@ -225,11 +229,11 @@ export function ProcedimentoForm({
               }}
               leftIcon={<DollarSign className="h-4 w-4" />}
               placeholder="0,00"
-              hint="Opcional"
+              hint={t('common.optional')}
             />
             <div>
               <label className="label">
-                <Clock className="mr-1 inline h-3 w-3" /> Duração
+                <Clock className="mr-1 inline h-3 w-3" /> {t('procf.duration')}
               </label>
               <select
                 value={values.duracaoMinutos}
@@ -248,13 +252,13 @@ export function ProcedimentoForm({
           {values.precoPromocional != null && values.precoPromocional > 0 && (
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <Input
-                label="Início da promoção"
+                label={t('procf.promoStart')}
                 type="date"
                 value={values.dataInicioPromocao ?? ''}
                 onChange={(e) => update({ dataInicioPromocao: e.target.value || null })}
               />
               <Input
-                label="Fim da promoção"
+                label={t('procf.promoEnd')}
                 type="date"
                 value={values.dataFimPromocao ?? ''}
                 onChange={(e) => update({ dataFimPromocao: e.target.value || null })}
@@ -264,7 +268,7 @@ export function ProcedimentoForm({
 
           {values.precoPromocional != null && values.precoPromocional >= values.preco && (
             <p className="mt-2 text-xs text-status-error">
-              O preço promocional deve ser menor que o preço normal.
+              {t('procf.promoLessThanPrice')}
             </p>
           )}
         </Card>
@@ -288,12 +292,12 @@ export function buildProcedimentoInitial(model?: ServiceModel | null): Procedime
   };
 }
 
-export function validateProcedimento(v: ProcedimentoFormValues): string | null {
-  if (v.nome.trim().length < 2) return 'Nome inválido.';
-  if (!v.categoriaId) return 'Selecione uma categoria.';
-  if (v.preco <= 0) return 'Preço deve ser maior que zero.';
-  if (v.duracaoMinutos < 5) return 'Duração inválida.';
+export function validateProcedimento(v: ProcedimentoFormValues, t: TFn): string | null {
+  if (v.nome.trim().length < 2) return t('procf.invalidName');
+  if (!v.categoriaId) return t('procf.selectCategory');
+  if (v.preco <= 0) return t('procf.priceGtZero');
+  if (v.duracaoMinutos < 5) return t('procf.invalidDuration');
   if (v.precoPromocional != null && v.precoPromocional >= v.preco)
-    return 'Preço promocional deve ser menor que o preço normal.';
+    return t('procf.promoLessThanPrice');
   return null;
 }

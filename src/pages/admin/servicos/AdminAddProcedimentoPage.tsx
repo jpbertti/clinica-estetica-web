@@ -6,6 +6,7 @@ import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { useT } from '@/i18n';
 import {
   ProcedimentoForm,
   buildProcedimentoInitial,
@@ -16,6 +17,7 @@ import {
 
 export default function AdminAddProcedimentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [values, setValues] = useState<ProcedimentoFormValues>(() => buildProcedimentoInitial());
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -26,7 +28,7 @@ export default function AdminAddProcedimentoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -36,13 +38,13 @@ export default function AdminAddProcedimentoPage() {
   };
 
   const handleSave = async () => {
-    const fieldErrors = validateProcedimentoFields(values);
+    const fieldErrors = validateProcedimentoFields(values, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
-      toast.error('Preço promocional deve ser menor que o preço normal.');
+      toast.error(t('procf.promoLessThanPrice'));
       return;
     }
     setSaving(true);
@@ -52,7 +54,7 @@ export default function AdminAddProcedimentoPage() {
         imagemUrl = await servicesRepo.uploadServiceImage(imageFile);
       }
       if (!clinicaAtivaId) {
-        toast.error('Selecione uma clínica.');
+        toast.error(t('procf.selectClinic'));
         return;
       }
       await servicesRepo.create(clinicaAtivaId, {
@@ -67,10 +69,10 @@ export default function AdminAddProcedimentoPage() {
         dataInicioPromocao: values.dataInicioPromocao,
         dataFimPromocao: values.dataFimPromocao,
       });
-      toast.success('Procedimento cadastrado.');
+      toast.success(t('procf.registered'));
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao cadastrar.');
+      toast.error(e?.message ?? t('procf.createError'));
     } finally {
       setSaving(false);
     }
@@ -78,7 +80,7 @@ export default function AdminAddProcedimentoPage() {
 
   return (
     <div>
-      <PageHeader title="Novo Procedimento" />
+      <PageHeader title={t('dash.newProcedure')} />
 
       <ProcedimentoForm
         values={values}
@@ -97,10 +99,10 @@ export default function AdminAddProcedimentoPage() {
           disabled={saving}
           className="text-accent hover:bg-accent/10"
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Cadastrar
+          {t('cli.register')}
         </Button>
       </div>
     </div>

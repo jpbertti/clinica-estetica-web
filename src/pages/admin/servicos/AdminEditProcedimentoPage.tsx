@@ -7,6 +7,7 @@ import type { ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 import {
   ProcedimentoForm,
   buildProcedimentoInitial,
@@ -21,6 +22,7 @@ interface LocationState {
 
 export default function AdminEditProcedimentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { id = '' } = useParams<{ id: string }>();
   const { state } = useLocation() as { state: LocationState | null };
 
@@ -37,11 +39,11 @@ export default function AdminEditProcedimentoPage() {
         try {
           model = await servicesRepo.getById(id);
         } catch (e: any) {
-          toast.error(e?.message ?? 'Erro ao carregar procedimento.');
+          toast.error(e?.message ?? t('procf.loadError'));
         }
       }
       if (!model) {
-        toast.error('Procedimento não encontrado.');
+        toast.error(t('procf.notFound'));
         navigate('/admin/servicos');
         return;
       }
@@ -53,7 +55,7 @@ export default function AdminEditProcedimentoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -65,13 +67,13 @@ export default function AdminEditProcedimentoPage() {
   if (!values) return <Loading />;
 
   const handleSave = async () => {
-    const fieldErrors = validateProcedimentoFields(values);
+    const fieldErrors = validateProcedimentoFields(values, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
-      toast.error('Preço promocional deve ser menor que o preço normal.');
+      toast.error(t('procf.promoLessThanPrice'));
       return;
     }
     setSaving(true);
@@ -92,10 +94,10 @@ export default function AdminEditProcedimentoPage() {
         dataInicioPromocao: values.dataInicioPromocao,
         dataFimPromocao: values.dataFimPromocao,
       });
-      toast.success('Procedimento atualizado.');
+      toast.success(t('procf.updated'));
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? t('common.updateError'));
     } finally {
       setSaving(false);
     }
@@ -103,7 +105,7 @@ export default function AdminEditProcedimentoPage() {
 
   return (
     <div>
-      <PageHeader title="Editar Procedimento" subtitle={values.nome} />
+      <PageHeader title={t('procf.editTitle')} subtitle={values.nome} />
 
       <ProcedimentoForm
         values={values}
@@ -122,10 +124,10 @@ export default function AdminEditProcedimentoPage() {
           disabled={saving}
           className="text-accent hover:bg-accent/10"
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Salvar alterações
+          {t('common.saveChanges')}
         </Button>
       </div>
     </div>
