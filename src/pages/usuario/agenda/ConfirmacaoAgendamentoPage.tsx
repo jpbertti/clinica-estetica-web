@@ -11,21 +11,18 @@ import type { PagamentoConfigPublico } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
-function formatDateBR(d: Date) {
-  return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
-}
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const formatDateBR = (d: Date) =>
+    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
   const data = (useLocation().state as any)?.bookingData;
   const { userId } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
@@ -44,9 +41,9 @@ export default function ConfirmacaoAgendamentoPage() {
   if (!data) {
     return (
       <div className="p-6">
-        <p>Dados do agendamento não encontrados.</p>
+        <p>{t('cfm.noData')}</p>
         <button onClick={() => navigate(prefix || '/')} className="mt-3 text-primary underline">
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -58,13 +55,13 @@ export default function ConfirmacaoAgendamentoPage() {
   const duration = data.duracaoMinutos ?? 60;
   const end = new Date(start.getTime() + duration * 60000);
 
-  const serviceName = data.serviceName ?? 'Procedimento';
-  const servicePrice = data.price ?? 'A consultar';
+  const serviceName = data.serviceName ?? t('common.procedimento');
+  const servicePrice = data.price ?? t('common.aConsultar');
   const priceValue = data.priceValue ?? 0;
   const serviceImage =
     data.serviceImage ??
     'https://images.unsplash.com/photo-1512290923902-8a9f81dc2069?auto=format&fit=crop&q=80&w=400';
-  const professionalName = data.professional ?? 'Profissional';
+  const professionalName = data.professional ?? t('common.profissional');
   const professionalImage = data.professionalImage;
   const pacoteNome = data.pacoteNome as string | undefined;
   const procedimentoNome = data.procedimentoNome as string | undefined;
@@ -75,18 +72,18 @@ export default function ConfirmacaoAgendamentoPage() {
     setLoading(true);
     try {
       const clientId = data.clientId ?? userId;
-      if (!clientId) throw new Error('Usuário não identificado para o agendamento.');
+      if (!clientId) throw new Error(t('cfm.errNoUser'));
 
       if (!data.serviceId || !data.professionalId || !data.date || !data.time) {
-        throw new Error('Dados do agendamento incompletos.');
+        throw new Error(t('cfm.errIncomplete'));
       }
 
       if (!clinicaId) {
-        throw new Error('Nenhuma clínica selecionada.');
+        throw new Error(t('cfm.errNoClinic'));
       }
 
       if (start < new Date()) {
-        throw new Error('Este horário acabou de passar. Por favor, escolha outro.');
+        throw new Error(t('cfm.errPast'));
       }
 
       const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
@@ -108,13 +105,13 @@ export default function ConfirmacaoAgendamentoPage() {
         const bStart = new Date((b as any).data_hora);
         const sData = (b as any).servicos;
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
-        const sName = (Array.isArray(sData) ? sData[0]?.nome : sData?.nome) ?? 'Procedimento';
+        const sName = (Array.isArray(sData) ? sData[0]?.nome : sData?.nome) ?? t('common.procedimento');
         const pData = (b as any).perfis;
-        const pName = (Array.isArray(pData) ? pData[0]?.nome_completo : pData?.nome_completo) ?? 'Profissional';
+        const pName = (Array.isArray(pData) ? pData[0]?.nome_completo : pData?.nome_completo) ?? t('common.profissional');
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
           throw new Error(
-            `Você já possui um agendamento das ${fmtTime(bStart)} às ${fmtTime(bEnd)} que conflita com este (${sName} com ${pName}).`
+            `${t('cfm.errConflictA')}${fmtTime(bStart)}${t('cfm.errConflictB')}${fmtTime(bEnd)}${t('cfm.errConflictC')}${sName}${t('cfm.errConflictWith')}${pName}${t('cfm.errConflictD')}`
           );
         }
       }
@@ -134,9 +131,7 @@ export default function ConfirmacaoAgendamentoPage() {
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
-          throw new Error(
-            'Infelizmente este horário (ou parte dele) acabou de ser preenchido por outro cliente. Por favor, selecione outro horário.'
-          );
+          throw new Error(t('cfm.errProfConflict'));
         }
       }
 
@@ -220,7 +215,7 @@ export default function ConfirmacaoAgendamentoPage() {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e: any) {
-      const msg = (e?.message ?? '').replace('Exception: ', '') || 'Ocorreu um erro inesperado.';
+      const msg = (e?.message ?? '').replace('Exception: ', '') || t('cfm.errUnexpected');
       setError(msg);
     } finally {
       setLoading(false);
@@ -240,7 +235,7 @@ export default function ConfirmacaoAgendamentoPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Confirmação do Agendamento
+            {t('cfm.header')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -283,7 +278,7 @@ export default function ConfirmacaoAgendamentoPage() {
                       }}
                     >
                       <User className="h-3 w-3" />
-                      Cliente: {data.clientName}
+                      {t('cfm.clientPrefix')}{data.clientName}
                     </span>
                   </div>
                 )}
@@ -311,7 +306,7 @@ export default function ConfirmacaoAgendamentoPage() {
                     className="mt-1 text-center text-sm font-bold uppercase tracking-[1px]"
                     style={{ color: COLOR_ACCENT }}
                   >
-                    Sessão {sessaoNumero}
+                    {t('cfm.session')} {sessaoNumero}
                   </p>
                 )}
 
@@ -319,12 +314,12 @@ export default function ConfirmacaoAgendamentoPage() {
                 <div className="mt-6 space-y-3">
                   <DetailCard
                     icon={<CalendarDays className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Data"
+                    label={t('cfm.dateLabel')}
                     value={formatDateBR(date)}
                   />
                   <DetailCard
                     icon={<Clock className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Horário"
+                    label={t('cfm.timeLabel')}
                     value={`${fmtTime(start)} - ${fmtTime(end)}`}
                   />
                   <DetailCardAvatar
@@ -332,7 +327,7 @@ export default function ConfirmacaoAgendamentoPage() {
                       professionalImage ??
                       'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
                     }
-                    label="Profissional"
+                    label={t('common.profissional')}
                     value={professionalName}
                   />
                 </div>
@@ -344,7 +339,7 @@ export default function ConfirmacaoAgendamentoPage() {
                     className="text-[16px] font-bold uppercase"
                     style={{ color: COLOR_ACCENT }}
                   >
-                    Total do Serviço
+                    {t('cfm.totalService')}
                   </span>
                   <span
                     className="font-display text-[22px] font-bold"
@@ -368,7 +363,7 @@ export default function ConfirmacaoAgendamentoPage() {
                   {loading ? (
                     <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   ) : (
-                    'Confirmar Agendamento'
+                    t('cfm.confirmBtn')
                   )}
                 </button>
               </div>
@@ -380,7 +375,7 @@ export default function ConfirmacaoAgendamentoPage() {
             className="mt-8 text-center text-[12px] leading-relaxed"
             style={{ color: 'rgba(0,0,0,0.45)' }}
           >
-            * Ao confirmar, você concorda com nossa política de cancelamento de 24 horas.
+            {t('cfm.finePrint')}
           </p>
         </div>
 
@@ -401,7 +396,7 @@ export default function ConfirmacaoAgendamentoPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Confirmar Agendamento'
+              t('cfm.confirmBtn')
             )}
           </button>
         </div>

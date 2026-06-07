@@ -24,6 +24,7 @@ import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { useT, useI18n } from '@/i18n';
 
 interface NavState {
   service?: ServiceModel;
@@ -37,12 +38,6 @@ interface NavState {
   contratoId?: string;
 }
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-const DIAS_SEMANA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-
 interface Slot {
   start: string;
   end: string;
@@ -52,6 +47,9 @@ interface Slot {
 export default function AgendamentoPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const DIAS_SEMANA = [0, 1, 2, 3, 4, 5, 6].map((n) => t(`day.short.${n}`).toUpperCase());
   const state = (location.state ?? {}) as NavState;
   const { userId, isAuthenticated } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
@@ -145,7 +143,7 @@ export default function AgendamentoPage() {
           setProfessionals(await professionalsRepo.list(clinicaId));
         }
       } catch (e: any) {
-        toast.error('Erro ao carregar profissionais: ' + e.message);
+        toast.error(t('bk.loadProfsError') + e.message);
       } finally {
         setLoadingProfs(false);
       }
@@ -351,7 +349,7 @@ export default function AgendamentoPage() {
   const handleSelectProfessional = (p: ProfessionalModel) => {
     // Visualizar a agenda é livre, mas escolher profissional/reservar exige login.
     if (!isAuthenticated) {
-      toast('Faça login para escolher um profissional e agendar.');
+      toast(t('bk.loginToChoose'));
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
@@ -364,7 +362,7 @@ export default function AgendamentoPage() {
   const goToConfirmation = () => {
     if (!selectedProf || !selectedTime) return;
     if (!isAuthenticated) {
-      toast('Faça login para concluir o agendamento.');
+      toast(t('bk.loginToFinish'));
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
@@ -382,17 +380,17 @@ export default function AgendamentoPage() {
     const extra = {
       serviceId: resolvedServiceId,
       serviceName: state.pacote
-        ? `${state.pacote.titulo} (Sessão ${sessaoNumero})`
-        : state.service?.nome ?? state.serviceName ?? 'Serviço Personalizado',
+        ? `${state.pacote.titulo} (${t('bk.sessionWord')} ${sessaoNumero})`
+        : state.service?.nome ?? state.serviceName ?? t('bk.customService'),
       pacoteNome: state.pacote?.titulo,
       procedimentoNome,
       price: state.pacote
-        ? 'Incluso no Pacote'
+        ? t('bk.includedInPackage')
         : state.service
           ? isServicePromo(state.service)
             ? currency(state.service.precoPromocional!)
             : currency(state.service.preco)
-          : 'A consultar',
+          : t('common.aConsultar'),
       priceValue: state.pacote
         ? 0
         : state.service
@@ -416,7 +414,7 @@ export default function AgendamentoPage() {
     navigate(`${prefix}/confirmacao-agendamento`, { state: { bookingData: extra } });
   };
 
-  const headerTitle = `Reservar ${state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? 'Serviço'}`;
+  const headerTitle = `${t('bk.bookPrefix')}${state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? t('common.servico')}`;
 
   const calendarDays = useMemo(() => {
     const firstDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
@@ -451,7 +449,7 @@ export default function AgendamentoPage() {
             onClick={() => navigate(-1)}
             className="-ml-2 rounded-full p-2 transition hover:bg-black/5"
             style={{ color: COLOR_PRIMARY }}
-            aria-label="Fechar"
+            aria-label={t('common.fechar')}
           >
             <X className="h-6 w-6 md:h-7 md:w-7" />
           </button>
@@ -473,17 +471,17 @@ export default function AgendamentoPage() {
             className="text-[11px] font-bold uppercase tracking-[1.6px]"
             style={{ color: COLOR_ACCENT }}
           >
-            Quem vai te atender
+            {t('bk.whoAttends')}
           </p>
           <h2
             className="font-display text-xl font-bold md:text-2xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Selecione o Profissional
+            {t('bk.selectProf')}
           </h2>
           {profError && (
             <p className="mt-1 text-sm font-semibold" style={{ color: '#DC2626' }}>
-              Campo obrigatório — escolha o profissional antes de selecionar a data.
+              {t('bk.profRequired')}
             </p>
           )}
           <div
@@ -500,9 +498,9 @@ export default function AgendamentoPage() {
             ) : professionals.length === 0 ? (
               <div className="flex h-44 flex-col items-center justify-center gap-2 text-ink-muted">
                 <UserX className="h-10 w-10" />
-                <p className="font-semibold">Nenhum profissional disponível</p>
+                <p className="font-semibold">{t('bk.noProfs')}</p>
                 <p className="text-xs">
-                  Tente outra data ou entre em contato com a clínica.
+                  {t('bk.noProfsSub')}
                 </p>
               </div>
             ) : (
@@ -554,7 +552,7 @@ export default function AgendamentoPage() {
                           className="text-xs font-semibold uppercase tracking-wider"
                           style={{ color: COLOR_ACCENT }}
                         >
-                          {p.cargo ?? 'Especialista'}
+                          {p.cargo ?? t('bk.specialist')}
                         </p>
                       </div>
                     </button>
@@ -585,7 +583,7 @@ export default function AgendamentoPage() {
                   className="font-display text-2xl font-semibold md:text-3xl"
                   style={{ color: COLOR_PRIMARY }}
                 >
-                  {MESES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                  {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
                 </p>
                 <button
                   onClick={() => {
@@ -701,13 +699,13 @@ export default function AgendamentoPage() {
                 className="text-[11px] font-bold uppercase tracking-[1.6px]"
                 style={{ color: COLOR_ACCENT }}
               >
-                Escolha o melhor horário
+                {t('bk.chooseBestTime')}
               </p>
               <h2
                 className="font-display text-xl font-bold md:text-2xl"
                 style={{ color: COLOR_PRIMARY }}
               >
-                Horários
+                {t('bk.times')}
               </h2>
               <div className="mt-4">
                 {loadingTimes ? (
@@ -726,13 +724,13 @@ export default function AgendamentoPage() {
                     )}
                     <p className="font-semibold">
                       {selectedProf == null
-                        ? 'Selecione um profissional'
-                        : 'Nenhum horário disponível'}
+                        ? t('bk.selectProfShort')
+                        : t('bk.noTimes')}
                     </p>
                     <p className="px-6 text-center text-xs">
                       {selectedProf == null
-                        ? 'Escolha um profissional acima para ver os horários disponíveis.'
-                        : 'Tente outra data ou outro profissional.'}
+                        ? t('bk.selectProfHint')
+                        : t('bk.noTimesHint')}
                     </p>
                   </div>
                 ) : (
@@ -802,7 +800,7 @@ export default function AgendamentoPage() {
             }}
           >
             <CalendarDays className="h-5 w-5" />
-            Seguir para confirmação
+            {t('bk.goConfirm')}
           </button>
           <div className="h-10" />
         </div>

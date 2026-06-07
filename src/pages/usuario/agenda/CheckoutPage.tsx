@@ -9,6 +9,7 @@ import { currency } from '@/utils/format';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -29,6 +30,7 @@ function maskExpiry(v: string) {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
+  const t = useT();
   const stateData = (useLocation().state as any) ?? {};
   const data = stateData.bookingData;
   const appointmentId = stateData.appointmentId as string | undefined;
@@ -73,15 +75,15 @@ export default function CheckoutPage() {
 
   const parcelaLabel = useMemo(() => {
     if (metodo !== 'cartao_credito' || parcelas <= 1 || valorACobrar <= 0) return null;
-    return `${parcelas}x de ${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
-  }, [metodo, parcelas, valorACobrar]);
+    return `${parcelas}${t('chk.installmentOf')}${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+  }, [metodo, parcelas, valorACobrar, t]);
 
   if (!appointmentId || !data) {
     return (
       <div className="p-6">
-        <p>Dados do checkout não encontrados.</p>
+        <p>{t('chk.noData')}</p>
         <button onClick={() => navigate('/agenda', { replace: true })} className="mt-3 text-primary underline">
-          Ir para a agenda
+          {t('chk.goAgenda')}
         </button>
       </div>
     );
@@ -98,15 +100,15 @@ export default function CheckoutPage() {
   const copiarPix = async () => {
     try {
       await navigator.clipboard.writeText(PIX_CODE);
-      toast.success('Código Pix copiado!');
+      toast.success(t('chk.pixCopied'));
     } catch {
-      toast.error('Não foi possível copiar.');
+      toast.error(t('chk.copyError'));
     }
   };
 
   const confirmar = async () => {
     if (!podeConfirmar) {
-      toast.error('Preencha os dados do cartão.');
+      toast.error(t('chk.fillCard'));
       return;
     }
     setLoading(true);
@@ -117,7 +119,7 @@ export default function CheckoutPage() {
         tipo,
         valorPago: valorACobrar,
       });
-      toast.success(tipo === 'sinal' ? 'Sinal pago!' : 'Pagamento aprovado!');
+      toast.success(tipo === 'sinal' ? t('chk.depositPaid') : t('chk.paymentApproved'));
       if (successTo) {
         navigate(successTo, { replace: true });
       } else {
@@ -129,7 +131,7 @@ export default function CheckoutPage() {
         });
       }
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao processar o pagamento.');
+      toast.error(e?.message ?? t('chk.payError'));
     } finally {
       setLoading(false);
     }
@@ -148,7 +150,7 @@ export default function CheckoutPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Checkout
+            {t('chk.header')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -159,7 +161,7 @@ export default function CheckoutPage() {
           <div className="rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
-                Total a pagar
+                {t('chk.totalToPay')}
               </span>
               <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
                 {servicePrice}
@@ -172,7 +174,7 @@ export default function CheckoutPage() {
             )}
             {tipo === 'sinal' && priceValue > 0 && (
               <p className="mt-1 text-right text-[12px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                Sinal de {pctSinal}% · restante de {currency(priceValue - valorACobrar)} na clínica
+                {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(priceValue - valorACobrar)} {t('chk.atClinic')}
               </p>
             )}
           </div>
@@ -181,19 +183,19 @@ export default function CheckoutPage() {
           {permiteSinal && priceValue > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-center text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                Quanto deseja pagar agora?
+                {t('chk.howMuchNow')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <ValorBtn
                   active={tipo === 'total'}
                   onClick={() => setTipo('total')}
-                  title="Valor total"
+                  title={t('chk.fullAmount')}
                   subtitle={currency(priceValue)}
                 />
                 <ValorBtn
                   active={tipo === 'sinal'}
                   onClick={() => setTipo('sinal')}
-                  title={`Sinal (${pctSinal}%)`}
+                  title={`${t('chk.deposit')} (${pctSinal}%)`}
                   subtitle={currency(Math.round(priceValue * pctSinal) / 100)}
                 />
               </div>
@@ -203,14 +205,14 @@ export default function CheckoutPage() {
           {/* Seletor de método */}
           <div className={cn('mt-5 grid gap-3', aceitaPix && aceitaCartao ? 'grid-cols-2' : 'grid-cols-1')}>
             {aceitaPix && (
-              <MetodoBtn active={metodo === 'pix'} onClick={() => setMetodo('pix')} icon={<QrCode className="h-5 w-5" />} label="Pix" />
+              <MetodoBtn active={metodo === 'pix'} onClick={() => setMetodo('pix')} icon={<QrCode className="h-5 w-5" />} label={t('forma.pix')} />
             )}
             {aceitaCartao && (
               <MetodoBtn
                 active={metodo === 'cartao_credito'}
                 onClick={() => setMetodo('cartao_credito')}
                 icon={<CreditCard className="h-5 w-5" />}
-                label="Cartão"
+                label={t('chk.card')}
               />
             )}
           </div>
@@ -226,22 +228,22 @@ export default function CheckoutPage() {
                   <QrCode className="h-24 w-24" style={{ color: COLOR_PRIMARY }} />
                 </div>
                 <p className="mt-4 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  Escaneie o QR Code ou use o código copia e cola
+                  {t('chk.scanQr')}
                 </p>
                 <button
                   onClick={copiarPix}
                   className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold"
                   style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
                 >
-                  <Copy className="h-4 w-4" /> Copiar código Pix
+                  <Copy className="h-4 w-4" /> {t('chk.copyPix')}
                 </button>
                 <p className="mt-4 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
-                  Após pagar no app do seu banco, toque em “Já paguei” abaixo.
+                  {t('chk.afterPay')}
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                <Field label="Número do cartão">
+                <Field label={t('chk.cardNumber')}>
                   <input
                     inputMode="numeric"
                     value={cardNumber}
@@ -250,16 +252,16 @@ export default function CheckoutPage() {
                     className="input-field"
                   />
                 </Field>
-                <Field label="Nome impresso no cartão">
+                <Field label={t('chk.cardName')}>
                   <input
                     value={cardName}
                     onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                    placeholder="COMO ESTÁ NO CARTÃO"
+                    placeholder={t('chk.cardNamePlaceholder')}
                     className="input-field"
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Validade">
+                  <Field label={t('chk.expiry')}>
                     <input
                       inputMode="numeric"
                       value={cardExpiry}
@@ -278,12 +280,12 @@ export default function CheckoutPage() {
                     />
                   </Field>
                 </div>
-                <Field label="Parcelas">
+                <Field label={t('chk.installments')}>
                   <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
-                        {n}x{valorACobrar > 0 ? ` de ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
-                        {n === 1 ? ' à vista' : ''}
+                        {n}x{valorACobrar > 0 ? ` ${t('chk.of')} ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+                        {n === 1 ? t('chk.cashSuffix') : ''}
                       </option>
                     ))}
                   </select>
@@ -294,7 +296,7 @@ export default function CheckoutPage() {
 
           <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
             <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
-            Ambiente de pagamento simulado (sem cobrança real).
+            {t('chk.simulated')}
           </div>
 
           <button
@@ -306,9 +308,9 @@ export default function CheckoutPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : metodo === 'pix' ? (
-              'Já paguei'
+              t('chk.alreadyPaid')
             ) : (
-              'Pagar agora'
+              t('chk.payNow')
             )}
           </button>
         </div>

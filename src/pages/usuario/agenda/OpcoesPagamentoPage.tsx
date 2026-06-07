@@ -3,6 +3,7 @@ import { Building2, ChevronRight, CreditCard } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
@@ -10,14 +11,15 @@ import { BackButton } from '@/components/common/BackButton';
  */
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const stateData = (useLocation().state as any) ?? {};
   const data = stateData.bookingData;
   const appointmentId = stateData.appointmentId as string | undefined;
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
 
-  const serviceName = data?.serviceName ?? 'Procedimento';
-  const servicePrice = data?.price ?? 'A consultar';
+  const serviceName = data?.serviceName ?? t('common.procedimento');
+  const servicePrice = data?.price ?? t('common.aConsultar');
 
   const pagarNaClinica = () => {
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false } });
@@ -47,7 +49,7 @@ export default function OpcoesPagamentoPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Pagamento
+            {t('opt.header')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -57,14 +59,14 @@ export default function OpcoesPagamentoPage() {
           {/* Resumo */}
           <div className="rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
             <p className="text-center text-sm font-semibold" style={{ color: `${COLOR_PRIMARY}CC` }}>
-              Agendamento confirmado para
+              {t('opt.confirmedFor')}
             </p>
             <p className="mt-1 text-center font-display text-lg font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
               {serviceName}
             </p>
             <div className="mt-4 flex items-center justify-between border-t pt-4" style={{ borderColor: '#F0F0F0' }}>
               <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
-                Total
+                {t('opt.total')}
               </span>
               <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
                 {servicePrice}
@@ -73,7 +75,7 @@ export default function OpcoesPagamentoPage() {
           </div>
 
           <p className="mt-6 text-center text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.55)' }}>
-            Como você prefere pagar?
+            {t('opt.howPay')}
           </p>
 
           {/* Opções */}
@@ -91,10 +93,10 @@ export default function OpcoesPagamentoPage() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
-                  Pagar online agora
+                  {t('opt.payOnlineTitle')}
                 </span>
                 <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                  Pix ou cartão de crédito — atendimento já fica pago.
+                  {t('opt.payOnlineSub')}
                 </span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
@@ -113,10 +115,10 @@ export default function OpcoesPagamentoPage() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
-                  Pagar na clínica
+                  {t('opt.payClinicTitle')}
                 </span>
                 <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                  Você paga presencialmente no dia do atendimento.
+                  {t('opt.payClinicSub')}
                 </span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
@@ -124,7 +126,7 @@ export default function OpcoesPagamentoPage() {
           </div>
 
           <p className="mt-8 text-center text-[12px] leading-relaxed" style={{ color: 'rgba(0,0,0,0.45)' }}>
-            * O pagamento online é opcional. Em ambos os casos sua reserva já está garantida.
+            {t('opt.note')}
           </p>
         </div>
       </div>

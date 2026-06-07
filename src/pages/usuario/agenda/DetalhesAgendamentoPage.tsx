@@ -36,30 +36,14 @@ import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#F6F4EF';
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
-const FORMA_LABEL: Record<string, string> = {
-  dinheiro: 'Dinheiro',
-  pix: 'Pix',
-  cartao_credito: 'Cartão de crédito',
-  cartao_debito: 'Cartão de débito',
-  convenio: 'Convênio',
-};
-
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function formatFullDate(d: Date) {
-  return `${d.getDate()} de ${MESES[d.getMonth()]}, ${d.getFullYear()}`;
 }
 
 function toBeginningOfSentenceCase(s: string): string {
@@ -69,6 +53,10 @@ function toBeginningOfSentenceCase(s: string): string {
 
 export default function DetalhesAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const formatFullDate = (d: Date) =>
+    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
   const { state } = useLocation();
   const stateAppt = (state as any)?.appointment as
     | (AppointmentModel & { evaluation?: EvaluationModel | null })
@@ -143,12 +131,12 @@ export default function DetalhesAgendamentoPage() {
   if (!appointment) {
     return (
       <div className="p-6">
-        <p className="text-sm text-ink-muted">Agendamento não encontrado.</p>
+        <p className="text-sm text-ink-muted">{t('cancelAppt.notFound')}</p>
         <button
           onClick={() => navigate('/agenda')}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -163,7 +151,7 @@ export default function DetalhesAgendamentoPage() {
       return {
         color: '#B00020',
         bg: 'rgba(176,0,32,0.1)',
-        label: 'CANCELADO',
+        label: t('status.cancelado'),
         Icon: XCircle,
       };
     }
@@ -171,7 +159,7 @@ export default function DetalhesAgendamentoPage() {
       return {
         color: '#1565C0',
         bg: 'rgba(21,101,192,0.1)',
-        label: 'FINALIZADO',
+        label: t('apd.statusFinished'),
         Icon: History,
       };
     }
@@ -179,14 +167,14 @@ export default function DetalhesAgendamentoPage() {
       return {
         color: COLOR_PRIMARY,
         bg: `${COLOR_PRIMARY}1A`,
-        label: 'CONFIRMADO',
+        label: t('status.confirmado'),
         Icon: CheckCircle2,
       };
     }
     return {
       color: COLOR_ACCENT,
       bg: `${COLOR_ACCENT}1A`,
-      label: 'PENDENTE',
+      label: t('status.pendente'),
       Icon: Hourglass,
     };
   })();
@@ -217,8 +205,8 @@ export default function DetalhesAgendamentoPage() {
   })();
 
   const titulo = appointment.sessaoNumero
-    ? `${appointment.servicoNome ?? 'Serviço'} - Sessão ${appointment.sessaoNumero}`
-    : appointment.servicoNome ?? 'Serviço';
+    ? `${appointment.servicoNome ?? t('common.servico')} - ${t('apd.session')} ${appointment.sessaoNumero}`
+    : appointment.servicoNome ?? t('common.servico');
 
   // Sessão de pacote → mostra a foto do pacote; senão, a foto do serviço.
   const heroImage = pkgCtx?.contract.template?.imagemUrl ?? appointment.servicoImagem;
@@ -231,7 +219,7 @@ export default function DetalhesAgendamentoPage() {
   const sinalPago = !isPaid && appointment.pagamentoTipo === 'sinal' && (appointment.valorPago ?? 0) > 0;
   const canPayOnline =
     !isPaid && !sinalPago && !isCancelado && !isPacote && valorAPagar > 0 && !!payCfg?.ativo;
-  const formaPaga = appointment.formaPagamento ? FORMA_LABEL[appointment.formaPagamento] : null;
+  const formaPaga = appointment.formaPagamento ? t(`forma.${appointment.formaPagamento}`) : null;
 
   const goCheckout = () => {
     navigate('/checkout', {
@@ -265,7 +253,7 @@ export default function DetalhesAgendamentoPage() {
               style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
             >
               <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
-              Atendimento avaliado (editar)
+              {t('apd.ratedEdit')}
             </button>
           );
         }
@@ -275,7 +263,7 @@ export default function DetalhesAgendamentoPage() {
             style={{ color: COLOR_PRIMARY }}
           >
             <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
-            Atendimento avaliado
+            {t('apd.rated')}
           </p>
         );
       }
@@ -288,7 +276,7 @@ export default function DetalhesAgendamentoPage() {
           style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
         >
           <Star className="h-4 w-4" />
-          Avaliar Atendimento
+          {t('apd.rate')}
         </button>
       );
     }
@@ -300,14 +288,14 @@ export default function DetalhesAgendamentoPage() {
           className="w-full rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99]"
           style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
         >
-          Reagendar Horário
+          {t('apd.reschedule')}
         </button>
         <button
           onClick={handleCancel}
           className="block w-full text-center text-sm font-bold hover:underline"
           style={{ color: '#B00020' }}
         >
-          Cancelar Agendamento
+          {t('cancelAppt.title')}
         </button>
       </>
     );
@@ -328,7 +316,7 @@ export default function DetalhesAgendamentoPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Detalhes do Agendamento
+            {t('apd.header')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -386,19 +374,19 @@ export default function DetalhesAgendamentoPage() {
                 <div className="mt-6 space-y-3">
                   <DetailCard
                     icon={<CalendarDays className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Data e Horário"
+                    label={t('apd.dateTime')}
                     value={formatFullDate(dt)}
-                    subtitle={`Das ${startTime} às ${endTime}`}
+                    subtitle={`${t('apd.from')} ${startTime} ${t('apd.to')} ${endTime}`}
                   />
                   {appointment.sessaoNumero != null && (
                     <DetailCard
                       icon={<ListOrdered className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                      label="Sessão"
-                      value={`Sessão ${appointment.sessaoNumero}`}
+                      label={t('apd.session')}
+                      value={`${t('apd.session')} ${appointment.sessaoNumero}`}
                       subtitle={
                         appointment.pacoteNome
-                          ? `Plano: ${appointment.pacoteNome}`
-                          : 'Parte de um pacote contratado'
+                          ? `${t('apd.planPrefix')}${appointment.pacoteNome}`
+                          : t('apd.partOfPackage')
                       }
                     />
                   )}
@@ -407,15 +395,15 @@ export default function DetalhesAgendamentoPage() {
                       appointment.profissionalAvatar ??
                       'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
                     }
-                    label="Profissional"
-                    value={appointment.profissionalNome ?? 'Profissional'}
+                    label={t('common.profissional')}
+                    value={appointment.profissionalNome ?? t('common.profissional')}
                     subtitle={toBeginningOfSentenceCase(
-                      appointment.profissionalCargo ?? 'Especialista'
+                      appointment.profissionalCargo ?? t('bk.specialist')
                     )}
                   />
                   <DetailCard
                     icon={<MapPin className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Local"
+                    label={t('apd.location')}
                     value={nomeComercial}
                     subtitle={endereco ?? '-'}
                   />
@@ -426,10 +414,10 @@ export default function DetalhesAgendamentoPage() {
                 <div className="mt-6 flex items-center justify-between">
                   <span className="text-[15px] font-bold uppercase" style={{ color: COLOR_ACCENT }}>
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
-                      ? 'Duração'
+                      ? t('apd.duration')
                       : pkgCtx
-                        ? 'Total do Pacote'
-                        : 'Total do Serviço'}
+                        ? t('apd.totalPackage')
+                        : t('cfm.totalService')}
                   </span>
                   <span className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
@@ -438,7 +426,7 @@ export default function DetalhesAgendamentoPage() {
                         ? currency(pkgCtx.amount)
                         : appointment.valorTotal != null
                           ? currency(appointment.valorTotal)
-                          : 'Sob consulta'}
+                          : t('apd.onRequest')}
                   </span>
                 </div>
 
@@ -453,7 +441,7 @@ export default function DetalhesAgendamentoPage() {
                         className="text-[10px] font-bold uppercase tracking-[1px]"
                         style={{ color: COLOR_ACCENT }}
                       >
-                        Pagamento
+                        {t('apd.payment')}
                       </span>
                       {isPaid ? (
                         <span
@@ -461,7 +449,7 @@ export default function DetalhesAgendamentoPage() {
                           style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
                         >
                           <BadgeCheck className="h-4 w-4" />
-                          {formaPaga ? `Pago · ${formaPaga}` : 'Pago'}
+                          {formaPaga ? `${t('apd.paid')} · ${formaPaga}` : t('apd.paid')}
                         </span>
                       ) : sinalPago ? (
                         <span
@@ -469,7 +457,7 @@ export default function DetalhesAgendamentoPage() {
                           style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
                         >
                           <BadgeCheck className="h-4 w-4" />
-                          Sinal pago · {currency(appointment.valorPago ?? 0)}
+                          {t('apd.depositPaid')} · {currency(appointment.valorPago ?? 0)}
                         </span>
                       ) : (
                         <span
@@ -477,14 +465,14 @@ export default function DetalhesAgendamentoPage() {
                           style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
                         >
                           <Building2 className="h-4 w-4" />
-                          Pagamento na clínica
+                          {t('apd.payAtClinic')}
                         </span>
                       )}
                     </div>
 
                     {sinalPago && valorAPagar > 0 && (
                       <p className="mt-2 text-center text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                        Restante de {currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))} a pagar na clínica.
+                        {t('apd.remainingA')}{currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}{t('apd.remainingB')}
                       </p>
                     )}
 
@@ -494,7 +482,7 @@ export default function DetalhesAgendamentoPage() {
                         className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3.5 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
                         style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                       >
-                        <CreditCard className="h-4 w-4" /> Pagar online agora
+                        <CreditCard className="h-4 w-4" /> {t('opt.payOnlineTitle')}
                       </button>
                     )}
                   </div>
@@ -507,7 +495,7 @@ export default function DetalhesAgendamentoPage() {
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-bold transition-colors hover:bg-black/5"
                     style={{ borderColor: `${COLOR_ACCENT}66`, color: COLOR_PRIMARY }}
                   >
-                    <Receipt className="h-4 w-4" /> Recibo do procedimento
+                    <Receipt className="h-4 w-4" /> {t('apd.receipt')}
                   </button>
                 )}
 
@@ -524,7 +512,7 @@ export default function DetalhesAgendamentoPage() {
         {fichas.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
             <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-              Ficha do atendimento
+              {t('apd.formSection')}
             </h3>
             <div className="space-y-2">
               {fichas.map((f) => (
@@ -538,7 +526,7 @@ export default function DetalhesAgendamentoPage() {
                     <FileText className="h-5 w-5" />
                   </span>
                   <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
-                    Ficha {f.modeloNome ?? f.tipo}
+                    {t('apd.formPrefix')}{f.modeloNome ?? f.tipo}
                   </span>
                   <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
                 </button>
@@ -551,7 +539,7 @@ export default function DetalhesAgendamentoPage() {
         {termos.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
             <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-              Termo de consentimento
+              {t('apd.termSection')}
             </h3>
             <div className="space-y-2">
               {termos.map((t) => (
@@ -578,7 +566,7 @@ export default function DetalhesAgendamentoPage() {
         {fotos.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
             <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-              Fotos antes/depois
+              {t('apd.photosSection')}
             </h3>
             <div className="space-y-2">
               {fotos.map((s) => (
@@ -626,7 +614,7 @@ export default function DetalhesAgendamentoPage() {
       <Modal
         open={reciboOpen}
         onClose={() => setReciboOpen(false)}
-        title="Recibo do procedimento"
+        title={t('apd.receipt')}
         icon={<Receipt className="h-5 w-5" />}
         size="md"
         footer={
@@ -635,38 +623,38 @@ export default function DetalhesAgendamentoPage() {
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-2.5 text-sm font-bold text-primary hover:bg-bg"
             >
-              <Printer className="h-4 w-4" /> Imprimir
+              <Printer className="h-4 w-4" /> {t('apd.print')}
             </button>
             <button
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-card hover:opacity-90"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
-              <Download className="h-4 w-4" /> Salvar PDF
+              <Download className="h-4 w-4" /> {t('apd.savePdf')}
             </button>
           </div>
         }
       >
         <div className="space-y-2 text-sm text-ink">
           <p>
-            Recebemos de <strong>{appointment.clienteNome ?? 'cliente'}</strong> a quantia de{' '}
-            <strong>{currency(appointment.valorTotal ?? 0)}</strong>, referente ao procedimento{' '}
-            <strong>{appointment.servicoNome ?? 'atendimento'}</strong>.
+            {t('apd.receiptA')}<strong>{appointment.clienteNome ?? t('common.cliente')}</strong>{t('apd.receiptB')}
+            <strong>{currency(appointment.valorTotal ?? 0)}</strong>{t('apd.receiptC')}
+            <strong>{appointment.servicoNome ?? t('common.atendimento')}</strong>{t('apd.receiptD')}
           </p>
           <div className="rounded-lg bg-bg p-3 text-xs text-ink-muted">
-            Data: {new Date(appointment.dataPagamento ?? appointment.dataHora).toLocaleDateString('pt-BR')}
-            {appointment.profissionalNome ? ` · Profissional: ${appointment.profissionalNome}` : ''}
+            {t('apd.receiptDateLabel')}{new Date(appointment.dataPagamento ?? appointment.dataHora).toLocaleDateString(lang)}
+            {appointment.profissionalNome ? `${t('apd.receiptProfPrefix')}${appointment.profissionalNome}` : ''}
           </div>
           <p className="text-xs text-ink-muted">
-            Para salvar em PDF, clique em <strong>Salvar PDF</strong> e escolha “Salvar como PDF” no destino da impressão.
+            {t('apd.pdfHintA')}<strong>{t('apd.savePdf')}</strong>{t('apd.pdfHintB')}
           </p>
         </div>
       </Modal>
 
       {reciboOpen && (
         <ReciboPrint
-          clienteNome={appointment.clienteNome ?? 'Cliente'}
-          servicoNome={appointment.servicoNome ?? 'Atendimento'}
+          clienteNome={appointment.clienteNome ?? t('common.cliente')}
+          servicoNome={appointment.servicoNome ?? t('common.atendimento')}
           valor={appointment.valorTotal ?? 0}
           formaPagamento={appointment.formaPagamento}
           data={appointment.dataPagamento ?? appointment.dataHora}
