@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 /** Máscara monetária "0,00" — digitação da direita para a esquerda (em centavos). */
 function parseCurrency(formatted: string): number {
@@ -48,6 +49,7 @@ const SESSION_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 
 export default function AdminAddEditPacotePage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { state } = useLocation() as { state: LocationState | null };
   const initial = state?.pacote ?? null;
@@ -102,7 +104,7 @@ export default function AdminAddEditPacotePage() {
         setServices(s);
         setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome })));
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar dados.');
+        toast.error(e?.message ?? t('pacf.loadError'));
       } finally {
         setLoading(false);
       }
@@ -112,7 +114,7 @@ export default function AdminAddEditPacotePage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -157,18 +159,18 @@ export default function AdminAddEditPacotePage() {
 
   const handleSave = async () => {
     const newErrors: { titulo?: string; valorTotal?: string } = {};
-    if (!titulo.trim()) newErrors.titulo = 'Este campo é obrigatório';
-    if (valorTotal <= 0) newErrors.valorTotal = 'Este campo é obrigatório';
+    if (!titulo.trim()) newErrors.titulo = t('common.requiredField');
+    if (valorTotal <= 0) newErrors.valorTotal = t('common.requiredField');
     if (newErrors.titulo || newErrors.valorTotal) {
       setErrors(newErrors);
       return;
     }
     if (links.size === 0) {
-      toast.error('Selecione ao menos um serviço para o pacote.');
+      toast.error(t('pacf.selectAtLeastOne'));
       return;
     }
     if (precoPromocional != null && precoPromocional >= valorTotal) {
-      toast.error('Preço promocional deve ser menor que o valor total.');
+      toast.error(t('pacf.promoLessThanTotal'));
       return;
     }
     setSaving(true);
@@ -196,10 +198,10 @@ export default function AdminAddEditPacotePage() {
           initial.id,
           items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
         );
-        toast.success('Pacote atualizado.');
+        toast.success(t('pacf.updated'));
       } else {
         if (!clinicaAtivaId) {
-          toast.error('Selecione uma clínica.');
+          toast.error(t('procf.selectClinic'));
           return;
         }
         const created = await packagesRepo.createTemplate(clinicaAtivaId, payload);
@@ -210,11 +212,11 @@ export default function AdminAddEditPacotePage() {
             items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
           );
         }
-        toast.success('Pacote criado.');
+        toast.success(t('pacf.created'));
       }
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar pacote.');
+      toast.error(e?.message ?? t('pacf.saveError'));
     } finally {
       setSaving(false);
     }
@@ -225,7 +227,7 @@ export default function AdminAddEditPacotePage() {
   return (
     <div>
       <PageHeader
-        title={isEdit ? 'Editar Pacote' : 'Novo Pacote'}
+        title={isEdit ? t('pacf.editTitle') : t('pacf.newTitle')}
       />
 
       <div className="grid gap-6 md:grid-cols-3">
@@ -260,7 +262,7 @@ export default function AdminAddEditPacotePage() {
 
           <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
             <label className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-primary">Pacote ativo</span>
+              <span className="font-semibold text-primary">{t('pacf.activePackage')}</span>
               <input
                 type="checkbox"
                 checked={ativo}
@@ -271,22 +273,22 @@ export default function AdminAddEditPacotePage() {
           </div>
 
           <div className="mt-3 w-full rounded-lg bg-soft-green px-4 py-3 text-center">
-            <p className="text-[11px] uppercase tracking-widest text-primary/70">Total de sessões</p>
+            <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('pacf.totalSessions')}</p>
             <p className="font-display text-3xl font-bold text-primary">{totalSessoes}</p>
-            <p className="text-xs text-ink-muted">somadas dos serviços</p>
+            <p className="text-xs text-ink-muted">{t('pacf.summedFromServices')}</p>
           </div>
         </Card>
 
           <Card>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg text-primary">Serviços incluídos</h3>
+              <h3 className="font-display text-lg text-primary">{t('pacf.includedServices')}</h3>
               <span className="text-xs text-ink-muted">
-                {links.size} serviço{links.size === 1 ? '' : 's'} selecionado{links.size === 1 ? '' : 's'}
+                {links.size} {links.size === 1 ? t('pacf.servicesSelected1') : t('pacf.servicesSelectedN')}
               </span>
             </div>
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder="Buscar serviço..."
+              placeholder={t('pacf.searchService')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -338,7 +340,7 @@ export default function AdminAddEditPacotePage() {
                     {isSelected && isExpanded && link && (
                       <div className="px-2 pb-3">
                         <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-                          Sessões deste serviço no pacote
+                          {t('pacf.sessionsOfService')}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {SESSION_OPTIONS.map((n) => (
@@ -365,7 +367,7 @@ export default function AdminAddEditPacotePage() {
               {filteredServices.length === 0 && (
                 <li className="py-6 text-center text-sm text-ink-muted">
                   <Sparkles className="mx-auto h-8 w-8 opacity-30" />
-                  Nenhum serviço ativo encontrado.
+                  {t('pacf.noActiveServices')}
                 </li>
               )}
             </ul>
@@ -375,10 +377,10 @@ export default function AdminAddEditPacotePage() {
         {/* Form principal */}
         <div className="space-y-4 md:col-span-2">
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Informações</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('pacf.info')}</h3>
             <div className="space-y-3">
               <Input
-                label="Título do pacote *"
+                label={t('pacf.packageTitle')}
                 value={titulo}
                 error={errors.titulo}
                 onChange={(e) => {
@@ -387,13 +389,13 @@ export default function AdminAddEditPacotePage() {
                 }}
               />
               <div>
-                <label className="label">Categoria</label>
+                <label className="label">{t('procf.category')}</label>
                 <select
                   value={categoriaId}
                   onChange={(e) => setCategoriaId(e.target.value)}
                   className="input-field"
                 >
-                  <option value="">Selecione...</option>
+                  <option value="">{t('procf.selectDots')}</option>
                   {categorias.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nome}
@@ -402,23 +404,23 @@ export default function AdminAddEditPacotePage() {
                 </select>
               </div>
               <div>
-                <label className="label">Descrição</label>
+                <label className="label">{t('procf.description')}</label>
                 <textarea
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   rows={4}
                   className="input-field resize-none"
-                  placeholder="Detalhes do pacote..."
+                  placeholder={t('pacf.descPlaceholder')}
                 />
               </div>
             </div>
           </Card>
 
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Preço</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('procf.price')}</h3>
             <div className="grid gap-3 md:grid-cols-2">
               <Input
-                label="Valor total *"
+                label={t('pacf.totalValue')}
                 type="text"
                 inputMode="numeric"
                 value={valorTotal ? numberToCurrency(valorTotal) : ''}
@@ -431,7 +433,7 @@ export default function AdminAddEditPacotePage() {
                 leftIcon={<DollarSign className="h-4 w-4" />}
               />
               <Input
-                label="Valor promocional"
+                label={t('pacf.promoValue')}
                 type="text"
                 inputMode="numeric"
                 value={
@@ -445,22 +447,22 @@ export default function AdminAddEditPacotePage() {
                 }}
                 placeholder="0,00"
                 leftIcon={<DollarSign className="h-4 w-4" />}
-                hint="Opcional"
+                hint={t('common.optional')}
               />
             </div>
             <p className="mt-2 text-[11px] text-ink-muted">
-              A comissão é definida diretamente no cadastro do profissional.
+              {t('pacf.commissionNote')}
             </p>
             {precoPromocional != null && precoPromocional > 0 && (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <Input
-                  label="Início da promoção"
+                  label={t('procf.promoStart')}
                   type="date"
                   value={dataInicioPromocao}
                   onChange={(e) => setDataInicioPromocao(e.target.value)}
                 />
                 <Input
-                  label="Fim da promoção"
+                  label={t('procf.promoEnd')}
                   type="date"
                   value={dataFimPromocao}
                   onChange={(e) => setDataFimPromocao(e.target.value)}
@@ -479,10 +481,10 @@ export default function AdminAddEditPacotePage() {
           disabled={saving}
           className="text-accent hover:bg-accent/10"
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {isEdit ? 'Salvar alterações' : 'Criar pacote'}
+          {isEdit ? t('common.saveChanges') : t('pacf.createBtn')}
         </Button>
       </div>
     </div>

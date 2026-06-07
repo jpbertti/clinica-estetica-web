@@ -18,9 +18,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 export default function AdminGerenciadorPacotesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<PacoteTemplateModel | null>(null);
@@ -47,7 +49,7 @@ export default function AdminGerenciadorPacotesPage() {
       await packagesRepo.updateTemplate(p.id, { ativo: !p.ativo });
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao alterar status.');
+      toast.error(e?.message ?? t('srv.statusError'));
     }
   };
 
@@ -56,19 +58,19 @@ export default function AdminGerenciadorPacotesPage() {
     try {
       await packagesRepo.cancelContract(deleteTarget.id).catch(() => {});
       await packagesRepo.updateTemplate(deleteTarget.id, { ativo: false });
-      toast.success('Pacote desativado.');
+      toast.success(t('srv.pkgDeactivated'));
       setDeleteTarget(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao desativar.');
+      toast.error(e?.message ?? t('gerp.deactivateError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Gerenciador de Pacotes"
-        subtitle={`${items.length} pacotes cadastrados`}
+        title={t('gerp.title')}
+        subtitle={`${items.length} ${t('gerp.subtitle')}`}
         actions={
           <div className="flex gap-2">
             <Button
@@ -76,10 +78,10 @@ export default function AdminGerenciadorPacotesPage() {
               leftIcon={<ArrowLeft className="h-4 w-4" />}
               onClick={() => navigate('/admin/servicos')}
             >
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/pacotes/novo')}>
-              Novo pacote
+              {t('srv.newPackage')}
             </Button>
           </div>
         }
@@ -88,7 +90,7 @@ export default function AdminGerenciadorPacotesPage() {
       <Card className="mb-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar pacote..."
+          placeholder={t('srv.searchPkg')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -99,10 +101,10 @@ export default function AdminGerenciadorPacotesPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Layers className="h-10 w-10" />}
-          title="Nenhum pacote cadastrado"
+          title={t('gerp.noneRegistered')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/pacotes/novo')}>
-              Cadastrar
+              {t('cli.register')}
             </Button>
           }
         />
@@ -131,12 +133,12 @@ export default function AdminGerenciadorPacotesPage() {
                         <>
                           <span className="text-sm font-bold text-accent">{currency(p.precoPromocional!)}</span>
                           <span className="text-xs text-ink-muted line-through">{currency(p.valorTotal)}</span>
-                          <Badge tone="warning">OFERTA</Badge>
+                          <Badge tone="warning">{t('srv.offer')}</Badge>
                         </>
                       ) : (
                         <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
                       )}
-                      <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} sessões</span>
+                      <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
                     </div>
                   </div>
                 </div>
@@ -148,7 +150,7 @@ export default function AdminGerenciadorPacotesPage() {
                       onChange={() => handleToggleActive(p)}
                       className="h-4 w-4 accent-primary"
                     />
-                    <span className="font-semibold text-primary">{p.ativo ? 'Ativo' : 'Inativo'}</span>
+                    <span className="font-semibold text-primary">{p.ativo ? t('common.ativo') : t('common.inativo')}</span>
                   </label>
                   <div className="flex gap-1">
                     <button
@@ -173,10 +175,10 @@ export default function AdminGerenciadorPacotesPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Desativar pacote?"
-        message={`Deseja desativar "${deleteTarget?.titulo}"? Contratos ativos serão cancelados.`}
+        title={t('srv.deactivatePkgTitle')}
+        message={`${t('gerp.deactivateMsgA')} "${deleteTarget?.titulo}"? ${t('gerp.deactivateMsgB')}`}
         variant="danger"
-        confirmLabel="Desativar"
+        confirmLabel={t('srv.deactivate')}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
