@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 import {
   PeriodFilter,
   buildRange,
@@ -30,71 +31,24 @@ import {
 
 const REPORTS: {
   id: string;
-  section: string;
-  title: string;
-  description: string;
+  sectionKey: string;
+  titleKey: string;
+  descKey: string;
   icon: React.ComponentType<any>;
 }[] = [
-  {
-    id: 'financeiro',
-    section: 'Financeiro',
-    title: 'Relatório Financeiro',
-    description: 'Receita, descontos, margens e crescimento.',
-    icon: Wallet,
-  },
-  {
-    id: 'comissoes',
-    section: 'Financeiro',
-    title: 'Comissões de atendimentos',
-    description: 'Repasse por profissional e % (com faixas por período).',
-    icon: PiggyBank,
-  },
-  {
-    id: 'comissoes_produtos',
-    section: 'Financeiro',
-    title: 'Comissões de produtos',
-    description: 'Repasse das vendas de produtos por profissional e %.',
-    icon: ShoppingBag,
-  },
-  {
-    id: 'operacional',
-    section: 'Operacional',
-    title: 'Performance Operacional',
-    description: 'Cancelamentos, no-shows e taxa de ocupação.',
-    icon: Activity,
-  },
-  {
-    id: 'pico',
-    section: 'Operacional',
-    title: 'Horário de Pico',
-    description: 'Dias e horários com maior volume.',
-    icon: Clock,
-  },
-  {
-    id: 'clientes',
-    section: 'Clientes',
-    title: 'Clientes',
-    description: 'Aquisição, retenção e recorrência.',
-    icon: Users,
-  },
-  {
-    id: 'vendas_produtos',
-    section: 'Vendas',
-    title: 'Vendas de Produtos',
-    description: 'Top produtos por receita e quantidade.',
-    icon: ShoppingBag,
-  },
-  {
-    id: 'vendas_servicos',
-    section: 'Vendas',
-    title: 'Vendas de Serviços',
-    description: 'Top serviços por receita.',
-    icon: BarChart3,
-  },
+  { id: 'financeiro', sectionKey: 'report.section.financeiro', titleKey: 'arep.fin.title', descKey: 'arep.fin.desc', icon: Wallet },
+  { id: 'comissoes', sectionKey: 'report.section.financeiro', titleKey: 'arep.com.title', descKey: 'arep.com.desc', icon: PiggyBank },
+  { id: 'comissoes_produtos', sectionKey: 'report.section.financeiro', titleKey: 'arep.comprod.title', descKey: 'arep.comprod.desc', icon: ShoppingBag },
+  { id: 'operacional', sectionKey: 'report.section.operacional', titleKey: 'arep.op.title', descKey: 'arep.op.desc', icon: Activity },
+  { id: 'pico', sectionKey: 'report.section.operacional', titleKey: 'arep.pico.title', descKey: 'arep.pico.desc', icon: Clock },
+  { id: 'clientes', sectionKey: 'report.section.clientes', titleKey: 'arep.cli.title', descKey: 'arep.cli.desc', icon: Users },
+  { id: 'vendas_produtos', sectionKey: 'report.section.vendas', titleKey: 'arep.vprod.title', descKey: 'arep.vprod.desc', icon: ShoppingBag },
+  { id: 'vendas_servicos', sectionKey: 'report.section.vendas', titleKey: 'arep.vserv.title', descKey: 'arep.vserv.desc', icon: BarChart3 },
 ];
 
 export default function AdminRelatoriosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [periodKey, setPeriodKey] = useState<PeriodKey>('mes_atual');
   const [customStart, setCustomStart] = useState('');
@@ -139,15 +93,15 @@ export default function AdminRelatoriosPage() {
   };
 
   const grouped = REPORTS.reduce<Record<string, typeof REPORTS>>((acc, r) => {
-    (acc[r.section] ??= []).push(r);
+    (acc[r.sectionKey] ??= []).push(r);
     return acc;
   }, {});
 
   return (
     <div>
       <PageHeader
-        title="Relatórios"
-        subtitle="Visão consolidada da clínica"
+        title={t('nav.relatorios')}
+        subtitle={t('arep.subtitle')}
         actions={
           <PeriodFilter
             value={periodKey}
@@ -165,58 +119,58 @@ export default function AdminRelatoriosPage() {
         <>
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
-              title="Faturamento total"
+              title={t('arep.sum.totalRevenue')}
               value={currency(revenue + revenueProdutos)}
               icon={<DollarSign className="h-5 w-5" />}
-              trendLabel="procedimentos + produtos"
+              trendLabel={t('arep.sum.procPlusProd')}
             />
             <SummaryCard
-              title="Fat. Procedimentos"
+              title={t('dash.revenueProc')}
               value={currency(revenue)}
               icon={<CalendarDays className="h-5 w-5" />}
-              trendLabel="no período"
+              trendLabel={t('prof.rel.inPeriod')}
               growth={growth}
             />
             <SummaryCard
-              title="Fat. Produtos"
+              title={t('dash.revenueProd')}
               value={currency(revenueProdutos)}
               icon={<ShoppingBag className="h-5 w-5" />}
-              trendLabel="no período"
+              trendLabel={t('prof.rel.inPeriod')}
             />
           </div>
           <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
-              title="Atendimentos"
+              title={t('prof.rel.appointments')}
               value={String(appointments)}
               icon={<CalendarDays className="h-5 w-5" />}
-              trendLabel="concluídos"
+              trendLabel={t('prof.rel.completed')}
             />
             <SummaryCard
-              title="Ticket médio"
+              title={t('arep.sum.avgTicket')}
               value={currency(averageTicket)}
               icon={<Wallet className="h-5 w-5" />}
-              trendLabel="por atendimento"
+              trendLabel={t('prof.rel.perAppointment')}
             />
             <SummaryCard
-              title="Novos clientes"
+              title={t('arep.sum.newClients')}
               value={String(novos)}
               icon={<Users className="h-5 w-5" />}
-              trendLabel="no período"
+              trendLabel={t('prof.rel.inPeriod')}
             />
           </div>
         </>
       )}
 
       <div className="mb-2">
-        <h2 className="font-display text-2xl font-bold text-primary">Relatórios detalhados</h2>
-        <p className="text-sm text-ink-muted">Selecione uma área para visualizar gráficos e tabelas.</p>
+        <h2 className="font-display text-2xl font-bold text-primary">{t('prof.rel.detailedReports')}</h2>
+        <p className="text-sm text-ink-muted">{t('arep.detailedDesc')}</p>
       </div>
 
       <div className="space-y-6">
-        {Object.entries(grouped).map(([section, items]) => (
-          <div key={section}>
+        {Object.entries(grouped).map(([sectionKey, items]) => (
+          <div key={sectionKey}>
             <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
-              {section}
+              {t(sectionKey)}
             </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {items.map((r) => {
@@ -231,8 +185,8 @@ export default function AdminRelatoriosPage() {
                       <Icon className="h-5 w-5" />
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-display text-base font-bold text-primary">{r.title}</p>
-                      <p className="text-xs text-ink-muted">{r.description}</p>
+                      <p className="font-display text-base font-bold text-primary">{t(r.titleKey)}</p>
+                      <p className="text-xs text-ink-muted">{t(r.descKey)}</p>
                     </div>
                     <ChevronRight className="h-4 w-4 text-accent" />
                   </button>
