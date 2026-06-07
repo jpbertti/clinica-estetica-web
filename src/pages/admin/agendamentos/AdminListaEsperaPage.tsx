@@ -246,7 +246,7 @@ export default function AdminListaEsperaPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className={cn('mx-auto', isProf ? 'max-w-6xl' : 'max-w-3xl')}>
+    <div className="w-full">
       <PageHeader
         title={t('wl.title')}
         subtitle={t('wl.subtitle')}
@@ -315,9 +315,9 @@ export default function AdminListaEsperaPage() {
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visiveis.map((i) => (
-            <Card key={i.id} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Card key={i.id} className="flex flex-col gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-primary">{i.clienteNome ?? t('common.cliente')}</p>
                 <div className="mt-1 space-y-1 text-xs text-ink-muted">
@@ -349,8 +349,8 @@ export default function AdminListaEsperaPage() {
                   <p>{t('wl.inQueueSince')} {dateBR(i.criadoEm)}</p>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2">
-                <Button size="sm" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
+              <div className="mt-auto flex items-center gap-2 border-t border-divider pt-3">
+                <Button size="sm" className="flex-1" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
                   {t('wl.fit')}
                 </Button>
                 <button
@@ -375,7 +375,13 @@ export default function AdminListaEsperaPage() {
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => { setAddOpen(false); resetForm(); }}>{t('common.cancelar')}</Button>
+            <Button
+              variant="text"
+              className="text-accent hover:bg-accent/10"
+              onClick={() => { setAddOpen(false); resetForm(); }}
+            >
+              {t('common.cancelar')}
+            </Button>
             <Button loading={busy} onClick={handleAdd}>{t('common.adicionar')}</Button>
           </div>
         }
@@ -406,7 +412,9 @@ export default function AdminListaEsperaPage() {
               <label className="label">{t('wl.professionalOptional')}</label>
               <select className="input-field" value={profissionalId} onChange={(e) => setProfissionalId(e.target.value)}>
                 <option value="">{t('wl.anyProfessional')}</option>
-                {profissionais.map((p) => <option key={p.id} value={p.id}>{p.nomeCompleto}</option>)}
+                {profissionais
+                  .filter((p) => p.ativo !== false)
+                  .map((p) => <option key={p.id} value={p.id}>{p.nomeCompleto}</option>)}
               </select>
             </div>
           </div>
