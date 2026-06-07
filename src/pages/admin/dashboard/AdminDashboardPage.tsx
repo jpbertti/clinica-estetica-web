@@ -233,12 +233,9 @@ export default function AdminDashboardPage() {
             <MetricCard label={t('dash.revenueProd')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
           </div>
 
-          {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
-          <div className="mb-8">
-            <PendingAppointmentsCard />
-          </div>
-
           <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
+            <PendingAppointmentsCard />
             <StatCard icon={<CalendarDays className="h-5 w-5" />} label={t('dash.apptsInPeriod')} value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
             <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
             <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />

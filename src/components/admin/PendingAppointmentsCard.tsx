@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -7,7 +8,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock,
   MoreVertical,
   User,
@@ -23,11 +23,14 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
 const EMPTY: AppointmentModel[] = [];
+const MENU_WIDTH = 208; // w-52
+
+type MenuState = { id: string; top: number; left: number; up: boolean } | null;
 
 /**
- * Card do Dashboard com os agendamentos pendentes. Ao clicar, abre um modal
- * com a lista e um menu (kebab) para trocar o status de cada um — espelha o
- * menu de ações da tela de Agendamentos.
+ * Card do Dashboard com os agendamentos pendentes — no mesmo estilo dos demais
+ * cards de estatística. Ao clicar, abre um modal com a lista e um menu (kebab)
+ * para trocar o status de cada um (espelha o menu da tela de Agendamentos).
  */
 export function PendingAppointmentsCard() {
   const t = useT();
@@ -35,7 +38,7 @@ export function PendingAppointmentsCard() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
   const [open, setOpen] = useState(false);
-  const [menuId, setMenuId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<MenuState>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const { data: pendentes = EMPTY, refetch } = useQuery({
@@ -46,10 +49,27 @@ export function PendingAppointmentsCard() {
   });
 
   const total = pendentes.length;
+  const tone = total > 0 ? 'text-status-warning' : 'text-accent';
+
+  const toggleMenu = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (menu?.id === id) {
+      setMenu(null);
+      return;
+    }
+    // Posiciona o menu via fixed (portal) para não ser cortado pelo scroll do modal.
+    const r = e.currentTarget.getBoundingClientRect();
+    const up = r.top > window.innerHeight - r.bottom; // abre para cima se houver mais espaço acima
+    setMenu({
+      id,
+      left: Math.max(8, r.right - MENU_WIDTH),
+      top: up ? r.top : r.bottom,
+      up,
+    });
+  };
 
   const change = async (id: string, status: AppointmentStatus) => {
     setBusyId(id);
-    setMenuId(null);
+    setMenu(null);
     try {
       await appointmentsRepo.updateStatus(id, status);
       toast.success(t('dash.pending.updated'));
@@ -66,33 +86,27 @@ export function PendingAppointmentsCard() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn(
-          'flex w-full items-center gap-4 rounded-2xl p-4 text-left shadow-card transition',
-          total > 0 ? 'bg-status-warning-light hover:brightness-[.98]' : 'bg-white hover:bg-bg'
-        )}
+        className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg"
       >
-        <span
-          className={cn(
-            'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
-            total > 0 ? 'bg-status-warning/20 text-status-warning' : 'bg-primary/10 text-primary'
-          )}
-        >
-          <CalendarClock className="h-6 w-6" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-2xl font-bold leading-none text-primary">{total}</p>
-          <p className="mt-1 text-sm font-bold text-primary">{t('dash.pending.title')}</p>
-          <p className="truncate text-xs text-ink-muted">{t('dash.pending.subtitle')}</p>
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+            {t('dash.pending.title')}
+          </span>
+          <span className={cn('shrink-0', tone)}>
+            <CalendarClock className="h-5 w-5" />
+          </span>
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
+        <p className={cn('font-display text-2xl font-bold leading-tight', tone)}>{total}</p>
       </button>
 
       <Modal
         open={open}
-        onClose={() => { setOpen(false); setMenuId(null); }}
+        onClose={() => { setOpen(false); setMenu(null); }}
         title={t('dash.pending.title')}
+        subtitle={t('dash.pending.subtitle')}
         icon={<CalendarClock className="h-5 w-5" />}
         size="lg"
+        disableBackdropClose
       >
         {total === 0 ? (
           <p className="py-10 text-center text-sm text-ink-muted">{t('dash.pending.empty')}</p>
@@ -101,10 +115,7 @@ export function PendingAppointmentsCard() {
             {pendentes.map((a) => (
               <li
                 key={a.id}
-                className={cn(
-                  'relative flex items-start gap-3 rounded-xl border border-divider p-3',
-                  menuId === a.id && 'z-20'
-                )}
+                className="flex items-start gap-3 rounded-xl border border-divider p-3"
               >
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft-green text-primary">
                   <CalendarDays className="h-4 w-4" />
@@ -123,48 +134,56 @@ export function PendingAppointmentsCard() {
                   </p>
                 </div>
 
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    disabled={busyId === a.id}
-                    onClick={() => setMenuId((v) => (v === a.id ? null : a.id))}
-                    className="rounded-full p-1.5 text-ink-muted hover:bg-bg disabled:opacity-50"
-                    aria-label={t('common.acoes')}
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
-                  {menuId === a.id && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setMenuId(null)} />
-                      <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev">
-                        <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(a.id, 'confirmado')}>
-                          {t('dash.pending.confirm')}
-                        </MenuItem>
-                        <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(a.id, 'concluido')}>
-                          {t('dash.pending.complete')}
-                        </MenuItem>
-                        <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(a.id, 'ausente')}>
-                          {t('dash.pending.noShow')}
-                        </MenuItem>
-                        <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(a.id, 'cancelado')}>
-                          {t('common.cancelar')}
-                        </MenuItem>
-                        <div className="my-1 border-t border-divider" />
-                        <MenuItem
-                          icon={<User className="h-4 w-4 text-accent" />}
-                          onClick={() => { setOpen(false); setMenuId(null); navigate('/admin/agendamentos'); }}
-                        >
-                          {t('dash.pending.openAgenda')}
-                        </MenuItem>
-                      </div>
-                    </>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  disabled={busyId === a.id}
+                  onClick={(e) => toggleMenu(a.id, e)}
+                  className="shrink-0 rounded-full p-1.5 text-ink-muted hover:bg-bg disabled:opacity-50"
+                  aria-label={t('common.acoes')}
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </button>
               </li>
             ))}
           </ul>
         )}
       </Modal>
+
+      {/* Menu de ações — portal acima do modal (z-[60]) e nunca cortado pelo scroll */}
+      {menu && createPortal(
+        <>
+          <div className="fixed inset-0 z-[55]" onClick={() => setMenu(null)} />
+          <div
+            className="fixed z-[60] w-52 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev"
+            style={{
+              left: menu.left,
+              top: menu.top,
+              ...(menu.up ? { transform: 'translateY(-100%)' } : null),
+            }}
+          >
+            <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(menu.id, 'confirmado')}>
+              {t('dash.pending.confirm')}
+            </MenuItem>
+            <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(menu.id, 'concluido')}>
+              {t('dash.pending.complete')}
+            </MenuItem>
+            <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(menu.id, 'ausente')}>
+              {t('dash.pending.noShow')}
+            </MenuItem>
+            <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(menu.id, 'cancelado')}>
+              {t('common.cancelar')}
+            </MenuItem>
+            <div className="my-1 border-t border-divider" />
+            <MenuItem
+              icon={<User className="h-4 w-4 text-accent" />}
+              onClick={() => { setMenu(null); setOpen(false); navigate('/admin/agendamentos'); }}
+            >
+              {t('dash.pending.openAgenda')}
+            </MenuItem>
+          </div>
+        </>,
+        document.body,
+      )}
     </>
   );
 }
