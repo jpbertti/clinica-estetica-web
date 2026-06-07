@@ -108,8 +108,8 @@ export function AdminShell() {
               }
             }}
             className="rounded-md p-2 text-primary hover:bg-bg"
-            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
-            aria-label="Alternar menu"
+            title={collapsed ? t('admin.shell.expandMenu') : t('admin.shell.collapseMenu')}
+            aria-label={t('admin.shell.toggleMenu')}
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -123,7 +123,7 @@ export function AdminShell() {
                 {nomeComercial}
               </div>
               <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
-                Painel Administrativo
+                {t('admin.shell.panel')}
               </div>
             </div>
           )}
@@ -182,7 +182,7 @@ export function AdminShell() {
           <button
             onClick={() => setMobileOpen(true)}
             className="rounded-md p-2 text-primary hover:bg-bg md:hidden"
-            aria-label="Abrir menu"
+            aria-label={t('admin.shell.openMenu')}
           >
             <Menu className="h-5 w-5" />
           </button>

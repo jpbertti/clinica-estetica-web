@@ -31,6 +31,7 @@ import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Period =
   | 'Hoje'
@@ -54,6 +55,17 @@ const PERIODS: Period[] = [
   'Todo o período',
   'Personalizado',
 ];
+
+const PERIOD_KEY: Record<Period, string> = {
+  'Hoje': 'dash.period.hoje',
+  'Últimos 7 dias': 'dash.period.7',
+  'Últimos 30 dias': 'dash.period.30',
+  'Mês Atual': 'dash.period.mesAtual',
+  'Mês Passado': 'dash.period.mesPassado',
+  'Ano Atual': 'dash.period.anoAtual',
+  'Todo o período': 'dash.period.todo',
+  'Personalizado': 'dash.period.custom',
+};
 
 function rangeFor(period: Period, customStart?: string, customEnd?: string): { start: Date; end: Date } {
   const now = new Date();
@@ -95,6 +107,7 @@ function rangeFor(period: Period, customStart?: string, customEnd?: string): { s
 export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const navigate = useNavigate();
+  const t = useT();
   const [period, setPeriod] = useState<Period>('Hoje');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -139,7 +152,7 @@ export default function AdminDashboardPage() {
   const periodLabel =
     period === 'Personalizado' && customStart && customEnd
       ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
-      : period;
+      : t(PERIOD_KEY[period]);
   const goDetail = (metric: string) =>
     navigate(
       `/admin/dashboard/detalhes/${metric}?ini=${rangeStart.toISOString()}&fim=${rangeEnd.toISOString()}&label=${encodeURIComponent(periodLabel)}`,
@@ -152,7 +165,7 @@ export default function AdminDashboardPage() {
 
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold text-primary">Dashboard</h1>
+        <h1 className="font-display text-3xl font-bold text-primary">{t('nav.dashboard')}</h1>
         <div ref={periodRef} className="relative">
           <button
             onClick={() => setPeriodOpen((v) => !v)}
@@ -175,12 +188,12 @@ export default function AdminDashboardPage() {
                     p === period && 'font-bold text-primary'
                   )}
                 >
-                  {p}
+                  {t(PERIOD_KEY[p])}
                 </button>
               ))}
               {period === 'Personalizado' && (
                 <div className="border-t border-divider px-3 py-2">
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">De</label>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.de')}</label>
                   <input
                     type="date"
                     value={customStart}
@@ -188,7 +201,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setCustomStart(e.target.value)}
                     className="input-field mb-2"
                   />
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Até</label>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.ate')}</label>
                   <input
                     type="date"
                     value={customEnd}
@@ -208,44 +221,44 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <MetricCard label="Faturamento (total)" value={currency(stats?.faturamento ?? 0)} highlighted onClick={() => goDetail('fat_total')} />
-            <MetricCard label="Fat. Procedimentos" value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
-            <MetricCard label="Fat. Produtos" value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+            <MetricCard label={t('dash.revenueTotal')} value={currency(stats?.faturamento ?? 0)} highlighted onClick={() => goDetail('fat_total')} />
+            <MetricCard label={t('dash.revenueProc')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+            <MetricCard label={t('dash.revenueProd')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
           </div>
 
           <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <StatCard icon={<CalendarDays className="h-5 w-5" />} label="Atendimentos no período" value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
-            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label="Procedimentos concluídos" value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
-            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label="Confirmados" value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />
-            <StatCard icon={<CalendarX className="h-5 w-5" />} label="Cancelados" value={String(stats?.cancelados ?? 0)} tone="error" onClick={() => goDetail('cancelados')} />
-            <StatCard icon={<UserX className="h-5 w-5" />} label="No-show" value={String(stats?.noShow ?? 0)} tone="warning" onClick={() => goDetail('no_show')} />
-            <StatCard icon={<Users className="h-5 w-5" />} label="Clientes (base)" value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
-            <StatCard icon={<Star className="h-5 w-5" />} label="Avaliações" value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label="Lembretes enviados" value={String(stats?.lembretesEnviados ?? 0)} tone="success" onClick={() => goDetail('lembretes_enviados')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label="Lembretes não enviados" value={String(stats?.lembretesNaoEnviados ?? 0)} tone={stats?.lembretesNaoEnviados ? 'error' : undefined} onClick={() => goDetail('lembretes_nao_enviados')} />
+            <StatCard icon={<CalendarDays className="h-5 w-5" />} label={t('dash.apptsInPeriod')} value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
+            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
+            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />
+            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} tone="error" onClick={() => goDetail('cancelados')} />
+            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} tone="warning" onClick={() => goDetail('no_show')} />
+            <StatCard icon={<Users className="h-5 w-5" />} label={t('dash.clientsBase')} value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
+            <StatCard icon={<Star className="h-5 w-5" />} label={t('dash.reviews')} value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} tone="success" onClick={() => goDetail('lembretes_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} tone={stats?.lembretesNaoEnviados ? 'error' : undefined} onClick={() => goDetail('lembretes_nao_enviados')} />
           </div>
 
-          <h2 className="mb-3 font-display text-xl font-bold text-primary">Ações Rápidas</h2>
+          <h2 className="mb-3 font-display text-xl font-bold text-primary">{t('dash.quickActions')}</h2>
           <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <ActionCard icon={<UserPlus className="h-5 w-5" />} title="Novo Profissional" onClick={() => navigate('/admin/profissionais/novo')} />
-            <ActionCard icon={<ShoppingBag className="h-5 w-5" />} title="Novo Procedimento" onClick={() => navigate('/admin/servicos/novo')} />
-            <ActionCard icon={<CalendarPlus className="h-5 w-5" />} title="Novo Agendamento" onClick={() => navigate('/admin/agendamentos/novo')} />
-            <ActionCard icon={<Wallet className="h-5 w-5" />} title="Visualizar Caixa" onClick={() => navigate('/admin/caixa')} />
-            <ActionCard icon={<BarChart3 className="h-5 w-5" />} title="Visualizar Relatórios" onClick={() => navigate('/admin/reports-admin')} />
-            <ActionCard icon={<Settings className="h-5 w-5" />} title="Configurações" onClick={() => navigate('/admin/configuracoes')} />
+            <ActionCard icon={<UserPlus className="h-5 w-5" />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+            <ActionCard icon={<ShoppingBag className="h-5 w-5" />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+            <ActionCard icon={<CalendarPlus className="h-5 w-5" />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+            <ActionCard icon={<Wallet className="h-5 w-5" />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
+            <ActionCard icon={<BarChart3 className="h-5 w-5" />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+            <ActionCard icon={<Settings className="h-5 w-5" />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
           </div>
 
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-primary">Atividades Recentes</h2>
+            <h2 className="font-display text-xl font-bold text-primary">{t('dash.recentActivities')}</h2>
             <button
               onClick={() => navigate('/admin/atividades')}
               className="text-xs font-bold uppercase tracking-widest text-accent hover:underline"
             >
-              Ver todas
+              {t('dash.viewAll')}
             </button>
           </div>
           {activities.length === 0 ? (
-            <Card className="text-center text-sm text-ink-muted">Nenhuma atividade recente.</Card>
+            <Card className="text-center text-sm text-ink-muted">{t('dash.noActivity')}</Card>
           ) : (
             <div className="space-y-3">
               {activities.map((a) => (
@@ -323,8 +336,9 @@ function ActionCard({ icon, title, onClick }: { icon: React.ReactNode; title: st
 }
 
 function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => void }) {
+  const t = useT();
   const description = useMemo(() => activityDisplayDescription(a), [a]);
-  const timeStr = relativeTime(new Date(a.criadoEm));
+  const timeStr = relativeTime(new Date(a.criadoEm), t);
   return (
     <button onClick={onClick} className="flex w-full items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg">
       <span className="rounded-full bg-primary/10 p-2 text-primary">
@@ -339,10 +353,10 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
   );
 }
 
-function relativeTime(d: Date) {
+function relativeTime(d: Date, t: (k: string) => string) {
   const now = Date.now();
   const diff = Math.floor((now - d.getTime()) / 60_000);
-  if (diff < 60) return `${Math.max(diff, 0)}M ATRÁS`;
-  if (diff < 60 * 24) return `${Math.floor(diff / 60)}H ATRÁS`;
+  if (diff < 60) return `${Math.max(diff, 0)}${t('dash.minAgo')}`;
+  if (diff < 60 * 24) return `${Math.floor(diff / 60)}${t('dash.hourAgo')}`;
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
