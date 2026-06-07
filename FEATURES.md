@@ -103,10 +103,11 @@ e bloquear quando `status not in (trial, active)`.
   **navegação dos shells** + **funil de entrada do cliente** (login, cadastro, bottom nav)
   + **toda a área do PROFISSIONAL traduzida** (Início, Perfil, Config. da Agenda, Agenda,
   Novo agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV e datas via `Intl`)
-  + **ADMIN: Dashboard, Agendamentos, Clientes (lista/novo/detalhes), Caixa e Relatórios**
-  (catálogo + detalhes, com PDF/CSV) traduzidos. *Pendente do ADMIN: cadastros
-  (Serviços/Produtos/Profissionais/Categorias/Promoções), Configurações e telas de
-  prontuário/termo/foto — migram em lotes com o mesmo padrão `useT()`.*
+  + **ADMIN**: Dashboard, Agendamentos, Clientes, Caixa, Relatórios, **cadastros completos**
+  (Serviços/Pacotes, Produtos, Profissionais + vínculos/horários, Promoções) e
+  **Configurações** (hub, identidade, contato, taxas financeiras) traduzidos.
+  *Pendente do ADMIN: sub-páginas de Configurações (Horários, Pagamentos online, NFS-e,
+  Detalhes da clínica) e telas de prontuário/termo/foto — mesmo padrão `useT()`.*
 - ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
   **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
   (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
