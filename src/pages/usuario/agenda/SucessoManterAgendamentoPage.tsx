@@ -1,12 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { Check, Sparkles } from 'lucide-react';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
 
 export default function SucessoManterAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const goHome = () => navigate('/agenda', { replace: true });
 
   return (
@@ -21,7 +23,7 @@ export default function SucessoManterAgendamentoPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Confirmação
+            {t('succ.confirmation')}
           </h1>
         </header>
         <div className="border-b" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
@@ -40,16 +42,15 @@ export default function SucessoManterAgendamentoPage() {
             className="mt-8 font-display text-3xl font-bold leading-tight md:text-[32px]"
             style={{ color: COLOR_PRIMARY }}
           >
-            Agendamento
+            {t('succ.keep.line1')}
             <br />
-            Mantido!
+            {t('succ.keep.line2')}
           </h2>
           <p
             className="mt-6 max-w-md text-sm leading-relaxed"
             style={{ color: `${COLOR_PRIMARY}B3` }}
           >
-            Seu horário continua reservado com carinho. Estamos ansiosos pelo seu momento
-            de cuidado.
+            {t('succ.keep.desc')}
           </p>
 
           <div className="relative mt-10 w-full overflow-hidden rounded-[24px]">
@@ -80,14 +81,14 @@ export default function SucessoManterAgendamentoPage() {
             className="mt-12 w-full rounded-[15px] py-4 text-base font-bold text-white"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            Voltar para Início
+            {t('succ.backHome')}
           </button>
 
           <p
             className="mt-6 text-[13px] font-medium"
             style={{ color: `${COLOR_PRIMARY}80` }}
           >
-            Precisa de ajuda? Fale conosco
+            {t('succ.keep.help')}
           </p>
         </div>
 

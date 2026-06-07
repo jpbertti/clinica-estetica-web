@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Sparkles, Star, User, X } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -10,6 +11,7 @@ const COLOR_SOFT_GREEN = '#6E8F7B';
 
 export default function AvaliacaoSucessoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const locState = useLocation().state as
     | { appointment?: AppointmentModel; nota?: number }
     | null;
@@ -27,7 +29,7 @@ export default function AvaliacaoSucessoPage() {
           <button
             onClick={() => navigate('/inicio', { replace: true })}
             className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Fechar"
+            aria-label={t('common.fechar')}
           >
             <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
           </button>
@@ -54,14 +56,13 @@ export default function AvaliacaoSucessoPage() {
             className="mt-10 font-display text-[32px] font-bold md:text-[36px]"
             style={{ color: COLOR_PRIMARY }}
           >
-            Avaliação Enviada!
+            {t('succ.review.title')}
           </h2>
           <p
             className="mt-4 max-w-md text-sm leading-relaxed"
             style={{ color: COLOR_SOFT_GREEN }}
           >
-            Sua opinião é muito importante para nós. Agradecemos por compartilhar sua
-            experiência na {nomeComercial}.
+            {t('succ.review.descA')}{nomeComercial}{t('succ.review.descB')}
           </p>
 
           {appointment && (
@@ -77,7 +78,7 @@ export default function AvaliacaoSucessoPage() {
                   className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
                   style={{ color: COLOR_ACCENT }}
                 >
-                  Resumo do Atendimento
+                  {t('succ.review.summary')}
                 </span>
                 <div className="flex">
                   {[0, 1, 2, 3, 4].map((i) => {
@@ -99,7 +100,7 @@ export default function AvaliacaoSucessoPage() {
                 className="mt-5 text-left font-display text-xl font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
-                {appointment.servicoNome ?? 'Procedimento'}
+                {appointment.servicoNome ?? t('succ.review.procedure')}
               </h3>
               <div className="mt-3 flex items-center gap-3">
                 {appointment.profissionalAvatar ? (
@@ -120,7 +121,7 @@ export default function AvaliacaoSucessoPage() {
                   className="text-sm font-medium italic"
                   style={{ color: COLOR_SOFT_GREEN }}
                 >
-                  {appointment.profissionalNome ?? 'Profissional'}
+                  {appointment.profissionalNome ?? t('common.profissional')}
                 </span>
               </div>
             </div>
@@ -149,14 +150,14 @@ export default function AvaliacaoSucessoPage() {
             className="w-full rounded-[15px] py-4 text-base font-extrabold uppercase tracking-[1.5px] text-white"
             style={{ backgroundColor: COLOR_PRIMARY }}
           >
-            Voltar para o Início
+            {t('succ.backHome')}
           </button>
           <button
             onClick={() => navigate('/historico-avaliacoes')}
             className="mt-4 w-full py-3 text-sm font-bold tracking-[0.5px]"
             style={{ color: COLOR_ACCENT }}
           >
-            Ver minhas avaliações
+            {t('succ.review.viewMine')}
           </button>
         </div>
       </div>

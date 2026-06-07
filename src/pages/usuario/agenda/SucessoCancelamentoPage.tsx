@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -7,6 +8,7 @@ const COLOR_BG = '#F6F4EF';
 
 export default function SucessoCancelamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const goHome = () => navigate('/agenda', { replace: true });
 
   return (
@@ -22,12 +24,12 @@ export default function SucessoCancelamentoPage() {
             className="flex-1 text-center text-base font-bold tracking-[1.2px] md:text-lg"
             style={{ color: COLOR_PRIMARY }}
           >
-            CANCELAMENTO
+            {t('succ.cancel.header')}
           </h1>
           <button
             onClick={goHome}
             className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Fechar"
+            aria-label={t('common.fechar')}
           >
             <X className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
           </button>
@@ -46,9 +48,9 @@ export default function SucessoCancelamentoPage() {
             className="mt-6 font-display text-3xl font-bold leading-tight md:text-[32px]"
             style={{ color: COLOR_PRIMARY }}
           >
-            Cancelamento
+            {t('succ.cancel.line1')}
             <br />
-            Realizado
+            {t('succ.cancel.line2')}
           </h2>
           <div
             className="mt-4 h-[2px] w-10"
@@ -58,8 +60,7 @@ export default function SucessoCancelamentoPage() {
             className="mt-6 max-w-md text-sm leading-relaxed"
             style={{ color: `${COLOR_PRIMARY}B3` }}
           >
-            Seu agendamento foi cancelado com sucesso. Sentiremos sua falta e esperamos
-            vê-la em breve para um novo momento de cuidado.
+            {t('succ.cancel.desc')}
           </p>
 
           {/* Aesthetic image */}
@@ -79,7 +80,7 @@ export default function SucessoCancelamentoPage() {
             className="mt-12 w-full rounded-[15px] py-4 text-base font-bold text-white"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            Voltar para Início
+            {t('succ.backHome')}
           </button>
         </div>
 

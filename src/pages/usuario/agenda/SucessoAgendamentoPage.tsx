@@ -1,10 +1,12 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BadgeCheck, Check, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { useT } from '@/i18n';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 
 export default function SucessoAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const isAdmin = useAuth((s) => s.isAdmin)();
   const navState = (useLocation().state as any) ?? {};
   const paid = Boolean(navState.paid);
@@ -27,12 +29,12 @@ export default function SucessoAgendamentoPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Sucesso
+            {t('succ.appt.headerSuccess')}
           </h1>
           <button
             onClick={goHome}
             className="-mr-1.5 shrink-0 rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label="Fechar"
+            aria-label={t('common.fechar')}
           >
             <X className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
           </button>
@@ -61,7 +63,7 @@ export default function SucessoAgendamentoPage() {
             className="mt-8 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            {paid ? 'Pagamento Aprovado!' : sinal ? 'Sinal Pago!' : 'Agendamento Realizado!'}
+            {paid ? t('succ.appt.paidTitle') : sinal ? t('succ.appt.depositTitle') : t('succ.appt.bookedTitle')}
           </h2>
 
           {(paid || sinal) && (
@@ -70,7 +72,7 @@ export default function SucessoAgendamentoPage() {
               style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
             >
               <BadgeCheck className="h-4 w-4" />
-              {paid ? 'Atendimento pago' : 'Sinal pago'}
+              {paid ? t('succ.appt.paidBadge') : t('succ.appt.depositBadge')}
             </span>
           )}
 
@@ -79,10 +81,10 @@ export default function SucessoAgendamentoPage() {
             style={{ color: 'rgba(0,0,0,0.54)' }}
           >
             {paid
-              ? 'Sua reserva está confirmada e o pagamento foi aprovado. Você receberá um lembrete em breve.'
+              ? t('succ.appt.paidDesc')
               : sinal
-                ? 'Sua reserva está confirmada e o sinal foi pago. O restante você acerta na clínica. Você receberá um lembrete em breve.'
-                : 'Sua reserva foi confirmada com sucesso. Você receberá um lembrete em breve.'}
+                ? t('succ.appt.depositDesc')
+                : t('succ.appt.bookedDesc')}
           </p>
         </div>
 
@@ -92,7 +94,7 @@ export default function SucessoAgendamentoPage() {
             className="w-full rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99]"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            {isAdmin ? 'Voltar para Agenda' : 'Voltar para o Início'}
+            {isAdmin ? t('succ.appt.backToAgenda') : t('succ.backHome')}
           </button>
         </div>
       </div>

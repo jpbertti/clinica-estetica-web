@@ -10,18 +10,13 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo, type OccupiedTime } from '@/repositories/professionals';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
+import { useT, useI18n } from '@/i18n';
 
 interface Props {
   appointment: AppointmentModel;
   restricted: boolean;
   onClose: () => void;
 }
-
-const MESES = [
-  '', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-const DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 
 interface Slot { start: string; end: string; duration: number; }
 
@@ -37,6 +32,7 @@ export function RescheduleSheet({ appointment, restricted, onClose }: Props) {
 }
 
 function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: AppointmentModel; whatsapp?: string; onClose: () => void }) {
+  const t = useT();
   // O WhatsApp pode não estar carregado no appConfig (telas cross-clínica),
   // então buscamos direto pela clínica do agendamento, com fallback no prop.
   const [wpp, setWpp] = useState(whatsapp ?? '');
@@ -67,9 +63,9 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-700">
           <RefreshCw className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 text-center font-display text-2xl font-bold text-primary">Ação Indisponível</h2>
+        <h2 className="mt-4 text-center font-display text-2xl font-bold text-primary">{t('resch.unavailableTitle')}</h2>
         <p className="mt-2 text-center text-sm text-primary/70">
-          Por política da clínica, alterações ou cancelamentos só podem ser feitos com no mínimo 24h de antecedência.
+          {t('resch.unavailableDesc')}
         </p>
         {phone && (
           <a
@@ -78,11 +74,11 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
             rel="noreferrer"
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-bold uppercase tracking-wider text-white"
           >
-            <WhatsAppIcon className="h-5 w-5" /> Falar no WhatsApp
+            <WhatsAppIcon className="h-5 w-5" /> {t('resch.whatsapp')}
           </a>
         )}
         <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-bold uppercase tracking-wider text-accent">
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     </div>
@@ -98,6 +94,9 @@ function Picker({
   onClose: () => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const DIAS = [0, 1, 2, 3, 4, 5, 6].map((n) => t(`day.short.${n}`).toUpperCase());
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -214,11 +213,11 @@ function Picker({
       const [h, m] = selectedStartTime.split(':').map((x) => parseInt(x, 10));
       const newDateTime = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), h, m);
       await appointmentsRepo.reschedule(appointment.id, newDateTime.toISOString());
-      toast.success('Agendamento reagendado com sucesso!');
+      toast.success(t('resch.success'));
       onClose();
       navigate('/reagendamento-sucesso');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao reagendar.');
+      toast.error(e?.message ?? t('resch.error'));
     } finally {
       setUpdating(false);
     }
@@ -246,24 +245,24 @@ function Picker({
             <div className="mt-6 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
               <RefreshCw className="h-7 w-7" />
             </div>
-            <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">Confirmar Reagendamento</h2>
-            <p className="mt-2 text-center text-sm text-primary/70">Revise as informações antes de confirmar.</p>
+            <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">{t('resch.confirmTitle')}</h2>
+            <p className="mt-2 text-center text-sm text-primary/70">{t('resch.confirmSub')}</p>
 
             <div className="mt-6 flex items-center justify-between gap-2">
-              <DateBlock label="ANTERIOR" date={originalDate} muted />
+              <DateBlock label={t('resch.previous')} date={originalDate} muted />
               <ArrowRight className="h-4 w-4 text-primary" />
-              <DateBlock label="NOVO" date={newPreviewDate} />
+              <DateBlock label={t('resch.new')} date={newPreviewDate} />
             </div>
             <div className="mt-8 flex gap-3">
               <button onClick={() => setConfirming(false)} className="flex-1 py-4 text-sm font-bold uppercase text-primary/50">
-                Voltar
+                {t('common.voltar')}
               </button>
               <button
                 onClick={handleConfirm}
                 disabled={updating}
                 className="flex-[2] rounded-2xl bg-primary py-4 text-sm font-bold uppercase text-white disabled:opacity-60"
               >
-                {updating ? '...' : 'Confirmar troca'}
+                {updating ? '...' : t('resch.confirmSwap')}
               </button>
             </div>
           </div>
@@ -278,8 +277,8 @@ function Picker({
                 </button>
               </div>
             </div>
-            <h2 className="mt-4 font-display text-xl font-bold text-primary">Novo Horário</h2>
-            <p className="mt-1 text-sm text-primary/60">Escolha uma nova data e horário para seu atendimento.</p>
+            <h2 className="mt-4 font-display text-xl font-bold text-primary">{t('resch.newTime')}</h2>
+            <p className="mt-1 text-sm text-primary/60">{t('resch.pickSub')}</p>
 
             <div className="mt-6 flex items-center justify-between">
               <button
@@ -291,7 +290,7 @@ function Picker({
                 <ChevronLeft className="h-6 w-6" />
               </button>
               <p className="font-bold text-primary">
-                {MESES[selectedDate.getMonth() + 1]} {selectedDate.getFullYear()}
+                {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
               </p>
               <button
                 onClick={() =>
@@ -340,7 +339,7 @@ function Picker({
               })}
             </div>
 
-            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-accent">Horários disponíveis</p>
+            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-accent">{t('resch.availableTimes')}</p>
             {loadingTimes ? (
               <div className="flex h-24 items-center justify-center">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -348,7 +347,7 @@ function Picker({
             ) : slots.length === 0 ? (
               <div className="mt-3 flex items-center gap-2 rounded-2xl bg-primary/5 p-4 text-sm text-ink-muted">
                 <Calendar className="h-4 w-4" />
-                Não há horários disponíveis para esta data.
+                {t('resch.noTimes')}
               </div>
             ) : (
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -381,7 +380,7 @@ function Picker({
                 selectedStartTime ? 'bg-primary text-white' : 'cursor-not-allowed bg-divider text-ink-muted'
               )}
             >
-              Revisar alteração
+              {t('resch.review')}
             </button>
           </div>
         )}

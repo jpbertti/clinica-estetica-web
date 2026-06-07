@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_BG } from '@/theme/tokens';
 
 export default function RedefinirSenhaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const updatePassword = useAuth((s) => s.updatePassword);
   const logout = useAuth((s) => s.logout);
   const clearRecoveryMode = useAuth((s) => s.clearRecoveryMode);
@@ -30,15 +32,15 @@ export default function RedefinirSenhaPage() {
     const confirmPassword = confirm.trim();
 
     if (!password || !confirmPassword) {
-      setError('Por favor, preencha todos os campos.');
+      setError(t('pwd.fillAll'));
       return;
     }
     if (password !== confirmPassword) {
-      setError('As senhas não coincidem.');
+      setError(t('pwd.mismatchSimple'));
       return;
     }
     if (password.length < 6) {
-      setError('A senha deve ter pelo menos 6 caracteres.');
+      setError(t('pwd.min6Simple'));
       return;
     }
 
@@ -52,7 +54,7 @@ export default function RedefinirSenhaPage() {
         });
         if (!loginErr) {
           // Login funcionou → senha igual
-          setError('A nova senha deve ser diferente da anterior.');
+          setError(t('pwd.mustDifferPrev'));
           setLoading(false);
           return;
         }
@@ -60,13 +62,13 @@ export default function RedefinirSenhaPage() {
       }
 
       await updatePassword(password);
-      setSuccess('Senha redefinida com sucesso! Faça login com sua nova senha.');
+      setSuccess(t('pwd.resetDone'));
       clearRecoveryMode();
       // Desloga para garantir que o usuário entre com a nova senha
       await logout();
       setTimeout(() => navigate('/login', { replace: true }), 1800);
     } catch (err: any) {
-      setError((err?.message ?? '').replace('Exception: ', '') || 'Erro ao redefinir senha.');
+      setError((err?.message ?? '').replace('Exception: ', '') || t('pwd.resetError'));
     } finally {
       setLoading(false);
     }
@@ -86,17 +88,17 @@ export default function RedefinirSenhaPage() {
             className="font-display text-[32px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
-            Nova Senha
+            {t('pwd.resetTitle')}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#6B6B6B]">
-            Crie uma nova senha para acessar sua conta com segurança.
+            {t('pwd.resetSub')}
           </p>
         </div>
 
         <form onSubmit={submit} className="mt-12 px-8">
           <PasswordField
-            label="NOVA SENHA"
-            placeholder="Mínimo 6 caracteres"
+            label={t('pwd.newLabel')}
+            placeholder={t('pwd.min6Placeholder')}
             value={pw}
             onChange={setPw}
             visible={showPw}
@@ -105,8 +107,8 @@ export default function RedefinirSenhaPage() {
 
           <div className="mt-6">
             <PasswordField
-              label="CONFIRMAR NOVA SENHA"
-              placeholder="Repita sua senha"
+              label={t('pwd.confirmNewLabel')}
+              placeholder={t('pwd.repeatPlaceholder')}
               value={confirm}
               onChange={setConfirm}
               visible={showConfirm}
@@ -135,7 +137,7 @@ export default function RedefinirSenhaPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Redefinir Senha'
+              t('pwd.resetBtn')
             )}
           </button>
 
@@ -145,7 +147,7 @@ export default function RedefinirSenhaPage() {
               onClick={handleCancel}
               className="text-sm text-[#6B6B6B] hover:underline"
             >
-              Cancelar e voltar ao login
+              {t('pwd.cancelToLogin')}
             </button>
           </div>
         </form>

@@ -6,27 +6,23 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
 const COLOR_BG = '#FBF9F6';
 
-const REASONS = ['Imprevisto pessoal', 'Problema de saúde', 'Mudei de ideia', 'Outro'];
-
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
-function formatShortDate(d: Date) {
-  return `${d.getDate()} de ${MESES[d.getMonth()]}`;
-}
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 export default function CancelarAgendamentoPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const REASONS = [t('cancelAppt.reason1'), t('cancelAppt.reason2'), t('cancelAppt.reason3'), t('cancelAppt.reason4')];
+  const formatShortDate = (d: Date) =>
+    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
   const appointment = (useLocation().state as any)?.appointment as
     | AppointmentModel
     | undefined;
@@ -38,12 +34,12 @@ export default function CancelarAgendamentoPage() {
   if (!appointment) {
     return (
       <div className="p-6">
-        <p>Agendamento não encontrado.</p>
+        <p>{t('cancelAppt.notFound')}</p>
         <button
           onClick={() => navigate('/agenda')}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -71,7 +67,7 @@ export default function CancelarAgendamentoPage() {
       }
       navigate('/sucesso-cancelamento');
     } catch (e: any) {
-      setError('Erro ao cancelar: ' + (e?.message ?? ''));
+      setError(t('cancelAppt.cancelError') + (e?.message ?? ''));
     } finally {
       setLoading(false);
     }
@@ -90,7 +86,7 @@ export default function CancelarAgendamentoPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Cancelar Agendamento
+            {t('cancelAppt.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -102,14 +98,13 @@ export default function CancelarAgendamentoPage() {
               className="font-display text-[22px] font-bold leading-tight md:text-2xl lg:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Você tem certeza que deseja cancelar seu agendamento?
+              {t('cancelAppt.confirmQuestion')}
             </h2>
             <p
               className="mt-3 text-sm leading-relaxed md:text-base"
               style={{ color: 'rgba(0,0,0,0.55)' }}
             >
-              Sentiremos sua falta! Se houver algo que possamos fazer para manter seu horário,
-              entre em contato.
+              {t('cancelAppt.confirmDesc')}
             </p>
           </div>
 
@@ -140,7 +135,7 @@ export default function CancelarAgendamentoPage() {
                 className="text-[16px] font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
-                {appointment.servicoNome ?? 'Serviço'}
+                {appointment.servicoNome ?? t('common.servico')}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span
@@ -167,7 +162,7 @@ export default function CancelarAgendamentoPage() {
               className="text-[18px] font-bold md:text-xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Motivo do Cancelamento
+              {t('cancelAppt.reasonHeading')}
             </p>
             <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
               {REASONS.map((r) => {
@@ -216,13 +211,13 @@ export default function CancelarAgendamentoPage() {
               className="text-[18px] font-bold md:text-xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Comentários adicionais (opcional)
+              {t('cancelAppt.commentsHeading')}
             </p>
             <textarea
               rows={4}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Conte-nos um pouco mais..."
+              placeholder={t('cancelAppt.commentsPlaceholder')}
               className="mt-3 w-full rounded-[16px] bg-white p-4 text-sm outline-none transition focus:outline-none"
               style={{
                 border: `1px solid ${COLOR_ACCENT}1A`,
@@ -248,7 +243,7 @@ export default function CancelarAgendamentoPage() {
               className="flex-1 rounded-[15px] py-4 text-sm font-bold uppercase tracking-[0.5px] text-white disabled:opacity-50"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
-              Manter Agendamento
+              {t('cancelAppt.keepBtn')}
             </button>
             <button
               disabled={!reason || loading}
@@ -266,7 +261,7 @@ export default function CancelarAgendamentoPage() {
                   style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
                 />
               ) : (
-                'Confirmar Cancelamento'
+                t('cancelAppt.confirmBtn')
               )}
             </button>
           </div>

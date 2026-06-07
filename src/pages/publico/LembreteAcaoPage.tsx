@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -23,12 +24,13 @@ type Estado =
 
 export default function LembreteAcaoPage() {
   const { token } = useParams<{ token: string }>();
+  const t = useT();
   const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
   const [enviando, setEnviando] = useState<AcaoLembrete | null>(null);
 
   useEffect(() => {
     if (!token) {
-      setEstado({ fase: 'erro', msg: 'Link inválido.' });
+      setEstado({ fase: 'erro', msg: t('remind.invalidLink') });
       return;
     }
     let cancel = false;
@@ -37,17 +39,18 @@ export default function LembreteAcaoPage() {
       .then((appt) => {
         if (cancel) return;
         if (!appt) {
-          setEstado({ fase: 'erro', msg: 'Agendamento não encontrado. O link pode ter expirado.' });
+          setEstado({ fase: 'erro', msg: t('remind.notFound') });
           return;
         }
         setEstado({ fase: 'pronto', appt });
       })
       .catch(() => {
-        if (!cancel) setEstado({ fase: 'erro', msg: 'Não foi possível carregar o agendamento.' });
+        if (!cancel) setEstado({ fase: 'erro', msg: t('remind.loadError') });
       });
     return () => {
       cancel = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   async function agir(acao: AcaoLembrete) {
@@ -60,12 +63,12 @@ export default function LembreteAcaoPage() {
       } else {
         const msg =
           res.erro === 'status_invalido'
-            ? 'Este agendamento não pode mais ser alterado.'
-            : 'Não foi possível concluir. Tente novamente.';
+            ? t('remind.cannotChange')
+            : t('remind.tryAgain');
         setEstado({ fase: 'erro', msg });
       }
     } catch {
-      setEstado({ fase: 'erro', msg: 'Não foi possível concluir. Tente novamente.' });
+      setEstado({ fase: 'erro', msg: t('remind.tryAgain') });
     } finally {
       setEnviando(null);
     }
@@ -85,7 +88,7 @@ export default function LembreteAcaoPage() {
           <h1 className="font-display text-xl font-bold text-white">
             {estado.fase === 'pronto' || estado.fase === 'feito'
               ? estado.appt.clinicaNome
-              : 'Seu agendamento'}
+              : t('remind.yourAppt')}
           </h1>
         </div>
 
@@ -103,17 +106,19 @@ export default function LembreteAcaoPage() {
 }
 
 function Detalhes({ appt }: { appt: AgendamentoPublico }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { data, hora } = useMemo(() => {
     const d = new Date(appt.dataHora);
     return {
-      data: d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }),
-      hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      data: d.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long' }),
+      hora: d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
     };
-  }, [appt.dataHora]);
+  }, [appt.dataHora, lang]);
 
   return (
     <div className="mb-6 space-y-3 rounded-2xl bg-bg p-4">
-      <Linha Icon={Sparkles} texto={appt.servicoNome ?? 'Atendimento'} />
+      <Linha Icon={Sparkles} texto={appt.servicoNome ?? t('common.atendimento')} />
       {appt.profissionalNome && <Linha Icon={UserRound} texto={appt.profissionalNome} />}
       <Linha Icon={CalendarDays} texto={data} />
       <Linha Icon={Clock} texto={`${hora}`} />
@@ -139,6 +144,7 @@ function Pronto({
   enviando: AcaoLembrete | null;
   onAgir: (a: AcaoLembrete) => void;
 }) {
+  const t = useT();
   const jaConfirmado = appt.status === 'confirmado';
   const whatsappLink = waLink(appt.clinicaWhatsapp);
 
@@ -146,8 +152,8 @@ function Pronto({
     <>
       <p className="mb-4 text-center text-sm text-ink-muted">
         {jaConfirmado
-          ? 'Seu horário já está confirmado. Precisa de algo?'
-          : 'Olá! Confirme sua presença para garantirmos seu horário.'}
+          ? t('remind.alreadyConfirmed')
+          : t('remind.confirmPrompt')}
       </p>
       <Detalhes appt={appt} />
 
@@ -159,7 +165,7 @@ function Pronto({
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {enviando === 'confirmar' ? <Spinner /> : <Check className="h-4 w-4" />}
-          {jaConfirmado ? 'Manter confirmado' : 'Confirmar agendamento'}
+          {jaConfirmado ? t('remind.keepConfirmed') : t('remind.confirmAppt')}
         </button>
 
         {whatsappLink && (
@@ -171,7 +177,7 @@ function Pronto({
             style={{ borderColor: COLOR_PRIMARY, color: COLOR_PRIMARY }}
           >
             <MessageCircle className="h-4 w-4" />
-            Falar com atendente
+            {t('remind.talkAgent')}
           </a>
         )}
 
@@ -182,7 +188,7 @@ function Pronto({
           style={{ color: COLOR_ACCENT }}
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
-          Cancelar agendamento
+          {t('remind.cancelAppt')}
         </button>
       </div>
     </>
@@ -190,6 +196,7 @@ function Pronto({
 }
 
 function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete }) {
+  const t = useT();
   const confirmou = acao === 'confirmar';
   const whatsappLink = waLink(appt.clinicaWhatsapp);
   return (
@@ -205,12 +212,12 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
         )}
       </span>
       <h2 className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-        {confirmou ? 'Presença confirmada!' : 'Agendamento cancelado'}
+        {confirmou ? t('remind.doneConfirmedTitle') : t('remind.doneCanceledTitle')}
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
         {confirmou
-          ? 'Obrigado! Te esperamos no horário marcado. 😊'
-          : 'Tudo certo, seu horário foi cancelado. Esperamos te ver em breve!'}
+          ? t('remind.doneConfirmedMsg')
+          : t('remind.doneCanceledMsg')}
       </p>
       {!confirmou && whatsappLink && (
         <a
@@ -221,7 +228,7 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
           style={{ borderColor: COLOR_PRIMARY, color: COLOR_PRIMARY }}
         >
           <MessageCircle className="h-4 w-4" />
-          Reagendar com a clínica
+          {t('remind.rescheduleClinic')}
         </a>
       )}
     </div>

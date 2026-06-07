@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
@@ -10,6 +11,7 @@ const COLOR_ACCENT = '#C7A36B';
 
 export default function AlterarSenhaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const changePassword = useAuth((s) => s.changePassword);
   const userId = useAuth((s) => s.userId);
 
@@ -29,33 +31,33 @@ export default function AlterarSenhaPage() {
     setSuccess(null);
 
     if (!current.trim() || !next.trim() || !confirm.trim()) {
-      setError('Por favor, preencha todos os campos.');
+      setError(t('pwd.fillAll'));
       return;
     }
     if (next === current) {
-      setError('A nova senha deve ser diferente da atual.');
+      setError(t('pwd.mustDiffer'));
       return;
     }
     if (next !== confirm) {
-      setError('A nova senha e a confirmação não coincidem.');
+      setError(t('pwd.mismatch'));
       return;
     }
     if (next.length < 6) {
-      setError('A nova senha deve ter pelo menos 6 caracteres.');
+      setError(t('pwd.min6'));
       return;
     }
     if (!userId) {
-      setError('Sessão expirada. Por favor, saia e entre novamente.');
+      setError(t('pwd.sessionExpired'));
       return;
     }
 
     setLoading(true);
     try {
       await changePassword(current, next);
-      setSuccess('Senha alterada com sucesso!');
+      setSuccess(t('pwd.changed'));
       setTimeout(() => navigate(-1), 1500);
     } catch (err: any) {
-      setError(err?.message ?? 'Erro ao alterar a senha.');
+      setError(err?.message ?? t('pwd.changeError'));
     } finally {
       setLoading(false);
     }
@@ -73,7 +75,7 @@ export default function AlterarSenhaPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Alterar Senha
+            {t('pwd.changeTitle')}
           </h1>
         </header>
         <div className="mx-4 mt-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -84,30 +86,30 @@ export default function AlterarSenhaPage() {
               className="font-display text-2xl font-bold"
               style={{ color: COLOR_PRIMARY }}
             >
-              Segurança da Conta
+              {t('pwd.securityHeading')}
             </h2>
             <p className="mt-2 text-sm text-gray-500">
-              Escolha uma senha forte para manter sua conta protegida.
+              {t('pwd.securitySub')}
             </p>
           </div>
 
           <PasswordField
-            label="SENHA ATUAL"
+            label={t('pwd.currentLabel')}
             value={current}
             onChange={setCurrent}
             visible={showCurrent}
             onToggle={() => setShowCurrent((v) => !v)}
           />
           <PasswordField
-            label="NOVA SENHA"
+            label={t('pwd.newLabel')}
             value={next}
             onChange={setNext}
             visible={showNext}
             onToggle={() => setShowNext((v) => !v)}
-            placeholder="Mínimo 6 caracteres"
+            placeholder={t('pwd.min6Placeholder')}
           />
           <PasswordField
-            label="REPETIR NOVA SENHA"
+            label={t('pwd.repeatLabel')}
             value={confirm}
             onChange={setConfirm}
             visible={showConfirm}
@@ -133,7 +135,7 @@ export default function AlterarSenhaPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Salvar Nova Senha'
+              t('pwd.saveNew')
             )}
           </button>
         </form>
