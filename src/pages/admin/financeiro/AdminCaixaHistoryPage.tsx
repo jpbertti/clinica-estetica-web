@@ -281,11 +281,11 @@ export default function AdminCaixaHistoryPage() {
             <SectionList
               title="Entradas"
               items={[
-                ...detailStats.entradasAgendamentos.map((a) => ({
-                  id: a.id,
-                  title: a.servicos?.nome ?? 'Serviço',
-                  subtitle: a.cliente?.nome_completo ?? '',
-                  value: Number(a.valor_total ?? 0),
+                ...detailStats.entradasAgendamentos.map((c) => ({
+                  id: c.id,
+                  title: c.titulo ?? 'Atendimento',
+                  subtitle: c.cliente?.nome_completo ?? '',
+                  value: Number(c.valor ?? 0),
                   positive: true,
                 })),
                 ...detailStats.entradasOutras.map((c) => ({

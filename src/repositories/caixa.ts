@@ -164,29 +164,25 @@ export const caixaRepo = {
     if (error) throw error;
   },
 
-  /** Estatísticas detalhadas: entradas (agendamentos + contas), saídas, sangrias, breakdown por forma.
+  /** Estatísticas detalhadas: entradas (procedimentos + outras), saídas, sangrias, breakdown por forma.
    *
-   * IMPORTANTE: existe um trigger no Postgres (`fn_processar_venda_agendamento`)
-   * que insere uma linha em `contas` com `categoria='procedimento'` toda vez
-   * que um agendamento é marcado como pago. Isso significa que cada pagamento
-   * de atendimento existe em DUAS tabelas. Para evitar contar duas vezes,
-   * pulamos as contas com essa categoria (a fonte canônica é `agendamentos`).
+   * Fonte canônica: a tabela `contas`. O trigger `fn_processar_venda_agendamento`
+   * insere uma linha em `contas` com `categoria='procedimento'` e o `caixa_id`
+   * vinculado SEMPRE que um agendamento é quitado — lançando apenas o valor que
+   * de fato entrou no caixa físico:
+   *   • sem sinal  → valor cheio, `caixa_id` do caixa aberto;
+   *   • com sinal  → apenas o RESTANTE no caixa; o sinal (pago online) vai para
+   *     outra linha com `caixa_id = NULL` (receita online, fora do caixa físico).
+   * Por isso somamos as `contas` por `caixa_id` (e NÃO `agendamentos.valor_total`,
+   * que é o valor cheio e ignoraria o split do sinal).
    */
   async getDetailedStats(caixaId: string): Promise<CaixaDetailedStats> {
-    const [agendamentos, contas] = await Promise.all([
-      supabase
-        .from('agendamentos')
-        .select(
-          '*, servicos(nome), cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo)'
-        )
-        .eq('caixa_id', caixaId)
-        .eq('pago', true),
-      supabase
-        .from('contas')
-        .select('*, cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo)')
-        .eq('caixa_id', caixaId)
-        .eq('status_pagamento', 'pago'),
-    ]);
+    const { data: contas, error } = await supabase
+      .from('contas')
+      .select('*, cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo)')
+      .eq('caixa_id', caixaId)
+      .eq('status_pagamento', 'pago');
+    if (error) throw error;
 
     const porMeio: Record<string, { valorTotal: number; transacoes: any[] }> = {};
     for (const m of FORMAS) porMeio[m] = { valorTotal: 0, transacoes: [] };
@@ -199,24 +195,12 @@ export const caixaRepo = {
     const saidasDetalhes: any[] = [];
     const sangriasDetalhes: any[] = [];
     const entradasOutras: any[] = [];
+    const entradasAgendamentos: any[] = [];
 
-    for (const ag of agendamentos.data ?? []) {
-      const valor = Number(ag.valor_total ?? 0);
-      totalEntradas += valor;
-      numMovimentacoes++;
-      const forma = (ag.forma_pagamento ?? 'outro') as string;
-      const bucket = porMeio[forma] ?? porMeio['outro'];
-      bucket.valorTotal += valor;
-      bucket.transacoes.push({ ...ag, _origem: 'agendamento' });
-    }
-
-    for (const c of contas.data ?? []) {
+    for (const c of contas ?? []) {
       const valor = Number(c.valor ?? 0);
       const cat = String(c.categoria ?? '');
       const tipo = String(c.tipo_conta ?? '');
-      // Dedup: pagamentos de agendamento já foram contados acima — o trigger
-      // do banco gera uma `contas` espelhada com `categoria='procedimento'`.
-      if (cat === 'procedimento') continue;
       if (cat === 'sangria' || cat === 'retirada') {
         totalSangrias += valor;
         totalSaidas += valor;
@@ -234,7 +218,10 @@ export const caixaRepo = {
         const bucket = porMeio[forma] ?? porMeio['outro'];
         bucket.valorTotal += valor;
         bucket.transacoes.push({ ...c, _origem: 'conta' });
-        entradasOutras.push(c);
+        // Procedimentos (atendimentos) e demais entradas vão em listas separadas
+        // só para exibição — ambos já contam no total acima.
+        if (cat === 'procedimento') entradasAgendamentos.push(c);
+        else entradasOutras.push(c);
       }
     }
 
@@ -248,7 +235,7 @@ export const caixaRepo = {
       saidasDetalhes,
       sangriasDetalhes,
       entradasOutras,
-      entradasAgendamentos: agendamentos.data ?? [],
+      entradasAgendamentos,
     };
   },
 };

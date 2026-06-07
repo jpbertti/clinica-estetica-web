@@ -62,22 +62,12 @@ interface TxRow {
   saida?: boolean;
 }
 
-/** Normaliza um agendamento ou conta para o formato exibido nos modais. */
-function rowFromAgendamento(ag: any): TxRow {
-  return {
-    id: String(ag.id),
-    titulo: ag.servicos?.nome ?? 'Atendimento',
-    subtitulo: ag.cliente?.nome_completo ?? undefined,
-    valor: Number(ag.valor_total ?? 0),
-    meio: ag.forma_pagamento ?? null,
-    quando: ag.data_pagamento ?? ag.data_hora ?? null,
-  };
-}
+/** Normaliza uma conta para o formato exibido nos modais. */
 function rowFromConta(c: any, saida = false): TxRow {
   return {
     id: String(c.id),
     titulo: c.titulo ?? (saida ? 'Saída' : 'Entrada'),
-    subtitulo: c.descricao ?? c.cliente?.nome_completo ?? undefined,
+    subtitulo: c.cliente?.nome_completo ?? c.descricao ?? undefined,
     valor: Number(c.valor ?? 0),
     meio: c.forma_pagamento ?? null,
     quando: c.data_pagamento ?? c.criado_em ?? null,
@@ -247,7 +237,7 @@ function OpenState({
     if (!detail || !stats) return [];
     if (detail.kind === 'entradas') {
       return [
-        ...stats.entradasAgendamentos.map(rowFromAgendamento),
+        ...stats.entradasAgendamentos.map((c) => rowFromConta(c, false)),
         ...stats.entradasOutras.map((c) => rowFromConta(c, false)),
       ];
     }
@@ -259,7 +249,7 @@ function OpenState({
     }
     if (detail.kind === 'movimentacoes') {
       return [
-        ...stats.entradasAgendamentos.map(rowFromAgendamento),
+        ...stats.entradasAgendamentos.map((c) => rowFromConta(c, false)),
         ...stats.entradasOutras.map((c) => rowFromConta(c, false)),
         ...stats.saidasDetalhes.map((c) => rowFromConta(c, true)),
         ...stats.sangriasDetalhes.map((c) => rowFromConta(c, true)),
@@ -268,9 +258,7 @@ function OpenState({
     if (detail.kind === 'forma') {
       const bucket = stats.porMeioPagamento[detail.forma];
       if (!bucket) return [];
-      return bucket.transacoes.map((t) =>
-        t._origem === 'agendamento' ? rowFromAgendamento(t) : rowFromConta(t, false)
-      );
+      return bucket.transacoes.map((t) => rowFromConta(t, false));
     }
     return [];
   }, [detail, stats]);
