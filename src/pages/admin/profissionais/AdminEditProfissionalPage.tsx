@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
 import {
   PERMISSOES_PROFISSIONAL,
@@ -21,6 +22,7 @@ interface LocationState {
 
 export default function AdminEditProfissionalPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { state } = useLocation() as { state: LocationState | null };
   const { userId, clinicaAtivaId } = useAuth();
   const initial = state?.professional;
@@ -46,7 +48,7 @@ export default function AdminEditProfissionalPage() {
 
   useEffect(() => {
     if (!initial) {
-      toast.error('Profissional não encontrado.');
+      toast.error(t('proff.notFound'));
       navigate('/admin/profissionais');
       return;
     }
@@ -79,11 +81,11 @@ export default function AdminEditProfissionalPage() {
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('proff.invalidImage'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Imagem muito grande (máx 5MB).');
+      toast.error(t('cliadd.imageTooBig'));
       return;
     }
     setAvatarFile(file);
@@ -98,17 +100,17 @@ export default function AdminEditProfissionalPage() {
   const wasAdmin = initial.tipo === 'admin' || initial.tipo === 'administrador';
   const lockTipoIfAdmin = isSelf && wasAdmin;
 
-  const OBRIGATORIO = 'Esse campo é obrigatório.';
+  const OBRIGATORIO = t('common.requiredField');
 
   /** Monta o mapa de erros por campo (vazios obrigatórios + formatos). */
   const buildErrors = (): ProfissionalFormErrors => {
     const e: ProfissionalFormErrors = {};
     if (!values.nomeCompleto.trim()) e.nomeCompleto = OBRIGATORIO;
-    else if (values.nomeCompleto.trim().length < 3) e.nomeCompleto = 'Nome muito curto.';
+    else if (values.nomeCompleto.trim().length < 3) e.nomeCompleto = t('cliadd.nameShort');
     if (!values.cargo.trim()) e.cargo = OBRIGATORIO;
-    else if (values.cargo.trim().length < 2) e.cargo = 'Cargo inválido.';
+    else if (values.cargo.trim().length < 2) e.cargo = t('proff.invalidRole');
     if (!values.telefone.trim()) e.telefone = OBRIGATORIO;
-    else if (values.telefone.replace(/\D/g, '').length < 10) e.telefone = 'Telefone inválido.';
+    else if (values.telefone.replace(/\D/g, '').length < 10) e.telefone = t('common.invalidPhone');
     return e;
   };
 
@@ -119,15 +121,15 @@ export default function AdminEditProfissionalPage() {
       return;
     }
     if (lockTipoIfAdmin && values.tipo === 'profissional') {
-      toast.error('Você não pode remover sua própria permissão de Administrador.');
+      toast.error(t('proff.cantRemoveOwnAdmin'));
       return;
     }
     if (values.comissaoAgendamentosPercentual < 0 || values.comissaoAgendamentosPercentual > 100) {
-      toast.error('Comissão de agenda fora do intervalo 0–100%.');
+      toast.error(t('proff.commissionRange'));
       return;
     }
     if (values.comissaoProdutosPercentual < 0 || values.comissaoProdutosPercentual > 100) {
-      toast.error('Comissão de produtos fora do intervalo 0–100%.');
+      toast.error(t('proff.commissionRange'));
       return;
     }
     setSaving(true);
@@ -151,10 +153,10 @@ export default function AdminEditProfissionalPage() {
       if (values.tipo === 'profissional' && clinicaAtivaId) {
         await professionalsRepo.setPermissoes(initial.id, clinicaAtivaId, permissoes);
       }
-      toast.success('Profissional atualizado.');
+      toast.success(t('proff.updated'));
       navigate('/admin/profissionais');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? t('proff.updateError'));
     } finally {
       setSaving(false);
     }
@@ -163,7 +165,7 @@ export default function AdminEditProfissionalPage() {
   return (
     <div>
       <PageHeader
-        title="Editar Profissional"
+        title={t('proff.editTitle')}
         subtitle={initial.nomeCompleto}
         actions={
           <Button
@@ -171,7 +173,7 @@ export default function AdminEditProfissionalPage() {
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate('/admin/profissionais')}
           >
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -190,10 +192,9 @@ export default function AdminEditProfissionalPage() {
       {/* Permissões (só para profissional; admin tem acesso total) */}
       {values.tipo === 'profissional' && (
         <Card className="mt-6">
-          <p className="font-display text-lg text-primary">Permissões do profissional</p>
+          <p className="font-display text-lg text-primary">{t('proff.permsTitle')}</p>
           <p className="mb-3 text-xs text-ink-muted">
-            Defina o que este profissional pode acessar nesta clínica. Administradores têm
-            acesso total automaticamente.
+            {t('proff.permsDesc')}
           </p>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {PERMISSOES_PROFISSIONAL.map((p) => {
@@ -227,14 +228,14 @@ export default function AdminEditProfissionalPage() {
 
       {/* Atalhos para vínculos */}
       <Card className="mt-6">
-        <p className="mb-3 font-display text-lg text-primary">Vínculos e horários</p>
+        <p className="mb-3 font-display text-lg text-primary">{t('proff.linksHours')}</p>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
           <Button
             variant="outline"
             leftIcon={<Sparkles className="h-4 w-4" />}
             onClick={() => navigate('/admin/profissionais/vincular', { state: { professional: initial } })}
           >
-            Vincular serviços
+            {t('profm.linkServices')}
           </Button>
           <Button
             variant="outline"
@@ -245,14 +246,14 @@ export default function AdminEditProfissionalPage() {
               })
             }
           >
-            Vincular pacotes
+            {t('profm.linkPackages')}
           </Button>
           <Button
             variant="outline"
             leftIcon={<Utensils className="h-4 w-4" />}
             onClick={() => navigate(`/admin/profissionais/almoco/${initial.id}`)}
           >
-            Horário de almoço
+            {t('profm.lunchTime')}
           </Button>
         </div>
       </Card>
@@ -264,10 +265,10 @@ export default function AdminEditProfissionalPage() {
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Salvar alterações
+          {t('common.saveChanges')}
         </Button>
       </div>
     </div>

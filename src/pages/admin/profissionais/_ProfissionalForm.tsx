@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
 import { phoneMask } from '@/utils/format';
+import { useT } from '@/i18n';
 
 /** Máscara "0,00" — digitação da direita para a esquerda (em centésimos). */
 function formatCurrencyInput(raw: string): string {
@@ -79,6 +80,7 @@ export function ProfissionalForm({
   onAvatarPick,
   errors,
 }: Props) {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const [showPwd, setShowPwd] = useState(false);
 
@@ -114,11 +116,11 @@ export function ProfissionalForm({
             onChange={(e) => onAvatarPick(e.target.files?.[0] ?? null)}
           />
         </div>
-        <p className="mt-4 text-center text-xs text-ink-muted">Toque para trocar a foto.</p>
+        <p className="mt-4 text-center text-xs text-ink-muted">{t('proff.touchToChangePhoto')}</p>
 
         <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
           <label className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-primary">Profissional ativo</span>
+            <span className="font-semibold text-primary">{t('proff.activeProfessional')}</span>
             <input
               type="checkbox"
               checked={values.ativo}
@@ -127,46 +129,46 @@ export function ProfissionalForm({
             />
           </label>
           <p className="mt-1 text-[11px] text-ink-muted">
-            Profissionais inativos não aparecem nos seletores de agendamento.
+            {t('proff.inactiveHint')}
           </p>
         </div>
       </Card>
 
         <Card className="flex flex-1 flex-col">
-          <h3 className="mb-3 font-display text-lg text-primary">Observações internas</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('proff.internalNotes')}</h3>
           <textarea
             value={values.observacoesInternas}
             onChange={(e) => update({ observacoesInternas: e.target.value })}
             className="input-field flex-1 resize-none"
-            placeholder="Notas privadas — visíveis só para administradores."
+            placeholder={t('proff.notesPlaceholder')}
           />
         </Card>
       </div>
 
       <div className="space-y-4 md:col-span-2">
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Dados pessoais</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('prof.perfil.personalData')}</h3>
           <div className="space-y-3">
             <Input
-              label="Nome completo"
+              label={t('prof.perfil.fullName')}
               value={values.nomeCompleto}
               onChange={(e) => update({ nomeCompleto: e.target.value })}
               leftIcon={<UserIcon className="h-4 w-4" />}
               error={errors?.nomeCompleto}
             />
             <Input
-              label="E-mail corporativo"
+              label={t('proff.corporateEmail')}
               type="email"
               value={values.email}
               onChange={(e) => update({ email: e.target.value })}
               leftIcon={<Mail className="h-4 w-4" />}
               disabled={emailReadonly}
-              hint={emailReadonly ? 'Não é possível alterar o e-mail.' : undefined}
+              hint={emailReadonly ? t('proff.emailReadonly') : undefined}
               error={errors?.email}
             />
             {mode === 'add' && (
               <Input
-                label="Senha de acesso"
+                label={t('cliadd.accessPassword')}
                 type={showPwd ? 'text' : 'password'}
                 value={values.password ?? ''}
                 onChange={(e) => update({ password: e.target.value })}
@@ -184,15 +186,15 @@ export function ProfissionalForm({
               />
             )}
             <Input
-              label="Cargo"
+              label={t('prof.perfil.role')}
               value={values.cargo}
               onChange={(e) => update({ cargo: e.target.value })}
               leftIcon={<Briefcase className="h-4 w-4" />}
-              placeholder="Ex: Esteticista, Biomédica..."
+              placeholder={t('proff.rolePlaceholder')}
               error={errors?.cargo}
             />
             <Input
-              label="Telefone"
+              label={t('prof.perfil.phone')}
               value={values.telefone}
               onChange={(e) => update({ telefone: phoneMask(e.target.value) })}
               leftIcon={<Phone className="h-4 w-4" />}
@@ -203,28 +205,28 @@ export function ProfissionalForm({
         </Card>
 
         <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">Permissões e comissões</h3>
+          <h3 className="mb-3 font-display text-lg text-primary">{t('proff.permissionsCommissions')}</h3>
           <div className="grid gap-3 md:grid-cols-2">
             <div>
-              <label className="label">Nível de permissão</label>
+              <label className="label">{t('proff.permissionLevel')}</label>
               <select
                 value={values.tipo}
                 onChange={(e) => update({ tipo: e.target.value as 'profissional' | 'admin' })}
                 className="input-field"
                 disabled={lockTipoIfAdmin}
               >
-                <option value="profissional">Profissional</option>
-                <option value="admin">Administrador</option>
+                <option value="profissional">{t('common.profissional')}</option>
+                <option value="admin">{t('papel.admin')}</option>
               </select>
               {lockTipoIfAdmin && (
                 <p className="mt-1 text-[11px] text-status-warning">
-                  Você não pode rebaixar sua própria conta.
+                  {t('proff.cantDemoteSelf')}
                 </p>
               )}
             </div>
             <div className={cn('grid grid-cols-2 gap-3', 'md:col-span-1')}>
               <Input
-                label="Comissão agenda"
+                label={t('proff.commissionAgenda')}
                 type="text"
                 inputMode="numeric"
                 value={numberToCurrency(values.comissaoAgendamentosPercentual)}
@@ -236,7 +238,7 @@ export function ProfissionalForm({
                 rightIcon={<Percent className="h-3.5 w-3.5" />}
               />
               <Input
-                label="Comissão produtos"
+                label={t('proff.commissionProducts')}
                 type="text"
                 inputMode="numeric"
                 value={numberToCurrency(values.comissaoProdutosPercentual)}

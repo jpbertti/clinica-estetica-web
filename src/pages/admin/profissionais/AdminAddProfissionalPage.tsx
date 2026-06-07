@@ -6,10 +6,12 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
 
 export default function AdminAddProfissionalPage() {
   const navigate = useNavigate();
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [values, setValues] = useState<ProfissionalFormValues>({
     nomeCompleto: '',
@@ -47,11 +49,11 @@ export default function AdminAddProfissionalPage() {
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('proff.invalidImage'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Imagem muito grande (máx 5MB).');
+      toast.error(t('cliadd.imageTooBig'));
       return;
     }
     setAvatarFile(file);
@@ -62,25 +64,25 @@ export default function AdminAddProfissionalPage() {
 
   const validate = (): ProfissionalFormErrors => {
     const errs: ProfissionalFormErrors = {};
-    if (!values.nomeCompleto.trim()) errs.nomeCompleto = 'Este campo é obrigatório';
-    else if (values.nomeCompleto.trim().length < 3) errs.nomeCompleto = 'Nome inválido.';
+    if (!values.nomeCompleto.trim()) errs.nomeCompleto = t('common.requiredField');
+    else if (values.nomeCompleto.trim().length < 3) errs.nomeCompleto = t('procf.invalidName');
 
-    if (!values.email.trim()) errs.email = 'Este campo é obrigatório';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = 'E-mail inválido.';
+    if (!values.email.trim()) errs.email = t('common.requiredField');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = t('common.invalidEmail');
 
-    if (!(values.password ?? '').trim()) errs.password = 'Este campo é obrigatório';
-    else if ((values.password ?? '').length < 6) errs.password = 'Senha precisa ter ao menos 6 caracteres.';
+    if (!(values.password ?? '').trim()) errs.password = t('common.requiredField');
+    else if ((values.password ?? '').length < 6) errs.password = t('proff.passwordMin');
 
-    if (!values.cargo.trim()) errs.cargo = 'Este campo é obrigatório';
-    else if (values.cargo.trim().length < 2) errs.cargo = 'Cargo inválido.';
+    if (!values.cargo.trim()) errs.cargo = t('common.requiredField');
+    else if (values.cargo.trim().length < 2) errs.cargo = t('proff.invalidRole');
 
-    if (!values.telefone.trim()) errs.telefone = 'Este campo é obrigatório';
-    else if (values.telefone.replace(/\D/g, '').length < 10) errs.telefone = 'Telefone inválido.';
+    if (!values.telefone.trim()) errs.telefone = t('common.requiredField');
+    else if (values.telefone.replace(/\D/g, '').length < 10) errs.telefone = t('common.invalidPhone');
 
     if (values.comissaoAgendamentosPercentual < 0 || values.comissaoAgendamentosPercentual > 100)
-      errs.comissaoAgendamentosPercentual = 'Comissão fora do intervalo 0–100%.';
+      errs.comissaoAgendamentosPercentual = t('proff.commissionRange');
     if (values.comissaoProdutosPercentual < 0 || values.comissaoProdutosPercentual > 100)
-      errs.comissaoProdutosPercentual = 'Comissão fora do intervalo 0–100%.';
+      errs.comissaoProdutosPercentual = t('proff.commissionRange');
     return errs;
   };
 
@@ -91,7 +93,7 @@ export default function AdminAddProfissionalPage() {
       return;
     }
     if (!clinicaAtivaId) {
-      toast.error('Selecione uma clínica.');
+      toast.error(t('procf.selectClinic'));
       return;
     }
     setSaving(true);
@@ -110,10 +112,10 @@ export default function AdminAddProfissionalPage() {
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         avatarFile,
       });
-      toast.success('Profissional cadastrado com sucesso!');
+      toast.success(t('proff.created'));
       navigate('/admin/profissionais');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao cadastrar profissional.');
+      toast.error(e?.message ?? t('proff.createError'));
     } finally {
       setSaving(false);
     }
@@ -122,8 +124,8 @@ export default function AdminAddProfissionalPage() {
   return (
     <div>
       <PageHeader
-        title="Novo Profissional"
-        subtitle="Cadastre um novo profissional no sistema"
+        title={t('proff.newTitle')}
+        subtitle={t('proff.newSubtitle')}
       />
 
       <ProfissionalForm
@@ -142,10 +144,10 @@ export default function AdminAddProfissionalPage() {
           disabled={saving}
           className="text-accent hover:bg-accent/10"
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Cadastrar
+          {t('cli.register')}
         </Button>
       </div>
     </div>
