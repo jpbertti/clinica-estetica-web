@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { BottomNav } from '@/components/layouts/BottomNav';
+import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { phoneMask } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
@@ -60,6 +61,7 @@ export default function CadastroPage() {
   return (
     <div className="min-h-screen pb-20" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 py-8 md:px-8">
+        <PublicTopBar />
         <div className="mt-8">
           <h1
             className="font-display text-[36px] font-bold leading-tight"

@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { cn } from '@/lib/cn';
+import { useI18n, useT } from '@/i18n';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
 
@@ -64,9 +65,9 @@ function formatDistance(km: number): string {
   return `${km.toFixed(1).replace('.', ',')} km`;
 }
 
-/** Data de hoje por extenso (pt-BR), com a primeira letra maiúscula. */
-function hojeExtenso(): string {
-  const s = new Date().toLocaleDateString('pt-BR', {
+/** Data de hoje por extenso (no idioma atual), com a primeira letra maiúscula. */
+function hojeExtenso(lang: string): string {
+  const s = new Date().toLocaleDateString(lang, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -83,6 +84,8 @@ const primeiroNome = (nome?: string | null) => (nome ?? '').trim().split(' ')[0]
  */
 export default function ClinicasListPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { isAuthenticated, userNome, userAvatarUrl } = useAuth();
   const { setFromSlug } = useClinicSelection();
 
@@ -121,7 +124,7 @@ export default function ClinicasListPage() {
 
   const buscarPorProximidade = () => {
     if (!('geolocation' in navigator)) {
-      toast.error('Geolocalização não suportada neste dispositivo.');
+      toast.error(t('home.geoUnsupported'));
       return;
     }
     setLocalizando(true);
@@ -144,7 +147,7 @@ export default function ClinicasListPage() {
           setDistancias(map);
           setOrdenarProximidade(true);
           if (Object.keys(map).length === 0) {
-            toast.error('Não foi possível calcular distâncias (endereços sem localização).');
+            toast.error(t('home.geoNoDistance'));
           }
         } finally {
           setLocalizando(false);
@@ -154,8 +157,8 @@ export default function ClinicasListPage() {
         setLocalizando(false);
         toast.error(
           err.code === err.PERMISSION_DENIED
-            ? 'Permissão de localização negada.'
-            : 'Não foi possível obter sua localização.'
+            ? t('home.geoDenied')
+            : t('home.geoFail')
         );
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -190,115 +193,115 @@ export default function ClinicasListPage() {
   };
 
   const saudacao = isAuthenticated && primeiroNome(userNome)
-    ? `Olá, ${primeiroNome(userNome)}`
-    : 'Encontre sua clínica';
+    ? `${t('prof.home.hello')}, ${primeiroNome(userNome)}`
+    : t('home.findClinic');
 
   return (
     <div>
-      {/* Marca Vellora — mobile: centralizada, antes do nome do cliente */}
-      <div className="mb-5 flex justify-center md:hidden">
-        <img src="/vellora_escrito.png" alt="Vellora" className="h-8 w-auto" />
-      </div>
+      {/* Barra superior: marca Vellora à esquerda + ações à direita */}
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto md:h-8" />
 
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
-            {hojeExtenso()}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">
-            {saudacao}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Escolha uma clínica e agende seu próximo cuidado.
-          </p>
-        </div>
         <div className="flex items-center gap-2">
-          <LanguageSwitcher compact />
           {isAuthenticated ? (
-            <div className="relative" ref={userMenuRef}>
-              <button
-                onClick={() => setUserMenuOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-card transition hover:shadow-elev"
-              >
-                <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-divider">
-                  {userAvatarUrl ? (
-                    <img src={userAvatarUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-soft-green">
-                      <User className="h-4 w-4 text-primary" />
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-[140px] truncate text-sm font-semibold text-primary">
-                  {userNome ?? 'Minha conta'}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    'h-4 w-4 text-ink-muted transition-transform',
-                    userMenuOpen && 'rotate-180'
-                  )}
-                />
-              </button>
+            <>
+              <LanguageSwitcher compact />
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  onClick={() => setUserMenuOpen((v) => !v)}
+                  className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-card transition hover:shadow-elev"
+                >
+                  <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-divider">
+                    {userAvatarUrl ? (
+                      <img src={userAvatarUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-soft-green">
+                        <User className="h-4 w-4 text-primary" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden max-w-[140px] truncate text-sm font-semibold text-primary sm:block">
+                    {userNome ?? t('home.myAccount')}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 text-ink-muted transition-transform',
+                      userMenuOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
 
-              {userMenuOpen && (
-                <div className="absolute right-0 top-full z-30 mt-2 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-elev">
-                  <UserMenuItem
-                    icon={<User className="h-4 w-4" />}
-                    label="Perfil"
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/perfil');
-                    }}
-                  />
-                  <UserMenuItem
-                    icon={<CalendarDays className="h-4 w-4" />}
-                    label="Agendamentos"
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/agenda');
-                    }}
-                  />
-                  <div className="my-1 border-t border-divider" />
-                  <UserMenuItem
-                    icon={<LogOut className="h-4 w-4" />}
-                    label="Sair"
-                    danger
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/confirmacao-logout');
-                    }}
-                  />
-                </div>
-              )}
-            </div>
+                {userMenuOpen && (
+                  <div className="absolute right-0 top-full z-30 mt-2 w-52 overflow-hidden rounded-xl bg-white py-1 shadow-elev">
+                    <UserMenuItem
+                      icon={<User className="h-4 w-4" />}
+                      label={t('nav.perfil')}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/perfil');
+                      }}
+                    />
+                    <UserMenuItem
+                      icon={<CalendarDays className="h-4 w-4" />}
+                      label={t('nav.agendamentos')}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/agenda');
+                      }}
+                    />
+                    <div className="my-1 border-t border-divider" />
+                    <UserMenuItem
+                      icon={<LogOut className="h-4 w-4" />}
+                      label={t('common.sair')}
+                      danger
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/confirmacao-logout');
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <>
+              {/* Desktop: "Cadastre sua clínica" antes do idioma e do Entrar */}
               <Link
                 to="/cadastro-clinica"
                 className="hidden text-sm font-semibold text-primary hover:underline sm:inline"
               >
-                Cadastre sua clínica →
+                {t('auth.login.registerClinic')} →
               </Link>
+              <LanguageSwitcher />
               <Link
                 to="/login"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-card hover:bg-primary-600"
               >
                 <LogIn className="h-4 w-4" />
-                Entrar
+                {t('auth.login.submit')}
               </Link>
             </>
           )}
-
-          {/* Marca Vellora — desktop: após o bloco do usuário */}
-          <img src="/vellora_escrito.png" alt="Vellora" className="ml-1 hidden h-7 w-auto md:block" />
         </div>
+      </div>
+
+      <header className="mb-6">
+        <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
+          {hojeExtenso(lang)}
+        </p>
+        <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">
+          {saudacao}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          {t('home.subtitle')}
+        </p>
       </header>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1" ref={searchRef}>
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder="Buscar por nome, endereço, cidade ou descrição..."
+            placeholder={t('home.searchPlaceholder')}
             value={search}
             onFocus={() => setSearchOpen(true)}
             onChange={(e) => {
@@ -310,11 +313,11 @@ export default function ClinicasListPage() {
           {searchOpen && !loading && clinicas.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-divider bg-white py-1 shadow-elev">
               <p className="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                {search.trim() ? 'Resultados' : 'Todas as clínicas'}
+                {search.trim() ? t('home.results') : t('home.allClinics')}
               </p>
               {filtered.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-ink-muted">
-                  Nenhuma clínica encontrada para “{search.trim()}”.
+                  {t('home.noneFoundFor')} “{search.trim()}”.
                 </p>
               ) : (
                 filtered.slice(0, 8).map((c) => (
@@ -370,19 +373,19 @@ export default function ClinicasListPage() {
           ) : (
             <Navigation className="h-4 w-4" />
           )}
-          {localizando ? 'Localizando...' : 'Perto de mim'}
+          {localizando ? t('home.locating') : t('home.nearMe')}
         </button>
       </div>
 
       {ordenarProximidade && !localizando && (
         <div className="mb-4 flex items-center gap-2 text-xs text-ink-muted">
           <Navigation className="h-3 w-3 text-primary" />
-          <span>Ordenado pelas clínicas mais próximas de você.</span>
+          <span>{t('home.sortedNearby')}</span>
           <button
             onClick={() => setOrdenarProximidade(false)}
             className="font-semibold text-primary hover:underline"
           >
-            Ordem padrão
+            {t('home.defaultOrder')}
           </button>
         </div>
       )}
@@ -396,7 +399,7 @@ export default function ClinicasListPage() {
       ) : displayed.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-10 w-10" />}
-          title={search.trim() ? 'Nenhuma clínica encontrada' : 'Nenhuma clínica disponível'}
+          title={search.trim() ? t('home.noneFound') : t('home.noneAvailable')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -460,65 +463,109 @@ function ClinicaCard({
   distanciaKm?: number;
   onPick: () => void;
 }) {
+  const t = useT();
   const localizacao =
     clinica.endereco ||
     [clinica.cidade, clinica.uf].filter(Boolean).join(', ') ||
     null;
 
+  const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
+
   return (
     <button
       onClick={onPick}
-      className="group flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-card transition-all hover:shadow-elev active:scale-[.99]"
+      className="clinic-card group flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-card transition-all hover:shadow-elev active:scale-[.99]"
     >
-      {/* Imagem com nome sobreposto */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-soft-green">
-        {clinica.capaUrl ? (
-          <img
-            src={clinica.capaUrl}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : clinica.logoUrl ? (
-          <div className="flex h-full w-full items-center justify-center">
-            <img src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
-          </div>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-primary">
-            <Building2 className="h-12 w-12" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
+      {/* ===== MOBILE: foto redonda + nome/descrição/endereço + seta ===== */}
+      <div className="flex w-full items-center gap-3 p-3 md:hidden">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-divider bg-soft-green">
+          {fotoUrl ? (
+            <img src={fotoUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="font-display text-2xl font-bold text-primary">
+              {clinica.nomeComercial.charAt(0).toUpperCase()}
+            </span>
+          )}
+        </span>
 
-        {distanciaKm != null && (
-          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm backdrop-blur">
-            <Navigation className="h-3 w-3" />
-            {formatDistance(distanciaKm)}
-          </span>
-        )}
-
-        <h2 className="absolute inset-x-4 bottom-3 font-display text-xl font-bold leading-tight text-white drop-shadow">
-          {clinica.nomeComercial}
-        </h2>
-      </div>
-
-      {/* Conteúdo */}
-      <div className="flex flex-1 items-center justify-between gap-3 p-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-lg font-bold leading-tight text-primary">
+            {clinica.nomeComercial}
+          </h2>
+          {clinica.descricao && (
+            <p className="mt-0.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
+          )}
           {localizacao ? (
-            <p className="flex items-start gap-1.5 text-sm text-ink-muted">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <span className="line-clamp-2">{localizacao}</span>
+            <p className="mt-1 flex items-start gap-1.5 text-xs text-ink-muted">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+              <span className="line-clamp-1">{localizacao}</span>
             </p>
           ) : (
-            <p className="text-sm text-ink-muted/70">Endereço não informado</p>
+            <p className="mt-1 text-xs text-ink-muted/70">{t('home.noAddress')}</p>
           )}
-          {clinica.descricao && (
-            <p className="mt-1.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
+          {distanciaKm != null && (
+            <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+              <Navigation className="h-3 w-3" />
+              {formatDistance(distanciaKm)}
+            </span>
           )}
         </div>
+
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition-all group-hover:bg-soft-green group-hover:translate-x-0.5">
           <ChevronRight className="h-5 w-5" />
         </span>
+      </div>
+
+      {/* ===== DESKTOP: imagem com nome sobreposto + conteúdo ===== */}
+      <div className="hidden md:flex md:flex-1 md:flex-col">
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-soft-green">
+          {clinica.capaUrl ? (
+            <img
+              src={clinica.capaUrl}
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : clinica.logoUrl ? (
+            <div className="flex h-full w-full items-center justify-center">
+              <img src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
+            </div>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-primary">
+              <Building2 className="h-12 w-12" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
+
+          {distanciaKm != null && (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm backdrop-blur">
+              <Navigation className="h-3 w-3" />
+              {formatDistance(distanciaKm)}
+            </span>
+          )}
+
+          <h2 className="absolute inset-x-4 bottom-3 font-display text-xl font-bold leading-tight text-white drop-shadow">
+            {clinica.nomeComercial}
+          </h2>
+        </div>
+
+        <div className="flex flex-1 items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            {localizacao ? (
+              <p className="flex items-start gap-1.5 text-sm text-ink-muted">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <span className="line-clamp-2">{localizacao}</span>
+              </p>
+            ) : (
+              <p className="text-sm text-ink-muted/70">{t('home.noAddress')}</p>
+            )}
+            {clinica.descricao && (
+              <p className="mt-1.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
+            )}
+          </div>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition-all group-hover:bg-soft-green group-hover:translate-x-0.5">
+            <ChevronRight className="h-5 w-5" />
+          </span>
+        </div>
       </div>
     </button>
   );

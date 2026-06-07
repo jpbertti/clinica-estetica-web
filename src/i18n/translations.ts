@@ -516,6 +516,26 @@ const ptBR: Dict = {
   'agenda.openCash': 'Abrir Caixa',
   'agenda.caixaClosedBodyShort': 'O caixa está fechado no momento. Abra o caixa para registrar pagamentos.',
   'agenda.unpaidConfirmMsgAdmin': 'Deseja marcar este agendamento como NÃO PAGO? Isso removerá o registro financeiro e notificará os administradores.',
+
+  // Home do cliente (lista de clínicas)
+  'home.findClinic': 'Encontre sua clínica',
+  'home.subtitle': 'Escolha uma clínica e agende seu próximo cuidado.',
+  'home.myAccount': 'Minha conta',
+  'home.searchPlaceholder': 'Buscar por nome, endereço, cidade ou descrição...',
+  'home.results': 'Resultados',
+  'home.allClinics': 'Todas as clínicas',
+  'home.noneFoundFor': 'Nenhuma clínica encontrada para',
+  'home.nearMe': 'Perto de mim',
+  'home.locating': 'Localizando...',
+  'home.sortedNearby': 'Ordenado pelas clínicas mais próximas de você.',
+  'home.defaultOrder': 'Ordem padrão',
+  'home.noneFound': 'Nenhuma clínica encontrada',
+  'home.noneAvailable': 'Nenhuma clínica disponível',
+  'home.noAddress': 'Endereço não informado',
+  'home.geoUnsupported': 'Geolocalização não suportada neste dispositivo.',
+  'home.geoNoDistance': 'Não foi possível calcular distâncias (endereços sem localização).',
+  'home.geoDenied': 'Permissão de localização negada.',
+  'home.geoFail': 'Não foi possível obter sua localização.',
 };
 
 const enUS: Dict = {
@@ -982,6 +1002,25 @@ const enUS: Dict = {
   'agenda.openCash': 'Open Cash Register',
   'agenda.caixaClosedBodyShort': 'The cash register is currently closed. Open it to record payments.',
   'agenda.unpaidConfirmMsgAdmin': 'Mark this appointment as UNPAID? This will remove the financial record and notify administrators.',
+
+  'home.findClinic': 'Find your clinic',
+  'home.subtitle': 'Choose a clinic and book your next treatment.',
+  'home.myAccount': 'My account',
+  'home.searchPlaceholder': 'Search by name, address, city or description...',
+  'home.results': 'Results',
+  'home.allClinics': 'All clinics',
+  'home.noneFoundFor': 'No clinic found for',
+  'home.nearMe': 'Near me',
+  'home.locating': 'Locating...',
+  'home.sortedNearby': 'Sorted by clinics nearest to you.',
+  'home.defaultOrder': 'Default order',
+  'home.noneFound': 'No clinic found',
+  'home.noneAvailable': 'No clinic available',
+  'home.noAddress': 'Address not provided',
+  'home.geoUnsupported': 'Geolocation is not supported on this device.',
+  'home.geoNoDistance': 'Could not calculate distances (addresses without location).',
+  'home.geoDenied': 'Location permission denied.',
+  'home.geoFail': 'Could not get your location.',
 };
 
 export const translations: Record<Lang, Dict> = {

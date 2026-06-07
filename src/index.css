@@ -82,6 +82,51 @@ body {
 }
 .animate-shake { animation: shake 0.45s ease-in-out; }
 
+/* ===== Card de clínica: borda girando suavemente no hover ===== */
+@property --clinic-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes clinic-border-spin {
+  to {
+    --clinic-angle: 360deg;
+  }
+}
+.clinic-card {
+  position: relative;
+}
+/* Anel de gradiente cônico recortado em "borda" via máscara. */
+.clinic-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--clinic-angle),
+    transparent 8%,
+    var(--color-accent) 28%,
+    var(--color-primary) 50%,
+    var(--color-accent) 72%,
+    transparent 92%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.clinic-card:hover::before,
+.clinic-card:focus-visible::before {
+  opacity: 1;
+  animation: clinic-border-spin 2.6s linear infinite;
+}
+
 /* ===== Acessibilidade ===== */
 
 /* Foco visível para navegação por teclado (não aparece em clique de mouse). */
