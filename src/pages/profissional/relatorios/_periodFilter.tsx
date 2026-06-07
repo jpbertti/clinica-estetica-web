@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+
+const LABEL_KEY: Record<PeriodKey, string> = {
+  hoje: 'period.hoje',
+  ontem: 'period.ontem',
+  semana_atual: 'period.semana_atual',
+  ultima_semana: 'period.ultima_semana',
+  mes_atual: 'period.mes_atual',
+  mes_passado: 'period.mes_passado',
+  ano_atual: 'period.ano_atual',
+  personalizado: 'period.personalizado',
+};
 
 export type PeriodKey =
   | 'hoje'
@@ -106,6 +118,7 @@ export function PeriodFilter({
   /** Habilita a opção "Personalizado" quando fornecido. */
   onCustomChange?: (start: string, end: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -126,7 +139,7 @@ export function PeriodFilter({
   const buttonLabel =
     value === 'personalizado' && customStart && customEnd
       ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
-      : LABELS[value];
+      : t(LABEL_KEY[value]);
 
   return (
     <div ref={ref} className="relative">
@@ -135,7 +148,7 @@ export function PeriodFilter({
         className="inline-flex items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
       >
         <CalendarDays className="h-4 w-4" />
-        Período: <span className="text-primary">{buttonLabel}</span>
+        {t('period.label')}: <span className="text-primary">{buttonLabel}</span>
         <ChevronDown className="h-4 w-4" />
       </button>
       {open && (
@@ -152,13 +165,13 @@ export function PeriodFilter({
                 value === k && 'font-bold text-primary'
               )}
             >
-              {LABELS[k]}
+              {t(LABEL_KEY[k])}
               {value === k && <Check className="ml-auto h-4 w-4" />}
             </button>
           ))}
           {value === 'personalizado' && onCustomChange && (
             <div className="border-t border-divider px-3 py-2">
-              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">De</label>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.de')}</label>
               <input
                 type="date"
                 value={customStart ?? ''}
@@ -166,7 +179,7 @@ export function PeriodFilter({
                 onChange={(e) => onCustomChange(e.target.value, customEnd ?? '')}
                 className="input-field mb-2"
               />
-              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Até</label>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.ate')}</label>
               <input
                 type="date"
                 value={customEnd ?? ''}

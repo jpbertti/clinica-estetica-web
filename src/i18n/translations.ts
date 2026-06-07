@@ -153,6 +153,52 @@ const ptBR: Dict = {
   'prof.perfil.changePasswordDesc': 'Mantenha sua conta segura',
   'prof.perfil.logout': 'Sair da conta',
   'prof.perfil.logoutDesc': 'Encerrar sessão no aplicativo',
+
+  // Profissional — confirmação de logout
+  'prof.logout.title': 'Deseja sair da conta?',
+  'prof.logout.desc': 'Tem certeza que deseja encerrar sua sessão no painel profissional?',
+  'prof.logout.stay': 'Continuar no painel',
+
+  // Filtro de período (relatórios)
+  'period.label': 'Período',
+  'period.hoje': 'Hoje',
+  'period.ontem': 'Ontem',
+  'period.semana_atual': 'Semana atual',
+  'period.ultima_semana': 'Última semana',
+  'period.mes_atual': 'Mês atual',
+  'period.mes_passado': 'Mês passado',
+  'period.ano_atual': 'Ano atual',
+  'period.personalizado': 'Personalizado',
+  'period.de': 'De',
+  'period.ate': 'Até',
+
+  // Datas relativas
+  'date.today': 'Hoje',
+  'date.yesterday': 'Ontem',
+
+  // Notificações
+  'notif.markAll': 'Marcar todas como lidas',
+  'notif.allClear': 'Tudo em dia',
+  'notif.new1': 'nova',
+  'notif.newN': 'novas',
+  'notif.none': 'Nenhuma notificação',
+  'notif.sectionNew': 'Novas',
+  'notif.sectionPrevious': 'Anteriores',
+  'notif.markReadError': 'Erro ao marcar como lida.',
+  'notif.markAllError': 'Erro ao marcar todas.',
+  'notif.unread': 'Não lida',
+  'notif.cat.agendamento': 'Novo Agendamento',
+  'notif.cat.cancelamento': 'Cancelamento',
+  'notif.cat.reagendamento': 'Reagendamento',
+  'notif.cat.atualizacao': 'Atualização',
+  'notif.cat.agradecimento': 'Agradecimento',
+  'notif.cat.novoCliente': 'Novo Cliente',
+  'notif.cat.novoProcedimento': 'Novo Procedimento',
+  'notif.cat.novaContratacao': 'Nova Contratação',
+  'notif.cat.pagamento': 'Pagamento',
+  'notif.cat.noShow': 'No-show',
+  'notif.cat.historico': 'Histórico',
+  'notif.cat.sistema': 'Sistema',
 };
 
 const enUS: Dict = {
@@ -280,6 +326,48 @@ const enUS: Dict = {
   'prof.perfil.changePasswordDesc': 'Keep your account secure',
   'prof.perfil.logout': 'Sign out',
   'prof.perfil.logoutDesc': 'End your session in the app',
+
+  'prof.logout.title': 'Sign out of your account?',
+  'prof.logout.desc': 'Are you sure you want to end your session in the professional panel?',
+  'prof.logout.stay': 'Stay in the panel',
+
+  'period.label': 'Period',
+  'period.hoje': 'Today',
+  'period.ontem': 'Yesterday',
+  'period.semana_atual': 'This week',
+  'period.ultima_semana': 'Last week',
+  'period.mes_atual': 'This month',
+  'period.mes_passado': 'Last month',
+  'period.ano_atual': 'This year',
+  'period.personalizado': 'Custom',
+  'period.de': 'From',
+  'period.ate': 'To',
+
+  'date.today': 'Today',
+  'date.yesterday': 'Yesterday',
+
+  'notif.markAll': 'Mark all as read',
+  'notif.allClear': 'All caught up',
+  'notif.new1': 'new',
+  'notif.newN': 'new',
+  'notif.none': 'No notifications',
+  'notif.sectionNew': 'New',
+  'notif.sectionPrevious': 'Previous',
+  'notif.markReadError': 'Error marking as read.',
+  'notif.markAllError': 'Error marking all.',
+  'notif.unread': 'Unread',
+  'notif.cat.agendamento': 'New Appointment',
+  'notif.cat.cancelamento': 'Cancellation',
+  'notif.cat.reagendamento': 'Rescheduling',
+  'notif.cat.atualizacao': 'Update',
+  'notif.cat.agradecimento': 'Thank you',
+  'notif.cat.novoCliente': 'New Client',
+  'notif.cat.novoProcedimento': 'New Procedure',
+  'notif.cat.novaContratacao': 'New Hire',
+  'notif.cat.pagamento': 'Payment',
+  'notif.cat.noShow': 'No-show',
+  'notif.cat.historico': 'History',
+  'notif.cat.sistema': 'System',
 };
 
 export const translations: Record<Lang, Dict> = {

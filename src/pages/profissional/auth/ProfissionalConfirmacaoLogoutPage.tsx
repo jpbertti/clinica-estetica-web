@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { useT } from '@/i18n';
 
 export default function ProfissionalConfirmacaoLogoutPage() {
   const navigate = useNavigate();
+  const t = useT();
   const logout = useAuth((s) => s.logout);
   const [loading, setLoading] = useState(false);
 
@@ -42,11 +44,11 @@ export default function ProfissionalConfirmacaoLogoutPage() {
         </div>
 
         <h2 className="mt-8 text-center font-display text-[28px] font-bold text-ink">
-          Deseja sair da conta?
+          {t('prof.logout.title')}
         </h2>
 
         <p className="mx-auto mt-3 max-w-md text-center text-base leading-relaxed text-ink-muted">
-          Tem certeza que deseja encerrar sua sessão no painel profissional?
+          {t('prof.logout.desc')}
         </p>
 
         <div className="mt-10 space-y-3">
@@ -59,7 +61,7 @@ export default function ProfissionalConfirmacaoLogoutPage() {
             {loading ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Sair da conta'
+              t('prof.perfil.logout')
             )}
           </button>
           <button
@@ -71,7 +73,7 @@ export default function ProfissionalConfirmacaoLogoutPage() {
             disabled={loading}
             className="w-full rounded-[15px] border border-primary/10 bg-white py-4 text-base font-bold tracking-wide text-primary disabled:opacity-50"
           >
-            Continuar no painel
+            {t('prof.logout.stay')}
           </button>
         </div>
       </div>

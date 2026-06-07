@@ -20,9 +20,12 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
+import { useT, useI18n } from '@/i18n';
 
 export default function ProfissionalNotificacoesPage() {
   const { userId } = useAuth();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const qc = useQueryClient();
   const queryKey = ['prof', 'notificacoes', userId] as const;
 
@@ -38,12 +41,12 @@ export default function ProfissionalNotificacoesPage() {
   const lidasAgrupadas = useMemo(() => {
     const map = new Map<string, NotificationModel[]>();
     for (const n of lidas) {
-      const label = relativeDateLabel(new Date(n.dataCriacao));
+      const label = relativeDateLabel(new Date(n.dataCriacao), t, lang);
       if (!map.has(label)) map.set(label, []);
       map.get(label)!.push(n);
     }
     return Array.from(map.entries());
-  }, [lidas]);
+  }, [lidas, t, lang]);
 
   const handleMarkRead = async (id: string) => {
     // atualização otimista para resposta imediata
@@ -54,7 +57,7 @@ export default function ProfissionalNotificacoesPage() {
       await notificationsRepo.markRead(id);
       notifyChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao marcar como lida.');
+      toast.error(e?.message ?? t('notif.markReadError'));
     } finally {
       qc.invalidateQueries({ queryKey });
     }
@@ -69,7 +72,7 @@ export default function ProfissionalNotificacoesPage() {
       await notificationsRepo.markAllRead(userId);
       notifyChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao marcar todas.');
+      toast.error(e?.message ?? t('notif.markAllError'));
     } finally {
       qc.invalidateQueries({ queryKey });
     }
@@ -80,11 +83,11 @@ export default function ProfissionalNotificacoesPage() {
   return (
     <div>
       <PageHeader
-        title="Notificações"
+        title={t('common.notificacoes')}
         subtitle={
           hasUnread
-            ? `${novas.length} ${novas.length === 1 ? 'nova' : 'novas'}`
-            : 'Tudo em dia'
+            ? `${novas.length} ${novas.length === 1 ? t('notif.new1') : t('notif.newN')}`
+            : t('notif.allClear')
         }
         actions={
           <button
@@ -95,7 +98,7 @@ export default function ProfissionalNotificacoesPage() {
               hasUnread ? 'text-accent hover:underline' : 'text-ink-muted/60'
             )}
           >
-            Marcar todas como lidas
+            {t('notif.markAll')}
           </button>
         }
       />
@@ -103,11 +106,11 @@ export default function ProfissionalNotificacoesPage() {
       {loading ? (
         <Loading />
       ) : items.length === 0 ? (
-        <EmptyState icon={<Bell className="h-10 w-10" />} title="Nenhuma notificação" />
+        <EmptyState icon={<Bell className="h-10 w-10" />} title={t('notif.none')} />
       ) : (
         <div className="space-y-6">
           {novas.length > 0 && (
-            <Section title="Novas">
+            <Section title={t('notif.sectionNew')}>
               <div className="space-y-3">
                 {novas.map((n) => (
                   <NotificationCard key={n.id} n={n} onClick={() => handleMarkRead(n.id)} />
@@ -118,7 +121,7 @@ export default function ProfissionalNotificacoesPage() {
           {lidasAgrupadas.map(([label, group], i) => (
             <Section
               key={label}
-              title={i === 0 && novas.length > 0 ? 'Anteriores' : label}
+              title={i === 0 && novas.length > 0 ? t('notif.sectionPrevious') : label}
               subTitle={i === 0 && novas.length > 0 ? label : undefined}
             >
               <div className="space-y-3">
@@ -163,6 +166,7 @@ function NotificationCard({
   n: NotificationModel;
   onClick?: () => void;
 }) {
+  const t = useT();
   const Icon = iconForType(n.tipo);
   const date = new Date(n.dataCriacao);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -193,11 +197,11 @@ function NotificationCard({
             {n.mensagem}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
-            {hh}:{mi} · {categoryLabel(n.tipo)}
+            {hh}:{mi} · {t(categoryLabelKey(n.tipo))}
           </p>
         </div>
         {!n.isLida && (
-          <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label="Não lida" />
+          <span className="ml-auto h-2 w-2 rounded-full bg-accent" aria-label={t('notif.unread')} />
         )}
       </div>
     </Card>
@@ -229,34 +233,34 @@ function iconForType(tipo?: string | null) {
   }
 }
 
-function categoryLabel(tipo?: string | null) {
+function categoryLabelKey(tipo?: string | null) {
   switch (tipo) {
     case 'agendamento':
-      return 'Novo Agendamento';
+      return 'notif.cat.agendamento';
     case 'cancelamento':
-      return 'Cancelamento';
+      return 'notif.cat.cancelamento';
     case 'reagendamento':
-      return 'Reagendamento';
+      return 'notif.cat.reagendamento';
     case 'confirmado':
     case 'concluido':
     case 'status_change':
-      return 'Atualização';
+      return 'notif.cat.atualizacao';
     case 'avaliacao':
-      return 'Agradecimento';
+      return 'notif.cat.agradecimento';
     case 'novo_usuario':
-      return 'Novo Cliente';
+      return 'notif.cat.novoCliente';
     case 'novo_procedimento':
-      return 'Novo Procedimento';
+      return 'notif.cat.novoProcedimento';
     case 'novo_profissional':
-      return 'Nova Contratação';
+      return 'notif.cat.novaContratacao';
     case 'pagamento':
-      return 'Pagamento';
+      return 'notif.cat.pagamento';
     case 'no_show':
-      return 'No-show';
+      return 'notif.cat.noShow';
     case 'logger':
-      return 'Histórico';
+      return 'notif.cat.historico';
     default:
-      return 'Sistema';
+      return 'notif.cat.sistema';
   }
 }
 
@@ -266,14 +270,14 @@ function notifyChanged() {
   window.dispatchEvent(new CustomEvent(NOTIF_CHANGED_EVENT));
 }
 
-function relativeDateLabel(date: Date) {
+function relativeDateLabel(date: Date, t: (k: string) => string, lang: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const yest = new Date(today);
   yest.setDate(today.getDate() - 1);
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  if (d.getTime() === today.getTime()) return 'Hoje';
-  if (d.getTime() === yest.getTime()) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+  if (d.getTime() === today.getTime()) return t('date.today');
+  if (d.getTime() === yest.getTime()) return t('date.yesterday');
+  return d.toLocaleDateString(lang, { day: '2-digit', month: 'long', year: 'numeric' });
 }
