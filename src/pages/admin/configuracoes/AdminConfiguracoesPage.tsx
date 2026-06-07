@@ -30,9 +30,11 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cepMask, phoneMask } from '@/utils/format';
+import { useT } from '@/i18n';
 
 export default function AdminConfiguracoesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -91,7 +93,7 @@ export default function AdminConfiguracoesPage() {
       const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`);
       const data = await res.json();
       if (data?.erro) {
-        toast.error('CEP não encontrado.');
+        toast.error(t('cfg.cepNotFound'));
         return;
       }
       if (data?.logradouro) setRua(data.logradouro);
@@ -99,7 +101,7 @@ export default function AdminConfiguracoesPage() {
       if (data?.localidade) setCidade(data.localidade);
       if (data?.uf) setUf(String(data.uf).toUpperCase().slice(0, 2));
     } catch {
-      toast.error('Não foi possível buscar o CEP. Preencha manualmente.');
+      toast.error(t('cfg.cepFail'));
     } finally {
       setBuscandoCep(false);
     }
@@ -115,7 +117,7 @@ export default function AdminConfiguracoesPage() {
   const onLogoPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Imagem inválida.');
+      toast.error(t('procf.invalidImage'));
       return;
     }
     setLogoFile(file);
@@ -126,7 +128,7 @@ export default function AdminConfiguracoesPage() {
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error('Nome comercial obrigatório.');
+      toast.error(t('cfg.nameRequired'));
       return;
     }
     setSaving(true);
@@ -144,7 +146,7 @@ export default function AdminConfiguracoesPage() {
       }
 
       if (!clinicaAtivaId) {
-        toast.error('Nenhuma clínica ativa selecionada.');
+        toast.error(t('srv.noActiveClinic'));
         return;
       }
       const payload = {
@@ -190,9 +192,9 @@ export default function AdminConfiguracoesPage() {
       }
 
       await config.loadConfig(clinicaAtivaId);
-      toast.success('Configurações salvas.');
+      toast.success(t('cfg.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -203,11 +205,11 @@ export default function AdminConfiguracoesPage() {
   return (
     <div>
       <PageHeader
-        title="Configurações"
-        subtitle="Dados da clínica e atalhos administrativos"
+        title={t('nav.configuracoes')}
+        subtitle={t('cfg.subtitle')}
         actions={
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-            Salvar
+            {t('common.salvar')}
           </Button>
         }
       />
@@ -242,70 +244,70 @@ export default function AdminConfiguracoesPage() {
               />
             </div>
             <p className="mt-3 text-center font-display text-base font-bold text-primary">{nome}</p>
-            <p className="text-[11px] text-ink-muted">Logo da clínica</p>
+            <p className="text-[11px] text-ink-muted">{t('cfg.logoLabel')}</p>
           </Card>
 
           <div>
-            <h2 className="mb-2 font-display text-base font-bold text-primary">Atalhos</h2>
+            <h2 className="mb-2 font-display text-base font-bold text-primary">{t('cfg.shortcuts')}</h2>
             <div className="space-y-2">
               <ShortcutCard
                 icon={<Info className="h-5 w-5" />}
-                title="Detalhes da clínica"
-                subtitle="Sobre, comodidades, pagamento e redes"
+                title={t('cfg.scDetails')}
+                subtitle={t('cfg.scDetailsSub')}
                 onClick={() => navigate('/admin/configuracoes/detalhes')}
               />
               <ShortcutCard
                 icon={<Clock className="h-5 w-5" />}
-                title="Horários de funcionamento"
-                subtitle="Aberturas e bloqueios"
+                title={t('cfg.scHours')}
+                subtitle={t('cfg.scHoursSub')}
                 onClick={() => navigate('/admin/horarios')}
               />
               <ShortcutCard
                 icon={<DollarSign className="h-5 w-5" />}
-                title="Taxas financeiras"
-                subtitle="Cartões, PIX e desconto"
+                title={t('cfg.scFees')}
+                subtitle={t('cfg.scFeesSub')}
                 onClick={() => navigate('/admin/configuracoes/taxas')}
               />
               <ShortcutCard
                 icon={<CreditCard className="h-5 w-5" />}
-                title="Pagamentos online"
-                subtitle="Gateway, Pix/cartão e sinal"
+                title={t('cfg.scPayments')}
+                subtitle={t('cfg.scPaymentsSub')}
                 onClick={() => navigate('/admin/configuracoes/pagamentos')}
               />
               <ShortcutCard
                 icon={<FileCheck2 className="h-5 w-5" />}
-                title="NFS-e (nota fiscal)"
-                subtitle="Emissão fiscal da clínica"
+                title={t('cfg.scNfse')}
+                subtitle={t('cfg.scNfseSub')}
                 onClick={() => navigate('/admin/configuracoes/nfse')}
               />
               <ShortcutCard
                 icon={<Tag className="h-5 w-5" />}
-                title="Promoções"
-                subtitle="Banners e ofertas"
+                title={t('promo.title')}
+                subtitle={t('cfg.scPromosSub')}
                 onClick={() => navigate('/admin/promocoes')}
               />
               <ShortcutCard
                 icon={<FileText className="h-5 w-5" />}
-                title="Modelos de ficha"
-                subtitle="Fichas de anamnese personalizáveis"
+                title={t('cfg.scFichas')}
+                subtitle={t('cfg.scFichasSub')}
                 onClick={() => navigate('/admin/modelos-ficha')}
               />
               <ShortcutCard
                 icon={<FileSignature className="h-5 w-5" />}
-                title="Modelos de termo"
-                subtitle="Termos de consentimento"
+                title={t('cfg.scTermos')}
+                subtitle={t('cfg.scTermosSub')}
                 onClick={() => navigate('/admin/modelos-termo')}
               />
               <ShortcutCard
                 icon={<Images className="h-5 w-5" />}
-                title="Fotos antes/depois"
-                subtitle="Registre a evolução nos clientes"
+                title={t('cfg.scFotos')}
+                subtitle={t('cfg.scFotosSub')}
                 onClick={() => navigate('/admin/clientes')}
               />
               <ShortcutCard
                 icon={<KeyRound className="h-5 w-5" />}
-                title="Alterar senha"
-                subtitle="Sua senha de administrador"
+                title={t('prof.perfil.changePassword')}
+                subtitle={t('cfg.scPasswordSub')}
                 onClick={() => navigate('/alterar-senha')}
               />
             </div>
@@ -314,17 +316,17 @@ export default function AdminConfiguracoesPage() {
 
         <div className="space-y-4 md:col-span-2">
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Identidade</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('cfg.identity')}</h3>
             <div className="space-y-3">
               <Input
-                label="Nome comercial"
+                label={t('cfg.commercialName')}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 leftIcon={<Building2 className="h-4 w-4" />}
               />
               <div className="rounded-xl border border-divider p-3">
                 <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
-                  Endereço
+                  {t('cfg.address')}
                 </p>
                 <div className="grid gap-3 md:grid-cols-6">
                   <div className="md:col-span-2">
@@ -338,25 +340,25 @@ export default function AdminConfiguracoesPage() {
                       }
                       placeholder="00000-000"
                       inputMode="numeric"
-                      hint="Preenche o endereço automaticamente."
+                      hint={t('cfg.cepHint')}
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <Input label="Rua" value={rua} onChange={(e) => setRua(e.target.value)} />
+                    <Input label={t('cfg.street')} value={rua} onChange={(e) => setRua(e.target.value)} />
                   </div>
                   <div className="md:col-span-2">
                     <Input
-                      label="Número"
+                      label={t('cfg.number')}
                       value={numero}
                       onChange={(e) => setNumero(e.target.value)}
                       inputMode="numeric"
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <Input label="Bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} />
+                    <Input label={t('cfg.district')} value={bairro} onChange={(e) => setBairro(e.target.value)} />
                   </div>
                   <div className="md:col-span-4">
-                    <Input label="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} />
+                    <Input label={t('cfg.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
                   </div>
                   <div className="md:col-span-2">
                     <Input
@@ -369,25 +371,25 @@ export default function AdminConfiguracoesPage() {
                 </div>
               </div>
               <div>
-                <label className="label">Descrição</label>
+                <label className="label">{t('procf.description')}</label>
                 <textarea
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
                   rows={3}
                   className="input-field resize-none"
-                  placeholder="Breve descrição visível ao cliente."
+                  placeholder={t('cfg.descPlaceholder')}
                 />
               </div>
             </div>
           </Card>
 
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Contato</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('cfg.contact')}</h3>
             <div className="grid gap-3 md:grid-cols-2">
               {/* Coluna 1: Telefone fixo + toggle de exibição logo abaixo */}
               <div className="space-y-3">
                 <Input
-                  label="Telefone fixo"
+                  label={t('cfg.landline')}
                   value={telefoneFixo}
                   onChange={(e) => setTelefoneFixo(phoneMask(e.target.value))}
                   leftIcon={<Phone className="h-4 w-4" />}
@@ -400,7 +402,7 @@ export default function AdminConfiguracoesPage() {
                     className="h-5 w-5 accent-primary"
                   />
                   <span className="font-semibold text-primary">
-                    Exibir telefone fixo para clientes
+                    {t('cfg.showLandline')}
                   </span>
                 </label>
               </div>
@@ -414,7 +416,7 @@ export default function AdminConfiguracoesPage() {
                   leftIcon={<Phone className="h-4 w-4" />}
                 />
                 <Input
-                  label="E-mail de contato"
+                  label={t('cfg.contactEmail')}
                   type="email"
                   value={emailContato}
                   onChange={(e) => setEmailContato(e.target.value)}
