@@ -100,9 +100,10 @@ e bloquear quando `status not in (trial, active)`.
   diário e registrar os testes de restore.*
 - ✅ **i18n (PT/EN)** — infraestrutura leve (`src/i18n`, sem dependência nova), seletor
   de idioma persistido e visível também na **área do cliente**, `<html lang>` dinâmico,
-  **navegação dos shells** + **funil de entrada do cliente traduzidos** (login, cadastro,
-  bottom nav). *Conteúdo das telas internas (admin/profissional) migra incrementalmente
-  com o mesmo padrão `useT()`.*
+  **navegação dos shells** + **funil de entrada do cliente** (login, cadastro, bottom nav)
+  + **toda a área do PROFISSIONAL traduzida** (Início, Perfil, Config. da Agenda, Agenda,
+  Novo agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV e datas via `Intl`).
+  *Pendente: telas internas do ADMIN, migradas em lotes com o mesmo padrão `useT()`.*
 - ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
   **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
   (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
