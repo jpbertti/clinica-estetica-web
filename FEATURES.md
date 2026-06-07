@@ -103,11 +103,14 @@ e bloquear quando `status not in (trial, active)`.
   **navegação dos shells** + **funil de entrada do cliente** (login, cadastro, bottom nav)
   + **toda a área do PROFISSIONAL traduzida** (Início, Perfil, Config. da Agenda, Agenda,
   Novo agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV e datas via `Intl`)
-  + **ADMIN**: Dashboard, Agendamentos, Clientes, Caixa, Relatórios, **cadastros completos**
-  (Serviços/Pacotes, Produtos, Profissionais + vínculos/horários, Promoções) e
-  **Configurações** (hub, identidade, contato, taxas financeiras) traduzidos.
-  *Pendente do ADMIN: sub-páginas de Configurações (Horários, Pagamentos online, NFS-e,
-  Detalhes da clínica) e telas de prontuário/termo/foto — mesmo padrão `useT()`.*
+  + **ADMIN — completo**: Dashboard, Agendamentos (lista + novo), Lista de espera, Clientes,
+  Caixa, Relatórios, **cadastros** (Serviços/Pacotes, Produtos, Profissionais + vínculos e
+  horários, Promoções), **Configurações inteiras** (hub, identidade, contato, taxas, horários
+  e bloqueios, pagamentos online, NFS-e, detalhes da clínica) e as telas compartilhadas de
+  **prontuário/anamnese, termo de consentimento e fotos antes/depois**.
+  *Pendente (fora do escopo desta rodada): fluxo completo do CLIENTE (`usuario/**`: agenda,
+  serviços, perfil, checkout), editores de modelos de ficha/termo, lembretes (admin),
+  super-admin e páginas legais — mesmo padrão `useT()` quando priorizadas.*
 - ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
   **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
   (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
