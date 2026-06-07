@@ -510,6 +510,12 @@ const ptBR: Dict = {
   'admin.detalhe.noData': 'Não há dados para este filtro no período.',
   'admin.detalhe.fatProc': 'Faturamento — Procedimentos',
   'admin.detalhe.fatProd': 'Faturamento — Produtos',
+
+  // Admin — Agendamentos (extras além das chaves agenda.*)
+  'agenda.adminSubtitle': 'Todos os atendimentos da clínica',
+  'agenda.openCash': 'Abrir Caixa',
+  'agenda.caixaClosedBodyShort': 'O caixa está fechado no momento. Abra o caixa para registrar pagamentos.',
+  'agenda.unpaidConfirmMsgAdmin': 'Deseja marcar este agendamento como NÃO PAGO? Isso removerá o registro financeiro e notificará os administradores.',
 };
 
 const enUS: Dict = {
@@ -971,6 +977,11 @@ const enUS: Dict = {
   'admin.detalhe.noData': 'No data for this filter in the period.',
   'admin.detalhe.fatProc': 'Revenue — Procedures',
   'admin.detalhe.fatProd': 'Revenue — Products',
+
+  'agenda.adminSubtitle': 'All clinic appointments',
+  'agenda.openCash': 'Open Cash Register',
+  'agenda.caixaClosedBodyShort': 'The cash register is currently closed. Open it to record payments.',
+  'agenda.unpaidConfirmMsgAdmin': 'Mark this appointment as UNPAID? This will remove the financial record and notify administrators.',
 };
 
 export const translations: Record<Lang, Dict> = {

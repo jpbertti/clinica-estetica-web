@@ -51,39 +51,37 @@ import {
   GridView,
   MonthlyView,
   groupByDay,
-  MESES,
-  DIAS_LONG,
-  DIAS_SHORT,
   type ActionId,
   type AgendaBlock,
   type LunchTime,
 } from '@/components/agenda/AgendaViews';
 import { cn } from '@/lib/cn';
+import { useT, useI18n } from '@/i18n';
 
 type ViewMode = 'list' | 'grid' | 'monthly';
 type StatusFilter = 'todos' | AppointmentStatus;
 
-const STATUS_OPTIONS: { value: StatusFilter; label: string; dot: string }[] = [
-  { value: 'todos', label: 'Todos', dot: 'bg-primary' },
-  { value: 'confirmado', label: 'Confirmado', dot: 'bg-status-success' },
-  { value: 'pendente', label: 'Pendente', dot: 'bg-status-warning' },
-  { value: 'concluido', label: 'Concluído', dot: 'bg-status-info' },
-  { value: 'cancelado', label: 'Cancelado', dot: 'bg-status-error' },
-  { value: 'no_show', label: 'No-show', dot: 'bg-status-warning' },
+const STATUS_OPTIONS: { value: StatusFilter; labelKey: string; dot: string }[] = [
+  { value: 'todos', labelKey: 'common.todos', dot: 'bg-primary' },
+  { value: 'confirmado', labelKey: 'status.confirmado', dot: 'bg-status-success' },
+  { value: 'pendente', labelKey: 'status.pendente', dot: 'bg-status-warning' },
+  { value: 'concluido', labelKey: 'status.concluido', dot: 'bg-status-info' },
+  { value: 'cancelado', labelKey: 'status.cancelado', dot: 'bg-status-error' },
+  { value: 'no_show', labelKey: 'notif.cat.noShow', dot: 'bg-status-warning' },
 ];
 
 /** Opções do submenu "Alterar status" (todas as transições possíveis). */
 const STATUS_OPCOES: {
   value: AppointmentStatus;
-  label: string;
+  labelKey: string;
   icon: typeof CheckCircle;
   color: string;
 }[] = [
-  { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
-  { value: 'concluido', label: 'Concluir', icon: CheckCircle, color: 'text-primary' },
-  { value: 'pendente', label: 'Voltar para Pendente', icon: Clock, color: 'text-accent' },
-  { value: 'no_show', label: 'No-show (Não compareceu)', icon: UserX, color: 'text-status-warning' },
-  { value: 'cancelado', label: 'Cancelar Agendamento', icon: XCircle, color: 'text-status-error' },
+  { value: 'confirmado', labelKey: 'agenda.action.confirmar', icon: CheckCircle, color: 'text-status-info' },
+  { value: 'concluido', labelKey: 'agenda.action.concluir', icon: CheckCircle, color: 'text-primary' },
+  { value: 'pendente', labelKey: 'agenda.action.pendente', icon: Clock, color: 'text-accent' },
+  { value: 'no_show', labelKey: 'agenda.action.noShow', icon: UserX, color: 'text-status-warning' },
+  { value: 'cancelado', labelKey: 'agenda.action.cancelar', icon: XCircle, color: 'text-status-error' },
 ];
 
 /** Pseudo-id usado pelo seletor de profissional pra representar "todos". */
@@ -92,6 +90,8 @@ const EMPTY_PROFS: ProfessionalModel[] = [];
 
 export default function AdminAgendamentosPage() {
   const navigate = useNavigate();
+  const tr = useT();
+  const lang = useI18n((s) => s.lang);
   const { userId, clinicaAtivaId } = useAuth();
   const { nomeComercial, logoUrl, endereco, cidade, uf } = useAppConfig();
   const [reciboAppt, setReciboAppt] = useState<AppointmentModel | null>(null);
@@ -234,8 +234,8 @@ export default function AdminAgendamentosPage() {
   }, [apptQuery.data]);
   useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
   useEffect(() => {
-    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? 'Erro ao carregar agendamentos.') : null);
-  }, [apptQuery.error]);
+    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? tr('agenda.loadError')) : null);
+  }, [apptQuery.error, tr]);
   const loadAppointments = useCallback(async () => { await apptQuery.refetch(); }, [apptQuery]);
 
   // Click fora fecha menu de filtro
@@ -264,7 +264,7 @@ export default function AdminAgendamentosPage() {
       const hoje0 = new Date();
       hoje0.setHours(0, 0, 0, 0);
       if (appt0 > hoje0) {
-        toast.error('Só é possível finalizar atendimentos do dia. Aguarde a data do agendamento.');
+        toast.error(tr('agenda.onlyToday'));
         return;
       }
     }
@@ -327,10 +327,10 @@ export default function AdminAgendamentosPage() {
         comissaoPercentualProfissional: comissao,
       });
       await sendNotifications(appt, newStatus, paymentData);
-      toast.success('Atualizado com sucesso.');
+      toast.success(tr('common.updated'));
       await loadAppointments();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? tr('common.updateError'));
     }
   };
 
@@ -410,10 +410,10 @@ export default function AdminAgendamentosPage() {
         });
         if (newStatus === 'concluido') await appointmentsRepo.updateStatus(appt.id, 'concluido');
         await sendNotifications(appt, newStatus, result);
-        toast.success('Pagamento do pacote lançado.');
+        toast.success(tr('agenda.pkgPaid'));
         await loadAppointments();
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao lançar pagamento do pacote.');
+        toast.error(e?.message ?? tr('agenda.pkgPayError'));
       }
     } else {
       await applyStatusUpdate(appt, newStatus, result);
@@ -444,11 +444,11 @@ export default function AdminAgendamentosPage() {
       } catch (e) {
         console.warn('Falha notificar não pago:', e);
       }
-      toast.success('Agendamento marcado como NÃO PAGO.');
+      toast.success(tr('agenda.markedUnpaid'));
       setUnpaidTarget(null);
       await loadAppointments();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? tr('common.updateError'));
     }
   };
 
@@ -495,6 +495,12 @@ export default function AdminAgendamentosPage() {
 
   const currentStatusOption =
     STATUS_OPTIONS.find((o) => o.value === statusFilter) ?? STATUS_OPTIONS[0];
+
+  // Rótulos curtos dos dias da semana, localizados (0 = domingo).
+  const weekdayShortLabels = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' })),
+    [lang],
+  );
 
   function handleAction(action: ActionId, appt: AppointmentModel) {
     switch (action) {
@@ -551,7 +557,7 @@ export default function AdminAgendamentosPage() {
         return;
       }
       if (notas.some((n) => n.status !== 'emitida')) {
-        toast('NFS-e já solicitada — aguardando processamento do provedor.');
+        toast(tr('agenda.nfseRequested'));
         return;
       }
       await nfseRepo.emitir({
@@ -562,17 +568,17 @@ export default function AdminAgendamentosPage() {
         valor: appt.valorTotal ?? 0,
         criadoPor: userId,
       });
-      toast.success('NFS-e registrada. Processamento pendente do provedor.');
+      toast.success(tr('agenda.nfseRegistered'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro na NFS-e.');
+      toast.error(e?.message ?? tr('agenda.nfseError'));
     }
   }
 
   return (
     <div className="min-w-0">
       <PageHeader
-        title="Agendamentos"
-        subtitle="Todos os atendimentos da clínica"
+        title={tr('nav.agendamentos')}
+        subtitle={tr('agenda.adminSubtitle')}
         actions={
           <>
             {/* Mobile: só ícone */}
@@ -580,9 +586,9 @@ export default function AdminAgendamentosPage() {
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={() => navigate('/admin/agendamentos/novo')}
               className="sm:hidden"
-              aria-label="Novo agendamento"
+              aria-label={tr('prof.novoAgendamento')}
             >
-              <span className="sr-only">Novo agendamento</span>
+              <span className="sr-only">{tr('prof.novoAgendamento')}</span>
             </Button>
             {/* Desktop: texto + ícone */}
             <Button
@@ -590,7 +596,7 @@ export default function AdminAgendamentosPage() {
               onClick={() => navigate('/admin/agendamentos/novo')}
               className="hidden sm:inline-flex"
             >
-              Novo agendamento
+              {tr('prof.novoAgendamento')}
             </Button>
           </>
         }
@@ -600,7 +606,7 @@ export default function AdminAgendamentosPage() {
       <Card className="mb-3 !p-2 md:!p-3">
         <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
           <ProfessionalPill
-            label="Todos"
+            label={tr('common.todos')}
             avatar={null}
             icon={<UsersIcon className="h-5 w-5" />}
             selected={selectedProfId === ALL_PROFS}
@@ -623,13 +629,13 @@ export default function AdminAgendamentosPage() {
       <Card className="mb-4 !p-3 md:!p-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-center justify-center gap-1">
-            <button onClick={() => changeMonth(-1)} className="rounded-full p-2 text-primary hover:bg-bg">
+            <button onClick={() => changeMonth(-1)} className="rounded-full p-2 text-primary hover:bg-bg" aria-label={tr('agenda.prevMonth')}>
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="truncate font-display text-lg font-bold text-primary md:text-xl">
-              {MESES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+            <p className="truncate font-display text-lg font-bold text-primary md:text-xl capitalize">
+              {selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' })}
             </p>
-            <button onClick={() => changeMonth(1)} className="rounded-full p-2 text-primary hover:bg-bg">
+            <button onClick={() => changeMonth(1)} className="rounded-full p-2 text-primary hover:bg-bg" aria-label={tr('agenda.nextMonth')}>
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
@@ -642,7 +648,7 @@ export default function AdminAgendamentosPage() {
               >
                 <Filter className="h-3.5 w-3.5" />
                 <span className={cn('inline-block h-2 w-2 rounded-full', currentStatusOption.dot)} />
-                {currentStatusOption.label}
+                {tr(currentStatusOption.labelKey)}
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
               {filterMenuOpen && (
@@ -660,7 +666,7 @@ export default function AdminAgendamentosPage() {
                       )}
                     >
                       <span className={cn('inline-block h-2 w-2 rounded-full', opt.dot)} />
-                      {opt.label}
+                      {tr(opt.labelKey)}
                       {statusFilter === opt.value && <CheckCircle className="ml-auto h-4 w-4 text-primary" />}
                     </button>
                   ))}
@@ -675,7 +681,7 @@ export default function AdminAgendamentosPage() {
                   'rounded-md px-2 py-1.5 text-primary',
                   viewMode === 'list' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
-                title="Lista"
+                title={tr('agenda.viewList')}
               >
                 <ListIcon className="h-4 w-4" />
               </button>
@@ -687,7 +693,7 @@ export default function AdminAgendamentosPage() {
                     'rounded-md px-2 py-1.5 text-primary',
                     viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                   )}
-                  title="Grid horário"
+                  title={tr('agenda.viewGrid')}
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
@@ -698,7 +704,7 @@ export default function AdminAgendamentosPage() {
                   'rounded-md px-2 py-1.5 text-primary',
                   viewMode === 'monthly' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
-                title="Mês inteiro"
+                title={tr('agenda.viewMonth')}
               >
                 <CalendarRange className="h-4 w-4" />
               </button>
@@ -735,7 +741,7 @@ export default function AdminAgendamentosPage() {
                     )}
                   >
                     <span className="text-[10px] font-semibold uppercase">
-                      {DIAS_SHORT[day.getDay()].slice(0, 3)}
+                      {day.toLocaleDateString(lang, { weekday: 'short' }).slice(0, 3)}
                     </span>
                     <span className="text-base font-bold md:text-lg">{day.getDate()}</span>
                     {isUnavailable && !isSel && <Lock className="h-2.5 w-2.5" />}
@@ -749,13 +755,13 @@ export default function AdminAgendamentosPage() {
               className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
               {isCalendarExpanded ? <ChevronDown className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
-              {isCalendarExpanded ? 'Fechar Calendário' : 'Abrir Calendário'}
+              {isCalendarExpanded ? tr('agenda.closeCalendar') : tr('agenda.openCalendar')}
             </button>
 
             {isCalendarExpanded && (
               <div className="mt-3 grid grid-cols-7 gap-1">
-                {DIAS_SHORT.map((d) => (
-                  <p key={d} className="text-center text-[10px] font-bold uppercase text-ink-muted">
+                {weekdayShortLabels.map((d, di) => (
+                  <p key={di} className="text-center text-[10px] font-bold uppercase text-ink-muted">
                     {d}
                   </p>
                 ))}
@@ -794,9 +800,7 @@ export default function AdminAgendamentosPage() {
       </Card>
 
       <p className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-primary md:text-base">
-        {DIAS_LONG[selectedDate.getDay()]},{' '}
-        {String(selectedDate.getDate()).padStart(2, '0')} de {MESES[selectedDate.getMonth()]} de{' '}
-        {selectedDate.getFullYear()}
+        {selectedDate.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
       </p>
 
       {loading ? (
@@ -816,11 +820,11 @@ export default function AdminAgendamentosPage() {
       ) : error ? (
         <EmptyState
           icon={<XCircle className="h-10 w-10 text-status-error" />}
-          title="Erro ao carregar"
+          title={tr('common.errorLoading')}
           description={error}
           action={
             <button onClick={loadAppointments} className="text-sm font-bold text-primary underline">
-              Tentar novamente
+              {tr('common.tryAgain')}
             </button>
           }
         />
@@ -829,8 +833,8 @@ export default function AdminAgendamentosPage() {
           icon={<Calendar className="h-10 w-10" />}
           title={
             viewMode === 'monthly'
-              ? 'Nenhum agendamento neste mês.'
-              : 'Nenhum agendamento para este dia.'
+              ? tr('agenda.emptyMonth')
+              : tr('agenda.emptyDay')
           }
         />
       ) : viewMode === 'monthly' ? (
@@ -868,8 +872,8 @@ export default function AdminAgendamentosPage() {
       {/* Dialogs */}
       {reciboAppt && reciboAppt.valorTotal != null && (
         <ReciboPrint
-          clienteNome={reciboAppt.clienteNome ?? 'Cliente'}
-          servicoNome={reciboAppt.servicoNome ?? 'Atendimento'}
+          clienteNome={reciboAppt.clienteNome ?? tr('common.cliente')}
+          servicoNome={reciboAppt.servicoNome ?? tr('common.atendimento')}
           valor={reciboAppt.valorTotal ?? 0}
           formaPagamento={reciboAppt.formaPagamento}
           data={reciboAppt.dataPagamento ?? reciboAppt.dataHora}
@@ -907,9 +911,9 @@ export default function AdminAgendamentosPage() {
       />
       <ConfirmDialog
         open={!!unpaidTarget}
-        title="Confirmar Alteração"
-        message="Deseja marcar este agendamento como NÃO PAGO? Isso removerá o registro financeiro e notificará os administradores."
-        confirmLabel="Confirmar"
+        title={tr('agenda.confirmChange')}
+        message={tr('agenda.unpaidConfirmMsgAdmin')}
+        confirmLabel={tr('common.confirmar')}
         variant="danger"
         onConfirm={handleMarkUnpaid}
         onCancel={() => setUnpaidTarget(null)}
@@ -917,7 +921,7 @@ export default function AdminAgendamentosPage() {
       <Modal
         open={closedCaixaOpen}
         onClose={() => setClosedCaixaOpen(false)}
-        title="Caixa Fechado"
+        title={tr('agenda.caixaClosedTitle')}
         icon={<Lock className="h-5 w-5" />}
         size="sm"
         footer={
@@ -927,7 +931,7 @@ export default function AdminAgendamentosPage() {
               onClick={() => setClosedCaixaOpen(false)}
               className="text-accent hover:bg-accent/10"
             >
-              Fechar
+              {tr('common.fechar')}
             </Button>
             <Button
               variant="primary"
@@ -936,17 +940,17 @@ export default function AdminAgendamentosPage() {
                 navigate('/admin/caixa');
               }}
             >
-              Abrir Caixa
+              {tr('agenda.openCash')}
             </Button>
           </div>
         }
       >
         <p className="text-sm leading-relaxed">
-          O caixa está fechado no momento. Abra o caixa para registrar pagamentos.
+          {tr('agenda.caixaClosedBodyShort')}
         </p>
       </Modal>
       {statusSubMenu && (
-        <Modal open onClose={() => setStatusSubMenu(null)} title="Alterar status" size="sm">
+        <Modal open onClose={() => setStatusSubMenu(null)} title={tr('agenda.changeStatus')} size="sm">
           <ul className="divide-y divide-divider">
             {STATUS_OPCOES.filter((o) => o.value !== statusSubMenu.status).map((o) => {
               const Icon = o.icon;
@@ -960,7 +964,7 @@ export default function AdminAgendamentosPage() {
                     }}
                     className="flex w-full items-center gap-3 px-2 py-3 text-left text-sm hover:bg-bg"
                   >
-                    <Icon className={cn('h-4 w-4', o.color)} /> {o.label}
+                    <Icon className={cn('h-4 w-4', o.color)} /> {tr(o.labelKey)}
                   </button>
                 </li>
               );
