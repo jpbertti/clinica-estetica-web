@@ -1091,6 +1091,23 @@ const ptBR: Dict = {
   'cfg.landline': 'Telefone fixo',
   'cfg.showLandline': 'Exibir telefone fixo para clientes',
   'cfg.contactEmail': 'E-mail de contato',
+
+  // Admin — Taxas financeiras
+  'taxa.title': 'Taxas Financeiras',
+  'taxa.subtitle': 'Tarifas de cartão e PIX, e limite de desconto',
+  'taxa.discountRange': 'Desconto máximo deve estar entre 0 e 100%.',
+  'taxa.notInitialized': 'Configurações da clínica ainda não inicializadas. Salve em Configurações primeiro.',
+  'taxa.saved': 'Taxas atualizadas.',
+  'taxa.cardsPix': 'Cartões e PIX',
+  'taxa.debit': 'Cartão de Débito',
+  'taxa.creditCash': 'Cartão de Crédito à vista',
+  'taxa.perTransaction': '% descontado por transação',
+  'taxa.creditInstallment': 'Cartão de Crédito parcelado',
+  'taxa.whenInstallment': 'Quando parcelado (>1x)',
+  'taxa.discountSection': 'Desconto em agendamentos',
+  'taxa.maxDiscount': 'Desconto máximo permitido',
+  'taxa.maxDiscountHint': '100% = sem limite. Aplica-se ao diálogo de pagamento.',
+  'taxa.saveBtn': 'Salvar taxas',
 };
 
 const enUS: Dict = {
@@ -2109,6 +2126,22 @@ const enUS: Dict = {
   'cfg.landline': 'Landline',
   'cfg.showLandline': 'Show landline to clients',
   'cfg.contactEmail': 'Contact email',
+
+  'taxa.title': 'Financial Fees',
+  'taxa.subtitle': 'Card and PIX fees, and discount limit',
+  'taxa.discountRange': 'Max discount must be between 0 and 100%.',
+  'taxa.notInitialized': 'Clinic settings not initialized yet. Save in Settings first.',
+  'taxa.saved': 'Fees updated.',
+  'taxa.cardsPix': 'Cards and PIX',
+  'taxa.debit': 'Debit Card',
+  'taxa.creditCash': 'Credit Card (single)',
+  'taxa.perTransaction': '% deducted per transaction',
+  'taxa.creditInstallment': 'Credit Card (installments)',
+  'taxa.whenInstallment': 'When installments (>1x)',
+  'taxa.discountSection': 'Appointment discount',
+  'taxa.maxDiscount': 'Maximum allowed discount',
+  'taxa.maxDiscountHint': '100% = no limit. Applies to the payment dialog.',
+  'taxa.saveBtn': 'Save fees',
 };
 
 export const translations: Record<Lang, Dict> = {

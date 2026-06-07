@@ -16,9 +16,11 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { useT } from '@/i18n';
 
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
+  const t = useT();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
@@ -48,7 +50,7 @@ export default function AdminTaxasFinanceirasPage() {
 
   const handleSave = async () => {
     if (descontoMaximo < 0 || descontoMaximo > 100) {
-      toast.error('Desconto máximo deve estar entre 0 e 100%.');
+      toast.error(t('taxa.discountRange'));
       return;
     }
     setSaving(true);
@@ -61,7 +63,7 @@ export default function AdminTaxasFinanceirasPage() {
         desconto_maximo_percentual: descontoMaximo,
       };
       if (config.id == null) {
-        toast.error('Configurações da clínica ainda não inicializadas. Salve em Configurações primeiro.');
+        toast.error(t('taxa.notInitialized'));
         return;
       }
       const { error } = await supabase
@@ -70,9 +72,9 @@ export default function AdminTaxasFinanceirasPage() {
         .eq('id', config.id);
       if (error) throw error;
       await config.loadConfig(clinicaAtivaId);
-      toast.success('Taxas atualizadas.');
+      toast.success(t('taxa.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -83,26 +85,26 @@ export default function AdminTaxasFinanceirasPage() {
   return (
     <div>
       <PageHeader
-        title="Taxas Financeiras"
-        subtitle="Tarifas de cartão e PIX, e limite de desconto"
+        title={t('taxa.title')}
+        subtitle={t('taxa.subtitle')}
         actions={
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate('/admin/configuracoes')}
           >
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
 
       <Card className="mb-4">
         <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-          <CreditCard className="h-5 w-5" /> Cartões e PIX
+          <CreditCard className="h-5 w-5" /> {t('taxa.cardsPix')}
         </h3>
         <div className="grid gap-3 md:grid-cols-2">
           <Input
-            label="Cartão de Débito"
+            label={t('taxa.debit')}
             type="number"
             min="0"
             max="100"
@@ -110,10 +112,10 @@ export default function AdminTaxasFinanceirasPage() {
             value={taxaDebito}
             onChange={(e) => setTaxaDebito(Number(e.target.value) || 0)}
             rightIcon={<Percent className="h-3.5 w-3.5" />}
-            hint="% descontado por transação"
+            hint={t('taxa.perTransaction')}
           />
           <Input
-            label="Cartão de Crédito à vista"
+            label={t('taxa.creditCash')}
             type="number"
             min="0"
             max="100"
@@ -123,7 +125,7 @@ export default function AdminTaxasFinanceirasPage() {
             rightIcon={<Percent className="h-3.5 w-3.5" />}
           />
           <Input
-            label="Cartão de Crédito parcelado"
+            label={t('taxa.creditInstallment')}
             type="number"
             min="0"
             max="100"
@@ -131,7 +133,7 @@ export default function AdminTaxasFinanceirasPage() {
             value={taxaCreditoParcelado}
             onChange={(e) => setTaxaCreditoParcelado(Number(e.target.value) || 0)}
             rightIcon={<Percent className="h-3.5 w-3.5" />}
-            hint="Quando parcelado (>1x)"
+            hint={t('taxa.whenInstallment')}
           />
           <Input
             label="PIX"
@@ -148,10 +150,10 @@ export default function AdminTaxasFinanceirasPage() {
 
       <Card className="mb-6">
         <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-          <DollarSign className="h-5 w-5" /> Desconto em agendamentos
+          <DollarSign className="h-5 w-5" /> {t('taxa.discountSection')}
         </h3>
         <Input
-          label="Desconto máximo permitido"
+          label={t('taxa.maxDiscount')}
           type="number"
           min="0"
           max="100"
@@ -159,7 +161,7 @@ export default function AdminTaxasFinanceirasPage() {
           value={descontoMaximo}
           onChange={(e) => setDescontoMaximo(Number(e.target.value) || 0)}
           rightIcon={<Percent className="h-3.5 w-3.5" />}
-          hint="100% = sem limite. Aplica-se ao diálogo de pagamento."
+          hint={t('taxa.maxDiscountHint')}
         />
       </Card>
 
@@ -169,10 +171,10 @@ export default function AdminTaxasFinanceirasPage() {
           onClick={() => navigate('/admin/configuracoes')}
           disabled={saving}
         >
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Salvar taxas
+          {t('taxa.saveBtn')}
         </Button>
       </div>
     </div>
