@@ -295,6 +295,23 @@ const ptBR: Dict = {
   'agenda.viewMonth': 'Mês inteiro',
   'agenda.openCalendar': 'Abrir Calendário',
   'agenda.closeCalendar': 'Fechar Calendário',
+
+  // Profissional — Novo agendamento
+  'prof.novoag.selectProcedure': 'Selecionar procedimento',
+  'prof.novoag.selectClient': 'Selecionar cliente',
+  'prof.novoag.stepProcedure': 'Procedimento',
+  'prof.novoag.errSelectProc': 'Selecione um serviço ou pacote.',
+  'prof.novoag.errSelectClient': 'Selecione um cliente.',
+  'prof.novoag.next': 'Próximo: Selecionar cliente',
+  'prof.novoag.schedule': 'Agendar',
+  'prof.novoag.searchProc': 'Buscar serviço ou pacote...',
+  'prof.novoag.loadingProc': 'Carregando procedimentos...',
+  'prof.novoag.noProc': 'Nenhum serviço ou pacote disponível para você.',
+  'prof.novoag.packages': 'Pacotes',
+  'prof.novoag.sessions': 'sessões',
+  'prof.novoag.searchClient': 'Buscar cliente por nome...',
+  'prof.novoag.loadingClients': 'Carregando clientes...',
+  'prof.novoag.noClients': 'Nenhum cliente encontrado.',
 };
 
 const enUS: Dict = {
@@ -556,6 +573,22 @@ const enUS: Dict = {
   'agenda.viewMonth': 'Full month',
   'agenda.openCalendar': 'Open Calendar',
   'agenda.closeCalendar': 'Close Calendar',
+
+  'prof.novoag.selectProcedure': 'Select procedure',
+  'prof.novoag.selectClient': 'Select client',
+  'prof.novoag.stepProcedure': 'Procedure',
+  'prof.novoag.errSelectProc': 'Select a service or package.',
+  'prof.novoag.errSelectClient': 'Select a client.',
+  'prof.novoag.next': 'Next: Select client',
+  'prof.novoag.schedule': 'Schedule',
+  'prof.novoag.searchProc': 'Search service or package...',
+  'prof.novoag.loadingProc': 'Loading procedures...',
+  'prof.novoag.noProc': 'No service or package available for you.',
+  'prof.novoag.packages': 'Packages',
+  'prof.novoag.sessions': 'sessions',
+  'prof.novoag.searchClient': 'Search client by name...',
+  'prof.novoag.loadingClients': 'Loading clients...',
+  'prof.novoag.noClients': 'No clients found.',
 };
 
 export const translations: Record<Lang, Dict> = {
