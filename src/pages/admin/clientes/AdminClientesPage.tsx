@@ -14,14 +14,15 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type FilterKey = 'todos' | 'ativos' | 'inativos' | 'novos';
 
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: 'todos', label: 'Todos' },
-  { key: 'ativos', label: 'Ativos' },
-  { key: 'inativos', label: 'Inativos' },
-  { key: 'novos', label: 'Novos' },
+const FILTERS: { key: FilterKey; labelKey: string }[] = [
+  { key: 'todos', labelKey: 'common.todos' },
+  { key: 'ativos', labelKey: 'cli.active' },
+  { key: 'inativos', labelKey: 'cli.inactive' },
+  { key: 'novos', labelKey: 'cli.newest' },
 ];
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -29,6 +30,7 @@ const EMPTY_CLIENTS: ClientWithStats[] = [];
 
 export default function AdminClientesPage() {
   const navigate = useNavigate();
+  const t = useT();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
@@ -70,11 +72,11 @@ export default function AdminClientesPage() {
   return (
     <div>
       <PageHeader
-        title="Clientes"
-        subtitle={`${data.length} ${data.length === 1 ? 'cadastrado' : 'cadastrados'}`}
+        title={t('nav.clientes')}
+        subtitle={`${data.length} ${data.length === 1 ? t('cli.registered1') : t('cli.registeredN')}`}
         actions={
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
-            Novo cliente
+            {t('cli.new')}
           </Button>
         }
       />
@@ -84,7 +86,7 @@ export default function AdminClientesPage() {
           <div className="flex-1 min-w-[220px]">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder="Buscar por nome ou e-mail..."
+              placeholder={t('cli.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -92,7 +94,7 @@ export default function AdminClientesPage() {
           <button
             onClick={load}
             className="rounded-lg border border-divider bg-white p-3 text-primary hover:bg-bg"
-            title="Recarregar"
+            title={t('common.recarregar')}
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -109,7 +111,7 @@ export default function AdminClientesPage() {
                   : 'bg-bg text-ink hover:bg-soft-green'
               )}
             >
-              {f.label}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -120,12 +122,12 @@ export default function AdminClientesPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<UserPlus className="h-10 w-10" />}
-          title="Nenhum cliente"
-          description={search ? 'Tente outra busca.' : 'Cadastre o primeiro cliente para começar.'}
+          title={t('cli.none')}
+          description={search ? t('cli.tryOtherSearch') : t('cli.registerFirst')}
           action={
             !search ? (
               <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
-                Cadastrar
+                {t('cli.register')}
               </Button>
             ) : undefined
           }
@@ -144,14 +146,14 @@ export default function AdminClientesPage() {
                   <p className="truncate font-display text-base font-bold text-primary">
                     {c.nomeCompleto}
                   </p>
-                  {isNewClient(c) && <Badge tone="warning">NOVO</Badge>}
-                  {!c.ativo && <Badge tone="error">INATIVO</Badge>}
+                  {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
+                  {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
                 </div>
                 <p className="truncate text-xs text-ink-muted">{c.email ?? '—'}</p>
                 <p className="mt-1 text-[11px] text-ink-muted">
                   {c.ultimoAgendamento
-                    ? `Último atendimento: ${dateBR(c.ultimoAgendamento)}`
-                    : 'Sem agendamentos'}
+                    ? `${t('cli.lastService')} ${dateBR(c.ultimoAgendamento)}`
+                    : t('cli.noAppointments')}
                 </p>
               </div>
             </button>
