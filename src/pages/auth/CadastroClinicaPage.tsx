@@ -81,6 +81,15 @@ export default function CadastroClinicaPage() {
   // Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  /** Remove a mensagem de erro de um campo assim que o usuário começa a digitar. */
+  const clearError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
   useEffect(() => {
     (async () => {
       try {
@@ -285,24 +294,36 @@ export default function CadastroClinicaPage() {
                 <Input
                   label="Nome completo"
                   value={ownerNome}
-                  onChange={(e) => setOwnerNome(e.target.value)}
+                  onChange={(e) => {
+                    setOwnerNome(e.target.value);
+                    clearError('ownerNome');
+                  }}
                   leftIcon={<UserIcon className="h-4 w-4" />}
+                  placeholder="Seu nome completo"
                   error={errors.ownerNome}
                 />
                 <Input
                   label="E-mail"
                   type="email"
                   value={ownerEmail}
-                  onChange={(e) => setOwnerEmail(e.target.value)}
+                  onChange={(e) => {
+                    setOwnerEmail(e.target.value);
+                    clearError('ownerEmail');
+                  }}
                   leftIcon={<Mail className="h-4 w-4" />}
+                  placeholder="seuemail@exemplo.com"
                   error={errors.ownerEmail}
                 />
                 <Input
                   label="Senha (mín. 6 caracteres)"
                   type={showPwd ? 'text' : 'password'}
                   value={ownerPassword}
-                  onChange={(e) => setOwnerPassword(e.target.value)}
+                  onChange={(e) => {
+                    setOwnerPassword(e.target.value);
+                    clearError('ownerPassword');
+                  }}
                   leftIcon={<Key className="h-4 w-4" />}
+                  placeholder="Mínimo de 6 caracteres"
                   rightIcon={
                     <button
                       type="button"
@@ -317,7 +338,10 @@ export default function CadastroClinicaPage() {
                 <Input
                   label="Telefone (WhatsApp)"
                   value={ownerTelefone}
-                  onChange={(e) => setOwnerTelefone(phoneMask(e.target.value))}
+                  onChange={(e) => {
+                    setOwnerTelefone(phoneMask(e.target.value));
+                    clearError('ownerTelefone');
+                  }}
                   leftIcon={<Phone className="h-4 w-4" />}
                   placeholder="(00) 00000-0000"
                   error={errors.ownerTelefone}
@@ -338,8 +362,12 @@ export default function CadastroClinicaPage() {
                 <Input
                   label="Nome comercial"
                   value={clinicaNome}
-                  onChange={(e) => setClinicaNome(e.target.value)}
+                  onChange={(e) => {
+                    setClinicaNome(e.target.value);
+                    clearError('clinicaNome');
+                  }}
                   leftIcon={<Building2 className="h-4 w-4" />}
+                  placeholder="Nome da sua clínica"
                   error={errors.clinicaNome}
                 />
                 <Input
@@ -348,6 +376,7 @@ export default function CadastroClinicaPage() {
                   onChange={(e) => {
                     setSlugManuallyEdited(true);
                     setClinicaSlug(slugify(e.target.value));
+                    clearError('clinicaSlug');
                   }}
                   hint={`Seus clientes acessam em: /c/${clinicaSlug || 'sua-clinica'}`}
                   error={errors.clinicaSlug}
@@ -396,7 +425,10 @@ export default function CadastroClinicaPage() {
                     <Input
                       label="Cidade"
                       value={clinicaCidade}
-                      onChange={(e) => setClinicaCidade(e.target.value)}
+                      onChange={(e) => {
+                        setClinicaCidade(e.target.value);
+                        clearError('clinicaCidade');
+                      }}
                       leftIcon={<MapPin className="h-4 w-4" />}
                       error={errors.clinicaCidade}
                     />
@@ -405,7 +437,10 @@ export default function CadastroClinicaPage() {
                     label="UF"
                     maxLength={2}
                     value={clinicaUf}
-                    onChange={(e) => setClinicaUf(e.target.value.toUpperCase().slice(0, 2))}
+                    onChange={(e) => {
+                      setClinicaUf(e.target.value.toUpperCase().slice(0, 2));
+                      clearError('clinicaUf');
+                    }}
                     error={errors.clinicaUf}
                   />
                 </div>

@@ -60,9 +60,9 @@ export default function CadastroPage() {
 
   return (
     <div className="min-h-screen pb-20" style={{ backgroundColor: COLOR_BG }}>
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 py-8 md:px-8">
+      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 py-6 md:px-6">
         <PublicTopBar />
-        <div className="mt-8">
+        <div className="mt-6">
           <h1
             className="font-display text-[36px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}

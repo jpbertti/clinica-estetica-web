@@ -77,7 +77,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen pb-20" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
-        <PublicTopBar className="px-5 pt-4" />
+        <PublicTopBar className="px-4 pt-6 md:px-6" />
         {/* Marca Vellora — sempre exibida na tela de login (300px, rounded 30px) */}
         <div className="p-5">
           <div className="relative h-[300px] overflow-hidden rounded-[30px]">
