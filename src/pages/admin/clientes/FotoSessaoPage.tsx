@@ -16,11 +16,13 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { AppointmentModel, FotoArquivoModel, FotoMomento, FotoSessaoModel } from '@/types/models';
 import { FotosPrint } from '@/features/fotos/components/FotosPrint';
 import { dateBR, dateTimeBR } from '@/utils/format';
+import { useT } from '@/i18n';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
 export default function FotoSessaoPage() {
   const { id = '', sessaoId = '' } = useParams<{ id: string; sessaoId: string }>();
+  const t = useT();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,10 +77,10 @@ export default function FotoSessaoPage() {
         }
         if (isNew) {
           if (cancel) return;
-          setTitulo('Registro fotográfico');
+          setTitulo(t('foto.defaultTitle'));
         } else {
           const s = await fotosAntesDepoisRepo.getById(sessaoId);
-          if (!s) { if (!cancel) setErro('Sessão não encontrada.'); return; }
+          if (!s) { if (!cancel) setErro(t('foto.notFound')); return; }
           if (!cancel) {
             setSessao(s);
             setTitulo(s.titulo);
@@ -89,7 +91,7 @@ export default function FotoSessaoPage() {
           }
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? 'Erro ao carregar.');
+        if (!cancel) toast.error(e?.message ?? t('pag.loadError'));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -99,8 +101,8 @@ export default function FotoSessaoPage() {
   }, [id, sessaoId]);
 
   const handleCreate = async () => {
-    if (!clinicaAtivaId) { toast.error('Selecione uma clínica.'); return; }
-    if (!titulo.trim()) { toast.error('Informe um título.'); return; }
+    if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }
+    if (!titulo.trim()) { toast.error(t('foto.titleRequired')); return; }
     setSaving(true);
     try {
       const created = await fotosAntesDepoisRepo.createSessao({
@@ -114,21 +116,21 @@ export default function FotoSessaoPage() {
         dataSessao: dataSessao || null,
       });
       // Notifica o cliente que há um novo registro de fotos.
-      const quem = `${isProfRole ? 'Profissional' : 'Administrador'} ${userNome ?? ''}`.trim();
+      const quem = `${isProfRole ? t('common.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
       notificationsRepo
         .create({
           userId: id,
           clinicaId: clinicaAtivaId,
-          titulo: 'Novas fotos de evolução',
-          mensagem: `${quem} adicionou o registro de fotos "${created.titulo}".`,
+          titulo: t('foto.newPhotosTitle'),
+          mensagem: `${quem} ${t('foto.notifAdded')} "${created.titulo}".`,
           tipo: 'foto',
           metadata: { sessaoId: created.id, adicionadoPor: userNome, papel: isProfRole ? 'profissional' : 'admin' },
         })
         .catch(() => { /* best-effort */ });
-      toast.success('Sessão criada. Agora adicione as fotos.');
+      toast.success(t('foto.sessionCreated'));
       navigate(`${basePath}/foto/${created.id}`, { replace: true });
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar a sessão.');
+      toast.error(e?.message ?? t('foto.createError'));
     } finally {
       setSaving(false);
     }
@@ -145,9 +147,9 @@ export default function FotoSessaoPage() {
         i += 1;
       }
       await reload();
-      toast.success(files.length > 1 ? 'Fotos adicionadas.' : 'Foto adicionada.');
+      toast.success(files.length > 1 ? t('foto.photosAdded') : t('foto.photoAdded'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao enviar a foto.');
+      toast.error(e?.message ?? t('foto.uploadError'));
     } finally {
       setUploading(null);
       if (antesInput.current) antesInput.current.value = '';
@@ -162,9 +164,9 @@ export default function FotoSessaoPage() {
       await fotosAntesDepoisRepo.removeFoto(fotoToDelete);
       setFotoToDelete(null);
       await reload();
-      toast.success('Foto removida.');
+      toast.success(t('foto.photoRemoved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao remover.');
+      toast.error(e?.message ?? t('prof.config.removeError'));
     } finally {
       setRemoving(false);
     }
@@ -172,7 +174,7 @@ export default function FotoSessaoPage() {
 
   const handleSaveMeta = async () => {
     if (!sessao) return;
-    if (!titulo.trim()) { toast.error('Informe um título.'); return; }
+    if (!titulo.trim()) { toast.error(t('foto.titleRequired')); return; }
     try {
       await fotosAntesDepoisRepo.updateSessao(sessao.id, {
         titulo: titulo.trim(),
@@ -183,9 +185,9 @@ export default function FotoSessaoPage() {
       });
       setEditOpen(false);
       await reload();
-      toast.success('Dados atualizados.');
+      toast.success(t('common.updated'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar.');
+      toast.error(e?.message ?? t('common.updateError'));
     }
   };
 
@@ -195,7 +197,7 @@ export default function FotoSessaoPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>Voltar</Button>
+          <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>{t('common.voltar')}</Button>
         </div>
       </div>
     );
@@ -206,32 +208,32 @@ export default function FotoSessaoPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <PageHeader
-          title="Nova sessão de fotos"
-          subtitle="Dados da sessão — depois você adiciona as fotos antes/depois"
+          title={t('foto.newTitle')}
+          subtitle={t('foto.newSubtitle')}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${basePath}?tab=fotos`)}>
-                Voltar
+                {t('common.voltar')}
               </Button>
               <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleCreate}>
-                Criar sessão
+                {t('foto.createSession')}
               </Button>
             </div>
           }
         />
         <Card className="space-y-4">
-          <Input label="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Tratamento facial" />
+          <Input label={t('promo.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={t('foto.titlePlaceholder')} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Região (opcional)" value={regiao} onChange={(e) => setRegiao(e.target.value)} placeholder="Ex.: Rosto, Abdômen" />
-            <Input label="Data da sessão" type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
+            <Input label={t('foto.region')} value={regiao} onChange={(e) => setRegiao(e.target.value)} placeholder={t('foto.regionPlaceholder')} />
+            <Input label={t('foto.sessionDate')} type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
           </div>
-          <Textarea label="Observações (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Textarea label={t('wl.obsOptional')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           <div>
-            <span className="label">Vincular a um atendimento (opcional)</span>
+            <span className="label">{t('foto.linkAppt')}</span>
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
-              <option value="">— Sem vínculo —</option>
+              <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? 'Atendimento'}</option>
+                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
               ))}
             </select>
           </div>
@@ -241,7 +243,7 @@ export default function FotoSessaoPage() {
   }
 
   // ----- Modo edição/visualização -----
-  if (!sessao) return <EmptyState title="Sessão não encontrada." />;
+  if (!sessao) return <EmptyState title={t('foto.notFound')} />;
   const arquivos = sessao.arquivos ?? [];
   const antes = arquivos.filter((a) => a.momento === 'antes');
   const depois = arquivos.filter((a) => a.momento === 'depois');
@@ -252,21 +254,21 @@ export default function FotoSessaoPage() {
         title={sessao.titulo}
         subtitle={[
           sessao.regiao,
-          sessao.dataSessao ? `Sessão em ${dateBR(sessao.dataSessao)}` : null,
-          sessao.servicoNome ? `Atendimento: ${sessao.servicoNome}` : null,
+          sessao.dataSessao ? `${t('foto.sessionOn')} ${dateBR(sessao.dataSessao)}` : null,
+          sessao.servicoNome ? `${t('common.atendimento')}: ${sessao.servicoNome}` : null,
         ]
           .filter(Boolean)
           .join(' · ') || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${basePath}?tab=fotos`)}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)}>
-              Editar dados
+              {t('profm.editData')}
             </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              Imprimir
+              {t('foto.print')}
             </Button>
           </div>
         }
@@ -280,7 +282,7 @@ export default function FotoSessaoPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <ColunaEditavel
-          titulo="Antes"
+          titulo={t('foto.before')}
           fotos={antes}
           uploading={uploading === 'antes'}
           inputRef={antesInput}
@@ -289,7 +291,7 @@ export default function FotoSessaoPage() {
           onRemove={setFotoToDelete}
         />
         <ColunaEditavel
-          titulo="Depois"
+          titulo={t('foto.after')}
           fotos={depois}
           uploading={uploading === 'depois'}
           inputRef={depoisInput}
@@ -314,32 +316,32 @@ export default function FotoSessaoPage() {
       <Modal
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Editar dados da sessão"
+        title={t('foto.editSessionTitle')}
         size="sm"
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" className="text-accent hover:bg-accent/10" onClick={() => setEditOpen(false)}>
-              Cancelar
+              {t('common.cancelar')}
             </Button>
-            <Button onClick={handleSaveMeta}>Salvar</Button>
+            <Button onClick={handleSaveMeta}>{t('common.salvar')}</Button>
           </div>
         }
       >
         <div className="space-y-4">
-          <Input label="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
-          <Input label="Região" value={regiao} onChange={(e) => setRegiao(e.target.value)} />
-          <Input label="Data da sessão" type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
+          <Input label={t('promo.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+          <Input label={t('foto.region2')} value={regiao} onChange={(e) => setRegiao(e.target.value)} />
+          <Input label={t('foto.sessionDate')} type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
           <div>
-            <span className="label">Atendimento vinculado</span>
+            <span className="label">{t('foto.linkedAppt')}</span>
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
-              <option value="">— Sem vínculo —</option>
+              <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? 'Atendimento'}</option>
+                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
               ))}
             </select>
           </div>
-          <Textarea label="Observações" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Textarea label={t('common.observacoes')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </div>
       </Modal>
 
@@ -347,20 +349,20 @@ export default function FotoSessaoPage() {
       <Modal
         open={!!fotoToDelete}
         onClose={() => setFotoToDelete(null)}
-        title="Remover foto?"
+        title={t('foto.removePhotoTitle')}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" className="text-accent hover:bg-accent/10" onClick={() => setFotoToDelete(null)}>
-              Cancelar
+              {t('common.cancelar')}
             </Button>
             <Button variant="danger" loading={removing} onClick={confirmRemoveFoto}>
-              Remover
+              {t('common.remover')}
             </Button>
           </div>
         }
       >
-        <p className="text-sm text-ink">Esta foto será removida permanentemente.</p>
+        <p className="text-sm text-ink">{t('foto.removePhotoMsg')}</p>
       </Modal>
     </div>
   );
@@ -383,6 +385,7 @@ function ColunaEditavel({
   onFiles: (files: FileList | null) => void;
   onRemove: (foto: FotoArquivoModel) => void;
 }) {
+  const t = useT();
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between">
@@ -394,7 +397,7 @@ function ColunaEditavel({
           disabled={uploading}
           onClick={onPick}
         >
-          {uploading ? 'Enviando…' : 'Adicionar'}
+          {uploading ? t('foto.sending') : t('common.adicionar')}
         </Button>
         <input
           ref={inputRef}
@@ -411,7 +414,7 @@ function ColunaEditavel({
           className="flex h-40 w-full flex-col items-center justify-center rounded-xl border border-dashed border-divider text-ink-muted transition hover:border-primary hover:text-primary"
         >
           <ImagePlus className="h-7 w-7" />
-          <span className="mt-1 text-xs">Adicionar foto {titulo.toLowerCase()}</span>
+          <span className="mt-1 text-xs">{t('foto.addPhoto')} {titulo.toLowerCase()}</span>
         </button>
       ) : (
         <div className="grid grid-cols-2 gap-2">
@@ -427,7 +430,7 @@ function ColunaEditavel({
               <button
                 onClick={() => onRemove(f)}
                 className="absolute right-1 top-1 rounded-full bg-black/55 p-1.5 text-white opacity-0 transition group-hover:opacity-100"
-                title="Remover"
+                title={t('common.remover')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
