@@ -11,6 +11,7 @@ const EMPTY_WAITLIST: WaitlistModel[] = [];
 const EMPTY_SERVICES: ServiceModel[] = [];
 const EMPTY_PROFS: ProfessionalModel[] = [];
 import { PageHeader } from '@/components/common/PageHeader';
+import { ProfBackButton } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -247,6 +248,7 @@ export default function AdminListaEsperaPage() {
 
   return (
     <div className="w-full">
+      <ProfBackButton />
       <PageHeader
         title={t('wl.title')}
         subtitle={t('wl.subtitle')}

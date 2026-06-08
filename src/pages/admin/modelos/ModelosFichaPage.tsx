@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ProfBackButton } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -103,6 +104,7 @@ export default function ModelosFichaPage() {
 
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
+      <ProfBackButton />
       <PageHeader
         title={t('mod.ficha.title')}
         subtitle={t('mod.ficha.subtitle')}

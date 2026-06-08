@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ProfBackButton } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -93,6 +94,7 @@ export default function ModelosTermoPage() {
 
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
+      <ProfBackButton />
       <PageHeader
         title={t('mod.termo.title')}
         subtitle={t('mod.termo.subtitle')}

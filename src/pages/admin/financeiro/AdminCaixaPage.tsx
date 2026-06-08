@@ -20,6 +20,7 @@ import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ProfBackButton } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -104,6 +105,7 @@ export default function AdminCaixaPage() {
 
   return (
     <div>
+      <ProfBackButton />
       <PageHeader
         title={t('nav.caixa')}
         subtitle={caixa ? t('caixa.openSubtitle') : t('caixa.noneSubtitle')}

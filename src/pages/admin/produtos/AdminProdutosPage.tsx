@@ -23,6 +23,7 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ProfBackButton } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -127,6 +128,7 @@ export default function AdminProdutosPage() {
 
   return (
     <div>
+      <ProfBackButton />
       <PageHeader
         title={t('nav.produtos')}
         subtitle={t('prod.subtitle')}

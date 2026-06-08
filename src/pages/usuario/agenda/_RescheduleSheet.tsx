@@ -152,9 +152,23 @@ function Picker({
           if (b.hora_inicio && b.hora_fim) {
             const s = professionalsRepo.parseTimeToDate(b.hora_inicio, selectedDate);
             const e = professionalsRepo.parseTimeToDate(b.hora_fim, selectedDate);
-            allOccupied.push({ dateTime: s, duration: (e.getTime() - s.getTime()) / 60000 });
+            allOccupied.push({ dateTime: s, duration: (e.getTime() - s.getTime()) / 60000, type: 'block' });
           }
         });
+
+        // Respeita o intervalo de almoço do profissional (mesma regra do picker).
+        const lunchData = profData.lunch as any;
+        if (lunchData?.hora_inicio && lunchData?.hora_fim) {
+          const lStart = professionalsRepo.parseTimeToDate(lunchData.hora_inicio, selectedDate);
+          const lEnd = professionalsRepo.parseTimeToDate(lunchData.hora_fim, selectedDate);
+          if (lEnd.getTime() > lStart.getTime()) {
+            allOccupied.push({
+              dateTime: lStart,
+              duration: (lEnd.getTime() - lStart.getTime()) / 60000,
+              type: 'lunch',
+            });
+          }
+        }
 
         const duration = appointment.servicoDuracao ?? 60;
         const startTime = professionalsRepo.parseTimeToDate(ch.hora_inicio, selectedDate);
