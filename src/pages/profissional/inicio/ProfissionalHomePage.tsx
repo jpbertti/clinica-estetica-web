@@ -6,19 +6,24 @@ import {
   CalendarClock,
   ChartColumn,
   ClipboardList,
+  DollarSign,
   FileSignature,
   Hourglass,
   ShoppingBag,
+  Star,
   Users,
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
+import { reportsRepo } from '@/repositories/reports';
+import { evaluationsRepo } from '@/repositories/evaluations';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { Avatar } from '@/components/common/Avatar';
+import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
 import type { AppointmentStatus } from '@/types/models';
 
@@ -63,6 +68,7 @@ export default function ProfissionalHomePage() {
   const t = useT();
   const userId = useAuth((s) => s.userId);
   const userNome = useAuth((s) => s.userNome);
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const hasPermissao = useAuth((s) => s.hasPermissao);
 
   const [listView, setListView] = useState<'hoje' | 'proximos' | null>(null);
@@ -72,6 +78,35 @@ export default function ProfissionalHomePage() {
     queryFn: () => appointmentsRepo.getUpcoming(userId as string),
     enabled: !!userId,
   });
+
+  // Comissão do mês corrente (totalRevenue do relatório financeiro já é a soma
+  // da comissão do profissional no período).
+  const monthRange = useMemo(() => {
+    const now = new Date();
+    return {
+      start: new Date(now.getFullYear(), now.getMonth(), 1),
+      end: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59),
+    };
+  }, []);
+  const { data: financeiro } = useQuery({
+    queryKey: ['prof', 'home-comissao', clinicaAtivaId, userId, monthRange.start.getMonth()],
+    queryFn: () => reportsRepo.getProfessionalFinancial(clinicaAtivaId as string, userId as string, monthRange),
+    enabled: !!userId && !!clinicaAtivaId,
+  });
+  const comissaoMes = financeiro?.totalRevenue ?? 0;
+
+  // Avaliações do profissional (média e total — todo o período).
+  const { data: avaliacoes } = useQuery({
+    queryKey: ['prof', 'home-avaliacoes', userId],
+    queryFn: () => evaluationsRepo.listByProfessional(userId as string),
+    enabled: !!userId,
+  });
+  const { mediaNota, totalAval } = useMemo(() => {
+    const list = avaliacoes ?? [];
+    if (list.length === 0) return { mediaNota: 0, totalAval: 0 };
+    const soma = list.reduce((s, a) => s + (a.nota ?? 0), 0);
+    return { mediaNota: soma / list.length, totalAval: list.length };
+  }, [avaliacoes]);
 
   const { hoje, proximos, hojeList, proximosList } = useMemo(() => {
     const now = new Date();
@@ -115,6 +150,17 @@ export default function ProfissionalHomePage() {
         <button onClick={() => setListView('proximos')} className="h-full w-full text-left transition hover:opacity-90">
           <Kpi icon={<CalendarClock className="h-5 w-5" />} label={t('prof.home.kpiUpcoming')} value={proximos} />
         </button>
+        <button
+          onClick={() => navigate('/profissional/relatorios/detalhes/comissoes')}
+          className="h-full w-full text-left transition hover:opacity-90"
+        >
+          <Kpi icon={<DollarSign className="h-5 w-5" />} label={t('prof.home.kpiCommission')} value={currency(comissaoMes)} />
+        </button>
+        <Kpi
+          icon={<Star className="h-5 w-5" />}
+          label={t('prof.home.kpiRatings')}
+          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : '—'}
+        />
         <button
           onClick={() => navigate('/profissional/relatorios')}
           className="h-full w-full text-left transition hover:opacity-90"
