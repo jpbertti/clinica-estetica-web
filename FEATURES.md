@@ -21,6 +21,7 @@
 - **LGPD completo** (consentimento, exportar e excluir dados, banner de cookies).
 - **Onboarding guiado**, **PWA + Push**, **lembretes WhatsApp**, **NFS-e configurável**.
 - **Dados via TanStack Query** (cache/revalidação) nas telas de leitura.
+- **i18n PT/EN no app inteiro** (UI + componentes compartilhados + notificações bilíngues).
 
 ---
 
@@ -77,6 +78,9 @@ e bloquear quando `status not in (trial, active)`.
   filtro por profissional, formas de pagamento com rótulos corretos, **faturamento por
   origem (online × presencial)**.
 - ✅ **NFS-e configurável por clínica**.
+- ✅ **Central de notificações** (sino) para cliente e profissional — agendamentos,
+  confirmações/cancelamentos, pagamentos (com valor), avaliações e boas-vindas; detalhe
+  mostra a clínica de origem (nome, endereço, telefone). Bilíngue (ver i18n em P3).
 - ✅ **Pagamento de pacote** (cobrança única) + **pacotes** no fluxo de agendamento.
 - ✅ **Pagamento online do cliente**: após confirmar o agendamento, escolhe **pagar na
   clínica** ou **online** (checkout Pix/cartão), com opção de **sinal (parcial)** ou
@@ -98,19 +102,25 @@ e bloquear quando `status not in (trial, active)`.
   + scripts `scripts/db-backup.ps1` e `scripts/db-restore-test.ps1` (restaura num
   Postgres descartável em Docker e roda validações). *Operacional: agendar o backup
   diário e registrar os testes de restore.*
-- ✅ **i18n (PT/EN)** — infraestrutura leve (`src/i18n`, sem dependência nova), seletor
-  de idioma persistido e visível também na **área do cliente**, `<html lang>` dinâmico,
-  **navegação dos shells** + **funil de entrada do cliente** (login, cadastro, bottom nav)
-  + **toda a área do PROFISSIONAL traduzida** (Início, Perfil, Config. da Agenda, Agenda,
-  Novo agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV e datas via `Intl`)
-  + **ADMIN — completo**: Dashboard, Agendamentos (lista + novo), Lista de espera, Clientes,
-  Caixa, Relatórios, **cadastros** (Serviços/Pacotes, Produtos, Profissionais + vínculos e
-  horários, Promoções), **Configurações inteiras** (hub, identidade, contato, taxas, horários
-  e bloqueios, pagamentos online, NFS-e, detalhes da clínica) e as telas compartilhadas de
-  **prontuário/anamnese, termo de consentimento e fotos antes/depois**.
-  *Pendente (fora do escopo desta rodada): fluxo completo do CLIENTE (`usuario/**`: agenda,
-  serviços, perfil, checkout), editores de modelos de ficha/termo, lembretes (admin),
-  super-admin e páginas legais — mesmo padrão `useT()` quando priorizadas.*
+- ✅ **i18n (PT/EN) — COMPLETO (app inteiro)** — infraestrutura leve (`src/i18n`, sem
+  dependência nova) com **interpolação de parâmetros**, seletor de idioma persistido,
+  `<html lang>` dinâmico e datas/horas via `Intl`. Cobertura:
+  - **CLIENTE** completo (`usuario/**`: agenda, serviços/pacotes, perfil, checkout,
+    confirmações/reagendamentos, alterar senha, notificações) + funil de entrada
+    (login, cadastro, **cadastro de clínica**, **escolher clínica**, bottom nav).
+  - **PROFISSIONAL** completo (Início + KPIs, Perfil, Config. da Agenda, Agenda, Novo
+    agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV).
+  - **ADMIN** completo (Dashboard, Agendamentos, Lista de espera, Clientes, Caixa,
+    Relatórios, cadastros, **Configurações inteiras**, **Lembretes**, prontuário/anamnese,
+    termo, fotos) + **editores de modelos de ficha/termo**.
+  - **SUPER-ADMIN** (clínicas, formulário, membros) e **páginas legais** (Termos, Política).
+  - **Componentes compartilhados**: visualizações da agenda (lista/grid/mês, menu de ações,
+    badges de status), diálogos de **pagamento** e **seleção de cliente**, **sinos** de
+    notificação (cliente/profissional e atividades do admin), banner de trial, onboarding e
+    shells.
+  - **Notificações bilíngues** — gravadas com `metadata.i18n` (chave + params) e
+    **renderizadas no idioma do usuário** na exibição (datas via `Intl`), com **fallback PT**
+    para notificações antigas.
 - ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
   **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
   (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
@@ -143,5 +153,7 @@ configurações da clínica, NFS-e, promoções e horários globais.
   - `database/migration_pagamentos_config.sql`
   - `database/migration_lgpd_consentimentos.sql`
   - `database/migration_lgpd_direitos.sql`
+  - `database/migration_almoco_agendamento.sql` *(trigger `trg_check_almoco`: rejeita
+    agendamento sobre o intervalo de almoço do profissional — reforço server-side)*
 - **Backups:** agendar `scripts/db-backup.ps1` (diário, cópia off-site) e executar o
   **teste de restore** periodicamente (ver runbook), registrando o resultado.
