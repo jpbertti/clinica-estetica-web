@@ -353,26 +353,31 @@ export default function AdminAgendamentosPage() {
     let titulo = 'Status de Agendamento';
     let mensagem = `O status do seu agendamento de ${servico} foi atualizado.`;
     let tipo = 'status_change';
+    let i18nBase: string | null = null;
     switch (newStatus) {
       case 'concluido':
         titulo = 'Atendimento Finalizado';
         mensagem = `Seu atendimento de ${servico} em ${dateStr} às ${timeStr} foi finalizado.`;
         tipo = 'concluido';
+        i18nBase = 'completed';
         break;
       case 'confirmado':
         titulo = 'Agendamento Confirmado';
         mensagem = `Seu agendamento de ${servico} foi confirmado para ${dateStr} às ${timeStr}.`;
         tipo = 'confirmado';
+        i18nBase = 'confirmed';
         break;
       case 'cancelado':
         titulo = 'Agendamento Cancelado';
         mensagem = `Seu agendamento de ${servico} para ${dateStr} às ${timeStr} foi cancelado.`;
         tipo = 'cancelamento';
+        i18nBase = 'cancelled';
         break;
       case 'no_show':
         titulo = 'No-show Registrado';
         mensagem = `Registramos sua ausência em ${servico} em ${dateStr} às ${timeStr}.`;
         tipo = 'no_show';
+        i18nBase = 'noshow';
         break;
       case 'pagar':
         titulo = 'Pagamento Lançado';
@@ -380,6 +385,7 @@ export default function AdminAgendamentosPage() {
           paymentData?.valor_total != null ? `. Valor: ${currency(paymentData.valor_total)}` : ''
         }.`;
         tipo = 'pagamento';
+        i18nBase = 'payment';
         break;
     }
     const valorPago = newStatus === 'pagar' ? paymentData?.valor_total : undefined;
@@ -390,7 +396,21 @@ export default function AdminAgendamentosPage() {
         titulo,
         mensagem,
         tipo,
-        metadata: valorPago != null ? { valor: valorPago } : undefined,
+        metadata: i18nBase
+          ? {
+              ...(valorPago != null ? { valor: valorPago } : {}),
+              i18n: {
+                titleKey: `notif.${i18nBase}.title`,
+                msgKey:
+                  i18nBase === 'payment' && valorPago == null
+                    ? 'notif.payment.msgNoValue'
+                    : `notif.${i18nBase}.msg`,
+                params: { servico },
+                dt: appt.dataHora,
+                ...(valorPago != null ? { valor: valorPago } : {}),
+              },
+            }
+          : undefined,
       });
       await notificationsRepo.create({
         userId,

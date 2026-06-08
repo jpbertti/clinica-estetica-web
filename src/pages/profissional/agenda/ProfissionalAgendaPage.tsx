@@ -344,32 +344,38 @@ export default function ProfissionalAgendaPage() {
     let titulo = 'Status de Agendamento';
     let mensagem = `O status do seu agendamento de ${servico} foi atualizado.`;
     let tipo = 'status_change';
+    let i18nBase: string | null = null;
 
     switch (newStatus) {
       case 'concluido':
         titulo = 'Atendimento Finalizado';
         mensagem = `Seu atendimento de ${servico} em ${dateStr} às ${timeStr} foi finalizado.`;
         tipo = 'concluido';
+        i18nBase = 'completed';
         break;
       case 'confirmado':
         titulo = 'Agendamento Confirmado';
         mensagem = `Seu agendamento de ${servico} foi confirmado para ${dateStr} às ${timeStr}.`;
         tipo = 'confirmado';
+        i18nBase = 'confirmed';
         break;
       case 'cancelado':
         titulo = 'Agendamento Cancelado';
         mensagem = `Seu agendamento de ${servico} para ${dateStr} às ${timeStr} foi cancelado.`;
         tipo = 'cancelamento';
+        i18nBase = 'cancelled';
         break;
       case 'no_show':
         titulo = 'No-show Registrado';
         mensagem = `Registramos que você não compareceu ao agendamento de ${servico} em ${dateStr} às ${timeStr}.`;
         tipo = 'no_show';
+        i18nBase = 'noshow';
         break;
       case 'pagar':
         titulo = 'Pagamento Lançado';
         mensagem = `Pagamento do atendimento de ${servico} em ${dateStr} às ${timeStr} registrado. Valor: ${currency(valor)}.`;
         tipo = 'pagamento';
+        i18nBase = 'payment';
         break;
     }
 
@@ -380,7 +386,18 @@ export default function ProfissionalAgendaPage() {
         titulo,
         mensagem,
         tipo,
-        metadata: tipo === 'pagamento' ? { valor } : undefined,
+        metadata: i18nBase
+          ? {
+              ...(tipo === 'pagamento' ? { valor } : {}),
+              i18n: {
+                titleKey: `notif.${i18nBase}.title`,
+                msgKey: `notif.${i18nBase}.msg`,
+                params: { servico },
+                dt: appt.dataHora,
+                ...(tipo === 'pagamento' ? { valor } : {}),
+              },
+            }
+          : undefined,
       });
       await notificationsRepo.create({
         userId,

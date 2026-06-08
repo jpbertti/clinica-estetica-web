@@ -161,6 +161,14 @@ export default function AvaliarAtendimentoPage() {
             titulo: 'Avaliação Recebida! ✨',
             mensagem: `Obrigado por compartilhar sua opinião sobre o atendimento de ${appointment.servicoNome} do dia ${fmtDate} às ${fmtTime}. Sua experiência é muito importante para nós!`,
             tipo: 'avaliacao',
+            metadata: {
+              i18n: {
+                titleKey: 'notif.evaluation.title',
+                msgKey: 'notif.evaluation.msg',
+                params: { servico: appointment.servicoNome ?? '' },
+                dt: appointment.dataHora,
+              },
+            },
           });
         } catch {
           // optional

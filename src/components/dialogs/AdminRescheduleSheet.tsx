@@ -180,9 +180,18 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
       try {
         await notificationsRepo.create({
           userId: appointment.clienteId,
+          clinicaId: appointment.clinicaId ?? null,
           titulo: 'Agendamento Reagendado',
           mensagem: `Seu agendamento de ${servico} foi alterado para ${dateStr} às ${timeStr}.`,
           tipo: 'reagendamento',
+          metadata: {
+            i18n: {
+              titleKey: 'notif.reschedule.title',
+              msgKey: 'notif.reschedule.msg',
+              params: { servico },
+              dt: newDateTime.toISOString(),
+            },
+          },
         });
       } catch (e) {
         console.warn('Falha ao notificar cliente:', e);

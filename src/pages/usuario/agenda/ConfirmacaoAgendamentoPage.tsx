@@ -204,7 +204,15 @@ export default function ConfirmacaoAgendamentoPage() {
           titulo: 'Agendamento realizado',
           mensagem: `Seu agendamento de ${serviceName} foi marcado para o dia ${datStr} às ${fmtTime(start)}.`,
           tipo: 'agendamento',
-          metadata: { agendamentoId: created.id },
+          metadata: {
+            agendamentoId: created.id,
+            i18n: {
+              titleKey: 'notif.booking.title',
+              msgKey: 'notif.booking.msg',
+              params: { servico: serviceName },
+              dt: start.toISOString(),
+            },
+          },
         });
       } catch {
         // optional

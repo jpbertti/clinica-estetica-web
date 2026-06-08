@@ -89,6 +89,10 @@ export const notificationsRepo = {
       titulo: 'Boas-vindas à Vellora! 💚',
       mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Que bom ter você na Vellora. Aqui você agenda seus procedimentos, acompanha seus atendimentos e aproveita uma experiência de cuidado feita para você.`,
       tipo: 'boas_vindas',
+      // Renderização bilíngue na exibição (só quando temos o primeiro nome).
+      metadata: primeiroNome
+        ? { i18n: { titleKey: 'notif.welcome.title', msgKey: 'notif.welcome.msg', params: { nome: primeiroNome } } }
+        : null,
       is_lida: false,
       data_criacao: new Date().toISOString(),
     });

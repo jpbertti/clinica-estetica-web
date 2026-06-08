@@ -20,9 +20,10 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { supabase } from '@/lib/supabase';
 import { currency } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
-import { useT, useI18n } from '@/i18n';
+import { useT, useI18n, type TParams } from '@/i18n';
+import { renderNotif } from '@/features/notificacoes/display';
 
-type TFunc = (key: string) => string;
+type TFunc = (key: string, params?: TParams) => string;
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -219,6 +220,8 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
 
 function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const { titulo, mensagem } = renderNotif(n, lang, t);
   return (
     <button
       onClick={onTap}
@@ -231,8 +234,8 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
           {iconFor(n.tipo)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{n.titulo}</p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">{n.mensagem}</p>
+          <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{titulo}</p>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">{mensagem}</p>
           <div className="mt-3 flex items-center justify-between">
             <span className="text-[11px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ACCENT}CC` }}>
               {fmtHora(n.dataCriacao)} · {categoryLabel(n.tipo, t)}
@@ -275,6 +278,8 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
       ? ((n.metadata as any).valor as number)
       : null;
 
+  const { titulo, mensagem } = renderNotif(n, lang, t);
+
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
       <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
@@ -293,7 +298,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 {iconFor(n.tipo, 'h-6 w-6')}
               </span>
               <div className="min-w-0 flex-1">
-                <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>{n.titulo}</h4>
+                <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>{titulo}</h4>
                 <p className="text-xs font-medium text-gray-500">{fmtDataHora(n.dataCriacao, lang)}</p>
               </div>
             </div>
@@ -308,7 +313,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{t('un.message')}</p>
               </>
             )}
-            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{n.mensagem}</p>
+            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{mensagem}</p>
 
             {/* Clínica de origem da notificação (nome, endereço, telefone). */}
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (

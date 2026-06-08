@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
+import { renderNotif } from '@/features/notificacoes/display';
 
 export default function ProfissionalNotificacoesPage() {
   const { userId } = useAuth();
@@ -167,6 +168,8 @@ function NotificationCard({
   onClick?: () => void;
 }) {
   const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const { titulo, mensagem } = renderNotif(n, lang, t);
   const Icon = iconForType(n.tipo);
   const date = new Date(n.dataCriacao);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -191,10 +194,10 @@ function NotificationCard({
               n.isLida ? 'text-primary/60' : 'text-primary'
             )}
           >
-            {n.titulo}
+            {titulo}
           </p>
           <p className={cn('mt-1 text-sm', n.isLida ? 'text-ink-muted/80' : 'text-ink')}>
-            {n.mensagem}
+            {mensagem}
           </p>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
             {hh}:{mi} · {t(categoryLabelKey(n.tipo))}
