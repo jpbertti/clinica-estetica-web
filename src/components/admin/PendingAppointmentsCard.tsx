@@ -49,7 +49,9 @@ export function PendingAppointmentsCard() {
   });
 
   const total = pendentes.length;
-  const tone = total > 0 ? 'text-status-warning' : 'text-accent';
+  // Quando há pendentes, o card inteiro fica em cor de destaque (âmbar) para
+  // chamar a atenção do admin; sem pendentes, fica igual aos demais cards.
+  const alert = total > 0;
 
   const toggleMenu = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
     if (menu?.id === id) {
@@ -86,17 +88,34 @@ export function PendingAppointmentsCard() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg"
+        className={cn(
+          'rounded-2xl p-4 text-left shadow-card transition',
+          alert
+            ? 'bg-status-warning text-white ring-2 ring-status-warning/40 hover:brightness-95'
+            : 'bg-white hover:bg-bg'
+        )}
       >
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+          <span
+            className={cn(
+              'text-[10px] font-bold uppercase tracking-widest',
+              alert ? 'text-white/90' : 'text-ink-muted'
+            )}
+          >
             {t('dash.pending.title')}
           </span>
-          <span className={cn('shrink-0', tone)}>
+          <span className={cn('shrink-0', alert ? 'text-white' : 'text-accent')}>
             <CalendarClock className="h-5 w-5" />
           </span>
         </div>
-        <p className={cn('font-display text-2xl font-bold leading-tight', tone)}>{total}</p>
+        <p
+          className={cn(
+            'font-display text-2xl font-bold leading-tight',
+            alert ? 'text-white' : 'text-primary'
+          )}
+        >
+          {total}
+        </p>
       </button>
 
       <Modal
