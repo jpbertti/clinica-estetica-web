@@ -157,6 +157,7 @@ export default function AvaliarAtendimentoPage() {
           // 1) Agradecimento ao cliente.
           await notificationsRepo.create({
             userId: appointment.clienteId,
+            clinicaId: appointment.clinicaId ?? null,
             titulo: 'Avaliação Recebida! ✨',
             mensagem: `Obrigado por compartilhar sua opinião sobre o atendimento de ${appointment.servicoNome} do dia ${fmtDate} às ${fmtTime}. Sua experiência é muito importante para nós!`,
             tipo: 'avaliacao',

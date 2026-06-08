@@ -376,9 +376,11 @@ export default function ProfissionalAgendaPage() {
     try {
       await notificationsRepo.create({
         userId: appt.clienteId,
+        clinicaId: appt.clinicaId ?? null,
         titulo,
         mensagem,
         tipo,
+        metadata: tipo === 'pagamento' ? { valor } : undefined,
       });
       await notificationsRepo.create({
         userId,

@@ -4,6 +4,7 @@ import type { NotificationModel } from '@/types/models';
 const map = (row: any): NotificationModel => ({
   id: row.id,
   userId: row.user_id,
+  clinicaId: row.clinica_id ?? null,
   titulo: row.titulo,
   mensagem: row.mensagem,
   tipo: row.tipo,
@@ -66,6 +67,31 @@ export const notificationsRepo = {
       data_criacao: new Date().toISOString(),
     });
     if (error) throw error;
+  },
+
+  /**
+   * Cria a notificação de boas-vindas da Vellora (uma única vez por usuário).
+   * Sem detalhes — apenas a saudação com o nome do cliente. Idempotente.
+   */
+  async ensureWelcome(userId: string, nome?: string | null) {
+    const { data: existing } = await supabase
+      .from('notificacoes')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('tipo', 'boas_vindas')
+      .limit(1)
+      .maybeSingle();
+    if (existing) return;
+    const primeiroNome = (nome ?? '').trim().split(' ')[0];
+    await supabase.from('notificacoes').insert({
+      user_id: userId,
+      clinica_id: null,
+      titulo: 'Boas-vindas à Vellora! 💚',
+      mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Que bom ter você na Vellora. Aqui você agenda seus procedimentos, acompanha seus atendimentos e aproveita uma experiência de cuidado feita para você.`,
+      tipo: 'boas_vindas',
+      is_lida: false,
+      data_criacao: new Date().toISOString(),
+    });
   },
 
   /** Notifica os admins de UMA clínica específica. */

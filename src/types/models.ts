@@ -238,6 +238,7 @@ export interface EvaluationModel {
 export interface NotificationModel {
   id: string;
   userId: string;
+  clinicaId?: string | null;
   titulo: string;
   mensagem: string;
   tipo?: string | null;

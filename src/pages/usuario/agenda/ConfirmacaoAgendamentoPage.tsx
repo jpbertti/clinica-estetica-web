@@ -197,6 +197,15 @@ export default function ConfirmacaoAgendamentoPage() {
           mensagem: `Você tem um novo agendamento: ${serviceName} às ${interval} no dia ${datStr}.`,
           tipo: 'agendamento',
         });
+        // Notifica o próprio cliente (feed de notificações do usuário).
+        await notificationsRepo.create({
+          userId: clientId,
+          clinicaId,
+          titulo: 'Agendamento realizado',
+          mensagem: `Seu agendamento de ${serviceName} foi marcado para o dia ${datStr} às ${fmtTime(start)}.`,
+          tipo: 'agendamento',
+          metadata: { agendamentoId: created.id },
+        });
       } catch {
         // optional
       }

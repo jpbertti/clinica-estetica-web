@@ -3,17 +3,22 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  Building2,
   CalendarCheck,
   CalendarOff,
   CheckCircle,
   Construction,
   Layers,
+  MapPin,
+  Phone,
   Sparkles,
   UserPlus,
   Wallet,
   X,
 } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
+import { supabase } from '@/lib/supabase';
+import { currency } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
 
 const COLOR_PRIMARY = '#2F5E46';
@@ -32,7 +37,9 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'confirmado':
     case 'concluido':
     case 'status_change': return <CheckCircle className={className} />;
-    case 'avaliacao': return <Sparkles className={className} />;
+    case 'avaliacao':
+    case 'avaliacao_recebida': return <Sparkles className={className} />;
+    case 'boas_vindas': return <Sparkles className={className} />;
     case 'pagamento': return <Wallet className={className} />;
     case 'novo_usuario': return <UserPlus className={className} />;
     case 'novo_procedimento': return <Layers className={className} />;
@@ -50,6 +57,8 @@ function categoryLabel(tipo?: string | null) {
     case 'concluido':
     case 'status_change': return 'Atualização';
     case 'avaliacao': return 'Agradecimento';
+    case 'avaliacao_recebida': return 'Avaliação recebida';
+    case 'boas_vindas': return 'Boas-vindas';
     case 'novo_usuario': return 'Novo Cliente';
     case 'novo_procedimento': return 'Novo Procedimento';
     case 'novo_profissional': return 'Nova Contratação';
@@ -234,6 +243,33 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
 }
 
 function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () => void }) {
+  const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
+
+  // Carrega a clínica da notificação para o usuário saber de onde ela veio.
+  useEffect(() => {
+    if (!n.clinicaId) { setClinica(null); return; }
+    let cancel = false;
+    supabase
+      .from('configuracoes_clinica')
+      .select('nome_comercial, endereco, telefone_fixo, whatsapp')
+      .eq('clinica_id', n.clinicaId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancel || !data) return;
+        setClinica({
+          nome: data.nome_comercial ?? null,
+          endereco: data.endereco ?? null,
+          telefone: data.telefone_fixo || data.whatsapp || null,
+        });
+      });
+    return () => { cancel = true; };
+  }, [n.clinicaId]);
+
+  const valorPago =
+    n.tipo === 'pagamento' && n.metadata && typeof (n.metadata as any).valor === 'number'
+      ? ((n.metadata as any).valor as number)
+      : null;
+
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
       <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
@@ -259,10 +295,43 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
 
             <div className="my-6 border-t border-divider" />
 
-            <InfoRow label="Tipo" value={categoryLabel(n.tipo)} />
-
-            <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>Mensagem</p>
+            {/* Boas-vindas: sem detalhes — apenas a mensagem de saudação. */}
+            {n.tipo !== 'boas_vindas' && (
+              <>
+                <InfoRow label="Tipo" value={categoryLabel(n.tipo)} />
+                {valorPago != null && <InfoRow label="Valor pago" value={currency(valorPago)} />}
+                <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>Mensagem</p>
+              </>
+            )}
             <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{n.mensagem}</p>
+
+            {/* Clínica de origem da notificação (nome, endereço, telefone). */}
+            {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (
+              <>
+                <div className="my-6 border-t border-divider" />
+                <p className="text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>Clínica</p>
+                <div className="mt-3 space-y-2.5">
+                  {clinica.nome && (
+                    <div className="flex items-center gap-2.5">
+                      <Building2 className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
+                      <span className="text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{clinica.nome}</span>
+                    </div>
+                  )}
+                  {clinica.endereco && (
+                    <div className="flex items-start gap-2.5">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
+                      <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.endereco}</span>
+                    </div>
+                  )}
+                  {clinica.telefone && (
+                    <div className="flex items-center gap-2.5">
+                      <Phone className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
+                      <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.telefone}</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
           <div className="h-4" />
         </div>

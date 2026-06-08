@@ -15,6 +15,7 @@ import {
   Images,
   ListOrdered,
   MapPin,
+  Phone,
   Sparkles,
   Star,
   XCircle,
@@ -30,6 +31,7 @@ import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, pagamentosRepo, t
 import type { PagamentoConfigPublico } from '@/types/models';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { useAppConfig } from '@/stores/appConfig';
+import { supabase } from '@/lib/supabase';
 import { currency } from '@/utils/format';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
@@ -62,7 +64,10 @@ export default function DetalhesAgendamentoPage() {
     | (AppointmentModel & { evaluation?: EvaluationModel | null })
     | undefined;
   const [appointment, setAppointment] = useState(stateAppt);
-  const { nomeComercial, endereco, cidade, uf, logoUrl } = useAppConfig();
+  const { nomeComercial, endereco, cidade, uf, logoUrl, telefoneFixo, whatsapp } = useAppConfig();
+  // Contato da clínica DO agendamento (pode diferir da clínica ativa). Sempre
+  // exibimos nome, endereço e telefone nos detalhes.
+  const [clinicInfo, setClinicInfo] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
   const [showReschedule, setShowReschedule] = useState(false);
   const [reciboOpen, setReciboOpen] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
@@ -92,6 +97,27 @@ export default function DetalhesAgendamentoPage() {
     pagamentosRepo.getConfigPublica(cid)
       .then((c) => { if (!cancel) setPayCfg(c); })
       .catch(() => { /* sem config / indisponível */ });
+    return () => { cancel = true; };
+  }, [appointment?.clinicaId]);
+
+  // Carrega nome/endereço/telefone da clínica do agendamento (config pública).
+  useEffect(() => {
+    const cid = appointment?.clinicaId;
+    if (!cid) { setClinicInfo(null); return; }
+    let cancel = false;
+    supabase
+      .from('configuracoes_clinica')
+      .select('nome_comercial, endereco, telefone_fixo, whatsapp')
+      .eq('clinica_id', cid)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancel || !data) return;
+        setClinicInfo({
+          nome: data.nome_comercial ?? null,
+          endereco: data.endereco ?? null,
+          telefone: data.telefone_fixo || data.whatsapp || null,
+        });
+      });
     return () => { cancel = true; };
   }, [appointment?.clinicaId]);
 
@@ -404,8 +430,13 @@ export default function DetalhesAgendamentoPage() {
                   <DetailCard
                     icon={<MapPin className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
                     label={t('apd.location')}
-                    value={nomeComercial}
-                    subtitle={endereco ?? '-'}
+                    value={clinicInfo?.nome || appointment.clinicaNome || nomeComercial}
+                    subtitle={clinicInfo?.endereco || endereco || '-'}
+                  />
+                  <DetailCard
+                    icon={<Phone className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    label={t('apd.clinicPhone')}
+                    value={clinicInfo?.telefone || telefoneFixo || whatsapp || '-'}
                   />
                 </div>
 

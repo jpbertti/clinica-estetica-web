@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { professionalsRepo } from '@/repositories/professionals';
+import { notificationsRepo } from '@/repositories/notifications';
 import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
@@ -323,6 +324,11 @@ export const useAuth = create<AuthState>((set, get) => ({
     await get().refreshClinicas();
     set({ isAuthenticated: true });
     track('login', { tipo: get().userTipo });
+    // Boas-vindas da Vellora para clientes (uma vez só; best-effort).
+    if (get().userTipo === 'cliente') {
+      const uid = get().userId;
+      if (uid) notificationsRepo.ensureWelcome(uid, get().userNome).catch(() => {});
+    }
   },
 
   register: async ({ nome, email, telefone, password, tipo = 'cliente', cargo }) => {

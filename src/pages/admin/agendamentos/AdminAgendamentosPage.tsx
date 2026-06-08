@@ -28,6 +28,7 @@ import { caixaRepo } from '@/repositories/caixa';
 import { notificationsRepo } from '@/repositories/notifications';
 import { nfseRepo } from '@/repositories/nfse';
 import { supabase } from '@/lib/supabase';
+import { currency } from '@/utils/format';
 import type {
   AppointmentModel,
   AppointmentStatus,
@@ -375,12 +376,22 @@ export default function AdminAgendamentosPage() {
         break;
       case 'pagar':
         titulo = 'Pagamento Lançado';
-        mensagem = `Pagamento do atendimento de ${servico} em ${dateStr} às ${timeStr} registrado.`;
+        mensagem = `Pagamento do atendimento de ${servico} em ${dateStr} às ${timeStr} registrado${
+          paymentData?.valor_total != null ? `. Valor: ${currency(paymentData.valor_total)}` : ''
+        }.`;
         tipo = 'pagamento';
         break;
     }
+    const valorPago = newStatus === 'pagar' ? paymentData?.valor_total : undefined;
     try {
-      await notificationsRepo.create({ userId: appt.clienteId, titulo, mensagem, tipo });
+      await notificationsRepo.create({
+        userId: appt.clienteId,
+        clinicaId: appt.clinicaId ?? null,
+        titulo,
+        mensagem,
+        tipo,
+        metadata: valorPago != null ? { valor: valorPago } : undefined,
+      });
       await notificationsRepo.create({
         userId,
         titulo: 'Alteração Realizada',

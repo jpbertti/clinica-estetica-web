@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronDown, LogIn, LogOut, User } from 'lucide-react';
+import { Bell, CalendarDays, ChevronDown, LogIn, LogOut, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { UserNotificationsModal } from '@/components/common/UserNotificationsModal';
+import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -14,10 +16,14 @@ import { useT } from '@/i18n';
 export function ClienteTopBar({ className }: { className?: string }) {
   const navigate = useNavigate();
   const t = useT();
-  const { isAuthenticated, userNome, userAvatarUrl } = useAuth();
+  const { isAuthenticated, userId, userNome, userAvatarUrl } = useAuth();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Sino de notificações (mesmo padrão do admin/profissional).
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -29,13 +35,39 @@ export function ClienteTopBar({ className }: { className?: string }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated || !userId) {
+      setUnread(0);
+      return;
+    }
+    const refresh = () =>
+      notificationsRepo.getUnreadCount(userId).then(setUnread).catch(() => setUnread(0));
+    refresh();
+    window.addEventListener('notif:changed', refresh);
+    return () => window.removeEventListener('notif:changed', refresh);
+  }, [isAuthenticated, userId]);
+
   return (
+    <>
     <div className={cn('flex items-center justify-between gap-3', className)}>
       <img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto md:h-8" />
 
       <div className="flex items-center gap-2">
         {isAuthenticated ? (
           <>
+            <button
+              onClick={() => setNotifOpen(true)}
+              className="relative rounded-full bg-white p-2 text-primary shadow-card transition hover:shadow-elev"
+              title={t('common.notificacoes')}
+              aria-label={t('common.notificacoes')}
+            >
+              <Bell className="h-5 w-5" />
+              {unread > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
+            </button>
             <LanguageSwitcher compact />
             <div className="relative" ref={userMenuRef}>
               <button
@@ -114,6 +146,11 @@ export function ClienteTopBar({ className }: { className?: string }) {
         )}
       </div>
     </div>
+
+    {notifOpen && userId && (
+      <UserNotificationsModal userId={userId} onClose={() => setNotifOpen(false)} />
+    )}
+    </>
   );
 }
 
