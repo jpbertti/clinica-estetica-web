@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, LogOut, ShieldCheck, UserCog } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 /**
  * Mostrada quando o profissional/admin tem mais de 1 clínica vinculada e
@@ -9,6 +10,7 @@ import { cn } from '@/lib/cn';
  */
 export default function EscolherClinicaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const {
     clinicasAcessiveis,
     setClinicaAtiva,
@@ -35,11 +37,11 @@ export default function EscolherClinicaPage() {
         <header className="mb-8 flex items-start justify-between">
           <div>
             <h1 className="font-display text-3xl font-bold text-primary">
-              Olá{userNome ? `, ${userNome.split(' ')[0]}` : ''}
+              {t('pick.hello')}{userNome ? `, ${userNome.split(' ')[0]}` : ''}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
-              Selecione a clínica que deseja acessar agora.
-              {admin ? ' Você pode trocar de clínica a qualquer momento no menu.' : ''}
+              {t('pick.subtitle')}
+              {admin ? t('pick.adminHint') : ''}
             </p>
           </div>
           <button
@@ -47,7 +49,7 @@ export default function EscolherClinicaPage() {
             className="inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
           >
             <LogOut className="h-4 w-4" />
-            Sair
+            {t('pick.logout')}
           </button>
         </header>
 
@@ -77,12 +79,12 @@ export default function EscolherClinicaPage() {
                       {isAdminPapel ? (
                         <>
                           <ShieldCheck className="h-3 w-3" />
-                          Administrador
+                          {t('pick.admin')}
                         </>
                       ) : (
                         <>
                           <UserCog className="h-3 w-3" />
-                          Profissional
+                          {t('common.profissional')}
                         </>
                       )}
                     </p>

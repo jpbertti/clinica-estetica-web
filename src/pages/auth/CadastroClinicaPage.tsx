@@ -29,6 +29,7 @@ import { Loading } from '@/components/common/Loading';
 import { cepMask, currency, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { registrarConsentimento } from '@/features/lgpd/consent';
+import { useT } from '@/i18n';
 
 function slugify(s: string) {
   return s
@@ -44,6 +45,7 @@ type Step = 1 | 2 | 3 | 4;
 
 export default function CadastroClinicaPage() {
   const navigate = useNavigate();
+  const t = useT();
   const login = useAuth((s) => s.login);
   const setFromSlug = useClinicSelection((s) => s.setFromSlug);
 
@@ -97,11 +99,12 @@ export default function CadastroClinicaPage() {
         setPlanos(list);
         if (list.length > 0) setPlanoId(list[0].id);
       } catch (e: any) {
-        toast.error('Erro ao carregar planos: ' + (e?.message ?? ''));
+        toast.error(t('reg.loadPlansError') + (e?.message ?? ''));
       } finally {
         setLoadingPlanos(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Auto-slug pelo nome da clínica (até o usuário editar manualmente)
@@ -119,29 +122,29 @@ export default function CadastroClinicaPage() {
   const validateStep = (s: Step): Record<string, string> => {
     const errs: Record<string, string> = {};
     if (s === 1) {
-      if (!ownerNome.trim()) errs.ownerNome = 'Campo obrigatório';
-      else if (ownerNome.trim().length < 3) errs.ownerNome = 'Nome muito curto.';
-      if (!ownerEmail.trim()) errs.ownerEmail = 'Campo obrigatório';
+      if (!ownerNome.trim()) errs.ownerNome = t('reg.required');
+      else if (ownerNome.trim().length < 3) errs.ownerNome = t('reg.nameShort');
+      if (!ownerEmail.trim()) errs.ownerEmail = t('reg.required');
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim()))
-        errs.ownerEmail = 'E-mail inválido.';
-      if (!ownerPassword) errs.ownerPassword = 'Campo obrigatório';
+        errs.ownerEmail = t('cli.perfil.invalidEmail');
+      if (!ownerPassword) errs.ownerPassword = t('reg.required');
       else if (ownerPassword.length < 6)
-        errs.ownerPassword = 'Senha precisa ter ao menos 6 caracteres.';
-      if (!ownerTelefone.trim()) errs.ownerTelefone = 'Campo obrigatório';
+        errs.ownerPassword = t('reg.pwdMin6');
+      if (!ownerTelefone.trim()) errs.ownerTelefone = t('reg.required');
       else if (ownerTelefone.replace(/\D/g, '').length < 10)
-        errs.ownerTelefone = 'Telefone inválido.';
+        errs.ownerTelefone = t('cli.perfil.invalidPhone');
     }
     if (s === 2) {
-      if (!clinicaNome.trim()) errs.clinicaNome = 'Campo obrigatório';
-      if (!clinicaSlug.trim()) errs.clinicaSlug = 'Campo obrigatório';
+      if (!clinicaNome.trim()) errs.clinicaNome = t('reg.required');
+      if (!clinicaSlug.trim()) errs.clinicaSlug = t('reg.required');
       else if (!/^[a-z0-9-]+$/.test(clinicaSlug))
-        errs.clinicaSlug = 'Use apenas minúsculas, números e hífen.';
-      if (!clinicaCidade.trim()) errs.clinicaCidade = 'Campo obrigatório';
+        errs.clinicaSlug = t('reg.slugRule');
+      if (!clinicaCidade.trim()) errs.clinicaCidade = t('reg.required');
       if (!clinicaUf.trim() || clinicaUf.length !== 2)
-        errs.clinicaUf = 'UF com 2 letras.';
+        errs.clinicaUf = t('reg.ufRule');
     }
     if (s === 3) {
-      if (!planoId) errs.plano = 'Escolha um plano para continuar.';
+      if (!planoId) errs.plano = t('reg.choosePlan');
     }
     return errs;
   };
@@ -153,7 +156,7 @@ export default function CadastroClinicaPage() {
       const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`);
       const data = await res.json();
       if (data?.erro) {
-        toast.error('CEP não encontrado.');
+        toast.error(t('reg.cepNotFound'));
         return;
       }
       if (data?.logradouro) setClinicaRua(data.logradouro);
@@ -168,7 +171,7 @@ export default function CadastroClinicaPage() {
         return next;
       });
     } catch {
-      toast.error('Não foi possível buscar o CEP. Preencha Cidade e UF manualmente.');
+      toast.error(t('reg.cepError'));
     } finally {
       setBuscandoCep(false);
     }
@@ -185,7 +188,7 @@ export default function CadastroClinicaPage() {
     const errs = validateStep(step);
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
-      toast.error('Preencha os campos obrigatórios.');
+      toast.error(t('reg.fillRequired'));
       return;
     }
     setStep((step + 1) as Step);
@@ -207,7 +210,7 @@ export default function CadastroClinicaPage() {
 
   const handleSubmit = async () => {
     if (!aceito) {
-      toast.error('Você precisa aceitar a Política de Privacidade e os Termos de Uso.');
+      toast.error(t('reg.mustAccept'));
       return;
     }
     setSubmitting(true);
@@ -248,10 +251,10 @@ export default function CadastroClinicaPage() {
       }
       // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
       await setFromSlug(clinicaSlug.trim());
-      toast.success('Clínica cadastrada com sucesso! Bem-vindo ao trial.');
+      toast.success(t('reg.success'));
       navigate('/admin', { replace: true });
     } catch (e: any) {
-      const msg = e?.message ?? 'Erro ao cadastrar clínica.';
+      const msg = e?.message ?? t('reg.submitError');
       toast.error(msg);
       // Se o erro é de e-mail ou slug duplicado, volta pra o step relevante
       if (msg.includes('E-mail')) setStep(1);
@@ -267,13 +270,13 @@ export default function CadastroClinicaPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
             <ChevronLeft className="h-4 w-4" />
-            Voltar
+            {t('common.voltar')}
           </Link>
           <h1 className="font-display text-lg font-bold text-primary md:text-xl">
-            Cadastre sua clínica
+            {t('reg.title')}
           </h1>
           <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
-            Já tenho conta
+            {t('reg.haveAccount')}
           </Link>
         </div>
       </header>
@@ -285,25 +288,25 @@ export default function CadastroClinicaPage() {
           {step === 1 && (
             <Card>
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                Seus dados
+                {t('reg.step1Title')}
               </h2>
               <p className="mb-5 text-sm text-ink-muted">
-                Esses dados criam sua conta de administrador.
+                {t('reg.step1Sub')}
               </p>
               <div className="space-y-3">
                 <Input
-                  label="Nome completo"
+                  label={t('sup.fullName')}
                   value={ownerNome}
                   onChange={(e) => {
                     setOwnerNome(e.target.value);
                     clearError('ownerNome');
                   }}
                   leftIcon={<UserIcon className="h-4 w-4" />}
-                  placeholder="Seu nome completo"
+                  placeholder={t('reg.namePlaceholder')}
                   error={errors.ownerNome}
                 />
                 <Input
-                  label="E-mail"
+                  label={t('sup.email')}
                   type="email"
                   value={ownerEmail}
                   onChange={(e) => {
@@ -311,11 +314,11 @@ export default function CadastroClinicaPage() {
                     clearError('ownerEmail');
                   }}
                   leftIcon={<Mail className="h-4 w-4" />}
-                  placeholder="seuemail@exemplo.com"
+                  placeholder={t('reg.emailPlaceholder')}
                   error={errors.ownerEmail}
                 />
                 <Input
-                  label="Senha (mín. 6 caracteres)"
+                  label={t('reg.pwdLabel')}
                   type={showPwd ? 'text' : 'password'}
                   value={ownerPassword}
                   onChange={(e) => {
@@ -323,7 +326,7 @@ export default function CadastroClinicaPage() {
                     clearError('ownerPassword');
                   }}
                   leftIcon={<Key className="h-4 w-4" />}
-                  placeholder="Mínimo de 6 caracteres"
+                  placeholder={t('reg.pwdPlaceholder')}
                   rightIcon={
                     <button
                       type="button"
@@ -336,7 +339,7 @@ export default function CadastroClinicaPage() {
                   error={errors.ownerPassword}
                 />
                 <Input
-                  label="Telefone (WhatsApp)"
+                  label={t('reg.phoneLabel')}
                   value={ownerTelefone}
                   onChange={(e) => {
                     setOwnerTelefone(phoneMask(e.target.value));
@@ -353,32 +356,32 @@ export default function CadastroClinicaPage() {
           {step === 2 && (
             <Card>
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                Sua clínica
+                {t('reg.step2Title')}
               </h2>
               <p className="mb-5 text-sm text-ink-muted">
-                Informações que aparecem para seus clientes na plataforma.
+                {t('reg.step2Sub')}
               </p>
               <div className="space-y-3">
                 <Input
-                  label="Nome comercial"
+                  label={t('sup.commercialName')}
                   value={clinicaNome}
                   onChange={(e) => {
                     setClinicaNome(e.target.value);
                     clearError('clinicaNome');
                   }}
                   leftIcon={<Building2 className="h-4 w-4" />}
-                  placeholder="Nome da sua clínica"
+                  placeholder={t('reg.clinicNamePlaceholder')}
                   error={errors.clinicaNome}
                 />
                 <Input
-                  label="Endereço público (slug)"
+                  label={t('reg.slugLabel')}
                   value={clinicaSlug}
                   onChange={(e) => {
                     setSlugManuallyEdited(true);
                     setClinicaSlug(slugify(e.target.value));
                     clearError('clinicaSlug');
                   }}
-                  hint={`Seus clientes acessam em: /c/${clinicaSlug || 'sua-clinica'}`}
+                  hint={`${t('reg.slugHintPrefix')}/c/${clinicaSlug || t('reg.slugFallback')}`}
                   error={errors.clinicaSlug}
                 />
                 <Input
@@ -393,20 +396,20 @@ export default function CadastroClinicaPage() {
                   }
                   placeholder="00000-000"
                   inputMode="numeric"
-                  hint="Digite o CEP para preencher o endereço automaticamente."
+                  hint={t('reg.cepHint')}
                 />
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
                     <Input
-                      label="Rua"
+                      label={t('reg.street')}
                       value={clinicaRua}
                       onChange={(e) => setClinicaRua(e.target.value)}
                       leftIcon={<MapPin className="h-4 w-4" />}
-                      placeholder="Preenchida pelo CEP — pode alterar"
+                      placeholder={t('reg.streetPlaceholder')}
                     />
                   </div>
                   <Input
-                    label="Número"
+                    label={t('reg.number')}
                     value={clinicaNumero}
                     onChange={(e) => setClinicaNumero(e.target.value)}
                     placeholder="Nº"
@@ -414,16 +417,16 @@ export default function CadastroClinicaPage() {
                   />
                 </div>
                 <Input
-                  label="Bairro"
+                  label={t('reg.district')}
                   value={clinicaBairro}
                   onChange={(e) => setClinicaBairro(e.target.value)}
                   leftIcon={<MapPin className="h-4 w-4" />}
-                  placeholder="Preenchido pelo CEP — pode alterar"
+                  placeholder={t('reg.districtPlaceholder')}
                 />
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
                     <Input
-                      label="Cidade"
+                      label={t('sup.city')}
                       value={clinicaCidade}
                       onChange={(e) => {
                         setClinicaCidade(e.target.value);
@@ -445,13 +448,13 @@ export default function CadastroClinicaPage() {
                   />
                 </div>
                 <div>
-                  <label className="label">Descrição (opcional)</label>
+                  <label className="label">{t('mod.descLabel')}</label>
                   <textarea
                     rows={3}
                     className="input-field resize-none"
                     value={clinicaDescricao}
                     onChange={(e) => setClinicaDescricao(e.target.value)}
-                    placeholder="Conte o diferencial da sua clínica em poucas linhas..."
+                    placeholder={t('reg.descPlaceholder')}
                   />
                 </div>
               </div>
@@ -461,10 +464,10 @@ export default function CadastroClinicaPage() {
           {step === 3 && (
             <div>
               <h2 className="mb-1 text-center font-display text-2xl font-bold text-primary">
-                Escolha seu plano
+                {t('reg.step3Title')}
               </h2>
               <p className="mb-6 text-center text-sm text-ink-muted">
-                14 dias grátis. Sem cartão de crédito agora.
+                {t('reg.step3Sub')}
               </p>
               {loadingPlanos ? (
                 <Loading />
@@ -491,40 +494,39 @@ export default function CadastroClinicaPage() {
           {step === 4 && planoSelecionado && (
             <Card>
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                Pronto pra começar?
+                {t('reg.step4Title')}
               </h2>
               <p className="mb-5 text-sm text-ink-muted">
-                Revise os dados antes de criar sua conta. Você terá <b>14 dias grátis</b> no
-                plano <b>{planoSelecionado.nome}</b>.
+                {t('reg.step4SubA')}<b>{t('reg.trial14')}</b>{t('reg.step4SubB')}<b>{planoSelecionado.nome}</b>{t('reg.step4SubC')}
               </p>
 
               <div className="space-y-4">
                 <SummarySection
-                  title="Seus dados"
+                  title={t('reg.step1Title')}
                   items={[
-                    ['Nome', ownerNome],
-                    ['E-mail', ownerEmail],
-                    ['Telefone', ownerTelefone],
+                    [t('reg.name'), ownerNome],
+                    [t('sup.email'), ownerEmail],
+                    [t('cli.perfil.fieldPhone'), ownerTelefone],
                   ]}
                   onEdit={() => setStep(1)}
                 />
                 <SummarySection
-                  title="Sua clínica"
+                  title={t('reg.step2Title')}
                   items={[
-                    ['Nome', clinicaNome],
-                    ['URL pública', `/c/${clinicaSlug}`],
-                    ['Endereço', montarEndereco() || '—'],
-                    ['Cidade', `${clinicaCidade}, ${clinicaUf}`],
-                    ['Descrição', clinicaDescricao || '—'],
+                    [t('reg.name'), clinicaNome],
+                    [t('reg.publicUrl'), `/c/${clinicaSlug}`],
+                    [t('cli.svcs.address'), montarEndereco() || '—'],
+                    [t('sup.city'), `${clinicaCidade}, ${clinicaUf}`],
+                    [t('sup.description'), clinicaDescricao || '—'],
                   ]}
                   onEdit={() => setStep(2)}
                 />
                 <SummarySection
-                  title="Plano"
+                  title={t('reg.plan')}
                   items={[
-                    ['Plano', planoSelecionado.nome],
-                    ['Preço após trial', `${currency(planoSelecionado.precoMensal)}/mês`],
-                    ['Trial grátis', '14 dias'],
+                    [t('reg.plan'), planoSelecionado.nome],
+                    [t('reg.priceAfterTrial'), `${currency(planoSelecionado.precoMensal)}${t('reg.perMonth')}`],
+                    [t('reg.freeTrial'), t('reg.days14')],
                   ]}
                   onEdit={() => setStep(3)}
                 />
@@ -537,14 +539,15 @@ export default function CadastroClinicaPage() {
                     className="mt-0.5 h-4 w-4 accent-primary"
                   />
                   <span>
-                    Li e aceito a{' '}
+                    {t('reg.acceptA')}
                     <Link to="/privacidade" target="_blank" className="font-semibold text-primary hover:underline">
-                      Política de Privacidade
-                    </Link>{' '}
-                    e os{' '}
+                      {t('legal.privacyTitle')}
+                    </Link>
+                    {t('reg.acceptMid')}
                     <Link to="/termos" target="_blank" className="font-semibold text-primary hover:underline">
-                      Termos de Uso
-                    </Link>.
+                      {t('legal.termsTitle')}
+                    </Link>
+                    {t('reg.acceptB')}
                   </span>
                 </label>
               </div>
@@ -561,7 +564,7 @@ export default function CadastroClinicaPage() {
               onClick={handleBack}
               disabled={submitting}
             >
-              Voltar
+              {t('common.voltar')}
             </Button>
           ) : (
             <span />
@@ -572,7 +575,7 @@ export default function CadastroClinicaPage() {
               onClick={handleNext}
               disabled={loadingPlanos && step === 3}
             >
-              Continuar
+              {t('reg.continue')}
             </Button>
           ) : (
             <Button
@@ -580,7 +583,7 @@ export default function CadastroClinicaPage() {
               onClick={handleSubmit}
               loading={submitting}
             >
-              Criar conta e começar trial
+              {t('reg.createAccount')}
             </Button>
           )}
         </div>
@@ -592,7 +595,8 @@ export default function CadastroClinicaPage() {
 /* ============== Sub-components ============== */
 
 function StepIndicator({ step }: { step: Step }) {
-  const steps = ['Conta', 'Clínica', 'Plano', 'Revisão'];
+  const t = useT();
+  const steps = [t('reg.stepAccount'), t('reg.stepClinic'), t('reg.stepPlan'), t('reg.stepReview')];
   return (
     <ol className="flex items-center justify-between gap-2">
       {steps.map((label, i) => {
@@ -638,6 +642,7 @@ function PlanoCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -662,7 +667,7 @@ function PlanoCard({
         <span className="font-display text-3xl font-bold text-primary">
           {currency(plano.precoMensal)}
         </span>
-        <span className="ml-1 text-sm text-ink-muted">/mês</span>
+        <span className="ml-1 text-sm text-ink-muted">{t('reg.perMonth')}</span>
       </p>
       <ul className="mt-4 flex-1 space-y-2">
         {plano.recursos.map((r, i) => (
@@ -685,6 +690,7 @@ function SummarySection({
   items: Array<[string, string]>;
   onEdit: () => void;
 }) {
+  const t = useT();
   return (
     <div className="rounded-xl border border-divider bg-bg p-4">
       <div className="mb-2 flex items-center justify-between">
@@ -694,7 +700,7 @@ function SummarySection({
           onClick={onEdit}
           className="text-xs font-semibold text-primary hover:underline"
         >
-          Editar
+          {t('ana.edit')}
         </button>
       </div>
       <dl className="grid grid-cols-1 gap-1 text-sm md:grid-cols-2">
