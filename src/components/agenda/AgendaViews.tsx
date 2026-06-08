@@ -23,6 +23,20 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
+import {
+  GRID_START_HOUR,
+  GRID_END_HOUR,
+  professionalColor,
+  placeAppointments,
+  computeHourHeight,
+  lunchSlotOf,
+  type LunchTime,
+  type AgendaBlock,
+  type PlacedCard,
+  type ProfTone,
+  type ProfColumn,
+} from '@/components/agenda/gridLayout';
+export type { LunchTime, AgendaBlock } from '@/components/agenda/gridLayout';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
@@ -39,20 +53,6 @@ export const DIAS_LONG = [
   'Quinta-feira', 'Sexta-feira', 'Sábado',
 ];
 export const DIAS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-export const GRID_START_HOUR = 8;
-export const GRID_END_HOUR = 21;
-
-export interface LunchTime {
-  inicio: { h: number; m: number };
-  fim: { h: number; m: number };
-}
-
-export interface AgendaBlock {
-  dia_todo: boolean;
-  hora_inicio?: string | null;
-  hora_fim?: string | null;
-  motivo?: string | null;
-}
 
 export type ActionId =
   | 'concluido'
@@ -365,24 +365,22 @@ export function MonthlyView({
   );
 }
 
-interface PlacedCard {
-  appt: AppointmentModel;
-  top: number;
-  height: number;
-  leftPct: number;
-  widthPct: number;
-}
-
 function GridCard({
   appt,
   onAction,
   activeCaixaId,
   showProfessional,
+  tone,
+  hideClient,
 }: {
   appt: AppointmentModel;
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
   showProfessional?: boolean;
+  /** Quando definido, colore o card com a cor do profissional. */
+  tone?: ProfTone;
+  /** Esconde o rodapé com o cliente (usado no grid multi-profissional). */
+  hideClient?: boolean;
 }) {
   const t = useT();
   const date = new Date(appt.dataHora);
@@ -392,10 +390,23 @@ function GridCard({
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-primary/10 bg-white px-3 py-2.5 shadow-card">
+    <div
+      className={cn(
+        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-2.5 shadow-card',
+        !tone && 'border border-primary/10 bg-white'
+      )}
+      style={
+        tone
+          ? { backgroundColor: tone.bg, borderLeft: `4px solid ${tone.bar}`, borderTop: `1px solid ${tone.border}`, borderRight: `1px solid ${tone.border}`, borderBottom: `1px solid ${tone.border}` }
+          : undefined
+      }
+    >
       <div className="flex items-start justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-primary">
+          <span
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-primary"
+            style={tone ? { color: tone.text } : undefined}
+          >
             <Clock className="h-3 w-3" />
             {fmt(date)}–{fmt(endDate)}
           </span>
@@ -405,7 +416,10 @@ function GridCard({
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
         </div>
       </div>
-      <p className="mt-1.5 line-clamp-2 font-display text-sm font-bold uppercase leading-tight tracking-wide text-primary">
+      <p
+        className="mt-1.5 line-clamp-2 font-display text-sm font-bold uppercase leading-tight tracking-wide text-primary"
+        style={tone ? { color: tone.text } : undefined}
+      >
         {appt.servicoNome ?? t('common.servico')}
       </p>
       {appt.pacoteNome && (
@@ -414,15 +428,17 @@ function GridCard({
           {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
-      <div className="mt-auto flex items-center gap-2 pt-2">
-        <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={22} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
-          {showProfessional && appt.profissionalNome && (
-            <p className="truncate text-[10px] text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
-          )}
+      {!hideClient && (
+        <div className="mt-auto flex items-center gap-2 pt-2">
+          <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={22} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
+            {showProfessional && appt.profissionalNome && (
+              <p className="truncate text-[10px] text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -443,83 +459,14 @@ export function GridView({
   showProfessional?: boolean;
 }) {
   const t = useT();
-  const hourHeight = useMemo(() => {
-    if (appointments.length === 0) return 120;
-    const counts = new Map<number, number>();
-    for (const a of appointments) {
-      const h = new Date(a.dataHora).getHours();
-      counts.set(h, (counts.get(h) ?? 0) + 1);
-    }
-    const max = Math.max(...counts.values());
-    if (max >= 3) return 250;
-    if (max >= 2) return 185;
-    return 140;
-  }, [appointments]);
+  const hourHeight = useMemo(() => computeHourHeight(appointments), [appointments]);
 
   const totalHours = GRID_END_HOUR - GRID_START_HOUR;
 
-  const placedCards = useMemo<PlacedCard[]>(() => {
-    if (appointments.length === 0) return [];
-    const sorted = [...appointments].sort((a, b) => {
-      const sa = new Date(a.dataHora).getTime();
-      const sb = new Date(b.dataHora).getTime();
-      if (sa !== sb) return sa - sb;
-      return (b.servicoDuracao ?? 60) - (a.servicoDuracao ?? 60);
-    });
-    const endOf = (x: AppointmentModel) =>
-      new Date(x.dataHora).getTime() + (x.servicoDuracao ?? 60) * 60_000;
-
-    const clusters: AppointmentModel[][] = [];
-    let current: AppointmentModel[] = [];
-    let clusterEnd = -Infinity;
-    for (const a of sorted) {
-      const start = new Date(a.dataHora).getTime();
-      if (start < clusterEnd + 5 * 60_000) {
-        current.push(a);
-        clusterEnd = Math.max(clusterEnd, endOf(a));
-      } else {
-        if (current.length) clusters.push(current);
-        current = [a];
-        clusterEnd = endOf(a);
-      }
-    }
-    if (current.length) clusters.push(current);
-
-    const result: PlacedCard[] = [];
-    for (const cluster of clusters) {
-      const columns: AppointmentModel[][] = [];
-      const colOf = new Map<string, number>();
-      for (const a of cluster) {
-        const start = new Date(a.dataHora).getTime();
-        let placed = false;
-        for (let c = 0; c < columns.length; c++) {
-          const last = columns[c][columns[c].length - 1];
-          if (endOf(last) <= start) {
-            columns[c].push(a);
-            colOf.set(a.id, c);
-            placed = true;
-            break;
-          }
-        }
-        if (!placed) {
-          columns.push([a]);
-          colOf.set(a.id, columns.length - 1);
-        }
-      }
-      const cols = columns.length;
-      for (const a of cluster) {
-        const start = new Date(a.dataHora);
-        const minutesFromTop = (start.getHours() - GRID_START_HOUR) * 60 + start.getMinutes();
-        const top = (minutesFromTop / 60) * hourHeight;
-        const height = Math.max(140, ((a.servicoDuracao ?? 60) / 60) * hourHeight);
-        const idx = colOf.get(a.id) ?? 0;
-        const widthPct = 100 / cols;
-        const leftPct = idx * widthPct;
-        result.push({ appt: a, top, height, leftPct, widthPct });
-      }
-    }
-    return result;
-  }, [appointments, hourHeight]);
+  const placedCards = useMemo<PlacedCard[]>(
+    () => placeAppointments(appointments, hourHeight),
+    [appointments, hourHeight]
+  );
 
   const lunchSlot = useMemo(() => {
     if (!lunch) return null;
@@ -607,6 +554,191 @@ export function GridView({
               />
             </div>
           ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Grid de dia com TODOS os profissionais em colunas (eixo X = profissionais,
+ * eixo Y = horas). Coluna de horário fixa à esquerda; colunas dos profissionais
+ * com rolagem horizontal (swipe no mobile). Cor por profissional.
+ */
+export function MultiProfGridView({
+  professionals,
+  appointments,
+  lunchByProf,
+  blocksByProf,
+  onAction,
+  activeCaixaId,
+  openHour,
+  closeHour,
+}: {
+  professionals: ProfColumn[];
+  appointments: AppointmentModel[];
+  lunchByProf: Record<string, LunchTime | null>;
+  blocksByProf: Record<string, AgendaBlock[]>;
+  onAction: (a: ActionId, appt: AppointmentModel) => void;
+  activeCaixaId: string | null;
+  /** Horário de funcionamento da clínica no dia (h). Default 8–21. */
+  openHour?: number | null;
+  closeHour?: number | null;
+}) {
+  const t = useT();
+  const hourHeight = useMemo(() => computeHourHeight(appointments), [appointments]);
+
+  // Faixa de horas = funcionamento da clínica no dia, expandida pra nunca
+  // cortar um agendamento que caia fora do expediente.
+  const { startHour, endHour } = useMemo(() => {
+    let s = openHour ?? GRID_START_HOUR;
+    let e = closeHour ?? GRID_END_HOUR;
+    for (const a of appointments) {
+      const d = new Date(a.dataHora);
+      const end = new Date(d.getTime() + (a.servicoDuracao ?? 60) * 60_000);
+      s = Math.min(s, d.getHours());
+      e = Math.max(e, end.getHours() + (end.getMinutes() > 0 ? 1 : 0));
+    }
+    if (e <= s) e = s + 1;
+    return { startHour: s, endHour: e };
+  }, [openHour, closeHour, appointments]);
+
+  const totalHours = endHour - startHour;
+  const gridHeight = (totalHours + 1) * hourHeight;
+
+  // Colunas = profissionais informados + qualquer prof presente nos
+  // agendamentos que não esteja na lista (não perder agendamentos).
+  const columns = useMemo<ProfColumn[]>(() => {
+    const cols: ProfColumn[] = professionals.map((p) => ({
+      id: p.id,
+      nome: p.nome,
+      avatarUrl: p.avatarUrl ?? null,
+    }));
+    const known = new Set(cols.map((c) => c.id));
+    for (const a of appointments) {
+      if (a.profissionalId && !known.has(a.profissionalId)) {
+        known.add(a.profissionalId);
+        cols.push({
+          id: a.profissionalId,
+          nome: a.profissionalNome ?? t('av.professional'),
+          avatarUrl: a.profissionalAvatar ?? null,
+        });
+      }
+    }
+    return cols;
+  }, [professionals, appointments, t]);
+
+  const byProf = useMemo(() => {
+    const map = new Map<string, AppointmentModel[]>();
+    for (const a of appointments) {
+      const k = a.profissionalId ?? '';
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(a);
+    }
+    return map;
+  }, [appointments]);
+
+  return (
+    <Card className="!p-0 overflow-hidden">
+      <div className="overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
+        <div className="flex">
+          {/* Coluna de horário — fixa à esquerda no swipe */}
+          <div className="sticky left-0 z-20 w-12 flex-shrink-0 border-r border-divider bg-white md:w-16">
+            <div className="h-14 border-b border-divider" />
+            {Array.from({ length: totalHours + 1 }, (_, i) => (
+              <div
+                key={i}
+                style={{ height: hourHeight }}
+                className="px-1.5 pt-1 text-right text-[10px] font-bold text-primary md:px-2 md:text-xs"
+              >
+                {String(startHour + i).padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+
+          {/* Uma coluna por profissional */}
+          {columns.map((col, idx) => {
+            const tone = professionalColor(idx);
+            const appts = byProf.get(col.id) ?? [];
+            const placed = placeAppointments(appts, hourHeight, startHour);
+            const lunchSlot = lunchSlotOf(lunchByProf[col.id] ?? null, hourHeight, startHour);
+            const blocks = blocksByProf[col.id] ?? [];
+            return (
+              <div key={col.id} className="w-[150px] flex-shrink-0 border-r border-divider/60 md:w-[185px]">
+                {/* Cabeçalho do profissional */}
+                <div
+                  className="flex h-14 items-center gap-2 border-b border-divider px-2"
+                  style={{ backgroundColor: tone.bg, borderTop: `3px solid ${tone.bar}` }}
+                >
+                  <Avatar src={col.avatarUrl} name={col.nome} size={28} />
+                  <span className="truncate text-xs font-bold" style={{ color: tone.text }}>
+                    {col.nome.split(' ')[0]}
+                  </span>
+                </div>
+
+                {/* Corpo da coluna (timeline) */}
+                <div className="relative" style={{ height: gridHeight }}>
+                  {Array.from({ length: totalHours + 1 }, (_, i) => (
+                    <div
+                      key={i}
+                      className="absolute left-0 right-0 border-t border-divider/60"
+                      style={{ top: i * hourHeight }}
+                    />
+                  ))}
+
+                  {lunchSlot && (
+                    <div
+                      className="absolute inset-x-1 flex items-center justify-center gap-1 rounded-lg bg-divider/40 text-ink-muted"
+                      style={{ top: lunchSlot.top, height: lunchSlot.height }}
+                    >
+                      <Utensils className="h-3.5 w-3.5" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">{t('av.lunch')}</span>
+                    </div>
+                  )}
+
+                  {blocks.map((b, i) => {
+                    let top = 0;
+                    let height = totalHours * hourHeight;
+                    if (!b.dia_todo && b.hora_inicio && b.hora_fim) {
+                      const [sh, sm] = b.hora_inicio.split(':').map((n) => parseInt(n, 10));
+                      const [eh, em] = b.hora_fim.split(':').map((n) => parseInt(n, 10));
+                      const s = (sh - startHour) * 60 + sm;
+                      const e = (eh - startHour) * 60 + em;
+                      if (e <= s) return null;
+                      top = (s / 60) * hourHeight;
+                      height = ((e - s) / 60) * hourHeight;
+                    }
+                    return (
+                      <div
+                        key={i}
+                        className="absolute inset-x-1 flex flex-col items-center justify-center gap-1 rounded-lg border border-status-error/30 bg-status-error-light text-status-error"
+                        style={{ top, height }}
+                      >
+                        <Lock className="h-3.5 w-3.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">{t('av.closed')}</span>
+                      </div>
+                    );
+                  })}
+
+                  {placed.map(({ appt, top, height, leftPct, widthPct }) => (
+                    <div
+                      key={appt.id}
+                      className="absolute p-0.5"
+                      style={{ top, height, left: `${leftPct}%`, width: `${widthPct}%` }}
+                    >
+                      <GridCard
+                        appt={appt}
+                        onAction={(a) => onAction(a, appt)}
+                        activeCaixaId={activeCaixaId}
+                        tone={tone}
+                        hideClient
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </Card>

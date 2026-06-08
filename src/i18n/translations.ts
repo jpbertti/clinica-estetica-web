@@ -1531,6 +1531,7 @@ const ptBR: Dict = {
   'av.noShow': 'NO-SHOW',
   'av.session': 'Sessão',
   'av.with': 'com',
+  'av.professional': 'Profissional',
   'av.lunch': 'Horário de Almoço',
   'av.closed': 'Agenda fechada',
 
@@ -1820,6 +1821,8 @@ const ptBR: Dict = {
   'cfm.errConflictWith': ' com ',
   'cfm.errConflictD': ').',
   'cfm.errProfConflict': 'Infelizmente este horário (ou parte dele) acabou de ser preenchido por outro cliente. Por favor, selecione outro horário.',
+  'cfm.errLunch': 'Este horário cai no intervalo de almoço do profissional. Por favor, selecione outro horário.',
+  'cfm.errBlocked': 'O profissional não está disponível neste horário. Por favor, selecione outro horário.',
   'cfm.errUnexpected': 'Ocorreu um erro inesperado.',
   'cfm.clientPrefix': 'Cliente: ',
   'cfm.session': 'Sessão',
@@ -3944,6 +3947,7 @@ const enUS: Dict = {
   'av.noShow': 'NO-SHOW',
   'av.session': 'Session',
   'av.with': 'with',
+  'av.professional': 'Professional',
   'av.lunch': 'Lunch Break',
   'av.closed': 'Schedule closed',
 
@@ -4233,6 +4237,8 @@ const enUS: Dict = {
   'cfm.errConflictWith': ' with ',
   'cfm.errConflictD': ').',
   'cfm.errProfConflict': 'Unfortunately this time slot (or part of it) was just taken by another client. Please select another time.',
+  'cfm.errLunch': "This time falls within the professional's lunch break. Please select another time.",
+  'cfm.errBlocked': 'The professional is not available at this time. Please select another time.',
   'cfm.errUnexpected': 'An unexpected error occurred.',
   'cfm.clientPrefix': 'Client: ',
   'cfm.session': 'Session',

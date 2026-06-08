@@ -5,6 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { supabase } from '@/lib/supabase';
 import { appointmentsRepo } from '@/repositories/appointments';
+import { professionalsRepo } from '@/repositories/professionals';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { PagamentoConfigPublico } from '@/types/models';
@@ -132,6 +133,33 @@ export default function ConfirmacaoAgendamentoPage() {
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
           throw new Error(t('cfm.errProfConflict'));
+        }
+      }
+
+      // 2b. Bloqueia almoço e bloqueios de agenda do profissional no dia.
+      const profDay = await professionalsRepo.getProfessionalBlocksAndLunch(
+        clinicaId,
+        data.professionalId,
+        date
+      );
+      const lunch = profDay.lunch as any;
+      if (lunch?.hora_inicio && lunch?.hora_fim) {
+        const lStart = professionalsRepo.parseTimeToDate(lunch.hora_inicio, date);
+        const lEnd = professionalsRepo.parseTimeToDate(lunch.hora_fim, date);
+        if (start < lEnd && slotEnd > lStart) {
+          throw new Error(t('cfm.errLunch'));
+        }
+      }
+      for (const b of (profDay.blocks as any[]) ?? []) {
+        if (b.dia_todo) {
+          throw new Error(t('cfm.errBlocked'));
+        }
+        if (b.hora_inicio && b.hora_fim) {
+          const bStart = professionalsRepo.parseTimeToDate(b.hora_inicio, date);
+          const bEnd = professionalsRepo.parseTimeToDate(b.hora_fim, date);
+          if (start < bEnd && slotEnd > bStart) {
+            throw new Error(t('cfm.errBlocked'));
+          }
         }
       }
 

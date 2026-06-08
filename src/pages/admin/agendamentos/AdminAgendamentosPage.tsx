@@ -50,6 +50,7 @@ import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import {
   AppointmentRow,
   GridView,
+  MultiProfGridView,
   MonthlyView,
   groupByDay,
   type ActionId,
@@ -113,7 +114,7 @@ export default function AdminAgendamentosPage() {
     return d;
   });
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isCalendarExpanded, setIsCalendarExpanded] = useState(false);
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,6 +124,10 @@ export default function AdminAgendamentosPage() {
   const [blockedDays, setBlockedDays] = useState<Set<string>>(new Set());
   const [lunch, setLunch] = useState<LunchTime | null>(null);
   const [agendaBlocks, setAgendaBlocks] = useState<AgendaBlock[]>([]);
+  const [lunchByProf, setLunchByProf] = useState<Record<string, LunchTime | null>>({});
+  const [blocksByProf, setBlocksByProf] = useState<Record<string, AgendaBlock[]>>({});
+  const [clinicOpenHour, setClinicOpenHour] = useState<number | null>(null);
+  const [clinicCloseHour, setClinicCloseHour] = useState<number | null>(null);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const filterMenuRef = useRef<HTMLDivElement>(null);
 
@@ -149,11 +154,9 @@ export default function AdminAgendamentosPage() {
     queryFn: () => professionalsRepo.list(clinicaAtivaId as string),
   });
 
-  // Visualização "Todos" desabilita grid (só funciona em lista/mensal)
+  // "Todos os profissionais" agora tem grid próprio (multi-profissional em
+  // colunas). showProfessionalCol controla a exibição do nome do prof na lista.
   const showProfessionalCol = selectedProfId === ALL_PROFS;
-  useEffect(() => {
-    if (showProfessionalCol && viewMode === 'grid') setViewMode('list');
-  }, [showProfessionalCol, viewMode]);
 
   // ====== Disponibilidade (dias fechados da clínica + bloqueios do prof) =====
   // No modo "Todos" mostramos só os dias fechados da clínica (sem bloqueios
@@ -185,24 +188,58 @@ export default function AdminAgendamentosPage() {
 
   // ====== Carregar agendamentos =================================
   const dayKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
+  // No grid multi-profissional precisamos do almoço/bloqueios de TODOS — a key
+  // inclui os ids dos profissionais pra refetch quando a lista carrega/muda.
+  const profIdsKey = professionals.map((p) => p.id).join(',');
+  const multiProfGrid = viewMode === 'grid' && selectedProfId === ALL_PROFS;
   const apptQuery = useQuery({
-    queryKey: ['admin', 'agenda', clinicaAtivaId, selectedProfId, dayKey, viewMode, statusFilter],
+    queryKey: ['admin', 'agenda', clinicaAtivaId, selectedProfId, dayKey, viewMode, statusFilter, multiProfGrid ? profIdsKey : ''],
     enabled: !!clinicaAtivaId,
     queryFn: async () => {
       const cId = clinicaAtivaId as string;
       let caixaId: string | null = null;
       try { const caixa = await caixaRepo.current(cId); caixaId = caixa?.id ?? null; } catch { /* opcional */ }
 
+      const parseLunch = (lunchRaw: any): LunchTime | null => {
+        if (!lunchRaw?.hora_inicio || !lunchRaw?.hora_fim) return null;
+        const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
+        const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
+        return { inicio: { h: ih, m: im }, fim: { h: fh, m: fm } };
+      };
+
       let lunchVal: LunchTime | null = null;
       let agendaBlocksVal: AgendaBlock[] = [];
-      if (selectedProfId !== ALL_PROFS) {
-        const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, selectedProfId, selectedDate);
-        const lunchRaw = blocks.lunch as any;
-        if (lunchRaw?.hora_inicio && lunchRaw?.hora_fim) {
-          const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
-          const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
-          lunchVal = { inicio: { h: ih, m: im }, fim: { h: fh, m: fm } };
+      const lunchByProfVal: Record<string, LunchTime | null> = {};
+      const blocksByProfVal: Record<string, AgendaBlock[]> = {};
+      let openHourVal: number | null = null;
+      let closeHourVal: number | null = null;
+
+      if (multiProfGrid) {
+        // Horário de funcionamento da clínica no dia da semana selecionado.
+        try {
+          const hours = await professionalsRepo.getClinicHours(cId);
+          const row = hours[selectedDate.getDay()];
+          if (row && !row.fechado && row.hora_inicio && row.hora_fim) {
+            openHourVal = parseInt(String(row.hora_inicio).slice(0, 2), 10);
+            const [fh, fm] = String(row.hora_fim).split(':').map((n: string) => parseInt(n, 10));
+            closeHourVal = fh + (fm > 0 ? 1 : 0);
+          }
+        } catch { /* usa faixa padrão */ }
+
+        // Almoço + bloqueios do dia para todos os profissionais (em paralelo).
+        const entries = await Promise.all(
+          professionals.map(async (p) => {
+            const b = await professionalsRepo.getProfessionalBlocksAndLunch(cId, p.id, selectedDate);
+            return [p.id, parseLunch(b.lunch as any), b.blocks as AgendaBlock[]] as const;
+          })
+        );
+        for (const [id, lunch, blocks] of entries) {
+          lunchByProfVal[id] = lunch;
+          blocksByProfVal[id] = blocks;
         }
+      } else if (selectedProfId !== ALL_PROFS) {
+        const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, selectedProfId, selectedDate);
+        lunchVal = parseLunch(blocks.lunch as any);
         agendaBlocksVal = blocks.blocks as AgendaBlock[];
       }
 
@@ -222,7 +259,16 @@ export default function AdminAgendamentosPage() {
         toIso: end.toISOString(),
       });
       list.sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime());
-      return { activeCaixaId: caixaId, lunch: lunchVal, agendaBlocks: agendaBlocksVal, appointments: list };
+      return {
+        activeCaixaId: caixaId,
+        lunch: lunchVal,
+        agendaBlocks: agendaBlocksVal,
+        lunchByProf: lunchByProfVal,
+        blocksByProf: blocksByProfVal,
+        openHour: openHourVal,
+        closeHour: closeHourVal,
+        appointments: list,
+      };
     },
   });
   useEffect(() => {
@@ -231,6 +277,10 @@ export default function AdminAgendamentosPage() {
     setActiveCaixaId(d.activeCaixaId);
     setLunch(d.lunch);
     setAgendaBlocks(d.agendaBlocks);
+    setLunchByProf(d.lunchByProf);
+    setBlocksByProf(d.blocksByProf);
+    setClinicOpenHour(d.openHour);
+    setClinicCloseHour(d.closeHour);
     setAppointments(d.appointments);
   }, [apptQuery.data]);
   useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
@@ -716,19 +766,17 @@ export default function AdminAgendamentosPage() {
               >
                 <ListIcon className="h-4 w-4" />
               </button>
-              {/* Grid: só faz sentido com um profissional selecionado */}
-              {!showProfessionalCol && (
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={cn(
-                    'rounded-md px-2 py-1.5 text-primary',
-                    viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
-                  )}
-                  title={tr('agenda.viewGrid')}
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-              )}
+              {/* Grid: 1 profissional → timeline; "Todos" → grid multi-profissional */}
+              <button
+                onClick={() => setViewMode('grid')}
+                className={cn(
+                  'rounded-md px-2 py-1.5 text-primary',
+                  viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
+                )}
+                title={tr('agenda.viewGrid')}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
               <button
                 onClick={() => setViewMode('monthly')}
                 className={cn(
@@ -830,9 +878,11 @@ export default function AdminAgendamentosPage() {
         )}
       </Card>
 
-      <p className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-primary md:text-base">
-        {selectedDate.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
-      </p>
+      {viewMode !== 'monthly' && (
+        <p className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-primary md:text-base">
+          {selectedDate.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+        </p>
+      )}
 
       {loading ? (
         <Card>
@@ -875,7 +925,22 @@ export default function AdminAgendamentosPage() {
           activeCaixaId={activeCaixaId}
           showProfessional={showProfessionalCol}
         />
-      ) : viewMode === 'grid' && !showProfessionalCol ? (
+      ) : viewMode === 'grid' && showProfessionalCol ? (
+        <MultiProfGridView
+          professionals={professionals.map((p) => ({
+            id: p.id,
+            nome: p.nomeCompleto,
+            avatarUrl: p.avatarUrl,
+          }))}
+          appointments={appointments}
+          lunchByProf={lunchByProf}
+          blocksByProf={blocksByProf}
+          openHour={clinicOpenHour}
+          closeHour={clinicCloseHour}
+          onAction={(action, appt) => handleAction(action, appt)}
+          activeCaixaId={activeCaixaId}
+        />
+      ) : viewMode === 'grid' ? (
         <GridView
           appointments={appointments}
           lunch={lunch}
