@@ -20,16 +20,18 @@ import { Avatar } from '@/components/common/Avatar';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
-const PAPEIS: { value: ClinicaPapel; label: string; tone: 'success' | 'info' | 'warning' }[] = [
-  { value: 'admin', label: 'Admin', tone: 'success' },
-  { value: 'profissional', label: 'Profissional', tone: 'info' },
-  { value: 'parceiro', label: 'Parceiro', tone: 'warning' },
+const PAPEIS: { value: ClinicaPapel; labelKey: string; tone: 'success' | 'info' | 'warning' }[] = [
+  { value: 'admin', labelKey: 'sup.roleAdmin', tone: 'success' },
+  { value: 'profissional', labelKey: 'sup.roleProf', tone: 'info' },
+  { value: 'parceiro', labelKey: 'sup.rolePartner', tone: 'warning' },
 ];
 
 export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
+  const t = useT();
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -41,7 +43,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       const list = await clinicasRepo.listMembersOf(clinicaId);
       setMembers(list);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar membros.');
+      toast.error(e?.message ?? t('sup.membersLoadError'));
     } finally {
       setLoading(false);
     }
@@ -60,10 +62,10 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         clinicaId,
         papel: novoPapel,
       });
-      toast.success('Papel atualizado.');
+      toast.success(t('sup.roleUpdated'));
       load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao atualizar papel.');
+      toast.error(e?.message ?? t('sup.roleUpdateError'));
     }
   };
 
@@ -71,11 +73,11 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
     if (!toRemove) return;
     try {
       await clinicasRepo.unlinkProfessional(toRemove.profissionalId, clinicaId);
-      toast.success(`${toRemove.nome} desvinculado da clínica.`);
+      toast.success(`${toRemove.nome} ${t('sup.unlinkedSuffix')}`);
       setToRemove(null);
       load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao desvincular.');
+      toast.error(e?.message ?? t('sup.unlinkError'));
     }
   };
 
@@ -84,7 +86,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       <Card>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="inline-flex items-center gap-2 font-display text-lg text-primary">
-            <Users className="h-5 w-5" /> Membros
+            <Users className="h-5 w-5" /> {t('sup.members')}
             <span className="ml-1 rounded-full bg-divider/30 px-2 py-0.5 text-xs font-bold text-ink-muted">
               {members.length}
             </span>
@@ -94,7 +96,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
             onClick={() => setAdding(true)}
             size="sm"
           >
-            Adicionar
+            {t('sup.add')}
           </Button>
         </div>
 
@@ -103,8 +105,8 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         ) : members.length === 0 ? (
           <EmptyState
             icon={<Users className="h-10 w-10" />}
-            title="Nenhum membro vinculado"
-            description="Adicione um admin ou profissional para começar a operar esta clínica."
+            title={t('sup.noMembers')}
+            description={t('sup.noMembersDesc')}
           />
         ) : (
           <ul className="divide-y divide-divider">
@@ -120,25 +122,25 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                     <p className="truncate text-sm font-bold text-primary">{m.nome}</p>
                     <p className="truncate text-xs text-ink-muted">{m.email}</p>
                   </div>
-                  <Badge tone={papelMeta.tone}>{papelMeta.label}</Badge>
+                  <Badge tone={papelMeta.tone}>{t(papelMeta.labelKey)}</Badge>
                   <select
                     value={m.papel}
                     onChange={(e) =>
                       handleChangeRole(m, e.target.value as ClinicaPapel)
                     }
                     className="input-field !w-auto !py-1.5 text-xs"
-                    title="Alterar papel"
+                    title={t('sup.changeRole')}
                   >
                     {PAPEIS.map((p) => (
                       <option key={p.value} value={p.value}>
-                        {p.label}
+                        {t(p.labelKey)}
                       </option>
                     ))}
                   </select>
                   <button
                     onClick={() => setToRemove(m)}
                     className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
-                    title="Desvincular da clínica"
+                    title={t('sup.unlinkTitle')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -163,9 +165,9 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         open={!!toRemove}
         onCancel={() => setToRemove(null)}
         onConfirm={handleRemove}
-        title="Desvincular membro?"
-        message={`${toRemove?.nome ?? ''} perderá acesso a esta clínica. O usuário continua existindo na plataforma.`}
-        confirmLabel="Desvincular"
+        title={t('sup.unlinkConfirmTitle')}
+        message={`${toRemove?.nome ?? ''} ${t('sup.unlinkConfirmMsg')}`}
+        confirmLabel={t('sup.unlink')}
         variant="danger"
       />
     </>
@@ -187,6 +189,7 @@ function AddMemberModal({
   clinicaId: string;
   onSaved: () => void;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>('existing');
   const [saving, setSaving] = useState(false);
 
@@ -232,12 +235,12 @@ function AddMemberModal({
     try {
       const p = await clinicasRepo.findProfileByEmail(searchEmail);
       if (!p) {
-        setSearchError('Nenhum usuário com esse e-mail. Use a aba "Criar novo" abaixo.');
+        setSearchError(t('sup.noUserEmail'));
       } else {
         setFound(p);
       }
     } catch (e: any) {
-      setSearchError(e?.message ?? 'Erro ao buscar.');
+      setSearchError(e?.message ?? t('sup.searchError'));
     } finally {
       setSearching(false);
     }
@@ -252,10 +255,10 @@ function AddMemberModal({
         clinicaId,
         papel: papelExisting,
       });
-      toast.success(`${found.nome} vinculado à clínica.`);
+      toast.success(`${found.nome} ${t('sup.linkedSuffix')}`);
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao vincular.');
+      toast.error(e?.message ?? t('sup.linkError'));
     } finally {
       setSaving(false);
     }
@@ -263,11 +266,11 @@ function AddMemberModal({
 
   const createNew = async () => {
     if (!novoNome.trim() || !novoEmail.trim() || !novoPassword.trim()) {
-      toast.error('Nome, e-mail e senha são obrigatórios.');
+      toast.error(t('sup.nameEmailPwdRequired'));
       return;
     }
     if (novoPassword.length < 6) {
-      toast.error('Senha precisa ter pelo menos 6 caracteres.');
+      toast.error(t('sup.pwdMin6'));
       return;
     }
     setSaving(true);
@@ -285,10 +288,10 @@ function AddMemberModal({
         comissaoProdutosPercentual: 0,
         ativo: true,
       });
-      toast.success(`${novoNome} criado e vinculado à clínica.`);
+      toast.success(`${novoNome} ${t('sup.createdLinkedSuffix')}`);
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao criar usuário.');
+      toast.error(e?.message ?? t('sup.createUserError'));
     } finally {
       setSaving(false);
     }
@@ -298,8 +301,8 @@ function AddMemberModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Adicionar membro"
-      subtitle="Vincule um usuário existente ou crie um novo para esta clínica"
+      title={t('sup.addMember')}
+      subtitle={t('sup.addMemberSub')}
       icon={<UserPlus className="h-5 w-5" />}
       size="lg"
       disableBackdropClose
@@ -314,7 +317,7 @@ function AddMemberModal({
               mode === m ? 'bg-white text-primary shadow-card' : 'text-ink-muted'
             )}
           >
-            {m === 'existing' ? 'Vincular existente' : 'Criar novo'}
+            {m === 'existing' ? t('sup.linkExisting') : t('sup.createNew')}
           </button>
         ))}
       </div>
@@ -323,7 +326,7 @@ function AddMemberModal({
         <div className="space-y-4">
           <div className="flex items-end gap-2">
             <Input
-              label="E-mail do usuário"
+              label={t('sup.userEmail')}
               type="email"
               value={searchEmail}
               onChange={(e) => setSearchEmail(e.target.value)}
@@ -333,7 +336,7 @@ function AddMemberModal({
                   search();
                 }
               }}
-              placeholder="profissional@exemplo.com"
+              placeholder={t('sup.userEmailPlaceholder')}
               className="flex-1"
             />
             <Button
@@ -341,7 +344,7 @@ function AddMemberModal({
               loading={searching}
               leftIcon={<Search className="h-4 w-4" />}
             >
-              Buscar
+              {t('cli.svcs.search')}
             </Button>
           </div>
 
@@ -357,12 +360,12 @@ function AddMemberModal({
                   <p className="truncate font-bold text-primary">{found.nome}</p>
                   <p className="truncate text-xs text-ink-muted">{found.email}</p>
                   <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-accent">
-                    Tipo atual: {found.tipo}
+                    {t('sup.currentType')} {found.tipo}
                   </p>
                 </div>
               </div>
               <div className="mt-3">
-                <label className="label">Papel nesta clínica</label>
+                <label className="label">{t('sup.roleInClinic')}</label>
                 <select
                   value={papelExisting}
                   onChange={(e) => setPapelExisting(e.target.value as ClinicaPapel)}
@@ -370,17 +373,17 @@ function AddMemberModal({
                 >
                   {PAPEIS.map((p) => (
                     <option key={p.value} value={p.value}>
-                      {p.label}
+                      {t(p.labelKey)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="mt-4 flex justify-end gap-2">
                 <Button variant="text" onClick={onClose} disabled={saving}>
-                  Cancelar
+                  {t('common.cancelar')}
                 </Button>
                 <Button onClick={linkExisting} loading={saving}>
-                  Vincular
+                  {t('sup.link')}
                 </Button>
               </div>
             </Card>
@@ -390,36 +393,36 @@ function AddMemberModal({
         <div className="space-y-3">
           <div className="grid gap-3 md:grid-cols-2">
             <Input
-              label="Nome completo"
+              label={t('sup.fullName')}
               value={novoNome}
               onChange={(e) => setNovoNome(e.target.value)}
               className="md:col-span-2"
             />
             <Input
-              label="E-mail"
+              label={t('sup.email')}
               type="email"
               value={novoEmail}
               onChange={(e) => setNovoEmail(e.target.value)}
             />
             <Input
-              label="Senha (mín. 6)"
+              label={t('sup.pwdMin6Label')}
               type="password"
               value={novoPassword}
               onChange={(e) => setNovoPassword(e.target.value)}
             />
             <Input
-              label="Telefone"
+              label={t('cli.perfil.fieldPhone')}
               value={novoTelefone}
               onChange={(e) => setNovoTelefone(e.target.value)}
             />
             <Input
-              label="Cargo / título"
+              label={t('sup.roleTitle')}
               value={novoCargo}
               onChange={(e) => setNovoCargo(e.target.value)}
-              placeholder="Esteticista, Dermatologista..."
+              placeholder={t('sup.roleTitlePlaceholder')}
             />
             <div className="md:col-span-2">
-              <label className="label">Papel nesta clínica</label>
+              <label className="label">{t('sup.roleInClinic')}</label>
               <select
                 value={novoPapel}
                 onChange={(e) => setNovoPapel(e.target.value as ClinicaPapel)}
@@ -427,7 +430,7 @@ function AddMemberModal({
               >
                 {PAPEIS.map((p) => (
                   <option key={p.value} value={p.value}>
-                    {p.label}
+                    {t(p.labelKey)}
                   </option>
                 ))}
               </select>
@@ -435,10 +438,10 @@ function AddMemberModal({
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="text" onClick={onClose} disabled={saving}>
-              Cancelar
+              {t('common.cancelar')}
             </Button>
             <Button onClick={createNew} loading={saving}>
-              Criar e vincular
+              {t('sup.createAndLink')}
             </Button>
           </div>
         </div>

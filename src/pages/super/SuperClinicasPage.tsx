@@ -11,9 +11,11 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 export default function SuperClinicasPage() {
   const navigate = useNavigate();
+  const t = useT();
   const [list, setList] = useState<ClinicaModel[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,7 +24,7 @@ export default function SuperClinicasPage() {
     try {
       setList(await clinicasRepo.listAll());
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao carregar clínicas.');
+      toast.error(e?.message ?? t('sup.loadError'));
     } finally {
       setLoading(false);
     }
@@ -30,29 +32,30 @@ export default function SuperClinicasPage() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleAtivo = async (c: ClinicaModel) => {
     try {
       await clinicasRepo.update(c.id, { ativo: !c.ativo });
-      toast.success(c.ativo ? 'Clínica desativada.' : 'Clínica ativada.');
+      toast.success(c.ativo ? t('sup.deactivated') : t('sup.activated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao alterar status.');
+      toast.error(e?.message ?? t('sup.statusError'));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Clínicas"
-        subtitle={`${list.length} ${list.length === 1 ? 'cadastrada' : 'cadastradas'}`}
+        title={t('sup.title')}
+        subtitle={`${list.length} ${list.length === 1 ? t('sup.registeredSingular') : t('sup.registeredPlural')}`}
         actions={
           <Button
             leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => navigate('/super/clinicas/novo')}
           >
-            Nova clínica
+            {t('sup.newClinic')}
           </Button>
         }
       />
@@ -62,9 +65,9 @@ export default function SuperClinicasPage() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-10 w-10" />}
-          title="Nenhuma clínica cadastrada"
+          title={t('sup.empty')}
           action={
-            <Button onClick={() => navigate('/super/clinicas/novo')}>Cadastrar a primeira</Button>
+            <Button onClick={() => navigate('/super/clinicas/novo')}>{t('sup.registerFirst')}</Button>
           }
         />
       ) : (
@@ -92,7 +95,7 @@ export default function SuperClinicasPage() {
                   )}
                   {!c.ativo && (
                     <Badge tone="error" className="mt-2">
-                      INATIVA
+                      {t('sup.inactive')}
                     </Badge>
                   )}
                 </div>
@@ -103,7 +106,7 @@ export default function SuperClinicasPage() {
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-primary hover:bg-bg"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  Editar
+                  {t('ana.edit')}
                 </button>
                 <button
                   onClick={() => toggleAtivo(c)}
@@ -113,7 +116,7 @@ export default function SuperClinicasPage() {
                   )}
                 >
                   <Power className="h-3.5 w-3.5" />
-                  {c.ativo ? 'Desativar' : 'Ativar'}
+                  {c.ativo ? t('sup.deactivate') : t('sup.activate')}
                 </button>
               </div>
             </Card>

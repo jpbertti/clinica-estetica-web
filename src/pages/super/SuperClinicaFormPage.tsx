@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { ClinicMembersSection } from './_ClinicMembersSection';
+import { useT } from '@/i18n';
 
 function slugify(s: string) {
   return s
@@ -23,6 +24,7 @@ function slugify(s: string) {
 
 export default function SuperClinicaFormPage() {
   const navigate = useNavigate();
+  const t = useT();
   const params = useParams<{ id?: string }>();
   const isEdit = !!params.id;
 
@@ -47,7 +49,7 @@ export default function SuperClinicaFormPage() {
       try {
         const c = await clinicasRepo.getById(params.id!);
         if (!c) {
-          toast.error('Clínica não encontrada.');
+          toast.error(t('sup.notFound'));
           navigate('/super/clinicas');
           return;
         }
@@ -67,6 +69,7 @@ export default function SuperClinicaFormPage() {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, params.id, navigate]);
 
   // Auto-slug enquanto o usuário digita o nome (apenas na criação)
@@ -77,11 +80,11 @@ export default function SuperClinicaFormPage() {
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error('Nome obrigatório.');
+      toast.error(t('sup.nameRequired'));
       return;
     }
     if (!slug.trim()) {
-      toast.error('Slug obrigatório.');
+      toast.error(t('sup.slugRequired'));
       return;
     }
     setSaving(true);
@@ -102,16 +105,16 @@ export default function SuperClinicaFormPage() {
       };
       if (isEdit && params.id) {
         await clinicasRepo.update(params.id, payload);
-        toast.success('Clínica atualizada.');
+        toast.success(t('sup.updated'));
       } else {
         const created = await clinicasRepo.create(payload);
-        toast.success('Clínica criada.');
+        toast.success(t('sup.created'));
         navigate(`/super/clinicas/${created.id}`, { replace: true });
         return;
       }
       navigate('/super/clinicas');
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('mod.saveError'));
     } finally {
       setSaving(false);
     }
@@ -122,15 +125,15 @@ export default function SuperClinicaFormPage() {
   return (
     <div>
       <PageHeader
-        title={isEdit ? 'Editar clínica' : 'Nova clínica'}
-        subtitle="Dados principais da clínica"
+        title={isEdit ? t('sup.editClinic') : t('sup.newClinic')}
+        subtitle={t('sup.formSubtitle')}
         actions={
           <Button
             variant="text"
             leftIcon={<ArrowLeft className="h-4 w-4" />}
             onClick={() => navigate('/super/clinicas')}
           >
-            Voltar
+            {t('common.voltar')}
           </Button>
         }
       />
@@ -139,22 +142,22 @@ export default function SuperClinicaFormPage() {
         <div className="md:col-span-2">
           <Card>
             <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-              <Building2 className="h-5 w-5" /> Identidade
+              <Building2 className="h-5 w-5" /> {t('sup.identity')}
             </h3>
             <div className="grid gap-3 md:grid-cols-2">
               <Input
-                label="Nome comercial"
+                label={t('sup.commercialName')}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 className="md:col-span-2"
               />
               <Input
-                label="Slug (URL)"
+                label={t('sup.slug')}
                 value={slug}
                 onChange={(e) => setSlug(slugify(e.target.value))}
-                hint="Aparece em /c/<slug>"
+                hint={t('sup.slugHint')}
               />
-              <Input label="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} />
+              <Input label={t('sup.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
               <Input
                 label="UF"
                 value={uf}
@@ -162,23 +165,23 @@ export default function SuperClinicaFormPage() {
                 maxLength={2}
               />
               <Input
-                label="Endereço"
+                label={t('cli.svcs.address')}
                 value={endereco}
                 onChange={(e) => setEndereco(e.target.value)}
                 className="md:col-span-2"
               />
               <div className="md:col-span-2">
-                <label className="label">Descrição</label>
+                <label className="label">{t('sup.description')}</label>
                 <textarea
                   rows={3}
                   className="input-field resize-none"
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
-                  placeholder="Texto que aparece no card e na home da clínica."
+                  placeholder={t('sup.descPlaceholder')}
                 />
               </div>
               <Input
-                label="Telefone fixo"
+                label={t('sup.landline')}
                 value={telefone}
                 onChange={(e) => setTelefone(e.target.value)}
               />
@@ -188,21 +191,21 @@ export default function SuperClinicaFormPage() {
                 onChange={(e) => setWhatsapp(e.target.value)}
               />
               <Input
-                label="E-mail de contato"
+                label={t('sup.contactEmail')}
                 type="email"
                 value={emailContato}
                 onChange={(e) => setEmailContato(e.target.value)}
                 className="md:col-span-2"
               />
               <Input
-                label="URL da logo"
+                label={t('sup.logoUrl')}
                 value={logoUrl}
                 onChange={(e) => setLogoUrl(e.target.value)}
                 placeholder="https://..."
                 className="md:col-span-2"
               />
               <Input
-                label="URL da capa (banner)"
+                label={t('sup.coverUrl')}
                 value={capaUrl}
                 onChange={(e) => setCapaUrl(e.target.value)}
                 placeholder="https://..."
@@ -216,7 +219,7 @@ export default function SuperClinicaFormPage() {
                   className="h-5 w-5 accent-primary"
                 />
                 <span className="font-semibold text-primary">
-                  Clínica ativa (visível para clientes)
+                  {t('sup.activeLabel')}
                 </span>
               </label>
             </div>
@@ -225,7 +228,7 @@ export default function SuperClinicaFormPage() {
 
         <div>
           <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">Preview</h3>
+            <h3 className="mb-3 font-display text-lg text-primary">{t('sup.preview')}</h3>
             <div className="flex flex-col items-center text-center">
               <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
                 {logoUrl ? (
@@ -235,14 +238,14 @@ export default function SuperClinicaFormPage() {
                 )}
               </div>
               <p className="mt-3 font-display text-base font-bold text-primary">
-                {nome || 'Nome da clínica'}
+                {nome || t('sup.clinicNamePlaceholder')}
               </p>
               <p className="text-xs text-ink-muted">/c/{slug || 'slug'}</p>
             </div>
           </Card>
           {isEdit && params.id && (
             <p className="mt-4 text-xs text-ink-muted">
-              Veja e gerencie membros desta clínica logo abaixo.
+              {t('sup.membersHint')}
             </p>
           )}
         </div>
@@ -257,10 +260,10 @@ export default function SuperClinicaFormPage() {
 
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <Button variant="text" onClick={() => navigate('/super/clinicas')} disabled={saving}>
-          Cancelar
+          {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          Salvar
+          {t('common.salvar')}
         </Button>
       </div>
     </div>
