@@ -27,19 +27,21 @@ import {
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
 const ANTECEDENCIA_OPCOES = [
-  { horas: 2, label: '2 horas antes' },
-  { horas: 4, label: '4 horas antes' },
-  { horas: 12, label: '12 horas antes' },
-  { horas: 24, label: '1 dia antes' },
-  { horas: 48, label: '2 dias antes' },
-  { horas: 72, label: '3 dias antes' },
+  { horas: 2, labelKey: 'lem.ant2' },
+  { horas: 4, labelKey: 'lem.ant4' },
+  { horas: 12, labelKey: 'lem.ant12' },
+  { horas: 24, labelKey: 'lem.ant1d' },
+  { horas: 48, labelKey: 'lem.ant2d' },
+  { horas: 72, labelKey: 'lem.ant3d' },
 ];
 
 export default function AdminLembretesPage() {
+  const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const nomeComercial = useAppConfig((s) => s.nomeComercial);
   const logoUrl = useAppConfig((s) => s.logoUrl);
@@ -80,8 +82,8 @@ export default function AdminLembretesPage() {
     if (!config) return '';
     const sample: Record<string, string> = {
       cliente: 'Maria Silva',
-      clinica: nomeComercial || 'sua clínica',
-      servico: 'Limpeza de Pele',
+      clinica: nomeComercial || t('lem.yourClinicLower'),
+      servico: t('lem.sampleService'),
       profissional: 'Dra. Ana',
       data: '15/06/2026',
       hora: '14:30',
@@ -91,6 +93,7 @@ export default function AdminLembretesPage() {
       /\{\{\s*(\w+)\s*\}\}/g,
       (_m, key) => sample[key] ?? `{{${key}}}`
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, nomeComercial]);
 
   function patch(p: Partial<LembretesConfigModel>) {
@@ -119,7 +122,7 @@ export default function AdminLembretesPage() {
     if (!config || !clinicaAtivaId) return;
     const text = config.templateMensagem.trim();
     if (!text) {
-      toast.error('A mensagem não pode ficar vazia.');
+      toast.error(t('lem.emptyMsg'));
       return;
     }
     setSaving(true);
@@ -129,9 +132,9 @@ export default function AdminLembretesPage() {
         ativo: config.ativo,
         antecedencia_horas: config.antecedenciaHoras,
       });
-      toast.success('Lembretes salvos!');
+      toast.success(t('lem.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar.');
+      toast.error(e?.message ?? t('mod.saveError'));
     } finally {
       setSaving(false);
     }
@@ -142,20 +145,21 @@ export default function AdminLembretesPage() {
   if (!clinicaAtivaId || !config) {
     return (
       <Card className="text-center text-sm text-ink-muted">
-        Selecione uma clínica para configurar os lembretes.
+        {t('lem.selectClinic')}
       </Card>
     );
   }
 
-  const antecLabel =
-    ANTECEDENCIA_OPCOES.find((o) => o.horas === config.antecedenciaHoras)?.label ??
-    `${config.antecedenciaHoras} horas antes`;
+  const antecOpt = ANTECEDENCIA_OPCOES.find((o) => o.horas === config.antecedenciaHoras);
+  const antecLabel = antecOpt
+    ? t(antecOpt.labelKey)
+    : `${config.antecedenciaHoras} ${t('lem.hoursBefore')}`;
 
   return (
     <div className="w-full">
       <PageHeader
-        title="Lembretes WhatsApp"
-        subtitle="Reduza faltas avisando o cliente antes do horário."
+        title={t('lem.title')}
+        subtitle={t('lem.subtitle')}
         actions={<ComoFunciona />}
       />
 
@@ -165,9 +169,9 @@ export default function AdminLembretesPage() {
           {/* Liga/desliga + antecedência no fim da linha */}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-semibold text-primary">Ativar lembretes automáticos</p>
+              <p className="font-semibold text-primary">{t('lem.activate')}</p>
               <p className="text-sm text-ink-muted">
-                Quando desligado, nenhum lembrete é enviado.
+                {t('lem.activateSub')}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -195,7 +199,7 @@ export default function AdminLembretesPage() {
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={antecOpen}
-                  title="Antecedência do envio"
+                  title={t('lem.leadTime')}
                   onClick={() => setAntecOpen((v) => !v)}
                   className="flex w-full items-center justify-between gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
@@ -233,7 +237,7 @@ export default function AdminLembretesPage() {
                             active ? 'bg-primary-50 font-semibold text-primary' : 'text-ink'
                           )}
                         >
-                          {opt.label}
+                          {t(opt.labelKey)}
                           {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                         </button>
                       );
@@ -249,7 +253,7 @@ export default function AdminLembretesPage() {
           {/* Mensagem */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-primary">
-              Mensagem do lembrete
+              {t('lem.messageLabel')}
             </label>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {TEMPLATE_PLACEHOLDERS.map((p) => (
@@ -257,7 +261,7 @@ export default function AdminLembretesPage() {
                   key={p.key}
                   type="button"
                   onClick={() => insertPlaceholder(p.key)}
-                  title={`Inserir ${p.label}`}
+                  title={`${t('lem.insertPrefix')}${p.label}`}
                   className="rounded-full border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
                 >
                   {p.key}
@@ -270,7 +274,7 @@ export default function AdminLembretesPage() {
               onChange={(e) => patch({ templateMensagem: e.target.value })}
               rows={8}
               className="w-full rounded-lg border border-divider bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-              placeholder="Escreva a mensagem do lembrete…"
+              placeholder={t('lem.msgPlaceholder')}
             />
             <div className="mt-1 flex items-center justify-between">
               <button
@@ -278,9 +282,9 @@ export default function AdminLembretesPage() {
                 onClick={() => patch({ templateMensagem: DEFAULT_TEMPLATE })}
                 className="text-xs font-medium text-accent hover:underline"
               >
-                Restaurar texto padrão
+                {t('lem.restoreDefault')}
               </button>
-              <span className="text-xs text-ink-muted">{config.templateMensagem.length} caracteres</span>
+              <span className="text-xs text-ink-muted">{config.templateMensagem.length} {t('lem.chars')}</span>
             </div>
           </div>
         </Card>
@@ -288,10 +292,10 @@ export default function AdminLembretesPage() {
         {/* ===== Coluna direita (fixa): prévia + salvar ===== */}
         <div className="space-y-4 lg:sticky lg:top-6">
           <div>
-            <p className="mb-2 text-sm font-semibold text-primary">Pré-visualização</p>
+            <p className="mb-2 text-sm font-semibold text-primary">{t('lem.preview')}</p>
             <WhatsAppPreview
               text={preview}
-              clinicName={nomeComercial || 'Sua clínica'}
+              clinicName={nomeComercial || t('lem.yourClinic')}
               logoUrl={logoUrl}
             />
           </div>
@@ -302,18 +306,17 @@ export default function AdminLembretesPage() {
             leftIcon={<Save className="h-4 w-4" />}
             className="w-full"
           >
-            Salvar
+            {t('common.salvar')}
           </Button>
         </div>
       </div>
 
       {/* ===== Histórico de envios (largura total) ===== */}
       <div className="mt-8">
-        <h2 className="mb-3 font-display text-lg font-bold text-primary">Histórico de envios</h2>
+        <h2 className="mb-3 font-display text-lg font-bold text-primary">{t('lem.history')}</h2>
         {log.length === 0 ? (
           <Card className="text-center text-sm text-ink-muted">
-            Nenhum lembrete enviado ainda. Assim que houver agendamentos na janela configurada,
-            eles aparecem aqui.
+            {t('lem.historyEmpty')}
           </Card>
         ) : (
           <div className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
@@ -329,6 +332,7 @@ export default function AdminLembretesPage() {
 
 /** Gatilho "Como funciona": abre a explicação por cima ao passar o mouse ou clicar. */
 function ComoFunciona() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -351,16 +355,13 @@ function ComoFunciona() {
         className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/5 px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
       >
         <Info className="h-4 w-4" />
-        Como funciona
+        {t('lem.howItWorks')}
       </button>
       {open && (
         <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-divider bg-white p-4 text-sm shadow-elev">
           <p className="leading-relaxed text-ink-muted">
-            O envio é automático e roda no servidor — você só liga, escolhe a antecedência e escreve
-            a mensagem. O sistema dispara o lembrete pelo número da plataforma e registra tudo no
-            histórico. Cada agendamento recebe no máximo um lembrete. Use o{' '}
-            <span className="font-semibold text-accent">{'{{link}}'}</span> para o cliente confirmar
-            ou cancelar com um toque.
+            {t('lem.howA')}
+            <span className="font-semibold text-accent">{'{{link}}'}</span>{t('lem.howB')}
           </p>
         </div>
       )}
@@ -378,6 +379,7 @@ function WhatsAppPreview({
   clinicName: string;
   logoUrl?: string | null;
 }) {
+  const t = useT();
   return (
     <div className="overflow-hidden rounded-2xl border border-divider shadow-card">
       {/* Barra de topo do chat */}
@@ -393,7 +395,7 @@ function WhatsAppPreview({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-tight">{clinicName}</p>
-          <p className="text-[11px] leading-tight text-white/80">online</p>
+          <p className="text-[11px] leading-tight text-white/80">{t('lem.online')}</p>
         </div>
         <WhatsAppIcon className="h-5 w-5 text-white/90" />
       </div>
@@ -402,7 +404,7 @@ function WhatsAppPreview({
       <div className="min-h-[260px] bg-[#ECE5DD] bg-[radial-gradient(rgba(0,0,0,0.035)_1px,transparent_1px)] [background-size:16px_16px] px-3 py-4">
         <div className="ml-auto max-w-[88%]">
           <div className="relative whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm">
-            {text || <span className="text-[#111b21]/50">A mensagem aparecerá aqui…</span>}
+            {text || <span className="text-[#111b21]/50">{t('lem.previewPlaceholder')}</span>}
             <span className="mt-1 flex items-center justify-end gap-1 text-[10px] text-[#667781]">
               14:30
               <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" />
@@ -415,11 +417,12 @@ function WhatsAppPreview({
 }
 
 function LogRow({ log }: { log: LembreteLogModel }) {
+  const t = useT();
   return (
     <div className="flex items-start gap-3 p-4">
       <StatusBadge status={log.status} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-ink">{log.telefone || 'sem telefone'}</p>
+        <p className="truncate text-sm font-medium text-ink">{log.telefone || t('lem.noPhone')}</p>
         {log.mensagem && <p className="line-clamp-2 text-xs text-ink-muted">{log.mensagem}</p>}
         {log.erro && <p className="mt-0.5 text-xs text-status-error">{log.erro}</p>}
       </div>
@@ -429,11 +432,12 @@ function LogRow({ log }: { log: LembreteLogModel }) {
 }
 
 function StatusBadge({ status }: { status: LembreteStatus }) {
+  const t = useT();
   const map: Record<LembreteStatus, { label: string; cls: string; Icon: typeof Check }> = {
-    enviado: { label: 'Enviado', cls: 'bg-primary/10 text-primary', Icon: Check },
-    simulado: { label: 'Simulado', cls: 'bg-accent/10 text-accent', Icon: Info },
-    falha: { label: 'Falha', cls: 'bg-status-error-light text-status-error', Icon: XCircle },
-    sem_telefone: { label: 'Sem nº', cls: 'bg-amber-100 text-amber-700', Icon: PhoneOff },
+    enviado: { label: t('lem.statusSent'), cls: 'bg-primary/10 text-primary', Icon: Check },
+    simulado: { label: t('lem.statusSimulated'), cls: 'bg-accent/10 text-accent', Icon: Info },
+    falha: { label: t('lem.statusFailed'), cls: 'bg-status-error-light text-status-error', Icon: XCircle },
+    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-amber-100 text-amber-700', Icon: PhoneOff },
   };
   const { label, cls, Icon } = map[status] ?? {
     label: status,
