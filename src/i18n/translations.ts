@@ -1893,6 +1893,57 @@ const ptBR: Dict = {
   'cli.perfil.fieldEmail': 'E-mail',
   'cli.perfil.fieldPhone': 'Telefone',
   'cli.perfil.enterNew': 'Digite o novo',
+
+  // Cliente — Detalhes do Serviço
+  'cli.svc.notFound': 'Serviço não encontrado.',
+  'cli.svc.title': 'Detalhes do Serviço',
+  'cli.svc.offer': 'Oferta',
+  'cli.svc.investment': 'Investimento',
+  'cli.svc.fromPrefix': 'De ',
+  'cli.svc.promoPeriod': 'Período Promocional',
+  'cli.svc.until': ' até ',
+  'cli.svc.duration': 'Duração Estimada',
+  'cli.svc.minutes': 'minutos',
+  'cli.svc.about': 'Sobre o Procedimento',
+  'cli.svc.noDesc': 'Sem descrição disponível para este procedimento.',
+  'cli.svc.bookNow': 'Reservar Agora',
+
+  // Cliente — Detalhes do Pacote
+  'cli.pkgd.notFound': 'Pacote não encontrado.',
+  'cli.pkgd.title': 'Detalhes do Pacote',
+  'cli.pkgd.exclusive': 'Pacote Exclusivo',
+  'cli.pkgd.totalInvestment': 'Investimento Total',
+  'cli.pkgd.totalSessions': 'Sessões Totais',
+  'cli.pkgd.sessions': 'sessões',
+  'cli.pkgd.about': 'Sobre este Pacote',
+  'cli.pkgd.aboutDefault': 'Aproveite este pacote exclusivo com condições especiais para você.',
+  'cli.pkgd.included': 'O que está incluído:',
+  'cli.pkgd.procedureSession': 'Sessão de Procedimento',
+  'cli.pkgd.choose': 'Escolher este pacote',
+
+  // Cliente — Confirmação de Pacote
+  'cli.pkgc.confirmError': 'Erro ao confirmar pacote: ',
+  'cli.pkgc.title': 'Confirmação de Pacote',
+  'cli.pkgc.sessions': 'Sessões',
+  'cli.pkgc.units': 'Unidades',
+  'cli.pkgc.chooseProf': 'Escolha o profissional',
+  'cli.pkgc.noProfs': 'Nenhum profissional disponível para este pacote.',
+  'cli.pkgc.finePrint': '* O pagamento será realizado diretamente na clínica no dia da primeira sessão.',
+
+  // Cliente — Seleção de Sessões do Pacote
+  'cli.sess.loadError': 'Erro ao carregar sessões: ',
+  'cli.sess.missing': 'Dados do pacote ausentes.',
+  'cli.sess.cancelError': 'Erro ao cancelar pacote: ',
+  'cli.sess.title': 'Suas Sessões',
+  'cli.sess.cancelDesc': 'Deseja realmente cancelar este pacote? Todos os agendamentos reservados serão cancelados.',
+  'cli.sess.totalSessions': 'Sessões Totais',
+  'cli.sess.packageSessions': 'Sessões do Pacote',
+  'cli.sess.statusWord': 'Status',
+  'cli.sess.pkgCancelled': 'Pacote cancelado',
+  'cli.sess.waitingPrev': 'Aguardando sessão anterior',
+  'cli.sess.available': 'Disponível para agendamento',
+  'cli.sess.statusReserved': 'Reservado',
+  'cli.sess.statusMissed': 'Falta',
 };
 
 const enUS: Dict = {
@@ -3703,6 +3754,57 @@ const enUS: Dict = {
   'cli.perfil.fieldEmail': 'Email',
   'cli.perfil.fieldPhone': 'Phone',
   'cli.perfil.enterNew': 'Enter the new',
+
+  // Client — Service Details
+  'cli.svc.notFound': 'Service not found.',
+  'cli.svc.title': 'Service Details',
+  'cli.svc.offer': 'Offer',
+  'cli.svc.investment': 'Investment',
+  'cli.svc.fromPrefix': 'From ',
+  'cli.svc.promoPeriod': 'Promotional Period',
+  'cli.svc.until': ' to ',
+  'cli.svc.duration': 'Estimated Duration',
+  'cli.svc.minutes': 'minutes',
+  'cli.svc.about': 'About the Procedure',
+  'cli.svc.noDesc': 'No description available for this procedure.',
+  'cli.svc.bookNow': 'Book Now',
+
+  // Client — Package Details
+  'cli.pkgd.notFound': 'Package not found.',
+  'cli.pkgd.title': 'Package Details',
+  'cli.pkgd.exclusive': 'Exclusive Package',
+  'cli.pkgd.totalInvestment': 'Total Investment',
+  'cli.pkgd.totalSessions': 'Total Sessions',
+  'cli.pkgd.sessions': 'sessions',
+  'cli.pkgd.about': 'About this Package',
+  'cli.pkgd.aboutDefault': 'Enjoy this exclusive package with special conditions just for you.',
+  'cli.pkgd.included': "What's included:",
+  'cli.pkgd.procedureSession': 'Procedure Session',
+  'cli.pkgd.choose': 'Choose this package',
+
+  // Client — Package Confirmation
+  'cli.pkgc.confirmError': 'Error confirming package: ',
+  'cli.pkgc.title': 'Package Confirmation',
+  'cli.pkgc.sessions': 'Sessions',
+  'cli.pkgc.units': 'Units',
+  'cli.pkgc.chooseProf': 'Choose the professional',
+  'cli.pkgc.noProfs': 'No professionals available for this package.',
+  'cli.pkgc.finePrint': '* Payment will be made directly at the clinic on the day of the first session.',
+
+  // Client — Package Session Selection
+  'cli.sess.loadError': 'Error loading sessions: ',
+  'cli.sess.missing': 'Package data missing.',
+  'cli.sess.cancelError': 'Error cancelling package: ',
+  'cli.sess.title': 'Your Sessions',
+  'cli.sess.cancelDesc': 'Do you really want to cancel this package? All booked appointments will be cancelled.',
+  'cli.sess.totalSessions': 'Total Sessions',
+  'cli.sess.packageSessions': 'Package Sessions',
+  'cli.sess.statusWord': 'Status',
+  'cli.sess.pkgCancelled': 'Package cancelled',
+  'cli.sess.waitingPrev': 'Waiting for previous session',
+  'cli.sess.available': 'Available for booking',
+  'cli.sess.statusReserved': 'Reserved',
+  'cli.sess.statusMissed': 'No-show',
 };
 
 export const translations: Record<Lang, Dict> = {

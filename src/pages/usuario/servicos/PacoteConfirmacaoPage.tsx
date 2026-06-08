@@ -16,6 +16,7 @@ import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -23,6 +24,7 @@ const COLOR_BG = '#F6F4EF';
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const { userId } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
@@ -42,19 +44,20 @@ export default function PacoteConfirmacaoPage() {
         const list = await professionalsRepo.listByPackage(pacote.id);
         setProfessionals(list);
       } catch (e: any) {
-        setError('Erro ao carregar profissionais: ' + (e?.message ?? ''));
+        setError(t('bk.loadProfsError') + (e?.message ?? ''));
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pacote]);
 
   if (!pacote) {
     return (
       <div className="p-6">
-        <p className="text-sm text-ink-muted">Pacote não encontrado.</p>
+        <p className="text-sm text-ink-muted">{t('cli.pkgd.notFound')}</p>
         <button onClick={() => navigate(`${prefix}/servicos`)} className="mt-3 text-primary underline">
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -80,7 +83,7 @@ export default function PacoteConfirmacaoPage() {
         },
       });
     } catch (e: any) {
-      setError('Erro ao confirmar pacote: ' + (e?.message ?? ''));
+      setError(t('cli.pkgc.confirmError') + (e?.message ?? ''));
     } finally {
       setSaving(false);
     }
@@ -99,7 +102,7 @@ export default function PacoteConfirmacaoPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Confirmação de Pacote
+            {t('cli.pkgc.title')}
           </h1>
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
@@ -143,18 +146,18 @@ export default function PacoteConfirmacaoPage() {
                 <div className="mt-6 space-y-3">
                   <DetailCardStacked
                     icon={<Layers className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Sessões"
-                    value={`${pacote.quantidadeSessoes} Unidades`}
+                    label={t('cli.pkgc.sessions')}
+                    value={`${pacote.quantidadeSessoes} ${t('cli.pkgc.units')}`}
                   />
                   <DetailCardStacked
                     icon={<Wallet className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Investimento Total"
+                    label={t('cli.pkgd.totalInvestment')}
                     value={
                       promo
                         ? currency(pacote.precoPromocional!)
                         : currency(pacote.valorTotal)
                     }
-                    subtitle={promo ? `De ${currency(pacote.valorTotal)}` : undefined}
+                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${currency(pacote.valorTotal)}` : undefined}
                   />
                 </div>
 
@@ -164,7 +167,7 @@ export default function PacoteConfirmacaoPage() {
                     className="text-[10px] font-bold uppercase tracking-[1px]"
                     style={{ color: 'rgba(0,0,0,0.26)' }}
                   >
-                    Escolha o profissional
+                    {t('cli.pkgc.chooseProf')}
                   </p>
                   <div className="mt-3">
                     {loading ? (
@@ -176,7 +179,7 @@ export default function PacoteConfirmacaoPage() {
                       </div>
                     ) : professionals.length === 0 ? (
                       <p className="py-6 text-center text-sm text-ink-muted">
-                        Nenhum profissional disponível para este pacote.
+                        {t('cli.pkgc.noProfs')}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -198,7 +201,7 @@ export default function PacoteConfirmacaoPage() {
 
                 {/* Total summary */}
                 <div className="flex items-center justify-between py-6">
-                  <span className="text-[16px] text-black/55">Total do Pacote</span>
+                  <span className="text-[16px] text-black/55">{t('apd.totalPackage')}</span>
                   <div className="flex flex-col items-end">
                     {promo && (
                       <span className="text-[14px] line-through text-black/30">
@@ -224,7 +227,7 @@ export default function PacoteConfirmacaoPage() {
                   {saving ? (
                     <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   ) : (
-                    'Confirmar Agendamento'
+                    t('cfm.confirmBtn')
                   )}
                 </button>
 
@@ -240,7 +243,7 @@ export default function PacoteConfirmacaoPage() {
             className="mt-8 text-center text-[12px] leading-relaxed"
             style={{ color: 'rgba(0,0,0,0.45)' }}
           >
-            * O pagamento será realizado diretamente na clínica no dia da primeira sessão.
+            {t('cli.pkgc.finePrint')}
           </p>
         </div>
 
@@ -261,7 +264,7 @@ export default function PacoteConfirmacaoPage() {
             {saving ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Confirmar Agendamento'
+              t('cfm.confirmBtn')
             )}
           </button>
         </div>
@@ -328,6 +331,7 @@ function SelectableProfessional({
   selected: boolean;
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <button
       onClick={onClick}
@@ -354,7 +358,7 @@ function SelectableProfessional({
           className="text-[10px] font-bold uppercase tracking-[1px]"
           style={{ color: 'rgba(0,0,0,0.26)' }}
         >
-          Profissional
+          {t('common.profissional')}
         </p>
         <p
           className="text-[14px] font-bold"
@@ -366,7 +370,7 @@ function SelectableProfessional({
           className="text-[10px] font-bold uppercase tracking-[0.5px]"
           style={{ color: COLOR_ACCENT }}
         >
-          {(prof.cargo ?? 'Especialista').toUpperCase()}
+          {(prof.cargo ?? t('bk.specialist')).toUpperCase()}
         </p>
       </div>
       {selected ? (

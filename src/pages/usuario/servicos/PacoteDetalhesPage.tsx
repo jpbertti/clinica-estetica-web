@@ -10,6 +10,7 @@ import type { PacoteTemplateModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -17,6 +18,8 @@ const COLOR_BG = '#F6F4EF';
 
 export default function PacoteDetalhesPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const pacote = (useLocation().state as any)?.pacote as PacoteTemplateModel | undefined;
@@ -24,16 +27,18 @@ export default function PacoteDetalhesPage() {
   if (!pacote) {
     return (
       <div className="p-6">
-        <p className="text-sm text-ink-muted">Pacote não encontrado.</p>
+        <p className="text-sm text-ink-muted">{t('cli.pkgd.notFound')}</p>
         <button
           onClick={() => navigate(`${prefix}/servicos`)}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
   }
+
+  const formatDateBR = (iso: string) => new Date(iso).toLocaleDateString(lang);
 
   const promo =
     pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
@@ -51,7 +56,7 @@ export default function PacoteDetalhesPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Detalhes do Pacote
+            {t('cli.pkgd.title')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -93,7 +98,7 @@ export default function PacoteDetalhesPage() {
                       : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }
                   }
                 >
-                  {promo ? 'Oferta' : 'Pacote Exclusivo'}
+                  {promo ? t('cli.svc.offer') : t('cli.pkgd.exclusive')}
                 </span>
 
                 {/* Title */}
@@ -108,25 +113,25 @@ export default function PacoteDetalhesPage() {
                 <div className="mt-6 space-y-3">
                   <DetailCardInline
                     icon={<Wallet className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Investimento Total"
+                    label={t('cli.pkgd.totalInvestment')}
                     value={
                       promo
                         ? currency(pacote.precoPromocional!)
                         : currency(pacote.valorTotal)
                     }
-                    subtitle={promo ? `De ${currency(pacote.valorTotal)}` : undefined}
+                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${currency(pacote.valorTotal)}` : undefined}
                   />
                   {promo && pacote.dataInicioPromocao && pacote.dataFimPromocao && (
                     <DetailCardInline
                       icon={<CalendarRange className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                      label="Período Promocional"
-                      value={`${formatDateBR(pacote.dataInicioPromocao)} até ${formatDateBR(pacote.dataFimPromocao)}`}
+                      label={t('cli.svc.promoPeriod')}
+                      value={`${formatDateBR(pacote.dataInicioPromocao)}${t('cli.svc.until')}${formatDateBR(pacote.dataFimPromocao)}`}
                     />
                   )}
                   <DetailCardInline
                     icon={<Repeat className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Sessões Totais"
-                    value={`${pacote.quantidadeSessoes} sessões`}
+                    label={t('cli.pkgd.totalSessions')}
+                    value={`${pacote.quantidadeSessoes} ${t('cli.pkgd.sessions')}`}
                   />
                 </div>
 
@@ -137,14 +142,13 @@ export default function PacoteDetalhesPage() {
                     className="font-display text-xl font-bold"
                     style={{ color: COLOR_PRIMARY }}
                   >
-                    Sobre este Pacote
+                    {t('cli.pkgd.about')}
                   </h3>
                   <p
                     className="mt-3 text-[15px] leading-relaxed"
                     style={{ color: 'rgba(0,0,0,0.6)' }}
                   >
-                    {pacote.descricao ??
-                      'Aproveite este pacote exclusivo com condições especiais para você.'}
+                    {pacote.descricao ?? t('cli.pkgd.aboutDefault')}
                   </p>
                 </div>
 
@@ -155,7 +159,7 @@ export default function PacoteDetalhesPage() {
                       className="text-[18px] font-bold"
                       style={{ color: COLOR_PRIMARY }}
                     >
-                      O que está incluído:
+                      {t('cli.pkgd.included')}
                     </h3>
                     <ul className="mt-4 space-y-3">
                       {pacote.servicos.map((s) => (
@@ -173,10 +177,10 @@ export default function PacoteDetalhesPage() {
                                 className="text-[14px] font-bold"
                                 style={{ color: COLOR_PRIMARY }}
                               >
-                                {s.nome ?? 'Sessão de Procedimento'}
+                                {s.nome ?? t('cli.pkgd.procedureSession')}
                               </p>
                               <p className="text-[12px] text-black/45">
-                                {s.quantidade} sessões
+                                {s.quantidade} {t('cli.pkgd.sessions')}
                               </p>
                             </div>
                           </div>
@@ -192,7 +196,7 @@ export default function PacoteDetalhesPage() {
                   className="mt-8 hidden w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white lg:block"
                   style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                 >
-                  Escolher este pacote
+                  {t('cli.pkgd.choose')}
                 </button>
               </div>
             </div>
@@ -212,7 +216,7 @@ export default function PacoteDetalhesPage() {
             className="w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            Escolher este pacote
+            {t('cli.pkgd.choose')}
           </button>
         </div>
 
@@ -266,8 +270,4 @@ function DetailCardInline({
       </div>
     </div>
   );
-}
-
-function formatDateBR(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR');
 }

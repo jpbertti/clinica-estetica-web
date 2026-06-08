@@ -10,6 +10,7 @@ import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -17,6 +18,8 @@ const COLOR_BG = '#F6F4EF';
 
 export default function ServicoDetalhesPage() {
   const navigate = useNavigate();
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const service = (useLocation().state as any)?.service as ServiceModel | undefined;
@@ -24,16 +27,18 @@ export default function ServicoDetalhesPage() {
   if (!service) {
     return (
       <div className="p-6">
-        <p className="text-sm text-ink-muted">Serviço não encontrado.</p>
+        <p className="text-sm text-ink-muted">{t('cli.svc.notFound')}</p>
         <button
           onClick={() => navigate(`${prefix}/servicos`)}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
   }
+
+  const formatDateBR = (iso: string) => new Date(iso).toLocaleDateString(lang);
 
   const promo = isServicePromo(service);
 
@@ -47,7 +52,7 @@ export default function ServicoDetalhesPage() {
             className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Detalhes do Serviço
+            {t('cli.svc.title')}
           </h1>
           <div className="w-9 shrink-0" />
         </header>
@@ -96,7 +101,7 @@ export default function ServicoDetalhesPage() {
                       className="rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1.2px]"
                       style={{ backgroundColor: 'rgba(239,68,68,0.1)', color: '#EF4444' }}
                     >
-                      Oferta
+                      {t('cli.svc.offer')}
                     </span>
                   )}
                 </div>
@@ -113,25 +118,25 @@ export default function ServicoDetalhesPage() {
                 <div className="mt-6 space-y-3">
                   <DetailCard
                     icon={<Wallet className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Investimento"
+                    label={t('cli.svc.investment')}
                     value={
                       promo
                         ? currency(service.precoPromocional!)
                         : currency(service.preco)
                     }
-                    subtitle={promo ? `De ${currency(service.preco)}` : undefined}
+                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${currency(service.preco)}` : undefined}
                   />
                   {promo && service.dataInicioPromocao && service.dataFimPromocao && (
                     <DetailCard
                       icon={<CalendarRange className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                      label="Período Promocional"
-                      value={`${formatDateBR(service.dataInicioPromocao)} até ${formatDateBR(service.dataFimPromocao)}`}
+                      label={t('cli.svc.promoPeriod')}
+                      value={`${formatDateBR(service.dataInicioPromocao)}${t('cli.svc.until')}${formatDateBR(service.dataFimPromocao)}`}
                     />
                   )}
                   <DetailCard
                     icon={<Clock className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
-                    label="Duração Estimada"
-                    value={`${service.duracaoMinutos} minutos`}
+                    label={t('cli.svc.duration')}
+                    value={`${service.duracaoMinutos} ${t('cli.svc.minutes')}`}
                   />
                 </div>
 
@@ -142,13 +147,13 @@ export default function ServicoDetalhesPage() {
                     className="font-display text-xl font-bold"
                     style={{ color: COLOR_PRIMARY }}
                   >
-                    Sobre o Procedimento
+                    {t('cli.svc.about')}
                   </h3>
                   <p
                     className="mt-3 text-[15px] leading-relaxed"
                     style={{ color: 'rgba(0,0,0,0.6)' }}
                   >
-                    {service.descricao ?? 'Sem descrição disponível para este procedimento.'}
+                    {service.descricao ?? t('cli.svc.noDesc')}
                   </p>
                 </div>
 
@@ -158,7 +163,7 @@ export default function ServicoDetalhesPage() {
                   className="mt-8 hidden w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white lg:block"
                   style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                 >
-                  Reservar Agora
+                  {t('cli.svc.bookNow')}
                 </button>
               </div>
             </div>
@@ -178,7 +183,7 @@ export default function ServicoDetalhesPage() {
             className="w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            Reservar Agora
+            {t('cli.svc.bookNow')}
           </button>
         </div>
 
@@ -226,9 +231,4 @@ function DetailCard({
       </div>
     </div>
   );
-}
-
-function formatDateBR(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('pt-BR');
 }

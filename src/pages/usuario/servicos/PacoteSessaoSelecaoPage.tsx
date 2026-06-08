@@ -21,6 +21,7 @@ import type {
 } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
+import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -34,6 +35,7 @@ interface ServicoItem {
 
 export default function PacoteSessaoSelecaoPage() {
   const navigate = useNavigate();
+  const t = useT();
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const state = useLocation().state as {
@@ -66,22 +68,23 @@ export default function PacoteSessaoSelecaoPage() {
         setContrato(c);
         setAppointments(a);
       } catch (e: any) {
-        setError('Erro ao carregar sessões: ' + (e?.message ?? ''));
+        setError(t('cli.sess.loadError') + (e?.message ?? ''));
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contratoId]);
 
   if (!pacote || !profissional) {
     return (
       <div className="p-6">
-        <p>Dados do pacote ausentes.</p>
+        <p>{t('cli.sess.missing')}</p>
         <button
           onClick={() => navigate('/meus-pacotes')}
           className="mt-3 text-primary underline"
         >
-          Voltar
+          {t('common.voltar')}
         </button>
       </div>
     );
@@ -95,7 +98,7 @@ export default function PacoteSessaoSelecaoPage() {
       setShowCancelDialog(false);
       navigate(-1);
     } catch (e: any) {
-      setError('Erro ao cancelar pacote: ' + (e?.message ?? ''));
+      setError(t('cli.sess.cancelError') + (e?.message ?? ''));
     } finally {
       setCancelling(false);
     }
@@ -146,7 +149,7 @@ export default function PacoteSessaoSelecaoPage() {
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
-            Suas Sessões
+            {t('cli.sess.title')}
           </h1>
           {canCancelContract && (
             <button
@@ -154,7 +157,7 @@ export default function PacoteSessaoSelecaoPage() {
               className="ml-auto text-[13px] font-bold"
               style={{ color: '#EF6868' }}
             >
-              Cancelar
+              {t('common.cancelar')}
             </button>
           )}
         </header>
@@ -204,7 +207,7 @@ export default function PacoteSessaoSelecaoPage() {
                       {pacote.titulo}
                     </p>
                     <p className="text-[12px] font-medium text-black/40">
-                      {pacote.quantidadeSessoes} Sessões Totais
+                      {pacote.quantidadeSessoes} {t('cli.sess.totalSessions')}
                     </p>
                   </div>
                 </div>
@@ -240,10 +243,10 @@ export default function PacoteSessaoSelecaoPage() {
               className="font-display text-xl font-bold"
               style={{ color: COLOR_PRIMARY }}
             >
-              Cancelar Pacote
+              {t('cli.pkg.cancelTitle')}
             </h2>
             <p className="mt-2 text-sm text-ink/70">
-              Deseja realmente cancelar este pacote? Todos os agendamentos reservados serão cancelados.
+              {t('cli.sess.cancelDesc')}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
@@ -252,14 +255,14 @@ export default function PacoteSessaoSelecaoPage() {
                 className="px-4 py-2 text-sm font-bold"
                 style={{ color: COLOR_ACCENT }}
               >
-                Não
+                {t('cli.pkg.no')}
               </button>
               <button
                 onClick={handleConfirmCancel}
                 disabled={cancelling}
                 className="px-4 py-2 text-sm font-bold text-red-500 disabled:opacity-60"
               >
-                {cancelling ? 'Cancelando...' : 'Confirmar Cancelamento'}
+                {cancelling ? t('cli.pkg.cancelling') : t('cancelAppt.confirmBtn')}
               </button>
             </div>
           </div>
@@ -284,12 +287,13 @@ function SessionGroups({
   contractCancelled: boolean;
   onTap: (s: ServicoItem | null, n: number, a: AppointmentModel | null) => void;
 }) {
+  const t = useT();
   const services = pacote.servicos;
 
   if (!services || services.length === 0) {
     return (
       <div>
-        <SectionHeader title="Sessões do Pacote" />
+        <SectionHeader title={t('cli.sess.packageSessions')} />
         <div className="mt-3 space-y-3">
           {Array.from({ length: pacote.quantidadeSessoes }).map((_, idx) => {
             const n = idx + 1;
@@ -316,7 +320,7 @@ function SessionGroups({
     <div className="space-y-6">
       {services.map((service) => (
         <div key={service.servicoId}>
-          <SectionHeader title={service.nome ?? 'Serviço'} />
+          <SectionHeader title={service.nome ?? t('common.servico')} />
           <div className="mt-3 space-y-3">
             {Array.from({ length: service.quantidade }).map((_, idx) => {
               const n = idx + 1;
@@ -382,6 +386,8 @@ function SessionCard({
   contractCancelled: boolean;
   onTap: () => void;
 }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const isScheduled = !!appointment;
   const isPast =
     isScheduled &&
@@ -406,10 +412,10 @@ function SessionCard({
 
   if (isScheduled) {
     const dt = new Date(appointment!.dataHora);
-    const dateStr = dt.toLocaleDateString('pt-BR');
+    const dateStr = dt.toLocaleDateString(lang);
     const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
     const profName = appointment!.profissionalNome ?? profissional.nomeCompleto;
-    const statusText = translateStatus(appointment!.status);
+    const statusText = translateStatus(appointment!.status, t);
     const statusColor = getStatusColor(appointment!.status);
 
     icon = isPast ? <LockKeyhole className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />;
@@ -419,11 +425,11 @@ function SessionCard({
 
     subtitle = (
       <>
-        Data: {dateStr} às {timeStr}
+        {t('cfm.dateLabel')}: {dateStr} {t('apd.to')} {timeStr}
         <br />
-        Profissional: {profName}
+        {t('common.profissional')}: {profName}
         <br />
-        Status:{' '}
+        {t('cli.sess.statusWord')}:{' '}
         <span style={{ color: statusColor, fontWeight: 700 }}>{statusText}</span>
       </>
     );
@@ -433,20 +439,20 @@ function SessionCard({
     iconBg = '#0000000A';
     titleColor = '#9CA3AF';
     isLocked = true;
-    subtitle = 'Pacote cancelado';
+    subtitle = t('cli.sess.pkgCancelled');
   } else if (!canSchedule) {
     icon = <Lock className="h-5 w-5" />;
     iconColor = '#9CA3AF';
     iconBg = '#0000000A';
     titleColor = '#9CA3AF';
     isLocked = true;
-    subtitle = 'Aguardando sessão anterior';
+    subtitle = t('cli.sess.waitingPrev');
   } else {
     icon = <CalendarRange className="h-5 w-5" />;
     iconColor = `${COLOR_PRIMARY}80`;
     iconBg = `${COLOR_PRIMARY}1A`;
     titleColor = COLOR_PRIMARY;
-    subtitle = 'Disponível para agendamento';
+    subtitle = t('cli.sess.available');
   }
 
   const disabled = isPast || isLocked;
@@ -477,7 +483,7 @@ function SessionCard({
           className="text-[14px] font-bold"
           style={{ color: titleColor }}
         >
-          Sessão {sessaoNumero}
+          {t('apd.session')} {sessaoNumero}
         </p>
         <p
           className="mt-1 text-[12px] leading-relaxed"
@@ -498,15 +504,15 @@ function SessionCard({
   );
 }
 
-function translateStatus(s: string): string {
+function translateStatus(s: string, t: (k: string) => string): string {
   switch (s.toLowerCase()) {
-    case 'reservado': return 'RESERVADO';
-    case 'confirmado': return 'CONFIRMADO';
+    case 'reservado': return t('cli.sess.statusReserved').toUpperCase();
+    case 'confirmado': return t('status.confirmado').toUpperCase();
     case 'finalizado':
-    case 'concluido': return 'FINALIZADO';
-    case 'cancelado': return 'CANCELADO';
-    case 'falta': return 'FALTA';
-    case 'pendente': return 'PENDENTE';
+    case 'concluido': return t('apd.statusFinished').toUpperCase();
+    case 'cancelado': return t('status.cancelado').toUpperCase();
+    case 'falta': return t('cli.sess.statusMissed').toUpperCase();
+    case 'pendente': return t('status.pendente').toUpperCase();
     default: return s.toUpperCase();
   }
 }
