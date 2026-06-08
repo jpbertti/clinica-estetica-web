@@ -4,6 +4,7 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
 import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { BottomNav } from './BottomNav';
+import { useT } from '@/i18n';
 
 /**
  * Shell do cliente. Tem duas modalidades:
@@ -16,6 +17,7 @@ import { BottomNav } from './BottomNav';
  * para `/` quando o cliente ainda não escolheu.
  */
 export function UsuarioShell() {
+  const t = useT();
   const params = useParams<{ slug?: string }>();
   const { setFromSlug, id: clinicaId } = useClinicSelection();
   const { loadConfig, clinicaId: configClinicaId } = useAppConfig();
@@ -38,7 +40,7 @@ export function UsuarioShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg pb-20">
-      <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
+      <a href="#conteudo" className="skip-link">{t('common.skipToContent')}</a>
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 lg:px-8 focus:outline-none">
         <RouteErrorBoundary>
           <Outlet />

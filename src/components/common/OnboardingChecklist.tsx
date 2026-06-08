@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { onboardingRepo, type OnboardingStatus } from '@/repositories/onboarding';
 import { track } from '@/lib/analytics';
+import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -25,9 +26,9 @@ interface StepDef {
     OnboardingStatus,
     'temServico' | 'temProfissional' | 'temHorario' | 'temPagamento' | 'temIdentidade'
   >;
-  titulo: string;
-  descricao: string;
-  cta: string;
+  tituloKey: string;
+  descricaoKey: string;
+  ctaKey: string;
   to: string;
   Icon: typeof Sparkles;
 }
@@ -35,17 +36,17 @@ interface StepDef {
 const OPTIONAL_STEPS: StepDef[] = [
   {
     key: 'temPagamento',
-    titulo: 'Ative o pagamento online',
-    descricao: 'Receba Pix/cartão pelo app (e opção de sinal).',
-    cta: 'Configurar pagamento',
+    tituloKey: 'onb.pay.title',
+    descricaoKey: 'onb.pay.desc',
+    ctaKey: 'onb.pay.cta',
     to: '/admin/configuracoes/pagamentos',
     Icon: CreditCard,
   },
   {
     key: 'temIdentidade',
-    titulo: 'Personalize sua identidade',
-    descricao: 'Adicione o logotipo e os dados da clínica.',
-    cta: 'Adicionar logo',
+    tituloKey: 'onb.identity.title',
+    descricaoKey: 'onb.identity.desc',
+    ctaKey: 'onb.identity.cta',
     to: '/admin/configuracoes',
     Icon: Building2,
   },
@@ -54,25 +55,25 @@ const OPTIONAL_STEPS: StepDef[] = [
 const STEPS: StepDef[] = [
   {
     key: 'temServico',
-    titulo: 'Cadastre seu primeiro serviço',
-    descricao: 'Adicione os procedimentos que sua clínica oferece.',
-    cta: 'Adicionar serviço',
+    tituloKey: 'onb.service.title',
+    descricaoKey: 'onb.service.desc',
+    ctaKey: 'onb.service.cta',
     to: '/admin/servicos/novo',
     Icon: Sparkles,
   },
   {
     key: 'temProfissional',
-    titulo: 'Cadastre um profissional',
-    descricao: 'Quem realiza os atendimentos e aparece na agenda.',
-    cta: 'Adicionar profissional',
+    tituloKey: 'onb.prof.title',
+    descricaoKey: 'onb.prof.desc',
+    ctaKey: 'onb.prof.cta',
     to: '/admin/profissionais/novo',
     Icon: UserCog,
   },
   {
     key: 'temHorario',
-    titulo: 'Defina os horários de funcionamento',
-    descricao: 'Os dias e horas em que a clínica aceita agendamentos.',
-    cta: 'Configurar horários',
+    tituloKey: 'onb.hours.title',
+    descricaoKey: 'onb.hours.desc',
+    ctaKey: 'onb.hours.cta',
     to: '/admin/horarios',
     Icon: Clock,
   },
@@ -85,6 +86,7 @@ const STEPS: StepDef[] = [
  */
 export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   const navigate = useNavigate();
+  const t = useT();
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -149,18 +151,18 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
           </span>
           <div>
             <h2 className="font-display text-lg font-bold text-white">
-              Bem-vindo! Vamos configurar sua clínica
+              {t('onb.welcome')}
             </h2>
             <p className="text-sm text-white/80">
-              Complete os passos abaixo para começar a receber agendamentos.
+              {t('onb.welcomeSub')}
             </p>
           </div>
         </div>
         <button
           onClick={handleDismiss}
           className="rounded-full p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-          aria-label="Dispensar"
-          title="Dispensar"
+          aria-label={t('onb.dismiss')}
+          title={t('onb.dismiss')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -170,7 +172,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
       <div className="bg-white px-5 pt-4">
         <div className="mb-1 flex items-center justify-between text-xs font-bold">
           <span style={{ color: COLOR_PRIMARY }}>
-            {status.feitos} de {status.total} concluídos
+            {status.feitos} {t('onb.of')} {status.total} {t('onb.completed')}
           </span>
           <span style={{ color: COLOR_ACCENT }}>{pct}%</span>
         </div>
@@ -192,7 +194,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
       {/* Passos opcionais (não contam no progresso) */}
       <div className="bg-white px-5 pb-2">
         <p className="mt-1 mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-          Opcional
+          {t('onb.optional')}
         </p>
         <ul className="divide-y divide-divider">
           {OPTIONAL_STEPS.map((step) => (
@@ -205,6 +207,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
 }
 
 function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () => void }) {
+  const t = useT();
   const Icon = step.Icon;
   return (
     <li className="flex items-center gap-3 py-3">
@@ -226,9 +229,9 @@ function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () 
             textDecoration: done ? 'line-through' : 'none',
           }}
         >
-          {step.titulo}
+          {t(step.tituloKey)}
         </p>
-        {!done && <p className="text-xs text-ink-muted">{step.descricao}</p>}
+        {!done && <p className="text-xs text-ink-muted">{t(step.descricaoKey)}</p>}
       </div>
       {!done && (
         <button
@@ -236,7 +239,7 @@ function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () 
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-card transition-opacity hover:opacity-90"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
-          {step.cta}
+          {t(step.ctaKey)}
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       )}

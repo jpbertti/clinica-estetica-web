@@ -3,6 +3,7 @@ import { AlertTriangle, Sparkles } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { AssinaturaModel } from '@/types/models';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface Props {
   clinicaId: string;
@@ -14,6 +15,7 @@ interface Props {
  * assinatura está com status 'ativa'.
  */
 export function TrialBanner({ clinicaId }: Props) {
+  const t = useT();
   const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
 
   useEffect(() => {
@@ -49,18 +51,18 @@ export function TrialBanner({ clinicaId }: Props) {
       >
         <Sparkles className="h-4 w-4 shrink-0" />
         <span>
-          <b>{dias === 0 ? 'Trial expira hoje' : `Trial: ${dias} ${dias === 1 ? 'dia restante' : 'dias restantes'}`}</b>
-          {assinatura.planoNome && <> · plano {assinatura.planoNome}</>}
+          <b>{dias === 0 ? t('tb.expiresToday') : `${t('tb.trialPrefix')}${dias} ${dias === 1 ? t('tb.dayLeft') : t('tb.daysLeft')}`}</b>
+          {assinatura.planoNome && <> · {t('tb.planLabel')} {assinatura.planoNome}</>}
         </span>
         <button
           type="button"
           className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
           onClick={() => {
             // Por enquanto só toast — upgrade real entra com integração de gateway.
-            alert('Em breve: upgrade direto pelo painel. Por enquanto entre em contato com o suporte.');
+            alert(t('tb.upgradeAlert'));
           }}
         >
-          Fazer upgrade
+          {t('tb.upgrade')}
         </button>
       </div>
     );
@@ -72,11 +74,9 @@ export function TrialBanner({ clinicaId }: Props) {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
           <b>
-            {assinatura.status === 'expirada'
-              ? 'Sua assinatura expirou.'
-              : 'Falha no pagamento — sua assinatura está pendente.'}
+            {assinatura.status === 'expirada' ? t('tb.expired') : t('tb.pastDue')}
           </b>{' '}
-          Algumas funcionalidades podem estar limitadas.
+          {t('tb.limited')}
         </span>
       </div>
     );
@@ -87,8 +87,7 @@ export function TrialBanner({ clinicaId }: Props) {
       <div className="flex flex-wrap items-center gap-2 border-b border-status-warning/30 bg-status-warning-light px-4 py-2 text-sm text-status-warning md:px-6">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
-          <b>Assinatura cancelada.</b> Sua clínica permanecerá ativa até o fim do ciclo
-          pago.
+          <b>{t('tb.cancelled')}</b>{t('tb.cancelledBody')}
         </span>
       </div>
     );

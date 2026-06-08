@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import type { AppointmentModel, FormaPagamento } from '@/types/models';
+import { useT } from '@/i18n';
 
 export interface PaymentResult {
   valor_original: number;
@@ -31,12 +32,12 @@ interface Props {
   onConfirm: (result: PaymentResult) => Promise<void> | void;
 }
 
-const FORMAS: { value: FormaPagamento; label: string }[] = [
-  { value: 'dinheiro', label: 'Dinheiro' },
-  { value: 'pix', label: 'Pix' },
-  { value: 'cartao_credito', label: 'Cartão de Crédito' },
-  { value: 'cartao_debito', label: 'Cartão de Débito' },
-  { value: 'convenio', label: 'Convênio' },
+const FORMAS: { value: FormaPagamento; labelKey: string }[] = [
+  { value: 'dinheiro', labelKey: 'pay.dinheiro' },
+  { value: 'pix', labelKey: 'pay.pix' },
+  { value: 'cartao_credito', labelKey: 'pay.credit' },
+  { value: 'cartao_debito', labelKey: 'pay.debit' },
+  { value: 'convenio', labelKey: 'pay.convenio' },
 ];
 
 export function PaymentDialog({
@@ -47,6 +48,7 @@ export function PaymentDialog({
   onClose,
   onConfirm,
 }: Props) {
+  const t = useT();
   const valorOriginal = useMemo(() => {
     if (valorOverride != null) return valorOverride;
     if (!appointment) return 0;
@@ -116,16 +118,16 @@ export function PaymentDialog({
   const handleConfirm = async () => {
     if (descontoExcedido) {
       toast.error(
-        `Desconto não pode exceder ${descontoMaximoPercentual.toFixed(2)}% do valor.`
+        `${t('pay.discountExceedsA')}${descontoMaximoPercentual.toFixed(2)}${t('pay.discountExceedsB')}`
       );
       return;
     }
     if (descontoEmReais > 0 && !descontoMotivo.trim()) {
-      toast.error('Informe o motivo do desconto.');
+      toast.error(t('pay.discountReasonReq'));
       return;
     }
     if (formaPagamento === 'convenio' && !convenioNome.trim()) {
-      toast.error('Informe o nome do convênio.');
+      toast.error(t('pay.convenioReq'));
       return;
     }
 
@@ -145,7 +147,7 @@ export function PaymentDialog({
     try {
       await onConfirm(payload);
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao salvar pagamento.');
+      toast.error(e?.message ?? t('pay.saveError'));
     } finally {
       setSaving(false);
     }
@@ -155,7 +157,7 @@ export function PaymentDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title="Lançar Pagamento"
+      title={t('av.addPayment')}
       subtitle={appointment?.servicoNome ?? undefined}
       icon={<Receipt className="h-6 w-6" />}
       size="lg"
@@ -164,7 +166,7 @@ export function PaymentDialog({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-right">
             <p className="text-[11px] uppercase tracking-widest text-ink-muted">
-              {sinalPago ? 'A receber agora' : 'Total a pagar'}
+              {sinalPago ? t('pay.receiveNow') : t('pay.totalToPay')}
             </p>
             <p className="font-display text-2xl font-bold text-primary">
               {currency(sinalPago ? aReceberAgora : valorTotal)}
@@ -177,10 +179,10 @@ export function PaymentDialog({
               onClick={onClose}
               disabled={saving}
             >
-              Cancelar
+              {t('common.cancelar')}
             </Button>
             <Button onClick={handleConfirm} loading={saving}>
-              Confirmar pagamento
+              {t('pay.confirm')}
             </Button>
           </div>
         </div>
@@ -190,22 +192,22 @@ export function PaymentDialog({
         {sinalPago && (
           <div className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
             <p className="font-semibold text-primary">
-              Sinal já pago online: {currency(jaPago)}
+              {t('pay.depositPaidOnline')}{currency(jaPago)}
               {appointment?.formaPagamento ? ` · ${formaPagamentoLabel(appointment.formaPagamento)}` : ''}
             </p>
             <p className="mt-0.5 text-ink-muted">
-              Valor do serviço {currency(valorTotal)} · receber na clínica{' '}
+              {t('pay.serviceValuePrefix')}{currency(valorTotal)}{t('pay.receiveAtClinic')}
               <span className="font-bold text-primary">{currency(aReceberAgora)}</span>
             </p>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-soft-green px-4 py-3">
-            <p className="text-[11px] uppercase tracking-widest text-primary/70">Valor original</p>
+            <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('pay.originalValue')}</p>
             <p className="font-display text-lg font-bold text-primary">{currency(valorOriginal)}</p>
           </div>
           <div className="rounded-lg bg-bg px-4 py-3">
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">Desconto</p>
+            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('pay.discount')}</p>
             <p className="font-display text-lg font-bold text-status-error">
               -{currency(descontoEmReais)}
             </p>
@@ -213,7 +215,7 @@ export function PaymentDialog({
         </div>
 
         <div>
-          <label className="label">Forma de pagamento</label>
+          <label className="label">{t('pay.method')}</label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {FORMAS.map((f) => (
               <button
@@ -227,7 +229,7 @@ export function PaymentDialog({
                     : 'border-divider bg-white text-ink hover:bg-bg'
                 )}
               >
-                {f.label}
+                {t(f.labelKey)}
               </button>
             ))}
           </div>
@@ -235,7 +237,7 @@ export function PaymentDialog({
 
         {formaPagamento === 'cartao_credito' && (
           <div>
-            <label className="label">Parcelas</label>
+            <label className="label">{t('pay.installments')}</label>
             <select
               value={parcelas}
               onChange={(e) => setParcelas(Number(e.target.value))}
@@ -252,15 +254,15 @@ export function PaymentDialog({
 
         {formaPagamento === 'convenio' && (
           <Input
-            label="Nome do convênio"
+            label={t('pay.convenioName')}
             value={convenioNome}
             onChange={(e) => setConvenioNome(e.target.value)}
-            placeholder="Ex: Unimed, SulAmérica..."
+            placeholder={t('pay.convenioPlaceholder')}
           />
         )}
 
         <div>
-          <label className="label">Desconto</label>
+          <label className="label">{t('pay.discount')}</label>
           <div className="mb-2 inline-flex rounded-lg border border-divider bg-white p-1">
             <button
               type="button"
@@ -293,31 +295,31 @@ export function PaymentDialog({
             placeholder={descontoTipo === 'percentual' ? '0,00%' : 'R$ 0,00'}
             hint={
               descontoMaximoPercentual < 100
-                ? `Máximo permitido: ${descontoMaximoPercentual.toFixed(2)}%`
+                ? `${t('pay.maxAllowed')}${descontoMaximoPercentual.toFixed(2)}%`
                 : undefined
             }
-            error={descontoExcedido ? 'Desconto acima do máximo permitido.' : undefined}
+            error={descontoExcedido ? t('pay.discountAboveMax') : undefined}
           />
           {descontoEmReais > 0 && (
             <div className="mt-3">
               <Input
-                label="Motivo do desconto"
+                label={t('pay.discountReason')}
                 value={descontoMotivo}
                 onChange={(e) => setDescontoMotivo(e.target.value)}
-                placeholder="Cliente fidelidade, promoção, etc."
+                placeholder={t('pay.discountReasonPlaceholder')}
               />
             </div>
           )}
         </div>
 
         <div>
-          <label className="label">Observações</label>
+          <label className="label">{t('pay.notes')}</label>
           <textarea
             value={observacoes}
             onChange={(e) => setObservacoes(e.target.value)}
             rows={3}
             className="input-field resize-none"
-            placeholder="(opcional)"
+            placeholder={t('pay.notesPlaceholder')}
           />
         </div>
       </div>

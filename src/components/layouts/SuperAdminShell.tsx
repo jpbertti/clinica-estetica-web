@@ -5,13 +5,15 @@ import { useAuth } from '@/stores/auth';
 import { Avatar } from '@/components/common/Avatar';
 import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 const items = [
-  { to: '/super/clinicas', label: 'Clínicas', icon: Building2, end: true },
+  { to: '/super/clinicas', labelKey: 'sas.clinics', icon: Building2, end: true },
 ];
 
 export function SuperAdminShell() {
   const navigate = useNavigate();
+  const t = useT();
   const { userNome, userEmail, userAvatarUrl, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -37,10 +39,10 @@ export function SuperAdminShell() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-display text-base font-bold text-primary">
-              Plataforma
+              {t('sas.platform')}
             </div>
             <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
-              Super-admin
+              {t('sas.superadmin')}
             </div>
           </div>
           <button
@@ -69,7 +71,7 @@ export function SuperAdminShell() {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span>{it.label}</span>
+                <span>{t(it.labelKey)}</span>
               </NavLink>
             );
           })}
@@ -81,7 +83,7 @@ export function SuperAdminShell() {
             className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-status-error hover:bg-status-error-light"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            <span>Sair</span>
+            <span>{t('common.sair')}</span>
           </button>
         </div>
       </aside>
@@ -94,7 +96,7 @@ export function SuperAdminShell() {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="font-display text-lg text-primary md:hidden">Plataforma</div>
+          <div className="font-display text-lg text-primary md:hidden">{t('sas.platform')}</div>
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <div className="text-sm font-semibold text-ink">{userNome}</div>

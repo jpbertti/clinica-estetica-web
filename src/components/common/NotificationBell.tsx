@@ -27,6 +27,9 @@ import {
   activityDisplayDescription,
   type DashboardAtividade,
 } from '@/repositories/dashboard';
+import { useT, useI18n } from '@/i18n';
+
+type TFunc = (key: string) => string;
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -85,33 +88,33 @@ function detailIcon(tipo: string, className: string) {
   }
 }
 
-function tipoLabel(tipo: string): string {
+function tipoLabel(tipo: string, t: TFunc): string {
   switch (tipo) {
-    case 'agendamento': return 'Agendamento';
-    case 'confirmacao': return 'Confirmação';
-    case 'reagendamento': return 'Reagendamento';
-    case 'cancelamento': return 'Cancelamento';
-    case 'cliente': return 'Cliente';
-    case 'configuracao': return 'Configuração';
-    case 'profissional': return 'Profissional';
-    case 'edicao': return 'Edição';
+    case 'agendamento': return t('nb.tipo.agendamento');
+    case 'confirmacao': return t('nb.tipo.confirmacao');
+    case 'reagendamento': return t('nb.tipo.reagendamento');
+    case 'cancelamento': return t('nb.tipo.cancelamento');
+    case 'cliente': return t('nb.tipo.cliente');
+    case 'configuracao': return t('nb.tipo.configuracao');
+    case 'profissional': return t('nb.tipo.profissional');
+    case 'edicao': return t('nb.tipo.edicao');
     case 'status_change':
-    case 'mudanca_status': return 'Mudança de Status';
-    case 'pagamento': return 'Pagamento';
-    case 'venda': return 'Venda';
-    case 'avaliacao': return 'Avaliação';
-    case 'ficha': return 'Ficha de Avaliação';
-    case 'termo': return 'Termo de Consentimento';
-    case 'foto': return 'Fotos Antes/Depois';
+    case 'mudanca_status': return t('nb.tipo.status');
+    case 'pagamento': return t('nb.tipo.pagamento');
+    case 'venda': return t('nb.tipo.venda');
+    case 'avaliacao': return t('nb.tipo.avaliacao');
+    case 'ficha': return t('nb.tipo.ficha');
+    case 'termo': return t('nb.tipo.termo');
+    case 'foto': return t('nb.tipo.foto');
     case 'conclusao':
-    case 'concluido': return 'Conclusão';
+    case 'concluido': return t('nb.tipo.conclusao');
     default:
       return tipo
         ? tipo
             .split(/[_\s]+/)
             .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
             .join(' ')
-        : 'Sistema';
+        : t('nb.system');
   }
 }
 
@@ -120,45 +123,42 @@ const fmtHora = (iso: string) => {
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const fmtDataHora = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const fmtDataHora = (iso: string, lang: string) =>
+  new Intl.DateTimeFormat(lang, {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(iso));
 
-const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-
-/** "HOJE" / "ONTEM" / "Segunda-feira, 30 de maio de 2026". */
-function fullDateLabel(iso: string): string {
+/** "HOJE" / "ONTEM" / data por extenso localizada. */
+function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const d = new Date(iso);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yest = new Date(today.getTime() - 86400000);
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (day.getTime() === today.getTime()) return 'HOJE';
-  if (day.getTime() === yest.getTime()) return 'ONTEM';
-  return `${cap(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  if (day.getTime() === today.getTime()) return t('un.today');
+  if (day.getTime() === yest.getTime()) return t('un.yesterday');
+  return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 }
 
 const dInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fmtBR = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)}`;
 
 /** Rótulos legíveis de campos (espelha _formatFieldLabel do Flutter). */
-function fieldLabel(field: string): string {
+function fieldLabel(field: string, t: TFunc): string {
   const formatted = field
     .split('_')
     .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
     .join(' ');
   const map: Record<string, string> = {
-    'Nome Completo': 'Nome', 'Valor Total': 'Valor', 'Preco': 'Preço',
-    'Preco Promocional': 'Preço Promocional', 'Ativo': 'Status de Ativação',
-    'Cpf': 'CPF', 'Rg': 'RG', 'Data Nascimento': 'Data de Nascimento',
-    'Celular': 'WhatsApp', 'Email': 'E-mail', 'Cep': 'CEP', 'Endereco': 'Endereço',
-    'Bairro': 'Bairro/Região', 'Cidade': 'Cidade', 'Uf': 'UF', 'Genero': 'Gênero',
-    'Profissao': 'Profissão', 'Observacoes': 'Notas Adicionais',
+    'Nome Completo': 'nb.field.nome', 'Valor Total': 'nb.field.valor', 'Preco': 'nb.field.preco',
+    'Preco Promocional': 'nb.field.precoPromocional', 'Ativo': 'nb.field.statusAtivacao',
+    'Cpf': 'nb.field.cpf', 'Rg': 'nb.field.rg', 'Data Nascimento': 'nb.field.dataNascimento',
+    'Celular': 'nb.field.whatsapp', 'Email': 'nb.field.email', 'Cep': 'nb.field.cep', 'Endereco': 'nb.field.endereco',
+    'Bairro': 'nb.field.bairro', 'Cidade': 'nb.field.cidade', 'Uf': 'nb.field.uf', 'Genero': 'nb.field.genero',
+    'Profissao': 'nb.field.profissao', 'Observacoes': 'nb.field.observacoes',
   };
-  return map[formatted] ?? formatted;
+  const key = map[formatted];
+  return key ? t(key) : formatted;
 }
 
 type ChangeItem = { field: string; old: string; new: string };
@@ -182,6 +182,7 @@ function extractChanges(metadata?: Record<string, any> | null): ChangeItem[] {
  * (AdminAtividadesPage + AdminAtividadeDetalhesPage). Lê de `dashboard_atividades`.
  */
 export function NotificationBell() {
+  const t = useT();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -209,8 +210,8 @@ export function NotificationBell() {
       <button
         onClick={() => setOpen(true)}
         className="relative rounded-full p-2 text-primary transition-colors hover:bg-bg"
-        title="Atividades"
-        aria-label="Atividades"
+        title={t('nb.activities')}
+        aria-label={t('nb.activities')}
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
@@ -236,6 +237,8 @@ export function NotificationBell() {
 }
 
 function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: () => void }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const [activities, setActivities] = useState<DashboardAtividade[]>([]);
   const [loading, setLoading] = useState(true);
   const [newestFirst, setNewestFirst] = useState(true);
@@ -299,12 +302,12 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
   const anterioresGrupos = useMemo(() => {
     const m = new Map<string, DashboardAtividade[]>();
     for (const a of anteriores) {
-      const k = fullDateLabel(a.criadoEm);
+      const k = fullDateLabel(a.criadoEm, lang, t);
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(a);
     }
     return Array.from(m.entries());
-  }, [anteriores]);
+  }, [anteriores, lang, t]);
 
   const onTap = (a: DashboardAtividade) => {
     if (!a.isLida) marcarComoLida(a.id);
@@ -324,18 +327,18 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
               onClick={onClose}
               className="rounded-full p-1.5 transition-colors hover:bg-black/5"
               style={{ color: COLOR_PRIMARY }}
-              aria-label="Fechar"
+              aria-label={t('common.fechar')}
             >
               <X className="h-5 w-5" />
             </button>
             <h2 className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
-              Atividades
+              {t('nb.activities')}
             </h2>
             <button
               onClick={() => setNewestFirst((v) => !v)}
               className="rounded-full p-1.5 transition-colors hover:bg-black/5"
               style={{ color: COLOR_PRIMARY }}
-              title={newestFirst ? 'Mais recentes primeiro' : 'Mais antigas primeiro'}
+              title={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
             >
               <ArrowUpDown className="h-5 w-5" />
             </button>
@@ -346,7 +349,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
               className="text-[11px] font-bold uppercase tracking-[1.2px]"
               style={{ color: COLOR_ACCENT }}
             >
-              Marcar Todas como Lidas
+              {t('un.markAllRead')}
             </button>
           </div>
         </div>
@@ -360,7 +363,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
           >
             <CalendarDays className="h-[18px] w-[18px]" style={{ color: COLOR_ACCENT }} />
             <span className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
-              {start && end ? `${fmtBR(start)} - ${fmtBR(end)}` : 'Filtrar por período'}
+              {start && end ? `${fmtBR(start)} - ${fmtBR(end)}` : t('nb.filterByPeriod')}
             </span>
             <span className="ml-auto">
               {start ? (
@@ -381,7 +384,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
           {showDate && (
             <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-white p-3" style={{ borderColor: '#E0E0E0' }}>
               <label className="flex flex-col text-[11px] font-bold text-gray-500">
-                De
+                {t('nb.from')}
                 <input
                   type="date"
                   value={start ? dInput(start) : ''}
@@ -390,7 +393,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                 />
               </label>
               <label className="flex flex-col text-[11px] font-bold text-gray-500">
-                Até
+                {t('nb.to')}
                 <input
                   type="date"
                   value={end ? dInput(end) : ''}
@@ -413,12 +416,12 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                 className="flex-1 bg-transparent py-3 text-[13px] font-bold focus:outline-none"
                 style={{ color: COLOR_PRIMARY }}
               >
-                <option value="">Todos os Usuários</option>
+                <option value="">{t('nb.allUsers')}</option>
                 {users.map((u) => {
-                  const nome = (u.nome_completo ?? '').trim() || u.email || 'Usuário sem nome';
+                  const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
                   return (
                     <option key={u.id} value={u.id}>
-                      {nome} ({u.tipo === 'admin' ? 'Admin' : 'Profissional'})
+                      {nome} ({u.tipo === 'admin' ? t('nb.admin') : t('common.profissional')})
                     </option>
                   );
                 })}
@@ -437,14 +440,14 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
             <div className="flex flex-col items-center pt-20 text-center">
               <History className="h-16 w-16" style={{ color: `${COLOR_ACCENT}33` }} />
               <p className="mt-4 text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-                Nenhuma atividade encontrada
+                {t('nb.noActivities')}
               </p>
             </div>
           ) : (
             <>
               {novas.length > 0 && (
                 <>
-                  <SectionLabel>Novas Atividades</SectionLabel>
+                  <SectionLabel>{t('nb.newActivities')}</SectionLabel>
                   <div className="mt-4 space-y-4">
                     {novas.map((a) => (
                       <ActivityCard key={a.id} act={a} onTap={() => onTap(a)} />
@@ -458,7 +461,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                 anterioresGrupos.map(([label, list], gi) => (
                   <div key={label} className={gi === 0 && novas.length > 0 ? '' : 'mt-6'}>
                     {gi === 0 && novas.length > 0 ? (
-                      <SectionLabel>Anteriores</SectionLabel>
+                      <SectionLabel>{t('un.previous')}</SectionLabel>
                     ) : (
                       <p
                         className="font-display text-sm font-bold tracking-[1px]"
@@ -495,14 +498,15 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function actorNome(act: DashboardAtividade): string | null {
   return (act.metadata?.ator_nome as string) ?? act.actorName ?? null;
 }
-function actorOrigem(act: DashboardAtividade): string {
-  return (act.metadata?.origem as string) ?? (act.actorName ? '' : 'Sistema');
+function actorOrigem(act: DashboardAtividade, t: TFunc): string {
+  return (act.metadata?.origem as string) ?? (act.actorName ? '' : t('nb.system'));
 }
 
 function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => void }) {
+  const t = useT();
   const cor = listColor(act.tipo);
   const nome = actorNome(act);
-  const actor = nome ? `POR: ${nome.split(' ')[0].toUpperCase()}` : 'SISTEMA';
+  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0].toUpperCase()}` : t('nb.systemUpper');
   return (
     <button
       onClick={onTap}
@@ -548,6 +552,8 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
 }
 
 function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividade; onClose: () => void }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const changes = extractChanges(atividade.metadata);
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
@@ -558,11 +564,11 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-4">
-          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label="Voltar">
+          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h3 className="font-display text-base font-bold tracking-[1.2px]" style={{ color: COLOR_PRIMARY }}>
-            Detalhes da Atividade
+            {t('nb.detailTitle')}
           </h3>
           <span className="w-9" />
         </div>
@@ -581,20 +587,20 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
                 <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
                   {atividade.titulo}
                 </h4>
-                <p className="text-xs font-medium text-gray-500">{fmtDataHora(atividade.criadoEm)}</p>
+                <p className="text-xs font-medium text-gray-500">{fmtDataHora(atividade.criadoEm, lang)}</p>
               </div>
             </div>
 
             <div className="my-6 border-t border-divider" />
 
-            <InfoRow label="Responsável" value={actorNome(atividade) ?? 'Sistema'} />
+            <InfoRow label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
             <div className="h-4" />
-            <InfoRow label="Origem" value={actorOrigem(atividade) || '—'} />
+            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || '—'} />
             <div className="h-4" />
-            <InfoRow label="Tipo" value={tipoLabel(atividade.tipo)} />
+            <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
 
             <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
-              Descrição
+              {t('nb.description')}
             </p>
             <p className="mt-2 text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>
               {activityDisplayDescription(atividade)}
@@ -605,25 +611,25 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           {changes.length > 0 && (
             <div className="mt-6">
               <p className="mb-4 pl-1 text-xs font-bold tracking-[1.2px]" style={{ color: `${COLOR_PRIMARY}80` }}>
-                Campos Alterados
+                {t('nb.changedFields')}
               </p>
               <div className="space-y-3">
                 {changes.map((c, i) => (
                   <div key={i} className="rounded-[20px] border bg-white p-5" style={{ borderColor: '#E0E0E0' }}>
                     <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
-                      {fieldLabel(c.field)}
+                      {fieldLabel(c.field, t)}
                     </p>
                     <div className="mt-4 flex items-center">
                       <div className="flex-1">
                         <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ERROR}99` }}>
-                          COMO ERA
+                          {t('nb.wasBefore')}
                         </p>
                         <p className="mt-1 text-[13px] text-black/80">{c.old}</p>
                       </div>
                       <ArrowRight className="mx-2 h-4 w-4 shrink-0" style={{ color: `${COLOR_ACCENT}4D` }} />
                       <div className="flex-1">
                         <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_PRIMARY}99` }}>
-                          COMO FICOU
+                          {t('nb.wasAfter')}
                         </p>
                         <p className="mt-1 text-[13px] font-semibold" style={{ color: COLOR_PRIMARY }}>
                           {c.new}

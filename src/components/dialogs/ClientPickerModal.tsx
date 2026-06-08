@@ -6,6 +6,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { Input } from '@/components/ui/Input';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface Props {
   open: boolean;
@@ -20,6 +21,7 @@ interface Props {
 
 /** Modal de seleção de cliente com busca por nome, telefone ou e-mail. */
 export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = true, onClose, onSelect }: Props) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const [clients, setClients] = useState<ProfileModel[]>([]);
   const [loading, setLoading] = useState(false);
@@ -46,11 +48,11 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Selecionar cliente" subtitle="Busque por nome, telefone ou e-mail" size="lg">
+    <Modal open={open} onClose={onClose} title={t('cp.title')} subtitle={t('cp.subtitle')} size="lg">
       <div className="space-y-3">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder="Buscar por nome, telefone ou e-mail…"
+          placeholder={t('cp.placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           autoFocus
@@ -67,16 +69,16 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg text-ink-muted">
               <UserX className="h-5 w-5" />
             </span>
-            <span className="flex-1 font-semibold text-ink">Sem cliente</span>
+            <span className="flex-1 font-semibold text-ink">{t('cp.noClient')}</span>
             {!selectedId && <Check className="h-5 w-5 text-status-success" />}
           </button>
         )}
 
         <div className="max-h-[50vh] space-y-2 overflow-y-auto">
           {loading ? (
-            <p className="py-8 text-center text-sm text-ink-muted">Carregando…</p>
+            <p className="py-8 text-center text-sm text-ink-muted">{t('cp.loading')}</p>
           ) : clients.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink-muted">Nenhum cliente encontrado.</p>
+            <p className="py-8 text-center text-sm text-ink-muted">{t('cp.empty')}</p>
           ) : (
             clients.map((c) => (
               <button
