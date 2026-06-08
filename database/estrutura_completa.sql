@@ -142,6 +142,8 @@ CREATE TABLE public.planos_assinatura (
     nome                    TEXT NOT NULL,
     descricao               TEXT,
     preco_mensal            DECIMAL(10,2) NOT NULL DEFAULT 0,
+    -- Preço "de" (cheio) para exibir promoção riscada. NULL = sem promoção.
+    preco_original          DECIMAL(10,2),
     -- Limites do plano (NULL = sem limite). Ex.: 3 profissionais no Starter.
     max_profissionais       INT,
     max_clientes_ativos     INT,
@@ -2096,12 +2098,12 @@ CREATE POLICY "Storage: delete autenticado" ON storage.objects
 -- ============================================================================
 
 -- Planos de assinatura
-INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, max_profissionais, recursos, ordem, ativo) VALUES
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Starter',     'Pra clínicas pequenas começando.',          99.00,  3,
+INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, preco_original, max_profissionais, recursos, ordem, ativo) VALUES
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Starter',     'Pra clínicas pequenas começando.',          19.99, 34.99,  3,
         '["Até 3 profissionais", "Agendamento online", "Caixa diário", "Relatórios básicos"]'::jsonb, 1, true),
-    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Pro',         'Pra clínicas em crescimento.',              199.00, 10,
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Pro',         'Pra clínicas em crescimento.',              39.99, 64.99, 10,
         '["Até 10 profissionais", "Tudo do Starter", "Pacotes e produtos", "Relatórios avançados", "Promoções em destaque"]'::jsonb, 2, true),
-    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Empresarial', 'Sem limites — pra redes e franquias.',      399.00, NULL,
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Empresarial', 'Sem limites — pra redes e franquias.',      49.99, 94.99, NULL,
         '["Profissionais ilimitados", "Tudo do Pro", "Multi-clínica nativo", "Suporte prioritário", "API + integrações futuras"]'::jsonb, 3, true)
 ON CONFLICT (id) DO NOTHING;
 

@@ -664,6 +664,11 @@ function PlanoCard({
         <p className="mt-1 text-sm text-ink-muted">{plano.descricao}</p>
       )}
       <p className="mt-4">
+        {plano.precoOriginal != null && plano.precoOriginal > plano.precoMensal && (
+          <span className="mr-2 align-middle text-sm font-semibold text-ink-muted line-through">
+            {currency(plano.precoOriginal)}
+          </span>
+        )}
         <span className="font-display text-3xl font-bold text-primary">
           {currency(plano.precoMensal)}
         </span>

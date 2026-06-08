@@ -43,6 +43,8 @@ export interface PlanoModel {
   nome: string;
   descricao: string | null;
   precoMensal: number;
+  /** Preço "de" (cheio) para exibir promoção riscada. null = sem promoção. */
+  precoOriginal: number | null;
   maxProfissionais: number | null;
   maxClientesAtivos: number | null;
   recursos: string[];

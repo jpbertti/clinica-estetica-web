@@ -6,6 +6,7 @@ const mapPlano = (row: any): PlanoModel => ({
   nome: row.nome,
   descricao: row.descricao,
   precoMensal: Number(row.preco_mensal ?? 0),
+  precoOriginal: row.preco_original != null ? Number(row.preco_original) : null,
   maxProfissionais: row.max_profissionais,
   maxClientesAtivos: row.max_clientes_ativos,
   recursos: Array.isArray(row.recursos) ? row.recursos : [],
