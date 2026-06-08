@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import type { AppointmentModel, ProfessionalModel } from '@/types/models';
+import { useT } from '@/i18n';
 
 interface Props {
   open: boolean;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitched }: Props) {
+  const t = useT();
   const [loading, setLoading] = useState(true);
   const [profs, setProfs] = useState<ProfessionalModel[]>([]);
   const [selected, setSelected] = useState<ProfessionalModel | null>(null);
@@ -32,11 +34,12 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         const all = await professionalsRepo.listByService(appointment.servicoId);
         setProfs(all.filter((p) => p.id !== appointment.profissionalId));
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao carregar profissionais.');
+        toast.error(e?.message ?? t('spd.loadError'));
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, appointment?.servicoId, appointment?.profissionalId]);
 
   const handlePick = async (prof: ProfessionalModel) => {
@@ -52,7 +55,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         duration
       );
       if (!available) {
-        toast.error(`${prof.nomeCompleto} não tem agenda livre neste horário.`);
+        toast.error(`${prof.nomeCompleto} ${t('spd.noFreeSlot')}`);
         setSelected(null);
         return;
       }
@@ -67,11 +70,11 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
     setSaving(true);
     try {
       await appointmentsRepo.switchProfessional(appointment.id, selected.id);
-      toast.success('Profissional alterado com sucesso!');
+      toast.success(t('spd.switched'));
       onSwitched?.();
       onClose();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao trocar profissional.');
+      toast.error(e?.message ?? t('spd.switchError'));
     } finally {
       setSaving(false);
     }
@@ -82,22 +85,22 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       <Modal
         open={open}
         onClose={onClose}
-        title="Confirmar Troca"
+        title={t('spd.confirmTitle')}
         icon={<Users className="h-6 w-6" />}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => setStep('pick')} disabled={saving}>
-              Voltar
+              {t('common.voltar')}
             </Button>
             <Button onClick={handleConfirm} loading={saving}>
-              Sim, trocar
+              {t('spd.confirmYes')}
             </Button>
           </div>
         }
       >
         <p className="text-sm text-ink">
-          Deseja realmente trocar para o profissional <strong>{selected.nomeCompleto}</strong>?
+          {t('spd.confirmQuestionPrefix')}<strong>{selected.nomeCompleto}</strong>?
         </p>
       </Modal>
     );
@@ -107,15 +110,15 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
     <Modal
       open={open}
       onClose={onClose}
-      title="Trocar Profissional"
+      title={t('av.switchProf')}
       icon={<Users className="h-6 w-6" />}
       size="md"
     >
       {loading ? (
-        <p className="text-sm text-ink-muted">Carregando profissionais...</p>
+        <p className="text-sm text-ink-muted">{t('spd.loading')}</p>
       ) : profs.length === 0 ? (
         <p className="text-sm text-ink-muted">
-          Não há outros profissionais cadastrados para este serviço.
+          {t('spd.empty')}
         </p>
       ) : (
         <ul className="-mx-2 divide-y divide-divider">

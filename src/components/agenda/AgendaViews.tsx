@@ -28,6 +28,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
+import { useT, useI18n } from '@/i18n';
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -81,16 +82,18 @@ const STATUS_TONE: Record<string, { bg: string; text: string }> = {
 };
 
 export function StatusBadge({ appt }: { appt: AppointmentModel }) {
+  const t = useT();
   const tone = STATUS_TONE[appt.status] ?? STATUS_TONE.pendente;
   const pi = getPaymentInfo(appt);
+  const statusLabel = t(`status.${appt.status}`).toUpperCase();
   const label =
     appt.status === 'no_show'
-      ? 'NO-SHOW'
+      ? t('av.noShow')
       : pi.isPaid
-        ? `PAGO – ${appt.status.toUpperCase()}`
+        ? `${t('av.paid')} – ${statusLabel}`
         : pi.isSinal
-          ? `SINAL – ${appt.status.toUpperCase()}`
-          : appt.status.toUpperCase();
+          ? `${t('av.deposit')} – ${statusLabel}`
+          : statusLabel;
   return (
     <span
       className={cn(
@@ -113,6 +116,7 @@ export function ActionMenu({
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -162,7 +166,7 @@ export function ActionMenu({
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}
         className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
-        aria-label="Ações"
+        aria-label={t('av.actions')}
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -174,16 +178,16 @@ export function ActionMenu({
         >
           {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
           <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
-            Alterar status
+            {t('agenda.changeStatus')}
           </MenuItem>
           {/* Reagendar/Trocar profissional fora do submenu — bloqueados quando concluído. */}
           {status !== 'concluido' && (
             <>
               <MenuItem icon={<CalendarDays className="h-4 w-4" />} onClick={() => handle('alterar')}>
-                Reagendar
+                {t('av.reschedule')}
               </MenuItem>
               <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('trocar_profissional')}>
-                Trocar Profissional
+                {t('av.switchProf')}
               </MenuItem>
             </>
           )}
@@ -191,7 +195,7 @@ export function ActionMenu({
             <>
               <div className="my-1 border-t border-divider" />
               <MenuItem icon={<DollarSign className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
-                Lançar Pagamento
+                {t('av.addPayment')}
               </MenuItem>
             </>
           )}
@@ -199,35 +203,35 @@ export function ActionMenu({
             <>
               <div className="my-1 border-t border-divider" />
               <MenuItem icon={<DollarSign className="h-4 w-4 text-accent" />} onClick={() => handle('pagar')}>
-                Editar Pagamento
+                {t('av.editPayment')}
               </MenuItem>
               <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => handle('nao_pago')}>
-                Não Pago (Excluir)
+                {t('av.unpaidDelete')}
               </MenuItem>
             </>
           )}
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<FileText className="h-4 w-4 text-primary" />} onClick={() => handle('nova_ficha')}>
-            Nova ficha
+            {t('av.newRecord')}
           </MenuItem>
           <MenuItem icon={<FileSignature className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
-            Coletar termo
+            {t('av.collectTerm')}
           </MenuItem>
           <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
-            Fotos antes/depois
+            {t('av.beforeAfter')}
           </MenuItem>
           <div className="my-1 border-t border-divider" />
           {appt.pago && (
             <MenuItem icon={<Printer className="h-4 w-4 text-primary" />} onClick={() => handle('imprimir_recibo')}>
-              Imprimir recibo
+              {t('av.printReceipt')}
             </MenuItem>
           )}
           <MenuItem icon={<Receipt className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
-            Emitir / baixar NFS-e
+            {t('av.nfse')}
           </MenuItem>
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
-            Ver dados do cliente
+            {t('av.viewClient')}
           </MenuItem>
         </div>,
         document.body,
@@ -270,6 +274,7 @@ export function AppointmentRow({
   /** Se true, exibe nome do profissional abaixo do cliente (usado no admin). */
   showProfessional?: boolean;
 }) {
+  const t = useT();
   const date = new Date(appt.dataHora);
   const duration = appt.servicoDuracao ?? 60;
   const endDate = new Date(date.getTime() + duration * 60_000);
@@ -289,17 +294,17 @@ export function AppointmentRow({
           {appt.pacoteNome && (
             <span className="rounded-md bg-soft-gold px-2 py-0.5 text-[10px] font-bold text-accent">
               {appt.pacoteNome}
-              {appt.sessaoNumero ? ` · Sessão ${appt.sessaoNumero}` : ''}
+              {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
             </span>
           )}
         </div>
         <p className="truncate font-display text-sm font-bold uppercase tracking-wide text-primary">
-          {appt.servicoNome ?? 'Serviço'}
+          {appt.servicoNome ?? t('common.servico')}
         </p>
         <p className="truncate text-xs text-ink">{appt.clienteNome ?? '—'}</p>
         {showProfessional && appt.profissionalNome && (
           <p className="truncate text-[11px] text-ink-muted">
-            com <span className="font-semibold">{appt.profissionalNome}</span>
+            {t('av.with')} <span className="font-semibold">{appt.profissionalNome}</span>
           </p>
         )}
         {!compact && appt.valorTotal != null && (
@@ -322,12 +327,18 @@ export function MonthlyView({
   activeCaixaId: string | null;
   showProfessional?: boolean;
 }) {
+  const lang = useI18n((s) => s.lang);
   return (
     <div className="space-y-6">
       {grouped.map(([key, list]) => {
         const [y, m, d] = key.split('-').map((n) => parseInt(n, 10));
         const date = new Date(y, m - 1, d);
-        const header = `${DIAS_LONG[date.getDay()]}, ${String(d).padStart(2, '0')} de ${MESES[m - 1]} de ${y}`;
+        const header = new Intl.DateTimeFormat(lang, {
+          weekday: 'long',
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        }).format(date);
         return (
           <div key={key}>
             <p className="mb-2 font-display text-sm font-bold uppercase tracking-wide text-primary">
@@ -373,6 +384,7 @@ function GridCard({
   activeCaixaId: string | null;
   showProfessional?: boolean;
 }) {
+  const t = useT();
   const date = new Date(appt.dataHora);
   const duration = appt.servicoDuracao ?? 60;
   const endDate = new Date(date.getTime() + duration * 60_000);
@@ -394,12 +406,12 @@ function GridCard({
         </div>
       </div>
       <p className="mt-1.5 line-clamp-2 font-display text-sm font-bold uppercase leading-tight tracking-wide text-primary">
-        {appt.servicoNome ?? 'Serviço'}
+        {appt.servicoNome ?? t('common.servico')}
       </p>
       {appt.pacoteNome && (
         <p className="mt-1 truncate text-[10px] font-bold text-accent">
           {appt.pacoteNome}
-          {appt.sessaoNumero ? ` · Sessão ${appt.sessaoNumero}` : ''}
+          {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
       <div className="mt-auto flex items-center gap-2 pt-2">
@@ -407,7 +419,7 @@ function GridCard({
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
           {showProfessional && appt.profissionalNome && (
-            <p className="truncate text-[10px] text-ink-muted">com {appt.profissionalNome}</p>
+            <p className="truncate text-[10px] text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
           )}
         </div>
       </div>
@@ -430,6 +442,7 @@ export function GridView({
   activeCaixaId: string | null;
   showProfessional?: boolean;
 }) {
+  const t = useT();
   const hourHeight = useMemo(() => {
     if (appointments.length === 0) return 120;
     const counts = new Map<number, number>();
@@ -551,7 +564,7 @@ export function GridView({
               style={{ top: lunchSlot.top, height: lunchSlot.height }}
             >
               <Utensils className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">Horário de Almoço</span>
+              <span className="text-xs font-bold uppercase tracking-wider">{t('av.lunch')}</span>
             </div>
           )}
 
@@ -574,7 +587,7 @@ export function GridView({
                 style={{ top, height }}
               >
                 <Lock className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">Agenda fechada</span>
+                <span className="text-xs font-bold uppercase tracking-wider">{t('av.closed')}</span>
                 {b.motivo && <span className="px-3 text-center text-[11px]">{b.motivo}</span>}
               </div>
             );

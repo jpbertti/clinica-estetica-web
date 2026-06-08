@@ -7,6 +7,7 @@ import { professionalsRepo, type OccupiedTime } from '@/repositories/professiona
 import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
+import { useT, useI18n } from '@/i18n';
 
 interface Props {
   appointment: AppointmentModel;
@@ -16,15 +17,11 @@ interface Props {
   onRescheduled?: () => void;
 }
 
-const MESES = [
-  '', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-const DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-
 interface Slot { start: string; end: string; duration: number; }
 
 export function AdminRescheduleSheet({ appointment, actorId, onClose, onRescheduled }: Props) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const d = new Date(appointment.dataHora);
     d.setHours(0, 0, 0, 0);
@@ -206,11 +203,11 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
         }
       }
 
-      toast.success('Agendamento reagendado com sucesso!');
+      toast.success(t('resch.success'));
       onRescheduled?.();
       onClose();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao reagendar.');
+      toast.error(e?.message ?? t('resch.error'));
     } finally {
       setUpdating(false);
     }
@@ -245,29 +242,29 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               <RefreshCw className="h-7 w-7" />
             </div>
             <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">
-              Confirmar Reagendamento
+              {t('resch.confirmTitle')}
             </h2>
             <p className="mt-2 text-center text-sm text-ink-muted">
-              Revise as informações antes de confirmar.
+              {t('resch.confirmSub')}
             </p>
             <div className="mt-6 flex items-center justify-between gap-2">
-              <DateBlock label="ANTERIOR" date={originalDate} muted />
+              <DateBlock label={t('resch.previous')} date={originalDate} muted />
               <ArrowRight className="h-4 w-4 text-primary" />
-              <DateBlock label="NOVO" date={newPreviewDate} />
+              <DateBlock label={t('resch.new')} date={newPreviewDate} />
             </div>
             <div className="mt-8 flex gap-3">
               <button
                 onClick={() => setConfirming(false)}
                 className="flex-1 py-4 text-sm font-bold uppercase text-ink-muted"
               >
-                Voltar
+                {t('common.voltar')}
               </button>
               <button
                 onClick={handleConfirm}
                 disabled={updating}
                 className="flex-[2] rounded-2xl bg-primary py-4 text-sm font-bold uppercase text-white disabled:opacity-60"
               >
-                {updating ? '...' : 'Confirmar troca'}
+                {updating ? '...' : t('resch.confirmSwap')}
               </button>
             </div>
           </div>
@@ -283,10 +280,10 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               </div>
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-primary">
-              Reagendar atendimento
+              {t('resch.adminTitle')}
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Escolha uma nova data e horário para {appointment.clienteNome ?? 'o cliente'}.
+              {t('resch.adminPickPrefix')}{appointment.clienteNome ?? t('resch.theClient')}.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -302,8 +299,8 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   >
                     <ChevronLeft className="h-6 w-6" />
                   </button>
-                  <p className="font-bold text-primary">
-                    {MESES[selectedDate.getMonth() + 1]} {selectedDate.getFullYear()}
+                  <p className="font-bold text-primary capitalize">
+                    {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
                   </p>
                   <button
                     onClick={() =>
@@ -317,12 +314,12 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   </button>
                 </div>
                 <div className="mt-3 grid grid-cols-7 gap-1">
-                  {DIAS.map((d) => (
+                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                     <p
-                      key={d}
+                      key={i}
                       className="text-center text-[10px] font-bold uppercase text-ink-muted"
                     >
-                      {d}
+                      {t(`day.short.${i}`)}
                     </p>
                   ))}
                   {calendarDays.map((d, i) => {
@@ -365,7 +362,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
 
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-accent">
-                  Horários disponíveis
+                  {t('resch.availableTimes')}
                 </p>
                 {loadingTimes ? (
                   <div className="flex h-24 items-center justify-center">
@@ -374,7 +371,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                 ) : slots.length === 0 ? (
                   <div className="mt-3 flex items-center gap-2 rounded-2xl bg-bg p-4 text-sm text-ink-muted">
                     <Calendar className="h-4 w-4" />
-                    Não há horários disponíveis para esta data.
+                    {t('resch.noTimes')}
                   </div>
                 ) : (
                   <div className="mt-3 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1">
@@ -420,7 +417,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   : 'cursor-not-allowed bg-divider text-ink-muted'
               )}
             >
-              Revisar alteração
+              {t('resch.review')}
             </button>
           </div>
         )}

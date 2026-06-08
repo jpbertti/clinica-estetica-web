@@ -1507,6 +1507,44 @@ const ptBR: Dict = {
   'resch.availableTimes': 'Horários disponíveis',
   'resch.noTimes': 'Não há horários disponíveis para esta data.',
   'resch.review': 'Revisar alteração',
+  'resch.adminTitle': 'Reagendar atendimento',
+  'resch.adminPickPrefix': 'Escolha uma nova data e horário para ',
+  'resch.theClient': 'o cliente',
+
+  // Visualizações da agenda (lista/grid/mês) — compartilhadas admin/profissional
+  'av.actions': 'Ações',
+  'av.reschedule': 'Reagendar',
+  'av.switchProf': 'Trocar Profissional',
+  'av.addPayment': 'Lançar Pagamento',
+  'av.editPayment': 'Editar Pagamento',
+  'av.unpaidDelete': 'Não Pago (Excluir)',
+  'av.newRecord': 'Nova ficha',
+  'av.collectTerm': 'Coletar termo',
+  'av.beforeAfter': 'Fotos antes/depois',
+  'av.printReceipt': 'Imprimir recibo',
+  'av.nfse': 'Emitir / baixar NFS-e',
+  'av.viewClient': 'Ver dados do cliente',
+  'av.paid': 'PAGO',
+  'av.deposit': 'SINAL',
+  'av.noShow': 'NO-SHOW',
+  'av.session': 'Sessão',
+  'av.with': 'com',
+  'av.lunch': 'Horário de Almoço',
+  'av.closed': 'Agenda fechada',
+
+  // Trocar profissional (diálogo)
+  'spd.loadError': 'Erro ao carregar profissionais.',
+  'spd.noFreeSlot': 'não tem agenda livre neste horário.',
+  'spd.switched': 'Profissional alterado com sucesso!',
+  'spd.switchError': 'Erro ao trocar profissional.',
+  'spd.confirmTitle': 'Confirmar Troca',
+  'spd.confirmYes': 'Sim, trocar',
+  'spd.confirmQuestionPrefix': 'Deseja realmente trocar para o profissional ',
+  'spd.loading': 'Carregando profissionais...',
+  'spd.empty': 'Não há outros profissionais cadastrados para este serviço.',
+
+  // Trocar de clínica
+  'cs.switch': 'Trocar de clínica',
 
   // Link público de lembrete (confirmar/cancelar)
   'remind.invalidLink': 'Link inválido.',
@@ -3666,6 +3704,44 @@ const enUS: Dict = {
   'resch.availableTimes': 'Available times',
   'resch.noTimes': 'There are no available times for this date.',
   'resch.review': 'Review change',
+  'resch.adminTitle': 'Reschedule appointment',
+  'resch.adminPickPrefix': 'Choose a new date and time for ',
+  'resch.theClient': 'the client',
+
+  // Agenda views (list/grid/month) — shared admin/professional
+  'av.actions': 'Actions',
+  'av.reschedule': 'Reschedule',
+  'av.switchProf': 'Switch Professional',
+  'av.addPayment': 'Record Payment',
+  'av.editPayment': 'Edit Payment',
+  'av.unpaidDelete': 'Unpaid (Delete)',
+  'av.newRecord': 'New record',
+  'av.collectTerm': 'Collect consent form',
+  'av.beforeAfter': 'Before/after photos',
+  'av.printReceipt': 'Print receipt',
+  'av.nfse': 'Issue / download invoice',
+  'av.viewClient': 'View client details',
+  'av.paid': 'PAID',
+  'av.deposit': 'DEPOSIT',
+  'av.noShow': 'NO-SHOW',
+  'av.session': 'Session',
+  'av.with': 'with',
+  'av.lunch': 'Lunch Break',
+  'av.closed': 'Schedule closed',
+
+  // Switch professional (dialog)
+  'spd.loadError': 'Error loading professionals.',
+  'spd.noFreeSlot': 'has no free time at this slot.',
+  'spd.switched': 'Professional changed successfully!',
+  'spd.switchError': 'Error changing professional.',
+  'spd.confirmTitle': 'Confirm Switch',
+  'spd.confirmYes': 'Yes, switch',
+  'spd.confirmQuestionPrefix': 'Do you really want to switch to ',
+  'spd.loading': 'Loading professionals...',
+  'spd.empty': 'There are no other professionals registered for this service.',
+
+  // Switch clinic
+  'cs.switch': 'Switch clinic',
 
   // Public reminder link (confirm/cancel)
   'remind.invalidLink': 'Invalid link.',

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Building2, Check, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface Props {
   /** Quando true, oculta o nome em telas pequenas (usado no shell mobile). */
@@ -13,6 +14,7 @@ interface Props {
  * Se o usuário tem apenas 1 clínica vinculada, renderiza um chip estático.
  */
 export function ClinicSwitcher({ compact }: Props) {
+  const t = useT();
   const clinicas = useAuth((s) => s.clinicasAcessiveis);
   const ativaId = useAuth((s) => s.clinicaAtivaId);
   const setAtiva = useAuth((s) => s.setClinicaAtiva);
@@ -66,7 +68,7 @@ export function ClinicSwitcher({ compact }: Props) {
       {open && !single && (
         <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev">
           <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-            Trocar de clínica
+            {t('cs.switch')}
           </p>
           {clinicas.map((c) => {
             const selected = c.clinicaId === ativaId;
