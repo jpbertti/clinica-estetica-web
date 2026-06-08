@@ -23,11 +23,18 @@ import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { FeatureGate } from '@/features/flags/FeatureGate';
 import {
   PeriodFilter,
   buildRange,
   type PeriodKey,
 } from '@/pages/profissional/relatorios/_periodFilter';
+
+/** Seções de relatório consideradas "avançadas" (gated por plano). */
+const ADVANCED_SECTIONS = new Set([
+  'report.section.operacional',
+  'report.section.vendas',
+]);
 
 const REPORTS: {
   id: string;
@@ -167,11 +174,8 @@ export default function AdminRelatoriosPage() {
       </div>
 
       <div className="space-y-6">
-        {Object.entries(grouped).map(([sectionKey, items]) => (
-          <div key={sectionKey}>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
-              {t(sectionKey)}
-            </p>
+        {Object.entries(grouped).map(([sectionKey, items]) => {
+          const grid = (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {items.map((r) => {
                 const Icon = r.icon;
@@ -193,8 +197,20 @@ export default function AdminRelatoriosPage() {
                 );
               })}
             </div>
-          </div>
-        ))}
+          );
+          return (
+            <div key={sectionKey}>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
+                {t(sectionKey)}
+              </p>
+              {ADVANCED_SECTIONS.has(sectionKey) ? (
+                <FeatureGate feature="relatorios_avancados">{grid}</FeatureGate>
+              ) : (
+                grid
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

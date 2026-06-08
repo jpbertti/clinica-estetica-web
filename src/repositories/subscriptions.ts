@@ -58,6 +58,27 @@ export const subscriptionsRepo = {
     return data ? mapAssinatura(data) : null;
   },
 
+  /**
+   * Plano efetivo de uma clínica (nome + recursos) — usado pelo gating de
+   * features (`useFeature`). Retorna null se a clínica não tem assinatura.
+   */
+  async getPlanByClinica(
+    clinicaId: string
+  ): Promise<{ nome: string; recursos: string[] } | null> {
+    const { data, error } = await supabase
+      .from('assinaturas_clinicas')
+      .select('plano:plano_id(nome, recursos)')
+      .eq('clinica_id', clinicaId)
+      .maybeSingle();
+    if (error) throw error;
+    const plano = (data as any)?.plano;
+    if (!plano) return null;
+    return {
+      nome: plano.nome,
+      recursos: Array.isArray(plano.recursos) ? plano.recursos : [],
+    };
+  },
+
   /** Auto-cadastro de clínica (público). Chama RPC SECURITY DEFINER. */
   async registerClinicOwner(input: {
     ownerEmail: string;

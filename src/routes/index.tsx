@@ -76,6 +76,7 @@ export const router = createBrowserRouter([
   // Páginas legais (públicas, sem guarda — acessíveis logado ou não)
   { path: '/privacidade', element: lazyPage(() => import('@/pages/legal/PoliticaPrivacidadePage')) },
   { path: '/termos', element: lazyPage(() => import('@/pages/legal/TermosUsoPage')) },
+  { path: '/status', element: lazyPage(() => import('@/pages/status/StatusPage')) },
 
   // Seletor de clínica (admin/prof multi-clínica)
   { path: '/escolher-clinica', element: guardedLazy(() => import('@/pages/EscolherClinicaPage')) },

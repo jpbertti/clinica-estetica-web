@@ -1685,6 +1685,33 @@ const ptBR: Dict = {
   'tb.cancelled': 'Assinatura cancelada.',
   'tb.cancelledBody': ' Sua clínica permanecerá ativa até o fim do ciclo pago.',
 
+  // Status page (/status)
+  'status.title': 'Status',
+  'status.checking': 'Verificando o sistema…',
+  'status.recheck': 'Verificar',
+  'status.lastCheck': 'Última verificação às',
+  'status.overall.ok': 'Todos os sistemas operacionais',
+  'status.overall.degraded': 'Desempenho degradado',
+  'status.overall.down': 'Estamos com problemas',
+  'status.overall.unknown': 'Status indisponível',
+  'status.state.ok': 'Operacional',
+  'status.state.degraded': 'Degradado',
+  'status.state.down': 'Fora do ar',
+  'status.state.unknown': 'Desconhecido',
+  'status.comp.app': 'Aplicativo web',
+  'status.comp.db': 'Banco de dados / API',
+  'status.comp.edge': 'Edge Functions',
+  'status.desc.app': 'Interface e carregamento das páginas.',
+  'status.desc.db': 'Leitura e gravação de dados (Supabase).',
+  'status.desc.edge': 'Pagamentos, lembretes, push e notificações.',
+  'status.note':
+    'Esta página faz verificações a partir do seu navegador — se o aplicativo estiver fora do ar, ela também ficará. Para um histórico de disponibilidade independente, recomendamos um monitor externo (ver documentação).',
+
+  // Feature gate (recursos do plano)
+  'fg.locked.title': 'Recurso não incluído no seu plano',
+  'fg.locked.body': 'Faça upgrade para liberar este recurso.',
+  'fg.upgrade': 'Ver planos',
+
   // Onboarding (checklist)
   'onb.welcome': 'Bem-vindo! Vamos configurar sua clínica',
   'onb.welcomeSub': 'Complete os passos abaixo para começar a receber agendamentos.',
@@ -4070,6 +4097,33 @@ const enUS: Dict = {
   'tb.limited': 'Some features may be limited.',
   'tb.cancelled': 'Subscription cancelled.',
   'tb.cancelledBody': ' Your clinic will remain active until the end of the paid cycle.',
+
+  // Status page (/status)
+  'status.title': 'Status',
+  'status.checking': 'Checking the system…',
+  'status.recheck': 'Re-check',
+  'status.lastCheck': 'Last checked at',
+  'status.overall.ok': 'All systems operational',
+  'status.overall.degraded': 'Degraded performance',
+  'status.overall.down': 'We are experiencing issues',
+  'status.overall.unknown': 'Status unavailable',
+  'status.state.ok': 'Operational',
+  'status.state.degraded': 'Degraded',
+  'status.state.down': 'Down',
+  'status.state.unknown': 'Unknown',
+  'status.comp.app': 'Web app',
+  'status.comp.db': 'Database / API',
+  'status.comp.edge': 'Edge Functions',
+  'status.desc.app': 'UI and page loading.',
+  'status.desc.db': 'Reading and writing data (Supabase).',
+  'status.desc.edge': 'Payments, reminders, push and notifications.',
+  'status.note':
+    'This page runs checks from your browser — if the app is down, it will be down too. For an independent uptime history we recommend an external monitor (see documentation).',
+
+  // Feature gate (plan features)
+  'fg.locked.title': 'Feature not included in your plan',
+  'fg.locked.body': 'Upgrade to unlock this feature.',
+  'fg.upgrade': 'View plans',
 
   // Onboarding (checklist)
   'onb.welcome': 'Welcome! Let’s set up your clinic',

@@ -220,6 +220,8 @@ export default function LoginPage() {
               <Link to="/privacidade" className="hover:underline">{t('legal.privacy')}</Link>
               {' · '}
               <Link to="/termos" className="hover:underline">{t('legal.terms')}</Link>
+              {' · '}
+              <Link to="/status" className="hover:underline">{t('status.title')}</Link>
             </div>
           </form>
         </div>

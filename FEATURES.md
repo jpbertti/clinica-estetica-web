@@ -127,8 +127,19 @@ e bloquear quando `status not in (trial, active)`.
   `aria-invalid`/`aria-describedby`, `aria-label` em botões de ícone. *Decisão de marca:
   o dourado (`#C7A36B`) é **mantido** como identidade visual (usado sobretudo em títulos
   e elementos de destaque, não em texto corrido pequeno).*
-- **Falta:** **Página pública de planos + landing** • **Status page** • **Feature flags
-  por plano** (de graça com PostHog).
+- ✅ **Status page** — página pública **`/status`** (in-app, i18n PT/EN) com semáforo por
+  componente (App, Banco/API, Edge Functions), latência e "verificar de novo", + Edge
+  Function **`health`** (sonda pública do banco → `200 ok` / `503 degraded`, CORS liberado)
+  como fonte canônica para a página e para monitores externos. Link no rodapé do login.
+  *Operacional (config, sem domínio):* ligar um monitor externo grátis (UptimeRobot/Better
+  Stack) apontando para `…/functions/v1/health` — ver checklist de produção.
+- ✅ **Feature flags por plano (híbrido)** — `useFeature(key)` + `<FeatureGate feature="…">`
+  com **fonte da verdade no plano** (`planos_assinatura.recursos`, casado por tokens no
+  catálogo `src/features/flags/catalog.ts`) e **override do PostHog por cima** (`featureOverride`
+  → rollout/kill-switch). Exemplo aplicado: seções **avançadas de relatórios** (operacional,
+  vendas) gated por `relatorios_avancados`. ⚠️ **É só UX** (esconde/mostra UI) — o bloqueio
+  real precisa ser **no backend (RLS/RPC) = P0.2**.
+- **Falta:** **Página pública de planos + landing**.
 
 ---
 
@@ -148,6 +159,11 @@ configurações da clínica, NFS-e, promoções e horários globais.
   `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY`.
 - **Edge Functions:** deploy + secrets de `send-push` (VAPID), `send-whatsapp-reminders`
   (`WHATSAPP_PROVIDER`, cron, `APP_BASE_URL`) e `emitir-nfse` (token do provedor).
+- **Status page:** deploy da função `health` **pública** —
+  `supabase functions deploy health --no-verify-jwt` (ela não expõe dado, só "ok"). Opcional
+  (sem domínio): criar monitor grátis (UptimeRobot/Better Stack/Instatus) com check HTTP em
+  `…/functions/v1/health` (espera `200`); a página de status hospedada por eles dá histórico
+  de uptime independente. Com domínio depois, apontar `status.seudominio.com` para lá.
 - **Migrações SQL** a rodar no Supabase (idempotentes; já espelhadas no
   `estrutura_completa.sql` para bancos novos):
   - `database/migration_pagamentos_config.sql`

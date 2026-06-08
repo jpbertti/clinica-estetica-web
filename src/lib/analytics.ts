@@ -120,3 +120,33 @@ export function trackPageView(path: string): void {
   if (!enabled) return;
   posthog.capture('$pageview', { $current_url: path });
 }
+
+/* ===== Feature flags (rollout / kill-switch por cima do plano) ===== */
+
+/**
+ * Override remoto de uma feature via PostHog.
+ *   true      → força LIGADO  (ex.: beta gradual)
+ *   false     → força DESLIGADO (ex.: kill-switch em incidente)
+ *   undefined → sem override (decide pelo plano/banco)
+ *
+ * Sem PostHog configurado/consentido, retorna sempre `undefined` (no-op seguro).
+ */
+export function featureOverride(key: string): boolean | undefined {
+  if (!enabled) return undefined;
+  try {
+    return posthog.isFeatureEnabled(key);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Assina mudanças nas flags do PostHog. Retorna função para cancelar. */
+export function onFeatureFlags(cb: () => void): () => void {
+  if (!enabled) return () => {};
+  try {
+    const unsub = posthog.onFeatureFlags(cb);
+    return typeof unsub === 'function' ? unsub : () => {};
+  } catch {
+    return () => {};
+  }
+}
