@@ -1255,6 +1255,60 @@ CREATE TRIGGER trg_check_disponibilidade
 BEFORE INSERT OR UPDATE ON public.agendamentos
 FOR EACH ROW EXECUTE FUNCTION public.verificar_disponibilidade_agendamento();
 
+-- Rejeita agendamento que cai no intervalo de almoço do profissional (na clínica
+-- e dia da semana correspondentes). Converte para o fuso da clínica antes de
+-- comparar com o TIME local do almoço. Ver database/migration_almoco_agendamento.sql.
+CREATE OR REPLACE FUNCTION public.verificar_almoco_agendamento()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_dur     INT;
+    v_tz      TEXT := 'America/Sao_Paulo';
+    v_local   TIMESTAMP;
+    v_dow     INT;
+    v_ini_t   TIME;
+    v_fim_t   TIME;
+    v_lunch   RECORD;
+BEGIN
+    IF NEW.status IN ('cancelado','ausente') THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT duracao_minutos INTO v_dur FROM public.servicos WHERE id = NEW.servico_id;
+    IF v_dur IS NULL THEN v_dur := 60; END IF;
+
+    v_local := NEW.data_hora AT TIME ZONE v_tz;
+    v_dow   := EXTRACT(DOW FROM v_local)::INT;
+    v_ini_t := v_local::time;
+    v_fim_t := (v_local + (v_dur || ' minutes')::interval)::time;
+
+    SELECT hora_inicio, hora_fim
+      INTO v_lunch
+      FROM public.horarios_almoco_profissional
+     WHERE profissional_id = NEW.profissional_id
+       AND clinica_id      = NEW.clinica_id
+       AND dia_semana      = v_dow
+       AND ativo           = true
+     LIMIT 1;
+
+    IF FOUND
+       AND v_lunch.hora_inicio IS NOT NULL
+       AND v_lunch.hora_fim   IS NOT NULL
+       AND v_lunch.hora_fim > v_lunch.hora_inicio
+    THEN
+        IF v_ini_t < v_lunch.hora_fim AND v_fim_t > v_lunch.hora_inicio THEN
+            RAISE EXCEPTION 'Horário indisponível: este horário cai no intervalo de almoço do profissional.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_check_almoco ON public.agendamentos;
+CREATE TRIGGER trg_check_almoco
+BEFORE INSERT OR UPDATE ON public.agendamentos
+FOR EACH ROW EXECUTE FUNCTION public.verificar_almoco_agendamento();
+
 -- Recalcula a comissão do profissional quando o valor_total muda.
 CREATE OR REPLACE FUNCTION public.fn_recalcular_comissao_agendamento()
 RETURNS TRIGGER AS $$
