@@ -50,11 +50,20 @@ import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { useT, useI18n } from '@/i18n';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
 
+const SORT_KEY: Record<SortBy, string> = {
+  'Popularidade': 'cli.svcs.sortPopular',
+  'Preço: Menor': 'cli.svcs.sortPriceLow',
+  'Preço: Maior': 'cli.svcs.sortPriceHigh',
+  'A-Z': 'cli.svcs.sortAZ',
+};
+
 export default function ServicosPage() {
   const navigate = useNavigate();
+  const t = useT();
   const location = useLocation();
   const initialState = (location.state as { initialCategory?: string; initialServiceId?: string }) ?? {};
 
@@ -205,14 +214,14 @@ export default function ServicosPage() {
 
   const openWhatsApp = () => {
     const raw = (whatsapp ?? '').replace(/\D/g, '');
-    if (!raw) return toast.error('WhatsApp não configurado.');
+    if (!raw) return toast.error(t('cli.svcs.noWhatsapp'));
     const phone = raw.startsWith('55') ? raw : `55${raw}`;
-    const msg = `Olá! Gostaria de agendar um procedimento na ${nomeComercial}.`;
+    const msg = `${t('cli.svcs.waMsgA')}${nomeComercial}.`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   const openMap = () => {
-    if (!endereco) return toast.error('Endereço não configurado.');
+    if (!endereco) return toast.error(t('cli.svcs.noAddress'));
     const q = encodeURIComponent(endereco);
     window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank');
   };
@@ -220,9 +229,9 @@ export default function ServicosPage() {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('Copiado com sucesso!');
+      toast.success(t('cli.svcs.copied'));
     } catch {
-      toast.error('Não foi possível copiar.');
+      toast.error(t('chk.copyError'));
     }
   };
 
@@ -239,12 +248,12 @@ export default function ServicosPage() {
                   className="flex-1 text-center font-display text-xl font-bold md:text-2xl"
                   style={{ color: COLOR_PRIMARY }}
                 >
-                  Serviços
+                  {t('nav.servicos')}
                 </h1>
                 <button
                   onClick={toggleSearch}
                   className="rounded-full p-1.5 transition hover:bg-black/5"
-                  aria-label="Buscar"
+                  aria-label={t('cli.svcs.search')}
                 >
                   <Search className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
                 </button>
@@ -259,10 +268,10 @@ export default function ServicosPage() {
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Buscar..."
+                  placeholder={t('cli.svcs.searchPlaceholder')}
                   className="w-full bg-transparent text-sm text-ink placeholder:text-ink/30 focus:outline-none"
                 />
-                <button onClick={toggleSearch} aria-label="Fechar busca">
+                <button onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
                   <X className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
                 </button>
               </div>
@@ -327,11 +336,11 @@ export default function ServicosPage() {
           style={{ backgroundColor: COLOR_BG, borderColor: `${COLOR_ACCENT}1A` }}
         >
           <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6">
-            <TabItem label="Procedimentos" active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
-            <TabItem label="Detalhes" active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
-            <TabItem label="Profissionais" active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
-            <TabItem label="Pacotes" active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
-            <TabItem label="Avaliações" active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
+            <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
+            <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
+            <TabItem label={t('nav.profissionais')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
+            <TabItem label={t('cli.svcs.tabPackages')} active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
+            <TabItem label={t('cli.svcs.tabReviews')} active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
           </nav>
         </div>
 
@@ -353,7 +362,7 @@ export default function ServicosPage() {
                     className="text-[13px] font-bold uppercase"
                     style={{ color: categoriaSelecionada ? COLOR_PRIMARY : `${COLOR_PRIMARY}99` }}
                   >
-                    {categoriaSelecionada ?? 'Todas categorias'}
+                    {categoriaSelecionada ?? t('cli.svcs.allCategories')}
                   </span>
                   <ChevronDown className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
                 </button>
@@ -370,7 +379,7 @@ export default function ServicosPage() {
                       className="block w-full px-4 py-2 text-left text-sm font-bold hover:bg-bg"
                       style={{ color: COLOR_PRIMARY }}
                     >
-                      TODOS
+                      {t('cli.svcs.all')}
                     </button>
                     {categoriasDisponiveis.map((cat) => (
                       <button
@@ -399,7 +408,7 @@ export default function ServicosPage() {
                     ? `0 4px 8px ${COLOR_ACCENT}4D`
                     : '0 2px 8px rgba(0,0,0,0.05)',
                 }}
-                aria-label="Filtros avançados"
+                aria-label={t('cli.svcs.advFilters')}
               >
                 <SlidersHorizontal
                   className="h-5 w-5"
@@ -418,7 +427,7 @@ export default function ServicosPage() {
                 </div>
               ) : servicosFiltrados.length === 0 ? (
                 <p className="py-10 text-center text-sm text-ink/40">
-                  Nenhum procedimento encontrado.
+                  {t('cli.svcs.noProcedures')}
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -463,18 +472,18 @@ export default function ServicosPage() {
               className="text-[11px] font-bold uppercase tracking-[1.2px]"
               style={{ color: COLOR_ACCENT }}
             >
-              Economia e Resultados
+              {t('cli.svcs.savingsResults')}
             </p>
             <h2
               className="font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
-              Pacotes de Tratamento
+              {t('cli.svcs.treatmentPackages')}
             </h2>
 
             <div className="mt-6">
               {pacotes.length === 0 ? (
-                <p className="text-sm text-ink/40">Nenhum pacote promocional no momento.</p>
+                <p className="text-sm text-ink/40">{t('cli.svcs.noPackages')}</p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {pacotes.map((p) => (
@@ -551,6 +560,8 @@ const ServiceCard = ({
   onClick: () => void;
   ref?: React.RefObject<HTMLDivElement>;
 }) => {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const promo = isServicePromo(service);
   const showOferta = promo || isVinculadoPromocao;
   return (
@@ -583,14 +594,14 @@ const ServiceCard = ({
           className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wide"
           style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: COLOR_PRIMARY }}
         >
-          {service.categoriaNome ?? 'Geral'}
+          {service.categoriaNome ?? t('cli.svcs.general')}
         </span>
         {showOferta && (
           <span
             className="absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase text-white"
             style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
           >
-            Oferta
+            {t('cli.svc.offer')}
           </span>
         )}
       </div>
@@ -625,7 +636,7 @@ const ServiceCard = ({
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
                   <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
-                    Oferta válida até {new Date(service.dataFimPromocao).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    {t('cli.svcs.offerValidUntil')}{new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
@@ -650,7 +661,7 @@ const ServiceCard = ({
           className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
           style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
         >
-          Reservar agora
+          {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
         </button>
       </div>
@@ -667,6 +678,8 @@ function PackageCard({
   isVinculadoPromocao: boolean;
   onClick: () => void;
 }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const promo =
     pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
   const showOferta = promo || isVinculadoPromocao;
@@ -695,7 +708,7 @@ function PackageCard({
             className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase text-white"
             style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
           >
-            Oferta
+            {t('cli.svc.offer')}
           </span>
         )}
       </div>
@@ -716,7 +729,7 @@ function PackageCard({
         )}
 
         <div className="mt-2">
-          <p className="text-[10px] font-bold uppercase text-ink/40">Valor do Pacote</p>
+          <p className="text-[10px] font-bold uppercase text-ink/40">{t('cli.svcs.packageValue')}</p>
           {promo ? (
             <>
               <p className="text-[12px] font-medium line-through text-ink/40">
@@ -729,7 +742,7 @@ function PackageCard({
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
                   <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
-                    Oferta válida até {new Date(pacote.dataFimPromocao).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    {t('cli.svcs.offerValidUntil')}{new Date(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
@@ -747,7 +760,7 @@ function PackageCard({
             style={{ backgroundColor: `${COLOR_PRIMARY}0D`, color: COLOR_PRIMARY }}
           >
             <Sparkles className="h-3 w-3" />
-            {pacote.quantidadeSessoes} Sessões
+            {pacote.quantidadeSessoes} {t('cli.pkgc.sessions')}
           </span>
         </div>
 
@@ -759,7 +772,7 @@ function PackageCard({
           className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
           style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
         >
-          Reservar agora
+          {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
         </button>
       </div>
@@ -769,18 +782,18 @@ function PackageCard({
 
 /* =================== Detalhes / Profissionais / Avaliações =================== */
 
-const COMODIDADE_META: Record<string, { label: string; icon: any }> = {
-  wifi: { label: 'Wi-Fi', icon: Wifi },
-  estacionamento: { label: 'Estacionamento', icon: Car },
-  acessibilidade: { label: 'Acessibilidade', icon: Accessibility },
-  atendimento_crianca: { label: 'Atendimento a crianças', icon: Baby },
+const COMODIDADE_META: Record<string, { labelKey: string; icon: any }> = {
+  wifi: { labelKey: 'Wi-Fi', icon: Wifi },
+  estacionamento: { labelKey: 'det.parking', icon: Car },
+  acessibilidade: { labelKey: 'det.accessibility', icon: Accessibility },
+  atendimento_crianca: { labelKey: 'det.childCare', icon: Baby },
 };
 
-const PAGAMENTO_META: Record<string, { label: string; icon: any }> = {
-  pix: { label: 'PIX', icon: QrCode },
-  debito: { label: 'Débito', icon: CreditCard },
-  credito: { label: 'Crédito', icon: CreditCard },
-  dinheiro: { label: 'Dinheiro', icon: Banknote },
+const PAGAMENTO_META: Record<string, { labelKey: string; icon: any }> = {
+  pix: { labelKey: 'cli.help.payPix', icon: QrCode },
+  debito: { labelKey: 'cli.svcs.payDebit', icon: CreditCard },
+  credito: { labelKey: 'cli.svcs.payCredit', icon: CreditCard },
+  dinheiro: { labelKey: 'forma.dinheiro', icon: Banknote },
 };
 
 const REDE_META: Record<string, { label: string; icon: any; url: (h: string) => string }> = {
@@ -791,11 +804,14 @@ const REDE_META: Record<string, { label: string; icon: any; url: (h: string) => 
   linkedin: { label: 'LinkedIn', icon: Linkedin, url: (h) => `https://www.linkedin.com/in/${h}` },
 };
 
-const DIAS_LABEL = [
-  'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
-  'Quinta-feira', 'Sexta-feira', 'Sábado',
-];
 const DIAS_ORDEM = [1, 2, 3, 4, 5, 6, 0];
+
+// Nome do dia da semana no idioma ativo (Dom=0). 2024-01-07 é um domingo.
+function weekdayLabel(dia: number, lang: string): string {
+  const d = new Date(2024, 0, 7 + dia);
+  const s = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(d);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 function DetalhesSectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -822,6 +838,8 @@ function DetalhesTab({
   onMap: () => void;
   onCopy: (text: string) => void;
 }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { sobre, comodidades, formasPagamento, redesSociais } = useAppConfig();
 
   const comodidadesAtivas = (Object.keys(COMODIDADE_META) as (keyof Comodidades)[]).filter(
@@ -838,16 +856,16 @@ function DetalhesTab({
     <div className="space-y-8 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       {/* Sobre */}
       <section>
-        <DetalhesSectionTitle>Sobre</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('det.about')}</DetalhesSectionTitle>
         <p className="text-sm leading-relaxed text-ink/80">
-          {sobre?.trim() ? sobre : 'A clínica ainda não adicionou uma descrição.'}
+          {sobre?.trim() ? sobre : t('cli.svcs.noAbout')}
         </p>
       </section>
 
       {/* Comodidades */}
       {comodidadesAtivas.length > 0 && (
         <section>
-          <DetalhesSectionTitle>Comodidades</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('det.amenities')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-5">
             {comodidadesAtivas.map((k) => {
               const meta = COMODIDADE_META[k];
@@ -864,17 +882,17 @@ function DetalhesTab({
                       <span
                         className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm"
                         style={{ backgroundColor: COLOR_ACCENT }}
-                        title="Estacionamento pago"
+                        title={t('cli.svcs.paidParking')}
                       >
                         <Banknote className="h-3 w-3" />
                       </span>
                     )}
                   </span>
                   <span className="text-[11px] font-semibold" style={{ color: COLOR_PRIMARY }}>
-                    {meta.label}
+                    {t(meta.labelKey)}
                     {estacionamentoPago && (
                       <span className="block text-[10px] font-normal" style={{ color: COLOR_ACCENT }}>
-                        Pago
+                        {t('cli.pkg.paid')}
                       </span>
                     )}
                   </span>
@@ -887,7 +905,7 @@ function DetalhesTab({
 
       {/* Horários de atendimento */}
       <section>
-        <DetalhesSectionTitle>Horários de Atendimento</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('cli.svcs.hours')}</DetalhesSectionTitle>
         <div className="overflow-hidden rounded-[16px] bg-white shadow-card">
           {DIAS_ORDEM.map((dia) => {
             const row = clinicHours?.[dia];
@@ -899,13 +917,13 @@ function DetalhesTab({
                 style={{ borderColor: `${COLOR_ACCENT}1A` }}
               >
                 <span className="text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  {DIAS_LABEL[dia]}
+                  {weekdayLabel(dia, lang)}
                 </span>
                 <span
                   className="text-sm font-medium"
                   style={{ color: aberto ? COLOR_PRIMARY : '#B91C1C' }}
                 >
-                  {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : 'Fechado'}
+                  {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : t('cli.help.closed')}
                 </span>
               </div>
             );
@@ -915,12 +933,12 @@ function DetalhesTab({
 
       {/* Endereço */}
       <section>
-        <DetalhesSectionTitle>Endereço</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('cli.svcs.address')}</DetalhesSectionTitle>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
             <p className="text-sm font-medium" style={{ color: '#1F1F1F' }}>
-              {endereco ?? 'Endereço não configurado.'}
+              {endereco ?? t('cli.svcs.noAddress')}
             </p>
           </div>
           {endereco && (
@@ -930,7 +948,7 @@ function DetalhesTab({
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <MapPin className="h-4 w-4" />
-              Abrir no Google Maps
+              {t('cli.svcs.openMaps')}
             </button>
           )}
         </div>
@@ -939,7 +957,7 @@ function DetalhesTab({
       {/* Formas de pagamento */}
       {pagamentosAtivos.length > 0 && (
         <section>
-          <DetalhesSectionTitle>Formas de Pagamento</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('cli.svcs.paymentMethods')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-3">
             {pagamentosAtivos.map((k) => {
               const meta = PAGAMENTO_META[k];
@@ -951,7 +969,7 @@ function DetalhesTab({
                   style={{ color: COLOR_PRIMARY, border: `1px solid ${COLOR_ACCENT}33` }}
                 >
                   <Icon className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
-                  <span className="text-sm font-semibold">{meta.label}</span>
+                  <span className="text-sm font-semibold">{t(meta.labelKey)}</span>
                 </span>
               );
             })}
@@ -962,7 +980,7 @@ function DetalhesTab({
       {/* Redes sociais */}
       {redes.length > 0 && (
         <section>
-          <DetalhesSectionTitle>Redes Sociais</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('cli.svcs.socials')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-3">
             {redes.map((r, i) => {
               const meta = REDE_META[r.rede];
@@ -988,23 +1006,23 @@ function DetalhesTab({
       {/* Contato */}
       {(whatsapp || telefone) && (
         <section>
-          <DetalhesSectionTitle>Fale Conosco</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('cli.svcs.contactUs')}</DetalhesSectionTitle>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {whatsapp && (
               <ContactItem
                 icon={<WhatsAppIcon className="h-5 w-5" style={{ color: COLOR_ACCENT }} />}
                 title="WhatsApp"
                 value={whatsapp}
-                action={{ label: 'Chamar', onClick: onWhatsApp }}
+                action={{ label: t('cli.svcs.call'), onClick: onWhatsApp }}
               />
             )}
             {telefone && (
               <ContactItem
                 icon={<Phone className="h-5 w-5" style={{ color: COLOR_ACCENT }} />}
-                title="Fixo"
+                title={t('cli.svcs.landline')}
                 value={telefone}
                 action={{
-                  label: 'Copiar',
+                  label: t('cli.svcs.copy'),
                   icon: <Copy className="h-3 w-3" />,
                   onClick: () => onCopy(telefone),
                 }}
@@ -1024,13 +1042,14 @@ function ProfissionaisTab({
   loading: boolean;
   profissionais: ProfessionalModel[];
 }) {
+  const t = useT();
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       <p className="text-[11px] font-bold uppercase tracking-[1.6px]" style={{ color: COLOR_ACCENT }}>
-        Quem cuida de você
+        {t('cli.svcs.whoCares')}
       </p>
       <h2 className="font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-        Nossos Profissionais
+        {t('cli.svcs.ourProfessionals')}
       </h2>
 
       <div className="mt-6">
@@ -1042,7 +1061,7 @@ function ProfissionaisTab({
           </div>
         ) : profissionais.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
-            Nenhum profissional cadastrado.
+            {t('cli.svcs.noProfsRegistered')}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1077,7 +1096,7 @@ function ProfissionaisTab({
                     className="mt-1 font-sans text-sm font-semibold uppercase tracking-wide"
                     style={{ color: COLOR_ACCENT }}
                   >
-                    {p.cargo || 'Especialista'}
+                    {p.cargo || t('bk.specialist')}
                   </p>
                 </div>
               </div>
@@ -1111,6 +1130,8 @@ function AvaliacoesTab({
   loading: boolean;
   avaliacoes: EvaluationModel[];
 }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
   const media =
     avaliacoes.length > 0
       ? avaliacoes.reduce((acc, a) => acc + (a.nota ?? 0), 0) / avaliacoes.length
@@ -1119,7 +1140,7 @@ function AvaliacoesTab({
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       <h2 className="font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-        Avaliações
+        {t('cli.svcs.tabReviews')}
       </h2>
       {avaliacoes.length > 0 && (
         <div className="mt-2 flex items-center gap-2">
@@ -1128,7 +1149,7 @@ function AvaliacoesTab({
           </span>
           <Stars nota={Math.round(media)} />
           <span className="text-sm text-ink-muted">
-            ({avaliacoes.length} {avaliacoes.length === 1 ? 'avaliação' : 'avaliações'})
+            ({avaliacoes.length} {avaliacoes.length === 1 ? t('cli.svcs.reviewSingular') : t('cli.svcs.reviewPlural')})
           </span>
         </div>
       )}
@@ -1140,7 +1161,7 @@ function AvaliacoesTab({
           ))
         ) : avaliacoes.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
-            Esta clínica ainda não possui avaliações.
+            {t('cli.svcs.noReviews')}
           </p>
         ) : (
           avaliacoes.map((a) => (
@@ -1161,11 +1182,11 @@ function AvaliacoesTab({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="font-display text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
-                      {a.clientName ?? 'Cliente'}
+                      {a.clientName ?? t('common.cliente')}
                     </p>
                     {a.criadoEm && (
                       <span className="text-[11px] text-ink-muted">
-                        {new Date(a.criadoEm).toLocaleDateString('pt-BR')}
+                        {new Date(a.criadoEm).toLocaleDateString(lang)}
                       </span>
                     )}
                   </div>
@@ -1232,6 +1253,7 @@ function SearchResults({
   searching: boolean;
   onSelect: (s: ServiceModel) => void;
 }) {
+  const t = useT();
   if (searching) {
     return (
       <div className="flex justify-center p-4">
@@ -1245,7 +1267,7 @@ function SearchResults({
   if (results.length === 0) {
     return (
       <p className="px-2 text-sm" style={{ color: `${COLOR_PRIMARY}80` }}>
-        Nenhum resultado encontrado.
+        {t('cli.svcs.noResults')}
       </p>
     );
   }
@@ -1281,7 +1303,7 @@ function SearchResults({
                         className="rounded px-1 py-0.5 text-[6px] font-bold uppercase text-white"
                         style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
                       >
-                        Oferta
+                        {t('cli.svc.offer')}
                       </span>
                     )}
                   </div>
@@ -1314,6 +1336,7 @@ function FilterModal({
   onClose: () => void;
   onClear: () => void;
 }) {
+  const t = useT();
   const options: SortBy[] = ['Popularidade', 'Preço: Menor', 'Preço: Maior', 'A-Z'];
   return (
     <div
@@ -1329,7 +1352,7 @@ function FilterModal({
             className="font-display text-2xl font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Filtros Avançados
+            {t('cli.svcs.advFiltersTitle')}
           </h3>
           <button onClick={onClose}>
             <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
@@ -1341,7 +1364,7 @@ function FilterModal({
             className="text-sm font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Preço Máximo: R$ {maxPrice}
+            {t('cli.svcs.maxPrice')} R$ {maxPrice}
           </p>
           <input
             type="range"
@@ -1359,7 +1382,7 @@ function FilterModal({
             className="text-sm font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
-            Ordenar por
+            {t('cli.svcs.sortBy')}
           </p>
           <div className="mt-3 space-y-1">
             {options.map((opt) => (
@@ -1372,7 +1395,7 @@ function FilterModal({
                   className="accent-[#C7A36B]"
                 />
                 <span className="text-sm" style={{ color: COLOR_PRIMARY }}>
-                  {opt}
+                  {t(SORT_KEY[opt])}
                 </span>
               </label>
             ))}
@@ -1384,13 +1407,13 @@ function FilterModal({
           className="mt-6 w-full rounded-[15px] py-3.5 text-base font-bold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
-          Aplicar filtros
+          {t('cli.svcs.applyFilters')}
         </button>
         <button
           onClick={onClear}
           className="mt-3 block w-full text-center text-sm font-bold text-red-500 hover:underline"
         >
-          Limpar Filtros Avançados
+          {t('cli.svcs.clearFilters')}
         </button>
       </div>
     </div>
