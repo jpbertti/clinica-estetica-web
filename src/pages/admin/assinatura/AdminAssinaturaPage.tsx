@@ -165,7 +165,6 @@ export default function AdminAssinaturaPage() {
       <style>{ASSINATURA_CSS}</style>
 
       <div className="page-head">
-        <span className="eyebrow">Conta &amp; faturamento</span>
         <h1>Assinatura</h1>
         <p>Gerencie o plano, os pagamentos e a mensalidade da sua clínica.</p>
       </div>
