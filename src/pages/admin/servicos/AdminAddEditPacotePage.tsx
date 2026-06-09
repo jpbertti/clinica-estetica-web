@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
+import { planErrorMessage } from '@/features/flags/planErrors';
 import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, ServiceModel } from '@/types/models';
@@ -216,7 +217,7 @@ export default function AdminAddEditPacotePage() {
       }
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? t('pacf.saveError'));
+      toast.error(planErrorMessage(e) ?? e?.message ?? t('pacf.saveError'));
     } finally {
       setSaving(false);
     }

@@ -24,6 +24,7 @@ import {
   packagesRepo,
   termosAssinadosRepo,
 } from '@/repositories';
+import { planErrorMessage } from '@/features/flags/planErrors';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { supabase } from '@/lib/supabase';
 import { useAppConfig } from '@/stores/appConfig';
@@ -182,7 +183,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       toast.success('NFS-e registrada. Processamento pendente do provedor.');
       loadDocs();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao emitir NFS-e.');
+      toast.error(planErrorMessage(e) ?? e?.message ?? 'Erro ao emitir NFS-e.');
     } finally {
       setBusy(false);
     }

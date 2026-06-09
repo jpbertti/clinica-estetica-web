@@ -11,6 +11,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { productsRepo } from '@/repositories/products';
+import { planErrorMessage } from '@/features/flags/planErrors';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel } from '@/types/models';
 
@@ -119,7 +120,7 @@ export default function AdminAddEditProdutoPage() {
       toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(planErrorMessage(e) ?? e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
     }

@@ -146,6 +146,7 @@ CREATE TABLE public.planos_assinatura (
     preco_original          DECIMAL(10,2),
     -- Limites do plano (NULL = sem limite). Ex.: 3 profissionais no Starter.
     max_profissionais       INT,
+    max_admins              INT,
     max_clientes_ativos     INT,
     -- Lista livre de features pra exibir nos cards de plano.
     recursos                JSONB DEFAULT '[]'::jsonb,
@@ -2098,12 +2099,12 @@ CREATE POLICY "Storage: delete autenticado" ON storage.objects
 -- ============================================================================
 
 -- Planos de assinatura
-INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, preco_original, max_profissionais, recursos, ordem, ativo) VALUES
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Starter',     'Pra clínicas pequenas começando.',          19.99, 34.99,  3,
+INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, preco_original, max_profissionais, max_admins, recursos, ordem, ativo) VALUES
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Starter',     'Pra clínicas pequenas começando.',          19.99, 34.99,  3, 1,
         '["3 profissionais", "1 administrador", "Agendamento online", "Lembretes no WhatsApp"]'::jsonb, 1, true),
-    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Pro',         'Pra clínicas em crescimento.',              39.99, 64.99, 10,
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Pro',         'Pra clínicas em crescimento.',              39.99, 64.99, 10, 3,
         '["10 profissionais", "3 administradores", "Tudo do Starter", "Pacotes e produtos", "Relatórios avançados"]'::jsonb, 2, true),
-    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Empresarial', 'Sem limites — pra redes e franquias.',      49.99, 94.99, 20,
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Empresarial', 'Sem limites — pra redes e franquias.',      49.99, 94.99, 20, 5,
         '["20 profissionais", "5 administradores", "Acesso a todos os recursos", "NF-e", "Integração WhatsApp", "Relatórios completos"]'::jsonb, 3, true)
 ON CONFLICT (id) DO NOTHING;
 
@@ -3240,5 +3241,198 @@ BEGIN
     VALUES (p_clinica, p_cliente, p_pontos, 'ajuste', 'manual', auth.uid(), COALESCE(p_motivo, 'Ajuste manual'));
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 GRANT EXECUTE ON FUNCTION public.fidelidade_ajustar(UUID, UUID, INT, TEXT) TO authenticated;
+
+-- ============================================================================
+-- ENFORCEMENT DE LIMITES DE PLANO NO BACKEND (P0.2)
+-- Espelha database/migration_plan_enforcement.sql. Comportamento permissivo
+-- quando a clínica não tem plano conhecido; super_admin sempre passa.
+-- ============================================================================
+
+-- Normaliza token: minúsculas + remove acentos (sem depender de unaccent).
+CREATE OR REPLACE FUNCTION public.fn_norm_token(p TEXT)
+RETURNS TEXT AS $$
+    SELECT lower(translate(COALESCE(p, ''),
+        'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ',
+        'aaaaaeeeeiiiiooooouuuucaaaaaeeeeiiiiooooouuuuc'));
+$$ LANGUAGE sql IMMUTABLE;
+
+-- Limites do plano vigente de uma clínica (linha vazia = sem limite).
+CREATE OR REPLACE FUNCTION public.fn_clinic_plan_limits(p_clinica UUID)
+RETURNS TABLE(max_profissionais INT, max_admins INT, recursos JSONB)
+AS $$
+    SELECT pa.max_profissionais, pa.max_admins, pa.recursos
+    FROM public.assinaturas_clinicas ac
+    JOIN public.planos_assinatura pa ON pa.id = ac.plano_id
+    WHERE ac.clinica_id = p_clinica
+    LIMIT 1;
+$$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
+-- A clínica tem a feature paga? (espelha src/features/flags/catalog.ts)
+CREATE OR REPLACE FUNCTION public.fn_clinic_has_feature(p_clinica UUID, p_feature TEXT)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_recursos JSONB;
+    v_tokens   TEXT[];
+    v_match    TEXT[];
+    m          TEXT;
+BEGIN
+    SELECT pa.recursos INTO v_recursos
+    FROM public.assinaturas_clinicas ac
+    JOIN public.planos_assinatura pa ON pa.id = ac.plano_id
+    WHERE ac.clinica_id = p_clinica
+    LIMIT 1;
+
+    IF v_recursos IS NULL OR jsonb_array_length(v_recursos) = 0 THEN
+        RETURN TRUE; -- sem plano conhecido → não bloqueia
+    END IF;
+
+    SELECT array_agg(public.fn_norm_token(value))
+      INTO v_tokens
+      FROM jsonb_array_elements_text(v_recursos) AS t(value);
+
+    IF EXISTS (SELECT 1 FROM unnest(v_tokens) x WHERE x LIKE '%acesso a todos os recursos%') THEN
+        RETURN TRUE;
+    END IF;
+
+    v_match := CASE p_feature
+        WHEN 'nfe'                  THEN ARRAY['nf-e', 'nfe', 'nota fiscal']
+        WHEN 'pacotes_produtos'     THEN ARRAY['pacotes e produtos', 'pacotes', 'tudo do pro']
+        WHEN 'promocoes_destaque'   THEN ARRAY['promocoes em destaque', 'promocoes', 'tudo do pro']
+        WHEN 'relatorios_avancados' THEN ARRAY['relatorios avancados', 'relatorios completos', 'tudo do pro']
+        ELSE ARRAY[]::TEXT[]
+    END;
+
+    FOREACH m IN ARRAY v_match LOOP
+        IF EXISTS (SELECT 1 FROM unnest(v_tokens) x WHERE x LIKE '%' || public.fn_norm_token(m) || '%') THEN
+            RETURN TRUE;
+        END IF;
+    END LOOP;
+
+    RETURN FALSE;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;
+
+-- Limite de equipe (profissionais / administradores).
+CREATE OR REPLACE FUNCTION public.fn_enforce_plan_team_limit()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_lim   RECORD;
+    v_count INT;
+BEGIN
+    IF NEW.ativo IS NOT TRUE OR public.is_super_admin() THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT * INTO v_lim FROM public.fn_clinic_plan_limits(NEW.clinica_id);
+
+    IF NEW.papel = 'admin' AND v_lim.max_admins IS NOT NULL THEN
+        SELECT count(*) INTO v_count
+        FROM public.profissional_clinicas
+        WHERE clinica_id = NEW.clinica_id AND papel = 'admin' AND ativo
+          AND profissional_id <> NEW.profissional_id;
+        IF v_count >= v_lim.max_admins THEN
+            RAISE EXCEPTION 'plan_limit_admins:%', v_lim.max_admins USING ERRCODE = 'check_violation';
+        END IF;
+    ELSIF NEW.papel = 'profissional' AND v_lim.max_profissionais IS NOT NULL THEN
+        SELECT count(*) INTO v_count
+        FROM public.profissional_clinicas
+        WHERE clinica_id = NEW.clinica_id AND papel = 'profissional' AND ativo
+          AND profissional_id <> NEW.profissional_id;
+        IF v_count >= v_lim.max_profissionais THEN
+            RAISE EXCEPTION 'plan_limit_profissionais:%', v_lim.max_profissionais USING ERRCODE = 'check_violation';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_plan_team_limit ON public.profissional_clinicas;
+CREATE TRIGGER trg_plan_team_limit
+    BEFORE INSERT OR UPDATE OF papel, ativo ON public.profissional_clinicas
+    FOR EACH ROW EXECUTE FUNCTION public.fn_enforce_plan_team_limit();
+
+-- Feature flags pagas — bloqueio na criação.
+CREATE OR REPLACE FUNCTION public.fn_enforce_feature_pacotes_produtos()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF public.is_super_admin() THEN RETURN NEW; END IF;
+    IF NOT public.fn_clinic_has_feature(NEW.clinica_id, 'pacotes_produtos') THEN
+        RAISE EXCEPTION 'plan_feature_required:pacotes_produtos' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_feature_produtos ON public.produtos;
+CREATE TRIGGER trg_feature_produtos
+    BEFORE INSERT ON public.produtos
+    FOR EACH ROW EXECUTE FUNCTION public.fn_enforce_feature_pacotes_produtos();
+
+DROP TRIGGER IF EXISTS trg_feature_pacotes ON public.pacotes_templates;
+CREATE TRIGGER trg_feature_pacotes
+    BEFORE INSERT ON public.pacotes_templates
+    FOR EACH ROW EXECUTE FUNCTION public.fn_enforce_feature_pacotes_produtos();
+
+CREATE OR REPLACE FUNCTION public.fn_enforce_feature_nfe()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF public.is_super_admin() THEN RETURN NEW; END IF;
+    IF NOT public.fn_clinic_has_feature(NEW.clinica_id, 'nfe') THEN
+        RAISE EXCEPTION 'plan_feature_required:nfe' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_feature_nfe ON public.nfse_notas;
+CREATE TRIGGER trg_feature_nfe
+    BEFORE INSERT ON public.nfse_notas
+    FOR EACH ROW EXECUTE FUNCTION public.fn_enforce_feature_nfe();
+
+-- ============================================================================
+-- GATEWAY DE PAGAMENTO REAL (P0.1) — transações
+-- Espelha database/migration_pagamentos_gateway.sql.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.pagamentos_transacoes (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id         UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    agendamento_id     UUID REFERENCES public.agendamentos(id) ON DELETE SET NULL,
+    cliente_id         UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    provedor           TEXT NOT NULL DEFAULT 'asaas',
+    gateway_payment_id TEXT,
+    metodo             TEXT NOT NULL CHECK (metodo IN ('pix','cartao_credito')),
+    tipo               TEXT NOT NULL DEFAULT 'total' CHECK (tipo IN ('total','sinal')),
+    parcelas           INT NOT NULL DEFAULT 1,
+    valor              NUMERIC(10,2) NOT NULL DEFAULT 0,
+    status             TEXT NOT NULL DEFAULT 'pendente'
+                       CHECK (status IN ('pendente','confirmado','falhou','estornado')),
+    pix_payload        TEXT,
+    pix_qr_base64      TEXT,
+    desconto           JSONB,
+    mensagem           TEXT,
+    criado_em          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pgtx_gateway_id
+    ON public.pagamentos_transacoes(provedor, gateway_payment_id)
+    WHERE gateway_payment_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_pgtx_agendamento ON public.pagamentos_transacoes(agendamento_id);
+CREATE INDEX IF NOT EXISTS idx_pgtx_cliente ON public.pagamentos_transacoes(cliente_id);
+
+CREATE OR REPLACE FUNCTION public.fn_pgtx_touch()
+RETURNS TRIGGER AS $$
+BEGIN NEW.atualizado_em = now(); RETURN NEW; END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_pgtx_touch ON public.pagamentos_transacoes;
+CREATE TRIGGER trg_pgtx_touch
+    BEFORE UPDATE ON public.pagamentos_transacoes
+    FOR EACH ROW EXECUTE FUNCTION public.fn_pgtx_touch();
+
+ALTER TABLE public.pagamentos_transacoes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "pgtx: dono ou membro lê" ON public.pagamentos_transacoes;
+CREATE POLICY "pgtx: dono ou membro lê" ON public.pagamentos_transacoes
+    FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
 
 -- FIM

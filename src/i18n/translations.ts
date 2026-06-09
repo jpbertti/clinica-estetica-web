@@ -206,6 +206,11 @@ const ptBR: Dict = {
   'notif.cat.fidelidade': 'Fidelidade',
   'notif.points.title': 'Você ganhou pontos! 🎉',
   'notif.points.msg': '+{pontos} pontos em {clinica}.',
+  'plan.err.admins': 'Limite de administradores do seu plano atingido. Faça upgrade para adicionar mais.',
+  'plan.err.profissionais': 'Limite de profissionais do seu plano atingido. Faça upgrade para adicionar mais.',
+  'plan.err.featPacotes': 'Pacotes e produtos não estão disponíveis no seu plano. Faça upgrade para liberar.',
+  'plan.err.featNfe': 'Emissão de NF-e não está disponível no seu plano. Faça upgrade para liberar.',
+  'plan.err.featGeneric': 'Este recurso não está disponível no seu plano. Faça upgrade para liberar.',
 
   // Dias da semana (0 = domingo)
   'day.full.0': 'Domingo',
@@ -2082,6 +2087,8 @@ const ptBR: Dict = {
   'chk.of': 'de',
   'chk.cashSuffix': ' à vista',
   'chk.simulated': 'Ambiente de pagamento simulado (sem cobrança real).',
+  'chk.secure': 'Pagamento processado com segurança pelo gateway.',
+  'chk.pixWaiting': 'Aguardando a confirmação do pagamento…',
   'chk.alreadyPaid': 'Já paguei',
   'chk.payNow': 'Pagar agora',
 
@@ -2884,6 +2891,11 @@ const enUS: Dict = {
   'notif.cat.fidelidade': 'Loyalty',
   'notif.points.title': 'You earned points! 🎉',
   'notif.points.msg': '+{pontos} points at {clinica}.',
+  'plan.err.admins': "Your plan's admin limit has been reached. Upgrade to add more.",
+  'plan.err.profissionais': "Your plan's professionals limit has been reached. Upgrade to add more.",
+  'plan.err.featPacotes': 'Packages and products are not available on your plan. Upgrade to unlock.',
+  'plan.err.featNfe': 'Invoice (NF-e) issuing is not available on your plan. Upgrade to unlock.',
+  'plan.err.featGeneric': 'This feature is not available on your plan. Upgrade to unlock.',
 
   'day.full.0': 'Sunday',
   'day.full.1': 'Monday',
@@ -4707,6 +4719,8 @@ const enUS: Dict = {
   'chk.of': 'of',
   'chk.cashSuffix': ' in cash',
   'chk.simulated': 'Simulated payment environment (no real charge).',
+  'chk.secure': 'Payment securely processed by the gateway.',
+  'chk.pixWaiting': 'Waiting for payment confirmation…',
   'chk.alreadyPaid': 'I have paid',
   'chk.payNow': 'Pay now',
 

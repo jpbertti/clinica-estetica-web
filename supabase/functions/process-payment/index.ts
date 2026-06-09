@@ -1,0 +1,208 @@
+// ============================================================================
+// Edge Function: process-payment
+// ----------------------------------------------------------------------------
+// Cria uma cobrança REAL no gateway (Asaas) para um agendamento, a partir do
+// checkout do cliente. O valor é recalculado no servidor (não confia no client).
+//
+// Invocação (cliente autenticado — JWT no Authorization):
+//   POST {
+//     appointmentId, metodo: 'pix'|'cartao_credito', tipo: 'total'|'sinal',
+//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv },
+//     desconto?: { valorOriginal, descontoValor, descontoTipo, descontoMotivo, valorTotal }
+//   }
+//
+// PIX  → retorna { status:'pendente', transacaoId, pix:{ payload, qrBase64 } }.
+//        A confirmação chega depois pelo `asaas-webhook` (marca o agendamento pago).
+// Cartão → confirma na hora; em sucesso marca o agendamento pago e retorna
+//        { status:'confirmado', transacaoId }.
+//
+// Pré-requisitos: pagamentos_config da clínica com ativo=true, provedor='asaas'
+// e chave_api preenchida. Caso contrário retorna 'gateway_not_configured' e o
+// frontend cai no fluxo simulado.
+// ============================================================================
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import {
+  createPayment,
+  findOrCreateCustomer,
+  isPaidStatus,
+  type AsaasAmbiente,
+} from '../_shared/asaas.ts';
+import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS },
+  });
+}
+
+// Resultados de negócio voltam como HTTP 200 com `ok:false` para o frontend
+// poder ramificar sem precisar ler o corpo de um erro do functions.invoke.
+function fail(code: string, message?: string): Response {
+  return json({ ok: false, code, message });
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+  const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const authHeader = req.headers.get('Authorization') ?? '';
+
+  // Cliente "como usuário" (valida o JWT) e cliente service (ignora RLS).
+  const asUser = createClient(SUPABASE_URL, ANON, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const svc = createClient(SUPABASE_URL, SERVICE);
+
+  const { data: userData } = await asUser.auth.getUser();
+  const user = userData?.user;
+  if (!user) return fail('unauthorized');
+
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return fail('invalid_json');
+  }
+
+  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card, desconto } = body ?? {};
+  if (!appointmentId || (metodo !== 'pix' && metodo !== 'cartao_credito')) {
+    return fail('invalid_input');
+  }
+  if (metodo === 'cartao_credito' && !card) {
+    return fail('card_required');
+  }
+
+  // Agendamento + autorização (o cliente só paga o próprio).
+  const { data: ag, error: agErr } = await svc
+    .from('agendamentos')
+    .select('id, clinica_id, cliente_id, valor_total, valor_original, pago')
+    .eq('id', appointmentId)
+    .maybeSingle();
+  if (agErr || !ag) return fail('appointment_not_found');
+  if (ag.cliente_id !== user.id) return fail('forbidden');
+  if (ag.pago) return fail('already_paid');
+
+  // Config de pagamento da clínica.
+  const { data: cfg } = await svc
+    .from('pagamentos_config')
+    .select('ativo, provedor, ambiente, chave_api, permite_sinal, percentual_sinal')
+    .eq('clinica_id', ag.clinica_id)
+    .maybeSingle();
+  if (!cfg || !cfg.ativo || cfg.provedor !== 'asaas' || !cfg.chave_api) {
+    return fail('gateway_not_configured');
+  }
+  const ambiente = (cfg.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
+
+  // Valor recalculado no servidor.
+  const base = Number(
+    desconto?.valorTotal ?? ag.valor_total ?? ag.valor_original ?? 0,
+  );
+  const pct = cfg.permite_sinal ? Math.min(Math.max(Number(cfg.percentual_sinal ?? 50), 1), 100) : 100;
+  const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
+  if (!(valor > 0)) return fail('invalid_amount');
+
+  // Dados do cliente (perfil global). OBS: `perfis` ainda não guarda CPF — o
+  // Asaas exige cpfCnpj p/ criar cliente em produção. Adicionar coluna `cpf` e
+  // coletá-lo no checkout é o próximo passo p/ produção (ver README).
+  const { data: perfil } = await svc
+    .from('perfis')
+    .select('nome_completo, email, telefone')
+    .eq('id', user.id)
+    .maybeSingle();
+  const cpfCnpj = (body?.cpf as string | undefined)?.replace(/\D/g, '') || null;
+
+  try {
+    const customerId = await findOrCreateCustomer(ambiente, cfg.chave_api, {
+      name: perfil?.nome_completo ?? 'Cliente',
+      email: perfil?.email ?? user.email,
+      cpfCnpj,
+      mobilePhone: perfil?.telefone ?? null,
+    });
+
+    const payment = await createPayment(ambiente, cfg.chave_api, {
+      customerId,
+      metodo,
+      valor,
+      parcelas: Number(parcelas) || 1,
+      dueDate: today(),
+      description: `Agendamento ${appointmentId}`,
+      externalReference: appointmentId,
+      card: card
+        ? {
+            holderName: card.holderName,
+            number: String(card.number ?? '').replace(/\s/g, ''),
+            expiryMonth: card.expiryMonth,
+            expiryYear: card.expiryYear,
+            ccv: card.ccv,
+          }
+        : undefined,
+      holder: {
+        name: perfil?.nome_completo ?? 'Cliente',
+        email: perfil?.email ?? user.email,
+        cpfCnpj,
+        mobilePhone: perfil?.telefone ?? null,
+      },
+      remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
+    });
+
+    const confirmed = isPaidStatus(payment.status);
+
+    const { data: tx, error: txErr } = await svc
+      .from('pagamentos_transacoes')
+      .insert({
+        clinica_id: ag.clinica_id,
+        agendamento_id: appointmentId,
+        cliente_id: user.id,
+        provedor: 'asaas',
+        gateway_payment_id: payment.id,
+        metodo,
+        tipo,
+        parcelas: Number(parcelas) || 1,
+        valor,
+        status: confirmed ? 'confirmado' : 'pendente',
+        pix_payload: payment.pixPayload ?? null,
+        pix_qr_base64: payment.pixQrBase64 ?? null,
+        desconto: desconto ?? null,
+      })
+      .select('id')
+      .single();
+    if (txErr) throw txErr;
+
+    // Cartão aprovado na hora → já marca o agendamento pago.
+    if (confirmed) {
+      await markAppointmentPaid(svc, {
+        agendamento_id: appointmentId,
+        metodo,
+        tipo,
+        parcelas: Number(parcelas) || 1,
+        valor,
+        desconto: desconto ?? null,
+      });
+    }
+
+    return json({
+      ok: true,
+      status: confirmed ? 'confirmado' : 'pendente',
+      transacaoId: tx.id,
+      pix: payment.pixPayload
+        ? { payload: payment.pixPayload, qrBase64: payment.pixQrBase64 }
+        : undefined,
+    });
+  } catch (e) {
+    return fail('gateway_error', (e as Error)?.message ?? 'erro');
+  }
+});

@@ -71,10 +71,14 @@ function normalize(s: string): string {
     .trim();
 }
 
+/** Token universal: planos com "acesso a todos os recursos" liberam tudo. */
+const ALL_ACCESS = 'acesso a todos os recursos';
+
 /** A lista de `recursos` do plano inclui a feature `key`? */
 export function planHasFeature(recursos: string[] | null | undefined, key: FeatureKey): boolean {
   if (!recursos || recursos.length === 0) return false;
   const haystack = recursos.map(normalize);
+  if (haystack.some((r) => r.includes(ALL_ACCESS))) return true;
   const def = FEATURES[key];
   return def.match.some((m) => haystack.some((r) => r.includes(normalize(m))));
 }

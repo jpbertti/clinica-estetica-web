@@ -58,6 +58,59 @@ export const pagamentosRepo = {
     return mapConfig(data);
   },
 
+  /**
+   * Cobrança real no gateway (Asaas) via Edge Function `process-payment`.
+   * PIX retorna { status:'pendente', pix } e o pagamento é confirmado depois
+   * pelo webhook; cartão pode retornar { status:'confirmado' } na hora.
+   * `ok:false` + code='gateway_not_configured' indica que a clínica não tem
+   * gateway ativo (o chamador cai no fluxo simulado).
+   */
+  async processPayment(input: {
+    appointmentId: string;
+    metodo: 'pix' | 'cartao_credito';
+    tipo: 'total' | 'sinal';
+    parcelas?: number;
+    cpf?: string;
+    card?: {
+      holderName: string;
+      number: string;
+      expiryMonth: string;
+      expiryYear: string;
+      ccv: string;
+    };
+    desconto?: {
+      valorOriginal: number;
+      descontoValor: number;
+      descontoTipo: 'reais' | 'percentual';
+      descontoMotivo: string;
+      valorTotal: number;
+    };
+  }): Promise<{
+    ok: boolean;
+    code?: string;
+    message?: string;
+    status?: 'pendente' | 'confirmado';
+    transacaoId?: string;
+    pix?: { payload: string; qrBase64: string };
+  }> {
+    const { data, error } = await supabase.functions.invoke('process-payment', { body: input });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
+  },
+
+  /** Status atual de uma transação (polling do PIX). */
+  async getTransacaoStatus(
+    transacaoId: string,
+  ): Promise<'pendente' | 'confirmado' | 'falhou' | 'estornado' | null> {
+    const { data, error } = await supabase
+      .from('pagamentos_transacoes')
+      .select('status')
+      .eq('id', transacaoId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data?.status as any) ?? null;
+  },
+
   /** Subconjunto público (cliente/checkout) — via RPC, sem expor a chave. */
   async getConfigPublica(clinicaId: string): Promise<PagamentoConfigPublico | null> {
     const { data, error } = await supabase.rpc('get_pagamento_config_publico', {

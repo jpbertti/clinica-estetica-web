@@ -46,6 +46,7 @@ export interface PlanoModel {
   /** Preço "de" (cheio) para exibir promoção riscada. null = sem promoção. */
   precoOriginal: number | null;
   maxProfissionais: number | null;
+  maxAdmins: number | null;
   maxClientesAtivos: number | null;
   recursos: string[];
   ordem: number;

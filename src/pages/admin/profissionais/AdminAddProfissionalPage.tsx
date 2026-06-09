@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Save } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
+import { planErrorMessage } from '@/features/flags/planErrors';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -115,7 +116,7 @@ export default function AdminAddProfissionalPage() {
       toast.success(t('proff.created'));
       navigate('/admin/profissionais');
     } catch (e: any) {
-      toast.error(e?.message ?? t('proff.createError'));
+      toast.error(planErrorMessage(e) ?? e?.message ?? t('proff.createError'));
     } finally {
       setSaving(false);
     }

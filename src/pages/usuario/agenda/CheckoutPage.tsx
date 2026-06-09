@@ -84,6 +84,48 @@ export default function CheckoutPage() {
     else if (aceitaPix && !aceitaCartao) setMetodo('pix');
   }, [aceitaPix, aceitaCartao]);
 
+  // Gateway real (Asaas) ativo? Senão, cai no fluxo simulado.
+  const gatewayAtivo = !!cfg && cfg.ativo && cfg.provedor === 'asaas';
+  const [pixData, setPixData] = useState<{ transacaoId: string; payload: string; qrBase64: string } | null>(null);
+
+  const goSuccess = (sinal: boolean) => {
+    toast.success(sinal ? t('chk.depositPaid') : t('chk.paymentApproved'));
+    if (successTo) {
+      navigate(successTo, { replace: true });
+      return;
+    }
+    const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
+    const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
+    navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: !sinal, sinal } });
+  };
+
+  // PIX do gateway é assíncrono: aguarda a confirmação (webhook) por polling.
+  useEffect(() => {
+    if (!pixData) return;
+    let active = true;
+    const iv = setInterval(async () => {
+      try {
+        const st = await pagamentosRepo.getTransacaoStatus(pixData.transacaoId);
+        if (!active) return;
+        if (st === 'confirmado') {
+          clearInterval(iv);
+          goSuccess(tipo === 'sinal');
+        } else if (st === 'falhou' || st === 'estornado') {
+          clearInterval(iv);
+          setPixData(null);
+          toast.error(t('chk.payError'));
+        }
+      } catch {
+        /* tenta de novo no próximo tick */
+      }
+    }, 4000);
+    return () => {
+      active = false;
+      clearInterval(iv);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixData]);
+
   const priceValue = Number(data?.priceValue ?? 0);
 
   // Desconto da recompensa selecionada sobre o preço cheio.
@@ -133,11 +175,37 @@ export default function CheckoutPage() {
 
   const copiarPix = async () => {
     try {
-      await navigator.clipboard.writeText(PIX_CODE);
+      await navigator.clipboard.writeText(pixData?.payload ?? PIX_CODE);
       toast.success(t('chk.pixCopied'));
     } catch {
       toast.error(t('chk.copyError'));
     }
+  };
+
+  // Desconto de fidelidade a persistir no agendamento.
+  const descontoPayload =
+    selectedReward && rewardDiscount > 0
+      ? {
+          valorOriginal: priceValue,
+          descontoValor: rewardDiscount,
+          descontoTipo: (selectedReward.tipo === 'desconto_percentual' ? 'percentual' : 'reais') as
+            | 'percentual'
+            | 'reais',
+          descontoMotivo: selectedReward.titulo,
+          valorTotal: precoComDesconto,
+        }
+      : undefined;
+
+  // Fluxo simulado (sem gateway configurado): registra o pagamento direto.
+  const pagarSimulado = async () => {
+    await appointmentsRepo.registrarPagamentoOnline(appointmentId, {
+      formaPagamento: metodo,
+      parcelas: metodo === 'cartao_credito' ? parcelas : 1,
+      tipo,
+      valorPago: valorACobrar,
+      desconto: descontoPayload,
+    });
+    goSuccess(tipo === 'sinal');
   };
 
   const confirmar = async () => {
@@ -147,38 +215,54 @@ export default function CheckoutPage() {
     }
     setLoading(true);
     try {
-      // Resgata a recompensa (consome os pontos) antes de registrar o pagamento.
+      // Resgata a recompensa (consome os pontos) antes de cobrar.
       if (rewardId && clinicaId && userId) {
         await fidelidadeRepo.resgatar(clinicaId, userId, rewardId, appointmentId);
       }
-      await appointmentsRepo.registrarPagamentoOnline(appointmentId, {
-        formaPagamento: metodo,
-        parcelas: metodo === 'cartao_credito' ? parcelas : 1,
-        tipo,
-        valorPago: valorACobrar,
-        // Persiste o desconto da fidelidade no agendamento (reflete nos detalhes).
-        desconto:
-          selectedReward && rewardDiscount > 0
-            ? {
-                valorOriginal: priceValue,
-                descontoValor: rewardDiscount,
-                descontoTipo: selectedReward.tipo === 'desconto_percentual' ? 'percentual' : 'reais',
-                descontoMotivo: selectedReward.titulo,
-                valorTotal: precoComDesconto,
-              }
-            : undefined,
-      });
-      toast.success(tipo === 'sinal' ? t('chk.depositPaid') : t('chk.paymentApproved'));
-      if (successTo) {
-        navigate(successTo, { replace: true });
-      } else {
-        const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
-        const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
-        navigate(`${prefix}/sucesso-agendamento`, {
-          replace: true,
-          state: { paid: tipo === 'total', sinal: tipo === 'sinal' },
+
+      if (gatewayAtivo) {
+        const res = await pagamentosRepo.processPayment({
+          appointmentId,
+          metodo,
+          tipo,
+          parcelas: metodo === 'cartao_credito' ? parcelas : 1,
+          card:
+            metodo === 'cartao_credito'
+              ? {
+                  holderName: cardName.trim(),
+                  number: onlyDigits(cardNumber),
+                  expiryMonth: onlyDigits(cardExpiry).slice(0, 2),
+                  expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4),
+                  ccv: cardCvv,
+                }
+              : undefined,
+          desconto: descontoPayload,
         });
+
+        if (!res.ok) {
+          // Gateway não configurado → mantém o fluxo simulado.
+          if (res.code === 'gateway_not_configured') {
+            await pagarSimulado();
+            return;
+          }
+          toast.error(res.message ?? t('chk.payError'));
+          return;
+        }
+        if (res.status === 'confirmado') {
+          goSuccess(tipo === 'sinal');
+          return;
+        }
+        // PIX pendente → mostra o QR real e aguarda o webhook confirmar.
+        if (res.pix && res.transacaoId) {
+          setPixData({ transacaoId: res.transacaoId, payload: res.pix.payload, qrBase64: res.pix.qrBase64 });
+          toast(t('chk.pixWaiting'));
+          return;
+        }
+        toast.error(t('chk.payError'));
+        return;
       }
+
+      await pagarSimulado();
     } catch (e: any) {
       toast.error(e?.message ?? t('chk.payError'));
     } finally {
@@ -297,14 +381,25 @@ export default function CheckoutPage() {
             {metodo === 'pix' ? (
               <div className="flex flex-col items-center text-center">
                 <div
-                  className="flex h-44 w-44 items-center justify-center rounded-[18px]"
+                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px]"
                   style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px dashed ${COLOR_ACCENT}` }}
                 >
-                  <QrCode className="h-24 w-24" style={{ color: COLOR_PRIMARY }} />
+                  {pixData?.qrBase64 ? (
+                    <img
+                      src={`data:image/png;base64,${pixData.qrBase64}`}
+                      alt="QR Code PIX"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <QrCode className="h-24 w-24" style={{ color: COLOR_PRIMARY }} />
+                  )}
                 </div>
                 <p className="mt-4 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  {t('chk.scanQr')}
+                  {pixData ? t('chk.pixWaiting') : t('chk.scanQr')}
                 </p>
+                {pixData && (
+                  <span className="mt-3 inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#0001]" style={{ borderTopColor: COLOR_PRIMARY }} />
+                )}
                 <button
                   onClick={copiarPix}
                   className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold"
@@ -371,19 +466,19 @@ export default function CheckoutPage() {
 
           <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
             <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
-            {t('chk.simulated')}
+            {gatewayAtivo ? t('chk.secure') : t('chk.simulated')}
           </div>
 
           <button
-            disabled={loading || !podeConfirmar}
+            disabled={loading || !podeConfirmar || !!pixData}
             onClick={confirmar}
             className="mt-4 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
-            {loading ? (
+            {loading || pixData ? (
               <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : metodo === 'pix' ? (
-              t('chk.alreadyPaid')
+              gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
             ) : (
               t('chk.payNow')
             )}
