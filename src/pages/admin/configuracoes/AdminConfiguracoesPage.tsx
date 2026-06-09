@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileSignature,
   FileText,
+  Gift,
   Images,
   Info,
   KeyRound,
@@ -285,6 +286,12 @@ export default function AdminConfiguracoesPage() {
                 title={t('promo.title')}
                 subtitle={t('cfg.scPromosSub')}
                 onClick={() => navigate('/admin/promocoes')}
+              />
+              <ShortcutCard
+                icon={<Gift className="h-5 w-5" />}
+                title={t('nav.fidelidade')}
+                subtitle={t('cfg.scFidelidadeSub')}
+                onClick={() => navigate('/admin/fidelidade')}
               />
               <ShortcutCard
                 icon={<FileText className="h-5 w-5" />}

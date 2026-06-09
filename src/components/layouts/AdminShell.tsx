@@ -6,7 +6,6 @@ import {
   CalendarDays,
   CreditCard,
   DollarSign,
-  Gift,
   Hourglass,
   LayoutDashboard,
   LogOut,
@@ -40,7 +39,6 @@ const items = [
   { to: '/admin/produtos', label: 'nav.produtos', icon: Package },
   { to: '/admin/caixa', label: 'nav.caixa', icon: DollarSign },
   { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
-  { to: '/admin/fidelidade', label: 'nav.fidelidade', icon: Gift },
   { to: '/admin/assinatura', label: 'nav.assinatura', icon: CreditCard },
   { to: '/admin/configuracoes', label: 'nav.configuracoes', icon: Settings },
 ];

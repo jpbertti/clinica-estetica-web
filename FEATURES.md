@@ -27,24 +27,65 @@
 
 ## 🔴 P0 — Bloqueiam virar um SaaS de verdade
 
-### 1. Cobrança real (gateway + assinatura da clínica)
-A **configuração** do gateway por clínica já existe (Modelo A — cada clínica usa a
-própria conta; ver Configurações → Pagamentos), mas o **checkout ainda é simulado**.
-Falta:
-- **Edge Function de cobrança** (cria a cobrança Pix/cartão no provedor) + **webhook**
-  que confirma o pagamento e marca o agendamento como pago de verdade.
-- **Assinatura da própria clínica**: gateway grava `assinaturas_clinicas.status` =
-  `active`, **dunning** (e-mail em `past_due`, retry, grace period) e **self-service**
-  (upgrade/downgrade, trocar cartão, faturas, cancelar).
+### 1. Cobrança real (gateway + assinatura da clínica) — ✅ IMPLEMENTADO (Asaas)
+Ver a seção **[💳 Cobrança & Assinaturas (Asaas)](#-cobrança--assinaturas-asaas)**
+abaixo para o detalhamento. Resumo:
+- **Fluxo 1 — cliente → clínica** (P0.1): Edge Functions `process-payment` +
+  `asaas-webhook` (PIX/cartão reais, valor no servidor, QR + copia-e-cola, webhook
+  confirma e marca o agendamento pago). Cai no modo **simulado** se a clínica não
+  configurou gateway.
+- **Fluxo 2 — clínica → plataforma** (mensalidade): assinatura recorrente na conta
+  Asaas da plataforma. Ver o checklist v1/futuro logo abaixo.
 
-### 2. Enforcement dos limites de plano
-`max_profissionais` / `max_clientes_ativos` existem no modelo mas **nada bloqueia**;
-trial vencido continua usando tudo. Checar no **backend** (RLS/RPC `SECURITY DEFINER`)
-e bloquear quando `status not in (trial, active)`.
+### 2. Enforcement dos limites de plano — ✅ IMPLEMENTADO (P0.2)
+`max_profissionais` / `max_admins` e as **feature flags pagas** (pacotes/produtos,
+NF-e) agora são bloqueados no **backend** (triggers + `fn_clinic_plan_limits` /
+`fn_clinic_has_feature`). Trial expirado e inadimplência cortam o acesso via
+`clinicas.ativo` (`fn_processar_assinaturas_vencidas`). Permissivo quando a clínica
+não tem plano; super_admin sempre passa.
 
 ### 3. Segredos e ambientes
 - Tirar credenciais reais commitadas (placeholders + variáveis do host).
 - Separar **staging × produção** (hoje há um único Supabase).
+
+---
+
+## 💳 Cobrança & Assinaturas (Asaas)
+
+São **dois fluxos separados**, em **contas Asaas distintas**:
+
+| | Fluxo 1 | Fluxo 2 |
+|---|---|---|
+| Quem paga | Cliente da clínica | A **clínica** |
+| Quem recebe | A clínica | **A plataforma (você)** |
+| Conta Asaas | a da clínica (`pagamentos_config`) | a da plataforma (secrets) |
+| Webhook | `asaas-webhook` | `asaas-platform-webhook` |
+
+### Mensalidade do SaaS (fluxo 2)
+
+**v1 (implementado):**
+- Assinar (cartão / PIX / boleto), com 3 ciclos (mensal/semestral/anual) — preço em
+  `planos_precos_ciclo` (fonte única).
+- Webhook atualiza status (`ativa` / `inadimplente` / vencimento / valor pago).
+- Tela da clínica (**/admin/assinatura**) + histórico de faturas.
+- Restrição de inadimplente (carência de **7 dias** após o vencimento, depois bloqueia).
+- (super admin vê status — **pendente**, ver follow-ups).
+
+**Futuro:**
+- Cupons, troca de cartão self-service, proração ao mudar de plano, NF-e da mensalidade.
+- Trocar/cancelar plano self-service e troca de cartão.
+- Refatorar a **landing/cadastro** para lerem os preços de `planos_precos_ciclo`
+  (hoje ainda calculam no front).
+- Definir **o que cada plano bloqueia** ao ficar inadimplente (a decidir).
+- Visão de **assinaturas/inadimplência no super admin**.
+
+**Para ativar (quando quiser ligar de verdade):**
+1. Rodar `database/migration_saas_billing.sql` no Supabase.
+2. `supabase functions deploy subscription-create asaas-platform-webhook`.
+3. Secrets: `ASAAS_PLATFORM_API_KEY`, `ASAAS_PLATFORM_AMBIENTE`,
+   `ASAAS_PLATFORM_WEBHOOK_TOKEN` (passo a passo no
+   `supabase/functions/subscription-create/README.md`).
+4. Cadastrar o webhook da **conta plataforma** no Asaas.
 
 ---
 
