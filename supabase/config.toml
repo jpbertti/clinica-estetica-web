@@ -2,7 +2,7 @@
 # Preencha `project_id` com o ref do seu projeto: `supabase link --project-ref <ref>`
 # preenche isto automaticamente.
 
-project_id = "SEU_PROJECT_REF"
+project_id = "ympcrqylvawtyahwmhqg"
 
 [db]
 # Versão major do Postgres usada pelo projeto (Supabase usa 15 por padrão).
@@ -11,3 +11,12 @@ major_version = 15
 [db.migrations]
 # Diretório das migrations versionadas.
 schema_paths = []
+
+# process-payment é chamado pelo cliente autenticado → exige JWT (padrão).
+[functions.process-payment]
+verify_jwt = true
+
+# asaas-webhook é chamado pelo Asaas (sem JWT do Supabase) → desliga a
+# verificação; a autenticação é feita pelo header asaas-access-token no código.
+[functions.asaas-webhook]
+verify_jwt = false

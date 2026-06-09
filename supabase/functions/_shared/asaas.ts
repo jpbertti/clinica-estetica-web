@@ -40,7 +40,13 @@ export interface CustomerInput {
   email?: string | null;
   cpfCnpj?: string | null;
   mobilePhone?: string | null;
+  postalCode?: string | null; // CEP do titular (cartão) — Asaas exige válido
+  addressNumber?: string | null;
 }
+
+// CEP válido usado como padrão quando o cliente não informou o seu (o Asaas
+// recusa CEPs inexistentes como 00000000). Praça da Sé, SP.
+const DEFAULT_CEP = '01001000';
 
 /** Encontra (por cpfCnpj/email) ou cria um cliente no Asaas e retorna o id. */
 export async function findOrCreateCustomer(
@@ -132,8 +138,8 @@ export async function createPayment(
       email: input.holder?.email ?? undefined,
       cpfCnpj: input.holder?.cpfCnpj ?? undefined,
       mobilePhone: input.holder?.mobilePhone ?? undefined,
-      postalCode: '00000000',
-      addressNumber: '0',
+      postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
+      addressNumber: input.holder?.addressNumber ?? '1',
     };
     if (input.remoteIp) body.remoteIp = input.remoteIp;
   }

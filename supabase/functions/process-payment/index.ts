@@ -158,6 +158,7 @@ Deno.serve(async (req: Request) => {
         email: perfil?.email ?? user.email,
         cpfCnpj,
         mobilePhone: perfil?.telefone ?? null,
+        postalCode: (body?.cep as string | undefined) ?? null,
       },
       remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
     });

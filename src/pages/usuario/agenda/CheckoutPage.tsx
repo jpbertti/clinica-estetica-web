@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Copy, CreditCard, Gift, QrCode, ShieldCheck } from 'lucide-react';
+import { Copy, CreditCard, Gift, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { pagamentosRepo } from '@/repositories/pagamentos';
@@ -364,12 +364,17 @@ export default function CheckoutPage() {
           {/* Seletor de método */}
           <div className={cn('mt-5 grid gap-3', aceitaPix && aceitaCartao ? 'grid-cols-2' : 'grid-cols-1')}>
             {aceitaPix && (
-              <MetodoBtn active={metodo === 'pix'} onClick={() => setMetodo('pix')} icon={<QrCode className="h-5 w-5" />} label={t('forma.pix')} />
+              <MetodoBtn
+                active={metodo === 'pix'}
+                onClick={() => { setMetodo('pix'); setPixData(null); }}
+                icon={<i className="fa-brands fa-pix text-lg" aria-hidden />}
+                label={t('forma.pix')}
+              />
             )}
             {aceitaCartao && (
               <MetodoBtn
                 active={metodo === 'cartao_credito'}
-                onClick={() => setMetodo('cartao_credito')}
+                onClick={() => { setMetodo('cartao_credito'); setPixData(null); }}
                 icon={<CreditCard className="h-5 w-5" />}
                 label={t('chk.card')}
               />
@@ -377,39 +382,42 @@ export default function CheckoutPage() {
           </div>
 
           {/* Conteúdo do método */}
+          {(metodo === 'cartao_credito' || pixData) && (
           <div className="mt-5 rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
-            {metodo === 'pix' ? (
+            {metodo === 'pix' && pixData ? (
               <div className="flex flex-col items-center text-center">
                 <div
-                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px]"
-                  style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px dashed ${COLOR_ACCENT}` }}
+                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white"
+                  style={{ border: `1px solid ${COLOR_ACCENT}55` }}
                 >
-                  {pixData?.qrBase64 ? (
-                    <img
-                      src={`data:image/png;base64,${pixData.qrBase64}`}
-                      alt="QR Code PIX"
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <QrCode className="h-24 w-24" style={{ color: COLOR_PRIMARY }} />
-                  )}
+                  <img
+                    src={`data:image/png;base64,${pixData.qrBase64}`}
+                    alt="QR Code PIX"
+                    className="h-full w-full object-contain"
+                  />
                 </div>
-                <p className="mt-4 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  {pixData ? t('chk.pixWaiting') : t('chk.scanQr')}
+                <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#0001]" style={{ borderTopColor: COLOR_PRIMARY }} />
+                  {t('chk.pixWaiting')}
                 </p>
-                {pixData && (
-                  <span className="mt-3 inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#0001]" style={{ borderTopColor: COLOR_PRIMARY }} />
-                )}
+
+                {/* Código copia e cola visível para o cliente conferir */}
+                <p className="mt-4 self-stretch text-left text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+                  {t('chk.pixCode')}
+                </p>
+                <div
+                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-[12px] leading-relaxed"
+                  style={{ backgroundColor: `${COLOR_PRIMARY}0A`, color: 'rgba(0,0,0,0.7)' }}
+                >
+                  {pixData.payload}
+                </div>
                 <button
                   onClick={copiarPix}
-                  className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold"
-                  style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white"
+                  style={{ backgroundColor: COLOR_PRIMARY }}
                 >
                   <Copy className="h-4 w-4" /> {t('chk.copyPix')}
                 </button>
-                <p className="mt-4 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
-                  {t('chk.afterPay')}
-                </p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -463,26 +471,29 @@ export default function CheckoutPage() {
               </div>
             )}
           </div>
+          )}
 
           <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
             <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
             {gatewayAtivo ? t('chk.secure') : t('chk.simulated')}
           </div>
 
-          <button
-            disabled={loading || !podeConfirmar || !!pixData}
-            onClick={confirmar}
-            className="mt-4 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
-          >
-            {loading || pixData ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : metodo === 'pix' ? (
-              gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
-            ) : (
-              t('chk.payNow')
-            )}
-          </button>
+          {!pixData && (
+            <button
+              disabled={loading || !podeConfirmar}
+              onClick={confirmar}
+              className="mt-4 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
+              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            >
+              {loading ? (
+                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              ) : metodo === 'pix' ? (
+                gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
+              ) : (
+                t('chk.payNow')
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
