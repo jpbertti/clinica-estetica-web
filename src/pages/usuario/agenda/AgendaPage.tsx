@@ -484,7 +484,7 @@ function AppointmentCard({
         updating={updating}
         onUpdateStatus={onUpdateStatus}
         onShowEvaluation={onShowEvaluation}
-        onAgendarNovamente={() => navigate('/')}
+        onAgendarNovamente={() => navigate('/clinicas')}
       />
     </div>
   );

@@ -57,8 +57,9 @@ export default function LoginPage() {
             : '/profissional/agenda';
         navigate(target, { replace: true });
       } else {
-        // Cliente: se veio de uma tela específica, retorna pra ela.
-        navigate(from ?? '/', { replace: true, state: fromState });
+        // Cliente: se veio de uma tela específica, retorna pra ela; senão, a
+        // lista de clínicas (a raiz `/` agora é a landing pública).
+        navigate(from ?? '/clinicas', { replace: true, state: fromState });
       }
     } catch (err: any) {
       const raw = (err?.message ?? '').toLowerCase();

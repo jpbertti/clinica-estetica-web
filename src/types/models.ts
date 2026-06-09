@@ -66,6 +66,56 @@ export interface AssinaturaModel {
   valorPagoUltimo: number | null;
 }
 
+/* ===== Fidelidade (pontos + recompensas) ===== */
+export type FidelidadeRecompensaTipo =
+  | 'desconto_percentual'
+  | 'credito_reais'
+  | 'servico_gratis'
+  | 'produto_gratis'
+  | 'brinde';
+
+export interface FidelidadeConfigModel {
+  clinicaId: string;
+  ativo: boolean;
+  pontosPorReal: number;
+  pontosPorAtendimento: number;
+  incluiProdutos: boolean;
+  incluiPacotes: boolean;
+}
+
+export interface FidelidadeRecompensaModel {
+  id: string;
+  clinicaId?: string;
+  titulo: string;
+  descricao: string | null;
+  pontosCusto: number;
+  tipo: FidelidadeRecompensaTipo;
+  valor: number | null;
+  servicoId: string | null;
+  produtoId: string | null;
+  ativo: boolean;
+  ordem: number;
+}
+
+export interface FidelidadeTransacaoModel {
+  id: string;
+  pontos: number;
+  tipo: 'ganho' | 'resgate' | 'ajuste';
+  origem: string;
+  descricao: string | null;
+  criadoEm: string;
+}
+
+/** Benefício retornado pelo resgate (RPC) para a UI aplicar o desconto. */
+export interface FidelidadeResgateResultado {
+  tipo: FidelidadeRecompensaTipo;
+  valor: number | null;
+  servicoId: string | null;
+  produtoId: string | null;
+  titulo: string;
+  pontosCusto: number;
+}
+
 export interface ProfileModel {
   id: string;
   nomeCompleto: string;

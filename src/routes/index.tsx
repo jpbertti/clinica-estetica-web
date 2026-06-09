@@ -78,6 +78,9 @@ export const router = createBrowserRouter([
   { path: '/termos', element: lazyPage(() => import('@/pages/legal/TermosUsoPage')) },
   { path: '/status', element: lazyPage(() => import('@/pages/status/StatusPage')) },
 
+  // Landing page de marketing (pública, sem guard — raiz do site)
+  { path: '/', element: lazyPage(() => import('@/pages/landing/LandingPage')) },
+
   // Seletor de clínica (admin/prof multi-clínica)
   { path: '/escolher-clinica', element: guardedLazy(() => import('@/pages/EscolherClinicaPage')) },
 
@@ -88,7 +91,7 @@ export const router = createBrowserRouter([
   {
     element: <RouteGuard><UsuarioShell /></RouteGuard>,
     children: [
-      { path: '/', element: lazyPage(() => import('@/pages/cliente/ClinicasListPage')) },
+      { path: '/clinicas', element: lazyPage(() => import('@/pages/cliente/ClinicasListPage')) },
       { path: '/c/:slug', element: lazyPage(() => import('@/pages/usuario/servicos/ServicosPage')) },
       { path: '/c/:slug/servicos', element: lazyPage(() => import('@/pages/usuario/servicos/ServicosPage')) },
       { path: '/c/:slug/servico-detalhes', element: lazyPage(() => import('@/pages/usuario/servicos/ServicoDetalhesPage')) },
@@ -105,6 +108,7 @@ export const router = createBrowserRouter([
       { path: '/agenda', element: lazyPage(() => import('@/pages/usuario/agenda/AgendaPage')) },
       { path: '/meus-pacotes', element: lazyPage(() => import('@/pages/usuario/perfil/MeusPacotesPage')) },
       { path: '/meus-produtos', element: lazyPage(() => import('@/pages/usuario/perfil/MeusProdutosPage')) },
+      { path: '/fidelidade', element: lazyPage(() => import('@/pages/usuario/perfil/ClienteFidelidadePage')) },
       { path: '/perfil', element: lazyPage(() => import('@/pages/usuario/perfil/PerfilPage')) },
       { path: '/notificacoes', element: lazyPage(() => import('@/pages/usuario/notificacoes/NotificacoesPage')) },
       { path: '/historico-avaliacoes', element: lazyPage(() => import('@/pages/usuario/perfil/HistoricoAvaliacoesPage')) },
@@ -175,6 +179,7 @@ export const router = createBrowserRouter([
       { path: '/admin/configuracoes/pagamentos', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminPagamentosPage')) },
       { path: '/admin/horarios', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminHorariosPage')) },
       { path: '/admin/promocoes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminGerenciadorPromocoesPage')) },
+      { path: '/admin/fidelidade', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminFidelidadePage')) },
       { path: '/admin/reports-admin', element: lazyPage(() => import('@/pages/admin/relatorios/AdminRelatoriosPage')) },
       { path: '/admin/reports-admin/detalhes/:category', element: lazyPage(() => import('@/pages/admin/relatorios/AdminDetalhesRelatorioPage')) },
       { path: '/admin/confirmacao-logout', element: lazyPage(() => import('@/pages/admin/auth/AdminConfirmacaoLogoutPage')) },

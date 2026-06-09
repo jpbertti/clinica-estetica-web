@@ -243,7 +243,7 @@ export default function ServicosPage() {
           <div className="flex items-center gap-3 px-4 py-4 md:px-6 lg:px-8">
             {!showSearch ? (
               <>
-                <BackButton onClick={() => navigate('/')} />
+                <BackButton onClick={() => navigate('/clinicas')} />
                 <h1
                   className="flex-1 text-center font-display text-xl font-bold md:text-2xl"
                   style={{ color: COLOR_PRIMARY }}

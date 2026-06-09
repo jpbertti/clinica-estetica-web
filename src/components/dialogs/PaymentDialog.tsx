@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { DollarSign, Percent, Receipt } from 'lucide-react';
+import { DollarSign, Gift, Percent, Receipt } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
-import type { AppointmentModel, FormaPagamento } from '@/types/models';
+import { fidelidadeRepo } from '@/repositories/fidelidade';
+import type { AppointmentModel, FidelidadeRecompensaModel, FormaPagamento } from '@/types/models';
 import { useT } from '@/i18n';
 
 export interface PaymentResult {
@@ -68,6 +69,48 @@ export function PaymentDialog({
   const [descontoMotivo, setDescontoMotivo] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Fidelidade: recompensas resgatáveis do cliente nesta clínica.
+  const [rewards, setRewards] = useState<FidelidadeRecompensaModel[]>([]);
+  const [saldo, setSaldo] = useState(0);
+  const [rewardId, setRewardId] = useState('');
+
+  useEffect(() => {
+    if (!open || !appointment?.clinicaId || !appointment?.clienteId) {
+      setRewards([]);
+      setSaldo(0);
+      setRewardId('');
+      return;
+    }
+    let cancel = false;
+    fidelidadeRepo
+      .listRedeemable(appointment.clinicaId, appointment.clienteId)
+      .then((r) => {
+        if (cancel) return;
+        setRewards(r.rewards);
+        setSaldo(r.saldo);
+      })
+      .catch(() => {});
+    setRewardId('');
+    return () => {
+      cancel = true;
+    };
+  }, [open, appointment?.clinicaId, appointment?.clienteId]);
+
+  const applyReward = (r: FidelidadeRecompensaModel | undefined) => {
+    if (!r) return;
+    if (r.tipo === 'desconto_percentual') {
+      setDescontoTipo('percentual');
+      setDescontoInput(String(r.valor ?? 0));
+    } else if (r.tipo === 'credito_reais') {
+      setDescontoTipo('reais');
+      setDescontoInput(String(r.valor ?? 0));
+    } else if (r.tipo === 'servico_gratis' || r.tipo === 'produto_gratis') {
+      setDescontoTipo('percentual');
+      setDescontoInput('100');
+    }
+    setDescontoMotivo(r.titulo);
+  };
 
   useEffect(() => {
     if (!open || !appointment) return;
@@ -145,9 +188,20 @@ export function PaymentDialog({
 
     setSaving(true);
     try {
+      // Resgata a recompensa (consome os pontos) ANTES de confirmar o pagamento.
+      if (rewardId && appointment?.clinicaId && appointment?.clienteId) {
+        await fidelidadeRepo.resgatar(
+          appointment.clinicaId,
+          appointment.clienteId,
+          rewardId,
+          appointment.id
+        );
+      }
       await onConfirm(payload);
     } catch (e: any) {
       toast.error(e?.message ?? t('pay.saveError'));
+      setSaving(false);
+      return;
     } finally {
       setSaving(false);
     }
@@ -259,6 +313,33 @@ export function PaymentDialog({
             onChange={(e) => setConvenioNome(e.target.value)}
             placeholder={t('pay.convenioPlaceholder')}
           />
+        )}
+
+        {rewards.length > 0 && (
+          <div className="rounded-lg border border-accent/30 bg-soft-gold/40 p-3">
+            <label className="label inline-flex items-center gap-1.5">
+              <Gift className="h-4 w-4 text-accent" /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
+            </label>
+            <select
+              value={rewardId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setRewardId(id);
+                applyReward(rewards.find((r) => r.id === id));
+              }}
+              className="input-field"
+            >
+              <option value="">{t('pay.rewardNone')}</option>
+              {rewards.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.titulo} — {r.pontosCusto} {t('cli.fid.pts')}
+                </option>
+              ))}
+            </select>
+            {rewardId && (
+              <p className="mt-1.5 text-[11px] text-primary">{t('pay.rewardApplied')}</p>
+            )}
+          </div>
         )}
 
         <div>

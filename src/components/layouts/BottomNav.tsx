@@ -9,7 +9,7 @@ import { useT } from '@/i18n';
  * visitante consiga navegar de volta à lista de clínicas).
  */
 const TABS = [
-  { to: '/', labelKey: 'nav.clinicas', icon: Building2 },
+  { to: '/clinicas', labelKey: 'nav.clinicas', icon: Building2 },
   { to: '/agenda', labelKey: 'nav.agendamentos', icon: CalendarDays },
   { to: '/perfil', labelKey: 'nav.perfil', icon: User },
 ];

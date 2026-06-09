@@ -539,7 +539,7 @@ export default function ProfissionalAgendaPage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-1 items-center justify-between gap-2">
             {/* Status filter */}
             <div ref={filterMenuRef} className="relative">
               <button

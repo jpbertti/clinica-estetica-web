@@ -48,7 +48,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
 
   // Páginas públicas de browsing (cliente não-logado pode ver):
   const isPublicBrowse =
-    path === '/' ||
+    path === '/clinicas' || // lista de clínicas (a raiz `/` é a landing pública)
     path.startsWith('/c/') || // detalhes de clínicas e procedimentos
     path.startsWith('/lembrete/'); // confirmação/cancelamento via link do lembrete
 
@@ -67,7 +67,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       if ((admin || prof) && numClinicas > 1 && !clinicaAtivaId) return '/escolher-clinica';
       if (admin) return '/admin';
       if (prof) return '/profissional/agenda';
-      return '/';
+      return '/clinicas';
     };
 
     // Redirect from auth routes when already logged in
@@ -83,12 +83,12 @@ export function RouteGuard({ children }: { children: ReactNode }) {
 
     // /admin/* só para admin (ou super_admin)
     if (path.startsWith('/admin') && !admin && !sa) {
-      return <Navigate to={prof ? '/profissional/agenda' : '/'} replace />;
+      return <Navigate to={prof ? '/profissional/agenda' : '/clinicas'} replace />;
     }
 
     // /profissional/* só para profissional/admin (ou super_admin)
     if (path.startsWith('/profissional') && !prof && !admin && !sa) {
-      return <Navigate to="/" replace />;
+      return <Navigate to="/clinicas" replace />;
     }
 
     // /super/* só para super_admin

@@ -32,7 +32,15 @@ type MenuState = { id: string; top: number; left: number; up: boolean } | null;
  * cards de estatística. Ao clicar, abre um modal com a lista e um menu (kebab)
  * para trocar o status de cada um (espelha o menu da tela de Agendamentos).
  */
-export function PendingAppointmentsCard() {
+export function PendingAppointmentsCard({
+  profissionalId,
+  agendaPath = '/admin/agendamentos',
+}: {
+  /** Quando informado, lista só os pendentes deste profissional. */
+  profissionalId?: string;
+  /** Rota da agenda usada no item "abrir agenda". */
+  agendaPath?: string;
+} = {}) {
   const t = useT();
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -42,10 +50,14 @@ export function PendingAppointmentsCard() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const { data: pendentes = EMPTY, refetch } = useQuery({
-    queryKey: ['admin', 'dashboard', 'pendentes', clinicaAtivaId],
+    queryKey: ['pendentes', clinicaAtivaId, profissionalId ?? null],
     enabled: !!clinicaAtivaId,
     queryFn: () =>
-      appointmentsRepo.listAll({ clinicaId: clinicaAtivaId as string, status: 'pendente' }),
+      appointmentsRepo.listAll({
+        clinicaId: clinicaAtivaId as string,
+        status: 'pendente',
+        ...(profissionalId ? { profissionalId } : {}),
+      }),
   });
 
   const total = pendentes.length;
@@ -195,7 +207,7 @@ export function PendingAppointmentsCard() {
             <div className="my-1 border-t border-divider" />
             <MenuItem
               icon={<User className="h-4 w-4 text-accent" />}
-              onClick={() => { setMenu(null); setOpen(false); navigate('/admin/agendamentos'); }}
+              onClick={() => { setMenu(null); setOpen(false); navigate(agendaPath); }}
             >
               {t('dash.pending.openAgenda')}
             </MenuItem>

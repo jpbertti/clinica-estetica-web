@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarDays,
   DollarSign,
+  Gift,
   Hourglass,
   LayoutDashboard,
   LogOut,
@@ -38,10 +39,11 @@ const items = [
   { to: '/admin/produtos', label: 'nav.produtos', icon: Package },
   { to: '/admin/caixa', label: 'nav.caixa', icon: DollarSign },
   { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
+  { to: '/admin/fidelidade', label: 'nav.fidelidade', icon: Gift },
   { to: '/admin/configuracoes', label: 'nav.configuracoes', icon: Settings },
 ];
 
-const STORAGE_KEY = 'admin-sidebar-collapsed';
+const STORAGE_KEY = 'admin-sidebar-pinned';
 
 export function AdminShell() {
   const navigate = useNavigate();
@@ -56,19 +58,25 @@ export function AdminShell() {
     loadConfig(clinicaAtivaId);
   }, [clinicaAtivaId, loadConfig]);
 
-  /** Colapsado em desktop (só ícones). */
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
+  /** Fixado aberto em desktop (controlado pelo botão hambúrguer). */
+  const [pinned, setPinned] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem(STORAGE_KEY) === '1';
   });
+  /** Expandido temporariamente ao passar o mouse (desktop). */
+  const [hovered, setHovered] = useState(false);
   /** Aberto em mobile (overlay). */
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Em desktop: expande quando fixado OU ao passar o mouse; senão fica só ícones.
+  const expanded = pinned || hovered;
+  const collapsed = !expanded;
+
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+      window.localStorage.setItem(STORAGE_KEY, pinned ? '1' : '0');
     } catch {/* ignora */}
-  }, [collapsed]);
+  }, [pinned]);
 
   // Fecha overlay mobile ao navegar
   useEffect(() => {
@@ -90,26 +98,31 @@ export function AdminShell() {
 
       {/* Sidebar */}
       <aside
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-divider bg-white transition-transform duration-200',
-          'md:sticky md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-200',
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-200',
+          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-200',
           sidebarWidth,
+          // Quando expande só por hover (não fixado), sobrepõe o conteúdo com sombra.
+          expanded && !pinned && 'md:shadow-elev',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
       >
-        {/* Hamburguer no topo do sidebar */}
+        {/* Hamburguer no topo do sidebar — fixa/desafixa em desktop */}
         <div className={cn('flex px-3 pt-3', collapsed ? 'md:justify-center' : 'justify-start')}>
           <button
             onClick={() => {
               if (window.innerWidth < 768) {
                 setMobileOpen(false);
               } else {
-                setCollapsed((v) => !v);
+                setPinned((v) => !v);
               }
             }}
             className="rounded-md p-2 text-primary hover:bg-bg"
-            title={collapsed ? t('admin.shell.expandMenu') : t('admin.shell.collapseMenu')}
+            title={pinned ? t('admin.shell.collapseMenu') : t('admin.shell.expandMenu')}
             aria-label={t('admin.shell.toggleMenu')}
+            aria-pressed={pinned}
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -175,6 +188,17 @@ export function AdminShell() {
           </button>
         </div>
       </aside>
+
+      {/* Espaçador: reserva a largura da barra no layout (desktop). Fica em
+          w-20 enquanto não fixado, então o hover expande a barra SOBRE o
+          conteúdo sem empurrar a página; ao fixar, vai para w-64. */}
+      <div
+        aria-hidden
+        className={cn(
+          'hidden shrink-0 transition-[width] duration-200 md:block',
+          pinned ? 'md:w-64' : 'md:w-20'
+        )}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-divider bg-white px-4 py-3 md:px-6">

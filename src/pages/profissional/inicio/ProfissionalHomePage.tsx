@@ -22,6 +22,7 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
+import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
 import { Avatar } from '@/components/common/Avatar';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
@@ -110,15 +111,23 @@ export default function ProfissionalHomePage() {
 
   const { hoje, proximos, hojeList, proximosList } = useMemo(() => {
     const now = new Date();
+    const startToday = new Date(now);
+    startToday.setHours(0, 0, 0, 0);
     const ativos = upcoming
       .filter((a) => a.status !== 'cancelado')
       .sort((a, b) => +new Date(a.dataHora) - +new Date(b.dataHora));
     const doDia = ativos.filter((a) => isSameDay(new Date(a.dataHora), now));
+    // "Próximos" = somente dias POSTERIORES a hoje (não inclui os de hoje).
+    const futuros = ativos.filter((a) => {
+      const d = new Date(a.dataHora);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime() > startToday.getTime();
+    });
     return {
       hoje: doDia.length,
-      proximos: ativos.length,
+      proximos: futuros.length,
       hojeList: doDia,
-      proximosList: ativos,
+      proximosList: futuros,
     };
   }, [upcoming]);
 
@@ -144,6 +153,7 @@ export default function ProfissionalHomePage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <PendingAppointmentsCard profissionalId={userId ?? undefined} agendaPath="/profissional/agenda" />
         <button onClick={() => setListView('hoje')} className="h-full w-full text-left transition hover:opacity-90">
           <Kpi icon={<CalendarDays className="h-5 w-5" />} label={t('prof.home.kpiToday')} value={hoje} />
         </button>

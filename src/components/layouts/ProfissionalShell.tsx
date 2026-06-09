@@ -81,7 +81,7 @@ export function ProfissionalShell() {
             </button>
             <button
               onClick={() => navigate('/profissional/confirmacao-logout')}
-              className="rounded-full p-2 text-status-error"
+              className="hidden rounded-full p-2 text-status-error md:inline-flex"
               title={t('common.sair')}
             >
               <LogOut className="h-5 w-5" />

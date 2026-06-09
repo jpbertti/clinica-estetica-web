@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ChevronRight,
   ClipboardList,
+  Coins,
   Download,
   FileSignature,
   HelpCircle,
@@ -346,6 +347,12 @@ export default function PerfilPage() {
               title={t('cli.pkg.title')}
               subtitle={t('cli.perfil.subPackages')}
               onClick={() => navigate('/meus-pacotes')}
+            />
+            <ActionItem
+              icon={<Coins className="h-5 w-5" />}
+              title={t('cli.fid.title')}
+              subtitle={t('cli.fid.subtitle')}
+              onClick={() => navigate('/fidelidade')}
             />
             <ActionItem
               icon={<ClipboardList className="h-5 w-5" />}
