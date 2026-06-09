@@ -25,6 +25,9 @@ export function CpfModal({
   const [cpf, setCpf] = useState('');
   const [saving, setSaving] = useState(false);
   const valido = isValidCpf(cpf);
+  // Mostra o erro só depois que o cliente digitou os 11 dígitos.
+  const digits = cpf.replace(/\D/g, '');
+  const showError = digits.length === 11 && !valido;
 
   const proximo = async () => {
     if (!valido) {
@@ -66,8 +69,15 @@ export function CpfModal({
             value={cpf}
             onChange={(e) => setCpf(cpfMask(e.target.value))}
             placeholder="000.000.000-00"
+            aria-invalid={showError}
             className="input-field"
+            style={showError ? { borderColor: '#DC2626' } : undefined}
           />
+          {showError && (
+            <span className="mt-1 block text-[12px] font-semibold" style={{ color: '#DC2626' }}>
+              {t('cpf.invalid')}
+            </span>
+          )}
         </label>
 
         <div className="mt-6 flex flex-col gap-2">
