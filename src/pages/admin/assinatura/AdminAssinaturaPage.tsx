@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Copy, CreditCard, Gift } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  FileText,
+  Lock,
+  TrendingUp,
+} from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
 import { currency } from '@/utils/format';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Button } from '@/components/ui/Button';
-import { COLOR_PRIMARY, COLOR_ACCENT } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import type {
   AssinaturaFaturaModel,
@@ -16,9 +24,11 @@ import type {
   PlanoModel,
   PlanoPrecoCicloModel,
 } from '@/types/models';
+import { ASSINATURA_CSS } from './assinaturaStyles';
 
 const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
+const cycleName = (c: CicloCobranca) => ({ mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' }[c]);
 
 const onlyDigits = (s: string) => s.replace(/\D/g, '');
 const cpfCnpjMask = (v: string) => {
@@ -32,10 +42,13 @@ const maskExpiry = (v: string) => {
   const d = onlyDigits(v).slice(0, 4);
   return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
 };
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
 export default function AdminAssinaturaPage() {
   const t = useT();
+  const navigate = useNavigate();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
+  const preset = (useLocation().state as { planoId?: string; ciclo?: CicloCobranca } | null) ?? null;
 
   const [loading, setLoading] = useState(true);
   const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
@@ -43,9 +56,9 @@ export default function AdminAssinaturaPage() {
   const [precos, setPrecos] = useState<PlanoPrecoCicloModel[]>([]);
   const [faturas, setFaturas] = useState<AssinaturaFaturaModel[]>([]);
 
-  // Form
-  const [planoId, setPlanoId] = useState('');
-  const [ciclo, setCiclo] = useState<CicloCobranca>('anual');
+  // Form (alterar plano + forma de pagamento)
+  const [planoId, setPlanoId] = useState(preset?.planoId ?? '');
+  const [ciclo, setCiclo] = useState<CicloCobranca>(preset?.ciclo ?? 'anual');
   const [forma, setForma] = useState<FormaAssinatura>('cartao');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [cardNumber, setCardNumber] = useState('');
@@ -70,6 +83,8 @@ export default function AdminAssinaturaPage() {
         setPrecos(pc);
         setFaturas(fs);
         setPlanoId((prev) => prev || a?.planoId || ps[0]?.id || '');
+        if (!preset?.ciclo && a?.ciclo) setCiclo(a.ciclo);
+        if (a?.formaPagamento) setForma(a.formaPagamento);
       })
       .catch((e) => toast.error(e?.message ?? t('common.loadError')))
       .finally(() => setLoading(false));
@@ -77,22 +92,29 @@ export default function AdminAssinaturaPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(reload, [clinicaId]);
 
-  const precoMensal = useMemo(
-    () => precos.find((p) => p.planoId === planoId && p.ciclo === ciclo)?.precoMensal ?? null,
-    [precos, planoId, ciclo],
-  );
+  const precoDe = (pid: string, c: CicloCobranca) => precos.find((p) => p.planoId === pid && p.ciclo === c)?.precoMensal ?? null;
+  const planoNome = (pid: string) => planos.find((p) => p.id === pid)?.nome ?? '—';
+
+  const precoMensal = precoDe(planoId, ciclo);
   const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;
 
-  const cartaoValido =
-    onlyDigits(cardNumber).length >= 13 &&
-    cardName.trim().length >= 3 &&
-    onlyDigits(cardExpiry).length === 4 &&
-    onlyDigits(cardCvv).length >= 3;
-  const cpfValido = onlyDigits(cpfCnpj).length === 11 || onlyDigits(cpfCnpj).length === 14;
-  const podeAssinar = !!planoId && cpfValido && (forma !== 'cartao' || cartaoValido);
+  // Dados do plano atual (hero)
+  const curCiclo = assinatura?.ciclo ?? 'mensal';
+  const curPreco = assinatura ? precoDe(assinatura.planoId, curCiclo) : null;
+  const curTotal = curPreco != null ? Math.round(curPreco * MESES[curCiclo] * 100) / 100 : null;
 
-  const assinar = async () => {
-    if (!clinicaId || !podeAssinar) return;
+  const changed = useMemo(
+    () => !(assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo && forma === assinatura.formaPagamento),
+    [assinatura, planoId, ciclo, forma],
+  );
+
+  const cartaoValido =
+    onlyDigits(cardNumber).length >= 13 && cardName.trim().length >= 3 && onlyDigits(cardExpiry).length === 4 && onlyDigits(cardCvv).length >= 3;
+  const cpfValido = onlyDigits(cpfCnpj).length === 11 || onlyDigits(cpfCnpj).length === 14;
+  const podeAtualizar = !!planoId && changed && cpfValido && (forma !== 'cartao' || cartaoValido);
+
+  const atualizar = async () => {
+    if (!clinicaId || !podeAtualizar) return;
     setSaving(true);
     setPix(null);
     try {
@@ -104,30 +126,19 @@ export default function AdminAssinaturaPage() {
         cpfCnpj: onlyDigits(cpfCnpj),
         card:
           forma === 'cartao'
-            ? {
-                holderName: cardName.trim(),
-                number: onlyDigits(cardNumber),
-                expiryMonth: onlyDigits(cardExpiry).slice(0, 2),
-                expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4),
-                ccv: cardCvv,
-              }
+            ? { holderName: cardName.trim(), number: onlyDigits(cardNumber), expiryMonth: onlyDigits(cardExpiry).slice(0, 2), expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4), ccv: cardCvv }
             : undefined,
       });
       if (!res.ok) {
         toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
         return;
       }
-      if (forma === 'cartao') {
-        toast.success(t('sub.cardActive'));
-        reload();
-      } else if (res.fatura) {
+      if (forma === 'cartao') toast.success(t('sub.cardActive'));
+      else if (res.fatura) {
         setPix({ payload: res.fatura.pixPayload, qrBase64: res.fatura.qrBase64, url: res.fatura.url });
         toast.success(t('sub.invoiceGenerated'));
-        reload();
-      } else {
-        toast.success(t('sub.created'));
-        reload();
-      }
+      } else toast.success(t('sub.created'));
+      reload();
     } catch (e: any) {
       toast.error(e?.message ?? t('sub.error'));
     } finally {
@@ -145,174 +156,213 @@ export default function AdminAssinaturaPage() {
     }
   };
 
-  const statusLabel = (s: string) => t(`sub.status.${s}`);
-
   if (!clinicaId) return null;
 
+  const statusOk = assinatura?.status === 'ativa';
+
   return (
-    <div>
-      <PageHeader title={t('sub.title')} subtitle={t('sub.subtitle')} />
+    <div className="vas">
+      <style>{ASSINATURA_CSS}</style>
+
+      <div className="page-head">
+        <span className="eyebrow">Conta &amp; faturamento</span>
+        <h1>Assinatura</h1>
+        <p>Gerencie o plano, os pagamentos e a mensalidade da sua clínica.</p>
+      </div>
 
       {loading ? (
-        <p className="px-1 py-8 text-sm text-muted-foreground">{t('common.loading')}</p>
+        <p style={{ color: 'var(--ink-light)', padding: '24px 2px' }}>{t('common.loading')}</p>
       ) : (
-        <div className="space-y-6">
-          {/* Status atual */}
+        <>
+          {/* STATUS HERO */}
           {assinatura && (
-            <div className="rounded-2xl border border-border bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest" style={{ color: COLOR_ACCENT }}>
-                    {t('sub.current')}
-                  </p>
-                  <p className="mt-1 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
-                    {assinatura.planoNome ?? '—'}
-                    {assinatura.ciclo && <span className="text-sm font-medium"> · {t(`sub.cycle.${assinatura.ciclo}`)}</span>}
-                  </p>
+            <section className="hero-sub">
+              <div className="hero-grid">
+                <div className="hero-l">
+                  <span className="tag"><span className="dot" />{t(`sub.status.${assinatura.status}`)}</span>
+                  <div className="pname">{t('sub.planLabel')} {planoNome(assinatura.planoId)}{assinatura.ciclo && <> · <span>{cycleName(assinatura.ciclo)}</span></>}</div>
+                  <p className="pdesc">{planos.find((p) => p.id === assinatura.planoId)?.descricao ?? ''}</p>
+                  {curPreco != null && (
+                    <div className="hero-price">
+                      <span className="cur">R$</span>
+                      <span className="amt">{curPreco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                      <span className="per">/mês</span>
+                      {assinatura.ciclo && assinatura.ciclo !== 'mensal' && curTotal != null && (
+                        <span className="yr">{currency(curTotal)} {assinatura.ciclo === 'anual' ? 'ao ano' : 'no semestre'}</span>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <span
-                  className="rounded-full px-3 py-1 text-xs font-bold uppercase"
-                  style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
-                >
-                  {statusLabel(assinatura.status)}
-                </span>
+                <div className="hero-r">
+                  <div className="fact">
+                    <div className="k"><Calendar /> Próxima cobrança</div>
+                    <div className="v">{fmtDate(assinatura.proximoVencimento)}</div>
+                    {curTotal != null && <div className="s">{currency(curTotal)}</div>}
+                  </div>
+                  <div className="fact">
+                    <div className="k"><CreditCard /> Forma de pagamento</div>
+                    <div className="v">{assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : '—'}</div>
+                    <div className="s">{statusOk ? 'Renova automaticamente' : 'Defina abaixo'}</div>
+                  </div>
+                  <div className="fact">
+                    <div className="k"><Clock /> Ciclo</div>
+                    <div className="v">{assinatura.ciclo ? cycleName(assinatura.ciclo) : '—'}</div>
+                    <div className="s">{assinatura.status === 'trial' ? `Trial até ${fmtDate(assinatura.trialAte)}` : 'Renovação automática'}</div>
+                  </div>
+                  <div className="fact">
+                    <div className="k"><CheckCircle2 /> Cliente desde</div>
+                    <div className="v">{fmtDate(assinatura.dataInicio)}</div>
+                    <div className="s">{statusOk ? 'Assinatura ativa' : t(`sub.status.${assinatura.status}`)}</div>
+                  </div>
+                  <div className="hero-actions">
+                    <button className="btn btn-gold" onClick={() => navigate('/admin/assinatura/planos')}>
+                      {assinatura.status === 'ativa' ? 'Alterar plano' : 'Escolher plano'} <ArrowRight />
+                    </button>
+                    <a className="btn btn-light" href="#forma">Gerenciar pagamento</a>
+                  </div>
+                </div>
               </div>
-              {assinatura.proximoVencimento && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {t('sub.nextDue')}: {new Date(assinatura.proximoVencimento).toLocaleDateString('pt-BR')}
-                </p>
-              )}
-            </div>
+            </section>
           )}
 
-          {/* Assinar / alterar */}
-          <div className="rounded-2xl border border-border bg-white p-5">
-            <h2 className="mb-4 inline-flex items-center gap-2 font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
-              <Gift className="h-4 w-4" style={{ color: COLOR_ACCENT }} /> {t('sub.choosePlan')}
-            </h2>
-
-            {/* Plano */}
-            <label className="mb-3 block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{t('sub.plan')}</span>
-              <select value={planoId} onChange={(e) => setPlanoId(e.target.value)} className="input-field">
-                {planos.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nome}</option>
-                ))}
-              </select>
-            </label>
-
-            {/* Ciclo */}
-            <div className="mb-3 grid grid-cols-3 gap-2">
-              {CICLOS.map((c) => {
-                const pm = precos.find((p) => p.planoId === planoId && p.ciclo === c)?.precoMensal;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCiclo(c)}
-                    className="rounded-[14px] p-3 text-left transition"
-                    style={ciclo === c ? { border: `2px solid ${COLOR_PRIMARY}`, backgroundColor: `${COLOR_PRIMARY}0D` } : { border: '1px solid #E0E0E0' }}
-                  >
-                    <span className="block text-[12px] font-bold" style={{ color: COLOR_PRIMARY }}>{t(`sub.cycle.${c}`)}</span>
-                    <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
-                      {pm != null ? `${currency(pm)}` : '—'}
-                    </span>
-                    <span className="block text-[11px] text-muted-foreground">{t('sub.perMonth')}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {total != null && (
-              <p className="mb-4 text-sm" style={{ color: 'rgba(0,0,0,0.6)' }}>
-                {t('sub.totalCharge')}: <b>{currency(total)}</b> {ciclo !== 'mensal' && <>· {t('sub.every')} {MESES[ciclo]} {t('sub.months')}</>}
-              </p>
-            )}
-
-            {/* Forma */}
-            <div className="mb-3 grid grid-cols-3 gap-2">
-              {(['cartao', 'pix', 'boleto'] as FormaAssinatura[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => { setForma(f); setPix(null); }}
-                  className="rounded-[14px] py-2.5 text-sm font-bold transition"
-                  style={forma === f ? { backgroundColor: COLOR_PRIMARY, color: '#fff' } : { border: '1px solid #E0E0E0', color: COLOR_PRIMARY }}
-                >
-                  {t(`sub.forma.${f}`)}
-                </button>
-              ))}
-            </div>
-
-            {/* CPF/CNPJ */}
-            <label className="mb-3 block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{t('sub.cpfCnpj')}</span>
-              <input value={cpfCnpj} onChange={(e) => setCpfCnpj(cpfCnpjMask(e.target.value))} placeholder="000.000.000-00" className="input-field" inputMode="numeric" />
-            </label>
-
-            {/* Cartão */}
-            {forma === 'cartao' && (
-              <div className="space-y-3 rounded-[14px] bg-[#0000000a] p-3">
-                <input value={cardNumber} onChange={(e) => setCardNumber(maskCard(e.target.value))} placeholder={t('chk.cardNumber')} className="input-field" inputMode="numeric" />
-                <input value={cardName} onChange={(e) => setCardName(e.target.value.toUpperCase())} placeholder={t('chk.cardName')} className="input-field" />
-                <div className="grid grid-cols-2 gap-3">
-                  <input value={cardExpiry} onChange={(e) => setCardExpiry(maskExpiry(e.target.value))} placeholder="MM/AA" className="input-field" inputMode="numeric" />
-                  <input value={cardCvv} onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))} placeholder="CVV" className="input-field" inputMode="numeric" />
+          {/* TWO COLUMNS */}
+          <div className="cols">
+            {/* ALTERAR PLANO */}
+            <section className="card" id="alterar">
+              <div className="card-head">
+                <div className="ico-t">
+                  <span className="ic"><TrendingUp /></span>
+                  <div><h2>Alterar plano</h2><div className="sub">Faça upgrade ou downgrade quando quiser.</div></div>
+                </div>
+                <div className="seg">
+                  {CICLOS.map((c) => (
+                    <button key={c} className={ciclo === c ? 'on' : ''} onClick={() => { setCiclo(c); setPix(null); }}>
+                      {cycleName(c)}{c === 'anual' && <span className="save">−2 meses</span>}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
 
-            {/* PIX/Boleto gerado */}
-            {pix && (
-              <div className="mt-4 flex flex-col items-center rounded-[14px] border border-dashed p-4 text-center" style={{ borderColor: `${COLOR_ACCENT}88` }}>
-                {pix.qrBase64 && <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR PIX" className="h-44 w-44 object-contain" />}
-                {pix.payload && (
-                  <>
-                    <div className="mt-3 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-[12px]" style={{ backgroundColor: `${COLOR_PRIMARY}0A` }}>
-                      {pix.payload}
+              <div className="plans">
+                {planos.map((p) => {
+                  const pm = precoDe(p.id, ciclo);
+                  const sel = planoId === p.id;
+                  const atual = assinatura?.planoId === p.id;
+                  return (
+                    <div key={p.id} className={`plan${sel ? ' sel' : ''}`} onClick={() => { setPlanoId(p.id); setPix(null); }}>
+                      <div className="radio"><span /></div>
+                      <div>
+                        <div className="pn">{p.nome}{atual && <span className="tag-current">Plano atual</span>}</div>
+                        <div className="pc">{p.descricao ?? ''}</div>
+                      </div>
+                      <div className="pr"><div className="amt">R$ <span>{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '—'}</span></div><div className="per">/mês</div></div>
                     </div>
-                    <button onClick={copiarPix} className="mt-2 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white" style={{ backgroundColor: COLOR_PRIMARY }}>
-                      <Copy className="h-4 w-4" /> {t('chk.copyPix')}
-                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="change-foot">
+                <div className="summ">
+                  {!changed ? (
+                    <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
+                  ) : (
+                    <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
+                  )}
+                </div>
+                <button className="btn btn-primary" disabled={!podeAtualizar || saving} onClick={atualizar}>
+                  {saving ? t('common.saving') : 'Atualizar plano'}
+                </button>
+              </div>
+            </section>
+
+            {/* FORMA DE PAGAMENTO */}
+            <section className="card" id="forma">
+              <div className="card-head">
+                <div className="ico-t">
+                  <span className="ic"><CreditCard /></span>
+                  <div><h2>Forma de pagamento</h2><div className="sub">Como a mensalidade será cobrada.</div></div>
+                </div>
+              </div>
+
+              <div className="pay-methods">
+                {(['cartao', 'pix', 'boleto'] as FormaAssinatura[]).map((f) => (
+                  <button key={f} className={`pm${forma === f ? ' on' : ''}`} onClick={() => { setForma(f); setPix(null); }}>
+                    <CreditCard />{t(`sub.forma.${f}`)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="pay-body">
+                <div className="field">
+                  <label className="lbl">CPF/CNPJ da clínica</label>
+                  <input className="inp" value={cpfCnpj} onChange={(e) => setCpfCnpj(cpfCnpjMask(e.target.value))} placeholder="00.000.000/0000-00" inputMode="numeric" />
+                </div>
+
+                {forma === 'cartao' && (
+                  <>
+                    <div className="field"><label className="lbl">Número do cartão</label><input className="inp" value={cardNumber} onChange={(e) => setCardNumber(maskCard(e.target.value))} placeholder="0000 0000 0000 0000" inputMode="numeric" /></div>
+                    <div className="field"><label className="lbl">Nome impresso no cartão</label><input className="inp" value={cardName} onChange={(e) => setCardName(e.target.value.toUpperCase())} placeholder="Nome como no cartão" /></div>
+                    <div className="field-row">
+                      <div className="field"><label className="lbl">Validade</label><input className="inp" value={cardExpiry} onChange={(e) => setCardExpiry(maskExpiry(e.target.value))} placeholder="MM/AA" inputMode="numeric" /></div>
+                      <div className="field"><label className="lbl">CVV</label><input className="inp" value={cardCvv} onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))} placeholder="123" inputMode="numeric" /></div>
+                    </div>
                   </>
                 )}
-                {pix.url && (
-                  <a href={pix.url} target="_blank" rel="noreferrer" className="mt-2 text-sm font-bold underline" style={{ color: COLOR_PRIMARY }}>
-                    {t('sub.openInvoice')}
-                  </a>
-                )}
-              </div>
-            )}
 
-            <Button onClick={assinar} disabled={saving || !podeAssinar} className="mt-4 w-full">
-              {saving ? t('common.saving') : (
-                <span className="inline-flex items-center gap-2"><CreditCard className="h-4 w-4" /> {t('sub.subscribe')}</span>
-              )}
-            </Button>
-            <p className="mt-2 text-center text-[12px] text-muted-foreground">{t('sub.secureNote')}</p>
+                {forma === 'pix' && !pix && <div className="pix-box"><div className="qr" /><p>Ao confirmar, geramos um PIX para você pagar. A renovação é confirmada na hora.</p></div>}
+                {forma === 'boleto' && !pix && <div className="boleto-box"><div className="ic"><FileText /></div><p>Ao confirmar, geramos um boleto com vencimento em alguns dias úteis.</p></div>}
+
+                {pix && (
+                  <div className="pix-box">
+                    {pix.qrBase64 && <img className="qr-img" src={`data:image/png;base64,${pix.qrBase64}`} alt="QR PIX" />}
+                    {pix.payload && (
+                      <>
+                        <div className="pix-code">{pix.payload}</div>
+                        <button className="btn btn-ghost btn-sm" onClick={copiarPix}><Copy /> {t('chk.copyPix')}</button>
+                      </>
+                    )}
+                    {pix.url && <a className="btn btn-ghost btn-sm" href={pix.url} target="_blank" rel="noreferrer">{t('sub.openInvoice')}</a>}
+                  </div>
+                )}
+
+                <div className="secure"><Lock /> {t('sub.secureNote')}</div>
+              </div>
+            </section>
           </div>
 
-          {/* Faturas */}
-          {faturas.length > 0 && (
-            <div className="rounded-2xl border border-border bg-white p-5">
-              <h2 className="mb-3 font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>{t('sub.invoices')}</h2>
-              <div className="divide-y divide-border">
-                {faturas.map((f) => (
-                  <div key={f.id} className="flex items-center justify-between py-2 text-sm">
-                    <div>
-                      <p className="font-medium" style={{ color: COLOR_PRIMARY }}>{currency(f.valor)}</p>
-                      <p className="text-[12px] text-muted-foreground">
-                        {f.vencimento ? new Date(f.vencimento).toLocaleDateString('pt-BR') : '—'}
-                      </p>
-                    </div>
-                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase" style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}>
-                      {t(`sub.fatura.${f.status}`)}
-                    </span>
-                  </div>
-                ))}
+          {/* HISTÓRICO */}
+          <section className="card">
+            <div className="card-head" style={{ paddingBottom: 16 }}>
+              <div className="ico-t">
+                <span className="ic"><FileText /></span>
+                <div><h2>Histórico de cobranças</h2><div className="sub">Faturas e recibos da sua clínica.</div></div>
               </div>
             </div>
-          )}
-        </div>
+            {faturas.length === 0 ? (
+              <p style={{ color: 'var(--ink-light)', padding: '4px 26px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
+            ) : (
+              <table className="tbl">
+                <thead><tr><th>Data</th><th>Descrição</th><th>Status</th><th className="right">Valor</th></tr></thead>
+                <tbody>
+                  {faturas.map((f) => (
+                    <tr key={f.id}>
+                      <td>{fmtDate(f.vencimento ?? f.criadoEm)}</td>
+                      <td className="desc">{f.descricao ?? '—'}{f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}</td>
+                      <td><span className={`status ${f.status === 'pago' ? 'paid' : 'open'}`}><span className="d" />{t(`sub.fatura.${f.status}`)}</span></td>
+                      <td className="right" style={{ fontWeight: 600 }}>{currency(f.valor)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          {/* CANCELAR */}
+          <div className="foot-note">
+            <div className="t"><b>Precisa pausar?</b> Você pode trocar de plano ou cancelar quando quiser, sem multa. O acesso continua até o fim do período pago.</div>
+            <a className="link-muted" onClick={() => toast(t('sub.cancelSoon'))}>Cancelar assinatura</a>
+          </div>
+        </>
       )}
     </div>
   );

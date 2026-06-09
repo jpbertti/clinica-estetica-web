@@ -59,7 +59,7 @@ export function TrialBanner({ clinicaId }: Props) {
         <button
           type="button"
           className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
-          onClick={() => navigate('/admin/assinatura')}
+          onClick={() => navigate('/admin/assinatura/planos')}
         >
           {t('tb.upgrade')}
         </button>

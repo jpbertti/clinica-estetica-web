@@ -6,7 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'coverage', 'public', '*.config.js', '*.config.ts'],
+    ignores: ['dist', 'node_modules', 'coverage', 'public', 'assinatura', '*.config.js', '*.config.ts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
