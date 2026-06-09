@@ -383,6 +383,14 @@ export const appointmentsRepo = {
       parcelas?: number;
       tipo: 'total' | 'sinal';
       valorPago: number;
+      /** Desconto de fidelidade aplicado no checkout (persiste no agendamento). */
+      desconto?: {
+        valorOriginal: number;
+        descontoValor: number;
+        descontoTipo: 'reais' | 'percentual';
+        descontoMotivo: string;
+        valorTotal: number; // preço final (com desconto)
+      };
     },
   ) {
     const updates: Record<string, any> = {
@@ -392,6 +400,13 @@ export const appointmentsRepo = {
       valor_pago: input.valorPago,
       pagamento_tipo: input.tipo,
     };
+    if (input.desconto) {
+      updates.valor_original = input.desconto.valorOriginal;
+      updates.desconto_valor = input.desconto.descontoValor;
+      updates.desconto_tipo = input.desconto.descontoTipo;
+      updates.desconto_motivo = input.desconto.descontoMotivo;
+      updates.valor_total = input.desconto.valorTotal;
+    }
     if (input.tipo === 'total') {
       updates.pago = true;
       // Pagamento adiantado integral confirma o agendamento.

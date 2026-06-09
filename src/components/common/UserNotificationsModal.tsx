@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CalendarOff,
   CheckCircle,
+  Coins,
   Construction,
   Layers,
   MapPin,
@@ -45,6 +46,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'avaliacao_recebida': return <Sparkles className={className} />;
     case 'boas_vindas': return <Sparkles className={className} />;
     case 'pagamento': return <Wallet className={className} />;
+    case 'fidelidade': return <Coins className={className} />;
     case 'novo_usuario': return <UserPlus className={className} />;
     case 'novo_procedimento': return <Layers className={className} />;
     case 'novo_profissional': return <Construction className={className} />;
@@ -67,6 +69,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'novo_procedimento': return t('un.cat.novoProcedimento');
     case 'novo_profissional': return t('un.cat.novoProfissional');
     case 'pagamento': return t('un.cat.pagamento');
+    case 'fidelidade': return t('un.cat.fidelidade');
     case 'no_show': return t('un.cat.noShow');
     case 'foto': return t('un.cat.foto');
     case 'logger': return t('un.cat.logger');

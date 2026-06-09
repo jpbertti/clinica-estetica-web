@@ -94,6 +94,27 @@ CREATE POLICY "Fid trans: leitura" ON public.fidelidade_transacoes
     FOR SELECT TO authenticated
     USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
 
+-- ---------- Notificação de pontos ganhos (bilíngue via metadata.i18n) ----------
+CREATE OR REPLACE FUNCTION public.fn_fidelidade_notificar(p_user UUID, p_clinica UUID, p_pts INT)
+RETURNS VOID AS $$
+DECLARE v_nome TEXT;
+BEGIN
+    SELECT nome_comercial INTO v_nome FROM public.clinicas WHERE id = p_clinica;
+    INSERT INTO public.notificacoes (user_id, clinica_id, titulo, mensagem, tipo, metadata)
+    VALUES (
+        p_user, p_clinica,
+        'Você ganhou pontos!',
+        '+' || p_pts || ' pontos' || COALESCE(' em ' || v_nome, '') || '.',
+        'fidelidade',
+        jsonb_build_object('i18n', jsonb_build_object(
+            'titleKey', 'notif.points.title',
+            'msgKey', 'notif.points.msg',
+            'params', jsonb_build_object('pontos', p_pts, 'clinica', COALESCE(v_nome, ''))
+        ))
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
 -- ---------- Ganho: atendimento concluído + pago ----------
 CREATE OR REPLACE FUNCTION public.fn_fidelidade_ganho_agendamento()
 RETURNS TRIGGER AS $$
@@ -123,6 +144,7 @@ BEGIN
             (clinica_id, cliente_id, pontos, tipo, origem, agendamento_id, descricao)
         VALUES
             (NEW.clinica_id, NEW.cliente_id, v_pts, 'ganho', 'agendamento', NEW.id, 'Atendimento concluído');
+        PERFORM public.fn_fidelidade_notificar(NEW.cliente_id, NEW.clinica_id, v_pts);
     END IF;
     RETURN NEW;
 END;
@@ -154,6 +176,7 @@ BEGIN
             (clinica_id, cliente_id, pontos, tipo, origem, ref_id, descricao)
         VALUES
             (NEW.clinica_id, NEW.cliente_id, v_pts, 'ganho', 'produto', NEW.id, 'Compra de produto');
+        PERFORM public.fn_fidelidade_notificar(NEW.cliente_id, NEW.clinica_id, v_pts);
     END IF;
     RETURN NEW;
 END;
@@ -185,6 +208,7 @@ BEGIN
             (clinica_id, cliente_id, pontos, tipo, origem, ref_id, descricao)
         VALUES
             (NEW.clinica_id, NEW.cliente_id, v_pts, 'ganho', 'pacote', NEW.id, 'Contratação de pacote');
+        PERFORM public.fn_fidelidade_notificar(NEW.cliente_id, NEW.clinica_id, v_pts);
     END IF;
     RETURN NEW;
 END;

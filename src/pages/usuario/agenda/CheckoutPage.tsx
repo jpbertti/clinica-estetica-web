@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Copy, CreditCard, QrCode, ShieldCheck } from 'lucide-react';
+import { Copy, CreditCard, Gift, QrCode, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { pagamentosRepo } from '@/repositories/pagamentos';
+import { fidelidadeRepo } from '@/repositories/fidelidade';
+import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
-import type { PagamentoConfigPublico } from '@/types/models';
+import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
@@ -63,6 +65,19 @@ export default function CheckoutPage() {
   const [cardCvv, setCardCvv] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Fidelidade: recompensas resgatáveis do cliente nesta clínica.
+  const userId = useAuth((s) => s.userId);
+  const [rewards, setRewards] = useState<FidelidadeRecompensaModel[]>([]);
+  const [saldo, setSaldo] = useState(0);
+  const [rewardId, setRewardId] = useState('');
+  useEffect(() => {
+    if (!clinicaId || !userId) return;
+    fidelidadeRepo
+      .listRedeemable(clinicaId, userId)
+      .then((r) => { setRewards(r.rewards); setSaldo(r.saldo); })
+      .catch(() => {});
+  }, [clinicaId, userId]);
+
   // Ajusta o método default ao que a clínica aceita.
   useEffect(() => {
     if (!aceitaPix && aceitaCartao) setMetodo('cartao_credito');
@@ -70,7 +85,26 @@ export default function CheckoutPage() {
   }, [aceitaPix, aceitaCartao]);
 
   const priceValue = Number(data?.priceValue ?? 0);
-  const valorACobrar = tipo === 'sinal' ? Math.round(priceValue * pctSinal) / 100 : priceValue;
+
+  // Desconto da recompensa selecionada sobre o preço cheio.
+  const selectedReward = rewards.find((r) => r.id === rewardId);
+  const rewardDiscount = useMemo(() => {
+    if (!selectedReward) return 0;
+    switch (selectedReward.tipo) {
+      case 'desconto_percentual':
+        return Math.round(priceValue * Math.min(selectedReward.valor ?? 0, 100)) / 100;
+      case 'credito_reais':
+        return Math.min(selectedReward.valor ?? 0, priceValue);
+      case 'servico_gratis':
+      case 'produto_gratis':
+        return priceValue;
+      default:
+        return 0; // brinde: sem desconto no valor
+    }
+  }, [selectedReward, priceValue]);
+
+  const precoComDesconto = Math.max(0, priceValue - rewardDiscount);
+  const valorACobrar = tipo === 'sinal' ? Math.round(precoComDesconto * pctSinal) / 100 : precoComDesconto;
   const servicePrice = currency(valorACobrar);
 
   const parcelaLabel = useMemo(() => {
@@ -113,11 +147,26 @@ export default function CheckoutPage() {
     }
     setLoading(true);
     try {
+      // Resgata a recompensa (consome os pontos) antes de registrar o pagamento.
+      if (rewardId && clinicaId && userId) {
+        await fidelidadeRepo.resgatar(clinicaId, userId, rewardId, appointmentId);
+      }
       await appointmentsRepo.registrarPagamentoOnline(appointmentId, {
         formaPagamento: metodo,
         parcelas: metodo === 'cartao_credito' ? parcelas : 1,
         tipo,
         valorPago: valorACobrar,
+        // Persiste o desconto da fidelidade no agendamento (reflete nos detalhes).
+        desconto:
+          selectedReward && rewardDiscount > 0
+            ? {
+                valorOriginal: priceValue,
+                descontoValor: rewardDiscount,
+                descontoTipo: selectedReward.tipo === 'desconto_percentual' ? 'percentual' : 'reais',
+                descontoMotivo: selectedReward.titulo,
+                valorTotal: precoComDesconto,
+              }
+            : undefined,
       });
       toast.success(tipo === 'sinal' ? t('chk.depositPaid') : t('chk.paymentApproved'));
       if (successTo) {
@@ -167,17 +216,43 @@ export default function CheckoutPage() {
                 {servicePrice}
               </span>
             </div>
+            {rewardDiscount > 0 && (
+              <p className="mt-1 text-right text-[12px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                {t('pay.discount')}: -{currency(rewardDiscount)} ({selectedReward?.titulo})
+              </p>
+            )}
             {parcelaLabel && (
               <p className="mt-1 text-right text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
                 {parcelaLabel}
               </p>
             )}
-            {tipo === 'sinal' && priceValue > 0 && (
+            {tipo === 'sinal' && precoComDesconto > 0 && (
               <p className="mt-1 text-right text-[12px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-                {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(priceValue - valorACobrar)} {t('chk.atClinic')}
+                {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(precoComDesconto - valorACobrar)} {t('chk.atClinic')}
               </p>
             )}
           </div>
+
+          {/* Recompensa de fidelidade */}
+          {rewards.length > 0 && (
+            <div className="mt-5 rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
+              <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+                <Gift className="h-4 w-4" style={{ color: COLOR_ACCENT }} /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
+              </p>
+              <select
+                value={rewardId}
+                onChange={(e) => setRewardId(e.target.value)}
+                className="input-field"
+              >
+                <option value="">{t('pay.rewardNone')}</option>
+                {rewards.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.titulo} — {r.pontosCusto} {t('cli.fid.pts')}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Escolha do valor: sinal x total (quando a clínica permite) */}
           {permiteSinal && priceValue > 0 && (
@@ -190,13 +265,13 @@ export default function CheckoutPage() {
                   active={tipo === 'total'}
                   onClick={() => setTipo('total')}
                   title={t('chk.fullAmount')}
-                  subtitle={currency(priceValue)}
+                  subtitle={currency(precoComDesconto)}
                 />
                 <ValorBtn
                   active={tipo === 'sinal'}
                   onClick={() => setTipo('sinal')}
                   title={`${t('chk.deposit')} (${pctSinal}%)`}
-                  subtitle={currency(Math.round(priceValue * pctSinal) / 100)}
+                  subtitle={currency(Math.round(precoComDesconto * pctSinal) / 100)}
                 />
               </div>
             </div>

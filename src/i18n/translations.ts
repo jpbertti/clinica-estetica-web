@@ -203,6 +203,9 @@ const ptBR: Dict = {
   'notif.cat.noShow': 'No-show',
   'notif.cat.historico': 'Histórico',
   'notif.cat.sistema': 'Sistema',
+  'notif.cat.fidelidade': 'Fidelidade',
+  'notif.points.title': 'Você ganhou pontos! 🎉',
+  'notif.points.msg': '+{pontos} pontos em {clinica}.',
 
   // Dias da semana (0 = domingo)
   'day.full.0': 'Domingo',
@@ -1614,6 +1617,7 @@ const ptBR: Dict = {
   'un.cat.novoProcedimento': 'Novo Procedimento',
   'un.cat.novoProfissional': 'Nova Contratação',
   'un.cat.pagamento': 'Pagamento',
+  'un.cat.fidelidade': 'Fidelidade',
   'un.cat.noShow': 'No-show',
   'un.cat.foto': 'Fotos Antes/Depois',
   'un.cat.logger': 'Histórico',
@@ -2877,6 +2881,9 @@ const enUS: Dict = {
   'notif.cat.noShow': 'No-show',
   'notif.cat.historico': 'History',
   'notif.cat.sistema': 'System',
+  'notif.cat.fidelidade': 'Loyalty',
+  'notif.points.title': 'You earned points! 🎉',
+  'notif.points.msg': '+{pontos} points at {clinica}.',
 
   'day.full.0': 'Sunday',
   'day.full.1': 'Monday',
@@ -4235,6 +4242,7 @@ const enUS: Dict = {
   'un.cat.novoProcedimento': 'New Service',
   'un.cat.novoProfissional': 'New Hire',
   'un.cat.pagamento': 'Payment',
+  'un.cat.fidelidade': 'Loyalty',
   'un.cat.noShow': 'No-show',
   'un.cat.foto': 'Before/After Photos',
   'un.cat.logger': 'History',
