@@ -81,6 +81,12 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       return <Navigate to={homeForRole()} replace />;
     }
 
+    // Admin/profissional/super não são "clientes": ao tocar em "Sou cliente"
+    // (/clinicas) voltam para a própria área em vez de cair na tela de usuário.
+    if (path === '/clinicas' && (sa || admin || prof)) {
+      return <Navigate to={homeForRole()} replace />;
+    }
+
     // /admin/* só para admin (ou super_admin)
     if (path.startsWith('/admin') && !admin && !sa) {
       return <Navigate to={prof ? '/profissional/agenda' : '/clinicas'} replace />;

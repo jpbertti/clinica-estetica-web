@@ -14,12 +14,20 @@ import { QueryClient } from '@tanstack/react-query';
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Dados ficam "frescos" por 30s antes de revalidar em background.
-      staleTime: 30_000,
+      // Dados ficam "frescos" por 15s; depois revalidam em background.
+      staleTime: 15_000,
       // Mantém em cache por 5min após a tela desmontar.
       gcTime: 5 * 60_000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      // Atualização automática (sem F5): revalida ao voltar para a aba,
+      // ao reconectar e ao remontar a tela.
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+      refetchOnMount: true,
+      // Polling leve enquanto a aba está em foco (não roda em background),
+      // pra refletir mudanças feitas por outros usuários sem recarregar.
+      refetchInterval: 45_000,
+      refetchIntervalInBackground: false,
     },
     mutations: {
       retry: 0,
