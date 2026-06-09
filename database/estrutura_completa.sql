@@ -83,6 +83,7 @@ CREATE TABLE public.clinicas (
     telefone        TEXT,
     whatsapp        TEXT,
     email_contato   TEXT,
+    cpf_cnpj        TEXT,                         -- p/ cobrança da mensalidade (Asaas)
     descricao       TEXT,
     logo_url        TEXT,
     capa_url        TEXT,
@@ -171,6 +172,10 @@ CREATE TABLE public.assinaturas_clinicas (
     plano_id                    UUID NOT NULL REFERENCES public.planos_assinatura(id),
     status                      TEXT NOT NULL DEFAULT 'trial'
                                 CHECK (status IN ('trial','ativa','inadimplente','cancelada','expirada')),
+    ciclo                       TEXT CHECK (ciclo IS NULL OR ciclo IN ('mensal','semestral','anual')),
+    forma_pagamento             TEXT CHECK (forma_pagamento IS NULL OR forma_pagamento IN ('cartao','pix','boleto')),
+    -- Quando o acesso será/foi bloqueado por inadimplência (vencimento + carência).
+    bloqueio_em                 TIMESTAMPTZ,
     trial_ate                   TIMESTAMPTZ,
     data_inicio                 TIMESTAMPTZ NOT NULL DEFAULT now(),
     proximo_vencimento          TIMESTAMPTZ,
@@ -3435,5 +3440,96 @@ DROP POLICY IF EXISTS "pgtx: dono ou membro lê" ON public.pagamentos_transacoes
 CREATE POLICY "pgtx: dono ou membro lê" ON public.pagamentos_transacoes
     FOR SELECT TO authenticated
     USING (auth.uid() = cliente_id OR public.is_clinic_member(clinica_id) OR public.is_super_admin());
+
+-- ============================================================================
+-- COBRANÇA DA MENSALIDADE DO SAAS (fluxo 2) — espelha migration_saas_billing.sql
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.planos_precos_ciclo (
+    id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    plano_id               UUID NOT NULL REFERENCES public.planos_assinatura(id) ON DELETE CASCADE,
+    ciclo                  TEXT NOT NULL CHECK (ciclo IN ('mensal','semestral','anual')),
+    preco_mensal           NUMERIC(10,2) NOT NULL,
+    preco_mensal_original  NUMERIC(10,2),
+    ativo                  BOOLEAN NOT NULL DEFAULT true,
+    UNIQUE (plano_id, ciclo)
+);
+INSERT INTO public.planos_precos_ciclo (plano_id, ciclo, preco_mensal, preco_mensal_original) VALUES
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'mensal',    34.99, NULL),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'semestral', 19.99, 34.99),
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'anual',     15.99, 34.99),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'mensal',    64.99, NULL),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'semestral', 39.99, 64.99),
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'anual',     31.99, 64.99),
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'mensal',    94.99, NULL),
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'semestral', 49.99, 94.99),
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'anual',     39.99, 94.99)
+ON CONFLICT (plano_id, ciclo) DO NOTHING;
+
+ALTER TABLE public.planos_precos_ciclo ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Precos ciclo: público lê" ON public.planos_precos_ciclo;
+CREATE POLICY "Precos ciclo: público lê" ON public.planos_precos_ciclo FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Precos ciclo: super_admin gerencia" ON public.planos_precos_ciclo;
+CREATE POLICY "Precos ciclo: super_admin gerencia" ON public.planos_precos_ciclo
+    FOR ALL TO authenticated USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+
+CREATE TABLE IF NOT EXISTS public.assinaturas_faturas (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinica_id         UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    gateway_payment_id TEXT,
+    descricao          TEXT,
+    valor              NUMERIC(10,2) NOT NULL DEFAULT 0,
+    status             TEXT NOT NULL DEFAULT 'pendente'
+                       CHECK (status IN ('pendente','pago','vencido','cancelado','estornado')),
+    vencimento         DATE,
+    pago_em            TIMESTAMPTZ,
+    forma_pagamento    TEXT,
+    pix_payload        TEXT,
+    url_fatura         TEXT,
+    criado_em          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    atualizado_em      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_assfat_gateway_id
+    ON public.assinaturas_faturas(gateway_payment_id) WHERE gateway_payment_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_assfat_clinica ON public.assinaturas_faturas(clinica_id, criado_em DESC);
+
+CREATE OR REPLACE FUNCTION public.fn_assfat_touch()
+RETURNS TRIGGER AS $$
+BEGIN NEW.atualizado_em = now(); RETURN NEW; END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_assfat_touch ON public.assinaturas_faturas;
+CREATE TRIGGER trg_assfat_touch
+    BEFORE UPDATE ON public.assinaturas_faturas
+    FOR EACH ROW EXECUTE FUNCTION public.fn_assfat_touch();
+
+ALTER TABLE public.assinaturas_faturas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Faturas: admin da clínica vê" ON public.assinaturas_faturas;
+CREATE POLICY "Faturas: admin da clínica vê" ON public.assinaturas_faturas
+    FOR SELECT TO authenticated
+    USING (public.is_clinic_admin(clinica_id) OR public.is_super_admin());
+
+CREATE OR REPLACE FUNCTION public.fn_processar_assinaturas_vencidas()
+RETURNS VOID AS $$
+BEGIN
+    UPDATE public.assinaturas_clinicas
+       SET status = 'expirada', atualizado_em = now()
+     WHERE status = 'trial' AND trial_ate IS NOT NULL AND trial_ate < now();
+
+    UPDATE public.clinicas c
+       SET ativo = CASE
+           WHEN a.status = 'ativa' THEN true
+           WHEN a.status = 'trial' AND (a.trial_ate IS NULL OR a.trial_ate >= now()) THEN true
+           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           ELSE false
+       END
+      FROM public.assinaturas_clinicas a
+     WHERE a.clinica_id = c.id
+       AND c.ativo <> (CASE
+           WHEN a.status = 'ativa' THEN true
+           WHEN a.status = 'trial' AND (a.trial_ate IS NULL OR a.trial_ate >= now()) THEN true
+           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           ELSE false
+       END);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- FIM

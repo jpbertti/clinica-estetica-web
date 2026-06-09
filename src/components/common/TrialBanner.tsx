@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { AssinaturaModel } from '@/types/models';
@@ -16,6 +17,7 @@ interface Props {
  */
 export function TrialBanner({ clinicaId }: Props) {
   const t = useT();
+  const navigate = useNavigate();
   const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
 
   useEffect(() => {
@@ -57,10 +59,7 @@ export function TrialBanner({ clinicaId }: Props) {
         <button
           type="button"
           className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
-          onClick={() => {
-            // Por enquanto só toast — upgrade real entra com integração de gateway.
-            alert(t('tb.upgradeAlert'));
-          }}
+          onClick={() => navigate('/admin/assinatura')}
         >
           {t('tb.upgrade')}
         </button>
@@ -78,6 +77,13 @@ export function TrialBanner({ clinicaId }: Props) {
           </b>{' '}
           {t('tb.limited')}
         </span>
+        <button
+          type="button"
+          className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
+          onClick={() => navigate('/admin/assinatura')}
+        >
+          {t('tb.regularize')}
+        </button>
       </div>
     );
   }

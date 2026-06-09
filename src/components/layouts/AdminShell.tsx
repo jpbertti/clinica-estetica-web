@@ -4,6 +4,7 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  CreditCard,
   DollarSign,
   Gift,
   Hourglass,
@@ -40,6 +41,7 @@ const items = [
   { to: '/admin/caixa', label: 'nav.caixa', icon: DollarSign },
   { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
   { to: '/admin/fidelidade', label: 'nav.fidelidade', icon: Gift },
+  { to: '/admin/assinatura', label: 'nav.assinatura', icon: CreditCard },
   { to: '/admin/configuracoes', label: 'nav.configuracoes', icon: Settings },
 ];
 

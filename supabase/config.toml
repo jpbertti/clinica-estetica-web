@@ -20,3 +20,11 @@ verify_jwt = true
 # verificação; a autenticação é feita pelo header asaas-access-token no código.
 [functions.asaas-webhook]
 verify_jwt = false
+
+# subscription-create: chamado pelo admin da clínica autenticado → exige JWT.
+[functions.subscription-create]
+verify_jwt = true
+
+# asaas-platform-webhook: chamado pelo Asaas (conta plataforma) → sem JWT.
+[functions.asaas-platform-webhook]
+verify_jwt = false

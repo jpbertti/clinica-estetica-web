@@ -1,5 +1,14 @@
 import { supabase } from '@/lib/supabase';
-import type { AssinaturaModel, AssinaturaStatus, PlanoModel } from '@/types/models';
+import type {
+  AssinaturaFaturaModel,
+  AssinaturaModel,
+  AssinaturaStatus,
+  CicloCobranca,
+  FaturaStatus,
+  FormaAssinatura,
+  PlanoModel,
+  PlanoPrecoCicloModel,
+} from '@/types/models';
 
 const mapPlano = (row: any): PlanoModel => ({
   id: row.id,
@@ -21,10 +30,27 @@ const mapAssinatura = (row: any): AssinaturaModel => ({
   planoId: row.plano_id,
   planoNome: row.plano?.nome,
   status: row.status as AssinaturaStatus,
+  ciclo: (row.ciclo ?? null) as CicloCobranca | null,
+  formaPagamento: (row.forma_pagamento ?? null) as FormaAssinatura | null,
   trialAte: row.trial_ate,
   dataInicio: row.data_inicio,
   proximoVencimento: row.proximo_vencimento,
+  bloqueioEm: row.bloqueio_em ?? null,
   valorPagoUltimo: row.valor_pago_ultimo != null ? Number(row.valor_pago_ultimo) : null,
+});
+
+const mapFatura = (row: any): AssinaturaFaturaModel => ({
+  id: row.id,
+  clinicaId: row.clinica_id,
+  descricao: row.descricao ?? null,
+  valor: Number(row.valor ?? 0),
+  status: row.status as FaturaStatus,
+  vencimento: row.vencimento ?? null,
+  pagoEm: row.pago_em ?? null,
+  formaPagamento: row.forma_pagamento ?? null,
+  pixPayload: row.pix_payload ?? null,
+  urlFatura: row.url_fatura ?? null,
+  criadoEm: row.criado_em,
 });
 
 export const subscriptionsRepo = {
@@ -79,6 +105,57 @@ export const subscriptionsRepo = {
       nome: plano.nome,
       recursos: Array.isArray(plano.recursos) ? plano.recursos : [],
     };
+  },
+
+  /** Preços por ciclo de todos os planos (fonte única — planos_precos_ciclo). */
+  async listPrecosCiclo(): Promise<PlanoPrecoCicloModel[]> {
+    const { data, error } = await supabase
+      .from('planos_precos_ciclo')
+      .select('plano_id, ciclo, preco_mensal, preco_mensal_original')
+      .eq('ativo', true);
+    if (error) throw error;
+    return (data ?? []).map((r: any) => ({
+      planoId: r.plano_id,
+      ciclo: r.ciclo as CicloCobranca,
+      precoMensal: Number(r.preco_mensal ?? 0),
+      precoMensalOriginal: r.preco_mensal_original != null ? Number(r.preco_mensal_original) : null,
+    }));
+  },
+
+  /** Faturas da mensalidade de uma clínica (histórico). */
+  async listFaturas(clinicaId: string): Promise<AssinaturaFaturaModel[]> {
+    const { data, error } = await supabase
+      .from('assinaturas_faturas')
+      .select('*')
+      .eq('clinica_id', clinicaId)
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map(mapFatura);
+  },
+
+  /**
+   * Cria a assinatura recorrente da mensalidade (Edge Function subscription-create).
+   * Cartão = cobrança automática; PIX/Boleto retornam a 1ª fatura p/ pagar.
+   */
+  async createSubscription(input: {
+    clinicaId: string;
+    planoId: string;
+    ciclo: CicloCobranca;
+    forma: FormaAssinatura;
+    cpfCnpj?: string;
+    card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
+  }): Promise<{
+    ok: boolean;
+    code?: string;
+    message?: string;
+    subscriptionId?: string;
+    valor?: number;
+    forma?: FormaAssinatura;
+    fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
+  }> {
+    const { data, error } = await supabase.functions.invoke('subscription-create', { body: input });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
   },
 
   /** Auto-cadastro de clínica (público). Chama RPC SECURITY DEFINER. */

@@ -164,3 +164,103 @@ export async function createPayment(
 export function isPaidStatus(status: string): boolean {
   return status === 'CONFIRMED' || status === 'RECEIVED' || status === 'RECEIVED_IN_CASH';
 }
+
+// ============================================================================
+// Assinaturas recorrentes (mensalidade do SaaS — conta da plataforma)
+// ============================================================================
+
+export type Ciclo = 'mensal' | 'semestral' | 'anual';
+export type FormaAssinatura = 'cartao' | 'pix' | 'boleto';
+
+const CYCLE_MAP: Record<Ciclo, string> = {
+  mensal: 'MONTHLY',
+  semestral: 'SEMIANNUALLY',
+  anual: 'YEARLY',
+};
+const BILLING_MAP: Record<FormaAssinatura, string> = {
+  cartao: 'CREDIT_CARD',
+  pix: 'PIX',
+  boleto: 'BOLETO',
+};
+
+export interface CreateSubscriptionInput {
+  customerId: string;
+  forma: FormaAssinatura;
+  ciclo: Ciclo;
+  valor: number; // total cobrado a cada ciclo
+  nextDueDate: string; // YYYY-MM-DD
+  description: string;
+  externalReference: string; // clinicaId
+  card?: CardInput;
+  holder?: CustomerInput;
+  remoteIp?: string;
+}
+
+/** Cria a assinatura recorrente no Asaas. Retorna o id da assinatura. */
+export async function createSubscription(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  input: CreateSubscriptionInput,
+): Promise<{ id: string; status: string }> {
+  const body: Record<string, unknown> = {
+    customer: input.customerId,
+    billingType: BILLING_MAP[input.forma],
+    value: Number(input.valor.toFixed(2)),
+    cycle: CYCLE_MAP[input.ciclo],
+    nextDueDate: input.nextDueDate,
+    description: input.description,
+    externalReference: input.externalReference,
+  };
+
+  if (input.forma === 'cartao') {
+    body.creditCard = {
+      holderName: input.card!.holderName,
+      number: input.card!.number,
+      expiryMonth: input.card!.expiryMonth,
+      expiryYear: input.card!.expiryYear,
+      ccv: input.card!.ccv,
+    };
+    body.creditCardHolderInfo = {
+      name: input.holder?.name ?? input.card!.holderName,
+      email: input.holder?.email ?? undefined,
+      cpfCnpj: input.holder?.cpfCnpj ?? undefined,
+      mobilePhone: input.holder?.mobilePhone ?? undefined,
+      postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
+      addressNumber: input.holder?.addressNumber ?? '1',
+    };
+    if (input.remoteIp) body.remoteIp = input.remoteIp;
+  }
+
+  const sub = await asaasFetch(ambiente, apiKey, '/subscriptions', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return { id: sub.id, status: sub.status };
+}
+
+export async function cancelSubscription(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  subscriptionId: string,
+): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}`, { method: 'DELETE' });
+}
+
+/** Cobranças geradas por uma assinatura (a primeira já nasce com o vencimento). */
+export async function listSubscriptionPayments(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  subscriptionId: string,
+): Promise<any[]> {
+  const res = await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}/payments`);
+  return Array.isArray(res?.data) ? res.data : [];
+}
+
+/** QR/copia-e-cola do PIX de uma cobrança específica. */
+export async function getPixQrCode(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  paymentId: string,
+): Promise<{ payload?: string; encodedImage?: string }> {
+  return await asaasFetch(ambiente, apiKey, `/payments/${paymentId}/pixQrCode`);
+}

@@ -54,6 +54,8 @@ export interface PlanoModel {
 }
 
 export type AssinaturaStatus = 'trial' | 'ativa' | 'inadimplente' | 'cancelada' | 'expirada';
+export type CicloCobranca = 'mensal' | 'semestral' | 'anual';
+export type FormaAssinatura = 'cartao' | 'pix' | 'boleto';
 
 export interface AssinaturaModel {
   id: string;
@@ -61,10 +63,37 @@ export interface AssinaturaModel {
   planoId: string;
   planoNome?: string;
   status: AssinaturaStatus;
+  ciclo: CicloCobranca | null;
+  formaPagamento: FormaAssinatura | null;
   trialAte: string | null;
   dataInicio: string;
   proximoVencimento: string | null;
+  bloqueioEm: string | null;
   valorPagoUltimo: number | null;
+}
+
+/** Preço de um plano para um ciclo (fonte única — planos_precos_ciclo). */
+export interface PlanoPrecoCicloModel {
+  planoId: string;
+  ciclo: CicloCobranca;
+  precoMensal: number;
+  precoMensalOriginal: number | null;
+}
+
+export type FaturaStatus = 'pendente' | 'pago' | 'vencido' | 'cancelado' | 'estornado';
+
+export interface AssinaturaFaturaModel {
+  id: string;
+  clinicaId: string;
+  descricao: string | null;
+  valor: number;
+  status: FaturaStatus;
+  vencimento: string | null;
+  pagoEm: string | null;
+  formaPagamento: string | null;
+  pixPayload: string | null;
+  urlFatura: string | null;
+  criadoEm: string;
 }
 
 /* ===== Fidelidade (pontos + recompensas) ===== */

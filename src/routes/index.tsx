@@ -180,6 +180,7 @@ export const router = createBrowserRouter([
       { path: '/admin/horarios', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminHorariosPage')) },
       { path: '/admin/promocoes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminGerenciadorPromocoesPage')) },
       { path: '/admin/fidelidade', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminFidelidadePage')) },
+      { path: '/admin/assinatura', element: lazyPage(() => import('@/pages/admin/assinatura/AdminAssinaturaPage')) },
       { path: '/admin/reports-admin', element: lazyPage(() => import('@/pages/admin/relatorios/AdminRelatoriosPage')) },
       { path: '/admin/reports-admin/detalhes/:category', element: lazyPage(() => import('@/pages/admin/relatorios/AdminDetalhesRelatorioPage')) },
       { path: '/admin/confirmacao-logout', element: lazyPage(() => import('@/pages/admin/auth/AdminConfirmacaoLogoutPage')) },
