@@ -46,9 +46,10 @@ Painel Asaas → Integrações → Webhooks:
 - **Eventos**: pagamentos (`PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`,
   `PAYMENT_OVERDUE`, `PAYMENT_REFUNDED`, …).
 
-## Pendência para PRODUÇÃO
+## CPF do cliente
 
-O Asaas exige **CPF/CNPJ** para criar o cliente em produção. Hoje `perfis` não
-guarda CPF — a função aceita `cpf` no body do checkout, mas o ideal é adicionar
-a coluna `perfis.cpf` e coletá-la no cadastro/checkout. Em sandbox dá para testar
-sem CPF dependendo da conta.
+O Asaas exige **CPF/CNPJ** para criar o cliente. O CPF é coletado **uma única
+vez** no checkout online (modal `CpfModal`) e salvo em `perfis.cpf` (migration
+`database/migration_perfil_cpf.sql`). A função usa `perfis.cpf` (ou o `cpf` do
+body como fallback) e retorna `cpf_required` se não houver — mas o frontend já
+garante o CPF antes de chegar ao checkout.

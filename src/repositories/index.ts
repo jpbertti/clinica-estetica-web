@@ -18,5 +18,6 @@ export { termosAssinadosRepo } from './termosAssinados';
 export { fotosAntesDepoisRepo } from './fotosAntesDepois';
 export { nfseRepo } from './nfse';
 export { pagamentosRepo } from './pagamentos';
+export { perfilRepo } from './perfil';
 export { waitlistRepo } from './waitlist';
 export { pushSubscriptionsRepo } from './pushSubscriptions';

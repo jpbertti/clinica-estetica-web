@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Building2, ChevronRight, CreditCard } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
+import { useAuth } from '@/stores/auth';
+import { perfilRepo } from '@/repositories/perfil';
+import { CpfModal } from '@/components/dialogs/CpfModal';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
@@ -17,6 +21,8 @@ export default function OpcoesPagamentoPage() {
   const appointmentId = stateData.appointmentId as string | undefined;
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
+  const userId = useAuth((s) => s.userId);
+  const [showCpf, setShowCpf] = useState(false);
 
   const serviceName = data?.serviceName ?? t('common.procedimento');
   const servicePrice = data?.price ?? t('common.aConsultar');
@@ -25,7 +31,7 @@ export default function OpcoesPagamentoPage() {
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false } });
   };
 
-  const pagarOnline = () => {
+  const irParaCheckout = () => {
     navigate(`${prefix}/checkout`, {
       state: {
         bookingData: data,
@@ -34,6 +40,18 @@ export default function OpcoesPagamentoPage() {
         payCfg: stateData.payCfg,
       },
     });
+  };
+
+  // Pagamento online exige CPF (gateway). Coleta uma única vez se não houver.
+  const pagarOnline = async () => {
+    if (!userId) return irParaCheckout();
+    try {
+      const cpf = await perfilRepo.getCpf(userId);
+      if (cpf) irParaCheckout();
+      else setShowCpf(true);
+    } catch {
+      setShowCpf(true);
+    }
   };
 
   return (
@@ -130,6 +148,17 @@ export default function OpcoesPagamentoPage() {
           </p>
         </div>
       </div>
+
+      {showCpf && userId && (
+        <CpfModal
+          userId={userId}
+          onDone={() => {
+            setShowCpf(false);
+            irParaCheckout();
+          }}
+          onClose={() => setShowCpf(false)}
+        />
+      )}
     </div>
   );
 }

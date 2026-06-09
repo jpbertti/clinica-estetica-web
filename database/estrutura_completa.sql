@@ -102,6 +102,7 @@ CREATE TABLE public.perfis (
     nome_completo                       TEXT NOT NULL,
     email                               TEXT NOT NULL UNIQUE,
     telefone                            TEXT,
+    cpf                                 TEXT,
     tipo                                TEXT NOT NULL DEFAULT 'cliente'
                                         CHECK (tipo IN ('cliente','profissional','admin','super_admin')),
     cargo                               TEXT,

@@ -31,8 +31,11 @@ import { anamneseRepo, appointmentsRepo, fotosAntesDepoisRepo, pagamentosRepo, t
 import type { PagamentoConfigPublico } from '@/types/models';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { useAppConfig } from '@/stores/appConfig';
+import { useAuth } from '@/stores/auth';
+import { perfilRepo } from '@/repositories/perfil';
 import { supabase } from '@/lib/supabase';
 import { currency } from '@/utils/format';
+import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
@@ -74,6 +77,8 @@ export default function DetalhesAgendamentoPage() {
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
   const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
+  const [showCpf, setShowCpf] = useState(false);
+  const userId = useAuth((s) => s.userId);
   const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
 
   // Atualiza com dados frescos do BD (status, pagamento, avaliação) — o objeto
@@ -247,7 +252,7 @@ export default function DetalhesAgendamentoPage() {
     !isPaid && !sinalPago && !isCancelado && !isPacote && valorAPagar > 0 && !!payCfg?.ativo;
   const formaPaga = appointment.formaPagamento ? t(`forma.${appointment.formaPagamento}`) : null;
 
-  const goCheckout = () => {
+  const doCheckout = () => {
     navigate('/checkout', {
       state: {
         appointmentId: appointment.id,
@@ -261,6 +266,18 @@ export default function DetalhesAgendamentoPage() {
         successTo: '/agenda',
       },
     });
+  };
+
+  // Pagamento online exige CPF (gateway). Coleta uma única vez se não houver.
+  const goCheckout = async () => {
+    if (!userId) return doCheckout();
+    try {
+      const cpf = await perfilRepo.getCpf(userId);
+      if (cpf) doCheckout();
+      else setShowCpf(true);
+    } catch {
+      setShowCpf(true);
+    }
   };
 
   // Bloco de ações (reutilizado no card desktop e na barra fixa mobile).
@@ -695,6 +712,17 @@ export default function DetalhesAgendamentoPage() {
           endereco={endereco}
           cidade={cidade}
           uf={uf}
+        />
+      )}
+
+      {showCpf && userId && (
+        <CpfModal
+          userId={userId}
+          onDone={() => {
+            setShowCpf(false);
+            doCheckout();
+          }}
+          onClose={() => setShowCpf(false)}
         />
       )}
     </div>

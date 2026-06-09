@@ -42,6 +42,19 @@ export const cpfMask = (raw: string) => {
   return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4').replace(/-$/, '');
 };
 
+/** Valida um CPF (11 dígitos + dígitos verificadores). */
+export const isValidCpf = (raw: string): boolean => {
+  const cpf = raw.replace(/\D/g, '');
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  const calc = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(cpf[i]) * (len + 1 - i);
+    const rest = (sum * 10) % 11;
+    return rest === 10 ? 0 : rest;
+  };
+  return calc(9) === Number(cpf[9]) && calc(10) === Number(cpf[10]);
+};
+
 /** Formata um número em centavos como string `R$ 1.234,56` para exibir num input. */
 export const currencyMaskFromCents = (cents: number) => {
   const v = (Math.max(0, Math.round(cents)) / 100).toFixed(2);

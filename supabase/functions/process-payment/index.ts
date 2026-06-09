@@ -115,15 +115,18 @@ Deno.serve(async (req: Request) => {
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
 
-  // Dados do cliente (perfil global). OBS: `perfis` ainda não guarda CPF — o
-  // Asaas exige cpfCnpj p/ criar cliente em produção. Adicionar coluna `cpf` e
-  // coletá-lo no checkout é o próximo passo p/ produção (ver README).
+  // Dados do cliente (perfil global). O CPF (perfis.cpf) é coletado no checkout
+  // online e exigido pelo Asaas p/ criar a cobrança.
   const { data: perfil } = await svc
     .from('perfis')
-    .select('nome_completo, email, telefone')
+    .select('nome_completo, email, telefone, cpf')
     .eq('id', user.id)
     .maybeSingle();
-  const cpfCnpj = (body?.cpf as string | undefined)?.replace(/\D/g, '') || null;
+  const cpfCnpj =
+    (perfil?.cpf as string | undefined)?.replace(/\D/g, '') ||
+    (body?.cpf as string | undefined)?.replace(/\D/g, '') ||
+    null;
+  if (!cpfCnpj) return fail('cpf_required');
 
   try {
     const customerId = await findOrCreateCustomer(ambiente, cfg.chave_api, {
