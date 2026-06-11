@@ -43,6 +43,8 @@ const maskExpiry = (v: string) => {
   return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
 };
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const BRANDS: Record<string, string> = { VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'Amex', AMERICAN_EXPRESS: 'Amex', DINERS: 'Diners', HIPERCARD: 'Hipercard', DISCOVER: 'Discover', JCB: 'JCB' };
+const brandLabel = (b: string | null) => (b ? BRANDS[b.toUpperCase()] ?? b.charAt(0).toUpperCase() + b.slice(1).toLowerCase() : 'Cartão');
 
 export default function AdminAssinaturaPage() {
   const t = useT();
@@ -200,8 +202,8 @@ export default function AdminAssinaturaPage() {
                   </div>
                   <div className="fact">
                     <div className="k"><CreditCard /> Forma de pagamento</div>
-                    <div className="v">{assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : '—'}</div>
-                    <div className="s">{statusOk ? 'Renova automaticamente' : 'Defina abaixo'}</div>
+                    <div className="v">{assinatura.cardLast4 ? `${brandLabel(assinatura.cardBrand)} •••• ${assinatura.cardLast4}` : assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : '—'}</div>
+                    <div className="s">{assinatura.cardExp ? `Expira ${assinatura.cardExp}` : statusOk ? 'Renova automaticamente' : 'Defina abaixo'}</div>
                   </div>
                   <div className="fact">
                     <div className="k"><Clock /> Ciclo</div>
@@ -282,6 +284,24 @@ export default function AdminAssinaturaPage() {
                   <div><h2>Forma de pagamento</h2><div className="sub">Como a mensalidade será cobrada.</div></div>
                 </div>
               </div>
+
+              {/* Cartão já cadastrado */}
+              {assinatura?.cardLast4 && (
+                <div className="pay-current">
+                  <span className="brand-card" />
+                  <div className="pi">
+                    <div className="t">{brandLabel(assinatura.cardBrand)} •••• {assinatura.cardLast4}</div>
+                    <div className="s">**** **** **** {assinatura.cardLast4}{assinatura.cardExp ? ` · expira ${assinatura.cardExp}` : ''}</div>
+                  </div>
+                  <span className="ok">{assinatura.status === 'ativa' ? 'Ativo' : t(`sub.status.${assinatura.status}`)}</span>
+                </div>
+              )}
+              {assinatura?.proximoVencimento && (assinatura.cardLast4 || assinatura.formaPagamento) && (
+                <div className="pay-next">
+                  {assinatura.formaPagamento === 'cartao' ? 'Próximo débito' : 'Próximo vencimento'} em <b>{fmtDate(assinatura.proximoVencimento)}</b>
+                  {curTotal != null && <> · {currency(curTotal)}</>}
+                </div>
+              )}
 
               <div className="pay-methods">
                 {(['cartao', 'pix', 'boleto'] as FormaAssinatura[]).map((f) => (

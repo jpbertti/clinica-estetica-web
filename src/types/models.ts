@@ -70,6 +70,10 @@ export interface AssinaturaModel {
   proximoVencimento: string | null;
   bloqueioEm: string | null;
   valorPagoUltimo: number | null;
+  /** Cartão salvo (só exibição). */
+  cardBrand: string | null;
+  cardLast4: string | null;
+  cardExp: string | null;
 }
 
 /** Preço de um plano para um ciclo (fonte única — planos_precos_ciclo). */

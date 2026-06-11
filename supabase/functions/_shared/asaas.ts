@@ -196,12 +196,12 @@ export interface CreateSubscriptionInput {
   remoteIp?: string;
 }
 
-/** Cria a assinatura recorrente no Asaas. Retorna o id da assinatura. */
+/** Cria a assinatura recorrente no Asaas. Retorna o id e o cartão tokenizado. */
 export async function createSubscription(
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: CreateSubscriptionInput,
-): Promise<{ id: string; status: string }> {
+): Promise<{ id: string; status: string; cardBrand?: string | null; cardLast4?: string | null }> {
   const body: Record<string, unknown> = {
     customer: input.customerId,
     billingType: BILLING_MAP[input.forma],
@@ -235,7 +235,12 @@ export async function createSubscription(
     method: 'POST',
     body: JSON.stringify(body),
   });
-  return { id: sub.id, status: sub.status };
+  return {
+    id: sub.id,
+    status: sub.status,
+    cardBrand: sub.creditCard?.creditCardBrand ?? null,
+    cardLast4: sub.creditCard?.creditCardNumber ?? null, // Asaas devolve só os 4 finais
+  };
 }
 
 export async function cancelSubscription(

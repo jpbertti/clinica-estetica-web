@@ -176,6 +176,10 @@ CREATE TABLE public.assinaturas_clinicas (
     forma_pagamento             TEXT CHECK (forma_pagamento IS NULL OR forma_pagamento IN ('cartao','pix','boleto')),
     -- Quando o acesso será/foi bloqueado por inadimplência (vencimento + carência).
     bloqueio_em                 TIMESTAMPTZ,
+    -- Cartão salvo (apenas exibição): bandeira, últimos 4 e validade "MM/AA".
+    card_brand                  TEXT,
+    card_last4                  TEXT,
+    card_exp                    TEXT,
     trial_ate                   TIMESTAMPTZ,
     data_inicio                 TIMESTAMPTZ NOT NULL DEFAULT now(),
     proximo_vencimento          TIMESTAMPTZ,

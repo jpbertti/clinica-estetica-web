@@ -93,6 +93,16 @@ export const ASSINATURA_CSS = `
 .vas .change-foot .summ b{color:var(--green-700);font-weight:700;}
 .vas .change-foot .summ .new{color:var(--gold-600);}
 
+.vas .pay-current{margin:20px 26px 0;display:flex;align-items:center;gap:14px;background:var(--white);border:1px solid var(--divider);border-radius:var(--r-md);padding:16px 18px;}
+.vas .brand-card{width:48px;height:32px;border-radius:7px;background:linear-gradient(135deg,#1a2b6b,#3454c4);position:relative;flex:none;box-shadow:var(--sh-xs);}
+.vas .brand-card::after{content:"";position:absolute;right:6px;bottom:6px;width:16px;height:11px;border-radius:50%;background:#f0a02e;opacity:.92;box-shadow:-7px 0 0 #e74c3c;}
+.vas .pay-current .pi{flex:1;min-width:0;}
+.vas .pay-current .pi .t{font-size:14.5px;font-weight:700;color:var(--ink);}
+.vas .pay-current .pi .s{font-size:12.5px;color:var(--muted);margin-top:1px;letter-spacing:.04em;}
+.vas .pay-current .ok{font-size:11px;font-weight:700;color:var(--green);background:var(--green-100);padding:4px 10px;border-radius:var(--r-pill);}
+.vas .pay-next{margin:10px 26px 0;font-size:13px;color:var(--ink-light);}
+.vas .pay-next b{color:var(--green-700);}
+
 .vas .pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 26px 0;}
 .vas .pm{border:1.5px solid var(--divider);background:var(--white);border-radius:var(--r-md);padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--green-700);font-weight:600;font-size:13px;transition:all .2s;}
 .vas .pm svg{width:20px;height:20px;}

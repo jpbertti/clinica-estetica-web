@@ -133,6 +133,9 @@ Deno.serve(async (req: Request) => {
       remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
     });
 
+    // Dados do cartão salvo (só exibição) — limpa quando muda p/ PIX/boleto.
+    const cardExp = forma === 'cartao' && card ? `${card.expiryMonth}/${String(card.expiryYear).slice(-2)}` : null;
+
     // Guarda os vínculos na assinatura (status final virá pelo webhook).
     await svc
       .from('assinaturas_clinicas')
@@ -143,6 +146,9 @@ Deno.serve(async (req: Request) => {
         gateway_subscription_id: sub.id,
         gateway_customer_id: customerId,
         proximo_vencimento: today(),
+        card_brand: forma === 'cartao' ? sub.cardBrand ?? null : null,
+        card_last4: forma === 'cartao' ? sub.cardLast4 ?? null : null,
+        card_exp: cardExp,
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);

@@ -37,6 +37,9 @@ const mapAssinatura = (row: any): AssinaturaModel => ({
   proximoVencimento: row.proximo_vencimento,
   bloqueioEm: row.bloqueio_em ?? null,
   valorPagoUltimo: row.valor_pago_ultimo != null ? Number(row.valor_pago_ultimo) : null,
+  cardBrand: row.card_brand ?? null,
+  cardLast4: row.card_last4 ?? null,
+  cardExp: row.card_exp ?? null,
 });
 
 const mapFatura = (row: any): AssinaturaFaturaModel => ({
