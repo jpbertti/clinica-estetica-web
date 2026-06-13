@@ -101,6 +101,10 @@ export interface CreatePaymentResult {
   status: string; // PENDING | CONFIRMED | RECEIVED | ...
   pixPayload?: string;
   pixQrBase64?: string;
+  cardBrand?: string | null;
+  cardLast4?: string | null;
+  installmentCount?: number | null;
+  installmentValue?: number | null;
 }
 
 /** Cria a cobrança no Asaas. PIX retorna QR; cartão confirma sincronamente. */
@@ -149,7 +153,14 @@ export async function createPayment(
     body: JSON.stringify(body),
   });
 
-  const result: CreatePaymentResult = { id: payment.id, status: payment.status };
+  const result: CreatePaymentResult = {
+    id: payment.id,
+    status: payment.status,
+    cardBrand: payment.creditCard?.creditCardBrand ?? null,
+    cardLast4: payment.creditCard?.creditCardNumber ?? null,
+    installmentCount: input.parcelas > 1 ? input.parcelas : null,
+    installmentValue: payment.installmentValue ?? null,
+  };
 
   if (input.metodo === 'pix') {
     const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);

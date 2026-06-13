@@ -324,10 +324,15 @@ export const useAuth = create<AuthState>((set, get) => ({
     await get().refreshClinicas();
     set({ isAuthenticated: true });
     track('login', { tipo: get().userTipo });
-    // Boas-vindas da Vellora para clientes (uma vez só; best-effort).
-    if (get().userTipo === 'cliente') {
+    // Boas-vindas da Vellora (uma vez só; best-effort) — mensagem por papel.
+    {
       const uid = get().userId;
-      if (uid) notificationsRepo.ensureWelcome(uid, get().userNome).catch(() => {});
+      const tipo = get().userTipo;
+      if (uid && tipo === 'cliente') {
+        notificationsRepo.ensureWelcome(uid, get().userNome).catch(() => {});
+      } else if (uid && (tipo === 'admin' || tipo === 'profissional')) {
+        notificationsRepo.ensureWelcomeAdmin(uid, get().userNome).catch(() => {});
+      }
     }
   },
 

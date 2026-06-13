@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  Gift,
   Key,
   Loader2,
   Mail,
@@ -21,7 +22,7 @@ import {
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
-import type { PlanoModel } from '@/types/models';
+import type { CicloCobranca, PlanoModel, PlanoPrecoCicloModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -43,6 +44,8 @@ function slugify(s: string) {
 
 type Step = 1 | 2 | 3 | 4;
 
+const MESES_CICLO: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
+
 export default function CadastroClinicaPage() {
   const navigate = useNavigate();
   const t = useT();
@@ -51,6 +54,8 @@ export default function CadastroClinicaPage() {
 
   const [step, setStep] = useState<Step>(1);
   const [planos, setPlanos] = useState<PlanoModel[]>([]);
+  const [precosCiclo, setPrecosCiclo] = useState<PlanoPrecoCicloModel[]>([]);
+  const [cycle, setCycle] = useState<CicloCobranca>('anual');
   const [loadingPlanos, setLoadingPlanos] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
@@ -80,6 +85,12 @@ export default function CadastroClinicaPage() {
   // LGPD — aceite obrigatório na revisão
   const [aceito, setAceito] = useState(false);
 
+  // Pular a escolha do plano → testa a melhor versão (Empresarial). Trial = 30 dias
+  // tanto escolhendo um plano quanto pulando.
+  const [skipModalOpen, setSkipModalOpen] = useState(false);
+  const [planSkipped, setPlanSkipped] = useState(false);
+  const trialDias = 30;
+
   // Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -95,8 +106,12 @@ export default function CadastroClinicaPage() {
   useEffect(() => {
     (async () => {
       try {
-        const list = await subscriptionsRepo.listAtivos();
+        const [list, precos] = await Promise.all([
+          subscriptionsRepo.listAtivos(),
+          subscriptionsRepo.listPrecosCiclo().catch(() => [] as PlanoPrecoCicloModel[]),
+        ]);
         setPlanos(list);
+        setPrecosCiclo(precos);
         if (list.length > 0) setPlanoId(list[0].id);
       } catch (e: any) {
         toast.error(t('reg.loadPlansError') + (e?.message ?? ''));
@@ -118,6 +133,20 @@ export default function CadastroClinicaPage() {
     () => planos.find((p) => p.id === planoId),
     [planos, planoId]
   );
+
+  // Melhor plano (último por ordem) — usado ao "pular" a escolha (trial completo).
+  const melhorPlano = useMemo(
+    () => (planos.length ? planos[planos.length - 1] : undefined),
+    [planos]
+  );
+
+  // Preço de um plano no ciclo escolhido (fonte: planos_precos_ciclo; cai no
+  // preço do plano se a tabela não tiver a linha).
+  const precoDoPlano = (p: PlanoModel, ciclo: CicloCobranca) => {
+    const row = precosCiclo.find((x) => x.planoId === p.id && x.ciclo === ciclo);
+    if (row) return { mensal: row.precoMensal, original: row.precoMensalOriginal };
+    return { mensal: p.precoMensal, original: p.precoOriginal };
+  };
 
   const validateStep = (s: Step): Record<string, string> => {
     const errs: Record<string, string> = {};
@@ -199,6 +228,23 @@ export default function CadastroClinicaPage() {
     setStep((step - 1) as Step);
   };
 
+  // Step 3: escolher um plano vai direto pra revisão (trial padrão de 14 dias).
+  const handleChoosePlan = (id: string) => {
+    setPlanoId(id);
+    setPlanSkipped(false);
+    setErrors({});
+    setStep(4);
+  };
+
+  // Step 3: pular a escolha → 30 dias testando a MELHOR versão (plano Empresarial).
+  const handleSkipPlan = () => {
+    setPlanSkipped(true);
+    if (melhorPlano) setPlanoId(melhorPlano.id);
+    setSkipModalOpen(false);
+    setErrors({});
+    setStep(4);
+  };
+
   // Monta o endereço completo a partir de rua, número, bairro, cidade e UF.
   const montarEndereco = () => {
     const linha1 = [clinicaRua.trim(), clinicaNumero.trim()].filter(Boolean).join(', ');
@@ -226,7 +272,7 @@ export default function CadastroClinicaPage() {
         clinicaUf: clinicaUf.trim().toUpperCase(),
         clinicaDescricao: clinicaDescricao.trim(),
         planoId,
-        trialDias: 14,
+        trialDias,
       });
       // Auto-login
       await login(ownerEmail.trim(), ownerPassword);
@@ -281,12 +327,14 @@ export default function CadastroClinicaPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-        <StepIndicator step={step} />
+      <main className="mx-auto max-w-5xl px-4 py-8 md:px-6">
+        <div className="mx-auto max-w-3xl">
+          <StepIndicator step={step} />
+        </div>
 
         <div className="mt-6">
           {step === 1 && (
-            <Card>
+            <Card className="mx-auto max-w-2xl">
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
                 {t('reg.step1Title')}
               </h2>
@@ -354,7 +402,7 @@ export default function CadastroClinicaPage() {
           )}
 
           {step === 2 && (
-            <Card>
+            <Card className="mx-auto max-w-2xl">
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
                 {t('reg.step2Title')}
               </h2>
@@ -466,19 +514,69 @@ export default function CadastroClinicaPage() {
               <h2 className="mb-1 text-center font-display text-2xl font-bold text-primary">
                 {t('reg.step3Title')}
               </h2>
-              <p className="mb-6 text-center text-sm text-ink-muted">
+              <p className="text-center text-sm text-ink-muted">
                 {t('reg.step3Sub')}
               </p>
+              <p className="mb-6 text-center text-xs font-semibold text-accent">
+                {t('reg.skipHintTrial')}
+              </p>
+
+              {/* Ciclo: mensal / semestral / anual */}
+              {!loadingPlanos && (
+                <div className="mb-8 flex justify-center">
+                  <div className="inline-flex items-center gap-1 rounded-full border border-divider bg-white p-1 shadow-card">
+                    {(
+                      [
+                        { key: 'mensal', label: t('lp.plans.monthly') },
+                        { key: 'semestral', label: t('lp.plans.semestral') },
+                        { key: 'anual', label: t('lp.plans.annual'), badge: t('lp.plans.annualBadge') },
+                      ] as { key: CicloCobranca; label: string; badge?: string }[]
+                    ).map((c) => {
+                      const on = cycle === c.key;
+                      return (
+                        <button
+                          key={c.key}
+                          type="button"
+                          onClick={() => setCycle(c.key)}
+                          className={cn(
+                            'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition',
+                            on ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:text-primary'
+                          )}
+                        >
+                          {c.label}
+                          {c.badge && (
+                            <span
+                              className={cn(
+                                'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                                on ? 'bg-white/20 text-white' : 'bg-soft-gold text-accent'
+                              )}
+                            >
+                              {c.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {loadingPlanos ? (
                 <Loading />
               ) : (
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid items-stretch gap-5 md:grid-cols-3">
                   {planos.map((p) => (
                     <PlanoCard
                       key={p.id}
                       plano={p}
-                      selected={planoId === p.id}
-                      onSelect={() => setPlanoId(p.id)}
+                      cycle={cycle}
+                      price={precoDoPlano(p, cycle)}
+                      selected={planoId === p.id && !planSkipped}
+                      onSelect={() => {
+                        setPlanoId(p.id);
+                        setPlanSkipped(false);
+                      }}
+                      onChoose={() => handleChoosePlan(p.id)}
                     />
                   ))}
                 </div>
@@ -488,16 +586,36 @@ export default function CadastroClinicaPage() {
                   {errors.plano}
                 </p>
               )}
+
+              {/* Card: pular a escolha do plano (ganha 30 dias grátis) */}
+              <button
+                type="button"
+                onClick={() => setSkipModalOpen(true)}
+                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent transition group-hover:scale-110">
+                    <Gift className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block font-display text-base font-bold text-primary group-hover:text-accent">
+                      {t('reg.skipStep')}
+                    </span>
+                    <span className="block text-xs text-ink-muted">{t('reg.skipHint')}</span>
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-accent transition group-hover:translate-x-1" />
+              </button>
             </div>
           )}
 
           {step === 4 && planoSelecionado && (
-            <Card>
+            <Card className="mx-auto max-w-2xl">
               <h2 className="mb-1 font-display text-xl font-bold text-primary">
                 {t('reg.step4Title')}
               </h2>
               <p className="mb-5 text-sm text-ink-muted">
-                {t('reg.step4SubA')}<b>{t('reg.trial14')}</b>{t('reg.step4SubB')}<b>{planoSelecionado.nome}</b>{t('reg.step4SubC')}
+                {t('reg.step4SubA')}<b>{t('reg.trial30')}</b>{t('reg.step4SubB')}<b>{planoSelecionado.nome}</b>{t('reg.step4SubC')}
               </p>
 
               <div className="space-y-4">
@@ -523,11 +641,24 @@ export default function CadastroClinicaPage() {
                 />
                 <SummarySection
                   title={t('reg.plan')}
-                  items={[
-                    [t('reg.plan'), planoSelecionado.nome],
-                    [t('reg.priceAfterTrial'), `${currency(planoSelecionado.precoMensal)}${t('reg.perMonth')}`],
-                    [t('reg.freeTrial'), t('reg.days14')],
-                  ]}
+                  items={(() => {
+                    const pr = precoDoPlano(planoSelecionado, cycle);
+                    const totalSel = pr.mensal * MESES_CICLO[cycle];
+                    const cicloLabel =
+                      cycle === 'mensal'
+                        ? t('lp.plans.monthly')
+                        : cycle === 'semestral'
+                          ? t('lp.plans.semestral')
+                          : t('lp.plans.annual');
+                    const rows: Array<[string, string]> = [
+                      [t('reg.plan'), planoSelecionado.nome],
+                      [t('reg.cycle'), cicloLabel],
+                      [t('reg.priceAfterTrial'), `${currency(pr.mensal)}${t('reg.perMonth')}`],
+                    ];
+                    if (cycle !== 'mensal') rows.push([t('reg.totalPeriod'), currency(totalSel)]);
+                    rows.push([t('reg.freeTrial'), t('reg.days30')]);
+                    return rows;
+                  })()}
                   onEdit={() => setStep(3)}
                 />
 
@@ -569,15 +700,14 @@ export default function CadastroClinicaPage() {
           ) : (
             <span />
           )}
-          {step < 4 ? (
+          {step < 3 ? (
             <Button
               rightIcon={<ArrowRight className="h-4 w-4" />}
               onClick={handleNext}
-              disabled={loadingPlanos && step === 3}
             >
               {t('reg.continue')}
             </Button>
-          ) : (
+          ) : step === 4 ? (
             <Button
               leftIcon={<CheckCircle2 className="h-4 w-4" />}
               onClick={handleSubmit}
@@ -585,9 +715,18 @@ export default function CadastroClinicaPage() {
             >
               {t('reg.createAccount')}
             </Button>
+          ) : (
+            <span />
           )}
         </div>
       </main>
+
+      <SkipTrialModal
+        open={skipModalOpen}
+        planoNome={melhorPlano?.nome}
+        onClose={() => setSkipModalOpen(false)}
+        onConfirm={handleSkipPlan}
+      />
     </div>
   );
 }
@@ -635,54 +774,181 @@ function StepIndicator({ step }: { step: Step }) {
 
 function PlanoCard({
   plano,
+  cycle,
+  price,
   selected,
   onSelect,
+  onChoose,
 }: {
   plano: PlanoModel;
+  cycle: CicloCobranca;
+  price: { mensal: number; original: number | null };
   selected: boolean;
   onSelect: () => void;
+  onChoose: () => void;
 }) {
   const t = useT();
+  const hasPromo = price.original != null && price.original > price.mensal;
+  const total = price.mensal * MESES_CICLO[cycle];
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
       className={cn(
-        'flex flex-col rounded-2xl bg-white p-5 text-left shadow-card transition hover:shadow-elev',
-        selected && 'ring-2 ring-primary'
+        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-7 text-left shadow-card transition-all duration-300',
+        'ring-offset-2 ring-offset-bg',
+        selected
+          ? '-translate-y-1 ring-2 ring-accent shadow-elev'
+          : 'ring-1 ring-transparent hover:-translate-y-1 hover:shadow-elev hover:ring-2 hover:ring-accent/40'
       )}
     >
-      <div className="flex items-start justify-between">
-        <h3 className="font-display text-xl font-bold text-primary">{plano.nome}</h3>
-        {selected && (
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white">
-            <Check className="h-4 w-4" />
-          </span>
-        )}
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-display text-2xl font-bold text-primary">{plano.nome}</h3>
+        <span
+          className={cn(
+            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300',
+            selected ? 'scale-100 bg-accent text-white shadow-card' : 'scale-90 bg-soft-gold text-accent'
+          )}
+        >
+          <Check className="h-4 w-4" />
+        </span>
       </div>
       {plano.descricao && (
-        <p className="mt-1 text-sm text-ink-muted">{plano.descricao}</p>
+        <p className="mt-1 min-h-[2.75rem] text-sm text-ink-muted">{plano.descricao}</p>
       )}
-      <p className="mt-4">
-        {plano.precoOriginal != null && plano.precoOriginal > plano.precoMensal && (
-          <span className="mr-2 align-middle text-sm font-semibold text-ink-muted line-through">
-            {currency(plano.precoOriginal)}
+
+      {/* Preço: promoção em destaque, valor cheio riscado embaixo */}
+      <div className="mt-5">
+        <div className="flex items-end gap-1.5">
+          <span className="font-display text-4xl font-bold text-primary">
+            {currency(price.mensal)}
           </span>
+          <span className="mb-1.5 text-sm text-ink-muted">{t('reg.perMonth')}</span>
+        </div>
+        {hasPromo && (
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="text-sm font-semibold text-ink-muted line-through">
+              {t('reg.priceFrom')} {currency(price.original!)}
+            </span>
+            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+              {t('reg.promo')}
+            </span>
+          </div>
         )}
-        <span className="font-display text-3xl font-bold text-primary">
-          {currency(plano.precoMensal)}
-        </span>
-        <span className="ml-1 text-sm text-ink-muted">{t('reg.perMonth')}</span>
-      </p>
-      <ul className="mt-4 flex-1 space-y-2">
+        {cycle !== 'mensal' && (
+          <p className="mt-1.5 text-xs text-ink-muted">
+            {cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
+            {currency(total)}
+          </p>
+        )}
+      </div>
+
+      <ul className="mt-5 flex-1 space-y-2">
         {plano.recursos.map((r, i) => (
           <li key={i} className="flex items-start gap-2 text-sm text-ink">
             <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-            {r}
+            <span className="leading-snug">{r}</span>
           </li>
         ))}
       </ul>
-    </button>
+
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onChoose();
+        }}
+        className={cn(
+          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition',
+          selected
+            ? 'bg-accent text-white shadow-card hover:opacity-90'
+            : 'border border-primary/20 text-primary hover:bg-primary/5'
+        )}
+      >
+        {t('reg.choose')} <ArrowRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+/** Modal de confirmação ao pular a escolha do plano (ganha 30 dias grátis). */
+function SkipTrialModal({
+  open,
+  planoNome,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  planoNome?: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const t = useT();
+  if (!open) return null;
+  const start = new Date();
+  const end = new Date();
+  end.setDate(end.getDate() + 30);
+  const fmt = (d: Date) =>
+    d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-elev md:p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
+          <Gift className="h-7 w-7" />
+        </div>
+        <h3 className="mt-4 text-center font-display text-xl font-bold text-primary">
+          {t('reg.skipModalTitle')}
+        </h3>
+        <p className="mt-2 text-center text-sm text-ink-muted">{t('reg.skipModalDesc')}</p>
+
+        <div className="mt-5 rounded-2xl border border-accent/30 bg-soft-gold/40 p-4">
+          <p className="text-center text-xs font-bold uppercase tracking-widest text-accent">
+            {t('reg.trial30')}
+            {planoNome ? ` · ${t('reg.plan')} ${planoNome}` : ''}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+                {t('reg.trialStartsAt')}
+              </p>
+              <p className="mt-1 text-sm font-bold text-primary">{fmt(start)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+                {t('reg.trialEndsAt')}
+              </p>
+              <p className="mt-1 text-sm font-bold text-primary">{fmt(end)}</p>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-4 rounded-xl bg-bg px-3 py-2.5 text-center text-xs text-ink-muted">
+          {t('reg.skipModalWarn')}
+        </p>
+
+        <div className="mt-5 flex flex-col gap-2">
+          <Button leftIcon={<Gift className="h-4 w-4" />} onClick={onConfirm}>
+            {t('reg.skipConfirm')}
+          </Button>
+          <Button variant="text" onClick={onClose}>
+            {t('reg.skipCancel')}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

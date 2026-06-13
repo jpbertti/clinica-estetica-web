@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
-import { currency } from '@/utils/format';
+import { currency, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 import type {
   AssinaturaFaturaModel,
@@ -67,6 +67,8 @@ export default function AdminAssinaturaPage() {
   const [cardName, setCardName] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
+  const [cardPhone, setCardPhone] = useState('');
+  const [parcelas, setParcelas] = useState(1);
   const [saving, setSaving] = useState(false);
   const [pix, setPix] = useState<{ payload: string | null; qrBase64?: string; url: string | null } | null>(null);
 
@@ -100,6 +102,10 @@ export default function AdminAssinaturaPage() {
   const precoMensal = precoDe(planoId, ciclo);
   const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;
 
+  // Parcelamento: só cartão em ciclo semestral/anual (até o nº de meses do ciclo).
+  const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' ? MESES[ciclo] : 1;
+  const parcelasSel = Math.min(parcelas, maxParcelas);
+
   // Dados do plano atual (hero)
   const curCiclo = assinatura?.ciclo ?? 'mensal';
   const curPreco = assinatura ? precoDe(assinatura.planoId, curCiclo) : null;
@@ -111,7 +117,11 @@ export default function AdminAssinaturaPage() {
   );
 
   const cartaoValido =
-    onlyDigits(cardNumber).length >= 13 && cardName.trim().length >= 3 && onlyDigits(cardExpiry).length === 4 && onlyDigits(cardCvv).length >= 3;
+    onlyDigits(cardNumber).length >= 13 &&
+    cardName.trim().length >= 3 &&
+    onlyDigits(cardExpiry).length === 4 &&
+    onlyDigits(cardCvv).length >= 3 &&
+    onlyDigits(cardPhone).length >= 10;
   const cpfValido = onlyDigits(cpfCnpj).length === 11 || onlyDigits(cpfCnpj).length === 14;
   const podeAtualizar = !!planoId && changed && cpfValido && (forma !== 'cartao' || cartaoValido);
 
@@ -126,6 +136,8 @@ export default function AdminAssinaturaPage() {
         ciclo,
         forma,
         cpfCnpj: onlyDigits(cpfCnpj),
+        holderPhone: onlyDigits(cardPhone) || undefined,
+        parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
         card:
           forma === 'cartao'
             ? { holderName: cardName.trim(), number: onlyDigits(cardNumber), expiryMonth: onlyDigits(cardExpiry).slice(0, 2), expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4), ccv: cardCvv }
@@ -181,15 +193,15 @@ export default function AdminAssinaturaPage() {
               <div className="hero-grid">
                 <div className="hero-l">
                   <span className="tag"><span className="dot" />{t(`sub.status.${assinatura.status}`)}</span>
-                  <div className="pname">{t('sub.planLabel')} {planoNome(assinatura.planoId)}{assinatura.ciclo && <> · <span>{cycleName(assinatura.ciclo)}</span></>}</div>
-                  <p className="pdesc">{planos.find((p) => p.id === assinatura.planoId)?.descricao ?? ''}</p>
-                  {curPreco != null && (
+                  <div className="pname">{t('sub.planLabel')} {planoNome(planoId)} · <span>{cycleName(ciclo)}</span></div>
+                  <p className="pdesc">{planos.find((p) => p.id === planoId)?.descricao ?? ''}</p>
+                  {precoMensal != null && (
                     <div className="hero-price">
                       <span className="cur">R$</span>
-                      <span className="amt">{curPreco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                      <span className="amt">{precoMensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                       <span className="per">/mês</span>
-                      {assinatura.ciclo && assinatura.ciclo !== 'mensal' && curTotal != null && (
-                        <span className="yr">{currency(curTotal)} {assinatura.ciclo === 'anual' ? 'ao ano' : 'no semestre'}</span>
+                      {ciclo !== 'mensal' && total != null && (
+                        <span className="yr">{currency(total)} {ciclo === 'anual' ? 'ao ano' : 'no semestre'}</span>
                       )}
                     </div>
                   )}
@@ -198,7 +210,7 @@ export default function AdminAssinaturaPage() {
                   <div className="fact">
                     <div className="k"><Calendar /> Próxima cobrança</div>
                     <div className="v">{fmtDate(assinatura.proximoVencimento)}</div>
-                    {curTotal != null && <div className="s">{currency(curTotal)}</div>}
+                    {total != null && <div className="s">{currency(total)}</div>}
                   </div>
                   <div className="fact">
                     <div className="k"><CreditCard /> Forma de pagamento</div>
@@ -207,7 +219,7 @@ export default function AdminAssinaturaPage() {
                   </div>
                   <div className="fact">
                     <div className="k"><Clock /> Ciclo</div>
-                    <div className="v">{assinatura.ciclo ? cycleName(assinatura.ciclo) : '—'}</div>
+                    <div className="v">{cycleName(ciclo)}</div>
                     <div className="s">{assinatura.status === 'trial' ? `Trial até ${fmtDate(assinatura.trialAte)}` : 'Renovação automática'}</div>
                   </div>
                   <div className="fact">
@@ -321,10 +333,27 @@ export default function AdminAssinaturaPage() {
                   <>
                     <div className="field"><label className="lbl">Número do cartão</label><input className="inp" value={cardNumber} onChange={(e) => setCardNumber(maskCard(e.target.value))} placeholder="0000 0000 0000 0000" inputMode="numeric" /></div>
                     <div className="field"><label className="lbl">Nome impresso no cartão</label><input className="inp" value={cardName} onChange={(e) => setCardName(e.target.value.toUpperCase())} placeholder="Nome como no cartão" /></div>
+                    <div className="field"><label className="lbl">Telefone do titular (com DDD)</label><input className="inp" value={cardPhone} onChange={(e) => setCardPhone(phoneMask(e.target.value))} placeholder="(11) 99999-9999" inputMode="numeric" /></div>
                     <div className="field-row">
                       <div className="field"><label className="lbl">Validade</label><input className="inp" value={cardExpiry} onChange={(e) => setCardExpiry(maskExpiry(e.target.value))} placeholder="MM/AA" inputMode="numeric" /></div>
                       <div className="field"><label className="lbl">CVV</label><input className="inp" value={cardCvv} onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))} placeholder="123" inputMode="numeric" /></div>
                     </div>
+                    {ciclo !== 'mensal' && total != null && (
+                      <div className="field">
+                        <label className="lbl">Parcelamento</label>
+                        <select className="inp" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>
+                          {Array.from({ length: maxParcelas }, (_, i) => i + 1).map((n) => (
+                            <option key={n} value={n}>
+                              {n}x de {currency(Math.round((total / n) * 100) / 100)}{n === 1 ? ' (à vista)' : ' sem juros'}
+                            </option>
+                          ))}
+                        </select>
+                        <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-light)' }}>
+                          Total {currency(total)}
+                          {parcelasSel > 1 ? ' · parcelado sem juros' : ''}
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
 
@@ -341,6 +370,32 @@ export default function AdminAssinaturaPage() {
                       </>
                     )}
                     {pix.url && <a className="btn btn-ghost btn-sm" href={pix.url} target="_blank" rel="noreferrer">{t('sub.openInvoice')}</a>}
+                  </div>
+                )}
+
+                <button
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  disabled={!podeAtualizar || saving}
+                  onClick={atualizar}
+                >
+                  {saving
+                    ? t('common.saving')
+                    : forma === 'cartao'
+                      ? 'Salvar cartão e assinar'
+                      : forma === 'pix'
+                        ? 'Gerar PIX para pagar'
+                        : 'Gerar boleto'}
+                </button>
+                {!podeAtualizar && !saving && (
+                  <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--ink-light)', textAlign: 'center' }}>
+                    {!cpfValido
+                      ? 'Informe um CPF/CNPJ válido para continuar.'
+                      : forma === 'cartao' && !cartaoValido
+                        ? 'Preencha os dados do cartão para assinar.'
+                        : !changed
+                          ? 'Você já está usando essa forma de pagamento.'
+                          : 'Selecione um plano para continuar.'}
                   </div>
                 )}
 

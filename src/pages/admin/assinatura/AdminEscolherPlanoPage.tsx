@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowRight, Check, Clock, CreditCard, FileText, Lock, QrCode, ShieldCheck } from 'lucide-react';
@@ -48,6 +48,13 @@ export default function AdminEscolherPlanoPage() {
   const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
   const [ciclo, setCiclo] = useState<CicloCobranca>('anual');
   const [selected, setSelected] = useState('');
+  const ctaRef = useRef<HTMLDivElement>(null);
+
+  /** Seleciona o plano e leva o usuário direto para a barra de pagamento. */
+  const selecionarEir = (pid: string) => {
+    setSelected(pid);
+    requestAnimationFrame(() => ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
 
   useEffect(() => {
     if (!clinicaId) return;
@@ -123,6 +130,7 @@ export default function AdminEscolherPlanoPage() {
           const total = pm != null ? Math.round(pm * MESES[ciclo] * 100) / 100 : null;
           return (
             <div key={p.id} className={`plan${featured ? ' featured' : ''}${sel ? ' sel' : ''}`} onClick={() => setSelected(p.id)}>
+              {/* clique no card seleciona; o botão abaixo seleciona e rola até o pagamento */}
               {featured && <div className="plan-badge">Mais popular</div>}
               <div className="ptop">
                 <div className="pname">{p.nome}</div>
@@ -133,7 +141,7 @@ export default function AdminEscolherPlanoPage() {
               <div className="pannual">
                 {ciclo === 'mensal' ? 'Cobrado mensalmente' : <><b>{total != null ? currency(total) : '—'}</b> {ciclo === 'anual' ? 'ao ano · economize 2 meses' : 'no semestre'}</>}
               </div>
-              <button className="select-btn">{sel ? 'Plano selecionado' : 'Selecionar plano'}</button>
+              <button className="select-btn" onClick={(e) => { e.stopPropagation(); selecionarEir(p.id); }}>{sel ? 'Plano selecionado' : 'Selecionar plano'}</button>
               <ul>
                 {p.recursos.map((r, j) => (
                   <li key={j}><span className="tk"><Check /></span>{r}</li>
@@ -189,7 +197,7 @@ export default function AdminEscolherPlanoPage() {
       </section>
 
       {/* CTA */}
-      <div className="cta-bar">
+      <div className="cta-bar" ref={ctaRef}>
         <div className="info">
           <div className="lbl">Plano selecionado</div>
           <div className="val">{selPlano?.nome ?? '—'} {cycleName(ciclo)} {selPreco != null && <span>· {currency(selPreco)}/mês</span>}</div>

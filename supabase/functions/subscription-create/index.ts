@@ -20,9 +20,11 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
+  createPayment,
   createSubscription,
   findOrCreateCustomer,
   getPixQrCode,
+  isPaidStatus,
   listSubscriptionPayments,
   type AsaasAmbiente,
   type Ciclo,
@@ -39,7 +41,14 @@ const json = (b: unknown, status = 200) =>
 const fail = (code: string, message?: string) => json({ ok: false, code, message });
 
 const MESES: Record<Ciclo, number> = { mensal: 1, semestral: 6, anual: 12 };
+// Máximo de parcelas no cartão por ciclo (não parcela além do período).
+const MAX_PARCELAS: Record<Ciclo, number> = { mensal: 1, semestral: 6, anual: 12 };
 const today = () => new Date().toISOString().slice(0, 10);
+const addMonths = (iso: string, m: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + m);
+  return d.toISOString().slice(0, 10);
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -104,13 +113,88 @@ Deno.serve(async (req: Request) => {
     await svc.from('clinicas').update({ cpf_cnpj: cpfCnpj }).eq('id', clinicaId);
   }
 
+  // Telefone do titular (cartão exige). Usa o informado no form ou o da clínica.
+  const phone = (body?.holderPhone as string | undefined)?.replace(/\D/g, '') || (clinica.telefone ?? '').replace(/\D/g, '') || null;
+  if (forma === 'cartao' && !phone) return fail('phone_required');
+
+  // Parcelamento (só cartão em ciclo semestral/anual). Mensal sempre 1x.
+  const parcelas =
+    forma === 'cartao' && ciclo !== 'mensal'
+      ? Math.min(Math.max(parseInt(String(body?.parcelas ?? 1), 10) || 1, 1), MAX_PARCELAS[ciclo as Ciclo])
+      : 1;
+
   try {
     const customerId = await findOrCreateCustomer(ambiente, apiKey, {
       name: clinica.nome_comercial ?? 'Clínica',
       email: clinica.email_contato ?? user.email,
       cpfCnpj,
-      mobilePhone: clinica.telefone ?? null,
+      mobilePhone: phone,
     });
+
+    // ── Cartão PARCELADO (semestral/anual em Nx) → cobrança avulsa, NÃO recorrente.
+    //    A renovação do próximo período é manual (nova cobrança). O webhook
+    //    confirma o pagamento pelo externalReference = clinicaId.
+    if (forma === 'cartao' && parcelas > 1) {
+      const pay = await createPayment(ambiente, apiKey, {
+        customerId,
+        metodo: 'cartao_credito',
+        valor,
+        parcelas,
+        dueDate: today(),
+        description: `Plano ${ciclo} (${parcelas}x) — ${clinica.nome_comercial ?? clinicaId}`,
+        externalReference: clinicaId,
+        card: {
+          holderName: card.holderName,
+          number: String(card.number ?? '').replace(/\s/g, ''),
+          expiryMonth: card.expiryMonth,
+          expiryYear: card.expiryYear,
+          ccv: card.ccv,
+        },
+        holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: phone },
+        remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
+      });
+      const cardExp = `${card.expiryMonth}/${String(card.expiryYear).slice(-2)}`;
+      const paid = isPaidStatus(pay.status);
+      await svc
+        .from('assinaturas_clinicas')
+        .update({
+          plano_id: planoId,
+          ciclo,
+          forma_pagamento: 'cartao',
+          gateway_subscription_id: pay.id, // id da cobrança parcelada (não há subscription)
+          gateway_customer_id: customerId,
+          proximo_vencimento: addMonths(today(), MESES[ciclo as Ciclo]),
+          card_brand: pay.cardBrand ?? null,
+          card_last4: pay.cardLast4 ?? null,
+          card_exp: cardExp,
+          ...(paid ? { status: 'ativa' } : {}),
+          atualizado_em: new Date().toISOString(),
+        })
+        .eq('clinica_id', clinicaId);
+      if (paid) await svc.from('clinicas').update({ ativo: true }).eq('id', clinicaId);
+      await svc.from('assinaturas_faturas').upsert(
+        {
+          clinica_id: clinicaId,
+          gateway_payment_id: pay.id,
+          descricao: `Plano ${ciclo} — ${parcelas}x`,
+          valor,
+          status: paid ? 'pago' : 'pendente',
+          vencimento: today(),
+          pago_em: paid ? new Date().toISOString() : null,
+          forma_pagamento: 'cartao',
+        },
+        { onConflict: 'gateway_payment_id' },
+      );
+      return json({
+        ok: true,
+        subscriptionId: pay.id,
+        forma,
+        valor,
+        parcelas,
+        installmentValue: pay.installmentValue ?? Math.round((valor / parcelas) * 100) / 100,
+        status: pay.status,
+      });
+    }
 
     const sub = await createSubscription(ambiente, apiKey, {
       customerId,
@@ -129,7 +213,7 @@ Deno.serve(async (req: Request) => {
             ccv: card.ccv,
           }
         : undefined,
-      holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: clinica.telefone ?? null },
+      holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: phone },
       remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
     });
 

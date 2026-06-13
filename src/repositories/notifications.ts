@@ -98,6 +98,35 @@ export const notificationsRepo = {
     });
   },
 
+  /**
+   * Boas-vindas para o ADMIN da clínica (uma única vez por usuário). Explica que
+   * o painel de notificações é onde ele recebe atualizações dos agendamentos da
+   * clínica. Idempotente (não duplica se já houver uma 'boas_vindas').
+   */
+  async ensureWelcomeAdmin(userId: string, nome?: string | null) {
+    const { data: existing } = await supabase
+      .from('notificacoes')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('tipo', 'boas_vindas')
+      .limit(1)
+      .maybeSingle();
+    if (existing) return;
+    const primeiroNome = (nome ?? '').trim().split(' ')[0];
+    await supabase.from('notificacoes').insert({
+      user_id: userId,
+      clinica_id: null,
+      titulo: 'Boas-vindas à Vellora! 💚',
+      mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Este é o seu painel de notificações. É aqui que você vai receber as atualizações sobre os agendamentos da sua clínica, lembretes e avisos importantes do sistema.`,
+      tipo: 'boas_vindas',
+      metadata: primeiroNome
+        ? { i18n: { titleKey: 'notif.welcomeAdmin.title', msgKey: 'notif.welcomeAdmin.msg', params: { nome: primeiroNome } } }
+        : null,
+      is_lida: false,
+      data_criacao: new Date().toISOString(),
+    });
+  },
+
   /** Notifica os admins de UMA clínica específica. */
   async notifyClinicAdmins(
     clinicaId: string,

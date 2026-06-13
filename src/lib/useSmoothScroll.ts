@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import 'lenis/dist/lenis.css';
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Scroll suave (Lenis) dirigido pelo ticker do GSAP — para páginas que rolam na
- * janela (ex.: landing). NÃO ativa no mobile/toque nem com `prefers-reduced-motion`
- * (lá o scroll nativo é melhor). É desligado no unmount.
+ * janela (ex.: landing). NÃO ativa no mobile/toque (lá o scroll nativo é
+ * melhor). É desligado no unmount.
  *
  * Obs.: não usar nos shells do app (admin/profissional/cliente), que rolam em
  * contêineres internos — o Lenis controla a rolagem da janela.
@@ -16,8 +19,7 @@ export function useSmoothScroll() {
     if (typeof window === 'undefined') return;
     const skip =
       window.matchMedia('(max-width: 767px)').matches ||
-      window.matchMedia('(pointer: coarse)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.matchMedia('(pointer: coarse)').matches;
     if (skip) return;
 
     const lenis = new Lenis({
@@ -25,7 +27,14 @@ export function useSmoothScroll() {
       smoothWheel: true,
       // rola suavemente ao clicar em âncoras (#recursos, #planos, ...)
       anchors: true,
+      // deixa gestos horizontais chegarem a scrollers aninhados
+      // (ex.: carrossel de recursos entre 768-1023px) em vez de engoli-los
+      allowNestedScroll: true,
     });
+
+    // Mantém o ScrollTrigger em sincronia com o scroll suavizado do Lenis
+    // (pin/scrub da landing dependem disso).
+    lenis.on('scroll', ScrollTrigger.update);
 
     const onTick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(onTick);
@@ -33,6 +42,9 @@ export function useSmoothScroll() {
 
     return () => {
       gsap.ticker.remove(onTick);
+      // lagSmoothing(0) é global e só faz sentido enquanto o Lenis dirige o
+      // ticker; restaura o padrão documentado do gsap ao sair.
+      gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
     };
   }, []);

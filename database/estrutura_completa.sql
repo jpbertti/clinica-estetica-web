@@ -2100,12 +2100,12 @@ CREATE POLICY "Storage: delete autenticado" ON storage.objects
     FOR DELETE USING (auth.role() = 'authenticated');
 
 -- ============================================================================
--- 11. SEED MÍNIMO (planos + 2 clínicas + 1 super-admin)
+-- 11. SEED MÍNIMO (somente planos — SEM clínicas demo)
 -- ----------------------------------------------------------------------------
--- Após executar este script:
+-- Banco inicia LIMPO: nenhuma clínica/cliente de exemplo. Após executar:
 --   1. Faça signup do email do super_admin pelo app (ou via auth UI).
 --   2. Rode manualmente: UPDATE public.perfis SET tipo='super_admin' WHERE email='<seu>';
---   3. Vá em /super/clinicas pra cadastrar admins/profissionais de cada clínica.
+--   3. Crie sua clínica pelo cadastro (/cadastro-clinica) ou em /super/clinicas.
 -- ============================================================================
 
 -- Planos de assinatura
@@ -2118,38 +2118,8 @@ INSERT INTO public.planos_assinatura (id, nome, descricao, preco_mensal, preco_o
         '["20 profissionais", "5 administradores", "Acesso a todos os recursos", "NF-e", "Integração WhatsApp", "Relatórios completos"]'::jsonb, 3, true)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.clinicas (id, nome_comercial, slug, cidade, uf, descricao, ativo) VALUES
-    ('11111111-1111-1111-1111-111111111111', 'Clínica Juliana',  'clinica-juliana',  'São Paulo', 'SP',
-     'Clínica de estética facial e corporal com atendimento personalizado.', true),
-    ('22222222-2222-2222-2222-222222222222', 'Espaço Lumiere',   'espaco-lumiere',   'Campinas',  'SP',
-     'Beleza, relaxamento e cuidados premium em um só lugar.', true)
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO public.configuracoes_clinica (clinica_id, nome_comercial, descricao) VALUES
-    ('11111111-1111-1111-1111-111111111111', 'Clínica Juliana', 'Clínica de estética facial e corporal.'),
-    ('22222222-2222-2222-2222-222222222222', 'Espaço Lumiere',  'Beleza e relaxamento premium.')
-ON CONFLICT (clinica_id) DO NOTHING;
-
--- Horários padrão (Seg-Sex 08-19h, Sáb 08-13h) pras duas clínicas
-INSERT INTO public.horarios_clinica (clinica_id, dia_semana, hora_inicio, hora_fim, fechado)
-SELECT c.id, d, '08:00:00', '19:00:00', false
-FROM public.clinicas c, generate_series(1, 5) d
-WHERE c.id IN ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222')
-ON CONFLICT (clinica_id, dia_semana) DO NOTHING;
-
-INSERT INTO public.horarios_clinica (clinica_id, dia_semana, hora_inicio, hora_fim, fechado)
-SELECT c.id, 6, '08:00:00', '13:00:00', false
-FROM public.clinicas c
-WHERE c.id IN ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222')
-ON CONFLICT (clinica_id, dia_semana) DO NOTHING;
-
--- Categorias semente por clínica
-INSERT INTO public.categorias (clinica_id, nome, icone_url, ordem) VALUES
-    ('11111111-1111-1111-1111-111111111111', 'Facial',   'face',  1),
-    ('11111111-1111-1111-1111-111111111111', 'Corporal', 'spa',   2),
-    ('22222222-2222-2222-2222-222222222222', 'Relax',    'spa',   1),
-    ('22222222-2222-2222-2222-222222222222', 'Laser',    'content_cut', 2)
-ON CONFLICT (clinica_id, nome) DO NOTHING;
+-- (Sem clínicas/configurações/horários/categorias de exemplo: o banco começa
+--  vazio e você cria sua própria clínica pelo cadastro.)
 
 -- ============================================================================
 -- 12. GRANTS

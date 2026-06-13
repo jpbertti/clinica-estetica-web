@@ -146,6 +146,8 @@ export const subscriptionsRepo = {
     ciclo: CicloCobranca;
     forma: FormaAssinatura;
     cpfCnpj?: string;
+    holderPhone?: string;
+    parcelas?: number;
     card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
   }): Promise<{
     ok: boolean;
@@ -154,6 +156,9 @@ export const subscriptionsRepo = {
     subscriptionId?: string;
     valor?: number;
     forma?: FormaAssinatura;
+    parcelas?: number;
+    installmentValue?: number;
+    status?: string;
     fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
   }> {
     const { data, error } = await supabase.functions.invoke('subscription-create', { body: input });

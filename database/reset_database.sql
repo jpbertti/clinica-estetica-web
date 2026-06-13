@@ -12,9 +12,8 @@
 -- COMO USAR (Supabase → SQL Editor):
 --   1. Rode este arquivo  → banco fica vazio.
 --   2. Rode database/estrutura_completa.sql  → recria o schema do zero.
---      (o estrutura_completa traz um SEED com 2 clínicas demo + planos; se quiser
---       um banco realmente sem nenhuma clínica, apague-as depois ou peça a versão
---       sem seed.)
+--      (o SEED traz apenas os planos de assinatura — NENHUMA clínica demo;
+--       o banco fica vazio e você cria sua clínica pelo cadastro.)
 --   3. Faça signup do super_admin/clínica novamente pelo app.
 -- ============================================================================
 
