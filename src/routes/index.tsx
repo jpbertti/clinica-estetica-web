@@ -236,4 +236,7 @@ export const router = createBrowserRouter([
   { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-]);
+], {
+  // Opt-in antecipado às mudanças do React Router v7 (silencia o future flag warning).
+  future: { v7_relativeSplatPath: true },
+});

@@ -99,7 +99,7 @@ function Boot() {
 
   return (
     <>
-      <RouterProvider router={router} />
+      <RouterProvider router={router} future={{ v7_startTransition: true }} />
       <CookieConsentBanner />
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
     </>

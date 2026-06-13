@@ -12,6 +12,7 @@
 // Secrets: ASAAS_PLATFORM_WEBHOOK_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
 
 const PAID = ['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED'];
 const OVERDUE = ['PAYMENT_OVERDUE'];
@@ -71,17 +72,23 @@ Deno.serve(async (req: Request) => {
   const meses = CYCLE_MONTHS[ass?.ciclo ?? 'mensal'] ?? 1;
 
   if (PAID.includes(event)) {
+    const prox = p.dueDate ? addMonths(p.dueDate, meses) : null;
     await svc
       .from('assinaturas_clinicas')
       .update({
         status: 'ativa',
         valor_pago_ultimo: Number(p.value ?? 0),
-        proximo_vencimento: p.dueDate ? addMonths(p.dueDate, meses) : null,
+        proximo_vencimento: prox,
         bloqueio_em: null,
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);
     await svc.from('clinicas').update({ ativo: true }).eq('id', clinicaId);
+    await notifyClinicAdmins(svc, clinicaId, {
+      titulo: 'Pagamento confirmado',
+      mensagem: `Recebemos o pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura. Plano ativo${prox ? ` até ${brDate(prox)}` : ''}.`,
+      tipo: 'pagamento',
+    });
   } else if (OVERDUE.includes(event)) {
     const bloqueio = new Date();
     bloqueio.setUTCDate(bloqueio.getUTCDate() + GRACE_DAYS);
@@ -89,6 +96,17 @@ Deno.serve(async (req: Request) => {
       .from('assinaturas_clinicas')
       .update({ status: 'inadimplente', bloqueio_em: bloqueio.toISOString(), atualizado_em: new Date().toISOString() })
       .eq('clinica_id', clinicaId);
+    await notifyClinicAdmins(svc, clinicaId, {
+      titulo: 'Pagamento vencido',
+      mensagem: `O pagamento da sua assinatura (${BRL(Number(p.value ?? 0))}) está vencido. Regularize para manter o acesso — bloqueio em ${brDate(bloqueio.toISOString())}.`,
+      tipo: 'pagamento',
+    });
+  } else if (REFUND.includes(event)) {
+    await notifyClinicAdmins(svc, clinicaId, {
+      titulo: 'Pagamento estornado',
+      mensagem: `O pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura foi estornado.`,
+      tipo: 'pagamento',
+    });
   }
 
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });

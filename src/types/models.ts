@@ -100,6 +100,17 @@ export interface AssinaturaFaturaModel {
   criadoEm: string;
 }
 
+export interface FormaPagamentoModel {
+  id: string;
+  clinicaId: string;
+  brand: string | null;
+  last4: string | null;
+  exp: string | null;
+  principal: boolean;
+  ativo: boolean;
+  criadoEm: string;
+}
+
 /* ===== Fidelidade (pontos + recompensas) ===== */
 export type FidelidadeRecompensaTipo =
   | 'desconto_percentual'

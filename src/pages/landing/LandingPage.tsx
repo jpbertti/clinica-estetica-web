@@ -6,7 +6,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   BarChart3,
-  Bell,
   CalendarDays,
   CalendarX2,
   Camera,
@@ -15,7 +14,6 @@ import {
   ClipboardList,
   Clock,
   CreditCard,
-  Download,
   Menu,
   MessageCircle,
   Package,
@@ -83,6 +81,8 @@ export default function LandingPage() {
       <Header />
       <main>
         <Hero />
+        <Stats />
+        <Pains />
         <Benefits />
         <Features />
         <HowItWorks />
@@ -357,7 +357,7 @@ function Hero() {
           >
             <Sparkles className="h-3.5 w-3.5" /> {t('lp.hero.badge')}
           </span>
-          <h1 className="mt-6 font-display text-[2.75rem] font-bold leading-[1.1] tracking-tight text-primary md:text-6xl xl:text-7xl">
+          <h1 className="mt-6 font-display text-4xl font-bold leading-[1.1] tracking-tight text-primary sm:text-5xl md:text-6xl xl:text-7xl">
             {words.map((w, i) => {
               const isLast = i === words.length - 1;
               return (
@@ -417,6 +417,73 @@ function Hero() {
   );
 }
 
+/* ============================ Stats (indicadores) ============================ */
+
+/** Faixa de indicadores numéricos logo abaixo do hero (prova rápida de valor). */
+function Stats() {
+  const t = useT();
+  const items = [
+    { n: '−30%', k: 'noshow' },
+    { n: '24/7', k: 'online' },
+    { n: '5 min', k: 'setup' },
+    { n: '100%', k: 'cloud' },
+  ];
+  return (
+    <section className="mx-auto mt-16 max-w-6xl px-4 md:px-6 lg:mt-24">
+      <Reveal className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-divider bg-divider shadow-card md:grid-cols-4">
+        {items.map((it) => (
+          <div key={it.k} className="bg-white p-6 text-center md:p-8">
+            <p className="font-display text-4xl font-bold text-primary md:text-5xl">{it.n}</p>
+            <p className="mt-2 text-sm font-semibold text-ink-muted">{t(`lp.stats.${it.k}`)}</p>
+          </div>
+        ))}
+      </Reveal>
+      <p className="mt-3 text-center text-xs text-ink-muted/70">{t('lp.stats.note')}</p>
+    </section>
+  );
+}
+
+/* ============================ Pains (dores da clínica) ============================ */
+
+/** Seção de identificação com as dores do dia a dia; fecha apresentando o Vellora como solução. */
+function Pains() {
+  const t = useT();
+  const items = [
+    { icon: CalendarX2, k: 'p1' },
+    { icon: MessageCircle, k: 'p2' },
+    { icon: CalendarDays, k: 'p3' },
+    { icon: ClipboardList, k: 'p4' },
+    { icon: Wallet, k: 'p5' },
+    { icon: BarChart3, k: 'p6' },
+  ];
+  return (
+    <section className="mx-auto mt-24 max-w-6xl px-4 md:px-6">
+      <SectionHeading tag={t('lp.pain.tag')} title={t('lp.pain.title')} subtitle={t('lp.pain.subtitle')} />
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((it, i) => {
+          const Icon = it.icon;
+          return (
+            <Reveal
+              key={it.k}
+              delay={i * 80}
+              className="flex items-start gap-4 rounded-2xl border border-divider bg-white p-5 shadow-card transition-shadow duration-300 hover:shadow-elev"
+            >
+              <span className="inline-flex shrink-0 rounded-xl bg-status-error/10 p-2.5 text-status-error">
+                <Icon className="h-5 w-5" />
+              </span>
+              <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
+            </Reveal>
+          );
+        })}
+      </div>
+      <Reveal className="mt-8 flex items-center justify-center gap-3 rounded-2xl bg-soft-green p-6 text-center">
+        <Sparkles className="h-5 w-5 shrink-0 text-primary" />
+        <p className="font-display text-lg font-bold text-primary md:text-xl">{t('lp.pain.solution')}</p>
+      </Reveal>
+    </section>
+  );
+}
+
 /* ============================ Features (scroll lateral) ============================ */
 
 /**
@@ -428,7 +495,6 @@ function Features() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const wordRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
@@ -488,28 +554,16 @@ function Features() {
       };
       track.addEventListener('focusin', onFocusIn);
 
-      // Título gigante vazado andando em parallax atrás do trilho
-      if (wordRef.current) {
-        gsap.fromTo(
-          wordRef.current,
-          { xPercent: 4 },
-          {
-            xPercent: -28,
-            ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top top', end: () => `+=${dist()}`, scrub: true },
-          }
-        );
-      }
-
-      // Cards entram conforme aparecem no trilho horizontal
-      track.querySelectorAll('[data-feat-card]').forEach((card) => {
-        gsap.from(card, {
-          y: 64,
-          opacity: 0,
-          duration: 0.7,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: card, containerAnimation: tween, start: 'left 92%' },
-        });
+      // Cards entram juntos (com stagger) quando a SEÇÃO aparece — não dependem
+      // do pin engatar/scrubar, então não ficam invisíveis ao chegar na seção.
+      // (gsap.matchMedia faz o cleanup desta animação no revert.)
+      gsap.from(track.querySelectorAll('[data-feat-card]'), {
+        y: 48,
+        opacity: 0,
+        duration: 0.6,
+        ease: 'power3.out',
+        stagger: 0.08,
+        scrollTrigger: { trigger: section, start: 'top 80%', once: true },
       });
 
       return () => track.removeEventListener('focusin', onFocusIn);
@@ -526,15 +580,6 @@ function Features() {
       ref={sectionRef}
       className="relative mt-24 overflow-x-clip lg:mt-32 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:pt-16 [@media(max-height:780px)]:lg:justify-start"
     >
-      {/* Palavra gigante vazada ao fundo */}
-      <span
-        ref={wordRef}
-        aria-hidden
-        className="lp-outline pointer-events-none absolute left-0 top-10 hidden select-none whitespace-nowrap font-display text-[19vw] font-bold leading-none lg:block"
-      >
-        {t('lp.feat.tag')}
-      </span>
-
       <div className="relative mx-auto w-full max-w-6xl px-4 md:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-xl">
@@ -640,6 +685,11 @@ function HowItWorks() {
           </Reveal>
         ))}
       </div>
+      <Reveal className="mt-8 flex justify-center">
+        <p className="inline-flex max-w-xl items-start gap-2 rounded-2xl bg-soft-green px-5 py-3 text-left text-sm font-semibold text-primary">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {t('lp.how.note')}
+        </p>
+      </Reveal>
     </section>
   );
 }
@@ -698,6 +748,9 @@ function Showcases() {
                 {t(`lp.show.${r.k}.t`)}
               </h3>
               <p className="mt-4 text-ink-muted md:text-lg">{t(`lp.show.${r.k}.d`)}</p>
+              <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-soft-green px-4 py-2 text-sm font-semibold text-primary">
+                <Check className="h-4 w-4 shrink-0 text-accent" /> {t(`lp.show.${r.k}.proof`)}
+              </p>
             </div>
           </Reveal>
         ))}
@@ -816,30 +869,32 @@ function Plans() {
           <p className="mt-4 text-white/75 md:text-lg">{t('lp.plans.subtitle')}</p>
         </Reveal>
 
-        {/* Toggle mensal / semestral / anual */}
-        <div className="mt-8 flex items-center justify-center">
-          <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur">
-            {cycles.map((c) => {
-              const on = cycle === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setCycle(c.key)}
-                  className={cn(
-                    'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition',
-                    on ? 'bg-accent text-white shadow-card' : 'text-white/70 hover:text-white'
-                  )}
-                >
-                  {c.label}
-                  {c.badge && (
-                    <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/30">
-                      {c.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+        {/* Toggle mensal / semestral / anual (rola na horizontal em telas estreitas) */}
+        <div className="mt-8 flex justify-center px-4">
+          <div className="lp-noscrollbar max-w-full overflow-x-auto">
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur">
+              {cycles.map((c) => {
+                const on = cycle === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => setCycle(c.key)}
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition sm:gap-2 sm:px-4 sm:text-sm',
+                      on ? 'bg-accent text-white shadow-card' : 'text-white/70 hover:text-white'
+                    )}
+                  >
+                    {c.label}
+                    {c.badge && (
+                      <span className="rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-white ring-1 ring-white/30 sm:text-[10px]">
+                        {c.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -859,6 +914,7 @@ function Plans() {
                   plano={p}
                   cycle={cycle}
                   selected={selectedId === p.id}
+                  popular={planos.length > 2 && i === Math.floor(planos.length / 2)}
                   onSelect={() => setSelectedId(p.id)}
                 />
               </Reveal>
@@ -875,11 +931,13 @@ function PlanCard({
   plano,
   cycle,
   selected,
+  popular = false,
   onSelect,
 }: {
   plano: PlanoModel;
   cycle: Cycle;
   selected: boolean;
+  popular?: boolean;
   onSelect: () => void;
 }) {
   const t = useT();
@@ -904,14 +962,20 @@ function PlanCard({
         'ring-offset-2 ring-offset-primary',
         selected
           ? 'border-accent ring-2 ring-accent shadow-elev -translate-y-0.5'
-          : 'border-transparent hover:-translate-y-0.5 hover:shadow-elev hover:ring-2 hover:ring-accent/40'
+          : popular
+            ? 'border-accent/40 ring-1 ring-accent/30 shadow-elev'
+            : 'border-transparent hover:-translate-y-0.5 hover:shadow-elev hover:ring-2 hover:ring-accent/40'
       )}
     >
-      {selected && (
+      {selected ? (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white shadow-card">
           <Check className="h-3 w-3" /> {t('lp.plans.cta')}
         </span>
-      )}
+      ) : popular ? (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-primary shadow-card ring-1 ring-accent/40">
+          <Star className="h-3 w-3 fill-current text-accent" /> {t('lp.plans.popular')}
+        </span>
+      ) : null}
       <h3 className="font-display text-xl font-bold text-primary">{plano.nome}</h3>
       {plano.descricao && <p className="mt-1 text-sm text-ink-muted">{plano.descricao}</p>}
 
@@ -963,7 +1027,7 @@ function PlanCard({
 
 function Faq() {
   const t = useT();
-  const ids = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'];
+  const ids = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'];
   const [open, setOpen] = useState<string | null>('q1');
   return (
     <section id="faq" className="mx-auto mt-24 max-w-3xl scroll-mt-24 px-4 md:px-6">
@@ -1070,37 +1134,104 @@ function Benefits() {
 
 function MobilePwa() {
   const t = useT();
-  const items = [
-    { icon: Download, k: 'b1' },
-    { icon: Bell, k: 'b2' },
-    { icon: Smartphone, k: 'b3' },
-  ];
+  const [tab, setTab] = useState<'android' | 'ios'>('android');
+
+  const steps = {
+    android: [
+      { text: t('lp.pwa.android.s1'), img: '/landing/pwa-android-1.png' },
+      { text: t('lp.pwa.android.s2'), img: '/landing/pwa-android-2.png' },
+      { text: t('lp.pwa.android.s3'), img: '/landing/pwa-android-3.png' },
+    ],
+    ios: [
+      { text: t('lp.pwa.ios.s1'), img: '/landing/pwa-ios-1.png' },
+      { text: t('lp.pwa.ios.s2'), img: '/landing/pwa-ios-2.png' },
+      { text: t('lp.pwa.ios.s3'), img: '/landing/pwa-ios-3.png' },
+    ],
+  };
+
   return (
     <section className="mt-24 bg-soft-green/40 py-20">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <div className="grid items-center gap-10 md:grid-cols-2">
-          <Reveal className="order-2 flex justify-center md:order-1">
+        {/* Header centralizado */}
+        <Reveal className="mx-auto mb-12 max-w-2xl text-center">
+          <span className="inline-flex items-center rounded-full border border-accent/30 bg-soft-gold/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+            {t('lp.pwa.tag')}
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-primary md:text-4xl lg:text-5xl">
+            {t('lp.pwa.title')}
+          </h2>
+          <p className="mt-4 text-ink-muted md:text-lg">{t('lp.pwa.subtitle')}</p>
+        </Reveal>
+
+        <div className="grid items-center gap-12 md:grid-cols-2">
+          {/* Celular — imagem a ser substituída futuramente */}
+          <Reveal className="flex justify-center">
             <PhoneFrame>
               <Shot src="/landing/mobile.png" alt={t('lp.pwa.title')} label={t('lp.pwa.title')} aspectClass="aspect-[9/19]" />
             </PhoneFrame>
           </Reveal>
-          <Reveal className="order-1 md:order-2">
-            <span className="inline-flex items-center rounded-full border border-accent/30 bg-soft-gold/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
-              {t('lp.pwa.tag')}
-            </span>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-primary md:text-4xl lg:text-5xl">{t('lp.pwa.title')}</h2>
-            <p className="mt-4 text-ink-muted md:text-lg">{t('lp.pwa.subtitle')}</p>
-            <ul className="mt-6 space-y-3">
-              {items.map((it) => {
-                const Icon = it.icon;
+
+          {/* Passo a passo */}
+          <Reveal>
+            {/* Tabs Android / iOS */}
+            <div className="mb-8 inline-flex gap-1 rounded-full bg-white/70 p-1 shadow-card backdrop-blur-sm">
+              {(['android', 'ios'] as const).map((os) => (
+                <button
+                  key={os}
+                  type="button"
+                  onClick={() => setTab(os)}
+                  className={cn(
+                    'rounded-full px-5 py-2 text-sm font-semibold transition-all duration-200',
+                    tab === os ? 'bg-primary text-white shadow-sm' : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  {t(`lp.pwa.${os}`)}
+                </button>
+              ))}
+            </div>
+
+            {/* Passos numerados com imagem abaixo do texto */}
+            <ol>
+              {steps[tab].map((step, i) => {
+                const isLast = i === steps[tab].length - 1;
                 return (
-                  <li key={it.k} className="flex items-start gap-3">
-                    <span className="rounded-lg bg-white p-2 text-primary shadow-card"><Icon className="h-5 w-5" /></span>
-                    <span className="text-sm text-ink">{t(`lp.pwa.${it.k}`)}</span>
+                  <li key={`${tab}-${i}`} className="flex gap-5">
+                    {/* Número + linha vertical */}
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-black',
+                          isLast ? 'bg-accent text-white' : 'bg-primary text-white'
+                        )}
+                      >
+                        {isLast ? <Check className="h-4 w-4" /> : i + 1}
+                      </span>
+                      {!isLast && <div className="my-3 w-px flex-1 bg-primary/20" />}
+                    </div>
+                    {/* Texto + imagem do passo */}
+                    <div className={cn('flex-1', isLast ? 'pb-0' : 'pb-6')}>
+                      <p
+                        className={cn(
+                          'pt-1.5 text-sm leading-relaxed',
+                          isLast ? 'font-semibold text-primary' : 'text-ink'
+                        )}
+                      >
+                        {step.text}
+                      </p>
+                      <div className="mt-3">
+                        <PwaStepImage src={step.img} step={i + 1} />
+                      </div>
+                    </div>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
+
+            {/* Nota final */}
+            <div className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-3 shadow-card">
+              <Smartphone className="h-4 w-4 shrink-0 text-primary" />
+              <span className="text-xs font-semibold text-ink">{t('lp.pwa.done')}</span>
+            </div>
           </Reveal>
         </div>
       </div>
@@ -1112,6 +1243,27 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="w-[230px] rounded-[2.2rem] border-[10px] border-primary bg-primary shadow-elev">
       <div className="overflow-hidden rounded-[1.5rem] bg-white">{children}</div>
+    </div>
+  );
+}
+
+function PwaStepImage({ src, step }: { src: string; step: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="w-48 overflow-hidden rounded-2xl border border-divider bg-white shadow-card" style={{ aspectRatio: '16/9' }}>
+      {failed ? (
+        <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
+          <Camera className="h-5 w-5 text-ink/20" />
+          <span className="text-[10px] leading-tight text-ink/30">passo {step}</span>
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={`Passo ${step}`}
+          className="h-full w-full object-cover object-top"
+          onError={() => setFailed(true)}
+        />
+      )}
     </div>
   );
 }
@@ -1158,10 +1310,20 @@ function Testimonials() {
                 <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-accent/25 blur-3xl" />
               )}
 
-              <div className="relative flex gap-1 text-accent">
-                {Array.from({ length: 5 }).map((_, s) => (
-                  <Star key={s} className="h-4 w-4 fill-current" />
-                ))}
+              <div className="relative flex items-center justify-between gap-2">
+                <div className="flex gap-1 text-accent">
+                  {Array.from({ length: 5 }).map((_, s) => (
+                    <Star key={s} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-xs font-bold',
+                    featured ? 'bg-white/15 text-white' : 'bg-soft-gold text-accent'
+                  )}
+                >
+                  {t(`lp.tst.${id}.metric`)}
+                </span>
               </div>
 
               <p
@@ -1190,7 +1352,7 @@ function Testimonials() {
                       {t(`lp.tst.${id}.name`)}
                     </p>
                     <p className={cn('text-xs', featured ? 'text-white/70' : 'text-ink-muted')}>
-                      {t(`lp.tst.${id}.role`)}
+                      {t(`lp.tst.${id}.specialty`)} · {t(`lp.tst.${id}.role`)}
                     </p>
                   </div>
                 </div>
@@ -1199,6 +1361,7 @@ function Testimonials() {
           );
         })}
       </div>
+      <p className="relative mt-8 text-center text-xs text-ink-muted/70">{t('lp.tst.note')}</p>
     </section>
   );
 }

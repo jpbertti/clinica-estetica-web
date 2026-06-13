@@ -28,3 +28,7 @@ verify_jwt = true
 # asaas-platform-webhook: chamado pelo Asaas (conta plataforma) → sem JWT.
 [functions.asaas-platform-webhook]
 verify_jwt = false
+
+# payment-method: chamado pelo admin da clínica autenticado → exige JWT.
+[functions.payment-method]
+verify_jwt = true
