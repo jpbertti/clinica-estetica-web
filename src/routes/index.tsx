@@ -224,7 +224,8 @@ export const router = createBrowserRouter([
   {
     element: <RouteGuard><SuperAdminShell /></RouteGuard>,
     children: [
-      { path: '/super', element: <Navigate to="/super/clinicas" replace /> },
+      { path: '/super', element: <Navigate to="/super/dashboard" replace /> },
+      { path: '/super/dashboard', element: lazyPage(() => import('@/pages/super/SuperDashboardPage')) },
       { path: '/super/clinicas', element: lazyPage(() => import('@/pages/super/SuperClinicasPage')) },
       { path: '/super/clinicas/novo', element: lazyPage(() => import('@/pages/super/SuperClinicaFormPage')) },
       { path: '/super/clinicas/:id', element: lazyPage(() => import('@/pages/super/SuperClinicaFormPage')) },

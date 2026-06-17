@@ -111,6 +111,44 @@ export interface FormaPagamentoModel {
   criadoEm: string;
 }
 
+/* ===== Super admin — dashboard da plataforma ===== */
+export interface SuperAdminClinicaRow {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  plano: string | null;
+  status: AssinaturaStatus | null;
+  ciclo: CicloCobranca | null;
+  trialAte: string | null;
+  proximoVencimento: string | null;
+  valorMensal: number;
+  faturamento: number;
+  profissionais: number;
+  clientes: number;
+}
+
+export interface SuperAdminDashboard {
+  kpis: {
+    clinicasTotal: number;
+    clinicasAtivas: number;
+    clientesTotal: number;
+    profissionaisTotal: number;
+    adminsTotal: number;
+    mrr: number;
+    faturamentoPeriodo: number;
+    inadimplentesValor: number;
+    assinaturas: {
+      trial: number;
+      ativa: number;
+      inadimplente: number;
+      cancelada: number;
+      expirada: number;
+    };
+  };
+  serie: { mes: string; novasClinicas: number; faturamento: number }[];
+  clinicas: SuperAdminClinicaRow[];
+}
+
 /* ===== Fidelidade (pontos + recompensas) ===== */
 export type FidelidadeRecompensaTipo =
   | 'desconto_percentual'

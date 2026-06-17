@@ -15,14 +15,13 @@ import {
   Clock,
   CreditCard,
   Menu,
-  MessageCircle,
   Package,
   Smartphone,
   Sparkles,
   Star,
   TrendingUp,
-  Wallet,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { PlanoModel } from '@/types/models';
@@ -37,8 +36,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 /** Número de WhatsApp de vendas/suporte (formato internacional, só dígitos). TODO: trocar pelo número real. */
 const VELLORA_WHATSAPP = '5511999999999';
-/** Desconto do plano anual (visual). Cobrança real depende do gateway (P0.1). */
-const ANNUAL_DISCOUNT = 0.2;
 
 const ID_SECTIONS = ['recursos', 'como-funciona', 'planos', 'faq'] as const;
 
@@ -448,13 +445,13 @@ function Stats() {
 /** Seção de identificação com as dores do dia a dia; fecha apresentando o Vellora como solução. */
 function Pains() {
   const t = useT();
-  const items = [
-    { icon: CalendarX2, k: 'p1' },
-    { icon: MessageCircle, k: 'p2' },
-    { icon: CalendarDays, k: 'p3' },
-    { icon: ClipboardList, k: 'p4' },
-    { icon: Wallet, k: 'p5' },
-    { icon: BarChart3, k: 'p6' },
+  const items: { k: string; icon?: LucideIcon; fa?: string }[] = [
+    { k: 'p1', icon: CalendarX2 },
+    { k: 'p2', fa: 'fa-brands fa-whatsapp' },
+    { k: 'p3', icon: CalendarDays },
+    { k: 'p4', icon: ClipboardList },
+    { k: 'p5', fa: 'fa-solid fa-cash-register' },
+    { k: 'p6', icon: BarChart3 },
   ];
   return (
     <section className="mx-auto mt-24 max-w-6xl px-4 md:px-6">
@@ -469,7 +466,7 @@ function Pains() {
               className="flex items-start gap-4 rounded-2xl border border-divider bg-white p-5 shadow-card transition-shadow duration-300 hover:shadow-elev"
             >
               <span className="inline-flex shrink-0 rounded-xl bg-status-error/10 p-2.5 text-status-error">
-                <Icon className="h-5 w-5" />
+                {Icon ? <Icon className="h-5 w-5" /> : <i className={cn('fa-fw text-[20px] leading-none', it.fa)} aria-hidden="true" />}
               </span>
               <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
             </Reveal>
@@ -498,15 +495,15 @@ function Features() {
   const barRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
-  const feats = [
-    { icon: CalendarDays, k: 'agenda' },
-    { icon: MessageCircle, k: 'whatsapp' },
-    { icon: ClipboardList, k: 'prontuario' },
-    { icon: Camera, k: 'fotos' },
-    { icon: Wallet, k: 'caixa' },
-    { icon: BarChart3, k: 'relatorios' },
-    { icon: CreditCard, k: 'pagamento' },
-    { icon: Package, k: 'pacotes' },
+  const feats: { k: string; icon?: LucideIcon; fa?: string }[] = [
+    { k: 'agenda', icon: CalendarDays },
+    { k: 'whatsapp', fa: 'fa-brands fa-whatsapp' },
+    { k: 'prontuario', icon: ClipboardList },
+    { k: 'fotos', icon: Camera },
+    { k: 'caixa', fa: 'fa-solid fa-cash-register' },
+    { k: 'relatorios', icon: BarChart3 },
+    { k: 'pagamento', icon: CreditCard },
+    { k: 'pacotes', icon: Package },
   ];
   const total = feats.length;
 
@@ -624,7 +621,7 @@ function Features() {
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="relative inline-flex w-fit rounded-2xl bg-soft-green p-3.5 text-primary transition-colors duration-500 group-hover:bg-white/10 group-hover:text-accent">
-                  <Icon className="h-7 w-7" />
+                  {Icon ? <Icon className="h-7 w-7" /> : <i className={cn('fa-fw text-[28px] leading-none', f.fa)} aria-hidden="true" />}
                 </span>
                 <div className="relative">
                   <h3 className="font-display text-2xl font-bold text-primary transition-colors duration-500 group-hover:text-white">
@@ -846,6 +843,18 @@ function Plans() {
     queryFn: () => subscriptionsRepo.listAtivos(),
     staleTime: 5 * 60 * 1000,
   });
+  // Preços por ciclo (fonte única: planos_precos_ciclo) — mesma fonte do cadastro.
+  const { data: precos = [] } = useQuery({
+    queryKey: ['landing', 'precosCiclo'],
+    queryFn: () => subscriptionsRepo.listPrecosCiclo(),
+    staleTime: 5 * 60 * 1000,
+  });
+  // Preço de um plano no ciclo escolhido; cai no preço-base do plano se não houver linha.
+  const priceOf = (plano: PlanoModel, c: Cycle): { mensal: number; original: number | null } => {
+    const row = precos.find((x) => x.planoId === plano.id && x.ciclo === c);
+    if (row) return { mensal: row.precoMensal, original: row.precoMensalOriginal };
+    return { mensal: plano.precoMensal, original: plano.precoOriginal };
+  };
 
   const cycles: { key: Cycle; label: string; badge?: string }[] = [
     { key: 'mensal', label: t('lp.plans.monthly') },
@@ -913,6 +922,7 @@ function Plans() {
                 <PlanCard
                   plano={p}
                   cycle={cycle}
+                  price={priceOf(p, cycle)}
                   selected={selectedId === p.id}
                   popular={planos.length > 2 && i === Math.floor(planos.length / 2)}
                   onSelect={() => setSelectedId(p.id)}
@@ -930,21 +940,22 @@ function Plans() {
 function PlanCard({
   plano,
   cycle,
+  price,
   selected,
   popular = false,
   onSelect,
 }: {
   plano: PlanoModel;
   cycle: Cycle;
+  price: { mensal: number; original: number | null };
   selected: boolean;
   popular?: boolean;
   onSelect: () => void;
 }) {
   const t = useT();
-  const full = plano.precoOriginal ?? plano.precoMensal; // mensal = valor cheio
-  const promo = plano.precoMensal; // semestral = valor promocional
-  const price = cycle === 'mensal' ? full : cycle === 'semestral' ? promo : promo * (1 - ANNUAL_DISCOUNT);
-  const showStruck = cycle !== 'mensal' && full > price;
+  const value = price.mensal; // preço mensal-equivalente do ciclo (planos_precos_ciclo)
+  const full = price.original; // valor cheio p/ riscado (quando há promoção)
+  const showStruck = full != null && full > value;
 
   return (
     <div
@@ -980,7 +991,7 @@ function PlanCard({
       {plano.descricao && <p className="mt-1 text-sm text-ink-muted">{plano.descricao}</p>}
 
       <div className="mt-5">
-        {showStruck && (
+        {showStruck && full != null && (
           <div className="mb-1 flex items-center gap-2">
             <span className="text-sm font-semibold text-ink-muted line-through">{currency(full)}</span>
             <span className="rounded-full bg-soft-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
@@ -989,14 +1000,14 @@ function PlanCard({
           </div>
         )}
         <p>
-          <span className="font-display text-4xl font-bold text-primary">{currency(price)}</span>
+          <span className="font-display text-4xl font-bold text-primary">{currency(value)}</span>
           <span className="ml-1 text-sm text-ink-muted">{t('lp.plans.perMonth')}</span>
         </p>
         {cycle === 'semestral' && (
-          <p className="mt-1 text-xs text-ink-muted">{t('lp.plans.billedSemiannually')} {currency(price * 6)}</p>
+          <p className="mt-1 text-xs text-ink-muted">{t('lp.plans.billedSemiannually')} {currency(value * 6)}</p>
         )}
         {cycle === 'anual' && (
-          <p className="mt-1 text-xs text-ink-muted">{t('lp.plans.billedAnnually')} {currency(price * 12)}</p>
+          <p className="mt-1 text-xs text-ink-muted">{t('lp.plans.billedAnnually')} {currency(value * 12)}</p>
         )}
       </div>
 

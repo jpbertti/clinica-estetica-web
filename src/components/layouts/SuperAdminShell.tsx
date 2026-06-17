@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Building2, LogOut, Menu, Shield, X } from 'lucide-react';
+import { Building2, LayoutDashboard, LogOut, Menu, Shield, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { Avatar } from '@/components/common/Avatar';
 import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
 const items = [
+  { to: '/super/dashboard', labelKey: 'sas.dashboard', icon: LayoutDashboard, end: true },
   { to: '/super/clinicas', labelKey: 'sas.clinics', icon: Building2, end: true },
 ];
 
