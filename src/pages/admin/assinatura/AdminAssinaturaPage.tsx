@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
+import { couponsRepo } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
 import { currency, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
@@ -89,6 +90,8 @@ export default function AdminAssinaturaPage() {
   const [trocarForma, setTrocarForma] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pix, setPix] = useState<{ payload: string | null; qrBase64?: string; url: string | null } | null>(null);
+  const [cupomCodigo, setCupomCodigo] = useState('');
+  const [cupomInfo, setCupomInfo] = useState<{ ok: boolean; tipo?: string; valor?: number; motivo?: string } | null>(null);
 
   const reload = () => {
     if (!clinicaId) return;
@@ -121,6 +124,15 @@ export default function AdminAssinaturaPage() {
 
   const precoMensal = precoDe(planoId, ciclo);
   const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;
+
+  // Preview do cupom (desconto na 1ª cobrança).
+  const descontoPreview =
+    cupomInfo?.ok && total != null
+      ? cupomInfo.tipo === 'percentual'
+        ? Math.round(total * (Number(cupomInfo.valor) / 100) * 100) / 100
+        : Math.min(Number(cupomInfo.valor), total)
+      : 0;
+  const totalComDesconto = total != null ? Math.round((total - descontoPreview) * 100) / 100 : null;
 
   // Parcelamento: só cartão em ciclo semestral/anual (até o nº de meses do ciclo).
   const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' ? MESES[ciclo] : 1;
@@ -165,6 +177,7 @@ export default function AdminAssinaturaPage() {
         cpfCnpj: onlyDigits(cpfCnpj),
         holderPhone: onlyDigits(cardPhone) || undefined,
         parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
+        cupom: cupomInfo?.ok ? cupomCodigo.trim() : undefined,
         card:
           forma === 'cartao'
             ? { holderName: cardName.trim(), number: onlyDigits(cardNumber), expiryMonth: onlyDigits(cardExpiry).slice(0, 2), expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4), ccv: cardCvv }
@@ -222,6 +235,15 @@ export default function AdminAssinaturaPage() {
     } catch (e: any) {
       toast.error(e?.message ?? t('sub.error'));
     }
+  };
+
+  // Valida o cupom (preview) — o desconto real é aplicado no servidor ao assinar.
+  const aplicarCupom = async () => {
+    const code = cupomCodigo.trim();
+    if (!code) { setCupomInfo(null); return; }
+    const r = await couponsRepo.validar(code);
+    setCupomInfo(r as any);
+    if (r.ok) toast.success('Cupom aplicado'); else toast.error('Cupom inválido ou expirado');
   };
 
   const copiarPix = async () => {
@@ -583,6 +605,30 @@ export default function AdminAssinaturaPage() {
                       </>
                     )}
                     {pix.url && <a className="btn btn-ghost btn-sm" href={pix.url} target="_blank" rel="noreferrer">{t('sub.openInvoice')}</a>}
+                  </div>
+                )}
+
+                {!(temForma && forma === 'cartao') && (
+                  <div className="field">
+                    <label className="lbl">Cupom de desconto (1ª cobrança)</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <input
+                        className="inp"
+                        style={{ flex: 1 }}
+                        value={cupomCodigo}
+                        onChange={(e) => { setCupomCodigo(e.target.value.toUpperCase()); setCupomInfo(null); }}
+                        placeholder="BEMVINDO10"
+                      />
+                      <button type="button" className="btn btn-ghost" onClick={aplicarCupom}>Aplicar</button>
+                    </div>
+                    {cupomInfo?.ok && totalComDesconto != null && (
+                      <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--green)', fontWeight: 600 }}>
+                        Cupom aplicado: −{currency(descontoPreview)} · Total {currency(totalComDesconto)}
+                      </div>
+                    )}
+                    {cupomInfo && !cupomInfo.ok && (
+                      <div style={{ marginTop: 6, fontSize: 12.5, color: '#c0392b' }}>Cupom inválido ou expirado.</div>
+                    )}
                   </div>
                 )}
 

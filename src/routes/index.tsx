@@ -229,6 +229,7 @@ export const router = createBrowserRouter([
       { path: '/super/clinicas', element: lazyPage(() => import('@/pages/super/SuperClinicasPage')) },
       { path: '/super/clinicas/novo', element: lazyPage(() => import('@/pages/super/SuperClinicaFormPage')) },
       { path: '/super/clinicas/:id', element: lazyPage(() => import('@/pages/super/SuperClinicaFormPage')) },
+      { path: '/super/cupons', element: lazyPage(() => import('@/pages/super/SuperCuponsPage')) },
     ],
   },
 

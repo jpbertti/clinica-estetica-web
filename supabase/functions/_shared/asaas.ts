@@ -331,6 +331,19 @@ export async function updateSubscriptionPlan(
   });
 }
 
+/** Atualiza o valor de uma cobrança PENDENTE (usado p/ aplicar cupom na 1ª fatura). */
+export async function updatePaymentValue(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  paymentId: string,
+  value: number,
+): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/payments/${paymentId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ value: Number(value.toFixed(2)) }),
+  });
+}
+
 /** Cobranças geradas por uma assinatura (a primeira já nasce com o vencimento). */
 export async function listSubscriptionPayments(
   ambiente: AsaasAmbiente,

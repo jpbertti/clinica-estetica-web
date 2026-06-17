@@ -148,6 +148,7 @@ export const subscriptionsRepo = {
     cpfCnpj?: string;
     holderPhone?: string;
     parcelas?: number;
+    cupom?: string;
     card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
   }): Promise<{
     ok: boolean;

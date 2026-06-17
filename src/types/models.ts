@@ -111,6 +111,21 @@ export interface FormaPagamentoModel {
   criadoEm: string;
 }
 
+/* ===== Cupons de desconto (mensalidade) ===== */
+export type CupomTipo = 'percentual' | 'reais';
+export interface CupomModel {
+  id: string;
+  codigo: string;
+  tipo: CupomTipo;
+  valor: number;
+  descricao: string | null;
+  ativo: boolean;
+  validade: string | null;
+  maxUsos: number | null;
+  usos: number;
+  criadoEm: string;
+}
+
 /* ===== Super admin — dashboard da plataforma ===== */
 export interface SuperAdminClinicaRow {
   id: string;
