@@ -311,6 +311,26 @@ export async function updateSubscriptionCard(
   });
 }
 
+/**
+ * Troca de plano SEM proração: atualiza valor + ciclo da assinatura. O novo
+ * valor passa a valer no próximo vencimento (updatePendingPayments=false).
+ */
+export async function updateSubscriptionPlan(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  subscriptionId: string,
+  input: { valor: number; ciclo: Ciclo },
+): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      value: Number(input.valor.toFixed(2)),
+      cycle: CYCLE_MAP[input.ciclo],
+      updatePendingPayments: false,
+    }),
+  });
+}
+
 /** Cobranças geradas por uma assinatura (a primeira já nasce com o vencimento). */
 export async function listSubscriptionPayments(
   ambiente: AsaasAmbiente,

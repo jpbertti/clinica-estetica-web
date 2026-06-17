@@ -140,6 +140,8 @@ export default function AdminAssinaturaPage() {
     () => !(assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo && forma === assinatura.formaPagamento),
     [assinatura, planoId, ciclo, forma],
   );
+  // Troca de plano (assinatura ativa): só plano/ciclo mudam, sem mexer no cartão.
+  const planoCicloChanged = !!assinatura && (planoId !== assinatura.planoId || ciclo !== assinatura.ciclo);
 
   const cartaoValido =
     onlyDigits(cardNumber).length >= 13 &&
@@ -183,6 +185,42 @@ export default function AdminAssinaturaPage() {
       toast.error(e?.message ?? t('sub.error'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Troca de plano SEM proração — vale a partir do próximo vencimento (assinatura ativa).
+  const trocarPlano = async () => {
+    if (!clinicaId || !planoCicloChanged) return;
+    setSaving(true);
+    try {
+      const res = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
+      if (!res.ok) {
+        toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
+        return;
+      }
+      toast.success('Plano alterado — vale a partir do próximo vencimento.');
+      reload();
+    } catch (e: any) {
+      toast.error(e?.message ?? t('sub.error'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Cancela a assinatura — acesso mantido até o fim do período pago.
+  const cancelar = async () => {
+    if (!clinicaId) return;
+    if (!window.confirm('Cancelar a assinatura? Você mantém o acesso até o fim do período pago.')) return;
+    try {
+      const res = await subscriptionsRepo.cancel(clinicaId);
+      if (!res.ok) {
+        toast.error(res.message ?? t('sub.error'));
+        return;
+      }
+      toast.success(res.acessoAte ? `Assinatura cancelada. Acesso até ${fmtDate(res.acessoAte)}.` : 'Assinatura cancelada.');
+      reload();
+    } catch (e: any) {
+      toast.error(e?.message ?? t('sub.error'));
     }
   };
 
@@ -329,31 +367,15 @@ export default function AdminAssinaturaPage() {
 
           {/* TWO COLUMNS */}
           <div className="cols">
-            {/* ALTERAR PLANO — minimizado quando o plano está ativo (troca só ao fim do período) */}
-            {assinatura && statusOk ? (
+            {/* ALTERAR / TROCAR PLANO (ativa: troca sem proração, vale no próximo vencimento) */}
             <section className="card" id="alterar">
               <div className="card-head">
                 <div className="ico-t">
                   <span className="ic"><TrendingUp /></span>
-                  <div><h2>Seu plano</h2><div className="sub">Renova automaticamente — troca disponível ao fim do período.</div></div>
-                </div>
-              </div>
-              <div style={{ padding: '4px 26px 24px' }}>
-                <div className="summ">
-                  Você está no <b>{planoNome(assinatura.planoId)}{assinatura.ciclo ? ` ${cycleName(assinatura.ciclo)}` : ''}</b>.
-                  {assinatura.proximoVencimento && <> Renova em <b>{fmtDate(assinatura.proximoVencimento)}</b>{curTotal != null ? ` · ${currency(curTotal)}` : ''}.</>}
-                </div>
-                <p style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-light)' }}>
-                  Sua assinatura renova sozinha. Para trocar de plano, aguarde o fim do período atual — a mudança fica disponível na próxima cobrança.
-                </p>
-              </div>
-            </section>
-            ) : (
-            <section className="card" id="alterar">
-              <div className="card-head">
-                <div className="ico-t">
-                  <span className="ic"><TrendingUp /></span>
-                  <div><h2>Alterar plano</h2><div className="sub">Faça upgrade ou downgrade quando quiser.</div></div>
+                  <div>
+                    <h2>{statusOk ? 'Trocar de plano' : 'Alterar plano'}</h2>
+                    <div className="sub">{statusOk ? 'A troca vale a partir do próximo vencimento — sem cobrança extra agora.' : 'Faça upgrade ou downgrade quando quiser.'}</div>
+                  </div>
                 </div>
                 <div className="seg">
                   {CICLOS.map((c) => (
@@ -383,19 +405,35 @@ export default function AdminAssinaturaPage() {
               </div>
 
               <div className="change-foot">
-                <div className="summ">
-                  {!changed ? (
-                    <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
-                  ) : (
-                    <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
-                  )}
-                </div>
-                <button className="btn btn-primary" disabled={!podeAtualizar || saving} onClick={atualizar}>
-                  {saving ? t('common.saving') : 'Atualizar plano'}
-                </button>
+                {statusOk ? (
+                  <>
+                    <div className="summ">
+                      {!planoCicloChanged ? (
+                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
+                      ) : (
+                        <>Trocar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}. Vale no próximo vencimento.</>
+                      )}
+                    </div>
+                    <button className="btn btn-primary" disabled={!planoCicloChanged || saving} onClick={trocarPlano}>
+                      {saving ? t('common.saving') : 'Trocar plano'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="summ">
+                      {!changed ? (
+                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
+                      ) : (
+                        <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
+                      )}
+                    </div>
+                    <button className="btn btn-primary" disabled={!podeAtualizar || saving} onClick={atualizar}>
+                      {saving ? t('common.saving') : 'Atualizar plano'}
+                    </button>
+                  </>
+                )}
               </div>
             </section>
-            )}
 
             {/* FORMA DE PAGAMENTO */}
             <section className="card" id="forma">
@@ -610,11 +648,21 @@ export default function AdminAssinaturaPage() {
             )}
           </section>
 
-          {/* CANCELAR */}
-          <div className="foot-note">
-            <div className="t"><b>Precisa pausar?</b> Você pode trocar de plano ou cancelar quando quiser, sem multa. O acesso continua até o fim do período pago.</div>
-            <a className="link-muted" onClick={() => toast(t('sub.cancelSoon'))}>Cancelar assinatura</a>
-          </div>
+          {/* CANCELAR / REATIVAR */}
+          {assinatura?.status === 'cancelada' ? (
+            <div className="foot-note" style={{ background: '#fff8e6', borderColor: '#e6c200' }}>
+              <div className="t">
+                <b>Assinatura cancelada.</b> Você mantém o acesso até{' '}
+                <b>{fmtDate(assinatura.proximoVencimento ?? assinatura.trialAte)}</b>. Para voltar, escolha um plano novamente.
+              </div>
+              <a className="link-muted" onClick={() => navigate('/admin/assinatura/planos')}>Reativar assinatura</a>
+            </div>
+          ) : assinatura && ['ativa', 'trial', 'inadimplente'].includes(assinatura.status) ? (
+            <div className="foot-note">
+              <div className="t"><b>Precisa pausar?</b> Você pode trocar de plano ou cancelar quando quiser, sem multa. O acesso continua até o fim do período pago.</div>
+              <a className="link-muted" onClick={cancelar}>Cancelar assinatura</a>
+            </div>
+          ) : null}
         </>
       )}
     </div>

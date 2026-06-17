@@ -3528,11 +3528,13 @@ BEGIN
        SET status = 'expirada', atualizado_em = now()
      WHERE status = 'trial' AND trial_ate IS NOT NULL AND trial_ate < now();
 
+    -- 'cancelada' mantém acesso até o fim do período pago; depois cai (ELSE false).
     UPDATE public.clinicas c
        SET ativo = CASE
            WHEN a.status = 'ativa' THEN true
            WHEN a.status = 'trial' AND (a.trial_ate IS NULL OR a.trial_ate >= now()) THEN true
            WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           WHEN a.status = 'cancelada' AND COALESCE(a.proximo_vencimento, a.trial_ate) IS NOT NULL AND COALESCE(a.proximo_vencimento, a.trial_ate) >= now() THEN true
            ELSE false
        END
       FROM public.assinaturas_clinicas a
@@ -3541,6 +3543,7 @@ BEGIN
            WHEN a.status = 'ativa' THEN true
            WHEN a.status = 'trial' AND (a.trial_ate IS NULL OR a.trial_ate >= now()) THEN true
            WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           WHEN a.status = 'cancelada' AND COALESCE(a.proximo_vencimento, a.trial_ate) IS NOT NULL AND COALESCE(a.proximo_vencimento, a.trial_ate) >= now() THEN true
            ELSE false
        END);
 END;

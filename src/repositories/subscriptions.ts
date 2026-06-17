@@ -166,6 +166,30 @@ export const subscriptionsRepo = {
     return data as any;
   },
 
+  /** Troca de plano sem proração (novo valor vale no próximo vencimento). */
+  async changePlan(
+    clinicaId: string,
+    planoId: string,
+    ciclo: CicloCobranca,
+  ): Promise<{ ok: boolean; code?: string; message?: string; valor?: number }> {
+    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+      body: { action: 'change', clinicaId, planoId, ciclo },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
+  },
+
+  /** Cancela a assinatura — acesso mantido até o fim do período pago. */
+  async cancel(
+    clinicaId: string,
+  ): Promise<{ ok: boolean; code?: string; message?: string; acessoAte?: string | null }> {
+    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+      body: { action: 'cancel', clinicaId },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
+  },
+
   /** Auto-cadastro de clínica (público). Chama RPC SECURITY DEFINER. */
   async registerClinicOwner(input: {
     ownerEmail: string;

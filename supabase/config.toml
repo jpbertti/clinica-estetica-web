@@ -32,3 +32,7 @@ verify_jwt = false
 # payment-method: chamado pelo admin da clínica autenticado → exige JWT.
 [functions.payment-method]
 verify_jwt = true
+
+# subscription-manage: trocar/cancelar plano (admin autenticado) → exige JWT.
+[functions.subscription-manage]
+verify_jwt = true
