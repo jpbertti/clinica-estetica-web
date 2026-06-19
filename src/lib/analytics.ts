@@ -59,7 +59,7 @@ function doInit(): void {
 export function initAnalytics(): void {
   if (!env.posthogKey) {
     if (env.isDev) {
-      console.info('[analytics] PostHog desligado (VITE_POSTHOG_KEY ausente).');
+      console.debug('[analytics] PostHog desligado (VITE_POSTHOG_KEY ausente).');
     }
     return;
   }

@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn';
 export function PublicTopBar({ className }: { className?: string }) {
   const t = useT();
   return (
-    <div className={cn('flex items-center justify-between gap-3', className)}>
+    <div className={cn('flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card', className)}>
       <img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto md:h-8" />
 
       <div className="flex items-center gap-2 text-sm">

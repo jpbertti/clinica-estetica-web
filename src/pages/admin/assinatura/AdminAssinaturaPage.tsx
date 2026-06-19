@@ -592,7 +592,7 @@ export default function AdminAssinaturaPage() {
                   </>
                 )}
 
-                {forma === 'pix' && !pix && <div className="pix-box"><div className="qr" /><p>Ao confirmar, geramos um PIX para você pagar. A renovação é confirmada na hora.</p></div>}
+                {/* PIX: o QR code só aparece DEPOIS de gerar (bloco {pix && ...} abaixo). */}
                 {forma === 'boleto' && !pix && <div className="boleto-box"><div className="ic"><FileText /></div><p>Ao confirmar, geramos um boleto com vencimento em alguns dias úteis.</p></div>}
 
                 {pix && (
@@ -645,7 +645,7 @@ export default function AdminAssinaturaPage() {
                       : forma === 'cartao'
                         ? 'Salvar cartão e assinar'
                         : forma === 'pix'
-                          ? 'Gerar PIX para pagar'
+                          ? `Gerar PIX para pagar${(totalComDesconto ?? total) != null ? ` · ${currency(totalComDesconto ?? total)}` : ''}`
                           : 'Gerar boleto'}
                 </button>
                 {!podeAtualizar && !saving && (

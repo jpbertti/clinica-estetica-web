@@ -76,22 +76,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen pb-20" style={{ backgroundColor: COLOR_BG }}>
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
-        <PublicTopBar className="px-4 pt-6 md:px-6" />
-        {/* Marca Vellora — sempre exibida na tela de login (300px, rounded 30px) */}
-        <div className="p-5">
-          <div className="relative h-[300px] overflow-hidden rounded-[30px]">
-            <img
-              src="/Vellora.png"
-              alt="Vellora"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </div>
+    <div className="flex min-h-screen flex-col pb-20" style={{ backgroundColor: COLOR_BG }}>
+      {/* Cabeçalho na largura da home (landing) */}
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
+        <PublicTopBar />
+      </div>
 
+      {/* Conteúdo centralizado verticalmente no espaço restante */}
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
         {/* Form */}
-        <div className="px-8">
+        <div className="px-8 py-6">
           <h1
             className="font-display text-[32px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}

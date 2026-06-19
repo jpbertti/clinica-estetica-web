@@ -142,6 +142,23 @@ export interface SuperAdminClinicaRow {
   clientes: number;
 }
 
+/** Cliente da plataforma (super admin) — perfis.tipo='cliente' + agregados. */
+export interface SuperAdminClienteRow {
+  id: string;
+  nome: string;
+  email: string;
+  telefone: string | null;
+  cpf: string | null;
+  ativo: boolean;
+  avatarUrl: string | null;
+  criadoEm: string;
+  ultimoLogin: string | null;
+  totalAgendamentos: number;
+  clinicasDistintas: number;
+  ultimoAgendamento: string | null;
+  totalGasto: number;
+}
+
 export interface SuperAdminDashboard {
   kpis: {
     clinicasTotal: number;

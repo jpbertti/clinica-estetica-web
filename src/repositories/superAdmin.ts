@@ -1,8 +1,31 @@
 import { supabase } from '@/lib/supabase';
-import type { SuperAdminDashboard } from '@/types/models';
+import type { SuperAdminClienteRow, SuperAdminDashboard } from '@/types/models';
 
 /** Métricas da plataforma para o super admin (RPC SECURITY DEFINER). */
 export const superAdminRepo = {
+  /** Lista todos os clientes cadastrados na plataforma (+ agregados de uso). */
+  async listClientes(busca?: string | null): Promise<SuperAdminClienteRow[]> {
+    const { data, error } = await supabase.rpc('super_admin_clientes', {
+      p_busca: busca ?? null,
+    });
+    if (error) throw error;
+    return ((data ?? []) as any[]).map((c) => ({
+      id: c.id,
+      nome: c.nome_completo ?? '',
+      email: c.email ?? '',
+      telefone: c.telefone ?? null,
+      cpf: c.cpf ?? null,
+      ativo: !!c.ativo,
+      avatarUrl: c.avatar_url ?? null,
+      criadoEm: c.criado_em,
+      ultimoLogin: c.ultimo_login ?? null,
+      totalAgendamentos: Number(c.total_agendamentos ?? 0),
+      clinicasDistintas: Number(c.clinicas_distintas ?? 0),
+      ultimoAgendamento: c.ultimo_agendamento ?? null,
+      totalGasto: Number(c.total_gasto ?? 0),
+    }));
+  },
+
   async getDashboard(desde?: string | null): Promise<SuperAdminDashboard> {
     const { data, error } = await supabase.rpc('super_admin_dashboard', { p_desde: desde ?? null });
     if (error) throw error;

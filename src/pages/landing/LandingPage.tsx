@@ -78,7 +78,6 @@ export default function LandingPage() {
       <Header />
       <main>
         <Hero />
-        <Stats />
         <Pains />
         <Benefits />
         <Features />
@@ -414,37 +413,12 @@ function Hero() {
   );
 }
 
-/* ============================ Stats (indicadores) ============================ */
-
-/** Faixa de indicadores numéricos logo abaixo do hero (prova rápida de valor). */
-function Stats() {
-  const t = useT();
-  const items = [
-    { n: '−30%', k: 'noshow' },
-    { n: '24/7', k: 'online' },
-    { n: '5 min', k: 'setup' },
-    { n: '100%', k: 'cloud' },
-  ];
-  return (
-    <section className="mx-auto mt-16 max-w-6xl px-4 md:px-6 lg:mt-24">
-      <Reveal className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-divider bg-divider shadow-card md:grid-cols-4">
-        {items.map((it) => (
-          <div key={it.k} className="bg-white p-6 text-center md:p-8">
-            <p className="font-display text-4xl font-bold text-primary md:text-5xl">{it.n}</p>
-            <p className="mt-2 text-sm font-semibold text-ink-muted">{t(`lp.stats.${it.k}`)}</p>
-          </div>
-        ))}
-      </Reveal>
-      <p className="mt-3 text-center text-xs text-ink-muted/70">{t('lp.stats.note')}</p>
-    </section>
-  );
-}
-
 /* ============================ Pains (dores da clínica) ============================ */
 
 /** Seção de identificação com as dores do dia a dia; fecha apresentando o Vellora como solução. */
 function Pains() {
   const t = useT();
+  const sectionRef = useRef<HTMLElement>(null);
   const items: { k: string; icon?: LucideIcon; fa?: string }[] = [
     { k: 'p1', icon: CalendarX2 },
     { k: 'p2', fa: 'fa-brands fa-whatsapp' },
@@ -453,30 +427,81 @@ function Pains() {
     { k: 'p5', fa: 'fa-solid fa-cash-register' },
     { k: 'p6', icon: BarChart3 },
   ];
+
+  // Efeito ligado ao scroll (scrub): cada bloco SURGE conforme a tela desce e
+  // SOME ao subir — opacidade/posição amarradas ao progresso da rolagem.
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const ctx = gsap.context(() => {
+      const targets = gsap.utils.toArray<HTMLElement>(
+        section.querySelectorAll('[data-pain-reveal]'),
+      );
+      targets.forEach((el) => {
+        gsap.fromTo(
+          el,
+          { autoAlpha: 0, y: 28 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 92%',
+              end: 'top 60%',
+              scrub: true,
+            },
+          },
+        );
+      });
+    }, section);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section className="mx-auto mt-24 max-w-6xl px-4 md:px-6">
-      <SectionHeading tag={t('lp.pain.tag')} title={t('lp.pain.title')} subtitle={t('lp.pain.subtitle')} />
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((it, i) => {
-          const Icon = it.icon;
-          return (
-            <Reveal
-              key={it.k}
-              delay={i * 80}
-              className="flex items-start gap-4 rounded-2xl border border-divider bg-white p-5 shadow-card transition-shadow duration-300 hover:shadow-elev"
-            >
-              <span className="inline-flex shrink-0 rounded-xl bg-status-error/10 p-2.5 text-status-error">
-                {Icon ? <Icon className="h-5 w-5" /> : <i className={cn('fa-fw text-[20px] leading-none', it.fa)} aria-hidden="true" />}
-              </span>
-              <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
-            </Reveal>
-          );
-        })}
+    <section ref={sectionRef} className="mx-auto mt-24 max-w-6xl px-4 md:px-6">
+      <div data-pain-reveal className="mx-auto max-w-2xl text-center">
+        <span className="inline-flex items-center rounded-full border border-accent/30 bg-soft-gold/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+          {t('lp.pain.tag')}
+        </span>
+        <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-primary md:text-4xl lg:text-5xl">
+          {t('lp.pain.title')}
+        </h2>
+        <p className="mt-4 text-ink-muted md:text-lg">{t('lp.pain.subtitle')}</p>
       </div>
-      <Reveal className="mt-8 flex items-center justify-center gap-3 rounded-2xl bg-soft-green p-6 text-center">
+
+      <div className="mt-10 rounded-3xl border border-divider bg-white p-2 shadow-card sm:p-3">
+        {/* Mobile: 1 fileira (coluna única). Desktop: 2 colunas de 3 (coluna a coluna). */}
+        <ul className="grid grid-cols-1 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-3 lg:gap-x-4">
+          {items.map((it, i) => {
+            const Icon = it.icon;
+            return (
+              <li
+                key={it.k}
+                data-pain-reveal
+                className={cn(
+                  'group flex items-center gap-4 rounded-2xl px-4 py-4 transition-colors duration-300 hover:bg-soft-green/40',
+                  'border-b border-divider/70 last:border-b-0',
+                  i === 2 && 'lg:border-b-0', // 3º item = fim da 1ª coluna no desktop
+                )}
+              >
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary ring-1 ring-primary/10 transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
+                  {Icon ? <Icon className="h-5 w-5" /> : <i className={cn('fa-fw text-[18px] leading-none', it.fa)} aria-hidden="true" />}
+                </span>
+                <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div
+        data-pain-reveal
+        className="mt-8 flex items-center justify-center gap-3 rounded-2xl bg-soft-green p-6 text-center"
+      >
         <Sparkles className="h-5 w-5 shrink-0 text-primary" />
         <p className="font-display text-lg font-bold text-primary md:text-xl">{t('lp.pain.solution')}</p>
-      </Reveal>
+      </div>
     </section>
   );
 }
@@ -647,9 +672,9 @@ function Features() {
             />
             <Sparkles className="h-8 w-8 text-accent" />
             <div className="relative">
-              <p className="font-display text-3xl font-bold leading-snug">{t('lp.final.title')}</p>
+              <p className="font-display text-3xl font-bold leading-snug text-white">{t('lp.final.title')}</p>
               <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold transition-all duration-300 group-hover:gap-3">
-                {t('lp.nav.cta')} <ArrowRight className="h-4 w-4" />
+                {t('lp.nav.ctaFull')} <ArrowRight className="h-4 w-4" />
               </span>
             </div>
           </Link>
@@ -683,8 +708,8 @@ function HowItWorks() {
         ))}
       </div>
       <Reveal className="mt-8 flex justify-center">
-        <p className="inline-flex max-w-xl items-start gap-2 rounded-2xl bg-soft-green px-5 py-3 text-left text-sm font-semibold text-primary">
-          <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {t('lp.how.note')}
+        <p className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-soft-green px-5 py-3 text-left text-sm font-semibold text-primary">
+          <Check className="h-4 w-4 shrink-0 text-accent" /> {t('lp.how.note')}
         </p>
       </Reveal>
     </section>

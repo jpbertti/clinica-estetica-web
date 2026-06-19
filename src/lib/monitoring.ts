@@ -12,7 +12,7 @@ let enabled = false;
 export function initMonitoring(): void {
   if (!env.sentryDsn) {
     if (env.isDev) {
-      console.info('[monitoring] Sentry desligado (VITE_SENTRY_DSN ausente).');
+      console.debug('[monitoring] Sentry desligado (VITE_SENTRY_DSN ausente).');
     }
     return;
   }

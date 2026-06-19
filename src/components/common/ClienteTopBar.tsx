@@ -49,7 +49,7 @@ export function ClienteTopBar({ className }: { className?: string }) {
 
   return (
     <>
-    <div className={cn('flex items-center justify-between gap-3', className)}>
+    <div className={cn('flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card', className)}>
       <img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto md:h-8" />
 
       <div className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export function ClienteTopBar({ className }: { className?: string }) {
           <>
             <button
               onClick={() => setNotifOpen(true)}
-              className="relative rounded-full bg-white p-2 text-primary shadow-card transition hover:shadow-elev"
+              className="relative rounded-full bg-bg p-2 text-primary shadow-card transition hover:shadow-elev"
               title={t('common.notificacoes')}
               aria-label={t('common.notificacoes')}
             >
@@ -72,7 +72,7 @@ export function ClienteTopBar({ className }: { className?: string }) {
             <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 shadow-card transition hover:shadow-elev"
+                className="flex items-center gap-2 rounded-full bg-bg py-1 pl-1 pr-3 shadow-card transition hover:shadow-elev"
               >
                 <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-divider">
                   {userAvatarUrl ? (
