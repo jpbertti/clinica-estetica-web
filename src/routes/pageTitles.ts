@@ -69,7 +69,7 @@ const RULES: { match: RegExp; name: string }[] = [
   // ----- Cliente (sob /c/:slug) -----
   { match: /^\/c\/[^/]+\/servico-detalhes/, name: 'Serviço' },
   { match: /^\/c\/[^/]+\/pacote-detalhes/, name: 'Pacote' },
-  { match: /^\/c\/[^/]+\/pacote-confirmacao/, name: 'Confirmar Pacote' },
+  { match: /^\/c\/[^/]+\/pacote-confirmacao/, name: 'Confirmação de Pacote' },
   { match: /^\/c\/[^/]+\/pacote-sessao-selecao/, name: 'Sessões do Pacote' },
   { match: /^\/c\/[^/]+\/agendamento/, name: 'Agendamento' },
   { match: /^\/c\/[^/]+\/confirmacao-agendamento/, name: 'Confirmação' },

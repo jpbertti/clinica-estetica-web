@@ -29,7 +29,8 @@ export default function PacoteConfirmacaoPage() {
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
-  const pacote = (useLocation().state as any)?.pacote as PacoteTemplateModel | undefined;
+  const location = useLocation();
+  const pacote = (location.state as any)?.pacote as PacoteTemplateModel | undefined;
 
   const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProf, setSelectedProf] = useState<ProfessionalModel | null>(null);
@@ -66,6 +67,16 @@ export default function PacoteConfirmacaoPage() {
   const promo =
     pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
 
+  // Selecionar o profissional exige login (o pacote é contratado por cliente).
+  // Sem login, manda pro /login preservando o retorno (com o pacote no state).
+  const selecionarProf = (p: ProfessionalModel) => {
+    if (!userId) {
+      navigate('/login', { state: { from: location.pathname, fromState: { pacote } } });
+      return;
+    }
+    setSelectedProf(p);
+  };
+
   const confirmar = async () => {
     if (!selectedProf || !userId || !clinicaId) return;
     setSaving(true);
@@ -96,14 +107,15 @@ export default function PacoteConfirmacaoPage() {
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
+        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
+          <BackButton className="-ml-1.5" />
           <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
+            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
             style={{ color: COLOR_PRIMARY }}
           >
             {t('cli.pkgc.title')}
           </h1>
+          <div className="w-9 shrink-0" />
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
 
@@ -188,7 +200,7 @@ export default function PacoteConfirmacaoPage() {
                             key={p.id}
                             prof={p}
                             selected={selectedProf?.id === p.id}
-                            onClick={() => setSelectedProf(p)}
+                            onClick={() => selecionarProf(p)}
                           />
                         ))}
                       </div>

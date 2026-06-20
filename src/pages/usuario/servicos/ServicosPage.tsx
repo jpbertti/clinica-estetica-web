@@ -468,12 +468,6 @@ export default function ServicosPage() {
         {/* Pacotes */}
         {activeTab === 'pacotes' && (
           <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-            <p
-              className="text-[11px] font-bold uppercase tracking-[1.2px]"
-              style={{ color: COLOR_ACCENT }}
-            >
-              {t('cli.svcs.savingsResults')}
-            </p>
             <h2
               className="font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
@@ -815,7 +809,7 @@ function weekdayLabel(dia: number, lang: string): string {
 
 function DetalhesSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-3 font-display text-xl font-bold md:text-2xl" style={{ color: COLOR_PRIMARY }}>
+    <h3 className="mb-3 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
       {children}
     </h3>
   );
@@ -1045,9 +1039,6 @@ function ProfissionaisTab({
   const t = useT();
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-      <p className="text-[11px] font-bold uppercase tracking-[1.6px]" style={{ color: COLOR_ACCENT }}>
-        {t('cli.svcs.whoCares')}
-      </p>
       <h2 className="font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
         {t('cli.svcs.ourProfessionals')}
       </h2>
