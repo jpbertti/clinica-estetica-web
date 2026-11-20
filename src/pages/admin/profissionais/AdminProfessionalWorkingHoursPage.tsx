@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, CalendarClock, Save } from 'lucide-react';
+import { CalendarClock, Save } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
 
 const DIA_KEYS = [
   'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
@@ -101,20 +102,16 @@ export default function AdminProfessionalWorkingHoursPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(-1)}
         title={t('profh.title')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (
         <Loading />
       ) : (
         <Card>
-          <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-3">
             <CalendarClock className="h-4 w-4" /> {t('profh.hint')}
           </p>
           <ul className="divide-y divide-divider">
@@ -153,7 +150,7 @@ export default function AdminProfessionalWorkingHoursPage() {
                   />
                 </div>
                 <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                  <Switch
+                  <Toggle
                     checked={!r.fechado}
                     onChange={(v) =>
                       setRows(
@@ -181,26 +178,6 @@ export default function AdminProfessionalWorkingHoursPage() {
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-divider'
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-4' : 'translate-x-1'
-        )}
-      />
-    </button>
-  );
-}
 
 function trimSeconds(t: string) {
   return (t ?? '').slice(0, 5);

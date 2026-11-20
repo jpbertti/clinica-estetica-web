@@ -11,6 +11,8 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Nome do diálogo para leitores de tela quando não há `title`. */
+  ariaLabel?: string;
   /** Quando true, não fecha ao clicar no backdrop. */
   disableBackdropClose?: boolean;
 }
@@ -32,6 +34,7 @@ export function Modal({
   footer,
   size = 'md',
   disableBackdropClose,
+  ariaLabel,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -77,7 +80,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="modal-overlay"
       onClick={() => {
         if (!disableBackdropClose) onClose();
       }}
@@ -87,11 +90,11 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        aria-label={title ? undefined : 'Janela'}
+        aria-label={title ? undefined : (ariaLabel ?? 'Janela')}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          'flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-elev focus:outline-none',
+          'modal-panel focus:outline-none',
           SIZE[size]
         )}
       >

@@ -2,15 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  History,
-  Lock,
-  LockOpen,
-  RotateCcw,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, History, Lock, LockOpen, RotateCcw } from 'lucide-react';
 import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
@@ -104,17 +96,9 @@ export default function AdminCaixaHistoryPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(`${base}/caixa`)}
         title={t('caixahist.title')}
         subtitle={`${items.length} ${t('caixahist.sessions')}`}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate(`${base}/caixa`)}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">
@@ -185,7 +169,7 @@ export default function AdminCaixaHistoryPage() {
                       <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
                       {c.observacoes && (
                         <div className="md:col-span-2">
-                          <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                          <dt className="text-xs font-semibold text-ink-muted">
                             {t('common.observacoes')}
                           </dt>
                           <dd className="text-sm text-ink">{c.observacoes}</dd>
@@ -254,7 +238,7 @@ export default function AdminCaixaHistoryPage() {
                 <dt className="border-t border-primary/20 pt-2 font-bold text-primary">
                   {t('caixa.expectedBalance')}
                 </dt>
-                <dd className="border-t border-primary/20 pt-2 text-right font-display text-base font-bold text-primary">
+                <dd className="border-t border-primary/20 pt-2 text-right num text-base font-bold text-primary">
                   {currency(
                     (detailTarget?.saldoInicial ?? 0) +
                       detailStats.totalEntradas -
@@ -262,7 +246,7 @@ export default function AdminCaixaHistoryPage() {
                   )}
                 </dd>
                 <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
-                <dd className="text-right font-display text-base font-bold text-primary">
+                <dd className="text-right num text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
                     ? currency(detailTarget.saldoFinalReal)
                     : '—'}
@@ -272,7 +256,7 @@ export default function AdminCaixaHistoryPage() {
 
             {Object.entries(detailStats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0).length > 0 && (
               <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
+                <p className="eyebrow mb-2">
                   {t('caixahist.entradasByPayment')}
                 </p>
                 <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
@@ -348,7 +332,7 @@ export default function AdminCaixaHistoryPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
       <dd className="text-sm text-ink">{value}</dd>
     </>
   );
@@ -364,7 +348,7 @@ function SectionList({
   if (items.length === 0) return null;
   return (
     <div>
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">{title}</p>
+      <p className="eyebrow mb-2">{title}</p>
       <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
         {items.map((it) => (
           <li key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm">

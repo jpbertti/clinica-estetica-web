@@ -200,7 +200,7 @@ export default function AdminDashboardPage() {
               ))}
               {period === 'Personalizado' && (
                 <div className="border-t border-divider px-3 py-2">
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.de')}</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
                   <input
                     type="date"
                     value={customStart}
@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setCustomStart(e.target.value)}
                     className="input-field mb-2"
                   />
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.ate')}</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
                   <input
                     type="date"
                     value={customEnd}
@@ -237,14 +237,14 @@ export default function AdminDashboardPage() {
             {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
             <PendingAppointmentsCard />
             <StatCard icon={<CalendarDays className="h-5 w-5" />} label={t('dash.apptsInPeriod')} value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
-            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
-            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />
-            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} tone="error" onClick={() => goDetail('cancelados')} />
-            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} tone="warning" onClick={() => goDetail('no_show')} />
+            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} onClick={() => goDetail('concluidos')} />
+            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} onClick={() => goDetail('confirmados')} />
+            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} onClick={() => goDetail('cancelados')} />
+            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} onClick={() => goDetail('no_show')} />
             <StatCard icon={<Users className="h-5 w-5" />} label={t('dash.clientsBase')} value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
             <StatCard icon={<Star className="h-5 w-5" />} label={t('dash.reviews')} value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} tone="success" onClick={() => goDetail('lembretes_enviados')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} tone={stats?.lembretesNaoEnviados ? 'error' : undefined} onClick={() => goDetail('lembretes_nao_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} onClick={() => goDetail('lembretes_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
           </div>
 
           <h2 className="mb-3 font-display text-xl font-bold text-primary">{t('dash.quickActions')}</h2>
@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
             <h2 className="font-display text-xl font-bold text-primary">{t('dash.recentActivities')}</h2>
             <button
               onClick={() => navigate('/admin/atividades')}
-              className="text-xs font-bold uppercase tracking-widest text-accent hover:underline"
+              className="link-action text-sm"
             >
               {t('dash.viewAll')}
             </button>
@@ -291,45 +291,44 @@ function MetricCard({ label, value, highlighted, onClick }: { label: string; val
         highlighted ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white hover:bg-bg'
       )}
     >
-      <p className={cn('text-[10px] font-bold uppercase tracking-widest', highlighted ? 'text-accent' : 'text-ink-muted')}>
+      <p className={cn('text-xs font-medium', highlighted ? 'text-accent-bright' : 'text-ink/70')}>
         {label}
       </p>
-      <p className={cn('mt-2 font-display text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
+      <p className={cn('mt-2 num text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
         {value}
       </p>
     </button>
   );
 }
 
-const STAT_TONE: Record<string, string> = {
-  success: 'text-status-success',
-  error: 'text-status-error',
-  warning: 'text-status-warning',
-  info: 'text-status-info',
-};
-
+/** Indicador (DESIGN.md › Cores): ícone e número sempre em verde; âmbar só quando há algo a fazer. */
 function StatCard({
   icon,
   label,
   value,
-  tone,
+  alert,
   onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  tone?: 'success' | 'error' | 'warning' | 'info';
+  alert?: boolean;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg">
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-2xl p-4 text-left shadow-card transition',
+        alert ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]' : 'bg-white hover:bg-bg',
+      )}
+    >
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</span>
-        <span className={cn('shrink-0', tone ? STAT_TONE[tone] : 'text-accent')}>{icon}</span>
+        <span className={cn('text-xs font-semibold', alert ? 'text-status-warning' : 'text-ink-muted')}>{label}</span>
+        <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>{icon}</span>
       </div>
-      <p className={cn('font-display text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
-        {value}
-      </p>
+      <p className={cn('num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>{value}</p>
     </button>
   );
 }
@@ -357,7 +356,7 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
         <p className="text-sm font-bold text-primary">{a.titulo}</p>
         <p className="line-clamp-2 text-xs text-ink-muted">{description}</p>
       </div>
-      <span className="shrink-0 text-[10px] font-bold uppercase text-ink-muted">{timeStr}</span>
+      <span className="shrink-0 text-xs font-semibold text-ink-muted">{timeStr}</span>
     </button>
   );
 }
@@ -365,7 +364,7 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
 function relativeTime(d: Date, t: (k: string) => string) {
   const now = Date.now();
   const diff = Math.floor((now - d.getTime()) / 60_000);
-  if (diff < 60) return `${Math.max(diff, 0)}${t('dash.minAgo')}`;
-  if (diff < 60 * 24) return `${Math.floor(diff / 60)}${t('dash.hourAgo')}`;
+  if (diff < 60) return `${Math.max(diff, 0)} ${t('dash.minAgo')}`;
+  if (diff < 60 * 24) return `${Math.floor(diff / 60)} ${t('dash.hourAgo')}`;
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

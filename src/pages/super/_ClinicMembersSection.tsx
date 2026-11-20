@@ -359,7 +359,7 @@ function AddMemberModal({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-primary">{found.nome}</p>
                   <p className="truncate text-xs text-ink-muted">{found.email}</p>
-                  <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-accent">
+                  <p className="meta-label mt-1">
                     {t('sup.currentType')} {found.tipo}
                   </p>
                 </div>

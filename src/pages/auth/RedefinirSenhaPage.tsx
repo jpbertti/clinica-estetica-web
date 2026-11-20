@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function RedefinirSenhaPage() {
   const navigate = useNavigate();
@@ -81,21 +81,20 @@ export default function RedefinirSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: COLOR_BG }}>
+    <div className="min-h-screen bg-bg">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
         <div className="mt-12 px-10 text-center">
           <h1
-            className="font-display text-[32px] font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-3xl font-bold leading-tight text-primary"
           >
             {t('pwd.resetTitle')}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#6B6B6B]">
+          <p className="mt-3 text-sm leading-relaxed text-ink-light">
             {t('pwd.resetSub')}
           </p>
         </div>
 
-        <form onSubmit={submit} className="mt-12 px-8">
+        <form onSubmit={submit} className="mt-12 px-4 md:px-6 lg:px-8">
           <PasswordField
             label={t('pwd.newLabel')}
             placeholder={t('pwd.min6Placeholder')}
@@ -121,8 +120,7 @@ export default function RedefinirSenhaPage() {
           )}
           {success && (
             <p
-              className="mt-4 rounded-lg px-4 py-3 text-sm font-semibold text-white"
-              style={{ backgroundColor: COLOR_PRIMARY }}
+              className="mt-4 rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
             >
               {success}
             </p>
@@ -131,11 +129,10 @@ export default function RedefinirSenhaPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-12 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold uppercase text-white disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="mt-12 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('pwd.resetBtn')
             )}
@@ -145,7 +142,7 @@ export default function RedefinirSenhaPage() {
             <button
               type="button"
               onClick={handleCancel}
-              className="text-sm text-[#6B6B6B] hover:underline"
+              className="text-sm text-ink-light hover:underline"
             >
               {t('pwd.cancelToLogin')}
             </button>
@@ -173,28 +170,21 @@ function PasswordField({
 }) {
   return (
     <div>
-      <p
-        className="mb-2 text-xs font-bold"
-        style={{ color: COLOR_PRIMARY, letterSpacing: '1.2px', fontFamily: 'Inter' }}
-      >
+      <p className="label">
         {label}
       </p>
-      <div
-        className="flex items-center gap-3 rounded-[20px] bg-white px-6 py-[14px]"
-        style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-      >
+      <div className="input-shell">
         <input
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[15px] text-black placeholder:text-[#B0B0B0] focus:outline-none"
         />
         <button type="button" tabIndex={-1} onClick={onToggle}>
           {visible ? (
-            <Eye className="h-5 w-5" style={{ color: '#D0D0D0' }} />
+            <Eye className="h-5 w-5 text-divider" />
           ) : (
-            <EyeOff className="h-5 w-5" style={{ color: '#D0D0D0' }} />
+            <EyeOff className="h-5 w-5 text-divider" />
           )}
         </button>
       </div>

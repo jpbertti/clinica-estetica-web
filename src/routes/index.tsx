@@ -1,4 +1,5 @@
 import { Suspense, lazy, type ComponentType, type JSX } from 'react';
+import { Spinner } from '@/components/ui/Spinner';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RouteGuard } from './guards';
 import { PermissaoGuard } from '@/components/common/PermissaoGuard';
@@ -13,8 +14,8 @@ import { SuperAdminShell } from '@/components/layouts/SuperAdminShell';
 /** Spinner leve para o fallback do Suspense enquanto o chunk carrega. */
 function PageLoader() {
   return (
-    <div className="flex min-h-[60vh] w-full items-center justify-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+    <div className="loading-delay flex min-h-[60vh] w-full items-center justify-center text-primary">
+      <Spinner size="lg" />
     </div>
   );
 }
@@ -50,7 +51,10 @@ function lazyPage(factory: () => Promise<{ default: ComponentType<unknown> }>): 
   const C = lazy(importWithReload(factory));
   return (
     <Suspense fallback={<PageLoader />}>
-      <C />
+      {/* Troca de tela: subida curta + aparecer (DESIGN.md › Movimento). */}
+      <div className="anim-page">
+        <C />
+      </div>
     </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
+import { CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -110,7 +111,14 @@ export default function AdminPagamentosPage() {
   };
 
   const handleRemoveKey = async () => {
-    if (!clinicaAtivaId || !window.confirm(t('pag.removeKeyConfirm'))) return;
+    if (!clinicaAtivaId) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('pag.removeKeyTitle'),
+      message: t('pag.removeKeyDesc'),
+      confirmLabel: t('common.remover'),
+    });
+    if (!ok) return;
     setRemoving(true);
     try {
       const r = await pagamentosRepo.removerChaveAsaas(clinicaAtivaId);
@@ -130,13 +138,11 @@ export default function AdminPagamentosPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('cfg.scPayments')}
         subtitle={t('pag.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/configuracoes')}>
-              {t('common.voltar')}
-            </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
               {t('common.salvar')}
             </Button>

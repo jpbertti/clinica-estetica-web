@@ -12,8 +12,7 @@ import {
   MoreVertical,
   User,
   UserX,
-  XCircle,
-} from 'lucide-react';
+  XCircle, CalendarCheck } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -21,6 +20,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { dateTimeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -103,27 +103,27 @@ export function PendingAppointmentsCard({
         className={cn(
           'rounded-2xl p-4 text-left shadow-card transition',
           alert
-            ? 'bg-status-warning text-white ring-2 ring-status-warning/40 hover:brightness-95'
+            ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]'
             : 'bg-white hover:bg-bg'
         )}
       >
         <div className="mb-2 flex items-center justify-between">
           <span
             className={cn(
-              'text-[10px] font-bold uppercase tracking-widest',
-              alert ? 'text-white/90' : 'text-ink-muted'
+              'text-xs font-semibold',
+              alert ? 'text-status-warning' : 'text-ink-muted'
             )}
           >
             {t('dash.pending.title')}
           </span>
-          <span className={cn('shrink-0', alert ? 'text-white' : 'text-accent')}>
+          <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>
             <CalendarClock className="h-5 w-5" />
           </span>
         </div>
         <p
           className={cn(
-            'font-display text-2xl font-bold leading-tight',
-            alert ? 'text-white' : 'text-primary'
+            'num text-2xl font-bold leading-tight',
+            alert ? 'text-status-warning' : 'text-primary'
           )}
         >
           {total}
@@ -140,7 +140,7 @@ export function PendingAppointmentsCard({
         disableBackdropClose
       >
         {total === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-muted">{t('dash.pending.empty')}</p>
+          <EmptyState variant="compact" icon={<CalendarCheck />} title={t('dash.pending.empty')} />
         ) : (
           <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
             {pendentes.map((a) => (

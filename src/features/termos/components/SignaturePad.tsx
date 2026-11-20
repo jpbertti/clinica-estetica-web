@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Eraser } from 'lucide-react';
+import { COLOR_INK } from '@/theme/tokens';
 
 export interface SignaturePadHandle {
   /** Retorna o dataURL (PNG) ou null se estiver em branco. */
@@ -8,7 +9,6 @@ export interface SignaturePadHandle {
   isEmpty: () => boolean;
 }
 
-const COLOR_PRIMARY = '#2F5E46';
 
 /** Campo de assinatura com canvas (mouse/touch via pointer events). Sem libs externas. */
 export const SignaturePad = forwardRef<SignaturePadHandle, { height?: number }>(
@@ -32,7 +32,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { height?: number }>(
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#1a1a1a';
+        ctx.strokeStyle = COLOR_INK;
       }
     }, []);
 
@@ -78,8 +78,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { height?: number }>(
     return (
       <div>
         <div
-          className="relative overflow-hidden rounded-lg border-2 border-dashed bg-white"
-          style={{ borderColor: `${COLOR_PRIMARY}55`, height }}
+          className="relative overflow-hidden rounded-lg border-2 border-dashed bg-white border-primary/30" style={{ height }}
         >
           <canvas
             ref={canvasRef}

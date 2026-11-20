@@ -22,7 +22,7 @@ export default function PoliticaPrivacidadePage() {
       <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <p className="mb-6 text-sm text-ink-muted">{t('legal.versionPrefix')}{CONSENT_VERSION}</p>
 
-        <article className="space-y-6 text-[15px] leading-relaxed text-ink">
+        <article className="space-y-6 text-base leading-relaxed text-ink">
           <p>
             {t('legal.priv.introA')}
             <strong>{t('legal.priv.introLei')}</strong>

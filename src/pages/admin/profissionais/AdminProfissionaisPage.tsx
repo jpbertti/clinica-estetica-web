@@ -262,7 +262,7 @@ function ProfessionalCard({
           )}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between text-[11px] text-ink-muted">
+      <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
         <span>{t('common.comissao')}: {prof.comissaoAgendamentosPercentual ?? 0}% / {prof.comissaoProdutosPercentual ?? 0}%</span>
       </div>
     </div>

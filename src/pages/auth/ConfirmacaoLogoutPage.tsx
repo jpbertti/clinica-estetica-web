@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function ConfirmacaoLogoutPage() {
   const navigate = useNavigate();
@@ -31,18 +32,17 @@ export default function ConfirmacaoLogoutPage() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col justify-end bg-black/40 sm:items-center sm:justify-center sm:p-4"
+      className="modal-overlay"
       onClick={dismiss}
     >
       <div
-        className="w-full max-w-md rounded-t-[32px] bg-white px-6 pt-3 pb-6 shadow-elev sm:rounded-[24px]"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-10 h-1 w-10 rounded-full bg-divider sm:hidden" />
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
           <LogOut className="h-9 w-9 text-primary" />
         </div>
-        <h2 className="mt-8 text-center font-display text-[28px] font-bold text-ink">
+        <h2 className="mt-8 text-center font-display text-3xl font-bold text-ink">
           {t('clogout.title')}
         </h2>
         <p className="mx-auto mt-3 max-w-md text-center text-base leading-relaxed text-ink-muted">
@@ -53,10 +53,10 @@ export default function ConfirmacaoLogoutPage() {
             type="button"
             onClick={handleLogout}
             disabled={loading}
-            className="flex w-full items-center justify-center rounded-[15px] bg-status-error py-4 text-base font-bold tracking-wide text-white shadow-card disabled:opacity-70"
+            className="flex w-full items-center justify-center rounded-xl bg-status-error h-12 text-base font-semibold text-white shadow-card disabled:opacity-70"
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('clogout.confirm')
             )}
@@ -68,7 +68,7 @@ export default function ConfirmacaoLogoutPage() {
               dismiss();
             }}
             disabled={loading}
-            className="w-full rounded-[15px] border border-primary/10 bg-white py-4 text-base font-bold tracking-wide text-primary disabled:opacity-50"
+            className="inline-flex items-center justify-center w-full rounded-xl border border-primary/10 bg-white h-12 text-base font-semibold text-primary disabled:opacity-50"
           >
             {t('clogout.cancel')}
           </button>

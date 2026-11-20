@@ -92,7 +92,7 @@ export default function StatusPage() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-2 press h-8 rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             {t('status.recheck')}
@@ -114,7 +114,7 @@ export default function StatusPage() {
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold text-primary">{stateLabel(it.result.state)}</p>
                 {it.result.ms != null && (
-                  <p className="text-[11px] text-ink-muted">{it.result.ms} ms</p>
+                  <p className="text-xs text-ink-muted">{it.result.ms} ms</p>
                 )}
               </div>
             </li>

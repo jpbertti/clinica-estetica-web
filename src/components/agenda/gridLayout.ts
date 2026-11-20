@@ -1,3 +1,4 @@
+import { PROF_PALETTE as PROF_TONES } from '@/theme/tokens';
 /**
  * Lógica pura (sem JSX) da timeline da agenda: constantes de horário, tipos,
  * paleta de cor por profissional e cálculo de posição dos cards. Fica num
@@ -44,16 +45,7 @@ export interface ProfColumn {
   avatarUrl?: string | null;
 }
 
-export const PROF_PALETTE: ProfTone[] = [
-  { bg: '#E8F1FC', border: '#9DC3F0', bar: '#4A90D9', text: '#1B3A5B' }, // azul
-  { bg: '#FCEFE0', border: '#F0C896', bar: '#E0922F', text: '#6B4218' }, // laranja
-  { bg: '#FCE6EE', border: '#F0A9C4', bar: '#D9558A', text: '#6B2042' }, // rosa
-  { bg: '#E5F5EC', border: '#A0DBB8', bar: '#3FAE6E', text: '#1B4F33' }, // verde
-  { bg: '#EFEAFB', border: '#C3B4ED', bar: '#7E5BD9', text: '#37246B' }, // roxo
-  { bg: '#E2F4F4', border: '#9ADCDC', bar: '#34A8A8', text: '#134949' }, // teal
-  { bg: '#FCEDE6', border: '#F2B79E', bar: '#E0682F', text: '#6B2D18' }, // coral
-  { bg: '#EDF0F5', border: '#B7C2D6', bar: '#5B6F95', text: '#26334D' }, // azul-cinza
-];
+export const PROF_PALETTE: readonly ProfTone[] = PROF_TONES;
 
 export function professionalColor(idx: number): ProfTone {
   return PROF_PALETTE[((idx % PROF_PALETTE.length) + PROF_PALETTE.length) % PROF_PALETTE.length];

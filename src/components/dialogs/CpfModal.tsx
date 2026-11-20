@@ -2,8 +2,9 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { perfilRepo } from '@/repositories/perfil';
 import { cpfMask, isValidCpf } from '@/utils/format';
-import { COLOR_PRIMARY, COLOR_ACCENT } from '@/theme/tokens';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { COLOR_ERROR } from '@/theme/tokens';
 
 /**
  * Coleta o CPF do cliente (uma única vez) antes de um pagamento online.
@@ -46,21 +47,20 @@ export function CpfModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="w-full max-w-sm rounded-[22px] bg-white p-6"
-        style={{ boxShadow: '0 20px 50px rgba(0,0,0,0.18)' }}
+        className="modal-panel max-w-sm overflow-y-auto p-6 shadow-elev"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
+        <h2 className="font-display text-xl font-bold text-primary">
           {t('cpf.title')}
         </h2>
-        <p className="mt-1 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
+        <p className="mt-1 text-sm text-ink-light">
           {t('cpf.subtitle')}
         </p>
 
         <label className="mt-5 block">
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+          <span className="label">
             {t('cpf.label')}
           </span>
           <input
@@ -71,10 +71,10 @@ export function CpfModal({
             placeholder="000.000.000-00"
             aria-invalid={showError}
             className="input-field"
-            style={showError ? { borderColor: '#DC2626' } : undefined}
+            style={showError ? { borderColor: COLOR_ERROR } : undefined}
           />
           {showError && (
-            <span className="mt-1 block text-[12px] font-semibold" style={{ color: '#DC2626' }}>
+            <span className="mt-1 block text-xs font-semibold text-status-error">
               {t('cpf.invalid')}
             </span>
           )}
@@ -84,11 +84,10 @@ export function CpfModal({
           <button
             disabled={saving || !valido}
             onClick={proximo}
-            className="flex w-full items-center justify-center rounded-[14px] py-3.5 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
-            style={{ backgroundColor: COLOR_PRIMARY }}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60 bg-primary"
           >
             {saving ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('cpf.next')
             )}
@@ -96,8 +95,7 @@ export function CpfModal({
           <button
             onClick={onClose}
             disabled={saving}
-            className="w-full rounded-[14px] py-3 text-base font-bold transition active:scale-[.99] disabled:opacity-60"
-            style={{ color: COLOR_ACCENT, backgroundColor: 'transparent' }}
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold transition active:scale-[.99] disabled:opacity-60 text-primary" style={{ backgroundColor: 'transparent' }}
           >
             {t('cpf.back')}
           </button>

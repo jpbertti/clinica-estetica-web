@@ -13,6 +13,7 @@ import {
   Star,
   Users,
   Wallet,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -169,19 +170,19 @@ export default function ProfissionalHomePage() {
         <Kpi
           icon={<Star className="h-5 w-5" />}
           label={t('prof.home.kpiRatings')}
-          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : '—'}
+          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : 0}
         />
         <button
           onClick={() => navigate('/profissional/relatorios')}
           className="h-full w-full text-left transition hover:opacity-90"
         >
-          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value="→" />
+          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value={<ArrowRight className="h-6 w-6" aria-hidden />} />
         </button>
       </div>
 
       {/* Hub de acessos */}
       <div>
-        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('prof.home.access')}</h2>
+        <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('prof.home.access')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {cards.map((c) => {
             const Icon = c.icon;
@@ -257,7 +258,7 @@ export default function ProfissionalHomePage() {
                         <span className="text-xs font-bold text-primary">
                           {listView === 'hoje' ? fmtHora(a.dataHora) : fmtDiaHora(a.dataHora)}
                         </span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_CLASS[status]}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_CLASS[status]}`}>
                           {t(STATUS_KEY[status])}
                         </span>
                       </div>
@@ -273,13 +274,13 @@ export default function ProfissionalHomePage() {
   );
 }
 
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
+function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
     <Card className="flex items-center gap-3">
       <span className="rounded-md bg-soft-green p-2 text-primary">{icon}</span>
       <div>
-        <p className="font-display text-xl font-bold text-primary">{value}</p>
-        <p className="text-[11px] text-ink-muted">{label}</p>
+        <p className="num text-xl font-bold text-primary">{value}</p>
+        <p className="text-xs text-ink-muted">{label}</p>
       </div>
     </Card>
   );

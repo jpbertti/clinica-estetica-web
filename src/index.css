@@ -35,30 +35,122 @@ body {
   .font-display {
     font-family: 'Playfair Display', serif;
     color: var(--color-primary);
+    /* Playfair usa algarismos "antigos" (o 0 parece um o); forçamos os alinhados. */
+    font-variant-numeric: lining-nums;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-4 text-base font-bold tracking-wide text-white shadow-card transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 h-12 rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition hover:bg-primary-600 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-primary px-6 py-4 text-base font-bold tracking-wide text-primary transition-colors hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 h-12 rounded-xl border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary-50 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-text {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary-50;
   }
+  /* ── Campos (DESIGN.md › Campos) ──────────────────────────────────
+     Uma aparência só para texto, select, data, hora e área de texto.
+     16px no celular (o iPhone não dá zoom), 14px a partir do tablet. */
   .input-field {
-    @apply w-full rounded-lg border border-divider bg-white px-4 py-3 text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-bg disabled:opacity-60;
+    @apply block h-12 w-full rounded-xl border border-divider bg-white px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-primary focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-bg disabled:opacity-60 md:text-sm;
   }
+  textarea.input-field {
+    @apply h-auto min-h-24 py-3 leading-relaxed;
+  }
+  select.input-field {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232F5E46' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 14px center;
+  }
+  input[type='date'].input-field,
+  input[type='time'].input-field,
+  input[type='datetime-local'].input-field {
+    @apply appearance-none;
+  }
+  .input-field::-webkit-date-and-time-value { text-align: left; }
+  .input-field::-webkit-calendar-picker-indicator { opacity: 0.6; cursor: pointer; }
+  /* Versão compacta para filtros de barra de ferramentas. */
+  .input-sm { @apply h-10 px-3; }
+  /* Campo com ícone ou botão dentro (e-mail, senha, busca): a caixa recebe o visual,
+     o <input> filho fica transparente. */
+  .input-shell {
+    @apply flex h-12 w-full items-center gap-3 rounded-xl border border-divider bg-white px-4 text-ink transition-colors focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15;
+  }
+  .input-shell > input {
+    @apply h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted/60 md:text-sm;
+  }
+  /* Ícone do campo: verde-acinzentado parado, verde quando o campo está em foco. */
+  .input-shell > svg { @apply h-5 w-5 shrink-0 text-ink-muted transition-colors; }
+  .input-shell:focus-within > svg { @apply text-primary; }
+  /* Rolagem lateral (abas, chips) sem barra visível. */
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  /* Esmaece a borda direita: sinal de que a faixa continua ao rolar. */
+  .scroll-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  @media (min-width: 768px) { .scroll-fade { -webkit-mask-image: none; mask-image: none; } }
   .card {
-    @apply rounded-lg bg-bg-card p-4 shadow-card;
+    @apply rounded-lg bg-bg-card p-5 shadow-card;
   }
   .label {
-    @apply mb-1 block text-sm font-semibold text-ink;
+    @apply mb-1.5 block text-sm font-semibold text-ink;
   }
   .badge {
     @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+  }
+
+  /* ── Espaçamento (regra completa em DESIGN.md) ─────────────────────
+     Grade de 4px. Margem lateral 16/24/32; seções a 32; título→conteúdo 16;
+     cards de lista a 12; campos a 16; card com 20 de respiro. */
+  .gutter {
+    @apply px-4 md:px-6 lg:px-8;
+  }
+  .stack-page {
+    @apply flex flex-col gap-8;
+  }
+  .stack-section {
+    @apply flex flex-col gap-4;
+  }
+  .stack-list {
+    @apply flex flex-col gap-3;
+  }
+
+  /* ── Tipografia dourada: "itálico de assinatura" ──────────────────────
+     Sobretítulos e datas curtas acima de um título. Playfair itálico em
+     ouro envelhecido + fio dourado fino. Um destaque por bloco. */
+  .eyebrow {
+    @apply flex items-center gap-2.5 font-display text-[15px] font-medium italic leading-snug text-accent-ink;
+  }
+  .eyebrow::after {
+    content: '';
+    flex: 0 0 28px;
+    height: 1px;
+    background: theme('colors.accent.DEFAULT');
+  }
+  /* Variante compacta, sem fio (cargo sob nome, legendas dentro de cards). */
+  .eyebrow-sm {
+    @apply font-display text-[13px] font-medium italic leading-snug text-accent-ink;
+  }
+  /* Rótulo de dado (Data, Profissional, Total): tinta escura, sem caixa alta. */
+  .meta-label {
+    @apply text-xs font-medium text-ink/70;
+  }
+  /* Ação em texto (Editar, Marcar todas como lidas): verde, sublinhado dourado. */
+  /* Botão só de ícone (voltar, buscar, atualizar): área de toque de 40px. */
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-40;
+  }
+  .link-action {
+    @apply font-semibold text-primary underline decoration-accent decoration-1 underline-offset-[3px] transition-colors hover:text-primary-700 disabled:no-underline disabled:opacity-40;
+  }
+  /* Valores e números: Inter com algarismos de largura fixa. */
+  .num {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 }
 
@@ -71,6 +163,92 @@ body {
   .ficha-print { display: block !important; }
   @page { size: A4; margin: 12mm; }
 }
+
+/* ── Movimento (regra completa em DESIGN.md) ──────────────────────────
+   Personalidade: elegante e contida. Uma curva, três durações, entrada
+   por "subida curta + aparecer". Sem quique, exceto no selo de sucesso. */
+:root {
+  --ease-brand: cubic-bezier(0.2, 0, 0, 1);      /* entrada e mudanças na tela */
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);       /* saída */
+  --ease-pop: cubic-bezier(0.34, 1.3, 0.64, 1);  /* só no selo de sucesso */
+  --dur-fast: 150ms;   /* toque, hover, troca de estado */
+  --dur-base: 250ms;   /* card, item de lista, modal */
+  --dur-slow: 400ms;   /* troca de tela, sucesso */
+}
+
+@keyframes v-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes v-fade {
+  from { opacity: 0; }
+}
+@keyframes v-modal {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes v-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes v-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Troca de tela: aplicada pelo carregador de rotas em toda página.
+   fill-mode "backwards" não deixa transform residual (não quebra position: fixed). */
+.anim-page { animation: v-rise var(--dur-slow) var(--ease-brand) backwards; }
+.anim-rise { animation: v-rise var(--dur-base) var(--ease-brand) backwards; }
+.anim-fade { animation: v-fade var(--dur-base) var(--ease-brand) backwards; }
+.anim-pop { animation: v-pop var(--dur-slow) var(--ease-pop) backwards; }
+
+/* Listas: filhos entram em cascata de 40ms (no máximo 8 itens animados, < 400ms). */
+.anim-stagger > * { animation: v-rise var(--dur-base) var(--ease-brand) backwards; }
+.anim-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.anim-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.anim-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.anim-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.anim-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.anim-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.anim-stagger > *:nth-child(n + 8) { animation-delay: 280ms; }
+
+/* Modal único do app: sempre centralizado, fundo escurecido, painel que sobe 8px. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(43 43 43 / 0.5);
+  animation: v-fade var(--dur-base) var(--ease-brand) backwards;
+}
+.modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  animation: v-modal var(--dur-base) var(--ease-brand) backwards;
+}
+
+/* Esqueleto de carregamento (brilho passando da esquerda p/ direita). */
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #ece9e2 25%, #f6f4ef 50%, #ece9e2 75%);
+  background-size: 200% 100%;
+  animation: v-shimmer 1.4s linear infinite;
+}
+/* O carregamento só aparece se demorar mais de 300ms (evita "piscar"). */
+.loading-delay { animation: v-fade var(--dur-base) var(--ease-brand) 300ms backwards; }
+
+/* Toque: botões e cards clicáveis "afundam" levemente. */
+.press { transition: transform var(--dur-fast) var(--ease-brand); }
+.press:active:not(:disabled) { transform: scale(0.98); }
 
 /* Tremida (shake) — usada p/ destacar campo obrigatório não preenchido. */
 @keyframes shake {
@@ -135,6 +313,12 @@ body {
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* Campos já mostram o foco na própria borda (DESIGN.md › Campos): sem segundo contorno. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
 
 /* Respeita "reduzir movimento" do sistema operacional: corta animações/transições
    para usuários sensíveis a movimento. A landing (.lp-root) fica de fora — é uma
@@ -146,6 +330,7 @@ body {
   *:not(.lp-root):not(.lp-root *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

@@ -9,8 +9,7 @@ import {
   Info,
   PhoneOff,
   Save,
-  XCircle,
-} from 'lucide-react';
+  XCircle, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
@@ -28,6 +27,8 @@ import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/t
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -175,23 +176,7 @@ export default function AdminLembretesPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={config.ativo}
-                onClick={() => patch({ ativo: !config.ativo })}
-                className={cn(
-                  'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                  config.ativo ? 'bg-primary' : 'bg-divider'
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all',
-                    config.ativo ? 'left-[22px]' : 'left-0.5'
-                  )}
-                />
-              </button>
+              <Toggle checked={config.ativo} onChange={(v) => patch({ ativo: v })} />
 
               {/* Filtro de antecedência (abre verticalmente) */}
               <div className="relative w-44" ref={antecRef}>
@@ -233,7 +218,7 @@ export default function AdminLembretesPage() {
                             setAntecOpen(false);
                           }}
                           className={cn(
-                            'flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors hover:bg-bg',
+                            'flex w-full items-center justify-between px-3 py-3 text-left text-sm transition-colors hover:bg-bg',
                             active ? 'bg-primary-50 font-semibold text-primary' : 'text-ink'
                           )}
                         >
@@ -262,7 +247,7 @@ export default function AdminLembretesPage() {
                   type="button"
                   onClick={() => insertPlaceholder(p.key)}
                   title={`${t('lem.insertPrefix')}${p.label}`}
-                  className="rounded-full border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+                  className="rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/10"
                 >
                   {p.key}
                 </button>
@@ -273,7 +258,7 @@ export default function AdminLembretesPage() {
               value={config.templateMensagem}
               onChange={(e) => patch({ templateMensagem: e.target.value })}
               rows={8}
-              className="w-full rounded-lg border border-divider bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="input-field"
               placeholder={t('lem.msgPlaceholder')}
             />
             <div className="mt-1 flex items-center justify-between">
@@ -315,9 +300,7 @@ export default function AdminLembretesPage() {
       <div className="mt-8">
         <h2 className="mb-3 font-display text-lg font-bold text-primary">{t('lem.history')}</h2>
         {log.length === 0 ? (
-          <Card className="text-center text-sm text-ink-muted">
-            {t('lem.historyEmpty')}
-          </Card>
+          <Card><EmptyState variant="compact" icon={<MessageCircle />} title={t('lem.historyEmpty')} /></Card>
         ) : (
           <div className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
             {log.map((l) => (
@@ -383,7 +366,7 @@ function WhatsAppPreview({
   return (
     <div className="overflow-hidden rounded-2xl border border-divider shadow-card">
       {/* Barra de topo do chat */}
-      <div className="flex items-center gap-3 bg-[#075E54] px-3 py-2.5 text-white">
+      <div className="flex items-center gap-3 bg-[#075E54] px-3 py-3 text-white">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20">
           {logoUrl ? (
             <img src={logoUrl} alt="" className="h-full w-full object-cover" />
@@ -395,7 +378,7 @@ function WhatsAppPreview({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-tight">{clinicName}</p>
-          <p className="text-[11px] leading-tight text-white/80">{t('lem.online')}</p>
+          <p className="text-xs leading-tight text-white/80">{t('lem.online')}</p>
         </div>
         <WhatsAppIcon className="h-5 w-5 text-white/90" />
       </div>
@@ -405,7 +388,7 @@ function WhatsAppPreview({
         <div className="ml-auto max-w-[88%]">
           <div className="relative whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm">
             {text || <span className="text-[#111b21]/50">{t('lem.previewPlaceholder')}</span>}
-            <span className="mt-1 flex items-center justify-end gap-1 text-[10px] text-[#667781]">
+            <span className="mt-1 flex items-center justify-end gap-1 text-xs text-[#667781]">
               14:30
               <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" />
             </span>
@@ -426,7 +409,7 @@ function LogRow({ log }: { log: LembreteLogModel }) {
         {log.mensagem && <p className="line-clamp-2 text-xs text-ink-muted">{log.mensagem}</p>}
         {log.erro && <p className="mt-0.5 text-xs text-status-error">{log.erro}</p>}
       </div>
-      <span className="shrink-0 text-[11px] text-ink-muted">{formatDateTime(log.criadoEm)}</span>
+      <span className="shrink-0 text-xs text-ink-muted">{formatDateTime(log.criadoEm)}</span>
     </div>
   );
 }
@@ -437,7 +420,7 @@ function StatusBadge({ status }: { status: LembreteStatus }) {
     enviado: { label: t('lem.statusSent'), cls: 'bg-primary/10 text-primary', Icon: Check },
     simulado: { label: t('lem.statusSimulated'), cls: 'bg-accent/10 text-accent', Icon: Info },
     falha: { label: t('lem.statusFailed'), cls: 'bg-status-error-light text-status-error', Icon: XCircle },
-    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-amber-100 text-amber-700', Icon: PhoneOff },
+    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-status-warning-light text-status-warning', Icon: PhoneOff },
   };
   const { label, cls, Icon } = map[status] ?? {
     label: status,
@@ -447,7 +430,7 @@ function StatusBadge({ status }: { status: LembreteStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold',
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold',
         cls
       )}
     >

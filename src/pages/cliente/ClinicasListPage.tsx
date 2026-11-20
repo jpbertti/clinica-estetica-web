@@ -190,7 +190,7 @@ export default function ClinicasListPage() {
       <ClienteTopBar className="mb-6" />
 
       <header className="mb-6">
-        <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
+        <p className="eyebrow">
           {hojeExtenso(lang)}
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">
@@ -216,7 +216,7 @@ export default function ClinicasListPage() {
 
           {searchOpen && !loading && clinicas.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-divider bg-white py-1 shadow-elev">
-              <p className="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <p className="px-4 pb-1 pt-2 text-xs font-semibold text-ink-muted">
                 {search.trim() ? t('home.results') : t('home.allClinics')}
               </p>
               {filtered.length === 0 ? (
@@ -231,7 +231,7 @@ export default function ClinicasListPage() {
                       setSearchOpen(false);
                       handlePick(c);
                     }}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-bg"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
                   >
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-divider bg-soft-green">
                       {c.capaUrl || c.logoUrl ? (
@@ -266,7 +266,7 @@ export default function ClinicasListPage() {
           onClick={buscarPorProximidade}
           disabled={localizando || loading}
           className={cn(
-            'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-bold shadow-card transition disabled:opacity-60',
+            'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold shadow-card transition disabled:opacity-60',
             ordenarProximidade
               ? 'border-primary bg-primary text-white hover:bg-primary-600'
               : 'border-divider bg-white text-primary hover:border-primary/40'
@@ -324,10 +324,10 @@ export default function ClinicasListPage() {
 function CardSkeleton() {
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-card">
-      <div className="aspect-[16/9] w-full animate-pulse bg-divider/40" />
+      <div className="skeleton aspect-[16/9] w-full rounded-none" />
       <div className="space-y-2 p-4">
-        <div className="h-5 w-2/3 animate-pulse rounded bg-divider/40" />
-        <div className="h-4 w-1/2 animate-pulse rounded bg-divider/40" />
+        <div className="skeleton h-5 w-2/3" />
+        <div className="skeleton h-4 w-1/2" />
       </div>
     </div>
   );
@@ -383,7 +383,7 @@ function ClinicaCard({
             <p className="mt-1 text-xs text-ink-muted/70">{t('home.noAddress')}</p>
           )}
           {distanciaKm != null && (
-            <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-primary">
               <Navigation className="h-3 w-3" />
               {formatDistance(distanciaKm)}
             </span>
@@ -402,7 +402,7 @@ function ClinicaCard({
             <img
               src={clinica.capaUrl}
               alt=""
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
             />
           ) : clinica.logoUrl ? (
             <div className="flex h-full w-full items-center justify-center">
@@ -416,7 +416,7 @@ function ClinicaCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
 
           {distanciaKm != null && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm backdrop-blur">
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-primary shadow-sm backdrop-blur">
               <Navigation className="h-3 w-3" />
               {formatDistance(distanciaKm)}
             </span>

@@ -124,7 +124,7 @@ export default function ProfissionalPerfilPage() {
           />
         </div>
         <h2 className="mt-5 font-display text-3xl font-bold text-primary">{userNome}</h2>
-        <p className="mt-1 text-xs font-bold uppercase tracking-widest text-accent">
+        <p className="eyebrow-sm mt-1 text-base">
           {userCargo ?? t('prof.perfil.noRole')}
         </p>
       </Card>
@@ -276,12 +276,12 @@ function InfoItem({
   return (
     <li className="flex items-center justify-between py-3">
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+        <p className="meta-label">{label}</p>
         <p className="mt-1 truncate text-sm text-ink">{value}</p>
       </div>
       <button
         onClick={onEdit}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-accent hover:bg-bg"
+        className="link-action inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-bg"
       >
         <Pencil className="h-3 w-3" /> {editLabel}
       </button>

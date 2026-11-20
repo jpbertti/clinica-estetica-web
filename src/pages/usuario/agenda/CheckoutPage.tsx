@@ -9,9 +9,10 @@ import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
-import { BackButton } from '@/components/common/BackButton';
+import { COLOR_DIVIDER, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -266,46 +267,36 @@ export default function CheckoutPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('chk.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('chk.header')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Total */}
-          <div className="rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
+          <div className="rounded-[20px] bg-white p-5 shadow-elev">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+              <span className="text-sm font-semibold text-ink">
                 {t('chk.totalToPay')}
               </span>
-              <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+              <span className="num text-2xl font-bold text-primary">
                 {servicePrice}
               </span>
             </div>
             {rewardDiscount > 0 && (
-              <p className="mt-1 text-right text-[12px] font-semibold" style={{ color: COLOR_ACCENT }}>
+              <p className="mt-1 text-right text-xs font-semibold text-primary">
                 {t('pay.discount')}: -{currency(rewardDiscount)} ({selectedReward?.titulo})
               </p>
             )}
             {parcelaLabel && (
-              <p className="mt-1 text-right text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              <p className="mt-1 text-right text-sm text-ink-light">
                 {parcelaLabel}
               </p>
             )}
             {tipo === 'sinal' && precoComDesconto > 0 && (
-              <p className="mt-1 text-right text-[12px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              <p className="mt-1 text-right text-xs text-ink-light">
                 {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(precoComDesconto - valorACobrar)} {t('chk.atClinic')}
               </p>
             )}
@@ -313,9 +304,9 @@ export default function CheckoutPage() {
 
           {/* Recompensa de fidelidade */}
           {rewards.length > 0 && (
-            <div className="mt-5 rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
-              <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
-                <Gift className="h-4 w-4" style={{ color: COLOR_ACCENT }} /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
+            <div className="mt-5 rounded-[20px] bg-white p-5 shadow-elev">
+              <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
+                <Gift className="h-4 w-4 text-accent-bright" /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
               </p>
               <select
                 value={rewardId}
@@ -335,7 +326,7 @@ export default function CheckoutPage() {
           {/* Escolha do valor: sinal x total (quando a clínica permite) */}
           {permiteSinal && priceValue > 0 && (
             <div className="mt-5">
-              <p className="mb-2 text-center text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              <p className="mb-2 text-center text-sm font-semibold text-ink-light">
                 {t('chk.howMuchNow')}
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -377,12 +368,11 @@ export default function CheckoutPage() {
 
           {/* Conteúdo do método */}
           {(metodo === 'cartao_credito' || pixData) && (
-          <div className="mt-5 rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
+          <div className="mt-5 rounded-[20px] bg-white p-5 shadow-elev">
             {metodo === 'pix' && pixData ? (
               <div className="flex flex-col items-center text-center">
                 <div
-                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white"
-                  style={{ border: `1px solid ${COLOR_ACCENT}55` }}
+                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white border border-accent/30"
                 >
                   <img
                     src={`data:image/png;base64,${pixData.qrBase64}`}
@@ -390,25 +380,23 @@ export default function CheckoutPage() {
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#0001]" style={{ borderTopColor: COLOR_PRIMARY }} />
+                <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                  <Spinner size="sm" className="text-primary" />
                   {t('chk.pixWaiting')}
                 </p>
 
                 {/* Código copia e cola visível para o cliente conferir */}
-                <p className="mt-4 self-stretch text-left text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+                <p className="meta-label mt-4 self-stretch text-left">
                   {t('chk.pixCode')}
                 </p>
                 <div
-                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-[12px] leading-relaxed"
-                  style={{ backgroundColor: `${COLOR_PRIMARY}0A`, color: 'rgba(0,0,0,0.7)' }}
+                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-xs leading-relaxed bg-primary/5 text-ink-light"
                 >
                   {pixData.payload}
                 </div>
                 <button
                   onClick={copiarPix}
-                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white"
-                  style={{ backgroundColor: COLOR_PRIMARY }}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white bg-primary"
                 >
                   <Copy className="h-4 w-4" /> {t('chk.copyPix')}
                 </button>
@@ -467,8 +455,8 @@ export default function CheckoutPage() {
           </div>
           )}
 
-          <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
-            <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs text-ink-light">
+            <ShieldCheck className="h-4 w-4 text-primary" />
             {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
           </div>
 
@@ -476,11 +464,10 @@ export default function CheckoutPage() {
             <button
               disabled={loading || !podeConfirmar}
               onClick={confirmar}
-              className="mt-4 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="mt-4 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60 bg-primary"
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : metodo === 'pix' ? (
                 gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
               ) : (
@@ -513,8 +500,8 @@ function MetodoBtn({
       )}
       style={
         active
-          ? { backgroundColor: COLOR_PRIMARY, color: '#fff' }
-          : { backgroundColor: '#fff', color: COLOR_PRIMARY, border: '1px solid #E0E0E0' }
+          ? { backgroundColor: COLOR_PRIMARY, color: COLOR_WHITE }
+          : { backgroundColor: COLOR_WHITE, color: COLOR_PRIMARY, border: `1px solid ${COLOR_DIVIDER}` }
       }
     >
       {icon}
@@ -541,13 +528,13 @@ function ValorBtn({
       style={
         active
           ? { backgroundColor: `${COLOR_PRIMARY}0D`, border: `2px solid ${COLOR_PRIMARY}` }
-          : { backgroundColor: '#fff', border: '1px solid #E0E0E0' }
+          : { backgroundColor: COLOR_WHITE, border: `1px solid ${COLOR_DIVIDER}` }
       }
     >
-      <span className="block text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+      <span className="block text-sm font-bold text-primary">
         {title}
       </span>
-      <span className="block font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+      <span className="block font-display text-lg font-bold text-primary">
         {subtitle}
       </span>
     </button>
@@ -557,7 +544,7 @@ function ValorBtn({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+      <span className="label">
         {label}
       </span>
       {children}

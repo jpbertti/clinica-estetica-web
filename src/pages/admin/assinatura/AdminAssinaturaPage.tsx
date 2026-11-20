@@ -32,6 +32,10 @@ import type {
   PlanoPrecoCicloModel,
 } from '@/types/models';
 import { ASSINATURA_CSS } from './assinaturaStyles';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { COLOR_WARNING, COLOR_WARNING_LIGHT } from '@/theme/tokens';
 
 const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -57,7 +61,7 @@ const brandLabel = (b: string | null) => {
 };
 
 const KEBAB_ITEM: CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 14px',
+  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '12px 16px',
   background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13.5, fontWeight: 600,
   color: 'var(--ink)', textAlign: 'left',
 };
@@ -120,7 +124,11 @@ export default function AdminAssinaturaPage() {
   useEffect(reload, [clinicaId]);
 
   const precoDe = (pid: string, c: CicloCobranca) => precos.find((p) => p.planoId === pid && p.ciclo === c)?.precoMensal ?? null;
-  const planoNome = (pid: string) => planos.find((p) => p.id === pid)?.nome ?? '—';
+  // Plano atual pode estar desativado (fora de `planos`); nesse caso o nome vem da própria assinatura.
+  const planoNome = (pid: string) =>
+    planos.find((p) => p.id === pid)?.nome ??
+    (pid === assinatura?.planoId ? assinatura?.planoNome : undefined) ??
+    'atual';
 
   const precoMensal = precoDe(planoId, ciclo);
   const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;
@@ -223,7 +231,14 @@ export default function AdminAssinaturaPage() {
   // Cancela a assinatura — acesso mantido até o fim do período pago.
   const cancelar = async () => {
     if (!clinicaId) return;
-    if (!window.confirm('Cancelar a assinatura? Você mantém o acesso até o fim do período pago.')) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: 'Cancelar a assinatura?',
+      message: 'Você mantém o acesso até o fim do período já pago.',
+      cancelLabel: 'Manter',
+      confirmLabel: 'Cancelar assinatura',
+    });
+    if (!ok) return;
     try {
       const res = await subscriptionsRepo.cancel(clinicaId);
       if (!res.ok) {
@@ -293,7 +308,16 @@ export default function AdminAssinaturaPage() {
   const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel) => {
     if (!clinicaId) return;
     setMenuId(null);
-    if (action === 'remove' && !window.confirm('Excluir este cartão?')) return;
+    if (
+      action === 'remove' &&
+      !(await confirmar({
+        variant: 'danger',
+        title: 'Excluir este cartão?',
+        message: 'Ele deixa de ser usado nas próximas cobranças.',
+        confirmLabel: 'Excluir',
+      }))
+    )
+      return;
     const fn =
       action === 'setDefault' ? paymentMethodsRepo.setDefault : action === 'deactivate' ? paymentMethodsRepo.deactivate : paymentMethodsRepo.remove;
     const res = await fn(clinicaId, f.id);
@@ -309,7 +333,13 @@ export default function AdminAssinaturaPage() {
   const acaoLegacy = async () => {
     if (!clinicaId) return;
     setMenuId(null);
-    if (!window.confirm('Excluir o cartão atual?')) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: 'Excluir o cartão atual?',
+      message: 'Ele deixa de ser usado nas próximas cobranças.',
+      confirmLabel: 'Excluir',
+    });
+    if (!ok) return;
     const res = await paymentMethodsRepo.clearCurrent(clinicaId);
     if (!res.ok) {
       toast.error(res.message ?? t('sub.error'));
@@ -327,13 +357,10 @@ export default function AdminAssinaturaPage() {
     <div className="vas">
       <style>{ASSINATURA_CSS}</style>
 
-      <div className="page-head">
-        <h1>Assinatura</h1>
-        <p>Gerencie o plano, os pagamentos e a mensalidade da sua clínica.</p>
-      </div>
+      <PageHeader title="Assinatura" subtitle="Gerencie o plano, os pagamentos e a mensalidade da sua clínica." />
 
       {loading ? (
-        <p style={{ color: 'var(--ink-light)', padding: '24px 2px' }}>{t('common.loading')}</p>
+        <Loading />
       ) : (
         <>
           {/* STATUS HERO */}
@@ -486,7 +513,7 @@ export default function AdminAssinaturaPage() {
                     <MoreVertical />
                   </button>
                   {menuId === f.id && (
-                    <div style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, background: '#fff', border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
+                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
                       {!f.principal && (
                         <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('setDefault', f)}>
                           <Star size={15} /> Tornar principal
@@ -495,7 +522,7 @@ export default function AdminAssinaturaPage() {
                       <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('deactivate', f)}>
                         <Ban size={15} /> Inativar
                       </button>
-                      <button type="button" style={{ ...KEBAB_ITEM, color: '#c0392b' }} onClick={() => acaoForma('remove', f)}>
+                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={() => acaoForma('remove', f)}>
                         <Trash2 size={15} /> Excluir
                       </button>
                     </div>
@@ -520,8 +547,8 @@ export default function AdminAssinaturaPage() {
                     <MoreVertical />
                   </button>
                   {menuId === 'legacy' && (
-                    <div style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, background: '#fff', border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
-                      <button type="button" style={{ ...KEBAB_ITEM, color: '#c0392b' }} onClick={acaoLegacy}>
+                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
+                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={acaoLegacy}>
                         <Trash2 size={15} /> Excluir
                       </button>
                     </div>
@@ -627,7 +654,7 @@ export default function AdminAssinaturaPage() {
                       </div>
                     )}
                     {cupomInfo && !cupomInfo.ok && (
-                      <div style={{ marginTop: 6, fontSize: 12.5, color: '#c0392b' }}>Cupom inválido ou expirado.</div>
+                      <div className="text-status-error" style={{ marginTop: 6, fontSize: 12.5 }}>Cupom inválido ou expirado.</div>
                     )}
                   </div>
                 )}
@@ -676,7 +703,7 @@ export default function AdminAssinaturaPage() {
               </div>
             </div>
             {faturas.length === 0 ? (
-              <p style={{ color: 'var(--ink-light)', padding: '4px 26px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
+              <p style={{ color: 'var(--ink-light)', padding: '4px 24px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
             ) : (
               <table className="tbl">
                 <thead><tr><th>Data</th><th>Descrição</th><th>Status</th><th className="right">Valor</th></tr></thead>
@@ -696,7 +723,7 @@ export default function AdminAssinaturaPage() {
 
           {/* CANCELAR / REATIVAR */}
           {assinatura?.status === 'cancelada' ? (
-            <div className="foot-note" style={{ background: '#fff8e6', borderColor: '#e6c200' }}>
+            <div className="foot-note" style={{ background: COLOR_WARNING_LIGHT, borderColor: COLOR_WARNING }}>
               <div className="t">
                 <b>Assinatura cancelada.</b> Você mantém o acesso até{' '}
                 <b>{fmtDate(assinatura.proximoVencimento ?? assinatura.trialAte)}</b>. Para voltar, escolha um plano novamente.

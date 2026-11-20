@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  CalendarOff,
-  Clock,
-  Lock,
-  Plus,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { CalendarOff, Clock, Lock, Plus, Save, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -22,6 +14,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
 
 const DIA_KEYS = [
   'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
@@ -160,17 +153,9 @@ export default function AdminHorariosPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('chr.title')}
         subtitle={t('chr.subtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/admin/configuracoes')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (
@@ -217,7 +202,7 @@ export default function AdminHorariosPage() {
                     />
                   </div>
                   <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                    <Switch
+                    <Toggle
                       checked={!h.fechado}
                       onChange={(v) =>
                         setHours(
@@ -392,7 +377,7 @@ function NewBlockModal({
       <div className="space-y-4">
         <Input type="date" label={t('prof.config.fieldDate')} value={data} min={today()} onChange={(e) => setData(e.target.value)} />
         <label className="inline-flex items-center gap-2 text-sm">
-          <Switch checked={diaTodo} onChange={setDiaTodo} />
+          <Toggle checked={diaTodo} onChange={setDiaTodo} />
           <span className="font-semibold text-primary">{t('prof.config.allDayField')}</span>
         </label>
         {!diaTodo && (
@@ -412,26 +397,6 @@ function NewBlockModal({
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-divider'
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-4' : 'translate-x-1'
-        )}
-      />
-    </button>
-  );
-}
 
 function today() {
   const d = new Date();

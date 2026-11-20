@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Layers, Save, Search } from 'lucide-react';
+import { Layers, Save, Search } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { packagesRepo } from '@/repositories/packages';
 import { adminLogRepo } from '@/repositories/adminLog';
@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -107,13 +108,9 @@ export default function AdminVincularPacotesPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(-1)}
         title={t('vinc.packagesTitle')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">
@@ -171,19 +168,17 @@ export default function AdminVincularPacotesPage() {
         </Card>
       )}
 
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">
+      <StickyActionBar bleed>
+        <p className="mr-auto text-xs text-ink-muted">
           {linkedIds.size} {t('vinc.of')} {packages.length} {packages.length === 1 ? t('vinc.package1') : t('vinc.packageN')} {t('vinc.linkedSuffix')}
         </p>
-        <div className="flex gap-2">
           <Button variant="text" onClick={() => navigate(-1)} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
             {t('vinc.saveLinks')}
           </Button>
-        </div>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

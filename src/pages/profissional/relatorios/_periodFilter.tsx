@@ -171,7 +171,7 @@ export function PeriodFilter({
           ))}
           {value === 'personalizado' && onCustomChange && (
             <div className="border-t border-divider px-3 py-2">
-              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.de')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
               <input
                 type="date"
                 value={customStart ?? ''}
@@ -179,7 +179,7 @@ export function PeriodFilter({
                 onChange={(e) => onCustomChange(e.target.value, customEnd ?? '')}
                 className="input-field mb-2"
               />
-              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.ate')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
               <input
                 type="date"
                 value={customEnd ?? ''}

@@ -22,6 +22,7 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { FitText } from '@/components/common/FitText';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { UserNotificationsBell } from '@/components/common/UserNotificationsBell';
 import { TrialBanner } from '@/components/common/TrialBanner';
@@ -102,8 +103,8 @@ export function AdminShell() {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-200',
-          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-200',
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-base',
+          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-base',
           sidebarWidth,
           // Quando expande só por hover (não fixado), sobrepõe o conteúdo com sombra.
           expanded && !pinned && 'md:shadow-elev',
@@ -137,7 +138,7 @@ export function AdminShell() {
             <div className="truncate font-display text-base font-bold text-primary">
               {nomeComercial}
             </div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+            <div className="eyebrow-sm truncate">
               {t('admin.shell.panel')}
             </div>
           </div>
@@ -154,7 +155,7 @@ export function AdminShell() {
                 title={collapsed ? t(it.label) : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                    'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors',
                     collapsed && 'md:justify-center md:px-2',
                     isActive
                       ? 'bg-primary-50 text-primary'
@@ -180,7 +181,7 @@ export function AdminShell() {
             onClick={() => navigate('/admin/confirmacao-logout')}
             title={collapsed ? t('common.sair') : undefined}
             className={cn(
-              'group relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-status-error hover:bg-status-error-light',
+              'group relative flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm font-medium text-status-error hover:bg-status-error-light',
               collapsed && 'md:justify-center md:px-2'
             )}
           >
@@ -196,31 +197,29 @@ export function AdminShell() {
       <div
         aria-hidden
         className={cn(
-          'hidden shrink-0 transition-[width] duration-200 md:block',
+          'hidden shrink-0 transition-[width] duration-base md:block',
           pinned ? 'md:w-64' : 'md:w-20'
         )}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-divider bg-white px-4 py-3 md:px-6">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-divider bg-white px-4 py-3 md:gap-3 md:px-6">
           {/* Hamburguer só em mobile (abre overlay) */}
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-2 text-primary hover:bg-bg md:hidden"
+            className="-ml-2 rounded-md p-2 text-primary hover:bg-bg md:hidden"
             aria-label={t('admin.shell.openMenu')}
           >
             <Menu className="h-5 w-5" />
           </button>
 
           {/* Nome da clínica visível no mobile */}
-          <div className="min-w-0 flex-1 truncate font-display text-lg text-primary md:hidden">
-            {nomeComercial}
-          </div>
+          <FitText className="flex-1 font-display text-primary md:hidden">{nomeComercial}</FitText>
 
           {/* Marca Vellora — lado esquerdo (desktop) */}
           <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-3">
             <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
             <UserNotificationsBell />
             <NotificationBell />
@@ -235,7 +234,7 @@ export function AdminShell() {
 
         {clinicaAtivaId && <TrialBanner clinicaId={clinicaAtivaId} />}
 
-        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 focus:outline-none">
+        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6 lg:px-8 focus:outline-none">
           <RouteErrorBoundary>
             <Outlet />
           </RouteErrorBoundary>

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, CreditCard } from 'lucide-react';
+import { Building2, ChevronRight, CreditCard, CalendarX } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { CpfModal } from '@/components/dialogs/CpfModal';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
-import { BackButton } from '@/components/common/BackButton';
+import { COLOR_PRIMARY, } from '@/theme/tokens';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
@@ -54,45 +56,47 @@ export default function OpcoesPagamentoPage() {
     }
   };
 
+  if (!data && !appointmentId) {
+    return (
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<CalendarX />}
+        title={t('nf.noBooking')}
+        description={t('nf.noBookingDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+      />
+    );
+  }
+
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('opt.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('opt.header')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Resumo */}
-          <div className="rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
-            <p className="text-center text-sm font-semibold" style={{ color: `${COLOR_PRIMARY}CC` }}>
+          <div className="rounded-[20px] bg-white p-5 shadow-elev">
+            <p className="text-center text-sm font-semibold text-primary/80">
               {t('opt.confirmedFor')}
             </p>
-            <p className="mt-1 text-center font-display text-lg font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
+            <p className="mt-1 text-center font-display text-lg font-bold text-primary">
               {serviceName}
             </p>
-            <div className="mt-4 flex items-center justify-between border-t pt-4" style={{ borderColor: '#F0F0F0' }}>
-              <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+            <div className="mt-4 flex items-center justify-between border-t pt-4 border-divider">
+              <span className="text-sm font-semibold text-ink">
                 {t('opt.total')}
               </span>
-              <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+              <span className="num text-2xl font-bold text-primary">
                 {servicePrice}
               </span>
             </div>
           </div>
 
-          <p className="mt-6 text-center text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.55)' }}>
+          <p className="mt-6 text-center text-sm font-semibold text-ink-light">
             {t('opt.howPay')}
           </p>
 
@@ -100,50 +104,46 @@ export default function OpcoesPagamentoPage() {
           <div className="mt-4 space-y-3">
             <button
               onClick={pagarOnline}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99]"
-              style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.05)', border: `2px solid ${COLOR_PRIMARY}` }}
+              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev" style={{ border: `2px solid ${COLOR_PRIMARY}` }}
             >
               <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
-                style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-primary"
               >
                 <CreditCard className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
+                <span className="block font-display text-base font-bold text-primary">
                   {t('opt.payOnlineTitle')}
                 </span>
-                <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                <span className="block text-sm text-ink-light">
                   {t('opt.payOnlineSub')}
                 </span>
               </span>
-              <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
+              <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
             </button>
 
             <button
               onClick={pagarNaClinica}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99]"
-              style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.05)', border: '1px solid #E0E0E0' }}
+              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev border border-divider"
             >
               <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
-                style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-accent/10 text-accent"
               >
                 <Building2 className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
+                <span className="block font-display text-base font-bold text-primary">
                   {t('opt.payClinicTitle')}
                 </span>
-                <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                <span className="block text-sm text-ink-light">
                   {t('opt.payClinicSub')}
                 </span>
               </span>
-              <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
+              <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
             </button>
           </div>
 
-          <p className="mt-8 text-center text-[12px] leading-relaxed" style={{ color: 'rgba(0,0,0,0.45)' }}>
+          <p className="mt-8 text-center text-xs leading-relaxed text-ink-light">
             {t('opt.note')}
           </p>
         </div>

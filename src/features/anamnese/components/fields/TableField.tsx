@@ -21,10 +21,10 @@ export function TableField({ field, value, onChange, readOnly }: Props) {
   return (
     <div>
       <span className="label">{field.label}</span>
-      <div className="overflow-x-auto rounded-lg border border-divider">
+      <div className="table-scroll overflow-x-auto rounded-lg border border-divider">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-bg text-left text-xs font-bold uppercase tracking-wide text-ink-muted">
+            <tr className="bg-bg text-left text-xs font-semibold text-ink-muted">
               <th className="px-3 py-2">Item</th>
               {columns.map((c) => (
                 <th key={c.key} className="px-3 py-2">{c.label}</th>

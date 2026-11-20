@@ -22,7 +22,7 @@ export function SectionTitle({
     <div className={cn('mb-4 flex items-end justify-between gap-3', className)}>
       <div>
         {eyebrow && (
-          <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
+          <p className="eyebrow">
             {eyebrow}
           </p>
         )}

@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -22,6 +22,7 @@ const EMPTY_IDS = new Set<string>();
 export default function ModelosFichaPage() {
   const navigate = useNavigate();
   const t = useT();
+  const profBack = useProfBack();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
@@ -104,8 +105,8 @@ export default function ModelosFichaPage() {
 
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('mod.ficha.title')}
         subtitle={t('mod.ficha.subtitle')}
         actions={
@@ -161,19 +162,19 @@ export default function ModelosFichaPage() {
           <div className="space-y-6">
             {clinica.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
                 <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
               </section>
             )}
             {meus.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
                 <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
               </section>
             )}
             {outros.map((g) => (
               <section key={g.criadorId}>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">
                   {t('mod.section.outrosPrefix')}{g.criadorNome}
                 </h2>
                 <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
@@ -199,9 +200,9 @@ export default function ModelosFichaPage() {
                 <FileText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 font-semibold text-primary">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-primary">
                   {seed.nome}
-                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
                     {t('mod.examples.badge')}
                   </span>
                 </p>
@@ -210,6 +211,7 @@ export default function ModelosFichaPage() {
               <Button
                 variant="outline"
                 size="sm"
+                className="shrink-0"
                 leftIcon={<Copy className="h-4 w-4" />}
                 loading={busy}
                 onClick={() => copiarExemplo(seed)}

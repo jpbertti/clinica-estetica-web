@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Search,
-  UserX,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Search, UserX, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -23,8 +14,9 @@ import type {
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WHITE, SHADOW_CARD } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface NavState {
   service?: ServiceModel;
@@ -436,26 +428,22 @@ export default function AgendamentoPage() {
 
   return (
     <div
-      className="fixed inset-0 z-30 flex flex-col"
-      style={{ backgroundColor: COLOR_BG }}
+      className="fixed inset-0 z-30 flex flex-col bg-bg"
     >
       {/* Header */}
       <header
-        className="border-b"
-        style={{ borderColor: `${COLOR_ACCENT}66`, backgroundColor: COLOR_BG }}
+        className="border-b border-accent/40 bg-bg"
       >
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-6 py-2 md:px-8 md:py-3 lg:px-10">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 py-2 md:py-3 px-4 md:px-6 lg:px-8">
           <button
             onClick={() => navigate(-1)}
-            className="-ml-2 rounded-full p-2 transition hover:bg-black/5"
-            style={{ color: COLOR_PRIMARY }}
+            className="-ml-2 rounded-full p-2 transition hover:bg-black/5 text-primary"
             aria-label={t('common.fechar')}
           >
             <X className="h-6 w-6 md:h-7 md:w-7" />
           </button>
           <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
+            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl text-primary"
           >
             {headerTitle}
           </h1>
@@ -465,22 +453,20 @@ export default function AgendamentoPage() {
 
       {/* Scrollable body */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-6xl px-6 py-6 md:px-8 lg:px-10 lg:py-8">
+        <div className="mx-auto w-full max-w-6xl py-6 lg:py-8 px-4 md:px-6 lg:px-8">
           {/* Profissional */}
           <p
-            className="text-[11px] font-bold uppercase tracking-[1.6px]"
-            style={{ color: COLOR_ACCENT }}
+            className="eyebrow"
           >
             {t('bk.whoAttends')}
           </p>
           <h2
-            className="font-display text-xl font-bold md:text-2xl"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-xl font-bold md:text-2xl text-primary"
           >
             {t('bk.selectProf')}
           </h2>
           {profError && (
-            <p className="mt-1 text-sm font-semibold" style={{ color: '#DC2626' }}>
+            <p className="mt-1 text-sm font-semibold text-status-error">
               {t('bk.profRequired')}
             </p>
           )}
@@ -490,10 +476,7 @@ export default function AgendamentoPage() {
           >
             {loadingProfs ? (
               <div className="flex h-44 items-center justify-center">
-                <div
-                  className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                  style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-                />
+                <Spinner className="text-primary" size="md" />
               </div>
             ) : professionals.length === 0 ? (
               <div className="flex h-44 flex-col items-center justify-center gap-2 text-ink-muted">
@@ -504,7 +487,7 @@ export default function AgendamentoPage() {
                 </p>
               </div>
             ) : (
-              <div className="flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
+              <div className="no-scrollbar flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
                 {professionals.map((p) => {
                   const isSel = selectedProf?.id === p.id;
                   return (
@@ -515,7 +498,7 @@ export default function AgendamentoPage() {
                     >
                       <div className="relative">
                         <div
-                          className="rounded-full p-[3px] transition-colors"
+                          className="rounded-full p-1 transition-colors"
                           style={{
                             backgroundColor: isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`,
                           }}
@@ -526,13 +509,12 @@ export default function AgendamentoPage() {
                               'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
                             }
                             alt={p.nomeCompleto}
-                            className="h-[68px] w-[68px] rounded-full object-cover transition-transform duration-300 group-hover:scale-105 md:h-[80px] md:w-[80px]"
+                            className="h-[68px] w-[68px] rounded-full object-cover transition-transform duration-base group-hover:scale-105 md:h-[80px] md:w-[80px]"
                           />
                         </div>
                         {isSel && (
                           <span
-                            className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full text-white"
-                            style={{ backgroundColor: COLOR_ACCENT }}
+                            className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full text-white bg-accent"
                           >
                             <Check className="h-4 w-4" />
                           </span>
@@ -540,17 +522,12 @@ export default function AgendamentoPage() {
                       </div>
                       <div className="text-center">
                         <p
-                          className="font-display text-base md:text-[17px]"
-                          style={{
-                            color: COLOR_PRIMARY,
-                            fontWeight: isSel ? 700 : 600,
-                          }}
+                          className="font-display text-base md:text-lg text-primary" style={{ fontWeight: isSel ? 700 : 600 }}
                         >
                           {p.nomeCompleto}
                         </p>
                         <p
-                          className="text-xs font-semibold uppercase tracking-wider"
-                          style={{ color: COLOR_ACCENT }}
+                          className="eyebrow-sm"
                         >
                           {p.cargo ?? t('bk.specialist')}
                         </p>
@@ -574,14 +551,12 @@ export default function AgendamentoPage() {
                     );
                     setSelectedTime(null);
                   }}
-                  className="rounded-full p-2 transition hover:bg-black/5"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="rounded-full p-2 transition hover:bg-black/5 text-primary"
                 >
                   <ChevronLeft className="h-7 w-7" />
                 </button>
                 <p
-                  className="font-display text-2xl font-semibold md:text-3xl"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="font-display text-2xl font-semibold md:text-3xl text-primary"
                 >
                   {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
                 </p>
@@ -592,8 +567,7 @@ export default function AgendamentoPage() {
                     );
                     setSelectedTime(null);
                   }}
-                  className="rounded-full p-2 transition hover:bg-black/5"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="rounded-full p-2 transition hover:bg-black/5 text-primary"
                 >
                   <ChevronRight className="h-7 w-7" />
                 </button>
@@ -604,8 +578,7 @@ export default function AgendamentoPage() {
                   {DIAS_SEMANA.map((d) => (
                     <div
                       key={d}
-                      className="text-center text-xs font-bold md:text-sm"
-                      style={{ color: 'rgba(0,0,0,0.4)' }}
+                      className="text-center text-xs font-bold md:text-sm text-black/40"
                     >
                       {d}
                     </div>
@@ -649,10 +622,10 @@ export default function AgendamentoPage() {
                     const isUnavailable = isClosed || isFullyBlocked;
                     const isSelected = selectedDate.getDate() === cell.day;
                     const isSunday = dow === 0;
-                    let textColor = 'rgba(0,0,0,0.87)';
-                    if (isSelected) textColor = '#FFFFFF';
+                    let textColor = COLOR_INK;
+                    if (isSelected) textColor = COLOR_WHITE;
                     else if (isPast) textColor = `${COLOR_ACCENT}66`;
-                    else if (isSunday || isUnavailable) textColor = '#DC2626';
+                    else if (isSunday || isUnavailable) textColor = COLOR_ERROR;
 
                     return (
                       <button
@@ -696,24 +669,19 @@ export default function AgendamentoPage() {
             {/* Time slots */}
             <div className="mt-8 lg:mt-0">
               <p
-                className="text-[11px] font-bold uppercase tracking-[1.6px]"
-                style={{ color: COLOR_ACCENT }}
+                className="eyebrow"
               >
                 {t('bk.chooseBestTime')}
               </p>
               <h2
-                className="font-display text-xl font-bold md:text-2xl"
-                style={{ color: COLOR_PRIMARY }}
+                className="font-display text-xl font-bold md:text-2xl text-primary"
               >
                 {t('bk.times')}
               </h2>
               <div className="mt-4">
                 {loadingTimes ? (
                   <div className="flex h-32 items-center justify-center">
-                    <div
-                      className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                      style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-                    />
+                    <Spinner className="text-primary" size="md" />
                   </div>
                 ) : timeSlots.length === 0 ? (
                   <div className="flex h-48 flex-col items-center justify-center gap-2 text-ink-muted">
@@ -750,25 +718,25 @@ export default function AgendamentoPage() {
                             }, 100);
                           }}
                           className={cn(
-                            'flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-2.5 transition active:scale-[.97] sm:px-3 sm:py-3',
+                            'flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-3 transition active:scale-[.97] sm:px-3 sm:py-3',
                             !isSel && 'hover:-translate-y-0.5'
                           )}
                           style={{
-                            backgroundColor: isSel ? COLOR_ACCENT : '#FFFFFF',
-                            color: isSel ? '#FFFFFF' : COLOR_PRIMARY,
+                            backgroundColor: isSel ? COLOR_ACCENT : COLOR_WHITE,
+                            color: isSel ? COLOR_WHITE : COLOR_PRIMARY,
                             border: `1.5px solid ${isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`}`,
                             boxShadow: isSel
                               ? `0 8px 20px ${COLOR_ACCENT}4D`
-                              : '0 2px 4px rgba(0,0,0,0.02)',
+                              : SHADOW_CARD,
                           }}
                         >
-                          <span className="whitespace-nowrap text-[13px] font-bold leading-none sm:text-sm md:text-base">
+                          <span className="whitespace-nowrap text-sm font-bold leading-none md:text-base">
                             {slot.start} – {slot.end}
                           </span>
                           <span
-                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold leading-none sm:text-xs"
+                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold leading-none"
                             style={{
-                              color: isSel ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.54)',
+                              color: isSel ? `${COLOR_WHITE}E6` : COLOR_INK_LIGHT,
                             }}
                           >
                             <Clock className="h-3 w-3" />
@@ -787,16 +755,15 @@ export default function AgendamentoPage() {
           <button
             disabled={!selectedProf || !selectedTime}
             onClick={goToConfirmation}
-            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold tracking-wide transition enabled:active:scale-[.99] lg:mt-10"
+            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition enabled:active:scale-[.99] lg:mt-10"
             style={{
-              backgroundColor: selectedProf && selectedTime ? COLOR_PRIMARY : '#E0E0E0',
-              color: selectedProf && selectedTime ? '#FFFFFF' : 'rgba(0,0,0,0.4)',
+              backgroundColor: selectedProf && selectedTime ? COLOR_PRIMARY : COLOR_DIVIDER,
+              color: selectedProf && selectedTime ? COLOR_WHITE : `${COLOR_INK}66`,
               cursor: selectedProf && selectedTime ? 'pointer' : 'not-allowed',
               boxShadow:
                 selectedProf && selectedTime
-                  ? '0 8px 20px rgba(47,94,70,0.3)'
+                  ? `0 8px 20px ${COLOR_PRIMARY}4C`
                   : 'none',
-              letterSpacing: '0.5px',
             }}
           >
             <CalendarDays className="h-5 w-5" />

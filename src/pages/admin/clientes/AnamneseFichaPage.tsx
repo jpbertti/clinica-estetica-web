@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
+import { Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -217,13 +217,11 @@ export default function AnamneseFichaPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
+        back={() => navigate(basePath)}
         title={`${t('ana.fichaPrefix')} ${modeloNome}`}
         subtitle={clienteNome}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(basePath)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('foto.print')}
             </Button>
@@ -245,7 +243,7 @@ export default function AnamneseFichaPage() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <UserRound className="h-4 w-4 text-accent" />
           <h3 className="font-display text-base text-primary">{t('ana.clientData')}</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
             {t('ana.automatic')}
           </span>
         </div>
@@ -309,7 +307,7 @@ export default function AnamneseFichaPage() {
 function InfoField({ label, value, breakAll }: { label: string; value: string; breakAll?: boolean }) {
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</p>
     </div>
   );

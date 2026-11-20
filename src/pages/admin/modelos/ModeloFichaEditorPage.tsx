@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, Plus, Save } from 'lucide-react';
+import { Eye, EyeOff, Plus, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -107,13 +107,11 @@ export default function ModeloFichaEditorPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
+        back={() => navigate(base)}
         title={isNew ? t('mod.fichaEditor.newTitle') : t('mod.fichaEditor.editTitle')}
         subtitle={t('mod.fichaEditor.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(base)}>
-              {t('common.voltar')}
-            </Button>
             <Button
               variant="outline"
               leftIcon={preview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

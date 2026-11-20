@@ -6,6 +6,7 @@ import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 import type { AssinaturaModel, CicloCobranca, PlanoModel, PlanoPrecoCicloModel } from '@/types/models';
 import { ESCOLHER_PLANO_CSS } from './escolherPlanoStyles';
 
@@ -92,6 +93,12 @@ export default function AdminEscolherPlanoPage() {
   return (
     <div className="vep">
       <style>{ESCOLHER_PLANO_CSS}</style>
+      <PageHeader
+        back="/admin/assinatura"
+        eyebrow="Planos e pagamento"
+        title="Escolha o plano ideal para a sua clínica"
+        subtitle="Comece pequeno e cresça sem trocar de sistema. Preços por clínica, sem fidelidade e sem taxa de adesão."
+      />
 
       {trialDias != null && (
         <div className="trial">
@@ -104,11 +111,6 @@ export default function AdminEscolherPlanoPage() {
         </div>
       )}
 
-      <div className="head-block">
-        <span className="eyebrow">Planos &amp; pagamento</span>
-        <h1>Escolha o plano ideal para a sua clínica</h1>
-        <p>Comece pequeno e cresça sem trocar de sistema. Preços por clínica, sem fidelidade e sem taxa de adesão.</p>
-      </div>
 
       {/* ciclo */}
       <div className="price-toggle">

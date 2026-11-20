@@ -68,3 +68,45 @@ export const currencyInputToCents = (raw: string) => {
   const digits = (raw ?? '').replace(/\D/g, '');
   return digits ? parseInt(digits, 10) : 0;
 };
+
+/** Primeira letra maiúscula, resto como veio ("enviado" → "Enviado"). */
+export const capitalize = (v: string | null | undefined) =>
+  v ? v.charAt(0).toUpperCase() + v.slice(1) : '';
+
+/** Palavras que chegam do banco sem acento. */
+const ACENTOS: Record<string, string> = {
+  debito: 'débito', credito: 'crédito', maximo: 'máximo', minimo: 'mínimo', operacao: 'operação',
+  servico: 'serviço', servicos: 'serviços', preco: 'preço', comissao: 'comissão', configuracao: 'configuração',
+  descricao: 'descrição', sessao: 'sessão', sessoes: 'sessões', numero: 'número', horario: 'horário',
+  horarios: 'horários', inicio: 'início', endereco: 'endereço', codigo: 'código', situacao: 'situação',
+  observacao: 'observação', observacoes: 'observações', avaliacao: 'avaliação', padrao: 'padrão',
+  notificacao: 'notificação', duracao: 'duração', antecedencia: 'antecedência', cartao: 'cartão',
+  promocao: 'promoção', cancelamento: 'cancelamento', automatico: 'automático', automatica: 'automática',
+  razao: 'razão', unico: 'único', obrigatorio: 'obrigatório', permissao: 'permissão', permissoes: 'permissões',
+  usuario: 'usuário', telefone: 'telefone', clinica: 'clínica', pagina: 'página', historico: 'histórico',
+  periodo: 'período', medio: 'médio', saida: 'saída', mes: 'mês', nao: 'não', sim: 'sim',
+};
+const SIGLAS = new Set(['pix', 'cpf', 'cnpj', 'cep', 'id', 'nfse', 'sms', 'url']);
+
+/**
+ * Nome técnico do banco → texto de interface, em caixa de frase:
+ * "taxa_debito" → "Taxa débito", "DESCONTO_MAXIMO_PERCENTUAL" → "Desconto máximo percentual",
+ * "valorPago" → "Valor pago".
+ */
+export const humanizeKey = (k: string | null | undefined): string => {
+  if (!k) return '';
+  const palavras = k
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((p) => {
+      const low = p.toLowerCase();
+      if (SIGLAS.has(low)) return low === 'nfse' ? 'NFS-e' : low.toUpperCase();
+      return ACENTOS[low] ?? low;
+    });
+  return capitalize(palavras.join(' '));
+};
+
+/** Valor que parece nome técnico ("OPERACAO", "cartao_credito") vira texto; o resto passa igual. */
+export const humanizeValue = (v: string): string =>
+  /^[A-Z0-9_]{3,}$/.test(v) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(v) ? humanizeKey(v) : v;

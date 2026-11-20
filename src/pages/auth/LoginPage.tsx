@@ -7,7 +7,8 @@ import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
+import { COLOR_INK_LIGHT } from '@/theme/tokens';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -27,9 +28,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +74,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col pb-20" style={{ backgroundColor: COLOR_BG }}>
+    <div className="flex min-h-screen flex-col pb-20 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />
@@ -85,79 +83,50 @@ export default function LoginPage() {
       {/* Conteúdo centralizado verticalmente no espaço restante */}
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
         {/* Form */}
-        <div className="px-8 py-6">
+        <div className="py-6 px-4 md:px-6 lg:px-8">
           <h1
-            className="font-display text-[32px] font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-3xl font-bold leading-tight text-primary"
           >
             {t('auth.login.title')}
           </h1>
-          <p className="mt-2 text-sm text-[#6B6B6B]">
+          <p className="mt-2 text-sm text-ink-light">
             {t('auth.login.subtitle')}
           </p>
 
           <form onSubmit={submit} className="mt-8">
             {/* EMAIL */}
             <p
-              className="text-xs font-bold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+              className="label"
             >
               {t('auth.email')}
             </p>
-            <div
-              className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-[14px] transition-all duration-200'
-              )}
-              style={{
-                border: `2px solid ${emailFocused ? COLOR_ACCENT : 'transparent'}`,
-                boxShadow: emailFocused
-                  ? `0 4px 15px 2px ${COLOR_ACCENT}33`
-                  : '0 4px 15px rgba(0,0,0,0.05)',
-              }}
-            >
-              <Mail className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
+            <div className="input-shell">
+              <Mail className="h-5 w-5 shrink-0 text-primary" />
               <input
                 type="email"
                 autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onFocus={() => setEmailFocused(true)}
-                onBlur={() => setEmailFocused(false)}
                 placeholder={t('auth.login.emailPlaceholder')}
-                className="w-full bg-transparent text-[15px] font-medium text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
             </div>
 
             {/* SENHA */}
             <p
-              className="mt-4 text-xs font-bold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+              className="label mt-4"
             >
               {t('auth.password')}
             </p>
-            <div
-              className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-[14px] transition-all duration-200'
-              )}
-              style={{
-                border: `2px solid ${passwordFocused ? COLOR_ACCENT : 'transparent'}`,
-                boxShadow: passwordFocused
-                  ? `0 4px 15px 2px ${COLOR_ACCENT}33`
-                  : '0 4px 15px rgba(0,0,0,0.05)',
-              }}
-            >
-              <Lock className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
+            <div className="input-shell">
+              <Lock className="h-5 w-5 shrink-0 text-primary" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onFocus={() => setPasswordFocused(true)}
-                onBlur={() => setPasswordFocused(false)}
                 placeholder="••••••••"
-                className="w-full bg-transparent text-[15px] font-medium text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
               <button
                 type="button"
@@ -166,9 +135,9 @@ export default function LoginPage() {
                 className="shrink-0"
               >
                 {showPassword ? (
-                  <Eye className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                  <Eye className="h-5 w-5 text-primary" />
                 ) : (
-                  <EyeOff className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                  <EyeOff className="h-5 w-5 text-primary" />
                 )}
               </button>
             </div>
@@ -178,11 +147,10 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold tracking-wide text-white disabled:opacity-70"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : (
                 <>
                   <span>{t('auth.login.submit')}</span>
@@ -191,27 +159,25 @@ export default function LoginPage() {
               )}
             </button>
 
-            <div className="mt-8 text-center text-sm" style={{ color: '#6B6B6B' }}>
+            <div className="mt-8 text-center text-sm text-ink-light">
               {t('auth.login.noAccount')}{' '}
               <Link
                 to="/cadastro"
-                className="font-bold hover:underline"
-                style={{ color: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                className="font-bold hover:underline text-primary" style={{ letterSpacing: '0.5px' }}
               >
                 {t('auth.login.register')}
               </Link>
             </div>
-            <div className="mb-4 mt-3 text-center text-sm" style={{ color: '#6B6B6B' }}>
+            <div className="mb-4 mt-3 text-center text-sm text-ink-light">
               {t('auth.login.ownerQuestion')}{' '}
               <Link
                 to="/cadastro-clinica"
-                className="font-bold hover:underline"
-                style={{ color: COLOR_ACCENT, letterSpacing: '0.5px' }}
+                className="link-action"
               >
                 {t('auth.login.registerClinic')}
               </Link>
             </div>
-            <div className="mb-8 text-center text-xs" style={{ color: '#9A9A9A' }}>
+            <div className="mb-8 text-center text-xs" style={{ color: COLOR_INK_LIGHT }}>
               <Link to="/privacidade" className="hover:underline">{t('legal.privacy')}</Link>
               {' · '}
               <Link to="/termos" className="hover:underline">{t('legal.terms')}</Link>

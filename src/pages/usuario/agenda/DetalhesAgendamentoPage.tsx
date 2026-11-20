@@ -18,8 +18,7 @@ import {
   Phone,
   Sparkles,
   Star,
-  XCircle,
-} from 'lucide-react';
+  XCircle, CalendarX } from 'lucide-react';
 import type {
   AppointmentModel,
   EvaluationModel,
@@ -40,12 +39,13 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_PRIMARY } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -161,15 +161,13 @@ export default function DetalhesAgendamentoPage() {
 
   if (!appointment) {
     return (
-      <div className="p-6">
-        <p className="text-sm text-ink-muted">{t('cancelAppt.notFound')}</p>
-        <button
-          onClick={() => navigate('/agenda')}
-          className="mt-3 text-primary underline"
-        >
-          {t('common.voltar')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<CalendarX />}
+        title={t('cancelAppt.notFound')}
+        description={t('nf.apptDesc')}
+        action={<Button onClick={() => navigate('/agenda')}>{t('nf.toAgenda')}</Button>}
+      />
     );
   }
 
@@ -180,16 +178,16 @@ export default function DetalhesAgendamentoPage() {
   const statusInfo = (() => {
     if (isCancelado) {
       return {
-        color: '#B00020',
-        bg: 'rgba(176,0,32,0.1)',
+        color: COLOR_ERROR,
+        bg: `${COLOR_ERROR}1A`,
         label: t('status.cancelado'),
         Icon: XCircle,
       };
     }
     if (isFinalizado) {
       return {
-        color: '#1565C0',
-        bg: 'rgba(21,101,192,0.1)',
+        color: COLOR_INFO,
+        bg: `${COLOR_INFO}1A`,
         label: t('apd.statusFinished'),
         Icon: History,
       };
@@ -292,20 +290,18 @@ export default function DetalhesAgendamentoPage() {
                   state: { appointment, initialEvaluation: appointment.evaluation },
                 })
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90 bg-primary"
             >
-              <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
+              <Star className="h-4 w-4 text-accent-bright" fill="currentColor" />
               {t('apd.ratedEdit')}
             </button>
           );
         }
         return (
           <p
-            className="flex items-center justify-center gap-2 text-center text-sm font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="flex items-center justify-center gap-2 text-center text-sm font-bold text-primary"
           >
-            <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
+            <Star className="h-4 w-4 text-accent-bright" fill="currentColor" />
             {t('apd.rated')}
           </p>
         );
@@ -315,8 +311,7 @@ export default function DetalhesAgendamentoPage() {
           onClick={() =>
             navigate(`/avaliar-atendimento?id=${appointment.id}`, { state: { appointment } })
           }
-          className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
-          style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90 bg-accent"
         >
           <Star className="h-4 w-4" />
           {t('apd.rate')}
@@ -328,15 +323,13 @@ export default function DetalhesAgendamentoPage() {
       <>
         <button
           onClick={() => setShowReschedule(true)}
-          className="w-full rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] bg-primary"
         >
           {t('apd.reschedule')}
         </button>
         <button
           onClick={handleCancel}
-          className="block w-full text-center text-sm font-bold hover:underline"
-          style={{ color: '#B00020' }}
+          className="block w-full text-center text-sm font-bold hover:underline text-status-error"
         >
           {t('cancelAppt.title')}
         </button>
@@ -348,28 +341,17 @@ export default function DetalhesAgendamentoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('apd.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('apd.header')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white"
-            style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
+            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
           >
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
@@ -382,20 +364,18 @@ export default function DetalhesAgendamentoPage() {
                   />
                 ) : (
                   <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[560px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[560px] bg-primary/10"
                   >
-                    <Sparkles className="h-20 w-20" style={{ color: COLOR_PRIMARY }} />
+                    <Sparkles className="h-20 w-20 text-primary" />
                   </div>
                 )}
                 {/* Status badge sobre a imagem */}
                 <span
-                  className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-sm backdrop-blur"
-                  style={{ backgroundColor: '#FFFFFF' }}
+                  className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-sm backdrop-blur bg-white"
                 >
                   <statusInfo.Icon className="h-3.5 w-3.5" style={{ color: statusInfo.color }} />
                   <span
-                    className="text-[11px] font-bold uppercase tracking-[0.5px]"
+                    className="text-xs font-semibold"
                     style={{ color: statusInfo.color }}
                   >
                     {statusInfo.label}
@@ -407,8 +387,7 @@ export default function DetalhesAgendamentoPage() {
               <div className="p-6 md:p-8">
                 {/* Title */}
                 <h2
-                  className="font-display text-2xl font-bold leading-tight md:text-3xl"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="font-display text-2xl font-bold leading-tight md:text-3xl text-primary"
                 >
                   {titulo}
                 </h2>
@@ -416,14 +395,14 @@ export default function DetalhesAgendamentoPage() {
                 {/* Detail cards */}
                 <div className="mt-6 space-y-3">
                   <DetailCard
-                    icon={<CalendarDays className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<CalendarDays className="h-5 w-5 text-primary" />}
                     label={t('apd.dateTime')}
                     value={formatFullDate(dt)}
                     subtitle={`${t('apd.from')} ${startTime} ${t('apd.to')} ${endTime}`}
                   />
                   {appointment.sessaoNumero != null && (
                     <DetailCard
-                      icon={<ListOrdered className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                      icon={<ListOrdered className="h-5 w-5 text-primary" />}
                       label={t('apd.session')}
                       value={`${t('apd.session')} ${appointment.sessaoNumero}`}
                       subtitle={
@@ -445,29 +424,29 @@ export default function DetalhesAgendamentoPage() {
                     )}
                   />
                   <DetailCard
-                    icon={<MapPin className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<MapPin className="h-5 w-5 text-primary" />}
                     label={t('apd.location')}
                     value={clinicInfo?.nome || appointment.clinicaNome || nomeComercial}
                     subtitle={clinicInfo?.endereco || endereco || '-'}
                   />
                   <DetailCard
-                    icon={<Phone className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<Phone className="h-5 w-5 text-primary" />}
                     label={t('apd.clinicPhone')}
                     value={clinicInfo?.telefone || telefoneFixo || whatsapp || '-'}
                   />
                 </div>
 
                 {/* Divider + Total */}
-                <div className="mt-8 border-t border-[#F0F0F0]" />
+                <div className="mt-8 border-t border-divider" />
                 <div className="mt-6 flex items-center justify-between">
-                  <span className="text-[15px] font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+                  <span className="text-sm font-semibold text-ink">
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? t('apd.duration')
                       : pkgCtx
                         ? t('apd.totalPackage')
                         : t('cfm.totalService')}
                   </span>
-                  <span className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="font-display text-2xl font-bold text-primary">
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? `${duracao} min`
                       : pkgCtx
@@ -482,35 +461,30 @@ export default function DetalhesAgendamentoPage() {
                 {!isPacote && (
                   <div className="mt-4">
                     <div
-                      className="flex items-center justify-between rounded-[15px] p-4"
-                      style={{ backgroundColor: '#F9F9F9' }}
+                      className="flex items-center justify-between rounded-[15px] p-4 bg-bg-card"
                     >
                       <span
-                        className="text-[10px] font-bold uppercase tracking-[1px]"
-                        style={{ color: COLOR_ACCENT }}
+                        className="meta-label"
                       >
                         {t('apd.payment')}
                       </span>
                       {isPaid ? (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
-                          style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-primary/10 text-primary"
                         >
                           <BadgeCheck className="h-4 w-4" />
                           {formaPaga ? `${t('apd.paid')} · ${formaPaga}` : t('apd.paid')}
                         </span>
                       ) : sinalPago ? (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
-                          style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-primary/10 text-primary"
                         >
                           <BadgeCheck className="h-4 w-4" />
                           {t('apd.depositPaid')} · {currency(appointment.valorPago ?? 0)}
                         </span>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
-                          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-accent/10 text-accent"
                         >
                           <Building2 className="h-4 w-4" />
                           {t('apd.payAtClinic')}
@@ -519,7 +493,7 @@ export default function DetalhesAgendamentoPage() {
                     </div>
 
                     {sinalPago && valorAPagar > 0 && (
-                      <p className="mt-2 text-center text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                      <p className="mt-2 text-center text-sm text-ink-light">
                         {t('apd.remainingA')}{currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}{t('apd.remainingB')}
                       </p>
                     )}
@@ -527,8 +501,7 @@ export default function DetalhesAgendamentoPage() {
                     {canPayOnline && (
                       <button
                         onClick={goCheckout}
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3.5 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
-                        style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90 bg-primary"
                       >
                         <CreditCard className="h-4 w-4" /> {t('opt.payOnlineTitle')}
                       </button>
@@ -540,8 +513,7 @@ export default function DetalhesAgendamentoPage() {
                 {appointment.pago && appointment.valorTotal != null && (
                   <button
                     onClick={() => setReciboOpen(true)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-bold transition-colors hover:bg-black/5"
-                    style={{ borderColor: `${COLOR_ACCENT}66`, color: COLOR_PRIMARY }}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border h-12 text-base font-semibold transition-colors hover:bg-black/5 border-accent/40 text-primary"
                   >
                     <Receipt className="h-4 w-4" /> {t('apd.receipt')}
                   </button>
@@ -559,7 +531,7 @@ export default function DetalhesAgendamentoPage() {
         {/* Ficha do atendimento */}
         {fichas.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
-            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+            <h3 className="mb-2 font-display text-lg font-bold text-primary">
               {t('apd.formSection')}
             </h3>
             <div className="space-y-2">
@@ -567,16 +539,15 @@ export default function DetalhesAgendamentoPage() {
                 <button
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
-                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
                 >
-                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                  <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <FileText className="h-5 w-5" />
                   </span>
-                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="flex-1 font-semibold text-primary">
                     {t('apd.formPrefix')}{f.modeloNome ?? f.tipo}
                   </span>
-                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                  <ChevronRight className="h-5 w-5 text-accent-bright" />
                 </button>
               ))}
             </div>
@@ -586,7 +557,7 @@ export default function DetalhesAgendamentoPage() {
         {/* Termo de consentimento */}
         {termos.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
-            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+            <h3 className="mb-2 font-display text-lg font-bold text-primary">
               {t('apd.termSection')}
             </h3>
             <div className="space-y-2">
@@ -594,16 +565,15 @@ export default function DetalhesAgendamentoPage() {
                 <button
                   key={t.id}
                   onClick={() => navigate(`/meu-termo/${t.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
-                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
                 >
-                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                  <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <FileSignature className="h-5 w-5" />
                   </span>
-                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="flex-1 font-semibold text-primary">
                     {t.titulo}
                   </span>
-                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                  <ChevronRight className="h-5 w-5 text-accent-bright" />
                 </button>
               ))}
             </div>
@@ -613,7 +583,7 @@ export default function DetalhesAgendamentoPage() {
         {/* Fotos antes/depois */}
         {fotos.length > 0 && (
           <div className="px-4 pb-2 md:px-6 lg:px-8">
-            <h3 className="mb-2 font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+            <h3 className="mb-2 font-display text-lg font-bold text-primary">
               {t('apd.photosSection')}
             </h3>
             <div className="space-y-2">
@@ -621,16 +591,15 @@ export default function DetalhesAgendamentoPage() {
                 <button
                   key={s.id}
                   onClick={() => navigate(`/minha-foto/${s.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left"
-                  style={{ boxShadow: '0 5px 15px rgba(0,0,0,0.04)' }}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
                 >
-                  <span className="rounded-full p-2" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                  <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <Images className="h-5 w-5" />
                   </span>
-                  <span className="flex-1 font-semibold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="flex-1 font-semibold text-primary">
                     {s.titulo}
                   </span>
-                  <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+                  <ChevronRight className="h-5 w-5 text-accent-bright" />
                 </button>
               ))}
             </div>
@@ -638,14 +607,10 @@ export default function DetalhesAgendamentoPage() {
         )}
       </div>
 
-      {/* Mobile / tablet sticky bottom actions */}
       {hasActions && (
-        <div
-          className="sticky bottom-0 z-20 space-y-3 px-4 py-4 md:px-6 lg:hidden"
-          style={{ backgroundColor: COLOR_BG, boxShadow: '0 -10px 20px rgba(0,0,0,0.04)' }}
-        >
+        <StickyActionBar mobileOnly stack>
           {renderActions('mobile')}
-        </div>
+        </StickyActionBar>
       )}
 
       <div className="h-8 lg:h-12" />
@@ -669,14 +634,13 @@ export default function DetalhesAgendamentoPage() {
           <div className="flex flex-wrap justify-end gap-2">
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-2.5 text-sm font-bold text-primary hover:bg-bg"
+              className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-3 text-sm font-bold text-primary hover:bg-bg"
             >
               <Printer className="h-4 w-4" /> {t('apd.print')}
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-card hover:opacity-90"
-              style={{ backgroundColor: COLOR_PRIMARY }}
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-white shadow-card hover:opacity-90 bg-primary"
             >
               <Download className="h-4 w-4" /> {t('apd.savePdf')}
             </button>
@@ -743,22 +707,21 @@ function DetailCard({
   subtitle?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 rounded-[15px] p-4" style={{ backgroundColor: '#F9F9F9' }}>
+    <div className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card">
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
-        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-base font-bold leading-snug text-primary">
           {value}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+          <p className="mt-0.5 text-sm font-semibold text-ink-light">
             {subtitle}
           </p>
         )}
@@ -779,17 +742,17 @@ function DetailCardAvatar({
   subtitle?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 rounded-[15px] p-4" style={{ backgroundColor: '#F9F9F9' }}>
+    <div className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card">
       <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
-        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-base font-bold leading-snug text-primary">
           {value}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+          <p className="mt-0.5 text-sm font-semibold text-ink-light">
             {subtitle}
           </p>
         )}

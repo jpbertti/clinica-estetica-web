@@ -3,16 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronRight, FileSignature, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { termosAssinadosRepo } from '@/repositories';
-import { BackButton } from '@/components/common/BackButton';
 import type { TermoAssinadoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: TermoAssinadoModel[] = [];
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 export default function MeusTermosPage() {
   const { userId } = useAuth();
@@ -26,48 +26,31 @@ export default function MeusTermosPage() {
   });
 
   return (
-    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
+    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-            {t('cli.termos.title')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.termos.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-20">
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }} />
-            </div>
+            <Loading />
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center py-20 text-center">
-              <FileSignature className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
-              <p className="mt-4 font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
-                {t('cli.termos.emptyTitle')}
-              </p>
-              <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                {t('cli.termos.emptyDesc')}
-              </p>
-            </div>
+            <EmptyState icon={<FileSignature />} title={t('cli.termos.emptyTitle')} description={t('cli.termos.emptyDesc')} />
           ) : (
             <div className="space-y-3">
               {items.map((termo) => (
                 <button
                   key={termo.id}
                   onClick={() => navigate(`/meu-termo/${termo.id}`)}
-                  className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
-                  style={{ border: `1px solid ${COLOR_ACCENT}1A`, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}
+                  className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary/10 text-primary">
                     <FileSignature className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{termo.titulo}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" style={{ color: COLOR_PRIMARY + '99' }}>
+                    <p className="font-display text-lg font-bold text-primary">{termo.titulo}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-primary/60">
                       {termo.servicoNome && (
                         <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />{termo.servicoNome}</span>
                       )}
@@ -76,7 +59,7 @@ export default function MeusTermosPage() {
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
                 </button>
               ))}
             </div>

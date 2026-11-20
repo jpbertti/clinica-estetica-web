@@ -2,9 +2,8 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import { captureError } from '@/lib/monitoring';
+import { COLOR_BG } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
 
 interface Props {
   children: ReactNode;
@@ -53,39 +52,36 @@ export class ErrorBoundary extends Component<Props, State> {
             ? 'flex min-h-[60vh] w-full flex-col items-center justify-center p-6 text-center'
             : 'flex min-h-screen w-full flex-col items-center justify-center p-6 text-center'
         }
-        style={this.props.inline ? undefined : { backgroundColor: '#F6F4EF' }}
+        style={this.props.inline ? undefined : { backgroundColor: COLOR_BG }}
       >
         <span
-          className="flex h-20 w-20 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+          className="flex h-20 w-20 items-center justify-center rounded-full bg-accent/10 text-accent"
         >
           <AlertTriangle className="h-10 w-10" />
         </span>
-        <h1 className="mt-6 font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+        <h1 className="mt-6 font-display text-2xl font-bold text-primary">
           Algo deu errado
         </h1>
-        <p className="mt-2 max-w-md text-sm text-gray-600">
+        <p className="mt-2 max-w-md text-sm text-ink-light">
           Encontramos um erro inesperado nesta tela. Nossa equipe foi notificada.
           Tente novamente ou volte para o início.
         </p>
         {import.meta.env.DEV && this.state.error && (
-          <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-black/5 p-3 text-left text-xs text-red-700">
+          <pre className="mt-4 max-w-lg overflow-auto rounded-lg bg-black/5 p-3 text-left text-xs text-status-error">
             {this.state.error.message}
           </pre>
         )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <button
             onClick={this.handleReload}
-            className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90"
-            style={{ backgroundColor: COLOR_PRIMARY }}
+            className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90 bg-primary"
           >
             <RefreshCw className="h-4 w-4" />
             Recarregar
           </button>
           <button
             onClick={this.handleHome}
-            className="inline-flex items-center gap-2 rounded-lg border px-5 py-3 text-sm font-bold transition-colors hover:bg-black/5"
-            style={{ borderColor: `${COLOR_ACCENT}66`, color: COLOR_PRIMARY }}
+            className="inline-flex items-center gap-2 rounded-lg border px-5 py-3 text-sm font-bold transition-colors hover:bg-black/5 border-accent/40 text-primary"
           >
             <Home className="h-4 w-4" />
             Ir para o início

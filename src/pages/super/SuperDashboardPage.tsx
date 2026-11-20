@@ -18,6 +18,8 @@ import { Loading } from '@/components/common/Loading';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
+import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
 
 type Period = '30' | '90' | '365' | 'all';
 
@@ -152,11 +154,11 @@ export default function SuperDashboardPage() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e7e3da" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} width={48} />
                     <Tooltip formatter={(v: number) => currency(v)} labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="faturamento" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="faturamento" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -166,11 +168,11 @@ export default function SuperDashboardPage() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e7e3da" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
                     <Tooltip labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="novasClinicas" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="novasClinicas" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -181,20 +183,20 @@ export default function SuperDashboardPage() {
           <Card className="overflow-hidden p-0">
             <p className="border-b border-divider px-4 py-3 text-sm font-bold text-primary">{t('sad.tbl.title')}</p>
             {data.clinicas.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-ink-muted">{t('sad.empty')}</p>
+              <EmptyState variant="compact" title={t('sad.empty')} />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="table-scroll overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
-                    <tr className="border-b border-divider text-left text-xs uppercase tracking-wider text-ink-muted">
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.clinica')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.plano')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.status')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.vencimento')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.mensal')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.faturamento')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.profissionais')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.clientes')}</th>
+                    <tr className="border-b border-divider text-left text-xs text-ink-muted">
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.clinica')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.plano')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.status')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.vencimento')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.mensal')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.faturamento')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.profissionais')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.clientes')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -207,18 +209,18 @@ export default function SuperDashboardPage() {
                           !c.ativo && 'opacity-60',
                         )}
                       >
-                        <td className="px-4 py-2.5 font-semibold text-ink">{c.nome}</td>
-                        <td className="px-4 py-2.5 text-ink-muted">{c.plano ?? '—'}</td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-3 font-semibold text-ink">{c.nome}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? '—'}</td>
+                        <td className="px-4 py-3">
                           <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_TONE[c.status ?? ''] ?? 'bg-ink-muted/10 text-ink-muted')}>
                             {statusLabel(c.status)}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
-                        <td className="px-4 py-2.5 text-right text-ink">{currency(c.valorMensal)}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
-                        <td className="px-4 py-2.5 text-right text-ink-muted">{c.profissionais}</td>
-                        <td className="px-4 py-2.5 text-right text-ink-muted">{c.clientes}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
+                        <td className="px-4 py-3 text-right text-ink">{currency(c.valorMensal)}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
+                        <td className="px-4 py-3 text-right text-ink-muted">{c.profissionais}</td>
+                        <td className="px-4 py-3 text-right text-ink-muted">{c.clientes}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -253,7 +255,7 @@ function Kpi({
         </span>
         <span className="text-xs font-semibold">{label}</span>
       </div>
-      <p className={cn('font-display text-2xl font-bold', danger ? 'text-status-error' : 'text-primary')}>{value}</p>
+      <p className={cn('num text-2xl font-bold', danger ? 'text-status-error' : 'text-primary')}>{value}</p>
       {sub && <p className="text-xs text-ink-muted">{sub}</p>}
     </Card>
   );

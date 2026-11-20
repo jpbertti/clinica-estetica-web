@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Printer, Save } from 'lucide-react';
+import { Printer, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientsRepo, notificationsRepo, termosAssinadosRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -150,14 +150,11 @@ export default function TermoAssinarPage() {
   if (!isNew && termo) {
     return (
       <div className="mx-auto max-w-3xl">
-        <PageHeader
+        <PageHeader back={() => navigate(basePath)}
           title={termo.titulo}
           subtitle={`${tr('termo.signedByPrefix')} ${termo.assinanteNome} · ${dateTimeBR(termo.assinadoEm)}`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(basePath)}>
-                {tr('common.voltar')}
-              </Button>
               <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
                 {tr('foto.print')}
               </Button>
@@ -189,14 +186,11 @@ export default function TermoAssinarPage() {
   // ----- Modo criação (coletar assinatura) -----
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
+      <PageHeader back={() => navigate(basePath)}
         title={titulo}
         subtitle={tr('termo.createSubtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(basePath)}>
-              {tr('common.voltar')}
-            </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
               {tr('termo.saveBtn')}
             </Button>

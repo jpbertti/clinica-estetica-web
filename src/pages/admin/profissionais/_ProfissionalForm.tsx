@@ -128,7 +128,7 @@ export function ProfissionalForm({
               className="h-5 w-5 accent-primary"
             />
           </label>
-          <p className="mt-1 text-[11px] text-ink-muted">
+          <p className="mt-1 text-xs text-ink-muted">
             {t('proff.inactiveHint')}
           </p>
         </div>
@@ -153,6 +153,7 @@ export function ProfissionalForm({
               label={t('prof.perfil.fullName')}
               value={values.nomeCompleto}
               onChange={(e) => update({ nomeCompleto: e.target.value })}
+              placeholder={t('proff.namePlaceholder')}
               leftIcon={<UserIcon className="h-4 w-4" />}
               error={errors?.nomeCompleto}
             />
@@ -161,6 +162,7 @@ export function ProfissionalForm({
               type="email"
               value={values.email}
               onChange={(e) => update({ email: e.target.value })}
+              placeholder={t('proff.emailPlaceholder')}
               leftIcon={<Mail className="h-4 w-4" />}
               disabled={emailReadonly}
               hint={emailReadonly ? t('proff.emailReadonly') : undefined}
@@ -219,7 +221,7 @@ export function ProfissionalForm({
                 <option value="admin">{t('papel.admin')}</option>
               </select>
               {lockTipoIfAdmin && (
-                <p className="mt-1 text-[11px] text-status-warning">
+                <p className="mt-1 text-xs text-status-warning">
                   {t('proff.cantDemoteSelf')}
                 </p>
               )}

@@ -28,14 +28,14 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
-import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import toast from 'react-hot-toast';
+import { COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
-const COLOR_SOFT_GREEN = '#6E8F7B';
 
 type EditField = 'nome' | 'email' | 'telefone';
 
@@ -64,22 +64,13 @@ export default function PerfilPage() {
   const [editing, setEditing] = useState<EditField | null>(null);
   const [editValue, setEditValue] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const PALAVRA_CONFIRMACAO = t('cli.perfil.confirmWord');
-  const podeExcluir = confirmText.trim() === PALAVRA_CONFIRMACAO;
 
-  const abrirExclusao = () => {
-    setConfirmText('');
-    setConfirmDelete(true);
-  };
-  const fecharExclusao = () => {
-    setConfirmDelete(false);
-    setConfirmText('');
-  };
+  const abrirExclusao = () => setConfirmDelete(true);
+  const fecharExclusao = () => setConfirmDelete(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -96,7 +87,6 @@ export default function PerfilPage() {
   };
 
   const handleExcluirConta = async () => {
-    if (!podeExcluir) return;
     setDeleting(true);
     try {
       await excluirMeusDados();
@@ -109,10 +99,7 @@ export default function PerfilPage() {
     }
   };
 
-  const showToast = (msg: string, ok = true) => {
-    setToast({ msg, ok });
-    window.setTimeout(() => setToast(null), 3000);
-  };
+  const showToast = (msg: string, ok = true) => (ok ? toast.success(msg) : toast.error(msg));
 
   const formatDate = (iso: string | null) => {
     const fmt = (d: Date) =>
@@ -193,42 +180,23 @@ export default function PerfilPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
-      <div className="mx-auto w-full max-w-6xl pb-14">
+      <div className="mx-auto w-full max-w-6xl pb-16">
         {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
-        <ClienteTopBar className="px-6 pt-6" />
+        <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
 
-        <header className="mt-6 px-6">
-          <div className="relative flex items-center">
-            <BackButton onClick={() => navigate('/inicio')} />
-            <h1
-              className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.perfil.title')}
-            </h1>
-          </div>
-          <div
-            className="mt-4 border-t"
-            style={{ borderColor: `${COLOR_ACCENT}33` }}
-          />
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back={() => navigate('/inicio')} title={t('cli.perfil.title')} className="mb-0" />
+        </div>
 
         {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
-        <div className="grid grid-cols-1 gap-8 px-6 py-6 md:grid-cols-[420px,1fr] md:items-start">
+        <div className="grid grid-cols-1 gap-8 py-6 md:grid-cols-[420px,1fr] md:items-start px-4 md:px-6 lg:px-8">
           {/* Esquerda: foto, nome e desde quando é cliente */}
           <div className="flex flex-col items-center text-center">
             <div className="relative">
               <div
-                className="overflow-hidden rounded-full bg-white"
-                style={{
-                  width: 140,
-                  height: 140,
-                  border: '4px solid #FFFFFF',
-                  boxShadow: '0 8px 15px rgba(0,0,0,0.1)',
-                }}
+                className="overflow-hidden rounded-full bg-white shadow-elev" style={{ width: 140, height: 140, border: `4px solid ${COLOR_WHITE}` }}
               >
                 <img
                   src={
@@ -242,12 +210,7 @@ export default function PerfilPage() {
               <button
                 onClick={onAvatarClick}
                 disabled={updating}
-                className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60"
-                style={{
-                  backgroundColor: COLOR_ACCENT,
-                  border: '3px solid #FFFFFF',
-                  boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-                }}
+                className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 bg-accent shadow-card" style={{ border: `3px solid ${COLOR_WHITE}` }}
                 aria-label={t('cli.perfil.changePhoto')}
               >
                 <Camera className="h-5 w-5 text-white" />
@@ -262,14 +225,12 @@ export default function PerfilPage() {
             </div>
 
             <h2
-              className="mt-6 font-display text-2xl font-bold md:text-[28px]"
-              style={{ color: COLOR_PRIMARY }}
+              className="mt-6 font-display text-2xl font-bold md:text-3xl text-primary"
             >
               {userNome ?? t('cli.perfil.user')}
             </h2>
             <p
-              className="mt-2 text-sm italic"
-              style={{ color: `${COLOR_SOFT_GREEN}B3` }}
+              className="mt-2 text-sm italic text-ink-muted/70"
             >
               {formatDate(userCriadoEm)}
             </p>
@@ -279,25 +240,19 @@ export default function PerfilPage() {
           <div>
             <div className="flex items-center gap-3">
               <div
-                className="flex h-9 w-9 items-center justify-center rounded-[10px]"
-                style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
               >
-                <UserIcon className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                <UserIcon className="h-5 w-5 text-primary" />
               </div>
               <h3
-                className="font-display text-xl font-bold md:text-2xl"
-                style={{ color: COLOR_PRIMARY }}
+                className="font-display text-xl font-bold md:text-2xl text-primary"
               >
                 {t('cli.perfil.personalInfo')}
               </h3>
             </div>
 
             <div
-              className="mt-4 rounded-[20px] bg-white p-5"
-              style={{
-                border: `1px solid ${COLOR_ACCENT}1A`,
-                boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-              }}
+              className="mt-4 rounded-[20px] bg-white p-5 border border-accent/10 shadow-card"
             >
               <div className="grid grid-cols-1 gap-5 pl-1">
                 <InfoRow
@@ -320,17 +275,15 @@ export default function PerfilPage() {
           </div>
         </div>
 
-        <section className="mt-8 px-6">
+        <section className="mt-8 px-4 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-[10px]"
-              style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
             >
-              <Settings className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+              <Settings className="h-5 w-5 text-primary" />
             </div>
             <h3
-              className="font-display text-xl font-bold md:text-2xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-xl font-bold md:text-2xl text-primary"
             >
               {t('nav.configuracoes')}
             </h3>
@@ -461,82 +414,30 @@ export default function PerfilPage() {
       </div>
 
       {updating && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30">
-          <div
-            className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-            style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-          />
+        <div className="modal-overlay">
+          <Spinner className="text-accent-bright" size="lg" />
         </div>
       )}
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-elev">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-status-error-light text-status-error">
-                <Trash2 className="h-5 w-5" />
-              </span>
-              <h3 className="font-display text-lg font-bold text-primary">{t('cli.perfil.deleteAccount')}</h3>
-            </div>
-            <p className="text-sm text-ink">
+      <ConfirmDialog
+        open={confirmDelete}
+        variant="danger"
+        icon={<Trash2 className="h-6 w-6" />}
+        title={t('cli.perfil.deleteAccount')}
+        message={
+          <>
+            <p>
               {t('cli.perfil.deleteBody1A')}<strong>{t('cli.perfil.deleteBodyStrong')}</strong>{t('cli.perfil.deleteBody1B')}
             </p>
-            <p className="mt-2 text-xs text-ink-muted">
-              {t('cli.perfil.deleteBody2')}
-            </p>
-
-            <label className="mt-4 block">
-              <span className="text-sm text-ink">
-                {t('cli.perfil.confirmTypeA')}<strong>{PALAVRA_CONFIRMACAO}</strong>{t('cli.perfil.confirmTypeB')}
-              </span>
-              <input
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                disabled={deleting}
-                placeholder={PALAVRA_CONFIRMACAO}
-                autoFocus
-                autoComplete="off"
-                aria-label={`${t('cli.perfil.typeAriaA')}${PALAVRA_CONFIRMACAO}${t('cli.perfil.typeAriaB')}`}
-                className="input-field mt-1.5"
-                onKeyDown={(e) => { if (e.key === 'Enter' && podeExcluir) handleExcluirConta(); }}
-              />
-            </label>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={fecharExclusao}
-                disabled={deleting}
-                className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
-              >
-                {t('common.cancelar')}
-              </button>
-              <button
-                onClick={handleExcluirConta}
-                disabled={deleting || !podeExcluir}
-                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {deleting ? (
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                {t('cli.perfil.deletePermanently')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toast && (
-        <div
-          className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-lg"
-          style={{
-            backgroundColor: toast.ok ? COLOR_PRIMARY : '#DC2626',
-          }}
-        >
-          {toast.msg}
-        </div>
-      )}
+            <p className="mt-2 text-xs">{t('cli.perfil.deleteBody2')}</p>
+          </>
+        }
+        requireText={PALAVRA_CONFIRMACAO}
+        confirmLabel={t('cli.perfil.deletePermanently')}
+        loading={deleting}
+        onConfirm={handleExcluirConta}
+        onCancel={fecharExclusao}
+      />
 
       {editing && (
         <EditDialog
@@ -567,19 +468,17 @@ function InfoRow({
     <div className="flex items-end gap-3">
       <div className="flex-1 min-w-0">
         <p
-          className="text-[11px] font-bold tracking-[1.2px]"
-          style={{ color: COLOR_SOFT_GREEN }}
+          className="meta-label"
         >
           {label}
         </p>
-        <p className="mt-1 truncate text-sm" style={{ color: '#2B2B2B' }}>
+        <p className="mt-1 truncate text-sm text-ink">
           {value}
         </p>
       </div>
       <button
         onClick={onEdit}
-        className="text-xs font-bold uppercase"
-        style={{ color: COLOR_ACCENT }}
+        className="link-action text-sm"
       >
         {t('ana.edit')}
       </button>
@@ -601,32 +500,26 @@ function ActionItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
-      style={{
-        border: `1px solid ${COLOR_ACCENT}1A`,
-        boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-      }}
+      className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
     >
       <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="font-display text-lg font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-lg font-bold text-primary"
         >
           {title}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-sm" style={{ color: COLOR_SOFT_GREEN }}>
+          <p className="mt-0.5 text-sm text-ink-muted">
             {subtitle}
           </p>
         )}
       </div>
-      <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+      <ChevronRight className="h-5 w-5 text-accent-bright" />
     </button>
   );
 }
@@ -657,16 +550,15 @@ function EditDialog({
   };
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
+      className="modal-overlay"
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-elev"
+        className="modal-panel max-w-md overflow-y-auto p-6"
       >
         <h3
-          className="font-display text-xl font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-xl font-bold text-primary"
         >
           {t('ana.edit')} {title}
         </h3>
@@ -677,8 +569,7 @@ function EditDialog({
             placeholder={`${t('cli.perfil.enterNew')} ${title}`}
             type={field === 'email' ? 'email' : 'text'}
             inputMode={field === 'telefone' ? 'tel' : 'text'}
-            className="w-full border-b bg-transparent py-2 outline-none transition"
-            style={{ borderColor: `${COLOR_ACCENT}80`, color: COLOR_PRIMARY }}
+            className="input-field"
             autoFocus
           />
         </div>
@@ -689,22 +580,17 @@ function EditDialog({
           <button
             onClick={onCancel}
             disabled={saving}
-            className="flex-1 rounded-[15px] py-3 text-sm font-bold disabled:opacity-50"
-            style={{
-              color: COLOR_PRIMARY,
-              border: `1px solid ${COLOR_PRIMARY}1A`,
-            }}
+            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-primary border border-primary/10"
           >
             {t('common.cancelar')}
           </button>
           <button
             onClick={onSave}
             disabled={saving}
-            className="flex flex-1 items-center justify-center rounded-[15px] py-3 text-sm font-bold uppercase text-white disabled:opacity-60"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-60 bg-primary"
           >
             {saving ? (
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('common.salvar')
             )}

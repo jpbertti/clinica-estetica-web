@@ -19,10 +19,11 @@ import { useAuth } from '@/stores/auth';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { NotificationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
+import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n, type Lang } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { COLOR_ACCENT, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: NotificationModel[] = [];
 
@@ -142,50 +143,37 @@ export default function NotificacoesPage() {
   }, [items, lang]);
 
   return (
-    <div className="min-h-full" style={{ backgroundColor: COLOR_BG }}>
+    <div className="min-h-full bg-bg">
       <div className="mx-auto max-w-6xl">
-        {/* Header */}
-        <div className="-mx-4 -mt-6 px-4 pt-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 lg:-mx-8 lg:px-8">
-          <div className="flex items-center justify-between">
-            <BackButton />
-            <h1
-              className="font-display text-xl font-bold md:text-2xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.notif.title')}
-            </h1>
+        <PageHeader
+          back
+          title={t('cli.notif.title')}
+          className="mb-0"
+          actions={
             <button
               onClick={refresh}
               disabled={refreshing}
-              className="rounded-full p-2 transition hover:bg-black/5 disabled:opacity-50"
+              className="icon-btn press -mr-2"
               aria-label={t('cli.notif.refresh')}
             >
-              <RefreshCcw
-                className={cn('h-5 w-5', refreshing && 'animate-spin')}
-                style={{ color: COLOR_PRIMARY }}
-              />
+              <RefreshCcw className={cn('h-5 w-5', refreshing && 'animate-spin')} />
             </button>
-          </div>
-
-          <div className="mt-3 flex justify-center pb-4">
-            <button
-              onClick={markAllRead}
-              disabled={novas.length === 0}
-              className="text-[11px] font-bold uppercase tracking-[1.2px] disabled:opacity-40"
-              style={{ color: COLOR_ACCENT }}
-            >
+          }
+        />
+        {novas.length > 0 && (
+          <div className="flex justify-end pt-4">
+            <button onClick={markAllRead} className="link-action text-sm">
               {t('cli.notif.markAllRead')}
             </button>
           </div>
-          <div className="border-b" style={{ borderColor: `${COLOR_ACCENT}33` }} />
-        </div>
+        )}
 
         {/* Content */}
         <div className="pt-4 pb-8">
           {loading ? (
-            <div className="space-y-3">
+            <div className="anim-stagger space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />
+                <div key={i} className="skeleton h-24 rounded-2xl" />
               ))}
             </div>
           ) : items.length === 0 ? (
@@ -230,8 +218,7 @@ export default function NotificacoesPage() {
 function SectionLabel({ label }: { label: string }) {
   return (
     <p
-      className="font-display text-base font-bold md:text-lg"
-      style={{ color: COLOR_PRIMARY }}
+      className="font-display text-base font-bold md:text-lg text-primary"
     >
       {label}
     </p>
@@ -241,8 +228,7 @@ function SectionLabel({ label }: { label: string }) {
 function DateLabel({ label }: { label: string }) {
   return (
     <p
-      className="font-display text-sm font-bold uppercase tracking-wide"
-      style={{ color: `${COLOR_PRIMARY}66` }}
+      className="font-display text-sm font-bold text-primary/40"
     >
       {label}
     </p>
@@ -265,35 +251,33 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
         !n.isLida && 'cursor-pointer'
       )}
       style={{
-        boxShadow: '0 4px 10px rgba(0,0,0,0.03)',
+        boxShadow: SHADOW_CARD,
         ...(!n.isLida
           ? { borderLeft: `4px solid ${COLOR_ACCENT}` }
-          : { border: '1px solid rgba(0,0,0,0.05)' }),
+          : { border: `1px solid ${COLOR_INK}0D` }),
       }}
     >
       {!n.isLida && (
         <span
-          className="absolute right-3 top-3 h-2 w-2 rounded-full"
-          style={{ backgroundColor: COLOR_ACCENT }}
+          className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent"
         />
       )}
       <div className="flex items-start gap-4">
         <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: COLOR_BG }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg"
         >
-          <Icon className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+          <Icon className="h-5 w-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
           <p
-            className={cn('font-display text-base font-bold leading-tight md:text-[17px]')}
+            className={cn('font-display text-base font-bold leading-tight md:text-lg')}
             style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}
           >
             {n.titulo}
           </p>
           <p
-            className={cn('mt-1 text-[13px] leading-relaxed')}
-            style={{ color: n.isLida ? '#A0A0A0' : '#6B6B6B' }}
+            className={cn('mt-1 text-sm leading-relaxed')}
+            style={{ color: n.isLida ? COLOR_INK_LIGHT : COLOR_INK_LIGHT }}
           >
             {n.mensagem}
           </p>
@@ -307,10 +291,9 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
           )}
 
           <p
-            className="mt-3 text-[11px] font-bold tracking-wide"
-            style={{ color: '#A0A0A0', letterSpacing: '0.5px' }}
+            className="mt-3 text-xs font-bold text-ink-light" style={{ letterSpacing: '0.5px' }}
           >
-            {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo)).toUpperCase()}
+            {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo))}
           </p>
         </div>
       </div>
@@ -322,27 +305,24 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
   const t = useT();
   return (
     <div
-      className="rounded-xl p-3"
-      style={{ backgroundColor: COLOR_BG, border: `1px solid ${COLOR_ACCENT}1A` }}
+      className="rounded-xl p-3 bg-bg border border-accent/10"
     >
       <p
-        className="text-[10px] font-extrabold uppercase tracking-widest"
-        style={{ color: COLOR_ACCENT }}
+        className="meta-label"
       >
         {field}
       </p>
-      <div className="mt-3 rounded-lg bg-white px-3 py-2.5">
-        <p className="text-[9px] font-bold uppercase text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
-        <p className="text-[13px] text-[#999] line-through">{oldVal}</p>
+      <div className="mt-3 rounded-lg bg-white px-3 py-3">
+        <p className="text-xs font-semibold text-ink-light">{t('cli.notif.changeOld')}</p>
+        <p className="text-sm text-ink-light line-through">{oldVal}</p>
       </div>
       <div
-        className="mt-2 rounded-lg px-3 py-2.5"
-        style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px solid ${COLOR_PRIMARY}1A` }}
+        className="mt-2 rounded-lg px-3 py-3 bg-primary/5 border border-primary/10"
       >
-        <p className="text-[9px] font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-xs font-semibold text-primary">
           {t('cli.notif.changeNew')}
         </p>
-        <p className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold text-primary">
           {newVal}
         </p>
       </div>
@@ -352,18 +332,5 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
 
 function EmptyView() {
   const t = useT();
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
-      <BellOff className="h-16 w-16" style={{ color: `${COLOR_ACCENT}40` }} />
-      <p
-        className="mt-4 font-display text-lg font-bold md:text-xl"
-        style={{ color: COLOR_PRIMARY }}
-      >
-        {t('cli.notif.emptyTitle')}
-      </p>
-      <p className="mt-1 text-sm" style={{ color: `${COLOR_PRIMARY}80` }}>
-        {t('cli.notif.emptyDesc')}
-      </p>
-    </div>
-  );
+  return <EmptyState icon={<BellOff />} title={t('cli.notif.emptyTitle')} description={t('cli.notif.emptyDesc')} />;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
+import { CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
@@ -20,6 +20,7 @@ import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 type Step = 'procedure' | 'client';
 
@@ -154,27 +155,9 @@ export default function AdminNovoAgendamentoPage() {
   return (
     <div>
       <PageHeader
+        back={step === 'client' ? () => setStep('procedure') : () => navigate('/admin/agendamentos')}
         title={step === 'procedure' ? t('prof.novoag.selectProcedure') : t('prof.novoag.selectClient')}
         subtitle={t('anovoag.subtitle')}
-        actions={
-          step === 'client' ? (
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => setStep('procedure')}
-            >
-              {t('common.voltar')}
-            </Button>
-          ) : (
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => navigate('/admin/agendamentos')}
-            >
-              {t('common.voltar')}
-            </Button>
-          )
-        }
       />
 
       <div className="mb-4 flex items-center gap-2 text-xs">
@@ -213,7 +196,7 @@ export default function AdminNovoAgendamentoPage() {
         />
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+      <StickyActionBar bleed>
         {step === 'client' && (
           <Button variant="text" onClick={() => setStep('procedure')}>
             {t('common.voltar')}
@@ -228,7 +211,7 @@ export default function AdminNovoAgendamentoPage() {
         >
           {step === 'procedure' ? t('prof.novoag.next') : t('prof.novoag.schedule')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }
@@ -351,7 +334,7 @@ function ClientStep({
       {selectedProcedure && (
         <Card className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('prof.novoag.stepProcedure')}</p>
+            <p className="text-xs text-ink-muted">{t('prof.novoag.stepProcedure')}</p>
             <p className="font-display text-base font-bold text-primary">{selectedProcedure}</p>
           </div>
         </Card>
@@ -405,7 +388,7 @@ function ClientStep({
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+      <div className="eyebrow mb-2">
         {icon}
         {title}
       </div>

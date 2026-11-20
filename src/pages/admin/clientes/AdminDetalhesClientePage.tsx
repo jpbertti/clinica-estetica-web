@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Calendar,
   CalendarDays,
   Coins,
@@ -59,6 +58,7 @@ import { cn } from '@/lib/cn';
 import { currency, dateBR, dateTimeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT } from '@/i18n';
+import { Tabs } from '@/components/ui/Tabs';
 
 type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos' | 'fidelidade';
 
@@ -82,7 +82,7 @@ const STATUS_KEY: Record<string, string> = {
 };
 /** Rótulo de status em maiúsculas, traduzido. */
 const statusLabel = (t: (k: string) => string, s: string) =>
-  (STATUS_KEY[s] ? t(STATUS_KEY[s]) : s).toUpperCase();
+  STATUS_KEY[s] ? t(STATUS_KEY[s]) : s;
 
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
@@ -219,13 +219,9 @@ export default function AdminDetalhesClientePage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}
         title={client.nomeCompleto}
         subtitle={t('clidet.subtitle')}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4 flex flex-wrap items-center gap-4">
@@ -250,33 +246,22 @@ export default function AdminDetalhesClientePage() {
       </Card>
 
       {/* Tabs */}
-      <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">
-        {(
-          [
-            { id: 'info', label: t('clidet.tabInfo'), icon: <UserIcon className="h-4 w-4" /> },
-            { id: 'agendamentos', label: t('nav.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
-            { id: 'produtos', label: t('nav.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
-            { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-            { id: 'avaliacoes', label: t('dash.reviews'), icon: <Star className="h-4 w-4" /> },
-            { id: 'prontuario', label: t('clidet.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
-            { id: 'termos', label: t('clidet.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
-            { id: 'fotos', label: t('clidet.tabFotos'), icon: <Images className="h-4 w-4" /> },
-            { id: 'fidelidade', label: t('nav.fidelidade'), icon: <Coins className="h-4 w-4" /> },
-          ] as { id: Tab; label: string; icon: React.ReactNode }[]
-        ).map((tb) => (
-          <button
-            key={tb.id}
-            onClick={() => setTab(tb.id)}
-            className={cn(
-              'inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition',
-              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
-            )}
-          >
-            {tb.icon}
-            {tb.label}
-          </button>
-        ))}
-      </div>
+      <Tabs<Tab>
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'info', label: t('clidet.tabInfo'), icon: <UserIcon className="h-4 w-4" /> },
+          { id: 'agendamentos', label: t('nav.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
+          { id: 'produtos', label: t('nav.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
+          { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+          { id: 'avaliacoes', label: t('dash.reviews'), icon: <Star className="h-4 w-4" /> },
+          { id: 'prontuario', label: t('clidet.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'termos', label: t('clidet.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
+          { id: 'fotos', label: t('clidet.tabFotos'), icon: <Images className="h-4 w-4" /> },
+          { id: 'fidelidade', label: t('nav.fidelidade'), icon: <Coins className="h-4 w-4" /> },
+        ]}
+      />
 
       {tab === 'info' && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -416,7 +401,7 @@ function InfoRow({
     <div className="flex items-center gap-3 py-2">
       <span className="rounded-full bg-bg p-2 text-primary">{icon}</span>
       <div className="flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+        <p className="text-xs font-semibold text-ink-muted">{label}</p>
         <p className="text-sm text-ink">{value}</p>
       </div>
       {onCopy && value !== '—' && (
@@ -481,7 +466,7 @@ function AppointmentsList({
               onClick={() => onAction(a)}
               aria-label={t('common.acoes')}
               title={t('common.acoes')}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-2.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
             >
               <MoreVertical className="h-4 w-4" />
               <span className="hidden sm:inline">{t('common.acoes')}</span>
@@ -496,7 +481,7 @@ function AppointmentsList({
 function ApptInfo({ label, value, children }: { label: string; value?: string; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 text-xs">
-      <dt className="w-24 shrink-0 font-bold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dt className="w-24 shrink-0 font-semibold text-ink-muted">{label}</dt>
       <dd className="min-w-0 flex-1 text-ink">{children ?? value}</dd>
     </div>
   );
@@ -576,7 +561,7 @@ function PackagesList({
                 style={{ width: `${Math.min(100, progress * 100)}%` }}
               />
             </div>
-            <p className="mt-2 text-[11px] font-bold">
+            <p className="mt-2 text-xs font-bold">
               {pkg.pago || pkg.caixaId ? (
                 <span className="text-status-success">{t('clidet.paidBadge')}</span>
               ) : pkg.status === 'cancelado' ? (
@@ -586,7 +571,7 @@ function PackagesList({
               )}
             </p>
             <div className="mt-2 flex items-center justify-between">
-              <p className="text-[11px] text-ink-muted">{t('clidet.contractedOn')} {dateBR(pkg.dataContratacao)}</p>
+              <p className="text-xs text-ink-muted">{t('clidet.contractedOn')} {dateBR(pkg.dataContratacao)}</p>
               {pkg.status !== 'cancelado' && (
                 <Button variant="text" size="sm" onClick={() => onOpenDetail(pkg)}>
                   {t('common.verDetalhes')}
@@ -629,7 +614,7 @@ function EvaluationsList({
                       key={i}
                       className={cn(
                         'h-4 w-4',
-                        i <= ev.nota ? 'fill-accent text-accent' : 'text-divider'
+                        i <= ev.nota ? 'fill-accent text-accent-bright' : 'text-divider'
                       )}
                     />
                   ))}
@@ -637,7 +622,7 @@ function EvaluationsList({
                 {ev.comentario && (
                   <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{ev.comentario}</p>
                 )}
-                <p className="mt-1 text-[11px] text-ink-muted">{dateBR(ev.criadoEm)}</p>
+                <p className="mt-1 text-xs text-ink-muted">{dateBR(ev.criadoEm)}</p>
               </div>
             </button>
           </li>
@@ -671,7 +656,7 @@ function EvaluationDetailModal({
                 key={i}
                 className={cn(
                   'h-6 w-6',
-                  i <= evaluation.nota ? 'fill-accent text-accent' : 'text-divider'
+                  i <= evaluation.nota ? 'fill-accent text-accent-bright' : 'text-divider'
                 )}
               />
             ))}
@@ -686,7 +671,7 @@ function EvaluationDetailModal({
           </div>
           {evaluation.comentario && (
             <div className="rounded-lg bg-bg p-3">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+              <p className="mb-1 text-xs font-semibold text-ink-muted">
                 <MessageSquare className="mr-1 inline h-3 w-3" /> {t('clidet.comment')}
               </p>
               <p className="whitespace-pre-line">{evaluation.comentario}</p>
@@ -717,8 +702,8 @@ function ProductDetailModal({ product, onClose }: { product: any | null; onClose
             <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dateTimeBR(product.criado_em)}</p>
           </div>
           <div className="rounded-lg bg-soft-green px-4 py-3">
-            <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('clidet.totalPaid')}</p>
-            <p className="font-display text-2xl font-bold text-primary">
+            <p className="text-xs text-primary/70">{t('clidet.totalPaid')}</p>
+            <p className="num text-2xl font-bold text-primary">
               {currency(Number(product.valor_total ?? 0))}
             </p>
           </div>
@@ -759,7 +744,7 @@ function PackageDetailModal({
       {pkg && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-bg px-4 py-3">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('clidet.payment')}</p>
+            <p className="text-xs text-ink-muted">{t('clidet.payment')}</p>
             {pago ? (
               <p className="text-sm font-bold text-status-success">
                 {t('clidet.paidLabel')}{pkg.formaPagamento ? ` · ${formaLabel(pkg.formaPagamento)}` : ''}
@@ -857,7 +842,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
-        <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{t('fid.balance')}</p>
+        <p className="text-xs font-semibold text-ink-muted">{t('fid.balance')}</p>
         <p className="mt-1 font-display text-4xl font-bold text-primary">
           {saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
         </p>
@@ -889,14 +874,14 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
       <Card className="!p-0">
         <p className="px-4 pt-4 text-sm font-bold text-primary">{t('fid.history')}</p>
         {trans.length === 0 ? (
-          <p className="p-4 text-sm text-ink-muted">{t('cli.fid.empty')}</p>
+          <EmptyState variant="compact" icon={<Coins />} title={t('cli.fid.empty')} />
         ) : (
           <ul className="mt-2 divide-y divide-divider">
             {trans.map((tr) => (
               <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
-                  <p className="text-[11px] text-ink-muted">{dateTimeBR(tr.criadoEm)}</p>
+                  <p className="text-xs text-ink-muted">{dateTimeBR(tr.criadoEm)}</p>
                 </div>
                 <span className={cn('shrink-0 text-sm font-bold', tr.pontos >= 0 ? 'text-status-success' : 'text-status-error')}>
                   {tr.pontos >= 0 ? '+' : ''}{tr.pontos}

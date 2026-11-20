@@ -23,7 +23,7 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -47,6 +47,7 @@ export default function AdminProdutosPage() {
   // Profissional (com permissão) só VENDE; gestão de estoque fica oculta.
   const isProf = useLocation().pathname.startsWith('/profissional');
   const t = useT();
+  const profBack = useProfBack();
   const { userId, clinicaAtivaId } = useAuth();
   void userId;
   const [tab, setTab] = useState<Tab>('estoque');
@@ -128,8 +129,8 @@ export default function AdminProdutosPage() {
 
   return (
     <div>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('nav.produtos')}
         subtitle={t('prod.subtitle')}
         actions={
@@ -171,12 +172,12 @@ export default function AdminProdutosPage() {
         <>
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <Card>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('prod.itemsInStock')}</p>
-              <p className="mt-1 font-display text-3xl font-bold text-primary">{stats.totalItens}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('prod.itemsInStock')}</p>
+              <p className="num mt-1 text-3xl font-semibold text-primary">{stats.totalItens}</p>
             </Card>
             <Card>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('prod.totalValueLabel')}</p>
-              <p className="mt-1 font-display text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('prod.totalValueLabel')}</p>
+              <p className="mt-1 num text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
             </Card>
           </div>
 
@@ -338,7 +339,7 @@ export default function AdminProdutosPage() {
                 </button>
               ))}
             {products.filter((p) => p.ativo && p.estoqueAtual > 0).length === 0 && (
-              <p className="py-6 text-center text-sm text-ink-muted">{t('prod.noStockAvailable')}</p>
+              <EmptyState variant="compact" icon={<Package />} title={t('prod.noStockAvailable')} />
             )}
           </div>
         </div>
@@ -401,7 +402,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
     <div className="space-y-6">
       {grouped.map(([day, list]) => (
         <div key={day}>
-          <p className="mb-2 font-display text-sm font-bold uppercase tracking-wide text-primary">
+          <p className="mb-2 font-display text-sm font-bold text-primary">
             <CalendarDays className="mr-1 inline h-4 w-4" /> {day}
           </p>
           <Card className="!p-0">
@@ -412,7 +413,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
                     {m.produtos?.imagem_url ? (
                       <img src={m.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <ShoppingBag className="h-5 w-5 m-2.5 text-primary" />
+                      <ShoppingBag className="h-5 w-5 m-2 text-primary" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -521,8 +522,8 @@ function SellProductModal({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.total')}</p>
-            <p className="font-display text-2xl font-bold text-primary">{currency(total)}</p>
+            <p className="text-xs text-ink-muted">{t('common.total')}</p>
+            <p className="num text-2xl font-bold text-primary">{currency(total)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="text" onClick={onClose} disabled={saving}>

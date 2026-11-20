@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
+import { AppToaster } from '@/components/feedback/AppToaster';
+import { ConfirmHost } from '@/components/dialogs/ConfirmDialog';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router } from '@/routes';
 import { useAuth } from '@/stores/auth';
@@ -11,6 +12,7 @@ import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import './index.css';
+import { Spinner } from '@/components/ui/Spinner';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -92,7 +94,7 @@ function Boot() {
   if (!ready) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-bg">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <Spinner size="lg" className="text-primary" />
       </div>
     );
   }
@@ -101,7 +103,8 @@ function Boot() {
     <>
       <RouterProvider router={router} future={{ v7_startTransition: true }} />
       <CookieConsentBanner />
-      <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
+      <AppToaster />
+      <ConfirmHost />
     </>
   );
 }

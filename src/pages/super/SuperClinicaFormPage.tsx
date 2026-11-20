@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Building2, Save } from 'lucide-react';
+import { Building2, Save } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { ClinicMembersSection } from './_ClinicMembersSection';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 function slugify(s: string) {
   return s
@@ -125,17 +126,9 @@ export default function SuperClinicaFormPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/super/clinicas')}
         title={isEdit ? t('sup.editClinic') : t('sup.newClinic')}
         subtitle={t('sup.formSubtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/super/clinicas')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -258,14 +251,14 @@ export default function SuperClinicaFormPage() {
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <StickyActionBar bleed>
         <Button variant="text" onClick={() => navigate('/super/clinicas')} disabled={saving}>
           {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('common.salvar')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

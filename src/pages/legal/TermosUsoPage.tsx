@@ -22,7 +22,7 @@ export default function TermosUsoPage() {
       <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
         <p className="mb-6 text-sm text-ink-muted">{t('legal.versionPrefix')}{CONSENT_VERSION}</p>
 
-        <article className="space-y-6 text-[15px] leading-relaxed text-ink">
+        <article className="space-y-6 text-base leading-relaxed text-ink">
           <p>
             {t('legal.terms.introA')}
             <Link to="/privacidade" className="font-semibold text-primary hover:underline">{t('legal.privacyTitle')}</Link>

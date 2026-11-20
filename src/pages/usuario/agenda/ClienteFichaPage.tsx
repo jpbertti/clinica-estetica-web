@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Printer, Save } from 'lucide-react';
+import { Eye, Pencil, Printer, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
@@ -91,13 +91,11 @@ export default function ClienteFichaPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
+        back={() => navigate(-1)}
         title={`${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}`}
         subtitle={ficha.servicoNome ?? undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('apd.print')}
             </Button>
@@ -119,18 +117,18 @@ export default function ClienteFichaPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {ficha.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{ficha.servicoNome}</p>
             </div>
           )}
           {ficha.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{ficha.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('cfm.dateLabel')}</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('cfm.dateLabel')}</p>
             <p className="text-ink">{dateTimeBR(ficha.dataHora ?? ficha.criadoEm)}</p>
           </div>
         </div>

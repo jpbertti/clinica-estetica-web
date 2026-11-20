@@ -4,7 +4,7 @@ import { ArrowLeft, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&q=80&w=800';
@@ -44,7 +44,7 @@ export default function EsqueciSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: COLOR_BG }}>
+    <div className="min-h-screen bg-bg">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
         {/* Header with Back Button */}
         <div className="p-6">
@@ -53,12 +53,12 @@ export default function EsqueciSenhaPage() {
             className="rounded-full p-2 transition hover:bg-black/5"
             aria-label={t('common.voltar')}
           >
-            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <ArrowLeft className="h-5 w-5 text-primary" />
           </button>
         </div>
 
         {/* Hero image (380px, rounded 30) */}
-        <div className="px-6">
+        <div className="px-4 md:px-6 lg:px-8">
           <div
             className="h-[380px] overflow-hidden rounded-[30px] bg-cover bg-center"
             style={{ backgroundImage: `url('${HERO_IMAGE}')` }}
@@ -68,37 +68,31 @@ export default function EsqueciSenhaPage() {
         {/* Title + subtitle (centered) */}
         <div className="mt-12 px-10 text-center">
           <h1
-            className="font-display text-[32px] font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-3xl font-bold leading-tight text-primary"
           >
             {t('pwd.forgotTitle')}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#6B6B6B]">
+          <p className="mt-3 text-sm leading-relaxed text-ink-light">
             {t('pwd.forgotSub')}
           </p>
         </div>
 
         {/* Form */}
-        <div className="mt-10 px-8">
+        <div className="mt-10 px-4 md:px-6 lg:px-8">
           <form onSubmit={submit}>
             <p
-              className="mb-2 text-xs font-bold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+              className="label"
             >
               {t('pwd.emailLabel')}
             </p>
-            <div
-              className="flex items-center gap-3 rounded-[20px] bg-white px-6 py-[14px]"
-              style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-            >
+            <div className="input-shell">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t('pwd.emailPlaceholder')}
-                className="w-full bg-transparent text-[15px] text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
-              <Mail className="h-5 w-5 shrink-0" style={{ color: '#D0D0D0' }} />
+              <Mail className="h-5 w-5 shrink-0 text-divider" />
             </div>
 
             {error && (
@@ -106,8 +100,7 @@ export default function EsqueciSenhaPage() {
             )}
             {success && (
               <p
-                className="mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-white"
-                style={{ backgroundColor: COLOR_PRIMARY }}
+                className="mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
               >
                 {success}
               </p>
@@ -116,11 +109,10 @@ export default function EsqueciSenhaPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-10 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold uppercase text-white disabled:opacity-70"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="mt-10 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : (
                 t('pwd.sendLink')
               )}
@@ -132,7 +124,7 @@ export default function EsqueciSenhaPage() {
         <div className="mt-12 mb-8 flex justify-center">
           <button
             onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#6B6B6B] hover:text-[#404040]"
+            className="inline-flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink"
           >
             <LogIn className="h-[18px] w-[18px]" />
             {t('pwd.backToLogin')}

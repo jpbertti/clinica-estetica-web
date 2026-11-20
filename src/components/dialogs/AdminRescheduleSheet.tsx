@@ -8,6 +8,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface Props {
   appointment: AppointmentModel;
@@ -237,17 +238,16 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-t-3xl bg-white p-6 pb-8 sm:rounded-3xl"
+        className="modal-panel max-w-2xl overflow-y-auto p-6"
       >
         {confirming && newPreviewDate ? (
           <div>
-            <div className="mx-auto h-1 w-10 rounded-full bg-divider sm:hidden" />
-            <div className="mt-2 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-soft-green text-primary">
+                        <div className="mt-2 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-soft-green text-primary">
               <RefreshCw className="h-7 w-7" />
             </div>
             <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">
@@ -264,14 +264,14 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
             <div className="mt-8 flex gap-3">
               <button
                 onClick={() => setConfirming(false)}
-                className="flex-1 py-4 text-sm font-bold uppercase text-ink-muted"
+                className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-ink-muted"
               >
                 {t('common.voltar')}
               </button>
               <button
                 onClick={handleConfirm}
                 disabled={updating}
-                className="flex-[2] rounded-2xl bg-primary py-4 text-sm font-bold uppercase text-white disabled:opacity-60"
+                className="inline-flex flex-[2] rounded-xl bg-primary h-11 text-sm font-semibold text-white disabled:opacity-60 items-center justify-center"
               >
                 {updating ? '...' : t('resch.confirmSwap')}
               </button>
@@ -281,8 +281,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
           <div>
             <div className="flex items-center">
               <div className="flex-1" />
-              <div className="mx-auto h-1 w-10 rounded-full bg-divider sm:hidden" />
-              <div className="flex flex-1 justify-end">
+                            <div className="flex flex-1 justify-end">
                 <button onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -326,7 +325,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                     <p
                       key={i}
-                      className="text-center text-[10px] font-bold uppercase text-ink-muted"
+                      className="text-center text-xs font-semibold text-ink-muted"
                     >
                       {t(`day.short.${i}`)}
                     </p>
@@ -370,12 +369,12 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               </div>
 
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-accent">
+                <p className="eyebrow">
                   {t('resch.availableTimes')}
                 </p>
                 {loadingTimes ? (
                   <div className="flex h-24 items-center justify-center">
-                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    <Spinner size="md" className="text-primary" />
                   </div>
                 ) : slots.length === 0 ? (
                   <div className="mt-3 flex items-center gap-2 rounded-2xl bg-bg p-4 text-sm text-ink-muted">
@@ -402,7 +401,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                           </p>
                           <p
                             className={cn(
-                              'text-[11px] font-semibold',
+                              'text-xs font-semibold',
                               isSel ? 'text-white/80' : 'text-ink-muted'
                             )}
                           >
@@ -420,7 +419,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               disabled={!selectedStartTime}
               onClick={() => setConfirming(true)}
               className={cn(
-                'mt-8 w-full rounded-2xl py-4 text-sm font-bold uppercase tracking-wider transition',
+                'inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 text-base font-semibold transition',
                 selectedStartTime
                   ? 'bg-primary text-white'
                   : 'cursor-not-allowed bg-divider text-ink-muted'
@@ -440,7 +439,7 @@ function DateBlock({ label, date, muted }: { label: string; date: Date; muted?: 
     <div className="flex-1 text-center">
       <p
         className={cn(
-          'text-[10px] font-bold uppercase tracking-widest',
+          'text-xs font-semibold',
           muted ? 'text-ink-muted' : 'text-accent'
         )}
       >

@@ -94,10 +94,7 @@ export default function ProfissionalNotificacoesPage() {
           <button
             onClick={handleMarkAll}
             disabled={!hasUnread}
-            className={cn(
-              'text-[11px] font-bold uppercase tracking-widest',
-              hasUnread ? 'text-accent hover:underline' : 'text-ink-muted/60'
-            )}
+            className="link-action text-sm"
           >
             {t('notif.markAll')}
           </button>
@@ -151,7 +148,7 @@ function Section({
     <div>
       <p className="mb-3 font-display text-xl font-bold text-primary">{title}</p>
       {subTitle && (
-        <p className="-mt-1 mb-3 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="-mt-1 mb-3 text-xs font-semibold text-ink-muted">
           {subTitle}
         </p>
       )}
@@ -199,7 +196,7 @@ function NotificationCard({
           <p className={cn('mt-1 text-sm', n.isLida ? 'text-ink-muted/80' : 'text-ink')}>
             {mensagem}
           </p>
-          <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+          <p className="mt-2 text-xs font-semibold text-ink-muted">
             {hh}:{mi} · {t(categoryLabelKey(n.tipo))}
           </p>
         </div>

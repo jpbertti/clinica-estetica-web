@@ -200,7 +200,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           {/* Status + valor */}
           <div className="rounded-xl bg-bg p-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="font-semibold uppercase text-primary">{appointment.status}</span>
+              <span className="font-semibold text-primary">{appointment.status}</span>
               <span className="text-ink-muted">
                 {appointment.valorTotal != null ? currency(appointment.valorTotal) : '—'}
                 {payInfo.isPaid
@@ -354,7 +354,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h4 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{title}</h4>
+      <h4 className="mb-2 text-xs font-semibold text-ink-muted">{title}</h4>
       <div className="space-y-1">{children}</div>
     </div>
   );
@@ -365,7 +365,7 @@ function ActionBtn({ icon, label, onClick, disabled }: { icon: React.ReactNode; 
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center gap-2 rounded-xl border border-divider px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-bg disabled:opacity-50"
+      className="flex items-center gap-2 rounded-xl border border-divider px-3 py-3 text-sm font-semibold text-primary transition-colors hover:bg-bg disabled:opacity-50"
     >
       {icon}
       {label}

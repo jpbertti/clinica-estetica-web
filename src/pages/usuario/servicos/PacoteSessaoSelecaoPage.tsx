@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarRange,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Lock,
-  LockKeyhole,
-  Package,
-  X,
-} from 'lucide-react';
+import { CalendarRange, CheckCircle2, ChevronRight, Clock, Lock, LockKeyhole, Package, X } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -20,12 +11,12 @@ import type {
   ProfileModel,
 } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
+import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WARNING } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 interface ServicoItem {
   servicoId: string;
@@ -138,30 +129,26 @@ export default function PacoteSessaoSelecaoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.sess.title')}
-          </h1>
-          {canCancelContract && (
-            <button
-              onClick={() => setShowCancelDialog(true)}
-              className="ml-auto text-[13px] font-bold"
-              style={{ color: '#EF6868' }}
-            >
-              {t('common.cancelar')}
-            </button>
-          )}
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader
+            back
+            title={t('cli.sess.title')}
+            className="mb-0"
+            actions={
+              canCancelContract && (
+                <button
+                  onClick={() => setShowCancelDialog(true)}
+                  className="press text-sm font-semibold text-status-error"
+                >
+                  {t('common.cancelar')}
+                </button>
+              )
+            }
+          />
+        </div>
 
         {error && (
           <p className="mx-4 mb-2 text-sm font-semibold text-status-error md:mx-6 lg:mx-8">
@@ -170,17 +157,11 @@ export default function PacoteSessaoSelecaoPage() {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div
-              className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-              style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-            />
-          </div>
+          <Loading />
         ) : (
           <div className="px-4 pb-10 md:px-6 lg:px-8">
             <div
-              className="overflow-hidden rounded-[30px] bg-white"
-              style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
+              className="overflow-hidden rounded-[30px] bg-white shadow-elev"
             >
               <div className="p-5 md:p-8">
                 {/* Header info do pacote */}
@@ -193,27 +174,25 @@ export default function PacoteSessaoSelecaoPage() {
                     />
                   ) : (
                     <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px]"
-                      style={{ backgroundColor: `${COLOR_PRIMARY}14` }}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-primary/10"
                     >
-                      <Package className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                      <Package className="h-5 w-5 text-primary" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
                     <p
-                      className="font-display text-[18px] font-bold"
-                      style={{ color: COLOR_PRIMARY }}
+                      className="font-display text-lg font-bold text-primary"
                     >
                       {pacote.titulo}
                     </p>
-                    <p className="text-[12px] font-medium text-black/40">
+                    <p className="text-xs font-medium text-black/40">
                       {pacote.quantidadeSessoes} {t('cli.sess.totalSessions')}
                     </p>
                   </div>
                 </div>
 
                 {/* Divider */}
-                <div className="my-6 border-t border-[#F0F0F0]" />
+                <div className="my-6 border-t border-divider" />
 
                 {/* Sessions */}
                 <SessionGroups
@@ -229,45 +208,17 @@ export default function PacoteSessaoSelecaoPage() {
         )}
       </div>
 
-      {/* Cancel dialog */}
-      {showCancelDialog && (
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => !cancelling && setShowCancelDialog(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-elev"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2
-              className="font-display text-xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.pkg.cancelTitle')}
-            </h2>
-            <p className="mt-2 text-sm text-ink/70">
-              {t('cli.sess.cancelDesc')}
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                onClick={() => setShowCancelDialog(false)}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold"
-                style={{ color: COLOR_ACCENT }}
-              >
-                {t('cli.pkg.no')}
-              </button>
-              <button
-                onClick={handleConfirmCancel}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold text-red-500 disabled:opacity-60"
-              >
-                {cancelling ? t('cli.pkg.cancelling') : t('cancelAppt.confirmBtn')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!showCancelDialog}
+        variant="danger"
+        title={t('cli.pkg.cancelTitle')}
+        message={t('cli.sess.cancelDesc')}
+        cancelLabel={t('cli.pkg.no')}
+        confirmLabel={t('cancelAppt.confirmBtn')}
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setShowCancelDialog(false)}
+      />
     </div>
   );
 }
@@ -361,8 +312,7 @@ function findAppointment(
 function SectionHeader({ title }: { title: string }) {
   return (
     <h3
-      className="text-[19px] font-extrabold"
-      style={{ color: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+      className="text-xl font-extrabold text-primary" style={{ letterSpacing: '0.5px' }}
     >
       {title}
     </h3>
@@ -419,9 +369,9 @@ function SessionCard({
     const statusColor = getStatusColor(appointment!.status);
 
     icon = isPast ? <LockKeyhole className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />;
-    iconColor = isPast ? '#9CA3AF' : COLOR_ACCENT;
-    iconBg = isPast ? '#0000001F' : `${COLOR_ACCENT}1A`;
-    titleColor = isPast ? '#9CA3AF' : COLOR_ACCENT;
+    iconColor = isPast ? COLOR_INK_LIGHT : COLOR_ACCENT;
+    iconBg = isPast ? `${COLOR_INK}1F` : `${COLOR_ACCENT}1A`;
+    titleColor = isPast ? COLOR_INK_LIGHT : COLOR_ACCENT;
 
     subtitle = (
       <>
@@ -435,16 +385,16 @@ function SessionCard({
     );
   } else if (contractCancelled) {
     icon = <Lock className="h-5 w-5" />;
-    iconColor = '#9CA3AF';
-    iconBg = '#0000000A';
-    titleColor = '#9CA3AF';
+    iconColor = COLOR_INK_LIGHT;
+    iconBg = `${COLOR_INK}0A`;
+    titleColor = COLOR_INK_LIGHT;
     isLocked = true;
     subtitle = t('cli.sess.pkgCancelled');
   } else if (!canSchedule) {
     icon = <Lock className="h-5 w-5" />;
-    iconColor = '#9CA3AF';
-    iconBg = '#0000000A';
-    titleColor = '#9CA3AF';
+    iconColor = COLOR_INK_LIGHT;
+    iconBg = `${COLOR_INK}0A`;
+    titleColor = COLOR_INK_LIGHT;
     isLocked = true;
     subtitle = t('cli.sess.waitingPrev');
   } else {
@@ -461,16 +411,12 @@ function SessionCard({
     <button
       onClick={disabled ? undefined : onTap}
       disabled={disabled}
-      className={cn(
+      className={cn('bg-bg-card', 
         'flex w-full items-center gap-3 rounded-[18px] p-4 text-left transition',
         !disabled && 'hover:bg-black/[0.015]'
-      )}
-      style={{
-        backgroundColor: '#F9F9F9',
-        border: `1.5px solid ${
+      )} style={{ border: `1.5px solid ${
           isScheduled && !isPast ? `${COLOR_ACCENT}66` : 'transparent'
-        }`,
-      }}
+        }` }}
     >
       <div
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]"
@@ -480,14 +426,14 @@ function SessionCard({
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[14px] font-bold"
+          className="text-sm font-bold"
           style={{ color: titleColor }}
         >
           {t('apd.session')} {sessaoNumero}
         </p>
         <p
-          className="mt-1 text-[12px] leading-relaxed"
-          style={{ color: disabled ? '#00000033' : '#00000073' }}
+          className="mt-1 text-xs leading-relaxed"
+          style={{ color: disabled ? `${COLOR_INK}33` : COLOR_INK_LIGHT }}
         >
           {subtitle}
         </p>
@@ -497,7 +443,7 @@ function SessionCard({
       ) : (
         <ChevronRight
           className="h-5 w-5 shrink-0"
-          style={{ color: isScheduled ? COLOR_ACCENT : '#0000001F' }}
+          style={{ color: isScheduled ? COLOR_ACCENT : `${COLOR_INK}1F` }}
         />
       )}
     </button>
@@ -521,11 +467,11 @@ function getStatusColor(s: string): string {
   switch (s.toLowerCase()) {
     case 'reservado':
     case 'pendente': return COLOR_ACCENT;
-    case 'confirmado': return '#2563EB';
+    case 'confirmado': return COLOR_INFO;
     case 'finalizado':
-    case 'concluido': return '#16A34A';
-    case 'cancelado': return '#DC2626';
-    case 'falta': return '#EA580C';
-    default: return '#00000073';
+    case 'concluido': return COLOR_PRIMARY;
+    case 'cancelado': return COLOR_ERROR;
+    case 'falta': return COLOR_WARNING;
+    default: return COLOR_INK_LIGHT;
   }
 }

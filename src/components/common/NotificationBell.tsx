@@ -29,12 +29,11 @@ import {
   type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_PRIMARY } from '@/theme/tokens';
 
 type TFunc = (key: string) => string;
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_ERROR = '#E57373';
 
 /* ===== ícone + cor por tipo (lista) — espelha admin_atividades_page.dart ===== */
 function listIcon(tipo: string, className: string) {
@@ -216,7 +215,7 @@ export function NotificationBell() {
       >
         <Activity className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -316,29 +315,26 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[6vh]">
+    <div className="modal-overlay">
       <div
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev"
-        style={{ backgroundColor: '#F6F4EF' }}
+        className="modal-panel max-w-lg bg-bg"
       >
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
             <button
               onClick={onClose}
-              className="rounded-full p-1.5 transition-colors hover:bg-black/5"
-              style={{ color: COLOR_PRIMARY }}
+              className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
               aria-label={t('common.fechar')}
             >
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
+            <h2 className="font-display text-2xl font-bold text-primary">
               {t('nb.activities')}
             </h2>
             <button
               onClick={() => setNewestFirst((v) => !v)}
-              className="rounded-full p-1.5 transition-colors hover:bg-black/5"
-              style={{ color: COLOR_PRIMARY }}
+              className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
               title={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
             >
               <ArrowUpDown className="h-5 w-5" />
@@ -347,8 +343,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
           <div className="mt-3 flex justify-center">
             <button
               onClick={marcarTodas}
-              className="text-[11px] font-bold uppercase tracking-[1.2px]"
-              style={{ color: COLOR_ACCENT }}
+              className="link-action text-xs"
             >
               {t('un.markAllRead')}
             </button>
@@ -359,17 +354,16 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
         <div className="px-6 pt-3">
           <button
             onClick={() => setShowDate((v) => !v)}
-            className="flex w-full items-center gap-3 rounded-[15px] border bg-white px-4 py-3"
-            style={{ borderColor: '#E0E0E0' }}
+            className="flex w-full items-center gap-3 rounded-[15px] border bg-white px-4 py-3 border-divider"
           >
-            <CalendarDays className="h-[18px] w-[18px]" style={{ color: COLOR_ACCENT }} />
-            <span className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+            <CalendarDays className="h-[18px] w-[18px] text-accent-bright" />
+            <span className="text-sm font-bold text-primary">
               {start && end ? `${fmtBR(start)} - ${fmtBR(end)}` : t('nb.filterByPeriod')}
             </span>
             <span className="ml-auto">
               {start ? (
                 <X
-                  className="h-[18px] w-[18px] text-gray-400"
+                  className="h-[18px] w-[18px] text-ink-light"
                   onClick={(e) => {
                     e.stopPropagation();
                     setStart(null);
@@ -378,28 +372,28 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                   }}
                 />
               ) : (
-                <ChevronDown className="h-[18px] w-[18px] text-gray-400" />
+                <ChevronDown className="h-[18px] w-[18px] text-ink-light" />
               )}
             </span>
           </button>
           {showDate && (
-            <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-white p-3" style={{ borderColor: '#E0E0E0' }}>
-              <label className="flex flex-col text-[11px] font-bold text-gray-500">
+            <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-white p-3 border-divider">
+              <label className="flex flex-col text-xs font-bold text-ink-light">
                 {t('nb.from')}
                 <input
                   type="date"
                   value={start ? dInput(start) : ''}
                   onChange={(e) => setStart(e.target.value ? new Date(e.target.value + 'T00:00:00') : null)}
-                  className="mt-1 rounded-md border border-divider px-2 py-1 text-sm text-ink"
+                  className="input-field input-sm mt-1"
                 />
               </label>
-              <label className="flex flex-col text-[11px] font-bold text-gray-500">
+              <label className="flex flex-col text-xs font-bold text-ink-light">
                 {t('nb.to')}
                 <input
                   type="date"
                   value={end ? dInput(end) : ''}
                   onChange={(e) => setEnd(e.target.value ? new Date(e.target.value + 'T23:59:59') : null)}
-                  className="mt-1 rounded-md border border-divider px-2 py-1 text-sm text-ink"
+                  className="input-field input-sm mt-1"
                 />
               </label>
             </div>
@@ -409,14 +403,12 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
         {/* Filtro: usuário */}
         {users.length > 0 && (
           <div className="px-6 pt-2">
-            <div className="flex items-center gap-3 rounded-[15px] border bg-white px-4" style={{ borderColor: '#E0E0E0' }}>
-              <User className="h-[18px] w-[18px]" style={{ color: COLOR_ACCENT }} />
-              <select
-                value={userId ?? ''}
-                onChange={(e) => setUserId(e.target.value || null)}
-                className="flex-1 bg-transparent py-3 text-[13px] font-bold focus:outline-none"
-                style={{ color: COLOR_PRIMARY }}
-              >
+            <select
+              value={userId ?? ''}
+              onChange={(e) => setUserId(e.target.value || null)}
+              className="input-field"
+              aria-label={t('nb.allUsers')}
+            >
                 <option value="">{t('nb.allUsers')}</option>
                 {users.map((u) => {
                   const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
@@ -427,7 +419,6 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                   );
                 })}
               </select>
-            </div>
           </div>
         )}
 
@@ -435,12 +426,12 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
             <div className="flex justify-center py-20">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }} />
+              <Spinner size="md" />
             </div>
           ) : activities.length === 0 ? (
             <div className="flex flex-col items-center pt-20 text-center">
-              <History className="h-16 w-16" style={{ color: `${COLOR_ACCENT}33` }} />
-              <p className="mt-4 text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+              <History className="h-16 w-16 text-accent-bright/20" />
+              <p className="mt-4 text-lg font-bold text-primary">
                 {t('nb.noActivities')}
               </p>
             </div>
@@ -465,8 +456,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                       <SectionLabel>{t('un.previous')}</SectionLabel>
                     ) : (
                       <p
-                        className="font-display text-sm font-bold tracking-[1px]"
-                        style={{ color: `${COLOR_PRIMARY}66` }}
+                        className="font-display text-sm font-bold text-primary/40"
                       >
                         {label}
                       </p>
@@ -490,7 +480,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+    <p className="font-display text-lg font-bold text-primary">
       {children}
     </p>
   );
@@ -507,18 +497,18 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
   const t = useT();
   const cor = listColor(act.tipo);
   const nome = actorNome(act);
-  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0].toUpperCase()}` : t('nb.systemUpper');
+  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.systemUpper');
   return (
     <button
       onClick={onTap}
       className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
       style={{
         borderLeft: !act.isLida ? `4px solid ${COLOR_ACCENT}` : undefined,
-        border: act.isLida ? '1px solid #E0E0E0' : undefined,
+        border: act.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined,
       }}
     >
       {!act.isLida && (
-        <span className="absolute right-3 top-3 h-2 w-2 rounded-full" style={{ backgroundColor: COLOR_ACCENT }} />
+        <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent" />
       )}
       <div className="flex items-start gap-4">
         <span
@@ -534,17 +524,16 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
           >
             {act.titulo}
           </p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">
+          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-ink-light">
             {activityDisplayDescription(act)}
           </p>
           <div className="mt-3 flex items-center justify-between">
             <span
-              className="text-[11px] font-bold tracking-[0.5px]"
-              style={{ color: `${COLOR_ACCENT}CC` }}
+              className="text-xs font-bold text-accent-bright/80"
             >
               {fmtHora(act.criadoEm)} · {actor}
             </span>
-            <ArrowRight className="h-3 w-3" style={{ color: `${COLOR_ACCENT}80` }} />
+            <ArrowRight className="h-3 w-3 text-accent-bright/50" />
           </div>
         </div>
       </div>
@@ -557,18 +546,17 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
   const lang = useI18n((s) => s.lang);
   const changes = extractChanges(atividade.metadata);
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
+    <div className="modal-overlay z-[60]" onClick={onClose}>
       <div
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev"
-        style={{ backgroundColor: '#F6F4EF' }}
+        className="modal-panel max-w-lg bg-bg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-4">
-          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
+          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold tracking-[1.2px]" style={{ color: COLOR_PRIMARY }}>
+          <h3 className="font-display text-base font-bold text-primary">
             {t('nb.detailTitle')}
           </h3>
           <span className="w-9" />
@@ -579,16 +567,15 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           <div className="rounded-[24px] bg-white p-6 shadow-elev">
             <div className="flex items-start gap-4">
               <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-                style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
               >
                 {detailIcon(atividade.tipo, 'h-6 w-6')}
               </span>
               <div className="min-w-0 flex-1">
-                <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
+                <h4 className="font-display text-xl font-bold text-primary">
                   {atividade.titulo}
                 </h4>
-                <p className="text-xs font-medium text-gray-500">{fmtDataHora(atividade.criadoEm, lang)}</p>
+                <p className="text-xs font-medium text-ink-light">{fmtDataHora(atividade.criadoEm, lang)}</p>
               </div>
             </div>
 
@@ -600,10 +587,10 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
             <div className="h-4" />
             <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
 
-            <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+            <p className="meta-label mt-6">
               {t('nb.description')}
             </p>
-            <p className="mt-2 text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>
+            <p className="mt-2 text-base leading-[1.5] text-primary/80">
               {activityDisplayDescription(atividade)}
             </p>
           </div>
@@ -611,28 +598,28 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           {/* Campos alterados */}
           {changes.length > 0 && (
             <div className="mt-6">
-              <p className="mb-4 pl-1 text-xs font-bold tracking-[1.2px]" style={{ color: `${COLOR_PRIMARY}80` }}>
+              <p className="mb-4 pl-1 text-xs font-bold text-primary/50">
                 {t('nb.changedFields')}
               </p>
               <div className="space-y-3">
                 {changes.map((c, i) => (
-                  <div key={i} className="rounded-[20px] border bg-white p-5" style={{ borderColor: '#E0E0E0' }}>
-                    <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+                  <div key={i} className="rounded-[20px] border bg-white p-5 border-divider">
+                    <p className="text-sm font-bold text-primary">
                       {fieldLabel(c.field, t)}
                     </p>
                     <div className="mt-4 flex items-center">
                       <div className="flex-1">
-                        <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ERROR}99` }}>
+                        <p className="text-xs font-bold text-status-error/60">
                           {t('nb.wasBefore')}
                         </p>
-                        <p className="mt-1 text-[13px] text-black/80">{c.old}</p>
+                        <p className="mt-1 text-sm text-black/80">{c.old}</p>
                       </div>
-                      <ArrowRight className="mx-2 h-4 w-4 shrink-0" style={{ color: `${COLOR_ACCENT}4D` }} />
+                      <ArrowRight className="mx-2 h-4 w-4 shrink-0 text-accent-bright/30" />
                       <div className="flex-1">
-                        <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_PRIMARY}99` }}>
+                        <p className="text-xs font-bold text-primary/60">
                           {t('nb.wasAfter')}
                         </p>
-                        <p className="mt-1 text-[13px] font-semibold" style={{ color: COLOR_PRIMARY }}>
+                        <p className="mt-1 text-sm font-semibold text-primary">
                           {c.new}
                         </p>
                       </div>
@@ -652,10 +639,10 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center">
-      <span className="flex-[2] text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+      <span className="meta-label flex-[2]">
         {label}
       </span>
-      <span className="flex-[3] text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
+      <span className="flex-[3] text-sm font-semibold text-primary">
         {value}
       </span>
     </div>

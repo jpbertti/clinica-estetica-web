@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Camera,
   ChevronRight,
@@ -208,6 +207,7 @@ export default function AdminGerenciadorPromocoesPage() {
   return (
     <div>
       <PageHeader
+        back="/admin/configuracoes"
         title={t('promo.title')}
         subtitle={t('promo.subtitle')}
         actions={
@@ -248,13 +248,6 @@ export default function AdminGerenciadorPromocoesPage() {
 
       {/* Ações abaixo dos banners */}
       <div className="mt-6 flex justify-end gap-2">
-        <Button
-          variant="text"
-          leftIcon={<ArrowLeft className="h-4 w-4" />}
-          onClick={() => navigate('/admin/configuracoes')}
-        >
-          {t('common.voltar')}
-        </Button>
         <Button onClick={handleSaveAll} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('common.saveChanges')}
         </Button>
@@ -331,7 +324,7 @@ function PromoEditor({
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-accent">
+        <p className="eyebrow">
           {t('promo.banner')} #{index + 1}
         </p>
         <div className="flex items-center gap-1">
@@ -428,12 +421,12 @@ function PromoEditor({
               <div className="flex-1 min-w-0">
                 {promo.servicoNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.servico')}</p>
+                    <p className="text-xs text-ink-muted">{t('common.servico')}</p>
                     <p className="font-semibold text-primary">{promo.servicoNome}</p>
                   </>
                 ) : promo.pacoteNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('clidet.pkgFallback')}</p>
+                    <p className="text-xs text-ink-muted">{t('clidet.pkgFallback')}</p>
                     <p className="font-semibold text-primary">{promo.pacoteNome}</p>
                   </>
                 ) : (
@@ -499,7 +492,7 @@ function LinkModal({
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-2">
             <Sparkles className="mr-1 inline h-3 w-3" /> {t('nav.servicos')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
@@ -522,7 +515,7 @@ function LinkModal({
           </ul>
         </div>
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-2">
             <Layers className="mr-1 inline h-3 w-3" /> {t('prof.novoag.packages')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">

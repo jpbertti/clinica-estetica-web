@@ -645,7 +645,7 @@ function Features() {
                 >
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className="relative inline-flex w-fit rounded-2xl bg-soft-green p-3.5 text-primary transition-colors duration-500 group-hover:bg-white/10 group-hover:text-accent">
+                <span className="relative inline-flex w-fit rounded-2xl bg-soft-green p-3.5 text-primary transition-colors duration-500 group-hover:bg-white/10 group-hover:text-accent-bright">
                   {Icon ? <Icon className="h-7 w-7" /> : <i className={cn('fa-fw text-[28px] leading-none', f.fa)} aria-hidden="true" />}
                 </span>
                 <div className="relative">
@@ -670,7 +670,7 @@ function Features() {
               aria-hidden
               className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-accent/25 blur-3xl transition-transform duration-700 group-hover:scale-150"
             />
-            <Sparkles className="h-8 w-8 text-accent" />
+            <Sparkles className="h-8 w-8 text-accent-bright" />
             <div className="relative">
               <p className="font-display text-3xl font-bold leading-snug text-white">{t('lp.final.title')}</p>
               <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold transition-all duration-300 group-hover:gap-3">
@@ -896,7 +896,7 @@ function Plans() {
       <div className="relative mx-auto max-w-6xl px-4 md:px-6">
         {/* Cabeçalho (contraste no verde) */}
         <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-accent/40 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent backdrop-blur">
+          <span className="inline-flex items-center rounded-full border border-accent/40 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-accent-bright backdrop-blur">
             {t('lp.plans.tag')}
           </span>
           <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">{t('lp.plans.title')}</h2>
@@ -1464,7 +1464,7 @@ function Footer() {
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-accent">{title}</p>
+      <p className="eyebrow mb-3">{title}</p>
       <ul className="space-y-2">{children}</ul>
     </div>
   );

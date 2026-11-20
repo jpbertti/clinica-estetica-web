@@ -85,7 +85,7 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   const t = useT();
   const tone = STATUS_TONE[appt.status] ?? STATUS_TONE.pendente;
   const pi = getPaymentInfo(appt);
-  const statusLabel = t(`status.${appt.status}`).toUpperCase();
+  const statusLabel = t(`status.${appt.status}`);
   const label =
     appt.status === 'no_show'
       ? t('av.noShow')
@@ -99,7 +99,7 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide',
+        'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold',
         appt.reembolsoPendente ? 'bg-status-error-light text-status-error' : [tone.bg, tone.text]
       )}
       title={appt.reembolsoPendente ? t('av.refundPendingHint') : undefined}
@@ -287,25 +287,25 @@ export function AppointmentRow({
     <div className={cn('flex items-center gap-2 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
         <span className="font-display text-base font-bold text-primary md:text-lg">{fmt(date)}</span>
-        <span className="text-[11px] text-ink-muted md:text-xs">{fmt(endDate)}</span>
+        <span className="text-xs text-ink-muted">{fmt(endDate)}</span>
       </div>
       <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={compact ? 32 : 40} />
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <StatusBadge appt={appt} />
           {appt.pacoteNome && (
-            <span className="rounded-md bg-soft-gold px-2 py-0.5 text-[10px] font-bold text-accent">
+            <span className="rounded-md bg-soft-gold px-2 py-0.5 text-xs font-bold text-accent">
               {appt.pacoteNome}
               {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
             </span>
           )}
         </div>
-        <p className="truncate font-display text-sm font-bold uppercase tracking-wide text-primary">
+        <p className="truncate font-display text-sm font-bold text-primary">
           {appt.servicoNome ?? t('common.servico')}
         </p>
         <p className="truncate text-xs text-ink">{appt.clienteNome ?? '—'}</p>
         {showProfessional && appt.profissionalNome && (
-          <p className="truncate text-[11px] text-ink-muted">
+          <p className="truncate text-xs text-ink-muted">
             {t('av.with')} <span className="font-semibold">{appt.profissionalNome}</span>
           </p>
         )}
@@ -343,7 +343,7 @@ export function MonthlyView({
         }).format(date);
         return (
           <div key={key}>
-            <p className="mb-2 font-display text-sm font-bold uppercase tracking-wide text-primary">
+            <p className="mb-2 font-display text-sm font-bold text-primary">
               {header}
             </p>
             <Card className="!p-0">
@@ -394,7 +394,7 @@ function GridCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-2.5 shadow-card',
+        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-3 shadow-card',
         !tone && 'border border-primary/10 bg-white'
       )}
       style={
@@ -406,7 +406,7 @@ function GridCard({
       <div className="flex items-start justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
           <span
-            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-primary"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary"
             style={tone ? { color: tone.text } : undefined}
           >
             <Clock className="h-3 w-3" />
@@ -419,13 +419,13 @@ function GridCard({
         </div>
       </div>
       <p
-        className="mt-1.5 line-clamp-2 font-display text-sm font-bold uppercase leading-tight tracking-wide text-primary"
+        className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-tight text-primary"
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('common.servico')}
       </p>
       {appt.pacoteNome && (
-        <p className="mt-1 truncate text-[10px] font-bold text-accent">
+        <p className="mt-1 truncate text-xs font-bold text-accent">
           {appt.pacoteNome}
           {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
         </p>
@@ -436,7 +436,7 @@ function GridCard({
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
             {showProfessional && appt.profissionalNome && (
-              <p className="truncate text-[10px] text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
+              <p className="truncate text-xs text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
             )}
           </div>
         </div>
@@ -489,7 +489,7 @@ export function GridView({
             <div
               key={i}
               style={{ height: hourHeight }}
-              className="px-1.5 pt-1 text-right text-[10px] font-bold text-primary md:px-2 md:text-xs"
+              className="px-1.5 pt-1 text-right text-xs font-bold text-primary md:px-2"
             >
               {String(GRID_START_HOUR + i).padStart(2, '0')}:00
             </div>
@@ -513,7 +513,7 @@ export function GridView({
               style={{ top: lunchSlot.top, height: lunchSlot.height }}
             >
               <Utensils className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">{t('av.lunch')}</span>
+              <span className="text-xs font-semibold">{t('av.lunch')}</span>
             </div>
           )}
 
@@ -536,8 +536,8 @@ export function GridView({
                 style={{ top, height }}
               >
                 <Lock className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">{t('av.closed')}</span>
-                {b.motivo && <span className="px-3 text-center text-[11px]">{b.motivo}</span>}
+                <span className="text-xs font-semibold">{t('av.closed')}</span>
+                {b.motivo && <span className="px-3 text-center text-xs">{b.motivo}</span>}
               </div>
             );
           })}
@@ -642,7 +642,7 @@ export function MultiProfGridView({
 
   return (
     <Card className="!p-0 overflow-hidden">
-      <div className="overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
+      <div className="table-scroll overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
         <div className="flex">
           {/* Coluna de horário — fixa à esquerda no swipe */}
           <div className="sticky left-0 z-20 w-12 flex-shrink-0 border-r border-divider bg-white md:w-16">
@@ -651,7 +651,7 @@ export function MultiProfGridView({
               <div
                 key={i}
                 style={{ height: hourHeight }}
-                className="px-1.5 pt-1 text-right text-[10px] font-bold text-primary md:px-2 md:text-xs"
+                className="px-1.5 pt-1 text-right text-xs font-bold text-primary md:px-2"
               >
                 {String(startHour + i).padStart(2, '0')}:00
               </div>
@@ -694,7 +694,7 @@ export function MultiProfGridView({
                       style={{ top: lunchSlot.top, height: lunchSlot.height }}
                     >
                       <Utensils className="h-3.5 w-3.5" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider">{t('av.lunch')}</span>
+                      <span className="text-xs font-semibold">{t('av.lunch')}</span>
                     </div>
                   )}
 
@@ -717,7 +717,7 @@ export function MultiProfGridView({
                         style={{ top, height }}
                       >
                         <Lock className="h-3.5 w-3.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">{t('av.closed')}</span>
+                        <span className="text-xs font-semibold">{t('av.closed')}</span>
                       </div>
                     );
                   })}

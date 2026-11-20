@@ -27,8 +27,7 @@ import {
   User,
   Wifi,
   X,
-  Youtube,
-} from 'lucide-react';
+  Youtube, SearchX } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import toast from 'react-hot-toast';
 import { useAppConfig } from '@/stores/appConfig';
@@ -48,9 +47,11 @@ import type {
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { PageHeader } from '@/components/common/PageHeader';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { EmptyState } from '@/components/common/EmptyState';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
 
@@ -236,43 +237,33 @@ export default function ServicosPage() {
   };
 
   return (
-    <div className="-mx-4 -mt-6 md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
+    <div className="-mx-4 -mt-6 md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
-        <div className="sticky top-0 z-30 backdrop-blur" style={{ backgroundColor: `${COLOR_BG}E6` }}>
-          <div className="flex items-center gap-3 px-4 py-4 md:px-6 lg:px-8">
+        <div className="sticky top-0 z-30 backdrop-blur bg-bg/90">
+          <div className="gutter flex items-center gap-3 pt-6 pb-4">
             {!showSearch ? (
-              <>
-                <BackButton onClick={() => navigate('/clinicas')} />
-                <h1
-                  className="flex-1 text-center font-display text-xl font-bold md:text-2xl"
-                  style={{ color: COLOR_PRIMARY }}
-                >
-                  {t('nav.servicos')}
-                </h1>
-                <button
-                  onClick={toggleSearch}
-                  className="rounded-full p-1.5 transition hover:bg-black/5"
-                  aria-label={t('cli.svcs.search')}
-                >
-                  <Search className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-                </button>
-              </>
+              <PageHeader
+                back={() => navigate('/clinicas')}
+                title={nomeComercial || t('nav.servicos')}
+                className="mb-0 flex-1 border-0 pb-0"
+                actions={
+                  <button onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
+                    <Search className="h-5 w-5" />
+                  </button>
+                }
+              />
             ) : (
-              <div
-                className="flex flex-1 items-center gap-3 rounded-[20px] bg-white px-4 py-2.5"
-                style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
-              >
-                <Search className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
+              <div className="input-shell flex-1">
+                <Search className="h-4 w-4" />
                 <input
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={t('cli.svcs.searchPlaceholder')}
-                  className="w-full bg-transparent text-sm text-ink placeholder:text-ink/30 focus:outline-none"
                 />
                 <button onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
-                  <X className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             )}
@@ -294,27 +285,13 @@ export default function ServicosPage() {
             </div>
           )}
 
-          <div className="mx-4 md:mx-6 lg:mx-8 border-b" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+          <div className="mx-4 md:mx-6 lg:mx-8 border-b border-accent/20" />
         </div>
 
         {/* Hero image — foto da clínica */}
         <div className="p-4 md:p-6 lg:p-8">
-          {/* Nome da clínica */}
-          {nomeComercial && (
-            <h2
-              className="mb-3 font-display text-2xl font-bold md:text-3xl lg:text-4xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {nomeComercial}
-            </h2>
-          )}
-
           <div
-            className="relative h-[180px] w-full overflow-hidden rounded-[20px] bg-cover bg-center shadow-card md:h-[220px] lg:h-[280px]"
-            style={{
-              backgroundImage: `url('${logoUrl ?? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80'}')`,
-              border: `1px solid ${COLOR_ACCENT}1A`,
-            }}
+            className="relative h-[180px] w-full overflow-hidden rounded-[20px] bg-cover bg-center shadow-card md:h-[220px] lg:h-[280px] border border-accent/10" style={{ backgroundImage: `url('${logoUrl ?? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80'}')` }}
           >
             <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
           </div>
@@ -322,8 +299,8 @@ export default function ServicosPage() {
           {/* Localização da clínica */}
           {endereco && (
             <div className="mt-3 flex items-start gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
-              <p className="text-sm font-medium" style={{ color: COLOR_PRIMARY }}>
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
+              <p className="text-sm font-medium text-primary">
                 {endereco}
               </p>
             </div>
@@ -332,10 +309,9 @@ export default function ServicosPage() {
 
         {/* Sticky tabs — troca o conteúdo exibido abaixo */}
         <div
-          className="sticky top-[60px] z-20 border-b md:top-[68px]"
-          style={{ backgroundColor: COLOR_BG, borderColor: `${COLOR_ACCENT}1A` }}
+          className="sticky top-[60px] z-20 border-b md:top-[68px] bg-bg border-accent/10"
         >
-          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6">
+          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar scroll-fade">
             <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
             <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
             <TabItem label={t('nav.profissionais')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
@@ -352,32 +328,26 @@ export default function ServicosPage() {
               <div className="relative flex-1" ref={categoryMenuRef}>
                 <button
                   onClick={() => setShowCategoryMenu((v) => !v)}
-                  className="flex h-12 w-full items-center justify-between rounded-[12px] bg-white px-4 text-left"
-                  style={{
-                    border: `1px solid ${COLOR_PRIMARY}1A`,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-                  }}
+                  className="flex h-12 w-full items-center justify-between rounded-[12px] bg-white px-4 text-left border border-primary/10 shadow-card"
                 >
                   <span
-                    className="text-[13px] font-bold uppercase"
+                    className="text-sm font-semibold"
                     style={{ color: categoriaSelecionada ? COLOR_PRIMARY : `${COLOR_PRIMARY}99` }}
                   >
                     {categoriaSelecionada ?? t('cli.svcs.allCategories')}
                   </span>
-                  <ChevronDown className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
+                  <ChevronDown className="h-4 w-4 text-primary" />
                 </button>
                 {showCategoryMenu && (
                   <div
-                    className="absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-[12px] bg-white py-2"
-                    style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.08)' }}
+                    className="absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-[12px] bg-white py-2 shadow-elev"
                   >
                     <button
                       onClick={() => {
                         setCategoriaSelecionada(null);
                         setShowCategoryMenu(false);
                       }}
-                      className="block w-full px-4 py-2 text-left text-sm font-bold hover:bg-bg"
-                      style={{ color: COLOR_PRIMARY }}
+                      className="block w-full px-4 py-2 text-left text-sm font-bold hover:bg-bg text-primary"
                     >
                       {t('cli.svcs.all')}
                     </button>
@@ -388,10 +358,9 @@ export default function ServicosPage() {
                           setCategoriaSelecionada(cat);
                           setShowCategoryMenu(false);
                         }}
-                        className="block w-full px-4 py-2 text-left text-sm font-semibold hover:bg-bg"
-                        style={{ color: COLOR_PRIMARY }}
+                        className="block w-full px-4 py-2 text-left text-sm font-semibold hover:bg-bg text-primary"
                       >
-                        {cat.toUpperCase()}
+                        {cat}
                       </button>
                     ))}
                   </div>
@@ -406,7 +375,7 @@ export default function ServicosPage() {
                   border: `1px solid ${advancedActive ? COLOR_ACCENT : `${COLOR_PRIMARY}33`}`,
                   boxShadow: advancedActive
                     ? `0 4px 8px ${COLOR_ACCENT}4D`
-                    : '0 2px 8px rgba(0,0,0,0.05)',
+                    : SHADOW_CARD,
                 }}
                 aria-label={t('cli.svcs.advFilters')}
               >
@@ -422,7 +391,7 @@ export default function ServicosPage() {
               {loading ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-40 animate-pulse rounded-[15px] bg-white" />
+                    <div key={i} className="skeleton h-40 rounded-2xl" />
                   ))}
                 </div>
               ) : servicosFiltrados.length === 0 ? (
@@ -469,8 +438,7 @@ export default function ServicosPage() {
         {activeTab === 'pacotes' && (
           <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
             <h2
-              className="font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold md:text-3xl text-primary"
             >
               {t('cli.svcs.treatmentPackages')}
             </h2>
@@ -532,8 +500,8 @@ function TabItem({ label, active, onClick }: { label: string; active: boolean; o
       }}
     >
       <span
-        className="font-display text-[13px] font-black tracking-wider transition-colors group-hover:opacity-80 md:text-[14px]"
-        style={{ color: active ? COLOR_PRIMARY : '#9AA39E' }}
+        className="font-display text-sm font-black transition-colors group-hover:opacity-80"
+        style={{ color: active ? COLOR_PRIMARY : COLOR_INK_LIGHT }}
       >
         {label}
       </span>
@@ -567,7 +535,7 @@ const ServiceCard = ({
         highlighted && 'ring-2 ring-offset-2'
       )}
       style={{
-        boxShadow: '0 4px 10px rgba(0,0,0,0.03)',
+        boxShadow: SHADOW_CARD,
         ...(highlighted ? { boxShadow: `0 0 0 2px ${COLOR_ACCENT}` } : {}),
       }}
     >
@@ -577,23 +545,20 @@ const ServiceCard = ({
           <img src={service.imagemUrl} alt={service.nome} className="h-full w-full object-cover" />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center"
-            style={{ backgroundColor: `${COLOR_ACCENT}1A` }}
+            className="flex h-full w-full items-center justify-center bg-accent/10"
           >
-            <Sparkles className="h-8 w-8" style={{ color: COLOR_ACCENT }} />
+            <Sparkles className="h-8 w-8 text-accent-bright" />
           </div>
         )}
         {/* Category badge */}
         <span
-          className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wide"
-          style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: COLOR_PRIMARY }}
+          className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-xs font-semibold bg-white/90 text-primary"
         >
           {service.categoriaNome ?? t('cli.svcs.general')}
         </span>
         {showOferta && (
           <span
-            className="absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase text-white"
-            style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
+            className="absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-xs font-semibold text-white bg-accent/90"
           >
             {t('cli.svc.offer')}
           </span>
@@ -603,14 +568,13 @@ const ServiceCard = ({
       {/* Content */}
       <div className="flex flex-1 flex-col">
         <h3
-          className="font-display text-[17px] font-bold leading-tight md:text-lg"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-lg font-bold leading-tight text-primary"
         >
           {service.nome}
         </h3>
         {service.descricao && (
           <p
-            className="mt-1 text-[12px] leading-snug text-ink/60"
+            className="mt-1 text-xs leading-snug text-ink/60"
             style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           >
             {service.descricao}
@@ -620,30 +584,30 @@ const ServiceCard = ({
         <div className="mt-2">
           {promo ? (
             <>
-              <p className="text-[12px] font-medium line-through text-ink/40">
+              <p className="text-xs font-medium line-through text-ink/40">
                 {currency(service.preco)}
               </p>
-              <p className="text-[18px] font-bold" style={{ color: COLOR_ACCENT }}>
+              <p className="num text-lg font-bold text-primary">
                 {currency(service.precoPromocional!)}
               </p>
               {service.dataFimPromocao && (
                 <div className="mt-0.5 flex items-center gap-1">
-                  <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
-                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                  <CalendarCheck2 className="h-3 w-3 text-accent-bright" />
+                  <p className="text-xs font-semibold text-accent">
                     {t('cli.svcs.offerValidUntil')}{new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <p className="text-[17px] font-bold" style={{ color: COLOR_ACCENT }}>
+            <p className="num text-lg font-bold text-primary">
               {currency(service.preco)}
             </p>
           )}
         </div>
 
-        <div className="mt-2 flex items-center gap-1.5 text-[12px] font-medium text-ink/80">
-          <Clock className="h-3.5 w-3.5" style={{ color: COLOR_ACCENT }} />
+        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink/80">
+          <Clock className="h-3.5 w-3.5 text-accent-bright" />
           {service.duracaoMinutos} min
         </div>
 
@@ -652,8 +616,7 @@ const ServiceCard = ({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98] bg-primary"
         >
           {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -680,27 +643,21 @@ function PackageCard({
   return (
     <div
       onClick={onClick}
-      className="flex cursor-pointer gap-4 rounded-[15px] bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99]"
-      style={{
-        boxShadow: '0 4px 10px rgba(0,0,0,0.03)',
-        border: `1px solid ${COLOR_ACCENT}1A`,
-      }}
+      className="flex cursor-pointer gap-4 rounded-[15px] bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99] shadow-card border border-accent/10"
     >
       <div className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[12px]">
         {pacote.imagemUrl ? (
           <img src={pacote.imagemUrl} alt={pacote.titulo} className="h-full w-full object-cover" />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center"
-            style={{ backgroundColor: `${COLOR_ACCENT}0D` }}
+            className="flex h-full w-full items-center justify-center bg-accent/5"
           >
-            <Package className="h-8 w-8" style={{ color: COLOR_ACCENT }} />
+            <Package className="h-8 w-8 text-accent-bright" />
           </div>
         )}
         {showOferta && (
           <span
-            className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-[7px] font-bold uppercase text-white"
-            style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
+            className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-xs font-semibold text-white bg-accent/90"
           >
             {t('cli.svc.offer')}
           </span>
@@ -708,14 +665,13 @@ function PackageCard({
       </div>
       <div className="flex flex-1 flex-col">
         <h3
-          className="font-display text-[17px] font-bold leading-tight md:text-lg"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-lg font-bold leading-tight text-primary"
         >
           {pacote.titulo}
         </h3>
         {pacote.descricao && (
           <p
-            className="mt-1 text-[12px] leading-snug text-ink/60"
+            className="mt-1 text-xs leading-snug text-ink/60"
             style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           >
             {pacote.descricao}
@@ -723,26 +679,26 @@ function PackageCard({
         )}
 
         <div className="mt-2">
-          <p className="text-[10px] font-bold uppercase text-ink/40">{t('cli.svcs.packageValue')}</p>
+          <p className="text-xs font-semibold text-ink/40">{t('cli.svcs.packageValue')}</p>
           {promo ? (
             <>
-              <p className="text-[12px] font-medium line-through text-ink/40">
+              <p className="text-xs font-medium line-through text-ink/40">
                 {currency(pacote.valorTotal)}
               </p>
-              <p className="font-display text-[20px] font-bold" style={{ color: COLOR_ACCENT }}>
+              <p className="num text-xl font-bold text-primary">
                 {currency(pacote.precoPromocional!)}
               </p>
               {pacote.dataFimPromocao && (
                 <div className="mt-0.5 flex items-center gap-1">
-                  <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
-                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                  <CalendarCheck2 className="h-3 w-3 text-accent-bright" />
+                  <p className="text-xs font-semibold text-accent">
                     {t('cli.svcs.offerValidUntil')}{new Date(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <p className="font-display text-[18px] font-bold" style={{ color: COLOR_ACCENT }}>
+            <p className="num text-lg font-bold text-primary">
               {currency(pacote.valorTotal)}
             </p>
           )}
@@ -750,8 +706,7 @@ function PackageCard({
 
         <div className="mt-2">
           <span
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-bold"
-            style={{ backgroundColor: `${COLOR_PRIMARY}0D`, color: COLOR_PRIMARY }}
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-bold bg-primary/5 text-primary"
           >
             <Sparkles className="h-3 w-3" />
             {pacote.quantidadeSessoes} {t('cli.pkgc.sessions')}
@@ -763,8 +718,7 @@ function PackageCard({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98] bg-primary"
         >
           {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -809,7 +763,7 @@ function weekdayLabel(dia: number, lang: string): string {
 
 function DetalhesSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-3 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
+    <h3 className="mb-3 font-display text-2xl font-bold md:text-3xl text-primary">
       {children}
     </h3>
   );
@@ -868,24 +822,22 @@ function DetalhesTab({
               return (
                 <div key={k} className="flex w-20 flex-col items-center gap-2 text-center">
                   <span
-                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-card"
-                    style={{ color: COLOR_PRIMARY, border: `1px solid ${COLOR_ACCENT}33` }}
+                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-card text-primary border border-accent/20"
                   >
                     <Icon className="h-6 w-6" />
                     {estacionamentoPago && (
                       <span
-                        className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm"
-                        style={{ backgroundColor: COLOR_ACCENT }}
+                        className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm bg-accent"
                         title={t('cli.svcs.paidParking')}
                       >
                         <Banknote className="h-3 w-3" />
                       </span>
                     )}
                   </span>
-                  <span className="text-[11px] font-semibold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="text-xs font-semibold text-primary">
                     {t(meta.labelKey)}
                     {estacionamentoPago && (
-                      <span className="block text-[10px] font-normal" style={{ color: COLOR_ACCENT }}>
+                      <span className="block text-xs font-normal text-accent">
                         {t('cli.pkg.paid')}
                       </span>
                     )}
@@ -907,15 +859,14 @@ function DetalhesTab({
             return (
               <div
                 key={dia}
-                className="flex items-center justify-between border-b px-4 py-3 last:border-b-0"
-                style={{ borderColor: `${COLOR_ACCENT}1A` }}
+                className="flex items-center justify-between border-b px-4 py-3 last:border-b-0 border-accent/10"
               >
-                <span className="text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
+                <span className="text-sm font-semibold text-primary">
                   {weekdayLabel(dia, lang)}
                 </span>
                 <span
                   className="text-sm font-medium"
-                  style={{ color: aberto ? COLOR_PRIMARY : '#B91C1C' }}
+                  style={{ color: aberto ? COLOR_PRIMARY : COLOR_ERROR }}
                 >
                   {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : t('cli.help.closed')}
                 </span>
@@ -930,16 +881,15 @@ function DetalhesTab({
         <DetalhesSectionTitle>{t('cli.svcs.address')}</DetalhesSectionTitle>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-start gap-2">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
-            <p className="text-sm font-medium" style={{ color: '#1F1F1F' }}>
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
+            <p className="text-sm font-medium" style={{ color: COLOR_INK }}>
               {endereco ?? t('cli.svcs.noAddress')}
             </p>
           </div>
           {endereco && (
             <button
               onClick={onMap}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:w-auto sm:shrink-0"
-              style={{ backgroundColor: COLOR_PRIMARY }}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 h-12 text-base font-semibold text-white sm:w-auto sm:shrink-0 bg-primary"
             >
               <MapPin className="h-4 w-4" />
               {t('cli.svcs.openMaps')}
@@ -959,10 +909,9 @@ function DetalhesTab({
               return (
                 <span
                   key={k}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card"
-                  style={{ color: COLOR_PRIMARY, border: `1px solid ${COLOR_ACCENT}33` }}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card text-primary border border-accent/20"
                 >
-                  <Icon className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
+                  <Icon className="h-4 w-4 text-accent-bright" />
                   <span className="text-sm font-semibold">{t(meta.labelKey)}</span>
                 </span>
               );
@@ -985,10 +934,9 @@ function DetalhesTab({
                   href={meta.url(r.handle)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card transition hover:shadow-elev"
-                  style={{ color: COLOR_PRIMARY, border: `1px solid ${COLOR_ACCENT}33` }}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card transition hover:shadow-elev text-primary border border-accent/20"
                 >
-                  <Icon className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
+                  <Icon className="h-4 w-4 text-accent-bright" />
                   <span className="text-sm font-semibold">@{r.handle}</span>
                 </a>
               );
@@ -1004,7 +952,7 @@ function DetalhesTab({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {whatsapp && (
               <ContactItem
-                icon={<WhatsAppIcon className="h-5 w-5" style={{ color: COLOR_ACCENT }} />}
+                icon={<WhatsAppIcon className="h-5 w-5 text-accent-bright" />}
                 title="WhatsApp"
                 value={whatsapp}
                 action={{ label: t('cli.svcs.call'), onClick: onWhatsApp }}
@@ -1012,7 +960,7 @@ function DetalhesTab({
             )}
             {telefone && (
               <ContactItem
-                icon={<Phone className="h-5 w-5" style={{ color: COLOR_ACCENT }} />}
+                icon={<Phone className="h-5 w-5 text-accent-bright" />}
                 title={t('cli.svcs.landline')}
                 value={telefone}
                 action={{
@@ -1039,7 +987,7 @@ function ProfissionaisTab({
   const t = useT();
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-      <h2 className="font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
+      <h2 className="font-display text-2xl font-bold md:text-3xl text-primary">
         {t('cli.svcs.ourProfessionals')}
       </h2>
 
@@ -1047,7 +995,7 @@ function ProfissionaisTab({
         {loading ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-48 animate-pulse rounded-[16px] bg-white" />
+              <div key={i} className="skeleton h-48 rounded-2xl" />
             ))}
           </div>
         ) : profissionais.length === 0 ? (
@@ -1069,23 +1017,20 @@ function ProfissionaisTab({
                     <img src={p.avatarUrl} alt={p.nomeCompleto} className="h-full w-full object-cover" />
                   ) : (
                     <div
-                      className="flex h-full w-full items-center justify-center"
-                      style={{ backgroundColor: `${COLOR_PRIMARY}14` }}
+                      className="flex h-full w-full items-center justify-center bg-primary/10"
                     >
-                      <User className="h-8 w-8" style={{ color: COLOR_PRIMARY }} />
+                      <User className="h-8 w-8 text-primary" />
                     </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p
-                    className="font-display text-lg font-bold leading-tight md:text-xl"
-                    style={{ color: COLOR_PRIMARY }}
+                    className="font-display text-lg font-bold leading-tight md:text-xl text-primary"
                   >
                     {p.nomeCompleto}
                   </p>
                   <p
-                    className="mt-1 font-sans text-sm font-semibold uppercase tracking-wide"
-                    style={{ color: COLOR_ACCENT }}
+                    className="eyebrow-sm mt-1"
                   >
                     {p.cargo || t('bk.specialist')}
                   </p>
@@ -1105,8 +1050,7 @@ function Stars({ nota }: { nota: number }) {
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
-          className="h-4 w-4"
-          style={{ color: COLOR_ACCENT }}
+          className="h-4 w-4 text-accent-bright"
           fill={i < nota ? COLOR_ACCENT : 'none'}
         />
       ))}
@@ -1130,12 +1074,12 @@ function AvaliacoesTab({
 
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-      <h2 className="font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
+      <h2 className="font-display text-2xl font-bold md:text-3xl text-primary">
         {t('cli.svcs.tabReviews')}
       </h2>
       {avaliacoes.length > 0 && (
         <div className="mt-2 flex items-center gap-2">
-          <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+          <span className="font-display text-2xl font-bold text-primary">
             {media.toFixed(1).replace('.', ',')}
           </span>
           <Stars nota={Math.round(media)} />
@@ -1148,7 +1092,7 @@ function AvaliacoesTab({
       <div className="mt-6 space-y-3">
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-[16px] bg-white" />
+            <div key={i} className="skeleton h-24 rounded-2xl" />
           ))
         ) : avaliacoes.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
@@ -1163,20 +1107,19 @@ function AvaliacoesTab({
                     <img src={a.clientAvatarUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div
-                      className="flex h-full w-full items-center justify-center"
-                      style={{ backgroundColor: `${COLOR_PRIMARY}14` }}
+                      className="flex h-full w-full items-center justify-center bg-primary/10"
                     >
-                      <User className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                      <User className="h-5 w-5 text-primary" />
                     </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <p className="font-display text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+                    <p className="font-display text-sm font-bold text-primary">
                       {a.clientName ?? t('common.cliente')}
                     </p>
                     {a.criadoEm && (
-                      <span className="text-[11px] text-ink-muted">
+                      <span className="text-xs text-ink-muted">
                         {new Date(a.criadoEm).toLocaleDateString(lang)}
                       </span>
                     )}
@@ -1188,7 +1131,7 @@ function AvaliacoesTab({
                     <p className="mt-2 text-sm leading-snug text-ink/80">{a.comentario}</p>
                   )}
                   {a.serviceName && (
-                    <p className="mt-1.5 text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                    <p className="mt-1.5 text-xs font-semibold text-accent">
                       {a.serviceName}
                     </p>
                   )}
@@ -1215,18 +1158,16 @@ function ContactItem({
 }) {
   return (
     <div
-      className="flex items-center gap-3 rounded-[15px] bg-white p-4"
-      style={{ border: '1px solid rgba(0,0,0,0.05)' }}
+      className="flex items-center gap-3 rounded-[15px] bg-white p-4 border border-black/5"
     >
       <div className="h-6 w-6">{icon}</div>
       <div className="flex-1">
-        <p className="text-[10px] font-bold uppercase text-ink/40">{title}</p>
+        <p className="text-xs font-semibold text-ink/40">{title}</p>
         <p className="text-sm font-semibold text-ink">{value}</p>
       </div>
       <button
         onClick={action.onClick}
-        className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide"
-        style={{ color: COLOR_ACCENT }}
+        className="link-action inline-flex items-center gap-1 text-xs"
       >
         {action.icon}
         {action.label}
@@ -1248,24 +1189,18 @@ function SearchResults({
   if (searching) {
     return (
       <div className="flex justify-center p-4">
-        <div
-          className="h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
-          style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-        />
+        <Spinner className="text-accent-bright" size="sm" />
       </div>
     );
   }
   if (results.length === 0) {
     return (
-      <p className="px-2 text-sm" style={{ color: `${COLOR_PRIMARY}80` }}>
-        {t('cli.svcs.noResults')}
-      </p>
+      <EmptyState variant="compact" icon={<SearchX />} title={t('cli.svcs.noResults')} />
     );
   }
   return (
     <div
-      className="rounded-[15px] bg-white p-3"
-      style={{ boxShadow: '0 10px 15px rgba(0,0,0,0.05)' }}
+      className="rounded-[15px] bg-white p-3 shadow-elev"
     >
       <ul className="divide-y divide-divider/40">
         {results.map((s) => {
@@ -1284,25 +1219,23 @@ function SearchResults({
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <p
-                      className="font-display text-base font-bold"
-                      style={{ color: COLOR_PRIMARY }}
+                      className="font-display text-base font-bold text-primary"
                     >
                       {s.nome}
                     </p>
                     {promo && (
                       <span
-                        className="rounded px-1 py-0.5 text-[6px] font-bold uppercase text-white"
-                        style={{ backgroundColor: `${COLOR_ACCENT}E6` }}
+                        className="rounded px-1 py-0.5 text-xs font-semibold text-white bg-accent/90"
                       >
                         {t('cli.svc.offer')}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+                  <p className="text-sm font-bold text-primary">
                     {currency(s.preco)}
                   </p>
                 </div>
-                <ArrowRight className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
+                <ArrowRight className="h-3 w-3 text-accent-bright" />
               </button>
             </li>
           );
@@ -1331,29 +1264,27 @@ function FilterModal({
   const options: SortBy[] = ['Popularidade', 'Preço: Menor', 'Preço: Maior', 'A-Z'];
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-t-[30px] bg-white px-6 py-8 md:rounded-[24px]"
+        className="modal-panel max-w-xl overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between">
           <h3
-            className="font-display text-2xl font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-2xl font-bold text-primary"
           >
             {t('cli.svcs.advFiltersTitle')}
           </h3>
           <button onClick={onClose}>
-            <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <X className="h-5 w-5 text-primary" />
           </button>
         </div>
 
         <div className="mt-6">
           <p
-            className="text-sm font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="text-sm font-bold text-primary"
           >
             {t('cli.svcs.maxPrice')} R$ {maxPrice}
           </p>
@@ -1364,14 +1295,13 @@ function FilterModal({
             step={100}
             value={maxPrice}
             onChange={(e) => onChangeMaxPrice(Number(e.target.value))}
-            className="mt-2 w-full accent-[#C7A36B]"
+            className="mt-2 w-full accent-accent"
           />
         </div>
 
         <div className="mt-6">
           <p
-            className="text-sm font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="text-sm font-bold text-primary"
           >
             {t('cli.svcs.sortBy')}
           </p>
@@ -1383,9 +1313,9 @@ function FilterModal({
                   name="sort"
                   checked={sortBy === opt}
                   onChange={() => onChangeSortBy(opt)}
-                  className="accent-[#C7A36B]"
+                  className="accent-accent"
                 />
-                <span className="text-sm" style={{ color: COLOR_PRIMARY }}>
+                <span className="text-sm text-primary">
                   {t(SORT_KEY[opt])}
                 </span>
               </label>
@@ -1395,14 +1325,13 @@ function FilterModal({
 
         <button
           onClick={onClose}
-          className="mt-6 w-full rounded-[15px] py-3.5 text-base font-bold text-white"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="inline-flex items-center justify-center mt-6 w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
         >
           {t('cli.svcs.applyFilters')}
         </button>
         <button
           onClick={onClear}
-          className="mt-3 block w-full text-center text-sm font-bold text-red-500 hover:underline"
+          className="mt-3 block w-full text-center text-sm font-bold text-status-error hover:underline"
         >
           {t('cli.svcs.clearFilters')}
         </button>

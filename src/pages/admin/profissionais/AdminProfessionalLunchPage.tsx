@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Save, Utensils } from 'lucide-react';
+import { Save, Utensils } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
 
 const DIA_KEYS = [
   'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
@@ -102,20 +103,16 @@ export default function AdminProfessionalLunchPage() {
   return (
     <div>
       <PageHeader
+        back
         title={t('profl.title')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (
         <Loading />
       ) : (
         <Card>
-          <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-3">
             <Utensils className="h-4 w-4" /> {t('profl.hint')}
           </p>
           <ul className="divide-y divide-divider">
@@ -154,7 +151,7 @@ export default function AdminProfessionalLunchPage() {
                   />
                 </div>
                 <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                  <Switch
+                  <Toggle
                     checked={r.ativo}
                     onChange={(v) =>
                       setRows(
@@ -182,26 +179,6 @@ export default function AdminProfessionalLunchPage() {
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-divider'
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-4' : 'translate-x-1'
-        )}
-      />
-    </button>
-  );
-}
 
 function trimSeconds(t: string) {
   return (t ?? '').slice(0, 5);

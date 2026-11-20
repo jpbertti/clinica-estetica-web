@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
@@ -47,13 +47,11 @@ export default function ClienteTermoPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
+        back={() => navigate(-1)}
         title={termo.titulo}
         subtitle={termo.servicoNome ?? undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('apd.print')}
             </Button>
@@ -65,18 +63,18 @@ export default function ClienteTermoPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {termo.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{termo.servicoNome}</p>
             </div>
           )}
           {termo.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{termo.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('cli.termoView.signedAt')}</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('cli.termoView.signedAt')}</p>
             <p className="text-ink">{dateTimeBR(termo.assinadoEm)}</p>
           </div>
         </div>

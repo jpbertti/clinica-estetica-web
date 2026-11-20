@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { currency, dateBR, dateTimeBR, capitalize } from '@/utils/format';
 import { useT } from '@/i18n';
 
 const TITLE_KEY: Record<string, string> = {
@@ -77,13 +77,9 @@ export default function AdminDashboardDetalhePage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin', { state: dashState })}
         title={t(TITLE_KEY[metric] ?? 'admin.detalhe.fallback')}
         subtitle={isBase ? t('admin.detalhe.allBase') : label || t('admin.detalhe.selectedPeriod')}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin', { state: dashState })}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (
@@ -98,7 +94,7 @@ export default function AdminDashboardDetalhePage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-primary">{it.title}</p>
                   {it.subtitle && <p className="truncate text-xs text-ink-muted">{it.subtitle}</p>}
-                  {it.date && <p className="text-[11px] text-ink-muted">{it.date}</p>}
+                  {it.date && <p className="text-xs text-ink-muted">{it.date}</p>}
                 </div>
                 {it.right && <div className="shrink-0 text-right">{it.right}</div>}
               </li>
@@ -167,7 +163,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
         date: dateBR(a.criado_em),
         right: (
           <span className="inline-flex items-center gap-1 font-bold text-accent">
-            {a.nota} <Star className="h-3.5 w-3.5 fill-accent text-accent" />
+            {a.nota} <Star className="h-3.5 w-3.5 fill-accent text-accent-bright" />
           </span>
         ),
       }));
@@ -180,7 +176,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
         subtitle: `${l.agendamento?.servicos?.nome ?? t('common.lembrete')}${l.erro ? ` · ${l.erro}` : ''}`,
         date: dateTimeBR(l.criado_em),
         right: (
-          <Badge tone={enviados ? 'success' : 'error'}>{String(l.status).toUpperCase()}</Badge>
+          <Badge tone={enviados ? 'success' : 'error'}>{capitalize(String(l.status))}</Badge>
         ),
       }));
     }

@@ -3,15 +3,14 @@ import { Coins, Gift, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import type { FidelidadeRecompensaModel } from '@/types/models';
-import { BackButton } from '@/components/common/BackButton';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
-const COLOR_BG = '#F6F4EF';
 
 export default function ClienteFidelidadePage() {
   const { userId } = useAuth();
@@ -51,12 +50,11 @@ export default function ClienteFidelidadePage() {
   };
 
   return (
-    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
+    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-3xl pb-10">
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.fid.title')}</h1>
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.fid.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 md:px-6 lg:px-8">
           {isLoading ? (
@@ -72,7 +70,7 @@ export default function ClienteFidelidadePage() {
                   <Card key={s.clinicaId}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{s.clinicaNome}</p>
+                        <p className="text-xs font-semibold text-ink-muted">{s.clinicaNome}</p>
                         <p className="mt-1 font-display text-3xl font-bold text-primary">
                           {s.saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
                         </p>
@@ -84,7 +82,7 @@ export default function ClienteFidelidadePage() {
 
                     {rewards.length > 0 && (
                       <div className="mt-4 border-t border-divider pt-4">
-                        <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-accent">
+                        <p className="eyebrow mb-2">
                           <Gift className="h-3.5 w-3.5" /> {t('cli.fid.catalog')}
                         </p>
                         <ul className="space-y-2">
@@ -104,7 +102,7 @@ export default function ClienteFidelidadePage() {
                                 </div>
                                 <span
                                   className={cn(
-                                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold',
+                                    'shrink-0 rounded-full px-3 py-1 text-xs font-bold',
                                     ok ? 'bg-soft-green text-primary' : 'bg-bg text-ink-muted'
                                   )}
                                 >
@@ -114,7 +112,7 @@ export default function ClienteFidelidadePage() {
                             );
                           })}
                         </ul>
-                        <p className="mt-3 inline-flex items-center gap-1 text-[11px] text-ink-muted">
+                        <p className="mt-3 inline-flex items-center gap-1 text-xs text-ink-muted">
                           <Sparkles className="h-3 w-3 text-accent" /> {t('cli.fid.redeemHint')}
                         </p>
                       </div>
@@ -133,7 +131,7 @@ export default function ClienteFidelidadePage() {
                         <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
-                            <p className="text-[11px] text-ink-muted">
+                            <p className="text-xs text-ink-muted">
                               {new Date(tr.criadoEm).toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' })}
                             </p>
                           </div>

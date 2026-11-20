@@ -7,7 +7,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  ChevronLeft,
   Eye,
   EyeOff,
   Gift,
@@ -31,6 +30,7 @@ import { cepMask, currency, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 function slugify(s: string) {
   return s
@@ -312,22 +312,18 @@ export default function CadastroClinicaPage() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <header className="border-b border-divider bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-            <ChevronLeft className="h-4 w-4" />
-            {t('common.voltar')}
-          </Link>
-          <h1 className="font-display text-lg font-bold text-primary md:text-xl">
-            {t('reg.title')}
-          </h1>
-          <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
-            {t('reg.haveAccount')}
-          </Link>
+      <main className="mx-auto max-w-5xl px-4 py-6 md:px-6">
+        <div className="mx-auto max-w-3xl">
+          <PageHeader
+            back="/"
+            title={t('reg.title')}
+            actions={
+              <Link to="/login" className="link-action text-sm">
+                {t('reg.haveAccount')}
+              </Link>
+            }
+          />
         </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 py-8 md:px-6">
         <div className="mx-auto max-w-3xl">
           <StepIndicator step={step} />
         </div>
@@ -547,7 +543,7 @@ export default function CadastroClinicaPage() {
                           {c.badge && (
                             <span
                               className={cn(
-                                'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                                'rounded-full px-1.5 py-0.5 text-xs font-bold',
                                 on ? 'bg-white/20 text-white' : 'bg-soft-gold text-accent'
                               )}
                             >
@@ -591,7 +587,7 @@ export default function CadastroClinicaPage() {
               <button
                 type="button"
                 onClick={() => setSkipModalOpen(true)}
-                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
+                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-base hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
               >
                 <span className="flex items-center gap-3">
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent transition group-hover:scale-110">
@@ -756,7 +752,7 @@ function StepIndicator({ step }: { step: Step }) {
             </div>
             <span
               className={cn(
-                'truncate text-xs font-semibold uppercase tracking-widest',
+                'truncate text-xs font-semibold',
                 active ? 'text-primary' : 'text-ink-muted'
               )}
             >
@@ -802,7 +798,7 @@ function PlanoCard({
         }
       }}
       className={cn(
-        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-7 text-left shadow-card transition-all duration-300',
+        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-8 text-left shadow-card transition-all duration-base',
         'ring-offset-2 ring-offset-bg',
         selected
           ? '-translate-y-1 ring-2 ring-accent shadow-elev'
@@ -813,7 +809,7 @@ function PlanoCard({
         <h3 className="font-display text-2xl font-bold text-primary">{plano.nome}</h3>
         <span
           className={cn(
-            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300',
+            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-base',
             selected ? 'scale-100 bg-accent text-white shadow-card' : 'scale-90 bg-soft-gold text-accent'
           )}
         >
@@ -827,7 +823,7 @@ function PlanoCard({
       {/* Preço: promoção em destaque, valor cheio riscado embaixo */}
       <div className="mt-5">
         <div className="flex items-end gap-1.5">
-          <span className="font-display text-4xl font-bold text-primary">
+          <span className="num text-4xl font-bold text-primary">
             {currency(price.mensal)}
           </span>
           <span className="mb-1.5 text-sm text-ink-muted">{t('reg.perMonth')}</span>
@@ -837,7 +833,7 @@ function PlanoCard({
             <span className="text-sm font-semibold text-ink-muted line-through">
               {t('reg.priceFrom')} {currency(price.original!)}
             </span>
-            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-xs font-semibold text-accent">
               {t('reg.promo')}
             </span>
           </div>
@@ -866,7 +862,7 @@ function PlanoCard({
           onChoose();
         }}
         className={cn(
-          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition',
+          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 h-12 text-base font-semibold transition',
           selected
             ? 'bg-accent text-white shadow-card hover:opacity-90'
             : 'border border-primary/20 text-primary hover:bg-primary/5'
@@ -899,11 +895,11 @@ function SkipTrialModal({
     d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-elev md:p-8"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
@@ -915,19 +911,19 @@ function SkipTrialModal({
         <p className="mt-2 text-center text-sm text-ink-muted">{t('reg.skipModalDesc')}</p>
 
         <div className="mt-5 rounded-2xl border border-accent/30 bg-soft-gold/40 p-4">
-          <p className="text-center text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow justify-center before:h-px before:w-7 before:bg-accent before:content-['']">
             {t('reg.trial30')}
             {planoNome ? ` · ${t('reg.plan')} ${planoNome}` : ''}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-center">
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {t('reg.trialStartsAt')}
               </p>
               <p className="mt-1 text-sm font-bold text-primary">{fmt(start)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {t('reg.trialEndsAt')}
               </p>
               <p className="mt-1 text-sm font-bold text-primary">{fmt(end)}</p>
@@ -935,7 +931,7 @@ function SkipTrialModal({
           </div>
         </div>
 
-        <p className="mt-4 rounded-xl bg-bg px-3 py-2.5 text-center text-xs text-ink-muted">
+        <p className="mt-4 rounded-xl bg-bg px-3 py-2 text-center text-xs text-ink-muted">
           {t('reg.skipModalWarn')}
         </p>
 
@@ -965,7 +961,7 @@ function SummarySection({
   return (
     <div className="rounded-xl border border-divider bg-bg p-4">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-widest text-accent">{title}</p>
+        <p className="eyebrow">{title}</p>
         <button
           type="button"
           onClick={onEdit}

@@ -34,6 +34,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { ToggleTrack } from '@/components/ui/Toggle';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -325,7 +326,9 @@ function ToggleRow({
     <button
       type="button"
       onClick={onToggle}
-      className="flex w-full items-center gap-3 rounded-xl border border-divider bg-white p-3 text-left transition hover:bg-bg"
+      role="switch"
+      aria-checked={checked}
+      className="press flex w-full items-center gap-3 rounded-xl border border-divider bg-white p-3 text-left transition hover:bg-bg"
     >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
@@ -337,17 +340,7 @@ function ToggleRow({
       <span className={`flex-1 text-sm font-semibold ${checked ? 'text-primary' : 'text-ink-muted'}`}>
         {label}
       </span>
-      <span
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? 'bg-primary' : 'bg-divider'
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-            checked ? 'left-[22px]' : 'left-0.5'
-          }`}
-        />
-      </span>
+      <ToggleTrack checked={checked} />
     </button>
   );
 }

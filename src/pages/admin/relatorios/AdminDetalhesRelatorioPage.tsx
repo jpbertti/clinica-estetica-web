@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, Printer, Users } from 'lucide-react';
+import { Download, Printer, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -44,6 +44,7 @@ import {
   buildRange,
   type PeriodKey,
 } from '@/pages/profissional/relatorios/_periodFilter';
+import { CHART_PALETTE, COLOR_ACCENT, COLOR_DIVIDER, COLOR_INK_MUTED, COLOR_PRIMARY } from '@/theme/tokens';
 
 const CATEGORY_TITLE_KEY: Record<string, string> = {
   financeiro: 'arep.fin.title',
@@ -56,7 +57,7 @@ const CATEGORY_TITLE_KEY: Record<string, string> = {
   vendas_servicos: 'arep.vserv.title',
 };
 
-const CHART_COLORS = ['#2F5E46', '#C7A36B', '#6E8F7B', '#1976D2', '#ED6C02', '#B00020', '#5E35B1', '#00897B'];
+const CHART_COLORS = CHART_PALETTE;
 
 /** Rótulos curtos dos dias da semana (0 = domingo), localizados e em maiúsculas. */
 function weekdayShortLabels(lang: string) {
@@ -296,6 +297,7 @@ export default function AdminDetalhesRelatorioPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/reports-admin')}
         title={t(CATEGORY_TITLE_KEY[category] ?? 'reldet.fallbackTitle')}
         subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
         actions={
@@ -337,13 +339,6 @@ export default function AdminDetalhesRelatorioPage() {
                 {t('reldet.exportPdf')}
               </Button>
             )}
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => navigate('/admin/reports-admin')}
-            >
-              {t('common.voltar')}
-            </Button>
           </div>
         }
       />
@@ -420,11 +415,11 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => currency(v)} />
-              <Line type="monotone" dataKey="value" stroke="#2F5E46" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="value" stroke={COLOR_PRIMARY} strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -531,10 +526,10 @@ function CommissionsView({
         {t('arepdet.commissionNote')}
       </p>
       <Card className="!p-0">
-        <div className="overflow-x-auto">
+        <div className="table-scroll overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+              <tr className="border-b border-divider text-left text-xs text-ink-muted">
                 <th className="px-4 py-3">{t('common.profissional')}</th>
                 <th className="px-4 py-3 text-right">{quantidadeLabel}</th>
                 <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -551,7 +546,7 @@ function CommissionsView({
                   <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
                   <td className="px-4 py-3 text-right text-ink-muted">
                     {r.percentual.toFixed(1)}%
-                    <span className="ml-1 text-[11px] text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
+                    <span className="ml-1 text-xs text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
                   </td>
                 </tr>
               ))}
@@ -594,11 +589,11 @@ function OperationalView({ report }: { report: OperationalReport | null }) {
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="value" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -620,11 +615,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="count" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -635,11 +630,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
           <BarChart
             data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count }))}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-            <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-            <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+            <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+            <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
             <Tooltip />
-            <Bar dataKey="count" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="count" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -667,11 +662,11 @@ function ClientsView({ report }: { report: AdminClientReport | null }) {
             <BarChart
               data={report.newPatientsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="value" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -695,7 +690,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{t('common.servico')}</th>
               <th className="px-4 py-3 text-right">{t('reldet.appointments')}</th>
               <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -733,7 +728,7 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{t('common.produto')}</th>
               <th className="px-4 py-3 text-right">{t('common.quantidade')}</th>
               <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -772,8 +767,8 @@ function Stat({
   };
   return (
     <Card>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
-      <p className={`mt-1 font-display text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
+      <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
         {value}
       </p>
     </Card>

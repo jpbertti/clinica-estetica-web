@@ -274,8 +274,8 @@ export default function AdminAddEditPacotePage() {
           </div>
 
           <div className="mt-3 w-full rounded-lg bg-soft-green px-4 py-3 text-center">
-            <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('pacf.totalSessions')}</p>
-            <p className="font-display text-3xl font-bold text-primary">{totalSessoes}</p>
+            <p className="text-xs text-primary/70">{t('pacf.totalSessions')}</p>
+            <p className="num text-3xl font-semibold text-primary">{totalSessoes}</p>
             <p className="text-xs text-ink-muted">{t('pacf.summedFromServices')}</p>
           </div>
         </Card>
@@ -340,7 +340,7 @@ export default function AdminAddEditPacotePage() {
                     </div>
                     {isSelected && isExpanded && link && (
                       <div className="px-2 pb-3">
-                        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                        <p className="mb-2 text-xs font-semibold text-ink-muted">
                           {t('pacf.sessionsOfService')}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -451,7 +451,7 @@ export default function AdminAddEditPacotePage() {
                 hint={t('common.optional')}
               />
             </div>
-            <p className="mt-2 text-[11px] text-ink-muted">
+            <p className="mt-2 text-xs text-ink-muted">
               {t('pacf.commissionNote')}
             </p>
             {precoPromocional != null && precoPromocional > 0 && (

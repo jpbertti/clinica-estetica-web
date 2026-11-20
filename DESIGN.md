@@ -1,0 +1,249 @@
+# Vellora: regras de design
+
+Regras que valem para todas as telas (cliente, profissional, admin e super admin). Em caso de dúvida, siga o que já está aqui antes de criar algo novo.
+
+## Espaçamento
+
+Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind são:
+
+| Classe | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| px | 4 | 8 | 12 | 16 | 20 | 24 | 32 | 40 | 48 | 64 |
+
+`0.5` (2px) e `1.5` (6px) só em detalhes miúdos: ícone dentro de selo, rótulo para campo, etiquetas.
+**Não use** `2.5`, `3.5`, `7`, `9`, `11`, `14` nem valores avulsos como `py-[14px]`. O teste `src/theme/spacing.test.ts` roda no CI e falha se aparecerem.
+
+### Onde usar cada medida
+
+| Situação | Medida | Classe |
+|---|---|---|
+| Margem lateral da tela | 16 no celular, 24 no tablet, 32 no desktop | `gutter` (`px-4 md:px-6 lg:px-8`) |
+| Topo do conteúdo, abaixo do cabeçalho | 24 | `py-6` |
+| Entre seções da tela | 32 | `stack-page` (`gap-8`) ou `space-y-8` |
+| Título de seção até o conteúdo | 16 | `mb-4` |
+| Entre cards de uma lista | 12 | `stack-list` (`gap-3`) ou `space-y-3` |
+| Entre campos de formulário / blocos de uma seção | 16 | `stack-section` (`gap-4`) ou `space-y-4` |
+| Respiro interno do card | 20 | `Card` / `.card` (`p-5`) |
+| Respiro de item compacto de lista | 16 | `p-4` |
+| Respiro de modal e folha inferior | 24 | `p-6` |
+| Dentro do card: título até o conteúdo, entre linhas | 12 | `mb-3`, `space-y-3` |
+| Rótulo até o campo | 6 | `.label` (`mb-1.5`) |
+| Campo até a mensagem de ajuda/erro | 4 | `mt-1` |
+| Último campo até o botão principal | 24 | `mt-6` |
+| Ícone + texto | 8 (compacto: 4–6) | `gap-2` (`gap-1` / `gap-1.5`) |
+| Grupo de botões lado a lado | 12 | `gap-3` |
+
+### Como aplicar
+
+- A margem lateral vem do shell (`UsuarioShell`, `ProfissionalShell`, `AdminShell`, `SuperAdminShell`). Uma página só define a própria margem quando ocupa a tela inteira; nesse caso, use `gutter`.
+- Não some espaçamentos para chegar a uma medida (por exemplo, `mt-2` no filho mais `pt-2` no pai). Escolha a medida da tabela em um lugar só.
+- Prefira `gap`/`space-y` no contêiner a `mt-*` em cada filho.
+
+## Cores e tipografia
+
+- **Verde** `#2F5E46` (`primary`): títulos, ações e preços.
+- **Dourado de texto** `#8A6A3B` (`text-accent`): só em sobretítulos e datas curtas, no "itálico de assinatura". O dourado claro `#C7A36B` fica para fios, ícones, estrelas e fundos; sobre fundo escuro use `text-accent-bright`.
+- **Playfair Display** só em títulos e no itálico de assinatura (`.eyebrow`, `.eyebrow-sm`). Números e preços em Inter (`.num`).
+- **Rótulos de dado e de campo** em tinta escura, sem caixa alta (`.label`, `.meta-label`).
+- **Sem caixa alta e sem espaçamento de letras** em nenhum texto: selos, rótulos, abas e status ficam em texto normal ("Pago", "Não compareceu"). Siglas (CPF, PIX) continuam em maiúsculas porque são escritas assim. Nada de `uppercase`, `tracking-*` nem `.toUpperCase()` em texto de interface.
+- **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
+- **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
+
+### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`)
+
+| Papel | Classe | Constante |
+|---|---|---|
+| Marca | `primary` (`-50`, `-600`, `-700`) | `COLOR_PRIMARY…` |
+| Dourado | `accent` (fundo/ícone), `text-accent` (texto), `text-accent-bright` (texto no escuro), `accent-light` | `COLOR_ACCENT`, `COLOR_ACCENT_INK`, `COLOR_ACCENT_LIGHT` |
+| Fundo | `bg`, `bg-card`, `white`, `soft-green` | `COLOR_BG`, `COLOR_BG_CARD`, `COLOR_WHITE`, `COLOR_SOFT_GREEN` |
+| Texto | `ink`, `ink-muted`, `ink-light` | `COLOR_INK`, `COLOR_INK_MUTED`, `COLOR_INK_LIGHT` |
+| Linha | `divider` | `COLOR_DIVIDER` |
+| Erro | `status-error`, `status-error-light` | `COLOR_ERROR…` |
+| Aviso | `status-warning` (âmbar escuro), `status-warning-light` | `COLOR_WARNING…` |
+| Informação | `status-info` (azul-ardósia), `status-info-light` | `COLOR_INFO…` |
+| Sombra | `shadow-card`, `shadow-elev`, `shadow-nav` | `SHADOW_CARD`, `SHADOW_ELEV` |
+
+- **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
+- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
+- **Indicadores** (cartões de número do painel): ícone e número sempre em verde. Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
+- Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
+- O teste `src/theme/cores.test.ts` cobra.
+
+## Cabeçalho de tela
+
+Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.tsx`), em todas as áreas:
+
+```
+[←] Título da tela                  [ações]
+    subtítulo (opcional)
+──────────────────────────────────────────── fio
+```
+
+- **Seta de voltar** à esquerda, na linha do título, com área de toque de 40px: `<PageHeader back … />`. `back` aceita `true` (volta uma página), uma rota (`back="/admin/configuracoes"`) ou uma função. Nada de botão "← Voltar" em texto nas ações nem no rodapé.
+- **Título alinhado à esquerda**, em Playfair (`text-2xl`, `md:text-3xl`). Não centralize o título.
+- **Ações à direita**: botões de ícone (`.icon-btn`, 40px), um link (`.link-action`) ou `Button`s. Uma ação de perigo em texto usa `text-status-error`.
+- O fio de baixo já vem no `PageHeader`; não desenhe outro divisor logo depois.
+- Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
+- Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
+- Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
+
+### Barra fixa do topo (shell)
+
+- **Nome da clínica sempre inteiro e em uma linha.** No celular ele fica em `<FitText>` (`components/common/FitText.tsx`), que desce na escala (`text-lg` → `text-base` → `text-sm` → `text-xs`) até caber. Não use `truncate` nem deixe quebrar linha.
+- O seletor de clínica (`ClinicSwitcher`) só aparece para quem tem mais de uma clínica; no celular ele mostra só o ícone e a seta.
+- No celular os ícones da direita ficam com `gap-1`, para sobrar espaço para o nome.
+
+## Botões
+
+| Tipo | Altura | Uso | Como |
+|---|---|---|---|
+| Principal | 48px | ação principal da tela (agendar, pagar, salvar) | `<Button size="lg">` ou `.btn-primary` |
+| Padrão | 44px | ações de formulário, pares lado a lado | `<Button>` |
+| Compacto | 36px | ação dentro de card, barra de ferramentas | `<Button size="sm">` |
+| Selo de ação | 32px | ação curta em faixa ou aviso (`rounded-full`) | `h-8 px-4 text-xs font-semibold` |
+| Ícone | 40px | voltar, buscar, atualizar, fechar | `.icon-btn` |
+
+- **Texto em caixa normal** ("Confirmar agendamento"), `font-semibold`, sem `uppercase`, sem `tracking-*` e sem `letterSpacing`.
+- **Cantos de 12px** (`rounded-xl`) em todos os botões retangulares.
+- **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
+- Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
+- Sobre fundo escuro (cartão verde), a ação principal é branca com texto verde e a secundária é contorno claro. Botão dourado cheio não é usado.
+- O texto do botão nunca quebra de linha (`whitespace-nowrap` já vem no `Button`); se não couber, encurte o texto.
+- O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
+
+## Campos
+
+- Todo campo de formulário tem 48px de altura, cantos de 12px, borda `divider`, fundo branco e anel verde suave no foco. Use `.input-field` em `<input>`, `<select>` e `<textarea>` (o select já traz a seta; o textarea cresce a partir de 96px).
+- **Foco é sempre verde e de um jeito só**: borda `primary` com halo `ring-[3px] ring-primary/15`, uma linha. Campo não ganha o contorno extra de teclado (`:focus-visible`), e foco nunca é dourado: o dourado claro tem contraste 2,2:1 com o branco, abaixo dos 3:1 que um indicador de foco precisa. Erro troca o verde pelo vermelho (`<Input error>`).
+- Campo com ícone ou botão dentro (senha, busca): `<div className="input-shell"><Icon /><input … /></div>`. O foco vale para o conjunto. O ícone não leva cor própria: fica `ink-muted` parado e verde com o campo em foco (no `<Input leftIcon>` também).
+- Filtro compacto em barra de ferramentas: `input-field input-sm` (40px).
+- Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
+- Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.
+
+## Interruptor e abas
+
+- **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.
+- **Abas** de uma tela: `<Tabs items value onChange />` (`components/ui/Tabs.tsx`), segmentado, 40px de altura. Mais abas do que cabem: rolam para o lado sem barra.
+- **Rolagem horizontal** (abas, chips, dias da semana) sempre com `no-scrollbar`. Só tabela larga mantém a barra, marcada com `table-scroll`. Se a faixa passa da largura do celular, some `scroll-fade` (borda direita esmaecida) para mostrar que continua.
+
+## Faixa de dias
+
+Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`components/agenda/DayStrip.tsx`):
+
+```
+[‹]  [ter 24] [qua 25] [ qui 26 ] [sex 27] [sáb 28]  [›]
+```
+
+- Só dias inteiros: a faixa calcula quantos cabem (3 a 9, sempre ímpar) e põe o dia escolhido no meio. Nunca um dia cortado na borda.
+- As setas voltam e avançam **um dia**, passando de um mês para o outro. O título do mês acompanha.
+- Dia fechado ou bloqueado: vermelho claro com cadeado. Hoje: ponto dourado embaixo do número.
+- Mês por extenso só com a primeira letra maiúscula ("Novembro de 2026"): use `capitalize()`, não a classe `capitalize`.
+
+## Estado vazio
+
+Lista sem itens mostra `<EmptyState>` (`components/common/EmptyState.tsx`), nunca um parágrafo solto.
+
+| Variante | Onde | Desenho |
+|---|---|---|
+| `page` (padrão) | lista principal da tela | ícone de 28px num círculo verde claro de 64px, título em Playfair `text-xl`, frase em `text-sm` |
+| `compact` | dentro de card, aba, modal ou bloco secundário | ícone de 20px em círculo de 40px, título `text-sm font-semibold` |
+
+- O título diz o que falta ("Nenhum agendamento por aqui"); a descrição, o que vai aparecer ali ou como começar. Quando houver próximo passo, passe o botão em `action`.
+- Escolha um ícone do assunto (calendário para agenda, sino para avisos). Sem borda tracejada.
+- Sugestão de busca vazia dentro de lista suspensa pode ficar em texto simples.
+
+## Tela de resultado
+
+O fim de um fluxo (agendou, cancelou, reagendou, avaliou) usa `<ResultScreen>` (`components/common/ResultScreen.tsx`):
+
+```
+                                   [X]
+              ( ✓ )   selo de 80px
+          Título em Playfair
+       uma frase do que acontece agora
+      [ resumo opcional (card branco) ]
+         ───────── ✦ ─────────   ornamento
+
+[        Ação principal (48px)         ]
+[      ação secundária (opcional)      ]
+```
+
+- `tone="success"` (selo verde, check branco) para o que deu certo; `tone="neutral"` (selo dourado claro) para encerramentos, como cancelar.
+- Sem título de cabeçalho ("Sucesso", "Confirmação") e sem seta de voltar: só o X, que leva ao mesmo lugar da ação principal.
+- Sem foto de banco de imagem e sem brilho piscando; o único movimento é o `anim-pop` do selo.
+- **Ornamento de fechamento** (`<Ornament />`, `components/common/Ornament.tsx`): dois fios dourados que somem nas pontas e uma estrela dourada no meio, logo antes das ações. É a assinatura do fim de um fluxo e já vem no `ResultScreen`. Use só em telas de finalização (sucesso, cancelamento, avaliação enviada, pagamento concluído); não use como divisor comum entre seções.
+
+## Barra de ação
+
+A ação que conclui uma tela longa (Confirmar, Próximo, Salvar) fica numa `<StickyActionBar>` (`components/common/StickyActionBar.tsx`): gruda no rodapé, **logo acima da navegação inferior**, e nunca por baixo dela.
+
+- A navegação inferior publica a própria altura em `--bottom-nav-h` (`useBottomNavOffset`); a barra lê essa variável. No admin, sem navegação inferior, ela vai até a borda.
+- `stack`: botões um embaixo do outro, largura total (telas do cliente). Sem `stack`: alinhados à direita (formulários do painel).
+- `mobileOnly`: some no desktop quando a tela já mostra o botão na coluna lateral. `bleed`: ocupa a largura toda quando a tela está dentro do recuo do shell.
+- Formulário de configuração curto mantém o "Salvar" nas ações do `PageHeader`. Modal usa o próprio rodapé (`footer`).
+- O teste `src/theme/texto-e-campos.test.ts` cobra caixa alta, espaçamento de letras, fonte fora da escala, rolagem com barra e campo feito à mão.
+
+## Modais
+
+Todo conteúdo que abre por cima da tela é um **modal centralizado**. O app não usa folhas que sobem de baixo.
+
+- Use o componente `Modal` (`components/dialogs/Modal.tsx`). Quando precisar de layout próprio, use as classes `.modal-overlay` (fundo escurecido) e `.modal-panel` (painel branco, cantos de 24px, altura máxima de 90% da tela) e dê só a largura (`max-w-sm|md|lg|xl|2xl`) e o respiro (`p-6`).
+- Sem alça de arrastar. Fechar pelo X, pelo botão de ação ou tocando fora.
+- Um modal sobre outro: acrescente `z-[60]` ao segundo `.modal-overlay`.
+- Exceções: menu lateral do painel no celular (gaveta), aviso de cookies e menus de contexto.
+
+## Avisos e confirmações
+
+O app tem só dois jeitos de avisar ou perguntar.
+
+**Aviso rápido** — `toast.success(…)`, `toast.error(…)`, `toast(…)` (informação) e `toast.loading(…)` do `react-hot-toast`. O visual vem do `AppToaster` (`components/feedback/AppToaster.tsx`), montado uma vez no `main.tsx`: cartão branco no topo e no centro, círculo de cor (verde, vermelho, dourado, girando) e X para fechar. Sucesso fica 3 s, informação 3,5 s e erro 5 s. Não monte aviso próprio na tela.
+
+**Confirmação** — `<ConfirmDialog>` (`components/dialogs/ConfirmDialog.tsx`), ou `await confirmar({…})` quando a pergunta nasce dentro de uma função. Modal pequeno: ícone em círculo, título em forma de pergunta, uma ou duas frases do que acontece, e dois botões do mesmo tamanho (Cancelar em contorno à esquerda, ação à direita).
+- Ação sem volta: `variant="danger"` (ícone e botão vermelhos).
+- Apaga dados para sempre (excluir conta): `requireText="PALAVRA"` pede a palavra digitada antes de liberar o botão.
+- O botão da ação diz o que faz ("Excluir", "Cancelar assinatura"), não "Sim" ou "OK".
+
+Proibido: `window.confirm`, `alert()`, `prompt()` e faixa de aviso feita à mão. O teste `src/theme/avisos.test.ts` cobra.
+
+## Movimento
+
+Personalidade **elegante e contida**: movimentos curtos e suaves, sem quique. O único "salto" permitido é o selo de sucesso.
+
+### Constantes
+
+| Token | Valor | Uso |
+|---|---|---|
+| Curva padrão `--ease-brand` / `ease-brand` | `cubic-bezier(0.2, 0, 0, 1)` | tudo que entra ou muda na tela (já é o padrão do `transition`) |
+| Curva de saída `--ease-exit` / `ease-exit` | `cubic-bezier(0.3, 0, 1, 1)` | o que sai da tela |
+| Rápido `--dur-fast` / `duration-fast` | 150ms | toque, hover, troca de cor, interruptor |
+| Base `--dur-base` / `duration-base` | 250ms | item de lista, card, modal |
+| Lento `--dur-slow` / `duration-slow` | 400ms | troca de tela, selo de sucesso |
+
+Não use outras durações (`duration-300`, `duration-500`…) nem `linear` em movimento (só no giro do spinner e no brilho do esqueleto).
+
+### Onde cada animação entra
+
+| Situação | Animação | Como |
+|---|---|---|
+| Troca de tela | sobe 8px e aparece, 400ms | automático em toda rota (`.anim-page` no carregador de rotas) |
+| Modal | fundo aparece; painel sobe 8px e cresce de 98% a 100%, 250ms | automático em `.modal-overlay` / `.modal-panel` |
+| Lista de cards | itens entram em cascata de 40ms, no máximo 8 animados (< 400ms no total) | `anim-stagger` no contêiner da lista |
+| Bloco que aparece depois (filtro, resultado) | sobe 8px e aparece, 250ms | `anim-rise` (ou `anim-fade` sem movimento) |
+| Toque em botão ou card clicável | afunda para 98%, 150ms | já vem no `Button` e no `.btn-*`; em outros elementos use `press` |
+| Sucesso (agendou, cancelou, avaliou) | selo cresce com leve passada do ponto, 400ms | `anim-pop` no círculo do ícone |
+| Erro em campo obrigatório | tremida curta, 450ms | `animate-shake` |
+
+### Carregando
+
+| Situação | O que mostrar |
+|---|---|
+| Tela ou lista carregando | **esqueleto** com brilho: `<Loading />` (cards) ou `<Skeleton className="h-4 w-1/2" />` para formas próprias |
+| Ação em botão (salvar, pagar) | `<Button loading>` (spinner pequeno dentro do botão; o botão fica desabilitado) |
+| Ação pontual fora de botão | `<Spinner size="sm|md|lg" />` |
+
+- O carregamento só aparece se demorar **mais de 300ms** (`loading-delay`), para não piscar.
+- Nada de spinner feito à mão (`animate-spin rounded-full …`); o teste `src/theme/motion.test.ts` cobra isso, as folhas de baixo e as durações fora da paleta.
+
+### Acessibilidade
+
+Com "reduzir movimento" ligado no aparelho, todas as animações e atrasos caem para zero (regra em `index.css`). Nenhuma informação pode depender só da animação.

@@ -3,6 +3,8 @@ import { Building2, LogOut, ShieldCheck, UserCog } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Mostrada quando o profissional/admin tem mais de 1 clínica vinculada e
@@ -32,7 +34,7 @@ export default function EscolherClinicaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg px-6 py-10">
+    <div className="min-h-screen bg-bg py-10 px-4 md:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
         <header className="mb-8 flex items-start justify-between">
           <div>
@@ -52,6 +54,19 @@ export default function EscolherClinicaPage() {
             {t('pick.logout')}
           </button>
         </header>
+
+        {clinicasAcessiveis.length === 0 && (
+          <EmptyState
+            icon={<Building2 />}
+            title={t('pick.emptyTitle')}
+            description={t('pick.emptyDesc')}
+            action={
+              <Button variant="outline" onClick={() => navigate('/cadastro-clinica')}>
+                {t('pick.emptyAction')}
+              </Button>
+            }
+          />
+        )}
 
         <ul className="space-y-3">
           {clinicasAcessiveis.map((c) => {
@@ -75,7 +90,7 @@ export default function EscolherClinicaPage() {
                     <p className="truncate font-display text-base font-bold text-primary">
                       {c.nome}
                     </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest text-accent">
+                    <p className="eyebrow-sm mt-0.5 inline-flex items-center gap-1">
                       {isAdminPapel ? (
                         <>
                           <ShieldCheck className="h-3 w-3" />

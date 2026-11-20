@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CheckCircle2,
-  Circle,
-  Layers,
-  Package,
-  User,
-  Wallet,
-} from 'lucide-react';
+import { CheckCircle2, Circle, Layers, Package, User, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
@@ -15,12 +8,13 @@ import { professionalsRepo } from '@/repositories/professionals';
 import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { COLOR_ACCENT, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -102,28 +96,17 @@ export default function PacoteConfirmacaoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-80px)] flex-col md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-80px)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.pkgc.title')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.pkgc.title')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white"
-            style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
+            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
           >
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
@@ -136,10 +119,9 @@ export default function PacoteConfirmacaoPage() {
                   />
                 ) : (
                   <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[600px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[600px] bg-primary/10"
                   >
-                    <Package className="h-20 w-20" style={{ color: COLOR_PRIMARY }} />
+                    <Package className="h-20 w-20 text-primary" />
                   </div>
                 )}
               </div>
@@ -148,8 +130,7 @@ export default function PacoteConfirmacaoPage() {
               <div className="p-6 md:p-8">
                 {/* Title centralized */}
                 <h2
-                  className="text-center font-display text-2xl font-bold leading-tight md:text-3xl"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="text-center font-display text-2xl font-bold leading-tight md:text-3xl text-primary"
                 >
                   {pacote.titulo}
                 </h2>
@@ -157,12 +138,12 @@ export default function PacoteConfirmacaoPage() {
                 {/* Detail cards */}
                 <div className="mt-6 space-y-3">
                   <DetailCardStacked
-                    icon={<Layers className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<Layers className="h-5 w-5 text-primary" />}
                     label={t('cli.pkgc.sessions')}
                     value={`${pacote.quantidadeSessoes} ${t('cli.pkgc.units')}`}
                   />
                   <DetailCardStacked
-                    icon={<Wallet className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<Wallet className="h-5 w-5 text-primary" />}
                     label={t('cli.pkgd.totalInvestment')}
                     value={
                       promo
@@ -176,19 +157,13 @@ export default function PacoteConfirmacaoPage() {
                 {/* Choose professional */}
                 <div className="mt-6">
                   <p
-                    className="text-[10px] font-bold uppercase tracking-[1px]"
-                    style={{ color: 'rgba(0,0,0,0.26)' }}
+                    className="text-xs font-semibold text-black/25"
                   >
                     {t('cli.pkgc.chooseProf')}
                   </p>
                   <div className="mt-3">
                     {loading ? (
-                      <div className="flex justify-center py-8">
-                        <div
-                          className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                          style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-                        />
-                      </div>
+                      <Loading />
                     ) : professionals.length === 0 ? (
                       <p className="py-6 text-center text-sm text-ink-muted">
                         {t('cli.pkgc.noProfs')}
@@ -209,19 +184,19 @@ export default function PacoteConfirmacaoPage() {
                 </div>
 
                 {/* Divider */}
-                <div className="mt-6 border-t border-[#F0F0F0]" />
+                <div className="mt-6 border-t border-divider" />
 
                 {/* Total summary */}
                 <div className="flex items-center justify-between py-6">
-                  <span className="text-[16px] text-black/55">{t('apd.totalPackage')}</span>
+                  <span className="text-base text-black/55">{t('apd.totalPackage')}</span>
                   <div className="flex flex-col items-end">
                     {promo && (
-                      <span className="text-[14px] line-through text-black/30">
+                      <span className="text-sm line-through text-black/30">
                         {currency(pacote.valorTotal)}
                       </span>
                     )}
                     <span
-                      className="font-display text-[22px] font-bold"
+                      className="font-display text-2xl font-bold"
                       style={{ color: promo ? COLOR_ACCENT : COLOR_PRIMARY }}
                     >
                       {currency(promo ? pacote.precoPromocional! : pacote.valorTotal)}
@@ -233,11 +208,10 @@ export default function PacoteConfirmacaoPage() {
                 <button
                   disabled={!selectedProf || saving}
                   onClick={confirmar}
-                  className="mt-2 hidden w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50 lg:block"
-                  style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                  className="inline-flex items-center justify-center mt-2 hidden w-full rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex bg-primary"
                 >
                   {saving ? (
-                    <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <Spinner size="sm" className="text-white" />
                   ) : (
                     t('cfm.confirmBtn')
                   )}
@@ -252,34 +226,25 @@ export default function PacoteConfirmacaoPage() {
 
           {/* Fine print */}
           <p
-            className="mt-8 text-center text-[12px] leading-relaxed"
-            style={{ color: 'rgba(0,0,0,0.45)' }}
+            className="mt-8 text-center text-xs leading-relaxed text-ink-light"
           >
             {t('cli.pkgc.finePrint')}
           </p>
         </div>
 
-        {/* Mobile/tablet sticky bottom bar */}
-        <div
-          className="sticky bottom-0 z-20 px-4 py-4 md:px-6 lg:hidden"
-          style={{
-            backgroundColor: COLOR_BG,
-            boxShadow: '0 -10px 20px rgba(0,0,0,0.04)',
-          }}
-        >
+        <StickyActionBar mobileOnly stack>
           <button
             disabled={!selectedProf || saving}
             onClick={confirmar}
-            className="flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 bg-primary"
           >
             {saving ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('cfm.confirmBtn')
             )}
           </button>
-        </div>
+        </StickyActionBar>
 
         <div className="h-8 lg:h-12" />
       </div>
@@ -302,30 +267,26 @@ function DetailCardStacked({
 }) {
   return (
     <div
-      className="flex items-center gap-4 rounded-[15px] p-4"
-      style={{ backgroundColor: '#F9F9F9' }}
+      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
     >
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
-          style={{ color: 'rgba(0,0,0,0.26)' }}
+          className="text-xs font-semibold text-black/25"
         >
           {label}
         </p>
         <p
-          className="text-[14px] font-bold"
-          style={{ color: 'rgba(0,0,0,0.87)' }}
+          className="text-sm font-bold text-ink"
         >
           {value}
         </p>
         {subtitle && (
-          <p className="text-[12px] line-through" style={{ color: 'rgba(0,0,0,0.26)' }}>
+          <p className="text-xs line-through text-black/25">
             {subtitle}
           </p>
         )}
@@ -347,17 +308,12 @@ function SelectableProfessional({
   return (
     <button
       onClick={onClick}
-      className={cn(
+      className={cn('bg-bg-card', 
         'flex w-full items-center gap-4 rounded-[15px] p-4 transition'
-      )}
-      style={{
-        backgroundColor: '#F9F9F9',
-        border: `2px solid ${selected ? COLOR_ACCENT : 'transparent'}`,
-      }}
+      )} style={{ border: `2px solid ${selected ? COLOR_ACCENT : 'transparent'}` }}
     >
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
-        style={{ backgroundColor: '#E0E0E0' }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-divider"
       >
         {prof.avatarUrl ? (
           <img src={prof.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -367,26 +323,24 @@ function SelectableProfessional({
       </div>
       <div className="flex-1 text-left">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
-          style={{ color: 'rgba(0,0,0,0.26)' }}
+          className="text-xs font-semibold text-black/25"
         >
           {t('common.profissional')}
         </p>
         <p
-          className="text-[14px] font-bold"
-          style={{ color: selected ? COLOR_PRIMARY : 'rgba(0,0,0,0.87)' }}
+          className="text-sm font-bold"
+          style={{ color: selected ? COLOR_PRIMARY : COLOR_INK }}
         >
           {prof.nomeCompleto}
         </p>
         <p
-          className="text-[10px] font-bold uppercase tracking-[0.5px]"
-          style={{ color: COLOR_ACCENT }}
+          className="meta-label"
         >
-          {(prof.cargo ?? t('bk.specialist')).toUpperCase()}
+          {prof.cargo ?? t('bk.specialist')}
         </p>
       </div>
       {selected ? (
-        <CheckCircle2 className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+        <CheckCircle2 className="h-5 w-5 text-accent-bright" />
       ) : (
         <Circle className="h-5 w-5 text-black/15" />
       )}

@@ -1,13 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Activity,
-  ArrowLeft,
-  ArrowUpDown,
-  CheckCheck,
-  X,
-} from 'lucide-react';
+import { Activity, ArrowUpDown, CheckCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   dashboardRepo,
@@ -115,13 +109,11 @@ export default function AdminAtividadesPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin')}
         title={t('admin.act.title')}
         subtitle={t('admin.act.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin')}>
-              {t('common.voltar')}
-            </Button>
             <Button
               leftIcon={<CheckCheck className="h-4 w-4" />}
               disabled={novas.length === 0}
@@ -166,7 +158,7 @@ export default function AdminAtividadesPage() {
           <div className="flex items-end gap-2">
             <button
               onClick={() => setNewestFirst((v) => !v)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-divider bg-white px-3 py-3 text-sm font-semibold text-primary hover:bg-bg"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-divider bg-white px-3 h-11 text-sm font-semibold text-primary hover:bg-bg"
               title={t('admin.act.invertOrder')}
             >
               <ArrowUpDown className="h-4 w-4" />
@@ -248,7 +240,7 @@ function Section({
     <div>
       <p className="mb-3 font-display text-xl font-bold text-primary">{title}</p>
       {subTitle && (
-        <p className="-mt-1 mb-3 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="-mt-1 mb-3 text-xs font-semibold text-ink-muted">
           {subTitle}
         </p>
       )}
@@ -281,7 +273,7 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
         <p className={cn('mt-1 line-clamp-2 text-sm', a.isLida ? 'text-ink-muted/80' : 'text-ink')}>
           {description}
         </p>
-        <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="mt-2 text-xs font-semibold text-ink-muted">
           {hh}:{mi}
           {a.actorName ? ` · ${a.actorName}` : ''}
         </p>

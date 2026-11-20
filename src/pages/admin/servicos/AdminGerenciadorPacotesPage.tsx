@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel } from '@/types/models';
@@ -69,17 +69,11 @@ export default function AdminGerenciadorPacotesPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/servicos')}
         title={t('gerp.title')}
         subtitle={`${items.length} ${t('gerp.subtitle')}`}
         actions={
           <div className="flex gap-2">
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => navigate('/admin/servicos')}
-            >
-              {t('common.voltar')}
-            </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/pacotes/novo')}>
               {t('srv.newPackage')}
             </Button>
@@ -138,7 +132,7 @@ export default function AdminGerenciadorPacotesPage() {
                       ) : (
                         <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
                       )}
-                      <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
+                      <span className="text-xs text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
                     </div>
                   </div>
                 </div>

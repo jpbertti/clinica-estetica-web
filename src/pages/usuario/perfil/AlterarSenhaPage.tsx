@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_BG = '#F6F4EF';
-const COLOR_ACCENT = '#C7A36B';
 
 export default function AlterarSenhaPage() {
   const navigate = useNavigate();
@@ -65,30 +63,21 @@ export default function AlterarSenhaPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="relative flex items-center px-4 py-3">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('pwd.changeTitle')}
-          </h1>
-        </header>
-        <div className="mx-4 mt-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('pwd.changeTitle')} className="mb-0" />
+        </div>
 
-        <form onSubmit={submit} className="space-y-6 px-6 py-6">
+        <form onSubmit={submit} className="space-y-6 py-6 px-4 md:px-6 lg:px-8">
           <div>
             <h2
-              className="font-display text-2xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold text-primary"
             >
               {t('pwd.securityHeading')}
             </h2>
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-ink-light">
               {t('pwd.securitySub')}
             </p>
           </div>
@@ -119,8 +108,7 @@ export default function AlterarSenhaPage() {
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
           {success && (
             <p
-              className="rounded-lg px-4 py-3 text-sm font-semibold text-white"
-              style={{ backgroundColor: '#16A34A' }}
+              className="rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
             >
               {success}
             </p>
@@ -129,11 +117,10 @@ export default function AlterarSenhaPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('pwd.saveNew')
             )}
@@ -162,27 +149,22 @@ function PasswordField({
   return (
     <div>
       <p
-        className="mb-2 text-xs font-bold tracking-[1.2px]"
-        style={{ color: '#374151' }}
+        className="label"
       >
         {label}
       </p>
-      <div
-        className="flex items-center gap-3 rounded-[15px] bg-white px-5 py-[14px]"
-        style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-      >
+      <div className="input-shell">
         <input
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? '••••••••'}
-          className="w-full bg-transparent text-sm placeholder:text-gray-400 focus:outline-none"
         />
         <button type="button" tabIndex={-1} onClick={onToggle}>
           {visible ? (
-            <Eye className="h-5 w-5 text-gray-400" />
+            <Eye className="h-5 w-5 text-ink-light" />
           ) : (
-            <EyeOff className="h-5 w-5 text-gray-400" />
+            <EyeOff className="h-5 w-5 text-ink-light" />
           )}
         </button>
       </div>

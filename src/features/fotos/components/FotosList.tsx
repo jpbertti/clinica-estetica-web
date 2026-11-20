@@ -84,7 +84,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
                       {s.regiao ? `${s.regiao} · ` : ''}
                       {nAntes} antes · {nDepois} depois
                     </p>
-                    <p className="text-[11px] text-ink-muted">{dateBR(s.dataSessao ?? s.criadoEm)}</p>
+                    <p className="text-xs text-ink-muted">{dateBR(s.dataSessao ?? s.criadoEm)}</p>
                   </span>
                 </button>
                 {canDelete && (

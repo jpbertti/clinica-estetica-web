@@ -11,6 +11,7 @@ import { professionalsRepo, type OccupiedTime } from '@/repositories/professiona
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface Props {
   appointment: AppointmentModel;
@@ -55,12 +56,12 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
     `Olá! Gostaria de cancelar/reagendar o agendamento de ${appointment.servicoNome ?? 'serviço'} ` +
     `no dia ${dateBR(appointment.dataHora)} às ${timeBR(appointment.dataHora)}${prof}.`;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-6"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-status-warning-light text-status-warning">
           <RefreshCw className="h-8 w-8" />
         </div>
         <h2 className="mt-4 text-center font-display text-2xl font-bold text-primary">{t('resch.unavailableTitle')}</h2>
@@ -72,12 +73,12 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
             href={`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-bold uppercase tracking-wider text-white"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary h-12 font-semibold text-white text-base"
           >
             <WhatsAppIcon className="h-5 w-5" /> {t('resch.whatsapp')}
           </a>
         )}
-        <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-bold uppercase tracking-wider text-accent">
+        <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-semibold text-primary">
           {t('common.voltar')}
         </button>
       </div>
@@ -272,12 +273,11 @@ function Picker({
     : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50">
-      <div className="w-full max-w-lg rounded-t-3xl bg-white p-6 pb-8">
+    <div className="modal-overlay">
+      <div className="modal-panel max-w-lg overflow-y-auto p-6">
         {confirming && newPreviewDate ? (
           <div>
-            <div className="mx-auto h-1 w-10 rounded-full bg-divider" />
-            <div className="mt-6 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <div className="mt-6 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
               <RefreshCw className="h-7 w-7" />
             </div>
             <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">{t('resch.confirmTitle')}</h2>
@@ -289,13 +289,13 @@ function Picker({
               <DateBlock label={t('resch.new')} date={newPreviewDate} />
             </div>
             <div className="mt-8 flex gap-3">
-              <button onClick={() => setConfirming(false)} className="flex-1 py-4 text-sm font-bold uppercase text-primary/50">
+              <button onClick={() => setConfirming(false)} className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-primary/50">
                 {t('common.voltar')}
               </button>
               <button
                 onClick={handleConfirm}
                 disabled={updating}
-                className="flex-[2] rounded-2xl bg-primary py-4 text-sm font-bold uppercase text-white disabled:opacity-60"
+                className="inline-flex flex-[2] rounded-xl bg-primary h-11 text-sm font-semibold text-white disabled:opacity-60 items-center justify-center"
               >
                 {updating ? '...' : t('resch.confirmSwap')}
               </button>
@@ -305,8 +305,7 @@ function Picker({
           <div>
             <div className="flex items-center">
               <div className="flex-1" />
-              <div className="mx-auto h-1 w-10 rounded-full bg-divider" />
-              <div className="flex flex-1 justify-end">
+                            <div className="flex flex-1 justify-end">
                 <button onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -339,7 +338,7 @@ function Picker({
 
             <div className="mt-3 grid grid-cols-7 gap-1">
               {DIAS.map((d) => (
-                <p key={d} className="text-center text-[10px] font-bold uppercase text-primary/40">
+                <p key={d} className="text-center text-xs font-semibold text-primary/40">
                   {d}
                 </p>
               ))}
@@ -374,10 +373,10 @@ function Picker({
               })}
             </div>
 
-            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-accent">{t('resch.availableTimes')}</p>
+            <p className="eyebrow mt-6">{t('resch.availableTimes')}</p>
             {loadingTimes ? (
               <div className="flex h-24 items-center justify-center">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <Spinner size="md" className="text-primary" />
               </div>
             ) : slots.length === 0 ? (
               <div className="mt-3 flex items-center gap-2 rounded-2xl bg-primary/5 p-4 text-sm text-ink-muted">
@@ -398,7 +397,7 @@ function Picker({
                       )}
                     >
                       <p className="text-sm font-bold">{s.start} - {s.end}</p>
-                      <p className={cn('text-[11px] font-semibold', isSel ? 'text-white/80' : 'text-primary/50')}>
+                      <p className={cn('text-xs font-semibold', isSel ? 'text-white/80' : 'text-primary/50')}>
                         {s.duration} min
                       </p>
                     </button>
@@ -411,7 +410,7 @@ function Picker({
               disabled={!selectedStartTime}
               onClick={() => setConfirming(true)}
               className={cn(
-                'mt-8 w-full rounded-2xl py-4 text-sm font-bold uppercase tracking-wider transition',
+                'inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 text-base font-semibold transition',
                 selectedStartTime ? 'bg-primary text-white' : 'cursor-not-allowed bg-divider text-ink-muted'
               )}
             >
@@ -427,7 +426,7 @@ function Picker({
 function DateBlock({ label, date, muted }: { label: string; date: Date; muted?: boolean }) {
   return (
     <div className="flex-1 text-center">
-      <p className={cn('text-[10px] font-bold uppercase tracking-widest', muted ? 'text-primary/50' : 'text-accent/70')}>
+      <p className={cn('text-xs font-medium', muted ? 'text-ink/50' : 'text-ink/70')}>
         {label}
       </p>
       <p className="mt-1 text-lg font-bold text-primary">{dateBR(date)}</p>

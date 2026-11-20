@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -21,6 +21,7 @@ const EMPTY_IDS = new Set<string>();
 export default function ModelosTermoPage() {
   const navigate = useNavigate();
   const t = useT();
+  const profBack = useProfBack();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-termo' : '/admin/modelos-termo';
@@ -94,8 +95,8 @@ export default function ModelosTermoPage() {
 
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('mod.termo.title')}
         subtitle={t('mod.termo.subtitle')}
         actions={
@@ -153,19 +154,19 @@ export default function ModelosTermoPage() {
             <div className="space-y-6">
               {clinica.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
                   <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
                 </section>
               )}
               {meus.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
                   <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
                 </section>
               )}
               {outros.map((g) => (
                 <section key={g.criadorId}>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">
                     {t('mod.section.outrosPrefix')}{g.criadorNome}
                   </h2>
                   <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
