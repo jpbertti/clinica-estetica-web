@@ -13,6 +13,7 @@ import {
   Star,
   Users,
   Wallet,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -169,13 +170,13 @@ export default function ProfissionalHomePage() {
         <Kpi
           icon={<Star className="h-5 w-5" />}
           label={t('prof.home.kpiRatings')}
-          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : '—'}
+          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : 0}
         />
         <button
           onClick={() => navigate('/profissional/relatorios')}
           className="h-full w-full text-left transition hover:opacity-90"
         >
-          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value="→" />
+          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value={<ArrowRight className="h-6 w-6" aria-hidden />} />
         </button>
       </div>
 
@@ -273,7 +274,7 @@ export default function ProfissionalHomePage() {
   );
 }
 
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
+function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
     <Card className="flex items-center gap-3">
       <span className="rounded-md bg-soft-green p-2 text-primary">{icon}</span>

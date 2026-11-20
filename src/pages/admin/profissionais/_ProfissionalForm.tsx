@@ -153,6 +153,7 @@ export function ProfissionalForm({
               label={t('prof.perfil.fullName')}
               value={values.nomeCompleto}
               onChange={(e) => update({ nomeCompleto: e.target.value })}
+              placeholder={t('proff.namePlaceholder')}
               leftIcon={<UserIcon className="h-4 w-4" />}
               error={errors?.nomeCompleto}
             />
@@ -161,6 +162,7 @@ export function ProfissionalForm({
               type="email"
               value={values.email}
               onChange={(e) => update({ email: e.target.value })}
+              placeholder={t('proff.emailPlaceholder')}
               leftIcon={<Mail className="h-4 w-4" />}
               disabled={emailReadonly}
               hint={emailReadonly ? t('proff.emailReadonly') : undefined}

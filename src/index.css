@@ -85,6 +85,12 @@ body {
   /* Rolagem lateral (abas, chips) sem barra visível. */
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
+  /* Esmaece a borda direita: sinal de que a faixa continua ao rolar. */
+  .scroll-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  @media (min-width: 768px) { .scroll-fade { -webkit-mask-image: none; mask-image: none; } }
   .card {
     @apply rounded-lg bg-bg-card p-5 shadow-card;
   }

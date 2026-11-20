@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   currency,
+  humanizeKey,
+  humanizeValue,
   phoneMask,
   cpfMask,
   cepMask,
@@ -69,5 +71,20 @@ describe('dateBR', () => {
   });
   it('formata uma data ISO', () => {
     expect(dateBR('2026-05-30T12:00:00')).toBe('30/05/2026');
+  });
+});
+
+describe('humanizeKey / humanizeValue', () => {
+  it('transforma nome técnico em texto com acento e caixa de frase', () => {
+    expect(humanizeKey('taxa_debito')).toBe('Taxa débito');
+    expect(humanizeKey('DESCONTO_MAXIMO_PERCENTUAL')).toBe('Desconto máximo percentual');
+    expect(humanizeKey('valorPago')).toBe('Valor pago');
+    expect(humanizeKey('chave_pix')).toBe('Chave PIX');
+  });
+  it('só mexe em valor que parece nome técnico', () => {
+    expect(humanizeValue('OPERACAO')).toBe('Operação');
+    expect(humanizeValue('cartao_credito')).toBe('Cartão crédito');
+    expect(humanizeValue('Maria Silva')).toBe('Maria Silva');
+    expect(humanizeValue('150')).toBe('150');
   });
 });

@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 interface LocationState {
   professional: ProfessionalModel;
@@ -160,19 +161,17 @@ export default function AdminVincularServicosPage() {
         </Card>
       )}
 
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">
+      <StickyActionBar bleed>
+        <p className="mr-auto text-xs text-ink-muted">
           {linkedIds.size} {t('vinc.of')} {services.length} {services.length === 1 ? t('vinc.service1') : t('vinc.serviceN')} {t('vinc.linkedSuffix')}
         </p>
-        <div className="flex gap-2">
           <Button variant="text" onClick={() => navigate(-1)} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
             {t('vinc.saveLinks')}
           </Button>
-        </div>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

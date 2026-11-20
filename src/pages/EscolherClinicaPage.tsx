@@ -3,6 +3,8 @@ import { Building2, LogOut, ShieldCheck, UserCog } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Mostrada quando o profissional/admin tem mais de 1 clínica vinculada e
@@ -52,6 +54,19 @@ export default function EscolherClinicaPage() {
             {t('pick.logout')}
           </button>
         </header>
+
+        {clinicasAcessiveis.length === 0 && (
+          <EmptyState
+            icon={<Building2 />}
+            title={t('pick.emptyTitle')}
+            description={t('pick.emptyDesc')}
+            action={
+              <Button variant="outline" onClick={() => navigate('/cadastro-clinica')}>
+                {t('pick.emptyAction')}
+              </Button>
+            }
+          />
+        )}
 
         <ul className="space-y-3">
           {clinicasAcessiveis.map((c) => {

@@ -53,6 +53,8 @@ import {
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { DayStrip } from '@/components/agenda/DayStrip';
+import { capitalize } from '@/utils/format';
 
 type ViewMode = 'list' | 'grid' | 'monthly';
 type StatusFilter = 'todos' | AppointmentStatus;
@@ -459,15 +461,6 @@ export default function ProfissionalAgendaPage() {
     return { isClosed, isBlocked, isUnavailable: isClosed || isBlocked };
   };
 
-  // Auto-scroll do day-selector
-  const daySelectorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!daySelectorRef.current) return;
-    const itemWidth = 68; // ~60 width + gap
-    const containerWidth = daySelectorRef.current.clientWidth;
-    const target = (selectedDate.getDate() - 1) * itemWidth - containerWidth / 2 + itemWidth / 2;
-    daySelectorRef.current.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
-  }, [selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()]);
 
   const daysInMonth = useMemo(
     () => new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate(),
@@ -519,8 +512,8 @@ export default function ProfissionalAgendaPage() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="font-display text-xl font-bold text-primary capitalize">
-              {selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' })}
+            <p className="font-display text-xl font-bold text-primary">
+              {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
             </p>
             <button
               onClick={() => changeMonth(1)}
@@ -531,7 +524,7 @@ export default function ProfissionalAgendaPage() {
             </button>
           </div>
 
-          <div className="flex flex-1 items-center justify-between gap-2">
+          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
             {/* Status filter */}
             <div ref={filterMenuRef} className="relative">
               <button
@@ -605,40 +598,11 @@ export default function ProfissionalAgendaPage() {
         {/* Day selector (apenas em list/grid) */}
         {viewMode !== 'monthly' && (
           <div className="mt-4">
-            <div
-              ref={daySelectorRef}
-              className="no-scrollbar flex gap-2 overflow-x-auto pb-2"
-            >
-              {Array.from({ length: daysInMonth }, (_, i) => {
-                const day = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i + 1);
-                const isSel =
-                  day.getDate() === selectedDate.getDate() &&
-                  day.getMonth() === selectedDate.getMonth();
-                const { isUnavailable } = isDayUnavailable(day);
-                return (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedDate(day)}
-                    className={cn(
-                      'flex h-[68px] w-[60px] flex-shrink-0 flex-col items-center justify-center rounded-2xl border transition',
-                      isSel
-                        ? isUnavailable
-                          ? 'border-status-error bg-status-error text-white'
-                          : 'border-accent bg-primary text-white shadow-card'
-                        : isUnavailable
-                          ? 'border-status-error/30 bg-status-error-light text-status-error'
-                          : 'border-divider bg-white text-primary hover:bg-bg'
-                    )}
-                  >
-                    <span className="text-xs font-semibold">
-                      {day.toLocaleDateString(lang, { weekday: 'short' }).slice(0, 3)}
-                    </span>
-                    <span className="text-lg font-bold">{day.getDate()}</span>
-                    {isUnavailable && !isSel && <Lock className="h-2.5 w-2.5" />}
-                  </button>
-                );
-              })}
-            </div>
+            <DayStrip
+              value={selectedDate}
+              onChange={setSelectedDate}
+              isUnavailable={(d) => isDayUnavailable(d).isUnavailable}
+            />
 
             <button
               onClick={() => setIsCalendarExpanded((v) => !v)}

@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
-import { currency } from '@/utils/format';
+import { currency, humanizeKey, humanizeValue } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 
 export default function AdminAtividadeDetalhesPage() {
@@ -116,12 +116,7 @@ const ACTTYPE_KEY: Record<string, string> = {
 function tipoLabel(type: string, tr: (k: string) => string): string {
   const key = ACTTYPE_KEY[type];
   if (key) return tr(key);
-  return type
-    ? type
-        .split(/[_\s]+/)
-        .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
-        .join(' ')
-    : tr('acttype.sistema');
+  return type ? humanizeKey(type) : tr('acttype.sistema');
 }
 
 /** Papel traduzido. */
@@ -156,7 +151,7 @@ const META_KEY_I18N: Record<string, string> = {
 function metaKeyLabel(k: string, tr: (key: string) => string): string {
   const key = META_KEY_I18N[k];
   if (key) return tr(key);
-  return k.split(/[_\s]+/).map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : '')).join(' ');
+  return humanizeKey(k);
 }
 
 /** Entradas de metadados a exibir (oculta o id cru do ator — já há o nome). */
@@ -186,11 +181,12 @@ function formatMetaValue(k: string, v: unknown, tr: (key: string) => string): st
     return v
       .map((c: any) => {
         const campo = metaKeyLabel(String(c?.field ?? 'campo'), tr);
-        return `${campo}: ${c?.old ?? '—'} → ${c?.new ?? '—'}`;
+        return `${campo}: ${c?.old != null ? humanizeValue(String(c.old)) : '—'} → ${c?.new != null ? humanizeValue(String(c.new)) : '—'}`;
       })
       .join(' · ');
   }
-  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+  if (typeof v === 'boolean') return v ? tr('common.sim') : tr('common.nao');
+  return typeof v === 'object' ? JSON.stringify(v) : humanizeValue(String(v));
 }
 
 function formatFullDate(d: Date, lang: string) {

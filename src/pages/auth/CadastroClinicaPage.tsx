@@ -7,7 +7,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  ChevronLeft,
   Eye,
   EyeOff,
   Gift,
@@ -31,6 +30,7 @@ import { cepMask, currency, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 function slugify(s: string) {
   return s
@@ -312,22 +312,18 @@ export default function CadastroClinicaPage() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <header className="border-b border-divider bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between py-4 px-4 md:px-6 lg:px-8">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-            <ChevronLeft className="h-4 w-4" />
-            {t('common.voltar')}
-          </Link>
-          <h1 className="font-display text-lg font-bold text-primary md:text-xl">
-            {t('reg.title')}
-          </h1>
-          <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
-            {t('reg.haveAccount')}
-          </Link>
+      <main className="mx-auto max-w-5xl px-4 py-6 md:px-6">
+        <div className="mx-auto max-w-3xl">
+          <PageHeader
+            back="/"
+            title={t('reg.title')}
+            actions={
+              <Link to="/login" className="link-action text-sm">
+                {t('reg.haveAccount')}
+              </Link>
+            }
+          />
         </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 py-8 md:px-6">
         <div className="mx-auto max-w-3xl">
           <StepIndicator step={step} />
         </div>

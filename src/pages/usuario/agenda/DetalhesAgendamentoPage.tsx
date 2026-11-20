@@ -18,8 +18,7 @@ import {
   Phone,
   Sparkles,
   Star,
-  XCircle,
-} from 'lucide-react';
+  XCircle, CalendarX } from 'lucide-react';
 import type {
   AppointmentModel,
   EvaluationModel,
@@ -43,6 +42,8 @@ import { RescheduleSheet } from './_RescheduleSheet';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -163,15 +164,13 @@ export default function DetalhesAgendamentoPage() {
 
   if (!appointment) {
     return (
-      <div className="p-6">
-        <p className="text-sm text-ink-muted">{t('cancelAppt.notFound')}</p>
-        <button
-          onClick={() => navigate('/agenda')}
-          className="mt-3 text-primary underline"
-        >
-          {t('common.voltar')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<CalendarX />}
+        title={t('cancelAppt.notFound')}
+        description={t('nf.apptDesc')}
+        action={<Button onClick={() => navigate('/agenda')}>{t('nf.toAgenda')}</Button>}
+      />
     );
   }
 

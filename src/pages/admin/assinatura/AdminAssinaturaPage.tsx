@@ -122,7 +122,11 @@ export default function AdminAssinaturaPage() {
   useEffect(reload, [clinicaId]);
 
   const precoDe = (pid: string, c: CicloCobranca) => precos.find((p) => p.planoId === pid && p.ciclo === c)?.precoMensal ?? null;
-  const planoNome = (pid: string) => planos.find((p) => p.id === pid)?.nome ?? '—';
+  // Plano atual pode estar desativado (fora de `planos`); nesse caso o nome vem da própria assinatura.
+  const planoNome = (pid: string) =>
+    planos.find((p) => p.id === pid)?.nome ??
+    (pid === assinatura?.planoId ? assinatura?.planoNome : undefined) ??
+    'atual';
 
   const precoMensal = precoDe(planoId, ciclo);
   const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;

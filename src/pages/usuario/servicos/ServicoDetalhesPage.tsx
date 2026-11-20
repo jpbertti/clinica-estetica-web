@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarRange, Clock, Sparkles, Wallet } from 'lucide-react';
+import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
 import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
@@ -7,6 +7,8 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -23,15 +25,13 @@ export default function ServicoDetalhesPage() {
 
   if (!service) {
     return (
-      <div className="p-6">
-        <p className="text-sm text-ink-muted">{t('cli.svc.notFound')}</p>
-        <button
-          onClick={() => navigate(`${prefix}/servicos`)}
-          className="mt-3 text-primary underline"
-        >
-          {t('common.voltar')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<SearchX />}
+        title={t('cli.svc.notFound')}
+        description={t('nf.svcDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+      />
     );
   }
 

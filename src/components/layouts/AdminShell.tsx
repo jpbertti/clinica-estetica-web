@@ -22,6 +22,7 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { FitText } from '@/components/common/FitText';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { UserNotificationsBell } from '@/components/common/UserNotificationsBell';
 import { TrialBanner } from '@/components/common/TrialBanner';
@@ -202,25 +203,23 @@ export function AdminShell() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-divider bg-white px-4 py-3 md:px-6">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-divider bg-white px-4 py-3 md:gap-3 md:px-6">
           {/* Hamburguer só em mobile (abre overlay) */}
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-2 text-primary hover:bg-bg md:hidden"
+            className="-ml-2 rounded-md p-2 text-primary hover:bg-bg md:hidden"
             aria-label={t('admin.shell.openMenu')}
           >
             <Menu className="h-5 w-5" />
           </button>
 
           {/* Nome da clínica visível no mobile */}
-          <div className="min-w-0 flex-1 truncate font-display text-lg text-primary md:hidden">
-            {nomeComercial}
-          </div>
+          <FitText className="flex-1 font-display text-primary md:hidden">{nomeComercial}</FitText>
 
           {/* Marca Vellora — lado esquerdo (desktop) */}
           <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-3">
             <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
             <UserNotificationsBell />
             <NotificationBell />

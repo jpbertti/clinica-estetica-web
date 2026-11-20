@@ -31,17 +31,17 @@ export const ASSINATURA_CSS = `
 .vas .card-head .ic{width:38px;height:38px;border-radius:11px;background:var(--green-50);color:var(--green);display:grid;place-items:center;flex:none;}
 .vas .card-head .ic svg{width:19px;height:19px;}
 
-.vas .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1;padding:12px 20px;border-radius:var(--r-pill);border:1px solid transparent;transition:transform .2s var(--ease),box-shadow .2s,background .2s,border-color .2s,color .2s;white-space:nowrap;}
+.vas .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;line-height:1;height:48px;padding:0 24px;border-radius:12px;border:1px solid transparent;transition:transform .2s var(--ease),box-shadow .2s,background .2s,border-color .2s,color .2s;white-space:nowrap;}
 .vas .btn svg{width:16px;height:16px;}
 .vas .btn-primary{background:var(--green);color:#fff;box-shadow:var(--sh-sm);}
 .vas .btn-primary:hover{background:var(--green-600);transform:translateY(-1px);box-shadow:var(--sh-md);}
-.vas .btn-gold{background:var(--gold);color:var(--green-900);box-shadow:var(--sh-sm);}
-.vas .btn-gold:hover{background:var(--gold-600);color:#fff;transform:translateY(-1px);}
+.vas .btn-gold{background:#fff;color:var(--green-900);box-shadow:var(--sh-sm);}
+.vas .btn-gold:hover{background:var(--green-50);color:var(--green-900);transform:translateY(-1px);}
 .vas .btn-ghost{background:var(--white);color:var(--green-700);border-color:var(--divider);}
 .vas .btn-ghost:hover{border-color:var(--green);transform:translateY(-1px);box-shadow:var(--sh-xs);}
 .vas .btn-light{background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28);}
 .vas .btn-light:hover{background:rgba(255,255,255,0.22);border-color:rgba(255,255,255,0.55);}
-.vas .btn-sm{padding:8px 16px;font-size:13px;margin-top:12px;}
+.vas .btn-sm{height:36px;padding:0 16px;font-size:14px;margin-top:12px;}
 .vas .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
 
 .vas .hero-sub{background:linear-gradient(150deg,var(--green) 0%,var(--green-700) 100%);border-radius:var(--r-xl);color:#fff;padding:32px 40px;position:relative;overflow:hidden;box-shadow:var(--sh-lg);margin-bottom:24px;}

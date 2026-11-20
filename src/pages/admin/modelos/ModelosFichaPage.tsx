@@ -200,7 +200,7 @@ export default function ModelosFichaPage() {
                 <FileText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 font-semibold text-primary">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-primary">
                   {seed.nome}
                   <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
                     {t('mod.examples.badge')}
@@ -211,6 +211,7 @@ export default function ModelosFichaPage() {
               <Button
                 variant="outline"
                 size="sm"
+                className="shrink-0"
                 leftIcon={<Copy className="h-4 w-4" />}
                 loading={busy}
                 onClick={() => copiarExemplo(seed)}

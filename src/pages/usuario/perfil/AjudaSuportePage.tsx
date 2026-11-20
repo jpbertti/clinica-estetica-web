@@ -14,6 +14,7 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { env } from '@/lib/env';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -209,7 +210,7 @@ export default function AjudaSuportePage() {
           className="mt-12 text-center text-xs"
           style={{ color: `${COLOR_SOFT_GREEN}99` }}
         >
-          {t('cli.help.version')} 2.4.0 - Aesthetic Clinic Premium
+          Vellora{env.appVersion ? ` · ${t('cli.help.version')} ${env.appVersion}` : ''}
         </p>
       </div>
 

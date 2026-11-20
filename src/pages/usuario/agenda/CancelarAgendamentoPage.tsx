@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Calendar, Check, Clock, Sparkles } from 'lucide-react';
+import { Calendar, Check, Clock, Sparkles, CalendarX } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
@@ -8,6 +8,8 @@ import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -34,15 +36,13 @@ export default function CancelarAgendamentoPage() {
 
   if (!appointment) {
     return (
-      <div className="p-6">
-        <p>{t('cancelAppt.notFound')}</p>
-        <button
-          onClick={() => navigate('/agenda')}
-          className="mt-3 text-primary underline"
-        >
-          {t('common.voltar')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<CalendarX />}
+        title={t('cancelAppt.notFound')}
+        description={t('nf.apptDesc')}
+        action={<Button onClick={() => navigate('/agenda')}>{t('nf.toAgenda')}</Button>}
+      />
     );
   }
 

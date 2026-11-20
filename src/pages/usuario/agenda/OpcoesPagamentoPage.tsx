@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, CreditCard } from 'lucide-react';
+import { Building2, ChevronRight, CreditCard, CalendarX } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
@@ -8,6 +8,8 @@ import { CpfModal } from '@/components/dialogs/CpfModal';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
@@ -53,6 +55,18 @@ export default function OpcoesPagamentoPage() {
       setShowCpf(true);
     }
   };
+
+  if (!data && !appointmentId) {
+    return (
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={<CalendarX />}
+        title={t('nf.noBooking')}
+        description={t('nf.noBookingDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+      />
+    );
+  }
 
   return (
     <div

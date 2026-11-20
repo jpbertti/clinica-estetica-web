@@ -245,7 +245,7 @@ export default function ServicosPage() {
             {!showSearch ? (
               <PageHeader
                 back={() => navigate('/clinicas')}
-                title={t('nav.servicos')}
+                title={nomeComercial || t('nav.servicos')}
                 className="mb-0 flex-1 border-0 pb-0"
                 actions={
                   <button onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
@@ -290,16 +290,6 @@ export default function ServicosPage() {
 
         {/* Hero image — foto da clínica */}
         <div className="p-4 md:p-6 lg:p-8">
-          {/* Nome da clínica */}
-          {nomeComercial && (
-            <h2
-              className="mb-3 font-display text-2xl font-bold md:text-3xl lg:text-4xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {nomeComercial}
-            </h2>
-          )}
-
           <div
             className="relative h-[180px] w-full overflow-hidden rounded-[20px] bg-cover bg-center shadow-card md:h-[220px] lg:h-[280px]"
             style={{
@@ -326,7 +316,7 @@ export default function ServicosPage() {
           className="sticky top-[60px] z-20 border-b md:top-[68px]"
           style={{ backgroundColor: COLOR_BG, borderColor: `${COLOR_ACCENT}1A` }}
         >
-          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar">
+          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar scroll-fade">
             <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
             <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
             <TabItem label={t('nav.profissionais')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />

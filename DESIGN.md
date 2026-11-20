@@ -67,6 +67,12 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
 - Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
 
+### Barra fixa do topo (shell)
+
+- **Nome da clínica sempre inteiro e em uma linha.** No celular ele fica em `<FitText>` (`components/common/FitText.tsx`), que desce na escala (`text-lg` → `text-base` → `text-sm` → `text-xs`) até caber. Não use `truncate` nem deixe quebrar linha.
+- O seletor de clínica (`ClinicSwitcher`) só aparece para quem tem mais de uma clínica; no celular ele mostra só o ícone e a seta.
+- No celular os ícones da direita ficam com `gap-1`, para sobrar espaço para o nome.
+
 ## Botões
 
 | Tipo | Altura | Uso | Como |
@@ -81,6 +87,8 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - **Cantos de 12px** (`rounded-xl`) em todos os botões retangulares.
 - **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
 - Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
+- Sobre fundo escuro (cartão verde), a ação principal é branca com texto verde e a secundária é contorno claro. Botão dourado cheio não é usado.
+- O texto do botão nunca quebra de linha (`whitespace-nowrap` já vem no `Button`); se não couber, encurte o texto.
 - O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
 
 ## Campos
@@ -95,7 +103,20 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 
 - **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.
 - **Abas** de uma tela: `<Tabs items value onChange />` (`components/ui/Tabs.tsx`), segmentado, 40px de altura. Mais abas do que cabem: rolam para o lado sem barra.
-- **Rolagem horizontal** (abas, chips, dias da semana) sempre com `no-scrollbar`. Só tabela larga mantém a barra, marcada com `table-scroll`.
+- **Rolagem horizontal** (abas, chips, dias da semana) sempre com `no-scrollbar`. Só tabela larga mantém a barra, marcada com `table-scroll`. Se a faixa passa da largura do celular, some `scroll-fade` (borda direita esmaecida) para mostrar que continua.
+
+## Faixa de dias
+
+Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`components/agenda/DayStrip.tsx`):
+
+```
+[‹]  [ter 24] [qua 25] [ qui 26 ] [sex 27] [sáb 28]  [›]
+```
+
+- Só dias inteiros: a faixa calcula quantos cabem (3 a 9, sempre ímpar) e põe o dia escolhido no meio. Nunca um dia cortado na borda.
+- As setas voltam e avançam **um dia**, passando de um mês para o outro. O título do mês acompanha.
+- Dia fechado ou bloqueado: vermelho claro com cadeado. Hoje: ponto dourado embaixo do número.
+- Mês por extenso só com a primeira letra maiúscula ("Novembro de 2026"): use `capitalize()`, não a classe `capitalize`.
 
 ## Estado vazio
 

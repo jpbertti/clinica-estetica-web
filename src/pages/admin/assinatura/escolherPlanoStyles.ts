@@ -107,8 +107,8 @@ export const ESCOLHER_PLANO_CSS = `
 .vep .cta-bar .info .lbl{font-size:12px;color:rgba(255,255,255,0.6);font-weight:600;}
 .vep .cta-bar .info .val{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-top:4px;}
 .vep .cta-bar .info .val span{color:var(--gold-light);font-size:14px;font-family:inherit;font-weight:500;}
-.vep .cta-bar .btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15.5px;padding:16px 32px;border-radius:var(--r-pill);background:var(--gold);color:var(--green-900);border:none;box-shadow:var(--sh-sm);transition:transform .2s,background .2s,color .2s;}
-.vep .cta-bar .btn:hover{transform:translateY(-2px);background:var(--gold-600);color:#fff;}
+.vep .cta-bar .btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px;height:48px;padding:0 32px;border-radius:12px;background:var(--green);color:#fff;border:none;box-shadow:var(--sh-sm);transition:transform .2s,background .2s,color .2s;}
+.vep .cta-bar .btn:hover{transform:translateY(-1px);background:var(--green-600);color:#fff;}
 .vep .cta-bar .btn svg{width:17px;height:17px;}
 .vep .cta-bar .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;}
 .vep .cta-bar .note{font-size:12.5px;color:rgba(255,255,255,0.6);margin-top:4px;}
