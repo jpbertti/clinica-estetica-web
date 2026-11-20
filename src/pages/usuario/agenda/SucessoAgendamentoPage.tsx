@@ -91,8 +91,8 @@ export default function SucessoAgendamentoPage() {
         <div className="py-6 px-4 md:px-6 lg:px-8">
           <button
             onClick={goHome}
-            className="w-full rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99]"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99]"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {isAdmin ? t('succ.appt.backToAgenda') : t('succ.backHome')}
           </button>

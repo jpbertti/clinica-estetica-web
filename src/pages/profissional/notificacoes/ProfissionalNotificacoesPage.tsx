@@ -94,10 +94,7 @@ export default function ProfissionalNotificacoesPage() {
           <button
             onClick={handleMarkAll}
             disabled={!hasUnread}
-            className={cn(
-              'text-[11px] font-bold uppercase tracking-widest',
-              hasUnread ? 'text-accent hover:underline' : 'text-ink-muted/60'
-            )}
+            className="link-action text-sm"
           >
             {t('notif.markAll')}
           </button>

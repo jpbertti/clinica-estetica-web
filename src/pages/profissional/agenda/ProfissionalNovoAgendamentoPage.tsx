@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeft, CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
+import { CalendarDays, Check, Layers, Search, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { clientsRepo } from '@/repositories/clients';
 import { servicesRepo } from '@/repositories/services';
@@ -133,15 +133,9 @@ export default function ProfissionalNovoAgendamentoPage() {
   return (
     <div>
       <PageHeader
+        back={step === 'client' ? () => setStep('procedure') : undefined}
         title={step === 'procedure' ? t('prof.novoag.selectProcedure') : t('prof.novoag.selectClient')}
         subtitle={t('prof.novoAgendamento')}
-        actions={
-          step === 'client' ? (
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => setStep('procedure')}>
-              {t('common.voltar')}
-            </Button>
-          ) : undefined
-        }
       />
 
       {/* Progress bar */}

@@ -5,7 +5,7 @@ import { Plus, RotateCcw, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
@@ -32,6 +32,7 @@ const EMPTY_CLIENTS: ClientWithStats[] = [];
 export default function AdminClientesPage() {
   const navigate = useNavigate();
   const t = useT();
+  const profBack = useProfBack();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
@@ -72,8 +73,8 @@ export default function AdminClientesPage() {
 
   return (
     <div>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('nav.clientes')}
         subtitle={`${data.length} ${data.length === 1 ? t('cli.registered1') : t('cli.registeredN')}`}
         actions={

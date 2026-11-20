@@ -6,9 +6,9 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -224,17 +224,9 @@ export default function AvaliarAtendimentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('apd.rate')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('apd.rate')} className="mb-0" />
+        </div>
 
         <div className="space-y-10 py-8 md:py-10 lg:py-12 px-4 md:px-6 lg:px-8">
           {/* Context card */}
@@ -429,7 +421,7 @@ export default function AvaliarAtendimentoPage() {
           <button
             disabled={!canSubmit || submitting}
             onClick={submit}
-            className="inline-flex w-full items-center justify-center gap-3 rounded-[15px] py-4 text-base font-extrabold uppercase tracking-[0.5px] transition disabled:cursor-not-allowed"
+            className="inline-flex w-full items-center justify-center gap-3 rounded-xl h-12 text-base font-semibold transition disabled:cursor-not-allowed"
             style={{
               backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D`,
               color: 'white',

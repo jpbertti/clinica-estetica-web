@@ -3,13 +3,13 @@ import { Coins, Gift, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import type { FidelidadeRecompensaModel } from '@/types/models';
-import { BackButton } from '@/components/common/BackButton';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_BG = '#F6F4EF';
 
@@ -53,10 +53,9 @@ export default function ClienteFidelidadePage() {
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto w-full max-w-3xl pb-10">
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.fid.title')}</h1>
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.fid.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 md:px-6 lg:px-8">
           {isLoading ? (

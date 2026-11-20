@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarRange,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Lock,
-  LockKeyhole,
-  Package,
-  X,
-} from 'lucide-react';
+import { CalendarRange, CheckCircle2, ChevronRight, Clock, Lock, LockKeyhole, Package, X } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -20,7 +11,7 @@ import type {
   ProfileModel,
 } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
+import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 
@@ -143,26 +134,23 @@ export default function PacoteSessaoSelecaoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.sess.title')}
-          </h1>
-          {canCancelContract && (
-            <button
-              onClick={() => setShowCancelDialog(true)}
-              className="ml-auto text-[13px] font-bold"
-              style={{ color: '#EF6868' }}
-            >
-              {t('common.cancelar')}
-            </button>
-          )}
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader
+            back
+            title={t('cli.sess.title')}
+            className="mb-0"
+            actions={
+              canCancelContract && (
+                <button
+                  onClick={() => setShowCancelDialog(true)}
+                  className="press text-sm font-semibold text-status-error"
+                >
+                  {t('common.cancelar')}
+                </button>
+              )
+            }
+          />
+        </div>
 
         {error && (
           <p className="mx-4 mb-2 text-sm font-semibold text-status-error md:mx-6 lg:mx-8">

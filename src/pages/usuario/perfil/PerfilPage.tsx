@@ -28,10 +28,10 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
-import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -201,21 +201,9 @@ export default function PerfilPage() {
         {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
         <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
 
-        <header className="mt-6 px-4 md:px-6 lg:px-8">
-          <div className="relative flex items-center">
-            <BackButton onClick={() => navigate('/inicio')} />
-            <h1
-              className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.perfil.title')}
-            </h1>
-          </div>
-          <div
-            className="mt-4 border-t"
-            style={{ borderColor: `${COLOR_ACCENT}33` }}
-          />
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back={() => navigate('/inicio')} title={t('cli.perfil.title')} className="mb-0" />
+        </div>
 
         {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
         <div className="grid grid-cols-1 gap-8 py-6 md:grid-cols-[420px,1fr] md:items-start px-4 md:px-6 lg:px-8">
@@ -685,7 +673,7 @@ function EditDialog({
           <button
             onClick={onCancel}
             disabled={saving}
-            className="flex-1 rounded-[15px] py-3 text-sm font-bold disabled:opacity-50"
+            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50"
             style={{
               color: COLOR_PRIMARY,
               border: `1px solid ${COLOR_PRIMARY}1A`,
@@ -696,8 +684,8 @@ function EditDialog({
           <button
             onClick={onSave}
             disabled={saving}
-            className="flex flex-1 items-center justify-center rounded-[15px] py-3 text-sm font-bold uppercase text-white disabled:opacity-60"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-60"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {saving ? (
               <Spinner size="sm" className="text-white" />

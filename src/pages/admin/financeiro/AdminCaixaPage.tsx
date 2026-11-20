@@ -20,7 +20,7 @@ import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -83,6 +83,7 @@ export default function AdminCaixaPage() {
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const { userId, clinicaAtivaId } = useAuth();
   const t = useT();
+  const profBack = useProfBack();
   const [openModal, setOpenModal] = useState<'open' | 'close' | 'sangria' | null>(null);
 
   const { data, isLoading: loading, refetch } = useQuery({
@@ -105,8 +106,8 @@ export default function AdminCaixaPage() {
 
   return (
     <div>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('nav.caixa')}
         subtitle={caixa ? t('caixa.openSubtitle') : t('caixa.noneSubtitle')}
         actions={

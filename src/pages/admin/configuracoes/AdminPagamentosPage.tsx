@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
+import { CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -130,13 +130,11 @@ export default function AdminPagamentosPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('cfg.scPayments')}
         subtitle={t('pag.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/configuracoes')}>
-              {t('common.voltar')}
-            </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
               {t('common.salvar')}
             </Button>

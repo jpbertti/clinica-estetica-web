@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Save, Search, Sparkles } from 'lucide-react';
+import { Save, Search, Sparkles } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { servicesRepo } from '@/repositories/services';
 import { adminLogRepo } from '@/repositories/adminLog';
@@ -100,13 +100,9 @@ export default function AdminVincularServicosPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(-1)}
         title={t('vinc.servicesTitle')}
         subtitle={prof.nomeCompleto}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">

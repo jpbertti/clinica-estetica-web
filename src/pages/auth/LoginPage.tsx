@@ -177,8 +177,8 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold tracking-wide text-white disabled:opacity-70"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70"
+              style={{ backgroundColor: COLOR_PRIMARY}}
             >
               {loading ? (
                 <Spinner size="sm" className="text-white" />

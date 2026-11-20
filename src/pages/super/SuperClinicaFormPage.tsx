@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Building2, Save } from 'lucide-react';
+import { Building2, Save } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -125,17 +125,9 @@ export default function SuperClinicaFormPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/super/clinicas')}
         title={isEdit ? t('sup.editClinic') : t('sup.newClinic')}
         subtitle={t('sup.formSubtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/super/clinicas')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <div className="grid gap-4 md:grid-cols-3">

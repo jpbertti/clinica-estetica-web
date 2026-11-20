@@ -5,9 +5,9 @@ import type { AppointmentModel } from '@/types/models';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -71,17 +71,9 @@ export default function CancelarAgendamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="relative flex items-center px-4 py-3 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cancelAppt.title')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cancelAppt.title')} className="mb-0" />
+        </div>
 
         <div className="space-y-8 px-4 py-6 md:px-6 lg:px-8 lg:py-10">
           {/* Warning */}
@@ -232,7 +224,7 @@ export default function CancelarAgendamentoPage() {
             <button
               onClick={() => navigate('/sucesso-manter-agendamento')}
               disabled={loading}
-              className="flex-1 rounded-[15px] py-4 text-sm font-bold uppercase tracking-[0.5px] text-white disabled:opacity-50"
+              className="inline-flex flex-1 rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-50 items-center justify-center"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               {t('cancelAppt.keepBtn')}
@@ -240,7 +232,7 @@ export default function CancelarAgendamentoPage() {
             <button
               disabled={!reason || loading}
               onClick={handleCancel}
-              className="flex flex-1 items-center justify-center rounded-[15px] py-4 text-sm font-bold uppercase tracking-[0.5px] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 color: COLOR_PRIMARY,
                 backgroundColor: 'white',

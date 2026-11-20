@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
+import { Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -217,13 +217,11 @@ export default function AnamneseFichaPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
+        back={() => navigate(basePath)}
         title={`${t('ana.fichaPrefix')} ${modeloNome}`}
         subtitle={clienteNome}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(basePath)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('foto.print')}
             </Button>

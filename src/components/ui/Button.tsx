@@ -20,10 +20,11 @@ const VARIANT: Record<Variant, string> = {
   danger: 'bg-status-error text-white hover:opacity-90',
 };
 
+// Alturas fixas (DESIGN.md › Botões): lg 48 (ação principal da tela), md 44, sm 36.
 const SIZE: Record<Size, string> = {
-  sm: 'px-3 py-2 text-sm',
-  md: 'px-5 py-3 text-sm',
-  lg: 'px-6 py-4 text-base',
+  sm: 'h-9 px-4 text-sm',
+  md: 'h-11 px-5 text-sm',
+  lg: 'h-12 px-6 text-base',
 };
 
 export function Button({
@@ -42,7 +43,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-bold tracking-wide transition-all duration-fast active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-fast active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         VARIANT[variant],
         SIZE[size],
         className

@@ -132,8 +132,8 @@ export default function RedefinirSenhaPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-12 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold uppercase text-white disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="mt-12 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {loading ? (
               <Spinner size="sm" className="text-white" />

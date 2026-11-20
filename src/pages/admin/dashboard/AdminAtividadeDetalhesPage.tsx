@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import {
   dashboardRepo,
   activityDisplayDescription,
@@ -35,12 +34,8 @@ export default function AdminAtividadeDetalhesPage() {
   return (
     <div>
       <PageHeader
+        back
         title={tr('admin.actdet.title')}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {tr('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (

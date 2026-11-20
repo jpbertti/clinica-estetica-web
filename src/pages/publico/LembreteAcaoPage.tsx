@@ -163,7 +163,7 @@ function Pronto({
         <button
           onClick={() => onAgir('confirmar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {enviando === 'confirmar' ? <Spinner /> : <Check className="h-4 w-4" />}
@@ -186,7 +186,7 @@ function Pronto({
         <button
           onClick={() => onAgir('cancelar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-colors hover:bg-accent/10 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60"
           style={{ color: COLOR_ACCENT_INK }}
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}

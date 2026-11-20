@@ -19,7 +19,7 @@ import { useAuth } from '@/stores/auth';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { NotificationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
+import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n, type Lang } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
@@ -144,40 +144,28 @@ export default function NotificacoesPage() {
   return (
     <div className="min-h-full" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto max-w-6xl">
-        {/* Header */}
-        <div className="-mx-4 -mt-6 px-4 pt-4 md:-mx-6 md:-mt-6 md:px-6 md:pt-6 lg:-mx-8 lg:px-8">
-          <div className="flex items-center justify-between">
-            <BackButton />
-            <h1
-              className="font-display text-xl font-bold md:text-2xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.notif.title')}
-            </h1>
+        <PageHeader
+          back
+          title={t('cli.notif.title')}
+          className="mb-0"
+          actions={
             <button
               onClick={refresh}
               disabled={refreshing}
-              className="rounded-full p-2 transition hover:bg-black/5 disabled:opacity-50"
+              className="icon-btn press -mr-2"
               aria-label={t('cli.notif.refresh')}
             >
-              <RefreshCcw
-                className={cn('h-5 w-5', refreshing && 'animate-spin')}
-                style={{ color: COLOR_PRIMARY }}
-              />
+              <RefreshCcw className={cn('h-5 w-5', refreshing && 'animate-spin')} />
             </button>
-          </div>
-
-          <div className="mt-3 flex justify-center pb-4">
-            <button
-              onClick={markAllRead}
-              disabled={novas.length === 0}
-              className="link-action text-xs"
-            >
+          }
+        />
+        {novas.length > 0 && (
+          <div className="flex justify-end pt-4">
+            <button onClick={markAllRead} className="link-action text-sm">
               {t('cli.notif.markAllRead')}
             </button>
           </div>
-          <div className="border-b" style={{ borderColor: `${COLOR_ACCENT}33` }} />
-        </div>
+        )}
 
         {/* Content */}
         <div className="pt-4 pb-8">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, Printer, Users } from 'lucide-react';
+import { Download, Printer, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -296,6 +296,7 @@ export default function AdminDetalhesRelatorioPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/reports-admin')}
         title={t(CATEGORY_TITLE_KEY[category] ?? 'reldet.fallbackTitle')}
         subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
         actions={
@@ -337,13 +338,6 @@ export default function AdminDetalhesRelatorioPage() {
                 {t('reldet.exportPdf')}
               </Button>
             )}
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => navigate('/admin/reports-admin')}
-            >
-              {t('common.voltar')}
-            </Button>
           </div>
         }
       />

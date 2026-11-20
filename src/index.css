@@ -42,10 +42,10 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-4 text-base font-bold tracking-wide text-white shadow-card transition hover:bg-primary-600 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 h-12 rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition hover:bg-primary-600 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-primary px-6 py-4 text-base font-bold tracking-wide text-primary transition hover:bg-primary-50 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 h-12 rounded-xl border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary-50 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-text {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary-50;
@@ -100,6 +100,10 @@ body {
     @apply text-xs font-medium text-ink/70;
   }
   /* Ação em texto (Editar, Marcar todas como lidas): verde, sublinhado dourado. */
+  /* Botão só de ícone (voltar, buscar, atualizar): área de toque de 40px. */
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-40;
+  }
   .link-action {
     @apply font-semibold text-primary underline decoration-accent decoration-1 underline-offset-[3px] transition-colors hover:text-primary-700 disabled:no-underline disabled:opacity-40;
   }

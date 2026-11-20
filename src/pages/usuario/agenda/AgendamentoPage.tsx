@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Search,
-  UserX,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Search, UserX, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -779,7 +770,7 @@ export default function AgendamentoPage() {
           <button
             disabled={!selectedProf || !selectedTime}
             onClick={goToConfirmation}
-            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold tracking-wide transition enabled:active:scale-[.99] lg:mt-10"
+            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition enabled:active:scale-[.99] lg:mt-10"
             style={{
               backgroundColor: selectedProf && selectedTime ? COLOR_PRIMARY : '#E0E0E0',
               color: selectedProf && selectedTime ? '#FFFFFF' : 'rgba(0,0,0,0.4)',
@@ -788,7 +779,6 @@ export default function AgendamentoPage() {
                 selectedProf && selectedTime
                   ? '0 8px 20px rgba(47,94,70,0.3)'
                   : 'none',
-              letterSpacing: '0.5px',
             }}
           >
             <CalendarDays className="h-5 w-5" />

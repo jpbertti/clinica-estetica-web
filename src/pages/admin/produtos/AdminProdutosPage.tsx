@@ -23,7 +23,7 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -47,6 +47,7 @@ export default function AdminProdutosPage() {
   // Profissional (com permissão) só VENDE; gestão de estoque fica oculta.
   const isProf = useLocation().pathname.startsWith('/profissional');
   const t = useT();
+  const profBack = useProfBack();
   const { userId, clinicaAtivaId } = useAuth();
   void userId;
   const [tab, setTab] = useState<Tab>('estoque');
@@ -128,8 +129,8 @@ export default function AdminProdutosPage() {
 
   return (
     <div>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('nav.produtos')}
         subtitle={t('prod.subtitle')}
         actions={

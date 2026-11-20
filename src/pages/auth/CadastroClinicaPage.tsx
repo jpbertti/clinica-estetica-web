@@ -866,7 +866,7 @@ function PlanoCard({
           onChoose();
         }}
         className={cn(
-          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition',
+          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 h-12 text-base font-semibold transition',
           selected
             ? 'bg-accent text-white shadow-card hover:opacity-90'
             : 'border border-primary/20 text-primary hover:bg-primary/5'

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Layers, Save, Sparkles, Utensils } from 'lucide-react';
+import { Layers, Save, Sparkles, Utensils } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -165,17 +165,9 @@ export default function AdminEditProfissionalPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/profissionais')}
         title={t('proff.editTitle')}
         subtitle={initial.nomeCompleto}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/admin/profissionais')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <ProfissionalForm

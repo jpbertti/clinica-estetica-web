@@ -1,15 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarDays,
-  CalendarPlus,
-  Check,
-  Clock,
-  Sparkles,
-  User,
-} from 'lucide-react';
+import { CalendarDays, CalendarPlus, Check, Clock, Sparkles, User } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -39,15 +32,9 @@ export default function ReagendamentoSucessoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <header className="relative flex items-center px-4 py-2">
-          <BackButton onClick={goHome} />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 text-sm font-bold tracking-[2px]"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('succ.confirmationCaps')}
-          </h1>
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back={goHome} title={t('succ.confirmationCaps')} className="mb-0" />
+        </div>
 
         <div className="py-6 md:py-10 px-4 md:px-6 lg:px-8">
           <div className="flex justify-center">
@@ -135,7 +122,7 @@ export default function ReagendamentoSucessoPage() {
           <div className="mt-12 space-y-3">
             <button
               onClick={goHome}
-              className="w-full rounded-[15px] py-4 text-sm font-bold uppercase tracking-[1px] text-white"
+              className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               {t('succ.backHome')}
@@ -154,7 +141,7 @@ export default function ReagendamentoSucessoPage() {
                   window.open(url, '_blank');
                 }
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-sm font-bold uppercase tracking-[1px] text-white"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white"
               style={{ backgroundColor: COLOR_ACCENT }}
             >
               <CalendarPlus className="h-5 w-5" />

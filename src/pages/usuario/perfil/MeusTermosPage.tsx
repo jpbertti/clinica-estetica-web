@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronRight, FileSignature, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { termosAssinadosRepo } from '@/repositories';
-import { BackButton } from '@/components/common/BackButton';
 import type { TermoAssinadoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const EMPTY: TermoAssinadoModel[] = [];
 
@@ -29,13 +29,9 @@ export default function MeusTermosPage() {
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl" style={{ color: COLOR_PRIMARY }}>
-            {t('cli.termos.title')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.termos.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (

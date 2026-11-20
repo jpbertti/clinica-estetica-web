@@ -1,16 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CalendarRange,
-  CheckCircle2,
-  Package,
-  Repeat,
-  Wallet,
-} from 'lucide-react';
+import { CalendarRange, CheckCircle2, Package, Repeat, Wallet } from 'lucide-react';
 import type { PacoteTemplateModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -50,18 +44,9 @@ export default function PacoteDetalhesPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.pkgd.title')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.pkgd.title')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
@@ -194,8 +179,8 @@ export default function PacoteDetalhesPage() {
                 {/* Desktop CTA inline */}
                 <button
                   onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
-                  className="mt-8 hidden w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white lg:block"
-                  style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                  className="inline-flex items-center justify-center mt-8 hidden w-full rounded-xl h-12 text-base font-semibold text-white lg:inline-flex"
+                  style={{ backgroundColor: COLOR_PRIMARY }}
                 >
                   {t('cli.pkgd.choose')}
                 </button>
@@ -214,8 +199,8 @@ export default function PacoteDetalhesPage() {
         >
           <button
             onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
-            className="w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
+            style={{ backgroundColor: COLOR_PRIMARY }}
           >
             {t('cli.pkgd.choose')}
           </button>

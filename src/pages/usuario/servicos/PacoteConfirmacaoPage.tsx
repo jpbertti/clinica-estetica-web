@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  CheckCircle2,
-  Circle,
-  Layers,
-  Package,
-  User,
-  Wallet,
-} from 'lucide-react';
+import { CheckCircle2, Circle, Layers, Package, User, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
@@ -15,10 +8,10 @@ import { professionalsRepo } from '@/repositories/professionals';
 import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -108,18 +101,9 @@ export default function PacoteConfirmacaoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.pkgc.title')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.pkgc.title')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
@@ -230,8 +214,8 @@ export default function PacoteConfirmacaoPage() {
                 <button
                   disabled={!selectedProf || saving}
                   onClick={confirmar}
-                  className="mt-2 hidden w-full rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50 lg:block"
-                  style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                  className="inline-flex items-center justify-center mt-2 hidden w-full rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex"
+                  style={{ backgroundColor: COLOR_PRIMARY}}
                 >
                   {saving ? (
                     <Spinner size="sm" className="text-white" />
@@ -267,8 +251,8 @@ export default function PacoteConfirmacaoPage() {
           <button
             disabled={!selectedProf || saving}
             onClick={confirmar}
-            className="flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {saving ? (
               <Spinner size="sm" className="text-white" />

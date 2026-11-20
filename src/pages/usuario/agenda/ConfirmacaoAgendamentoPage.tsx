@@ -11,9 +11,9 @@ import { notificationsRepo } from '@/repositories/notifications';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -263,18 +263,9 @@ export default function ConfirmacaoAgendamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cfm.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cfm.header')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
@@ -390,8 +381,8 @@ export default function ConfirmacaoAgendamentoPage() {
                 <button
                   disabled={loading}
                   onClick={submit}
-                  className="mt-6 hidden w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-70 lg:flex"
-                  style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                  className="inline-flex mt-6 hidden w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 lg:flex"
+                  style={{ backgroundColor: COLOR_PRIMARY}}
                 >
                   {loading ? (
                     <Spinner size="sm" className="text-white" />
@@ -423,8 +414,8 @@ export default function ConfirmacaoAgendamentoPage() {
           <button
             disabled={loading}
             onClick={submit}
-            className="flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {loading ? (
               <Spinner size="sm" className="text-white" />

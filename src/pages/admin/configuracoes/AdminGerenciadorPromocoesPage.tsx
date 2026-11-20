@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Camera,
   ChevronRight,
@@ -208,6 +207,7 @@ export default function AdminGerenciadorPromocoesPage() {
   return (
     <div>
       <PageHeader
+        back="/admin/configuracoes"
         title={t('promo.title')}
         subtitle={t('promo.subtitle')}
         actions={
@@ -248,13 +248,6 @@ export default function AdminGerenciadorPromocoesPage() {
 
       {/* Ações abaixo dos banners */}
       <div className="mt-6 flex justify-end gap-2">
-        <Button
-          variant="text"
-          leftIcon={<ArrowLeft className="h-4 w-4" />}
-          onClick={() => navigate('/admin/configuracoes')}
-        >
-          {t('common.voltar')}
-        </Button>
         <Button onClick={handleSaveAll} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('common.saveChanges')}
         </Button>

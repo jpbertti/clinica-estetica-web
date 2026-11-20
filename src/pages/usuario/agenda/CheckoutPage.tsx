@@ -10,9 +10,9 @@ import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { PageHeader } from '@/components/common/PageHeader';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -271,18 +271,9 @@ export default function CheckoutPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('chk.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('chk.header')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Total */}
@@ -477,8 +468,8 @@ export default function CheckoutPage() {
             <button
               disabled={loading || !podeConfirmar}
               onClick={confirmar}
-              className="mt-4 flex w-full items-center justify-center rounded-[15px] py-4 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="mt-4 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
+              style={{ backgroundColor: COLOR_PRIMARY}}
             >
               {loading ? (
                 <Spinner size="sm" className="text-white" />

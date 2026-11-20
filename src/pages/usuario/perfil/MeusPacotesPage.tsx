@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarRange, Package } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
-import { BackButton } from '@/components/common/BackButton';
 import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -56,16 +56,9 @@ export default function MeusPacotesPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.pkg.title')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.pkg.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {error && (
@@ -282,7 +275,7 @@ function PackageCard({
 
         <button
           onClick={onOpen}
-          className="mt-5 w-full rounded-[16px] py-3 text-sm font-bold text-white"
+          className="inline-flex items-center justify-center mt-5 w-full rounded-xl h-12 text-base font-semibold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.pkg.view')}

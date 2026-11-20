@@ -3,6 +3,7 @@ import { Sparkles, Star, User, X } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -25,21 +26,21 @@ export default function AvaliacaoSucessoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
-          <button
-            onClick={() => navigate('/inicio', { replace: true })}
-            className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label={t('common.fechar')}
-          >
-            <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-          </button>
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold tracking-[2px] md:text-xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            FEEDBACK
-          </h1>
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader
+            title={t('succ.eval.header')}
+            className="mb-0"
+            actions={
+              <button
+                onClick={() => navigate('/inicio', { replace: true })}
+                className="icon-btn press -mr-2"
+                aria-label={t('common.fechar')}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            }
+          />
+        </div>
 
         <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
           <div
@@ -146,7 +147,7 @@ export default function AvaliacaoSucessoPage() {
         <div className="pb-10 px-4 md:px-6 lg:px-8">
           <button
             onClick={() => navigate('/inicio', { replace: true })}
-            className="w-full rounded-[15px] py-4 text-base font-extrabold uppercase tracking-[1.5px] text-white"
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
             style={{ backgroundColor: COLOR_PRIMARY }}
           >
             {t('succ.backHome')}

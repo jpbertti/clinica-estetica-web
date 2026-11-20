@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, CalendarClock, Save } from 'lucide-react';
+import { CalendarClock, Save } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -101,13 +101,9 @@ export default function AdminProfessionalWorkingHoursPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(-1)}
         title={t('profh.title')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (

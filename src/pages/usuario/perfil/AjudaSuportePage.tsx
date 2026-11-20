@@ -12,8 +12,8 @@ import {
 import { useAppConfig } from '@/stores/appConfig';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { professionalsRepo } from '@/repositories/professionals';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -151,21 +151,9 @@ export default function AjudaSuportePage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="pt-6 px-4 md:px-6 lg:px-8">
-          <div className="relative flex items-center">
-            <BackButton />
-            <h1
-              className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.help.title')}
-            </h1>
-          </div>
-          <div
-            className="mt-4 border-t"
-            style={{ borderColor: `${COLOR_ACCENT}33` }}
-          />
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.help.title')} className="mb-0" />
+        </div>
 
         {/* Category grid */}
         <div className="py-8 px-4 md:px-6 lg:px-8">

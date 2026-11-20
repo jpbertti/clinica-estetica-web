@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Save, Utensils } from 'lucide-react';
+import { Save, Utensils } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -102,13 +102,9 @@ export default function AdminProfessionalLunchPage() {
   return (
     <div>
       <PageHeader
+        back
         title={t('profl.title')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (

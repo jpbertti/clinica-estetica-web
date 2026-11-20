@@ -14,9 +14,9 @@ import {
 import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
 import { currency } from '@/utils/format';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -51,16 +51,9 @@ export default function MeusProdutosPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="relative flex items-center px-4 py-4 md:px-6 lg:px-8">
-          <BackButton />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-xl font-bold md:text-2xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('cli.prod.title')}
-          </h1>
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.prod.title')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (
@@ -265,7 +258,7 @@ function PurchaseDetailDialog({
         <div className="bg-gray-50 p-5">
           <button
             onClick={onClose}
-            className="w-full rounded-[14px] py-3 text-sm font-bold text-gray-500"
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-gray-500"
             style={{ border: '1px solid #E5E7EB' }}
           >
             {t('common.fechar')}

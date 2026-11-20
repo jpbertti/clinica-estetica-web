@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Download, Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -223,6 +223,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/profissional/relatorios')}
         title={tr(CATEGORY_TITLE_KEYS[category] ?? 'reldet.fallbackTitle')}
         subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
         actions={
@@ -238,13 +239,6 @@ export default function ProfissionalDetalhesRelatorioPage() {
                 {tr('reldet.exportPdf')}
               </Button>
             )}
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => navigate('/profissional/relatorios')}
-            >
-              {tr('common.voltar')}
-            </Button>
           </div>
         }
       />

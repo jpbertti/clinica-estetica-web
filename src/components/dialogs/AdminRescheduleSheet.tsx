@@ -264,14 +264,14 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
             <div className="mt-8 flex gap-3">
               <button
                 onClick={() => setConfirming(false)}
-                className="flex-1 py-4 text-sm font-bold uppercase text-ink-muted"
+                className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-ink-muted"
               >
                 {t('common.voltar')}
               </button>
               <button
                 onClick={handleConfirm}
                 disabled={updating}
-                className="flex-[2] rounded-2xl bg-primary py-4 text-sm font-bold uppercase text-white disabled:opacity-60"
+                className="inline-flex flex-[2] rounded-xl bg-primary h-11 text-sm font-semibold text-white disabled:opacity-60 items-center justify-center"
               >
                 {updating ? '...' : t('resch.confirmSwap')}
               </button>
@@ -419,7 +419,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               disabled={!selectedStartTime}
               onClick={() => setConfirming(true)}
               className={cn(
-                'mt-8 w-full rounded-2xl py-4 text-sm font-bold uppercase tracking-wider transition',
+                'inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 text-base font-semibold transition',
                 selectedStartTime
                   ? 'bg-primary text-white'
                   : 'cursor-not-allowed bg-divider text-ink-muted'

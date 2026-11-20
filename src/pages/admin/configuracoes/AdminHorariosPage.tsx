@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  CalendarOff,
-  Clock,
-  Lock,
-  Plus,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { CalendarOff, Clock, Lock, Plus, Save, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -160,17 +152,9 @@ export default function AdminHorariosPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('chr.title')}
         subtitle={t('chr.subtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/admin/configuracoes')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (

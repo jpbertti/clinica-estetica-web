@@ -4,9 +4,9 @@ import { Star, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { evaluationsRepo } from '@/repositories/evaluations';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -61,21 +61,9 @@ export default function HistoricoAvaliacoesPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="pt-6 px-4 md:px-6 lg:px-8">
-          <div className="relative flex items-center">
-            <BackButton />
-            <h1
-              className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.aval.title')}
-            </h1>
-          </div>
-          <div
-            className="mt-4 border-t"
-            style={{ borderColor: `${COLOR_ACCENT}33` }}
-          />
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back title={t('cli.aval.title')} className="mb-0" />
+        </div>
 
         <div className="py-6 px-4 md:px-6 lg:px-8">
           {loading ? (

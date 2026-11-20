@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  CalendarX,
-  CreditCard,
-  DollarSign,
-  Percent,
-  Save,
-} from 'lucide-react';
+import { CalendarX, CreditCard, DollarSign, Percent, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -93,17 +86,9 @@ export default function AdminTaxasFinanceirasPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('taxa.title')}
         subtitle={t('taxa.subtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/admin/configuracoes')}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">

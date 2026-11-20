@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -17,24 +18,17 @@ export default function SucessoCancelamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
-          <div className="w-12" />
-          <h1
-            className="flex-1 text-center text-base font-bold tracking-[1.2px] md:text-lg"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('succ.cancel.header')}
-          </h1>
-          <button
-            onClick={goHome}
-            className="rounded-full p-1.5 transition hover:bg-black/5"
-            aria-label={t('common.fechar')}
-          >
-            <X className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
-          </button>
-        </header>
-        <div className="border-b" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="gutter pt-6">
+          <PageHeader
+            title={t('succ.cancel.header')}
+            className="mb-0"
+            actions={
+              <button onClick={goHome} className="icon-btn press -mr-2" aria-label={t('common.fechar')}>
+                <X className="h-6 w-6" />
+              </button>
+            }
+          />
+        </div>
 
         {/* Content */}
         <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
@@ -77,8 +71,8 @@ export default function SucessoCancelamentoPage() {
 
           <button
             onClick={goHome}
-            className="mt-12 w-full rounded-[15px] py-4 text-base font-bold text-white"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="inline-flex items-center justify-center mt-12 w-full rounded-xl h-12 text-base font-semibold text-white"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {t('succ.backHome')}
           </button>

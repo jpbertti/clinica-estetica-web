@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -81,13 +81,11 @@ export default function ModeloTermoEditorPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
+        back={() => navigate(base)}
         title={isNew ? t('mod.termoEditor.newTitle') : t('mod.termoEditor.editTitle')}
         subtitle={t('mod.termoEditor.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(base)}>
-              {t('common.voltar')}
-            </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
               {t('common.salvar')}
             </Button>

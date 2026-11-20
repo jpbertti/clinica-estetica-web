@@ -85,7 +85,7 @@ export function CpfModal({
           <button
             disabled={saving || !valido}
             onClick={proximo}
-            className="flex w-full items-center justify-center rounded-[14px] py-3 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
             style={{ backgroundColor: COLOR_PRIMARY }}
           >
             {saving ? (
@@ -97,7 +97,7 @@ export function CpfModal({
           <button
             onClick={onClose}
             disabled={saving}
-            className="w-full rounded-[14px] py-3 text-base font-bold transition active:scale-[.99] disabled:opacity-60"
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold transition active:scale-[.99] disabled:opacity-60"
             style={{ color: COLOR_PRIMARY, backgroundColor: 'transparent' }}
           >
             {t('cpf.back')}

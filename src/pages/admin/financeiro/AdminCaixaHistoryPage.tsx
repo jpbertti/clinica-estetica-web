@@ -2,15 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  History,
-  Lock,
-  LockOpen,
-  RotateCcw,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, History, Lock, LockOpen, RotateCcw } from 'lucide-react';
 import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
@@ -104,17 +96,9 @@ export default function AdminCaixaHistoryPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(`${base}/caixa`)}
         title={t('caixahist.title')}
         subtitle={`${items.length} ${t('caixahist.sessions')}`}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate(`${base}/caixa`)}
-          >
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">

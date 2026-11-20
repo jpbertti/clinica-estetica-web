@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fotosAntesDepoisRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
@@ -52,13 +52,11 @@ export default function ClienteFotoPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
+        back={() => navigate(-1)}
         title={sessao.titulo}
         subtitle={[sessao.regiao, sessao.servicoNome].filter(Boolean).join(' · ') || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('apd.print')}
             </Button>

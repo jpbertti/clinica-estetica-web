@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Calendar,
   CalendarDays,
   Coins,
@@ -219,13 +218,9 @@ export default function AdminDetalhesClientePage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}
         title={client.nomeCompleto}
         subtitle={t('clidet.subtitle')}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4 flex flex-wrap items-center gap-4">

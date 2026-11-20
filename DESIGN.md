@@ -47,6 +47,40 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Rótulos de dado e de campo** em tinta escura, sem caixa alta (`.label`, `.meta-label`).
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
+## Cabeçalho de tela
+
+Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.tsx`), em todas as áreas:
+
+```
+[←] Título da tela                  [ações]
+    subtítulo (opcional)
+──────────────────────────────────────────── fio
+```
+
+- **Seta de voltar** à esquerda, na linha do título, com área de toque de 40px: `<PageHeader back … />`. `back` aceita `true` (volta uma página), uma rota (`back="/admin/configuracoes"`) ou uma função. Nada de botão "← Voltar" em texto nas ações nem no rodapé.
+- **Título alinhado à esquerda**, em Playfair (`text-2xl`, `md:text-3xl`). Não centralize o título.
+- **Ações à direita**: botões de ícone (`.icon-btn`, 40px), um link (`.link-action`) ou `Button`s. Uma ação de perigo em texto usa `text-status-error`.
+- O fio de baixo já vem no `PageHeader`; não desenhe outro divisor logo depois.
+- Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
+- Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
+- Tela de resultado (sucesso, cancelamento) sem volta: troque a seta por um X de fechar em `actions`.
+
+## Botões
+
+| Tipo | Altura | Uso | Como |
+|---|---|---|---|
+| Principal | 48px | ação principal da tela (agendar, pagar, salvar) | `<Button size="lg">` ou `.btn-primary` |
+| Padrão | 44px | ações de formulário, pares lado a lado | `<Button>` |
+| Compacto | 36px | ação dentro de card, barra de ferramentas | `<Button size="sm">` |
+| Selo de ação | 32px | ação curta em faixa ou aviso (`rounded-full`) | `h-8 px-4 text-xs font-semibold` |
+| Ícone | 40px | voltar, buscar, atualizar, fechar | `.icon-btn` |
+
+- **Texto em caixa normal** ("Confirmar agendamento"), `font-semibold`, sem `uppercase`, sem `tracking-*` e sem `letterSpacing`.
+- **Cantos de 12px** (`rounded-xl`) em todos os botões retangulares.
+- **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
+- Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
+- O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
+
 ## Modais
 
 Todo conteúdo que abre por cima da tela é um **modal centralizado**. O app não usa folhas que sobem de baixo.

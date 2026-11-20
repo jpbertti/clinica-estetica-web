@@ -48,7 +48,7 @@ import type {
 import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
+import { PageHeader } from '@/components/common/PageHeader';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
@@ -241,24 +241,18 @@ export default function ServicosPage() {
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="sticky top-0 z-30 backdrop-blur" style={{ backgroundColor: `${COLOR_BG}E6` }}>
-          <div className="flex items-center gap-3 px-4 py-4 md:px-6 lg:px-8">
+          <div className="gutter flex items-center gap-3 pt-6 pb-4">
             {!showSearch ? (
-              <>
-                <BackButton onClick={() => navigate('/clinicas')} />
-                <h1
-                  className="flex-1 text-center font-display text-xl font-bold md:text-2xl"
-                  style={{ color: COLOR_PRIMARY }}
-                >
-                  {t('nav.servicos')}
-                </h1>
-                <button
-                  onClick={toggleSearch}
-                  className="rounded-full p-1.5 transition hover:bg-black/5"
-                  aria-label={t('cli.svcs.search')}
-                >
-                  <Search className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
-                </button>
-              </>
+              <PageHeader
+                back={() => navigate('/clinicas')}
+                title={t('nav.servicos')}
+                className="mb-0 flex-1 border-0 pb-0"
+                actions={
+                  <button onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
+                    <Search className="h-5 w-5" />
+                  </button>
+                }
+              />
             ) : (
               <div
                 className="flex flex-1 items-center gap-3 rounded-[20px] bg-white px-4 py-3"
@@ -653,8 +647,8 @@ const ServiceCard = ({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] py-2 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98]"
+          style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -764,8 +758,8 @@ function PackageCard({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-2 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98]"
+          style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -939,7 +933,7 @@ function DetalhesTab({
           {endereco && (
             <button
               onClick={onMap}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white sm:w-auto sm:shrink-0"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 h-12 text-base font-semibold text-white sm:w-auto sm:shrink-0"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <MapPin className="h-4 w-4" />
@@ -1391,7 +1385,7 @@ function FilterModal({
 
         <button
           onClick={onClose}
-          className="mt-6 w-full rounded-[15px] py-3 text-base font-bold text-white"
+          className="inline-flex items-center justify-center mt-6 w-full rounded-xl h-12 text-base font-semibold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.svcs.applyFilters')}

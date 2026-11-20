@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Layers, Save, Search } from 'lucide-react';
+import { Layers, Save, Search } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { packagesRepo } from '@/repositories/packages';
 import { adminLogRepo } from '@/repositories/adminLog';
@@ -107,13 +107,9 @@ export default function AdminVincularPacotesPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate(-1)}
         title={t('vinc.packagesTitle')}
         subtitle={prof?.nomeCompleto ?? ''}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       <Card className="mb-4">

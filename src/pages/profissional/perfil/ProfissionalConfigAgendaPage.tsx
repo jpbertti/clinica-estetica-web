@@ -2,16 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  ArrowLeft,
-  CalendarOff,
-  Clock,
-  Lock,
-  Plus,
-  Save,
-  Trash2,
-  Utensils,
-} from 'lucide-react';
+import { CalendarOff, Clock, Lock, Plus, Save, Trash2, Utensils } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { professionalsRepo } from '@/repositories/professionals';
 import { notificationsRepo } from '@/repositories/notifications';
@@ -237,17 +228,9 @@ export default function ProfissionalConfigAgendaPage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/profissional/perfil')}
         title={tr('prof.config.title')}
         subtitle={tr('prof.config.subtitle')}
-        actions={
-          <Button
-            variant="text"
-            leftIcon={<ArrowLeft className="h-4 w-4" />}
-            onClick={() => navigate('/profissional/perfil')}
-          >
-            {tr('common.voltar')}
-          </Button>
-        }
       />
 
       <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">

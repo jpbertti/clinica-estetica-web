@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileCheck2, Info, Save } from 'lucide-react';
+import { FileCheck2, Info, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { nfseRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -96,13 +96,11 @@ export default function AdminNfsePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
+        back={() => navigate('/admin/configuracoes')}
         title={t('nfse.title')}
         subtitle={t('nfse.subtitle')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin/configuracoes')}>
-              {t('common.voltar')}
-            </Button>
             <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
               {t('common.salvar')}
             </Button>

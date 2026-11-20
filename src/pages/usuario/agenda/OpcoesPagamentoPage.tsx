@@ -6,8 +6,8 @@ import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
@@ -60,18 +60,9 @@ export default function OpcoesPagamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('opt.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('opt.header')} className="mb-0" />
+        </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Resumo */}

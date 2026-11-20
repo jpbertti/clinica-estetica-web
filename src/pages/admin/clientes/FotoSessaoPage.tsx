@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ImagePlus, Loader2, Pencil, Printer, Save, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, Pencil, Printer, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, fotosAntesDepoisRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -207,14 +207,11 @@ export default function FotoSessaoPage() {
   if (isNew) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader
+        <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
           title={t('foto.newTitle')}
           subtitle={t('foto.newSubtitle')}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${basePath}?tab=fotos`)}>
-                {t('common.voltar')}
-              </Button>
               <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleCreate}>
                 {t('foto.createSession')}
               </Button>
@@ -250,7 +247,7 @@ export default function FotoSessaoPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
+      <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
         title={sessao.titulo}
         subtitle={[
           sessao.regiao,
@@ -261,9 +258,6 @@ export default function FotoSessaoPage() {
           .join(' · ') || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(`${basePath}?tab=fotos`)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)}>
               {t('profm.editData')}
             </Button>

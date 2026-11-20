@@ -58,7 +58,7 @@ export function TrialBanner({ clinicaId }: Props) {
         </span>
         <button
           type="button"
-          className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
+          className="press ml-auto inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90"
           onClick={() => navigate('/admin/assinatura/planos')}
         >
           {t('tb.upgrade')}
@@ -79,7 +79,7 @@ export function TrialBanner({ clinicaId }: Props) {
         </span>
         <button
           type="button"
-          className="ml-auto rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-white hover:opacity-90"
+          className="press ml-auto inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90"
           onClick={() => navigate('/admin/assinatura')}
         >
           {t('tb.regularize')}

@@ -52,7 +52,7 @@ export default function AdminConfirmacaoLogoutPage() {
             type="button"
             onClick={handleLogout}
             disabled={loading}
-            className="flex w-full items-center justify-center rounded-[15px] bg-status-error py-4 text-base font-bold tracking-wide text-white shadow-card disabled:opacity-70"
+            className="flex w-full items-center justify-center rounded-xl bg-status-error h-12 text-base font-semibold text-white shadow-card disabled:opacity-70"
           >
             {loading ? (
               <Spinner size="sm" className="text-white" />
@@ -67,7 +67,7 @@ export default function AdminConfirmacaoLogoutPage() {
               dismiss();
             }}
             disabled={loading}
-            className="w-full rounded-[15px] border border-primary/10 bg-white py-4 text-base font-bold tracking-wide text-primary disabled:opacity-50"
+            className="inline-flex items-center justify-center w-full rounded-xl border border-primary/10 bg-white h-12 text-base font-semibold text-primary disabled:opacity-50"
           >
             {t('alo.cancel')}
           </button>

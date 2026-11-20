@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Check, Sparkles } from 'lucide-react';
-import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
@@ -17,16 +17,9 @@ export default function SucessoManterAgendamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
-          <BackButton onClick={goHome} />
-          <h1
-            className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('succ.confirmation')}
-          </h1>
-        </header>
-        <div className="border-b" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="gutter pt-6">
+          <PageHeader back={goHome} title={t('succ.confirmation')} className="mb-0" />
+        </div>
 
         <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
           <div
@@ -78,8 +71,8 @@ export default function SucessoManterAgendamentoPage() {
 
           <button
             onClick={goHome}
-            className="mt-12 w-full rounded-[15px] py-4 text-base font-bold text-white"
-            style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+            className="inline-flex items-center justify-center mt-12 w-full rounded-xl h-12 text-base font-semibold text-white"
+            style={{ backgroundColor: COLOR_PRIMARY}}
           >
             {t('succ.backHome')}
           </button>

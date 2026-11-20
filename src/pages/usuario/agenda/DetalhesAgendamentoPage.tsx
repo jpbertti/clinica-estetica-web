@@ -40,8 +40,8 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
-import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -293,8 +293,8 @@ export default function DetalhesAgendamentoPage() {
                   state: { appointment, initialEvaluation: appointment.evaluation },
                 })
               }
-              className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
-              style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90"
+              style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <Star className="h-4 w-4" fill="currentColor" style={{ color: COLOR_ACCENT }} />
               {t('apd.ratedEdit')}
@@ -316,8 +316,8 @@ export default function DetalhesAgendamentoPage() {
           onClick={() =>
             navigate(`/avaliar-atendimento?id=${appointment.id}`, { state: { appointment } })
           }
-          className="flex w-full items-center justify-center gap-2 rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99] hover:opacity-90"
-          style={{ backgroundColor: COLOR_ACCENT, letterSpacing: '0.5px' }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90"
+          style={{ backgroundColor: COLOR_ACCENT }}
         >
           <Star className="h-4 w-4" />
           {t('apd.rate')}
@@ -329,8 +329,8 @@ export default function DetalhesAgendamentoPage() {
       <>
         <button
           onClick={() => setShowReschedule(true)}
-          className="w-full rounded-[15px] py-4 text-base font-bold uppercase text-white transition active:scale-[.99]"
-          style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+          className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99]"
+          style={{ backgroundColor: COLOR_PRIMARY}}
         >
           {t('apd.reschedule')}
         </button>
@@ -353,18 +353,9 @@ export default function DetalhesAgendamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header */}
-        <header className="flex items-center gap-2 px-4 py-4 md:px-6 lg:px-8">
-          <BackButton className="-ml-1.5" />
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('apd.header')}
-          </h1>
-          <div className="w-9 shrink-0" />
-        </header>
-        <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
+        <div className="gutter pt-6">
+          <PageHeader back title={t('apd.header')} className="mb-0" />
+        </div>
 
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
@@ -527,8 +518,8 @@ export default function DetalhesAgendamentoPage() {
                     {canPayOnline && (
                       <button
                         onClick={goCheckout}
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
-                        style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90"
+                        style={{ backgroundColor: COLOR_PRIMARY}}
                       >
                         <CreditCard className="h-4 w-4" /> {t('opt.payOnlineTitle')}
                       </button>
@@ -540,7 +531,7 @@ export default function DetalhesAgendamentoPage() {
                 {appointment.pago && appointment.valorTotal != null && (
                   <button
                     onClick={() => setReciboOpen(true)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-sm font-bold transition-colors hover:bg-black/5"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border h-12 text-base font-semibold transition-colors hover:bg-black/5"
                     style={{ borderColor: `${COLOR_ACCENT}66`, color: COLOR_PRIMARY }}
                   >
                     <Receipt className="h-4 w-4" /> {t('apd.receipt')}

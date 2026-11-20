@@ -23,10 +23,10 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n, type Lang } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
+import { PageHeader } from '@/components/common/PageHeader';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -153,19 +153,9 @@ export default function AgendaPage() {
         {/* Cabeçalho do cliente (igual ao da home logada) */}
         <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
 
-        {/* Header */}
-        <header className="mt-6 px-4 md:px-6 lg:px-8">
-          <div className="relative flex items-center">
-            <BackButton onClick={() => navigate('/inicio')} />
-            <h1
-              className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.agenda.title')}
-            </h1>
-          </div>
-          <div className="mt-4 border-t" style={{ borderColor: `${COLOR_ACCENT}33` }} />
-        </header>
+        <div className="gutter pt-6">
+          <PageHeader back={() => navigate('/inicio')} title={t('cli.agenda.title')} className="mb-0" />
+        </div>
 
         {/* Tabs */}
         <div className="mt-6 flex justify-center gap-8 px-4 md:px-6">
@@ -841,7 +831,7 @@ function EvaluationSummary({
 
         <button
           onClick={onClose}
-          className="mt-8 w-full rounded-[15px] py-3 text-[12px] font-bold uppercase tracking-[1px] text-white"
+          className="inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 font-semibold text-white text-base"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('common.fechar')}

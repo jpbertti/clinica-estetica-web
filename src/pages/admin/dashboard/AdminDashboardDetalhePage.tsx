@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -77,13 +77,9 @@ export default function AdminDashboardDetalhePage() {
   return (
     <div>
       <PageHeader
+        back={() => navigate('/admin', { state: dashState })}
         title={t(TITLE_KEY[metric] ?? 'admin.detalhe.fallback')}
         subtitle={isBase ? t('admin.detalhe.allBase') : label || t('admin.detalhe.selectedPeriod')}
-        actions={
-          <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate('/admin', { state: dashState })}>
-            {t('common.voltar')}
-          </Button>
-        }
       />
 
       {loading ? (

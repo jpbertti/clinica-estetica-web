@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ProfBackButton } from '@/components/common/ProfBackButton';
+import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -22,6 +22,7 @@ const EMPTY_IDS = new Set<string>();
 export default function ModelosFichaPage() {
   const navigate = useNavigate();
   const t = useT();
+  const profBack = useProfBack();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
@@ -104,8 +105,8 @@ export default function ModelosFichaPage() {
 
   return (
     <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
-      <ProfBackButton />
       <PageHeader
+        back={profBack}
         title={t('mod.ficha.title')}
         subtitle={t('mod.ficha.subtitle')}
         actions={

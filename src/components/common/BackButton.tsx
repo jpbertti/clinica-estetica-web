@@ -1,19 +1,21 @@
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/cn';
-import { COLOR_PRIMARY } from '@/theme/tokens';
 
 /**
- * Seta de "Voltar" padrão da área do usuário (cliente).
- * Botão circular com ícone ArrowLeft. Por padrão volta uma página
- * (`navigate(-1)`); passe `onClick` para um destino específico.
+ * Seta de "Voltar" padrão do app (todas as áreas). Área de toque de 40px;
+ * o -ml-2 alinha o desenho da seta com a margem da tela.
+ * Por padrão volta uma página (`navigate(-1)`); passe `to` ou `onClick` para um destino fixo.
+ * Normalmente não é usada solta: use `<PageHeader back … />`.
  */
 export function BackButton({
   onClick,
+  to,
   className,
   'aria-label': ariaLabel = 'Voltar',
 }: {
   onClick?: () => void;
+  to?: string;
   className?: string;
   'aria-label'?: string;
 }) {
@@ -21,11 +23,14 @@ export function BackButton({
   return (
     <button
       type="button"
-      onClick={onClick ?? (() => navigate(-1))}
-      className={cn('rounded-full p-1.5 transition hover:bg-black/5', className)}
+      onClick={onClick ?? (() => (to ? navigate(to) : navigate(-1)))}
+      className={cn(
+        'icon-btn press -ml-2',
+        className,
+      )}
       aria-label={ariaLabel}
     >
-      <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+      <ArrowLeft className="h-5 w-5" />
     </button>
   );
 }

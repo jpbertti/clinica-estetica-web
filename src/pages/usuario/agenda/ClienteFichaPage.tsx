@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Printer, Save } from 'lucide-react';
+import { Eye, Pencil, Printer, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
@@ -91,13 +91,11 @@ export default function ClienteFichaPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
+        back={() => navigate(-1)}
         title={`${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}`}
         subtitle={ficha.servicoNome ?? undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="text" leftIcon={<ArrowLeft className="h-4 w-4" />} onClick={() => navigate(-1)}>
-              {t('common.voltar')}
-            </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('apd.print')}
             </Button>
