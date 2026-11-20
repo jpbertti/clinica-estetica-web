@@ -255,7 +255,7 @@ export default function ServicosPage() {
               />
             ) : (
               <div className="input-shell flex-1">
-                <Search className="h-4 w-4 text-accent-bright" />
+                <Search className="h-4 w-4" />
                 <input
                   autoFocus
                   value={searchQuery}
@@ -263,7 +263,7 @@ export default function ServicosPage() {
                   placeholder={t('cli.svcs.searchPlaceholder')}
                 />
                 <button onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
-                  <X className="h-4 w-4 text-accent-bright" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             )}

@@ -24,8 +24,8 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
           {label}
         </label>
       )}
-      <div className="relative">
-        {leftIcon && <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">{leftIcon}</div>}
+      <div className="group relative">
+        {leftIcon && <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted transition-colors group-focus-within:text-primary">{leftIcon}</div>}
         <input
           ref={ref}
           id={inputId}
@@ -40,7 +40,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
           )}
           {...rest}
         />
-        {rightIcon && <div className="absolute inset-y-0 right-3 flex items-center text-ink-muted">{rightIcon}</div>}
+        {rightIcon && <div className="absolute inset-y-0 right-3 flex items-center text-ink-muted transition-colors group-focus-within:text-primary">{rightIcon}</div>}
       </div>
       {error ? (
         <p id={`${inputId}-err`} className="mt-1 text-xs text-status-error">{error}</p>

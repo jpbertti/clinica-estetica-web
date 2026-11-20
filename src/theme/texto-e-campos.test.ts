@@ -25,6 +25,10 @@ const LINHA: { nome: string; re: RegExp; exceto?: RegExp }[] = [
     exceto: /charAt\(0\)\.toUpperCase|slice\(0, \d+\)\.toUpperCase|target\.value\.toUpperCase/,
   },
   { nome: 'espaçamento de letras', re: /\btracking-(wide|wider|widest|\[)/ },
+  {
+    nome: 'foco de campo fora do padrão (verde, DESIGN.md › Campos)',
+    re: /\b(focus|focus-within|focus-visible):(border|ring|outline)-(accent|status-warning|status-info)\b/,
+  },
   { nome: 'tamanho de fonte fora da escala (use text-xs…text-5xl)', re: /\btext-\[\d+(\.\d+)?px\]/ },
   { nome: 'rolagem horizontal com barra (use no-scrollbar)', re: /\boverflow-x-auto\b/, exceto: /\b(no-scrollbar|table-scroll)\b/ },
 ];

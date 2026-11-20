@@ -114,7 +114,8 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 ## Campos
 
 - Todo campo de formulário tem 48px de altura, cantos de 12px, borda `divider`, fundo branco e anel verde suave no foco. Use `.input-field` em `<input>`, `<select>` e `<textarea>` (o select já traz a seta; o textarea cresce a partir de 96px).
-- Campo com ícone ou botão dentro (senha, busca): `<div className="input-shell"><Icon /><input … /></div>`. O ícone fica verde e o foco vale para o conjunto.
+- **Foco é sempre verde e de um jeito só**: borda `primary` com halo `ring-[3px] ring-primary/15`, uma linha. Campo não ganha o contorno extra de teclado (`:focus-visible`), e foco nunca é dourado: o dourado claro tem contraste 2,2:1 com o branco, abaixo dos 3:1 que um indicador de foco precisa. Erro troca o verde pelo vermelho (`<Input error>`).
+- Campo com ícone ou botão dentro (senha, busca): `<div className="input-shell"><Icon /><input … /></div>`. O foco vale para o conjunto. O ícone não leva cor própria: fica `ink-muted` parado e verde com o campo em foco (no `<Input leftIcon>` também).
 - Filtro compacto em barra de ferramentas: `input-field input-sm` (40px).
 - Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
 - Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.

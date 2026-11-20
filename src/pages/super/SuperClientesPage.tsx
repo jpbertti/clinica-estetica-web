@@ -47,8 +47,8 @@ export default function SuperClientesPage() {
     <div>
       <PageHeader title={t('sac.title')} subtitle={t('sac.subtitle', { count: list.length })} />
 
-      <div className="relative mb-4 max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+      <div className="group relative mb-4 max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors group-focus-within:text-primary" />
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}

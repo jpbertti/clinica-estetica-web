@@ -54,7 +54,7 @@ body {
      Uma aparência só para texto, select, data, hora e área de texto.
      16px no celular (o iPhone não dá zoom), 14px a partir do tablet. */
   .input-field {
-    @apply block h-12 w-full rounded-xl border border-divider bg-white px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-bg disabled:opacity-60 md:text-sm;
+    @apply block h-12 w-full rounded-xl border border-divider bg-white px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-primary focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-bg disabled:opacity-60 md:text-sm;
   }
   textarea.input-field {
     @apply h-auto min-h-24 py-3 leading-relaxed;
@@ -76,12 +76,14 @@ body {
   /* Campo com ícone ou botão dentro (e-mail, senha, busca): a caixa recebe o visual,
      o <input> filho fica transparente. */
   .input-shell {
-    @apply flex h-12 w-full items-center gap-3 rounded-xl border border-divider bg-white px-4 text-ink transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15;
+    @apply flex h-12 w-full items-center gap-3 rounded-xl border border-divider bg-white px-4 text-ink transition-colors focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15;
   }
   .input-shell > input {
     @apply h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted/60 md:text-sm;
   }
-  .input-shell > svg { @apply h-5 w-5 shrink-0 text-primary; }
+  /* Ícone do campo: verde-acinzentado parado, verde quando o campo está em foco. */
+  .input-shell > svg { @apply h-5 w-5 shrink-0 text-ink-muted transition-colors; }
+  .input-shell:focus-within > svg { @apply text-primary; }
   /* Rolagem lateral (abas, chips) sem barra visível. */
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -310,6 +312,12 @@ body {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 4px;
+}
+/* Campos já mostram o foco na própria borda (DESIGN.md › Campos): sem segundo contorno. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 /* Respeita "reduzir movimento" do sistema operacional: corta animações/transições

@@ -115,7 +115,7 @@ export const ASSINATURA_CSS = `
 .vas .field{margin-bottom:12px;}
 .vas .field .lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;display:block;}
 .vas .inp{width:100%;height:48px;border:1px solid var(--divider);background:var(--white);border-radius:12px;padding:0 16px;font-family:inherit;font-size:16px;color:var(--ink);transition:border-color .2s,box-shadow .2s;}
-.vas .inp:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,94,70,0.1);}
+.vas .inp:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,94,70,0.15);}
 .vas .inp::placeholder{color:var(--ink-light);}
 .vas .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .vas .pix-box,.vas .boleto-box{text-align:center;padding:8px 0 4px;display:flex;flex-direction:column;align-items:center;}
