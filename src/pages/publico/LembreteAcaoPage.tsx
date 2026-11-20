@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
 import { useT, useI18n } from '@/i18n';
+import { Spinner as UiSpinner } from '@/components/ui/Spinner';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -158,11 +159,11 @@ function Pronto({
       </p>
       <Detalhes appt={appt} />
 
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <button
           onClick={() => onAgir('confirmar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {enviando === 'confirmar' ? <Spinner /> : <Check className="h-4 w-4" />}
@@ -174,7 +175,7 @@ function Pronto({
             href={whatsappLink}
             target="_blank"
             rel="noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border py-3.5 text-sm font-bold transition-colors hover:bg-bg"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors hover:bg-bg"
             style={{ borderColor: COLOR_PRIMARY, color: COLOR_PRIMARY }}
           >
             <MessageCircle className="h-4 w-4" />
@@ -185,7 +186,7 @@ function Pronto({
         <button
           onClick={() => onAgir('cancelar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-colors hover:bg-accent/10 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-colors hover:bg-accent/10 disabled:opacity-60"
           style={{ color: COLOR_ACCENT_INK }}
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
@@ -239,10 +240,7 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
 function Carregando() {
   return (
     <div className="flex justify-center py-10">
-      <div
-        className="h-9 w-9 animate-spin rounded-full border-4 border-t-transparent"
-        style={{ borderColor: `${COLOR_PRIMARY} transparent ${COLOR_PRIMARY} ${COLOR_PRIMARY}` }}
-      />
+      <UiSpinner size="lg" style={{ color: COLOR_PRIMARY }} />
     </div>
   );
 }
@@ -260,10 +258,7 @@ function Erro({ msg }: { msg: string }) {
 
 function Spinner({ accent }: { accent?: boolean }) {
   return (
-    <span
-      className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-      style={{ color: accent ? COLOR_ACCENT : '#fff' }}
-    />
+    <UiSpinner size="sm" style={{ color: accent ? COLOR_ACCENT : '#fff' }} />
   );
 }
 

@@ -17,7 +17,7 @@ export default function SucessoManterAgendamentoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <header className="relative flex items-center px-4 py-2 md:px-6">
+        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
           <BackButton onClick={goHome} />
           <h1
             className="absolute left-1/2 -translate-x-1/2 font-display text-lg font-bold md:text-xl"
@@ -28,9 +28,9 @@ export default function SucessoManterAgendamentoPage() {
         </header>
         <div className="border-b" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
 
-        <div className="flex flex-col items-center px-6 py-10 text-center md:py-14">
+        <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
           <div
-            className="flex h-[70px] w-[70px] items-center justify-center rounded-full"
+            className="anim-pop flex h-[70px] w-[70px] items-center justify-center rounded-full"
             style={{
               backgroundColor: COLOR_PRIMARY,
               boxShadow: `0 8px 15px ${COLOR_PRIMARY}33`,

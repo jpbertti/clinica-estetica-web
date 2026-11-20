@@ -49,10 +49,10 @@ export default function ReagendamentoSucessoPage() {
           </h1>
         </header>
 
-        <div className="px-6 py-6 md:py-10">
+        <div className="py-6 md:py-10 px-4 md:px-6 lg:px-8">
           <div className="flex justify-center">
             <div
-              className="flex h-20 w-20 items-center justify-center rounded-full md:h-24 md:w-24"
+              className="anim-pop flex h-20 w-20 items-center justify-center rounded-full md:h-24 md:w-24"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <Check className="h-10 w-10 text-white md:h-12 md:w-12" />
@@ -171,7 +171,7 @@ export default function ReagendamentoSucessoPage() {
 
 function InfoRow({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2">
       <span style={{ color: `${COLOR_PRIMARY}66` }}>{icon}</span>
       <span className="text-sm font-medium" style={{ color: `${COLOR_PRIMARY}B3` }}>
         {text}

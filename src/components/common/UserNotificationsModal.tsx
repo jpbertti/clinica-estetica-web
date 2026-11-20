@@ -24,6 +24,7 @@ import { currency } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
+import { Spinner } from '@/components/ui/Spinner';
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -160,8 +161,8 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[6vh]">
-      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }}>
+    <div className="modal-overlay">
+      <div className="modal-panel max-w-lg" style={{ backgroundColor: '#F6F4EF' }}>
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
@@ -184,7 +185,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
             <div className="flex justify-center py-20">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }} />
+              <Spinner size="md" />
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center pt-20 text-center">
@@ -287,8 +288,8 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
   const { titulo, mensagem } = renderNotif(n, lang, t);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay z-[60]" onClick={onClose}>
+      <div className="modal-panel max-w-lg" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
           <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
@@ -326,21 +327,21 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               <>
                 <div className="my-6 border-t border-divider" />
                 <p className="meta-label">{t('un.clinic')}</p>
-                <div className="mt-3 space-y-2.5">
+                <div className="mt-3 space-y-2">
                   {clinica.nome && (
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <Building2 className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
                       <span className="text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{clinica.nome}</span>
                     </div>
                   )}
                   {clinica.endereco && (
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-2">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
                       <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.endereco}</span>
                     </div>
                   )}
                   {clinica.telefone && (
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <Phone className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
                       <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.telefone}</span>
                     </div>

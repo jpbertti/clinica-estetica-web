@@ -7,6 +7,7 @@ import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointment
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -163,7 +164,7 @@ export default function CancelarAgendamentoPage() {
                     <button
                       onClick={() => setReason(r)}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-[16px] px-4 py-3.5 transition'
+                        'flex w-full items-center gap-3 rounded-[16px] px-4 py-3 transition'
                       )}
                       style={{
                         backgroundColor: isSel ? '#FFFFFF' : '#F4F4F4',
@@ -247,10 +248,7 @@ export default function CancelarAgendamentoPage() {
               }}
             >
               {loading ? (
-                <span
-                  className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
-                  style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-                />
+                <Spinner size="sm" style={{ color: COLOR_PRIMARY }} />
               ) : (
                 t('cancelAppt.confirmBtn')
               )}

@@ -48,7 +48,7 @@ export default function SucessoAgendamentoPage() {
               style={{ backgroundColor: COLOR_ACCENT }}
             />
             <div
-              className="relative flex h-20 w-20 items-center justify-center rounded-full shadow-lg md:h-24 md:w-24"
+              className="anim-pop relative flex h-20 w-20 items-center justify-center rounded-full shadow-lg md:h-24 md:w-24"
               style={{ backgroundColor: COLOR_PRIMARY, boxShadow: `0 12px 28px ${COLOR_PRIMARY}59` }}
             >
               <Check className="h-10 w-10 text-white md:h-12 md:w-12" strokeWidth={3} />
@@ -88,7 +88,7 @@ export default function SucessoAgendamentoPage() {
           </p>
         </div>
 
-        <div className="px-6 py-6">
+        <div className="py-6 px-4 md:px-6 lg:px-8">
           <button
             onClick={goHome}
             className="w-full rounded-[15px] py-4 text-base font-bold text-white transition active:scale-[.99]"

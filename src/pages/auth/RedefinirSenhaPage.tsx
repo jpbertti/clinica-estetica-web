@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function RedefinirSenhaPage() {
   const navigate = useNavigate();
@@ -95,7 +96,7 @@ export default function RedefinirSenhaPage() {
           </p>
         </div>
 
-        <form onSubmit={submit} className="mt-12 px-8">
+        <form onSubmit={submit} className="mt-12 px-4 md:px-6 lg:px-8">
           <PasswordField
             label={t('pwd.newLabel')}
             placeholder={t('pwd.min6Placeholder')}
@@ -135,7 +136,7 @@ export default function RedefinirSenhaPage() {
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('pwd.resetBtn')
             )}
@@ -180,7 +181,7 @@ function PasswordField({
         {label}
       </p>
       <div
-        className="flex items-center gap-3 rounded-[20px] bg-white px-6 py-[14px]"
+        className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3"
         style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
       >
         <input

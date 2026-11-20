@@ -187,14 +187,14 @@ export default function SuperDashboardPage() {
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
                     <tr className="border-b border-divider text-left text-xs uppercase tracking-wider text-ink-muted">
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.clinica')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.plano')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.status')}</th>
-                      <th className="px-4 py-2.5 font-semibold">{t('sad.tbl.vencimento')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.mensal')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.faturamento')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.profissionais')}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{t('sad.tbl.clientes')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.clinica')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.plano')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.status')}</th>
+                      <th className="px-4 py-3 font-semibold">{t('sad.tbl.vencimento')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.mensal')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.faturamento')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.profissionais')}</th>
+                      <th className="px-4 py-3 text-right font-semibold">{t('sad.tbl.clientes')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -207,18 +207,18 @@ export default function SuperDashboardPage() {
                           !c.ativo && 'opacity-60',
                         )}
                       >
-                        <td className="px-4 py-2.5 font-semibold text-ink">{c.nome}</td>
-                        <td className="px-4 py-2.5 text-ink-muted">{c.plano ?? '—'}</td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-3 font-semibold text-ink">{c.nome}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? '—'}</td>
+                        <td className="px-4 py-3">
                           <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_TONE[c.status ?? ''] ?? 'bg-ink-muted/10 text-ink-muted')}>
                             {statusLabel(c.status)}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
-                        <td className="px-4 py-2.5 text-right text-ink">{currency(c.valorMensal)}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
-                        <td className="px-4 py-2.5 text-right text-ink-muted">{c.profissionais}</td>
-                        <td className="px-4 py-2.5 text-right text-ink-muted">{c.clientes}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
+                        <td className="px-4 py-3 text-right text-ink">{currency(c.valorMensal)}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
+                        <td className="px-4 py-3 text-right text-ink-muted">{c.profissionais}</td>
+                        <td className="px-4 py-3 text-right text-ink-muted">{c.clientes}</td>
                       </tr>
                     ))}
                   </tbody>

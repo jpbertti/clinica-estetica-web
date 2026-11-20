@@ -179,7 +179,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-bg">
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full transition-all duration-slow"
             style={{ width: `${pct}%`, backgroundColor: COLOR_ACCENT }}
           />
         </div>

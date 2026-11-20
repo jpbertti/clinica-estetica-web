@@ -8,6 +8,7 @@ import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -83,7 +84,7 @@ export default function AvaliarAtendimentoPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <Spinner size="lg" className="text-primary" />
       </div>
     );
   }
@@ -224,7 +225,7 @@ export default function AvaliarAtendimentoPage() {
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
-        <header className="relative flex items-center px-6 py-5 md:py-6">
+        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
           <BackButton />
           <h1
             className="absolute left-1/2 -translate-x-1/2 font-display text-2xl font-bold leading-tight md:text-3xl"
@@ -235,7 +236,7 @@ export default function AvaliarAtendimentoPage() {
         </header>
         <div className="mx-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
 
-        <div className="space-y-10 px-6 py-8 md:py-10 lg:py-12">
+        <div className="space-y-10 py-8 md:py-10 lg:py-12 px-4 md:px-6 lg:px-8">
           {/* Context card */}
           <div
             className="flex items-center gap-4 rounded-[16px] bg-white p-4"
@@ -327,7 +328,7 @@ export default function AvaliarAtendimentoPage() {
                   <button
                     key={tag}
                     onClick={() => toggleTag(tag)}
-                    className="rounded-full px-4 py-2.5 text-[12px] font-bold transition"
+                    className="rounded-full px-4 py-2 text-[12px] font-bold transition"
                     style={{
                       backgroundColor: isSel ? COLOR_PRIMARY : '#FFFFFF',
                       color: isSel ? '#FFFFFF' : COLOR_PRIMARY,
@@ -435,7 +436,7 @@ export default function AvaliarAtendimentoPage() {
             }}
           >
             {submitting ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               <>
                 <span>{t('cli.eval.submit')}</span>

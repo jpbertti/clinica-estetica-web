@@ -31,6 +31,7 @@ import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -196,11 +197,11 @@ export default function PerfilPage() {
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
       style={{ backgroundColor: COLOR_BG }}
     >
-      <div className="mx-auto w-full max-w-6xl pb-14">
+      <div className="mx-auto w-full max-w-6xl pb-16">
         {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
-        <ClienteTopBar className="px-6 pt-6" />
+        <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
 
-        <header className="mt-6 px-6">
+        <header className="mt-6 px-4 md:px-6 lg:px-8">
           <div className="relative flex items-center">
             <BackButton onClick={() => navigate('/inicio')} />
             <h1
@@ -217,7 +218,7 @@ export default function PerfilPage() {
         </header>
 
         {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
-        <div className="grid grid-cols-1 gap-8 px-6 py-6 md:grid-cols-[420px,1fr] md:items-start">
+        <div className="grid grid-cols-1 gap-8 py-6 md:grid-cols-[420px,1fr] md:items-start px-4 md:px-6 lg:px-8">
           {/* Esquerda: foto, nome e desde quando é cliente */}
           <div className="flex flex-col items-center text-center">
             <div className="relative">
@@ -320,7 +321,7 @@ export default function PerfilPage() {
           </div>
         </div>
 
-        <section className="mt-8 px-6">
+        <section className="mt-8 px-4 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-[10px]"
@@ -461,17 +462,14 @@ export default function PerfilPage() {
       </div>
 
       {updating && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30">
-          <div
-            className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-            style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-          />
+        <div className="modal-overlay">
+          <Spinner size="lg" style={{ color: COLOR_ACCENT }} />
         </div>
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-elev">
+        <div className="modal-overlay">
+          <div className="modal-panel max-w-md overflow-y-auto p-6">
             <div className="mb-3 flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-status-error-light text-status-error">
                 <Trash2 className="h-5 w-5" />
@@ -506,17 +504,17 @@ export default function PerfilPage() {
               <button
                 onClick={fecharExclusao}
                 disabled={deleting}
-                className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
+                className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
               >
                 {t('common.cancelar')}
               </button>
               <button
                 onClick={handleExcluirConta}
                 disabled={deleting || !podeExcluir}
-                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleting ? (
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <Spinner size="sm" className="text-white" />
                 ) : (
                   <Trash2 className="h-4 w-4" />
                 )}
@@ -655,12 +653,12 @@ function EditDialog({
   };
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
+      className="modal-overlay"
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-elev"
+        className="modal-panel max-w-md overflow-y-auto p-6"
       >
         <h3
           className="font-display text-xl font-bold"
@@ -702,7 +700,7 @@ function EditDialog({
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {saving ? (
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('common.salvar')
             )}

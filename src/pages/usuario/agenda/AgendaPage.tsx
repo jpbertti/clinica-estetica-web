@@ -26,6 +26,7 @@ import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n, type Lang } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -183,12 +184,7 @@ export default function AgendaPage() {
         {/* Content */}
         <div className="mt-8 px-4 pb-10 md:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-12">
-              <div
-                className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-              />
-            </div>
+            <Loading />
           ) : tab === 'proximos' ? (
             groupsUpcoming.length === 0 ? (
               <EmptyText text={t('cli.agenda.emptyUpcoming')} />
@@ -275,7 +271,7 @@ function TabItem({
         {label}
       </span>
       <div
-        className="mt-2 h-[3px] w-20 rounded-full transition-all duration-200"
+        className="mt-2 h-[3px] w-20 rounded-full transition-all duration-base"
         style={{ backgroundColor: selected ? COLOR_ACCENT : 'transparent' }}
       />
     </button>
@@ -317,7 +313,7 @@ function GroupsList({
           >
             {g.label}
           </p>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="anim-stagger grid grid-cols-1 gap-4 lg:grid-cols-2">
             {g.items.map((a) => (
               <AppointmentCard
                 key={a.id}
@@ -379,7 +375,7 @@ function AppointmentCard({
       {/* Status badges */}
       <div className="flex flex-wrap items-center gap-1.5">
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
           style={{ backgroundColor: statusInfo.bg, color: statusInfo.color }}
         >
           <statusInfo.icon className="h-2.5 w-2.5" />
@@ -388,7 +384,7 @@ function AppointmentCard({
         {/* Pago online: pago sem vínculo a um caixa físico. */}
         {a.pago && !a.caixaId && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
             style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
@@ -398,7 +394,7 @@ function AppointmentCard({
         {/* Sinal pago online (parcial). */}
         {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
             style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
@@ -771,16 +767,15 @@ function EvaluationSummary({
   const t = useT();
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-[30px] p-6 md:rounded-[24px]"
+        className="modal-panel max-w-lg overflow-y-auto p-6"
         style={{ backgroundColor: COLOR_BG }}
       >
-        <div className="mx-auto h-1 w-10 rounded-full" style={{ backgroundColor: `${COLOR_PRIMARY}1A` }} />
-        <div className="mt-6 flex items-center justify-between">
+        <div className="flex items-center justify-between">
           <h2
             className="font-display text-xl font-bold"
             style={{ color: COLOR_PRIMARY }}
@@ -846,7 +841,7 @@ function EvaluationSummary({
 
         <button
           onClick={onClose}
-          className="mt-8 w-full rounded-[15px] py-3.5 text-[12px] font-bold uppercase tracking-[1px] text-white"
+          className="mt-8 w-full rounded-[15px] py-3 text-[12px] font-bold uppercase tracking-[1px] text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('common.fechar')}

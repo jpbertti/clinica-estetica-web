@@ -32,7 +32,7 @@ export default function EscolherClinicaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg px-6 py-10">
+    <div className="min-h-screen bg-bg py-10 px-4 md:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
         <header className="mb-8 flex items-start justify-between">
           <div>

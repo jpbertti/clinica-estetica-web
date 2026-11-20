@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -393,7 +394,7 @@ export default function ConfirmacaoAgendamentoPage() {
                   style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                 >
                   {loading ? (
-                    <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <Spinner size="sm" className="text-white" />
                   ) : (
                     t('cfm.confirmBtn')
                   )}
@@ -426,7 +427,7 @@ export default function ConfirmacaoAgendamentoPage() {
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('cfm.confirmBtn')
             )}

@@ -6,6 +6,7 @@ import { evaluationsRepo } from '@/repositories/evaluations';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -60,7 +61,7 @@ export default function HistoricoAvaliacoesPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="px-6 pt-6">
+        <header className="pt-6 px-4 md:px-6 lg:px-8">
           <div className="relative flex items-center">
             <BackButton />
             <h1
@@ -76,14 +77,9 @@ export default function HistoricoAvaliacoesPage() {
           />
         </header>
 
-        <div className="px-6 py-6">
+        <div className="py-6 px-4 md:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-12">
-              <div
-                className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-              />
-            </div>
+            <Loading />
           ) : items.length === 0 ? (
             <p
               className="py-20 text-center text-sm"

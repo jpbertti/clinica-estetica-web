@@ -11,6 +11,7 @@ import { professionalsRepo, type OccupiedTime } from '@/repositories/professiona
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface Props {
   appointment: AppointmentModel;
@@ -55,9 +56,9 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
     `Olá! Gostaria de cancelar/reagendar o agendamento de ${appointment.servicoNome ?? 'serviço'} ` +
     `no dia ${dateBR(appointment.dataHora)} às ${timeBR(appointment.dataHora)}${prof}.`;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-6"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-700">
@@ -272,12 +273,11 @@ function Picker({
     : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50">
-      <div className="w-full max-w-lg rounded-t-3xl bg-white p-6 pb-8">
+    <div className="modal-overlay">
+      <div className="modal-panel max-w-lg overflow-y-auto p-6">
         {confirming && newPreviewDate ? (
           <div>
-            <div className="mx-auto h-1 w-10 rounded-full bg-divider" />
-            <div className="mt-6 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <div className="mt-6 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
               <RefreshCw className="h-7 w-7" />
             </div>
             <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">{t('resch.confirmTitle')}</h2>
@@ -305,8 +305,7 @@ function Picker({
           <div>
             <div className="flex items-center">
               <div className="flex-1" />
-              <div className="mx-auto h-1 w-10 rounded-full bg-divider" />
-              <div className="flex flex-1 justify-end">
+                            <div className="flex flex-1 justify-end">
                 <button onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -377,7 +376,7 @@ function Picker({
             <p className="eyebrow mt-6">{t('resch.availableTimes')}</p>
             {loadingTimes ? (
               <div className="flex h-24 items-center justify-center">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <Spinner size="md" className="text-primary" />
               </div>
             ) : slots.length === 0 ? (
               <div className="mt-3 flex items-center gap-2 rounded-2xl bg-primary/5 p-4 text-sm text-ink-muted">

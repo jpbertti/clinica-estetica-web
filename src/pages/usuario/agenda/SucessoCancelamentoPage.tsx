@@ -18,7 +18,7 @@ export default function SucessoCancelamentoPage() {
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Header */}
-        <header className="relative flex items-center px-6 py-3">
+        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
           <div className="w-12" />
           <h1
             className="flex-1 text-center text-base font-bold tracking-[1.2px] md:text-lg"
@@ -37,9 +37,9 @@ export default function SucessoCancelamentoPage() {
         <div className="border-b" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
 
         {/* Content */}
-        <div className="flex flex-col items-center px-6 py-10 text-center md:py-14">
+        <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
           <div
-            className="flex h-[70px] w-[70px] items-center justify-center rounded-full"
+            className="anim-pop flex h-[70px] w-[70px] items-center justify-center rounded-full"
             style={{ backgroundColor: `${COLOR_ACCENT}1A` }}
           >
             <Check className="h-9 w-9" style={{ color: COLOR_ACCENT }} />

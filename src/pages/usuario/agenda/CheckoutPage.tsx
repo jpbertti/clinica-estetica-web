@@ -12,6 +12,7 @@ import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -391,7 +392,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#0001]" style={{ borderTopColor: COLOR_PRIMARY }} />
+                  <Spinner size="sm" className="text-primary" />
                   {t('chk.pixWaiting')}
                 </p>
 
@@ -407,7 +408,7 @@ export default function CheckoutPage() {
                 </div>
                 <button
                   onClick={copiarPix}
-                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white"
+                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white"
                   style={{ backgroundColor: COLOR_PRIMARY }}
                 >
                   <Copy className="h-4 w-4" /> {t('chk.copyPix')}
@@ -480,7 +481,7 @@ export default function CheckoutPage() {
               style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : metodo === 'pix' ? (
                 gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
               ) : (

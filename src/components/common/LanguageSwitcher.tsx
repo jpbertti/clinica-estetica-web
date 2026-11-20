@@ -109,7 +109,7 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
         aria-expanded={open}
         className={cn(
           'inline-flex items-center gap-1.5 rounded-lg border border-divider bg-white font-semibold text-primary transition hover:bg-bg',
-          compact ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
+          compact ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm',
         )}
       >
         <FlagIcon lang={lang} className="h-4 w-[22px] shrink-0 rounded-[2px] ring-1 ring-black/5" />

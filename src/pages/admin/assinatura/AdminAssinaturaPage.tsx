@@ -57,7 +57,7 @@ const brandLabel = (b: string | null) => {
 };
 
 const KEBAB_ITEM: CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '10px 14px',
+  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '12px 16px',
   background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13.5, fontWeight: 600,
   color: 'var(--ink)', textAlign: 'left',
 };
@@ -676,7 +676,7 @@ export default function AdminAssinaturaPage() {
               </div>
             </div>
             {faturas.length === 0 ? (
-              <p style={{ color: 'var(--ink-light)', padding: '4px 26px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
+              <p style={{ color: 'var(--ink-light)', padding: '4px 24px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
             ) : (
               <table className="tbl">
                 <thead><tr><th>Data</th><th>Descrição</th><th>Status</th><th className="right">Valor</th></tr></thead>

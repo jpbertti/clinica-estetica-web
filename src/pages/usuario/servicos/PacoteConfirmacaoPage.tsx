@@ -17,6 +17,8 @@ import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
+import { Loading } from '@/components/common/Loading';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -183,12 +185,7 @@ export default function PacoteConfirmacaoPage() {
                   </p>
                   <div className="mt-3">
                     {loading ? (
-                      <div className="flex justify-center py-8">
-                        <div
-                          className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                          style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-                        />
-                      </div>
+                      <Loading />
                     ) : professionals.length === 0 ? (
                       <p className="py-6 text-center text-sm text-ink-muted">
                         {t('cli.pkgc.noProfs')}
@@ -237,7 +234,7 @@ export default function PacoteConfirmacaoPage() {
                   style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                 >
                   {saving ? (
-                    <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <Spinner size="sm" className="text-white" />
                   ) : (
                     t('cfm.confirmBtn')
                   )}
@@ -274,7 +271,7 @@ export default function PacoteConfirmacaoPage() {
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {saving ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('cfm.confirmBtn')
             )}

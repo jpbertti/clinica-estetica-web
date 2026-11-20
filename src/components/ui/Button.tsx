@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Spinner } from './Spinner';
 
 type Variant = 'primary' | 'outline' | 'text' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
@@ -41,14 +42,14 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-bold tracking-wide transition-all duration-150 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-bold tracking-wide transition-all duration-fast active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         VARIANT[variant],
         SIZE[size],
         className
       )}
     >
       {loading ? (
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <Spinner size="sm" />
       ) : (
         leftIcon
       )}

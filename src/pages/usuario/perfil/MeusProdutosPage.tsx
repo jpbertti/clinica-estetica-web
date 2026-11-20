@@ -16,6 +16,7 @@ import { productsRepo } from '@/repositories/products';
 import { currency } from '@/utils/format';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -63,12 +64,7 @@ export default function MeusProdutosPage() {
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-20">
-              <div
-                className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-              />
-            </div>
+            <Loading />
           ) : purchases.length === 0 ? (
             <div className="flex flex-col items-center py-20 text-center">
               <ShoppingBag
@@ -167,7 +163,7 @@ function PurchaseCard({
           <span className="text-xs text-gray-500">{formatted}</span>
         </div>
         <span
-          className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold"
+          className="rounded-full px-3 py-0.5 text-[10px] font-extrabold"
           style={{
             backgroundColor: 'rgba(34,197,94,0.1)',
             color: '#15803D',
@@ -191,12 +187,12 @@ function PurchaseDetailDialog({
   const date = new Date(purchase.criado_em);
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-elev"
+        className="modal-panel max-w-md overflow-y-auto"
       >
         {/* Header */}
         <div

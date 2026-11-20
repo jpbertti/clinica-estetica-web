@@ -38,13 +38,13 @@ export function CookieConsentBanner() {
         <div className="flex shrink-0 gap-2">
           <button
             onClick={recusar}
-            className="rounded-lg px-4 py-2.5 text-sm font-bold text-accent transition hover:bg-accent/10"
+            className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10"
           >
             Recusar
           </button>
           <button
             onClick={aceitar}
-            className="rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
+            className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
           >
             Aceitar
           </button>

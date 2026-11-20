@@ -104,7 +104,7 @@ export default function ClienteFidelidadePage() {
                                 </div>
                                 <span
                                   className={cn(
-                                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold',
+                                    'shrink-0 rounded-full px-3 py-1 text-xs font-bold',
                                     ok ? 'bg-soft-green text-primary' : 'bg-bg text-ink-muted'
                                   )}
                                 >

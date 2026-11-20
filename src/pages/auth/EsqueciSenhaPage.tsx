@@ -5,6 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&q=80&w=800';
@@ -58,7 +59,7 @@ export default function EsqueciSenhaPage() {
         </div>
 
         {/* Hero image (380px, rounded 30) */}
-        <div className="px-6">
+        <div className="px-4 md:px-6 lg:px-8">
           <div
             className="h-[380px] overflow-hidden rounded-[30px] bg-cover bg-center"
             style={{ backgroundImage: `url('${HERO_IMAGE}')` }}
@@ -79,7 +80,7 @@ export default function EsqueciSenhaPage() {
         </div>
 
         {/* Form */}
-        <div className="mt-10 px-8">
+        <div className="mt-10 px-4 md:px-6 lg:px-8">
           <form onSubmit={submit}>
             <p
               className="label mb-2"
@@ -87,7 +88,7 @@ export default function EsqueciSenhaPage() {
               {t('pwd.emailLabel')}
             </p>
             <div
-              className="flex items-center gap-3 rounded-[20px] bg-white px-6 py-[14px]"
+              className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3"
               style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
             >
               <input
@@ -119,7 +120,7 @@ export default function EsqueciSenhaPage() {
               style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : (
                 t('pwd.sendLink')
               )}

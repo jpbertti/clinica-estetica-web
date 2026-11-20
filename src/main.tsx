@@ -11,6 +11,7 @@ import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import './index.css';
+import { Spinner } from '@/components/ui/Spinner';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -92,7 +93,7 @@ function Boot() {
   if (!ready) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-bg">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <Spinner size="lg" className="text-primary" />
       </div>
     );
   }

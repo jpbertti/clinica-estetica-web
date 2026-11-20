@@ -4,6 +4,7 @@ import { perfilRepo } from '@/repositories/perfil';
 import { cpfMask, isValidCpf } from '@/utils/format';
 import { COLOR_PRIMARY, COLOR_ACCENT } from '@/theme/tokens';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 /**
  * Coleta o CPF do cliente (uma única vez) antes de um pagamento online.
@@ -46,9 +47,9 @@ export function CpfModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="modal-overlay" onClick={onClose}>
       <div
-        className="w-full max-w-sm rounded-[22px] bg-white p-6"
+        className="modal-panel max-w-sm overflow-y-auto p-6"
         style={{ boxShadow: '0 20px 50px rgba(0,0,0,0.18)' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -84,11 +85,11 @@ export function CpfModal({
           <button
             disabled={saving || !valido}
             onClick={proximo}
-            className="flex w-full items-center justify-center rounded-[14px] py-3.5 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
+            className="flex w-full items-center justify-center rounded-[14px] py-3 text-base font-bold text-white transition enabled:active:scale-[.99] disabled:opacity-60"
             style={{ backgroundColor: COLOR_PRIMARY }}
           >
             {saving ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('cpf.next')
             )}

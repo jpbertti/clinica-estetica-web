@@ -8,6 +8,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface Props {
   appointment: AppointmentModel;
@@ -237,17 +238,16 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-t-3xl bg-white p-6 pb-8 sm:rounded-3xl"
+        className="modal-panel max-w-2xl overflow-y-auto p-6"
       >
         {confirming && newPreviewDate ? (
           <div>
-            <div className="mx-auto h-1 w-10 rounded-full bg-divider sm:hidden" />
-            <div className="mt-2 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-soft-green text-primary">
+                        <div className="mt-2 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-soft-green text-primary">
               <RefreshCw className="h-7 w-7" />
             </div>
             <h2 className="mt-4 text-center font-display text-xl font-bold text-primary">
@@ -281,8 +281,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
           <div>
             <div className="flex items-center">
               <div className="flex-1" />
-              <div className="mx-auto h-1 w-10 rounded-full bg-divider sm:hidden" />
-              <div className="flex flex-1 justify-end">
+                            <div className="flex flex-1 justify-end">
                 <button onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
@@ -375,7 +374,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                 </p>
                 {loadingTimes ? (
                   <div className="flex h-24 items-center justify-center">
-                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    <Spinner size="md" className="text-primary" />
                   </div>
                 ) : slots.length === 0 ? (
                   <div className="mt-3 flex items-center gap-2 rounded-2xl bg-bg p-4 text-sm text-ink-muted">

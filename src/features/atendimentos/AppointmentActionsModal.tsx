@@ -365,7 +365,7 @@ function ActionBtn({ icon, label, onClick, disabled }: { icon: React.ReactNode; 
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center gap-2 rounded-xl border border-divider px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-bg disabled:opacity-50"
+      className="flex items-center gap-2 rounded-xl border border-divider px-3 py-3 text-sm font-semibold text-primary transition-colors hover:bg-bg disabled:opacity-50"
     >
       {icon}
       {label}

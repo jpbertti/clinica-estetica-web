@@ -25,6 +25,7 @@ import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface NavState {
   service?: ServiceModel;
@@ -444,7 +445,7 @@ export default function AgendamentoPage() {
         className="border-b"
         style={{ borderColor: `${COLOR_ACCENT}66`, backgroundColor: COLOR_BG }}
       >
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-6 py-2 md:px-8 md:py-3 lg:px-10">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 py-2 md:py-3 px-4 md:px-6 lg:px-8">
           <button
             onClick={() => navigate(-1)}
             className="-ml-2 rounded-full p-2 transition hover:bg-black/5"
@@ -465,7 +466,7 @@ export default function AgendamentoPage() {
 
       {/* Scrollable body */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-6xl px-6 py-6 md:px-8 lg:px-10 lg:py-8">
+        <div className="mx-auto w-full max-w-6xl py-6 lg:py-8 px-4 md:px-6 lg:px-8">
           {/* Profissional */}
           <p
             className="eyebrow"
@@ -489,10 +490,7 @@ export default function AgendamentoPage() {
           >
             {loadingProfs ? (
               <div className="flex h-44 items-center justify-center">
-                <div
-                  className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                  style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-                />
+                <Spinner size="md" style={{ color: COLOR_PRIMARY }} />
               </div>
             ) : professionals.length === 0 ? (
               <div className="flex h-44 flex-col items-center justify-center gap-2 text-ink-muted">
@@ -514,7 +512,7 @@ export default function AgendamentoPage() {
                     >
                       <div className="relative">
                         <div
-                          className="rounded-full p-[3px] transition-colors"
+                          className="rounded-full p-1 transition-colors"
                           style={{
                             backgroundColor: isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`,
                           }}
@@ -525,7 +523,7 @@ export default function AgendamentoPage() {
                               'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
                             }
                             alt={p.nomeCompleto}
-                            className="h-[68px] w-[68px] rounded-full object-cover transition-transform duration-300 group-hover:scale-105 md:h-[80px] md:w-[80px]"
+                            className="h-[68px] w-[68px] rounded-full object-cover transition-transform duration-base group-hover:scale-105 md:h-[80px] md:w-[80px]"
                           />
                         </div>
                         {isSel && (
@@ -707,10 +705,7 @@ export default function AgendamentoPage() {
               <div className="mt-4">
                 {loadingTimes ? (
                   <div className="flex h-32 items-center justify-center">
-                    <div
-                      className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                      style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-                    />
+                    <Spinner size="md" style={{ color: COLOR_PRIMARY }} />
                   </div>
                 ) : timeSlots.length === 0 ? (
                   <div className="flex h-48 flex-col items-center justify-center gap-2 text-ink-muted">
@@ -747,7 +742,7 @@ export default function AgendamentoPage() {
                             }, 100);
                           }}
                           className={cn(
-                            'flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-2.5 transition active:scale-[.97] sm:px-3 sm:py-3',
+                            'flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-3 transition active:scale-[.97] sm:px-3 sm:py-3',
                             !isSel && 'hover:-translate-y-0.5'
                           )}
                           style={{

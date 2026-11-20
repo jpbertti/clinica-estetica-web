@@ -151,7 +151,7 @@ export default function AjudaSuportePage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <header className="px-6 pt-6">
+        <header className="pt-6 px-4 md:px-6 lg:px-8">
           <div className="relative flex items-center">
             <BackButton />
             <h1
@@ -168,7 +168,7 @@ export default function AjudaSuportePage() {
         </header>
 
         {/* Category grid */}
-        <div className="px-6 py-8">
+        <div className="py-8 px-4 md:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4">
             {categorias.map((c) => (
               <button
@@ -194,7 +194,7 @@ export default function AjudaSuportePage() {
         </div>
 
         {/* Contact channels */}
-        <div className="px-6">
+        <div className="px-4 md:px-6 lg:px-8">
           <h2
             className="font-display text-lg font-bold"
             style={{ color: COLOR_PRIMARY }}
@@ -290,20 +290,16 @@ function FAQSheet({
 }) {
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-t-[32px] md:rounded-[28px]"
+        className="modal-panel max-w-2xl"
         style={{ backgroundColor: COLOR_BG }}
       >
         <div className="p-6 pb-4">
-          <div
-            className="mx-auto h-1 w-10 rounded-full"
-            style={{ backgroundColor: `${COLOR_PRIMARY}33` }}
-          />
-          <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center justify-between">
             <h3
               className="font-display text-2xl font-bold"
               style={{ color: COLOR_PRIMARY }}

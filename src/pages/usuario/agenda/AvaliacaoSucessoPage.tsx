@@ -25,7 +25,7 @@ export default function AvaliacaoSucessoPage() {
       style={{ backgroundColor: COLOR_BG }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <header className="relative flex items-center px-6 py-5">
+        <header className="relative flex items-center py-4 px-4 md:px-6 lg:px-8">
           <button
             onClick={() => navigate('/inicio', { replace: true })}
             className="rounded-full p-1.5 transition hover:bg-black/5"
@@ -41,9 +41,9 @@ export default function AvaliacaoSucessoPage() {
           </h1>
         </header>
 
-        <div className="flex flex-col items-center px-8 py-10 text-center md:py-14">
+        <div className="flex flex-col items-center py-10 text-center md:py-16 px-4 md:px-6 lg:px-8">
           <div
-            className="flex h-[120px] w-[120px] items-center justify-center rounded-full"
+            className="anim-pop flex h-[120px] w-[120px] items-center justify-center rounded-full"
             style={{
               backgroundColor: COLOR_PRIMARY,
               boxShadow: `0 10px 20px ${COLOR_PRIMARY}33`,
@@ -143,7 +143,7 @@ export default function AvaliacaoSucessoPage() {
           </div>
         </div>
 
-        <div className="px-8 pb-10">
+        <div className="pb-10 px-4 md:px-6 lg:px-8">
           <button
             onClick={() => navigate('/inicio', { replace: true })}
             className="w-full rounded-[15px] py-4 text-base font-extrabold uppercase tracking-[1.5px] text-white"

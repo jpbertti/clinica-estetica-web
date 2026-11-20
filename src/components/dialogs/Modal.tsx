@@ -77,7 +77,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="modal-overlay"
       onClick={() => {
         if (!disableBackdropClose) onClose();
       }}
@@ -91,7 +91,7 @@ export function Modal({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          'flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-elev focus:outline-none',
+          'modal-panel focus:outline-none',
           SIZE[size]
         )}
       >

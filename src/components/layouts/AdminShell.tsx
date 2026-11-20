@@ -102,8 +102,8 @@ export function AdminShell() {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-200',
-          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-200',
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-base',
+          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-base',
           sidebarWidth,
           // Quando expande só por hover (não fixado), sobrepõe o conteúdo com sombra.
           expanded && !pinned && 'md:shadow-elev',
@@ -154,7 +154,7 @@ export function AdminShell() {
                 title={collapsed ? t(it.label) : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                    'group relative mb-1 flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors',
                     collapsed && 'md:justify-center md:px-2',
                     isActive
                       ? 'bg-primary-50 text-primary'
@@ -180,7 +180,7 @@ export function AdminShell() {
             onClick={() => navigate('/admin/confirmacao-logout')}
             title={collapsed ? t('common.sair') : undefined}
             className={cn(
-              'group relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-status-error hover:bg-status-error-light',
+              'group relative flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm font-medium text-status-error hover:bg-status-error-light',
               collapsed && 'md:justify-center md:px-2'
             )}
           >
@@ -196,7 +196,7 @@ export function AdminShell() {
       <div
         aria-hidden
         className={cn(
-          'hidden shrink-0 transition-[width] duration-200 md:block',
+          'hidden shrink-0 transition-[width] duration-base md:block',
           pinned ? 'md:w-64' : 'md:w-20'
         )}
       />
@@ -235,7 +235,7 @@ export function AdminShell() {
 
         {clinicaAtivaId && <TrialBanner clinicaId={clinicaAtivaId} />}
 
-        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 focus:outline-none">
+        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6 lg:px-8 focus:outline-none">
           <RouteErrorBoundary>
             <Outlet />
           </RouteErrorBoundary>

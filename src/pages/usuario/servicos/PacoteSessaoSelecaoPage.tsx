@@ -22,6 +22,7 @@ import type {
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -170,12 +171,7 @@ export default function PacoteSessaoSelecaoPage() {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div
-              className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-              style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }}
-            />
-          </div>
+          <Loading />
         ) : (
           <div className="px-4 pb-10 md:px-6 lg:px-8">
             <div
@@ -232,11 +228,11 @@ export default function PacoteSessaoSelecaoPage() {
       {/* Cancel dialog */}
       {showCancelDialog && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+          className="modal-overlay"
           onClick={() => !cancelling && setShowCancelDialog(false)}
         >
           <div
-            className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-elev"
+            className="modal-panel max-w-md overflow-y-auto p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <h2

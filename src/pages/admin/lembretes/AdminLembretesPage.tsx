@@ -233,7 +233,7 @@ export default function AdminLembretesPage() {
                             setAntecOpen(false);
                           }}
                           className={cn(
-                            'flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors hover:bg-bg',
+                            'flex w-full items-center justify-between px-3 py-3 text-left text-sm transition-colors hover:bg-bg',
                             active ? 'bg-primary-50 font-semibold text-primary' : 'text-ink'
                           )}
                         >
@@ -262,7 +262,7 @@ export default function AdminLembretesPage() {
                   type="button"
                   onClick={() => insertPlaceholder(p.key)}
                   title={`${t('lem.insertPrefix')}${p.label}`}
-                  className="rounded-full border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+                  className="rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/10"
                 >
                   {p.key}
                 </button>
@@ -383,7 +383,7 @@ function WhatsAppPreview({
   return (
     <div className="overflow-hidden rounded-2xl border border-divider shadow-card">
       {/* Barra de topo do chat */}
-      <div className="flex items-center gap-3 bg-[#075E54] px-3 py-2.5 text-white">
+      <div className="flex items-center gap-3 bg-[#075E54] px-3 py-3 text-white">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20">
           {logoUrl ? (
             <img src={logoUrl} alt="" className="h-full w-full object-cover" />

@@ -7,6 +7,7 @@ import { BackButton } from '@/components/common/BackButton';
 import type { FichaAnamneseModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 const EMPTY: FichaAnamneseModel[] = [];
 
@@ -39,8 +40,7 @@ export default function MinhasFichasPage() {
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (
             <div className="flex justify-center py-20">
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }} />
+              <Spinner size="lg" />
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center py-20 text-center">

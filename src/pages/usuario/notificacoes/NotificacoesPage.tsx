@@ -182,7 +182,7 @@ export default function NotificacoesPage() {
         {/* Content */}
         <div className="pt-4 pb-8">
           {loading ? (
-            <div className="space-y-3">
+            <div className="anim-stagger space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />
               ))}
@@ -329,12 +329,12 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
       >
         {field}
       </p>
-      <div className="mt-3 rounded-lg bg-white px-3 py-2.5">
+      <div className="mt-3 rounded-lg bg-white px-3 py-3">
         <p className="text-[9px] font-bold uppercase text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
         <p className="text-[13px] text-[#999] line-through">{oldVal}</p>
       </div>
       <div
-        className="mt-2 rounded-lg px-3 py-2.5"
+        className="mt-2 rounded-lg px-3 py-3"
         style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px solid ${COLOR_PRIMARY}1A` }}
       >
         <p className="text-[9px] font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
@@ -351,7 +351,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
 function EmptyView() {
   const t = useT();
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
+    <div className="flex min-h-[50vh] flex-col items-center justify-center text-center px-4 md:px-6 lg:px-8">
       <BellOff className="h-16 w-16" style={{ color: `${COLOR_ACCENT}40` }} />
       <p
         className="mt-4 font-display text-lg font-bold md:text-xl"

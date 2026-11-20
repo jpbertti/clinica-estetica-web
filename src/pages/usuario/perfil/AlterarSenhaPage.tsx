@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_BG = '#F6F4EF';
@@ -80,7 +81,7 @@ export default function AlterarSenhaPage() {
         </header>
         <div className="mx-4 mt-4 border-b md:mx-6 lg:mx-8" style={{ borderColor: `${COLOR_ACCENT}33` }} />
 
-        <form onSubmit={submit} className="space-y-6 px-6 py-6">
+        <form onSubmit={submit} className="space-y-6 py-6 px-4 md:px-6 lg:px-8">
           <div>
             <h2
               className="font-display text-2xl font-bold"
@@ -133,7 +134,7 @@ export default function AlterarSenhaPage() {
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('pwd.saveNew')
             )}
@@ -167,7 +168,7 @@ function PasswordField({
         {label}
       </p>
       <div
-        className="flex items-center gap-3 rounded-[15px] bg-white px-5 py-[14px]"
+        className="flex items-center gap-3 rounded-[15px] bg-white px-4 py-3"
         style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
       >
         <input

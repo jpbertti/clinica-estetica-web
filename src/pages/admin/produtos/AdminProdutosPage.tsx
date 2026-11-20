@@ -412,7 +412,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
                     {m.produtos?.imagem_url ? (
                       <img src={m.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <ShoppingBag className="h-5 w-5 m-2.5 text-primary" />
+                      <ShoppingBag className="h-5 w-5 m-2 text-primary" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">

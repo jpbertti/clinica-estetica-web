@@ -394,7 +394,7 @@ function GridCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-2.5 shadow-card',
+        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-3 shadow-card',
         !tone && 'border border-primary/10 bg-white'
       )}
       style={

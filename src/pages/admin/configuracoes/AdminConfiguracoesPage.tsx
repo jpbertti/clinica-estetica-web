@@ -249,8 +249,8 @@ export default function AdminConfiguracoesPage() {
           </Card>
 
           <div>
-            <h2 className="mb-2 font-display text-base font-bold text-primary">{t('cfg.shortcuts')}</h2>
-            <div className="space-y-2">
+            <h2 className="mb-4 font-display text-base font-bold text-primary">{t('cfg.shortcuts')}</h2>
+            <div className="space-y-3">
               <ShortcutCard
                 icon={<Info className="h-5 w-5" />}
                 title={t('cfg.scDetails')}

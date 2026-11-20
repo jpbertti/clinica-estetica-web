@@ -52,7 +52,7 @@ export function ProfissionalShell() {
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-divider bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             {/* Marca Vellora — escondida no mobile */}
             <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
@@ -91,7 +91,7 @@ export function ProfissionalShell() {
       </header>
 
       {/* Conteúdo (com espaço pro bottom nav) */}
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6 focus:outline-none">
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 md:px-6 lg:px-8 focus:outline-none">
         <RouteErrorBoundary>
           <Outlet />
         </RouteErrorBoundary>

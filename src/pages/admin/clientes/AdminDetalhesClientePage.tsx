@@ -481,7 +481,7 @@ function AppointmentsList({
               onClick={() => onAction(a)}
               aria-label={t('common.acoes')}
               title={t('common.acoes')}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-2.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
             >
               <MoreVertical className="h-4 w-4" />
               <span className="hidden sm:inline">{t('common.acoes')}</span>

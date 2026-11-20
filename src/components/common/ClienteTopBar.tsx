@@ -169,7 +169,7 @@ function UserMenuItem({
     <button
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-bg',
+        'flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold transition-colors hover:bg-bg',
         danger ? 'text-status-error' : 'text-primary'
       )}
     >

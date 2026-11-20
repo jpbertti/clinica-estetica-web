@@ -51,6 +51,7 @@ import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
 
@@ -260,7 +261,7 @@ export default function ServicosPage() {
               </>
             ) : (
               <div
-                className="flex flex-1 items-center gap-3 rounded-[20px] bg-white px-4 py-2.5"
+                className="flex flex-1 items-center gap-3 rounded-[20px] bg-white px-4 py-3"
                 style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
               >
                 <Search className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
@@ -652,7 +653,7 @@ const ServiceCard = ({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
+          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] py-2 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
           style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
         >
           {t('cli.svc.bookNow')}
@@ -763,7 +764,7 @@ function PackageCard({
             e.stopPropagation();
             onClick();
           }}
-          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-2.5 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
+          className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-2 text-xs font-bold text-white transition hover:opacity-95 active:scale-[.98]"
           style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
         >
           {t('cli.svc.bookNow')}
@@ -938,7 +939,7 @@ function DetalhesTab({
           {endereco && (
             <button
               onClick={onMap}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white sm:w-auto sm:shrink-0"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white sm:w-auto sm:shrink-0"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <MapPin className="h-4 w-4" />
@@ -1246,10 +1247,7 @@ function SearchResults({
   if (searching) {
     return (
       <div className="flex justify-center p-4">
-        <div
-          className="h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
-          style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-        />
+        <Spinner size="sm" style={{ color: COLOR_ACCENT }} />
       </div>
     );
   }
@@ -1329,12 +1327,12 @@ function FilterModal({
   const options: SortBy[] = ['Popularidade', 'Preço: Menor', 'Preço: Maior', 'A-Z'];
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:items-center"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-t-[30px] bg-white px-6 py-8 md:rounded-[24px]"
+        className="modal-panel max-w-xl overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between">
           <h3
@@ -1393,7 +1391,7 @@ function FilterModal({
 
         <button
           onClick={onClose}
-          className="mt-6 w-full rounded-[15px] py-3.5 text-base font-bold text-white"
+          className="mt-6 w-full rounded-[15px] py-3 text-base font-bold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.svcs.applyFilters')}

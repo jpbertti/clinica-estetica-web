@@ -52,6 +52,18 @@ const config: Config = {
           bright: '#C7A36B',
         },
       },
+      // Movimento (DESIGN.md): uma curva e três durações.
+      transitionTimingFunction: {
+        DEFAULT: 'cubic-bezier(0.2, 0, 0, 1)',
+        brand: 'cubic-bezier(0.2, 0, 0, 1)',
+        exit: 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+      transitionDuration: {
+        DEFAULT: '150ms',
+        fast: '150ms',
+        base: '250ms',
+        slow: '400ms',
+      },
       fontFamily: {
         display: ['"Playfair Display"', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],

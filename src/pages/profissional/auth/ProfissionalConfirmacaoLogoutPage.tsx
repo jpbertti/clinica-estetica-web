@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function ProfissionalConfirmacaoLogoutPage() {
   const navigate = useNavigate();
@@ -30,15 +31,14 @@ export default function ProfissionalConfirmacaoLogoutPage() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col justify-end bg-black/40 sm:items-center sm:justify-center sm:p-4"
+      className="modal-overlay"
       onClick={dismiss}
     >
       <div
-        className="w-full max-w-md rounded-t-[32px] bg-white px-6 pt-3 pb-6 shadow-elev sm:rounded-[24px]"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-10 h-1 w-10 rounded-full bg-divider sm:hidden" />
-
+        
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
           <LogOut className="h-8 w-8 text-primary" />
         </div>
@@ -59,7 +59,7 @@ export default function ProfissionalConfirmacaoLogoutPage() {
             className="flex w-full items-center justify-center rounded-[15px] bg-status-error py-4 text-base font-bold tracking-wide text-white shadow-card disabled:opacity-70"
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('prof.perfil.logout')
             )}

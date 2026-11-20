@@ -231,7 +231,7 @@ export default function ClinicasListPage() {
                       setSearchOpen(false);
                       handlePick(c);
                     }}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-bg"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
                   >
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-divider bg-soft-green">
                       {c.capaUrl || c.logoUrl ? (
@@ -266,7 +266,7 @@ export default function ClinicasListPage() {
           onClick={buscarPorProximidade}
           disabled={localizando || loading}
           className={cn(
-            'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-bold shadow-card transition disabled:opacity-60',
+            'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold shadow-card transition disabled:opacity-60',
             ordenarProximidade
               ? 'border-primary bg-primary text-white hover:bg-primary-600'
               : 'border-divider bg-white text-primary hover:border-primary/40'
@@ -402,7 +402,7 @@ function ClinicaCard({
             <img
               src={clinica.capaUrl}
               alt=""
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
             />
           ) : clinica.logoUrl ? (
             <div className="flex h-full w-full items-center justify-center">
@@ -416,7 +416,7 @@ function ClinicaCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
 
           {distanciaKm != null && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm backdrop-blur">
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-primary shadow-sm backdrop-blur">
               <Navigation className="h-3 w-3" />
               {formatDistance(distanciaKm)}
             </span>

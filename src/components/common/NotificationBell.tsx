@@ -29,6 +29,7 @@ import {
   type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { useT, useI18n } from '@/i18n';
+import { Spinner } from '@/components/ui/Spinner';
 
 type TFunc = (key: string) => string;
 
@@ -316,9 +317,9 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[6vh]">
+    <div className="modal-overlay">
       <div
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev"
+        className="modal-panel max-w-lg"
         style={{ backgroundColor: '#F6F4EF' }}
       >
         {/* Header */}
@@ -434,7 +435,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
             <div className="flex justify-center py-20">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: COLOR_PRIMARY, borderTopColor: 'transparent' }} />
+              <Spinner size="md" />
             </div>
           ) : activities.length === 0 ? (
             <div className="flex flex-col items-center pt-20 text-center">
@@ -556,9 +557,9 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
   const lang = useI18n((s) => s.lang);
   const changes = extractChanges(atividade.metadata);
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 p-4 pt-[6vh]" onClick={onClose}>
+    <div className="modal-overlay z-[60]" onClick={onClose}>
       <div
-        className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl shadow-elev"
+        className="modal-panel max-w-lg"
         style={{ backgroundColor: '#F6F4EF' }}
         onClick={(e) => e.stopPropagation()}
       >

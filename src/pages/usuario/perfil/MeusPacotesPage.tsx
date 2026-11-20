@@ -7,6 +7,7 @@ import { packagesRepo } from '@/repositories/packages';
 import { BackButton } from '@/components/common/BackButton';
 import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
+import { Loading } from '@/components/common/Loading';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -72,12 +73,7 @@ export default function MeusPacotesPage() {
           )}
 
           {loading ? (
-            <div className="flex justify-center py-20">
-              <div
-                className="h-10 w-10 animate-spin rounded-full border-2 border-t-transparent"
-                style={{ borderColor: COLOR_ACCENT, borderTopColor: 'transparent' }}
-              />
-            </div>
+            <Loading />
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center py-20 text-center">
               <Package className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
@@ -128,12 +124,12 @@ export default function MeusPacotesPage() {
 
       {showCancel && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+          className="modal-overlay"
           onClick={() => !cancelling && setShowCancel(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-[20px] bg-white p-6 shadow-elev"
+            className="modal-panel max-w-md overflow-y-auto p-6"
           >
             <h3
               className="font-display text-xl font-bold"
@@ -216,7 +212,7 @@ function PackageCard({
           </h3>
           <div className="flex flex-col items-end gap-1">
             <span
-              className="rounded-[10px] px-2.5 py-1 text-[10px] font-bold tracking-[0.5px]"
+              className="rounded-[10px] px-3 py-1 text-[10px] font-bold tracking-[0.5px]"
               style={{
                 backgroundColor: statusBg,
                 border: `1px solid ${statusBorder}`,
@@ -286,7 +282,7 @@ function PackageCard({
 
         <button
           onClick={onOpen}
-          className="mt-5 w-full rounded-[16px] py-3.5 text-sm font-bold text-white"
+          className="mt-5 w-full rounded-[16px] py-3 text-sm font-bold text-white"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
           {t('cli.pkg.view')}

@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -85,7 +86,7 @@ export default function LoginPage() {
       {/* Conteúdo centralizado verticalmente no espaço restante */}
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
         {/* Form */}
-        <div className="px-8 py-6">
+        <div className="py-6 px-4 md:px-6 lg:px-8">
           <h1
             className="font-display text-[32px] font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
@@ -105,7 +106,7 @@ export default function LoginPage() {
             </p>
             <div
               className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-[14px] transition-all duration-200'
+                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base'
               )}
               style={{
                 border: `2px solid ${emailFocused ? COLOR_ACCENT : 'transparent'}`,
@@ -136,7 +137,7 @@ export default function LoginPage() {
             </p>
             <div
               className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-[14px] transition-all duration-200'
+                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base'
               )}
               style={{
                 border: `2px solid ${passwordFocused ? COLOR_ACCENT : 'transparent'}`,
@@ -180,7 +181,7 @@ export default function LoginPage() {
               style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
             >
               {loading ? (
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="sm" className="text-white" />
               ) : (
                 <>
                   <span>{t('auth.login.submit')}</span>

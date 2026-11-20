@@ -9,6 +9,7 @@ import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG, COLOR_INK_MUTED } from '@/theme/tokens';
+import { Spinner } from '@/components/ui/Spinner';
 const COLOR_SOFT_GREEN = COLOR_INK_MUTED;
 
 export default function CadastroPage() {
@@ -159,7 +160,7 @@ export default function CadastroPage() {
             style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
           >
             {loading ? (
-              <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="sm" className="text-white" />
             ) : (
               t('auth.register.submit')
             )}
@@ -206,7 +207,7 @@ function Field({
         {label}
       </p>
       <div
-        className="flex items-center gap-3 rounded-[15px] bg-white px-4 py-[14px] transition-all duration-200"
+        className="flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base"
         style={{
           border: `${focused ? 2 : 1}px solid ${focused ? COLOR_ACCENT : `${COLOR_PRIMARY}1A`}`,
           boxShadow: focused ? `0 4px 15px 2px ${COLOR_ACCENT}33` : 'none',

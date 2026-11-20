@@ -527,7 +527,7 @@ export default function DetalhesAgendamentoPage() {
                     {canPayOnline && (
                       <button
                         onClick={goCheckout}
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3.5 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-[15px] py-3 text-base font-bold text-white transition active:scale-[.99] hover:opacity-90"
                         style={{ backgroundColor: COLOR_PRIMARY, letterSpacing: '0.5px' }}
                       >
                         <CreditCard className="h-4 w-4" /> {t('opt.payOnlineTitle')}
@@ -669,13 +669,13 @@ export default function DetalhesAgendamentoPage() {
           <div className="flex flex-wrap justify-end gap-2">
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-2.5 text-sm font-bold text-primary hover:bg-bg"
+              className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-3 text-sm font-bold text-primary hover:bg-bg"
             >
               <Printer className="h-4 w-4" /> {t('apd.print')}
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white shadow-card hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-white shadow-card hover:opacity-90"
               style={{ backgroundColor: COLOR_PRIMARY }}
             >
               <Download className="h-4 w-4" /> {t('apd.savePdf')}

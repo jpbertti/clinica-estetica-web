@@ -53,7 +53,7 @@ export default function SuperClientesPage() {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder={t('sac.search')}
-          className="w-full rounded-lg border border-divider bg-white py-2.5 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary"
+          className="w-full rounded-lg border border-divider bg-white py-3 pl-10 pr-3 text-sm text-ink outline-none focus:border-primary"
         />
       </div>
 

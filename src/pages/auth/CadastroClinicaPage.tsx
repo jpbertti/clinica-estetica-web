@@ -313,7 +313,7 @@ export default function CadastroClinicaPage() {
   return (
     <div className="min-h-screen bg-bg">
       <header className="border-b border-divider bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between py-4 px-4 md:px-6 lg:px-8">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
             <ChevronLeft className="h-4 w-4" />
             {t('common.voltar')}
@@ -591,7 +591,7 @@ export default function CadastroClinicaPage() {
               <button
                 type="button"
                 onClick={() => setSkipModalOpen(true)}
-                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
+                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-base hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
               >
                 <span className="flex items-center gap-3">
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent transition group-hover:scale-110">
@@ -802,7 +802,7 @@ function PlanoCard({
         }
       }}
       className={cn(
-        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-7 text-left shadow-card transition-all duration-300',
+        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-8 text-left shadow-card transition-all duration-base',
         'ring-offset-2 ring-offset-bg',
         selected
           ? '-translate-y-1 ring-2 ring-accent shadow-elev'
@@ -813,7 +813,7 @@ function PlanoCard({
         <h3 className="font-display text-2xl font-bold text-primary">{plano.nome}</h3>
         <span
           className={cn(
-            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300',
+            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-base',
             selected ? 'scale-100 bg-accent text-white shadow-card' : 'scale-90 bg-soft-gold text-accent'
           )}
         >
@@ -899,11 +899,11 @@ function SkipTrialModal({
     d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="modal-overlay"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-elev md:p-8"
+        className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
@@ -935,7 +935,7 @@ function SkipTrialModal({
           </div>
         </div>
 
-        <p className="mt-4 rounded-xl bg-bg px-3 py-2.5 text-center text-xs text-ink-muted">
+        <p className="mt-4 rounded-xl bg-bg px-3 py-2 text-center text-xs text-ink-muted">
           {t('reg.skipModalWarn')}
         </p>
 
