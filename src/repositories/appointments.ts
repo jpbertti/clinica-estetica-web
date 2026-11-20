@@ -60,6 +60,7 @@ const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | n
   dataPagamento: row.data_pagamento,
   caixaId: row.caixa_id,
   valorComissao: row.valor_comissao,
+  reembolsoPendente: !!row.reembolso_pendente,
   pacoteContratadoId: row.pacote_contratado_id,
   pacoteNome: row.pacote_contratado?.pacotes_templates?.titulo,
   sessaoNumero: row.sessao_numero,
@@ -216,6 +217,29 @@ export const appointmentsRepo = {
     if (error) throw error;
   },
 
+  /**
+   * Cancelamento pelo próprio cliente (RPC no servidor, respeita o prazo da
+   * clínica). Se já havia pagamento, volta `reembolsoPendente: true`.
+   * Erros vêm como código (`prazo_expirado`, `status_invalido`...): traduza
+   * com `clientApptErrorKey`.
+   */
+  async cancelarComoCliente(id: string): Promise<{ reembolsoPendente: boolean }> {
+    const { data, error } = await supabase.rpc('cliente_cancelar_agendamento', {
+      p_agendamento: id,
+    });
+    if (error) throw error;
+    return { reembolsoPendente: !!(data as any)?.reembolso_pendente };
+  },
+
+  /** Reagendamento pelo próprio cliente (RPC; valida prazo, bloqueios e conflitos). */
+  async reagendarComoCliente(id: string, newDateTimeIso: string) {
+    const { error } = await supabase.rpc('cliente_reagendar_agendamento', {
+      p_agendamento: id,
+      p_nova_data: newDateTimeIso,
+    });
+    if (error) throw error;
+  },
+
   async applyDiscount(id: string, valorOriginal: number, descontoValor: number, motivo: string) {
     const { error } = await supabase
       .from('agendamentos')
@@ -365,57 +389,6 @@ export const appointmentsRepo = {
     if (error) throw error;
   },
 
-  /**
-   * Pagamento online feito pelo próprio cliente (checkout do app), sem vínculo a
-   * um caixa físico.
-   * - `total`: marca pago=true e confirma o agendamento; os triggers do banco
-   *   recalculam a comissão do profissional e lançam a entrada em `contas`
-   *   (faturamento, status pago — com `caixa_id` nulo por ser online).
-   * - `sinal`: paga só uma parte; mantém pago=false (restante na clínica), guarda
-   *   `valor_pago` e `pagamento_tipo='sinal'`. Não lança em `contas` nem gera
-   *   comissão ainda (evita contagem dupla); o faturamento/comissão cheios são
-   *   reconhecidos quando o restante for cobrado na clínica.
-   */
-  async registrarPagamentoOnline(
-    id: string,
-    input: {
-      formaPagamento: 'pix' | 'cartao_credito';
-      parcelas?: number;
-      tipo: 'total' | 'sinal';
-      valorPago: number;
-      /** Desconto de fidelidade aplicado no checkout (persiste no agendamento). */
-      desconto?: {
-        valorOriginal: number;
-        descontoValor: number;
-        descontoTipo: 'reais' | 'percentual';
-        descontoMotivo: string;
-        valorTotal: number; // preço final (com desconto)
-      };
-    },
-  ) {
-    const updates: Record<string, any> = {
-      forma_pagamento: input.formaPagamento,
-      parcelas: input.formaPagamento === 'cartao_credito' ? input.parcelas ?? 1 : 1,
-      data_pagamento: new Date().toISOString(),
-      valor_pago: input.valorPago,
-      pagamento_tipo: input.tipo,
-    };
-    if (input.desconto) {
-      updates.valor_original = input.desconto.valorOriginal;
-      updates.desconto_valor = input.desconto.descontoValor;
-      updates.desconto_tipo = input.desconto.descontoTipo;
-      updates.desconto_motivo = input.desconto.descontoMotivo;
-      updates.valor_total = input.desconto.valorTotal;
-    }
-    if (input.tipo === 'total') {
-      updates.pago = true;
-      // Pagamento adiantado integral confirma o agendamento.
-      updates.status = 'confirmado';
-    }
-    const { error } = await supabase.from('agendamentos').update(updates).eq('id', id);
-    if (error) throw error;
-  },
-
   /** Troca o profissional responsável por um agendamento. */
   async switchProfessional(id: string, newProfId: string) {
     const { error } = await supabase
@@ -441,3 +414,11 @@ export const appointmentsRepo = {
     return urls;
   },
 };
+
+/** Chave de tradução para os erros das RPCs de cancelar/reagendar do cliente. */
+export function clientApptErrorKey(e: unknown): string | null {
+  const msg = String((e as any)?.message ?? '');
+  const code = ['prazo_expirado', 'status_invalido', 'horario_bloqueado', 'data_invalida', 'sem_permissao', 'nao_encontrado']
+    .find((c) => msg === c || msg.startsWith(c));
+  return code ? `apptErr.${code}` : null;
+}

@@ -392,13 +392,13 @@ export const dashboardRepo = {
     metadata?: Record<string, any>;
   }) {
     try {
-      await supabase.rpc('registrar_atividade_dashboard', {
+      // O servidor grava em nome de quem chamou (input.userId é ignorado).
+      await supabase.rpc('registrar_atividade', {
         p_clinica: input.clinicaId,
         p_tipo: input.tipo,
         p_titulo: input.titulo,
         p_descricao: input.descricao,
         p_metadata: input.metadata ?? {},
-        p_user_id: input.userId ?? null,
       });
     } catch (e) {
       console.warn('Falha ao logar atividade dashboard:', e);

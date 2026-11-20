@@ -1,7 +1,7 @@
 // ============================================================================
 // Helper compartilhado: integração Asaas (PIX + cartão de crédito)
 // ----------------------------------------------------------------------------
-// A chave de API é POR CLÍNICA (pagamentos_config.chave_api) — multi-tenant.
+// A chave de API é POR CLÍNICA, guardada no Vault (rpc pagamento_segredos).
 // Docs: https://docs.asaas.com/
 // ============================================================================
 
@@ -30,7 +30,10 @@ async function asaasFetch(
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const desc = json?.errors?.[0]?.description ?? `Asaas HTTP ${res.status}`;
-    throw new Error(desc);
+    // Etapa que falhou (sem ids) — ajuda a diagnosticar sem expor dados.
+    const etapa = `${init?.method ?? 'GET'} ${path.split('?')[0].replace(/\/(pay|cus|sub|wh)_[A-Za-z0-9]+/g, '/:id')}`;
+    console.error('[asaas]', res.status, etapa, JSON.stringify(json?.errors ?? json));
+    throw new Error(`${desc} [${etapa} → ${res.status}]`);
   }
   return json;
 }
@@ -163,9 +166,16 @@ export async function createPayment(
   };
 
   if (input.metodo === 'pix') {
-    const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);
-    result.pixPayload = qr.payload;
-    result.pixQrBase64 = qr.encodedImage;
+    try {
+      const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);
+      result.pixPayload = qr.payload;
+      result.pixQrBase64 = qr.encodedImage;
+    } catch (e) {
+      // Sem QR (ex.: conta da clínica sem chave Pix): não deixa cobrança órfã.
+      await asaasFetch(ambiente, apiKey, `/payments/${payment.id}`, { method: 'DELETE' }).catch(() => {});
+      console.error('[asaas] QR Pix indisponível:', (e as Error).message);
+      throw new Error('PIX indisponível nesta clínica no momento. Pague com cartão ou na clínica.');
+    }
   }
 
   return result;
@@ -361,4 +371,91 @@ export async function getPixQrCode(
   paymentId: string,
 ): Promise<{ payload?: string; encodedImage?: string }> {
   return await asaasFetch(ambiente, apiKey, `/payments/${paymentId}/pixQrCode`);
+}
+
+// ============================================================================
+// Reconsulta de pagamento e cadastro de webhook (Fase 1)
+// ============================================================================
+
+/** Busca a cobrança direto no Asaas (fonte da verdade para o webhook). */
+export async function getPayment(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  paymentId: string,
+): Promise<{ id: string; status: string; value: number; deleted?: boolean; externalReference?: string | null; subscription?: string | null; dueDate?: string | null; invoiceUrl?: string | null; bankSlipUrl?: string | null }> {
+  return await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`);
+}
+
+/** Status do Asaas que indicam estorno/contestação. */
+export function isRefundStatus(status: string): boolean {
+  return (
+    status === 'REFUNDED' ||
+    status === 'REFUND_REQUESTED' ||
+    status === 'REFUND_IN_PROGRESS' ||
+    status === 'CHARGEBACK_REQUESTED' ||
+    status === 'CHARGEBACK_DISPUTE' ||
+    status === 'AWAITING_CHARGEBACK_REVERSAL'
+  );
+}
+
+/** Testa se a chave de API é válida (lista 1 cliente). */
+export async function validateApiKey(ambiente: AsaasAmbiente, apiKey: string): Promise<boolean> {
+  const res = await fetch(asaasBase(ambiente) + '/customers?limit=1', {
+    headers: { access_token: apiKey },
+  });
+  return res.ok;
+}
+
+export const PAYMENT_WEBHOOK_EVENTS = [
+  'PAYMENT_CONFIRMED',
+  'PAYMENT_RECEIVED',
+  'PAYMENT_OVERDUE',
+  'PAYMENT_DELETED',
+  'PAYMENT_REFUNDED',
+  'PAYMENT_REFUND_DENIED',
+  'PAYMENT_CHARGEBACK_REQUESTED',
+];
+
+export async function createWebhook(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  input: { name: string; url: string; email: string; authToken: string; events?: string[] },
+): Promise<string> {
+  const res = await asaasFetch(ambiente, apiKey, '/webhooks', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: input.name,
+      url: input.url,
+      email: input.email,
+      enabled: true,
+      interrupted: false,
+      apiVersion: 3,
+      authToken: input.authToken,
+      sendType: 'SEQUENTIALLY',
+      events: input.events ?? PAYMENT_WEBHOOK_EVENTS,
+    }),
+  });
+  return res.id as string;
+}
+
+export async function deleteWebhook(ambiente: AsaasAmbiente, apiKey: string, webhookId: string): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/webhooks/${encodeURIComponent(webhookId)}`, { method: 'DELETE' });
+}
+
+/** Token aleatório (hex) para o webhook — o Asaas exige 32 a 255 caracteres. */
+export function randomToken(bytes = 32): string {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Comparação de strings em tempo constante (tokens de webhook). */
+export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  const n = Math.max(ea.length, eb.length);
+  for (let i = 0; i < n; i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
 }

@@ -23,6 +23,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { NotificationBell } from '@/components/common/NotificationBell';
+import { UserNotificationsBell } from '@/components/common/UserNotificationsBell';
 import { TrialBanner } from '@/components/common/TrialBanner';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -221,6 +222,7 @@ export function AdminShell() {
 
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden md:inline-flex"><LanguageSwitcher compact /></span>
+            <UserNotificationsBell />
             <NotificationBell />
             <ClinicSwitcher compact />
             <div className="hidden text-right sm:block">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CreditCard, Info, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -20,11 +20,14 @@ const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'manual', label: 'Manual (sem gateway)' },
 ];
 
-const DEFAULT_CFG: Omit<PagamentoConfigModel, 'clinicaId'> = {
+type CfgForm = Omit<PagamentoConfigModel, 'clinicaId'>;
+
+const DEFAULT_CFG: CfgForm = {
   ativo: false,
   provedor: 'asaas',
   ambiente: 'sandbox',
-  chaveApi: '',
+  chaveApiFinal: null,
+  webhookRegistradoEm: null,
   chavePublica: '',
   aceitaPix: true,
   aceitaCartao: true,
@@ -36,7 +39,9 @@ export default function AdminPagamentosPage() {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [cfg, setCfg] = useState<Omit<PagamentoConfigModel, 'clinicaId'>>(DEFAULT_CFG);
+  const [cfg, setCfg] = useState<CfgForm>(DEFAULT_CFG);
+  const [novaChave, setNovaChave] = useState('');
+  const [removing, setRemoving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -60,9 +65,16 @@ export default function AdminPagamentosPage() {
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
     setCfg((prev) => ({ ...prev, [key]: value }));
 
+  const errMsg = (code?: string, message?: string) => {
+    const known = ['invalid_key', 'webhook_error', 'forbidden'];
+    if (code && known.includes(code)) return t(`pag.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
+    return message ?? t('common.saveError');
+  };
+
   const handleSave = async () => {
     if (!clinicaAtivaId) return;
-    if (cfg.ativo && cfg.provedor !== 'manual' && !cfg.chaveApi?.trim()) {
+    const chave = novaChave.trim();
+    if (cfg.ativo && cfg.provedor === 'asaas' && !cfg.chaveApiFinal && !chave) {
       toast.error(t('pag.apiKeyRequired'));
       return;
     }
@@ -72,15 +84,44 @@ export default function AdminPagamentosPage() {
     }
     setSaving(true);
     try {
-      await pagamentosRepo.saveConfig(clinicaAtivaId, {
-        ...cfg,
+      // 1) Chave nova → Vault + webhook (no servidor). Precisa vir antes de
+      //    ativar, para o gateway nunca ficar ativo sem chave.
+      if (chave && cfg.provedor === 'asaas') {
+        const r = await pagamentosRepo.salvarChaveAsaas(clinicaAtivaId, cfg.ambiente, chave);
+        if (!r.ok) {
+          toast.error(errMsg(r.code, r.message));
+          return;
+        }
+        setNovaChave('');
+      }
+      const { chaveApiFinal: _f, webhookRegistradoEm: _w, ...rest } = cfg;
+      const saved = await pagamentosRepo.saveConfig(clinicaAtivaId, {
+        ...rest,
         percentualSinal: Math.min(Math.max(cfg.percentualSinal || 0, 1), 100),
       });
+      const { clinicaId: _omit, ...savedRest } = saved;
+      setCfg(savedRest);
       toast.success(t('pag.saved'));
     } catch (e: any) {
       toast.error(e?.message ?? t('common.saveError'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRemoveKey = async () => {
+    if (!clinicaAtivaId || !window.confirm(t('pag.removeKeyConfirm'))) return;
+    setRemoving(true);
+    try {
+      const r = await pagamentosRepo.removerChaveAsaas(clinicaAtivaId);
+      if (!r.ok) {
+        toast.error(errMsg(r.code, r.message));
+        return;
+      }
+      setCfg((prev) => ({ ...prev, ativo: false, chaveApiFinal: null, webhookRegistradoEm: null }));
+      toast.success(t('pag.keyRemoved'));
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -134,14 +175,20 @@ export default function AdminPagamentosPage() {
               <option value="producao">{t('pag.production')}</option>
             </select>
           </div>
-          <Input
-            label={t('pag.apiKey')}
-            type="password"
-            value={cfg.chaveApi ?? ''}
-            onChange={(e) => set('chaveApi', e.target.value)}
-            placeholder={t('pag.apiKeyPlaceholder')}
-            autoComplete="off"
-          />
+          <div>
+            <Input
+              label={cfg.chaveApiFinal ? t('pag.apiKeyReplace') : t('pag.apiKey')}
+              type="password"
+              value={novaChave}
+              onChange={(e) => setNovaChave(e.target.value)}
+              placeholder={cfg.chaveApiFinal ? `•••• ${cfg.chaveApiFinal}` : t('pag.apiKeyPlaceholder')}
+              autoComplete="off"
+              disabled={cfg.provedor !== 'asaas'}
+            />
+            {cfg.provedor !== 'asaas' && cfg.provedor !== 'manual' && (
+              <p className="mt-1 text-xs text-ink-muted">{t('pag.onlyAsaas')}</p>
+            )}
+          </div>
           <Input
             label={t('pag.publicKey')}
             value={cfg.chavePublica ?? ''}
@@ -150,6 +197,27 @@ export default function AdminPagamentosPage() {
             autoComplete="off"
           />
         </div>
+
+        {cfg.chaveApiFinal && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider p-3">
+            <div className="flex items-start gap-2 text-sm">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-success" />
+              <div>
+                <p className="font-semibold text-primary">
+                  {t('pag.keySaved')} •••• {cfg.chaveApiFinal}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  {cfg.webhookRegistradoEm
+                    ? `${t('pag.webhookOk')} ${new Date(cfg.webhookRegistradoEm).toLocaleString()}`
+                    : t('pag.webhookMissing')}
+                </p>
+              </div>
+            </div>
+            <Button variant="text" leftIcon={<Trash2 className="h-4 w-4" />} loading={removing} onClick={handleRemoveKey}>
+              {t('pag.removeKey')}
+            </Button>
+          </div>
+        )}
 
         <div>
           <label className="label">{t('pag.acceptedMethods')}</label>

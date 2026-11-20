@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Check, Clock, Sparkles } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
-import { appointmentsRepo } from '@/repositories/appointments';
-import { notificationsRepo } from '@/repositories/notifications';
+import toast from 'react-hot-toast';
+import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
 import { useT, useI18n } from '@/i18n';
@@ -52,22 +52,13 @@ export default function CancelarAgendamentoPage() {
     setError(null);
     setLoading(true);
     try {
-      await appointmentsRepo.cancel(appointment.id);
-      try {
-        const fmtFull = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
-        if (appointment.clinicaId) {
-          await notificationsRepo.notifyClinicAdmins(appointment.clinicaId, {
-            titulo: 'Agendamento Cancelado',
-            mensagem: `O agendamento de ${appointment.servicoNome} com ${appointment.profissionalNome} no dia ${fmtFull} às ${fmtTime(dt)} foi cancelado.`,
-            tipo: 'cancelamento',
-          });
-        }
-      } catch {
-        // notifications optional
-      }
+      const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
+      if (reembolsoPendente) toast(t('cancelAppt.refundPending'));
+      // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
       navigate('/sucesso-cancelamento');
     } catch (e: any) {
-      setError(t('cancelAppt.cancelError') + (e?.message ?? ''));
+      const key = clientApptErrorKey(e);
+      setError(key ? t(key) : t('cancelAppt.cancelError') + (e?.message ?? ''));
     } finally {
       setLoading(false);
     }

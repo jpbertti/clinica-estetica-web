@@ -93,11 +93,11 @@ export default function AdminNovoAgendamentoPage() {
   }, [waitlist, loadingProcedures, services]);
 
   useEffect(() => {
-    if (step !== 'client') return;
+    if (step !== 'client' || !clinicaAtivaId) return;
     const handle = setTimeout(async () => {
       setLoadingClients(true);
       try {
-        const all = await clientsRepo.list(clientSearch.trim() || undefined);
+        const all = await clientsRepo.list(clientSearch.trim() || undefined, clinicaAtivaId);
         setClients(all.slice(0, 30));
       } catch (e: any) {
         toast.error(e?.message ?? t('anovoag.loadClientsError'));
@@ -107,7 +107,7 @@ export default function AdminNovoAgendamentoPage() {
     }, 250);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, clientSearch]);
+  }, [step, clientSearch, clinicaAtivaId]);
 
   const filteredServices = useMemo(() => {
     const q = procedureSearch.trim().toLowerCase();

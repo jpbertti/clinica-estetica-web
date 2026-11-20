@@ -7,9 +7,10 @@
 // Invocação (cliente autenticado — JWT no Authorization):
 //   POST {
 //     appointmentId, metodo: 'pix'|'cartao_credito', tipo: 'total'|'sinal',
-//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv },
-//     desconto?: { valorOriginal, descontoValor, descontoTipo, descontoMotivo, valorTotal }
+//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv }
 //   }
+// O valor cobrado é sempre o valor_total gravado no agendamento (desconto de
+// fidelidade já aplicado pelo RPC fidelidade_resgatar). Nada de valor vem do app.
 //
 // PIX  → retorna { status:'pendente', transacaoId, pix:{ payload, qrBase64 } }.
 //        A confirmação chega depois pelo `asaas-webhook` (marca o agendamento pago).
@@ -17,7 +18,7 @@
 //        { status:'confirmado', transacaoId }.
 //
 // Pré-requisitos: pagamentos_config da clínica com ativo=true, provedor='asaas'
-// e chave_api preenchida. Caso contrário retorna 'gateway_not_configured' e o
+// e chave de API salva no Vault (via payment-config). Caso contrário retorna 'gateway_not_configured' e o
 // frontend cai no fluxo simulado.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -78,7 +79,7 @@ Deno.serve(async (req: Request) => {
     return fail('invalid_json');
   }
 
-  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card, desconto } = body ?? {};
+  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card } = body ?? {};
   if (!appointmentId || (metodo !== 'pix' && metodo !== 'cartao_credito')) {
     return fail('invalid_input');
   }
@@ -96,21 +97,23 @@ Deno.serve(async (req: Request) => {
   if (ag.cliente_id !== user.id) return fail('forbidden');
   if (ag.pago) return fail('already_paid');
 
-  // Config de pagamento da clínica.
-  const { data: cfg } = await svc
+  // Config de pagamento da clínica (a chave de API vem do Vault).
+  const { data: cfgRow } = await svc
     .from('pagamentos_config')
-    .select('ativo, provedor, ambiente, chave_api, permite_sinal, percentual_sinal')
+    .select('permite_sinal, percentual_sinal')
     .eq('clinica_id', ag.clinica_id)
     .maybeSingle();
-  if (!cfg || !cfg.ativo || cfg.provedor !== 'asaas' || !cfg.chave_api) {
+  const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: ag.clinica_id }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const s = seg as any;
+  if (!cfgRow || !s || !s.ativo || s.provedor !== 'asaas' || !s.chave_api) {
     return fail('gateway_not_configured');
   }
+  const cfg = { ...cfgRow, ambiente: s.ambiente as string, chave_api: s.chave_api as string };
   const ambiente = (cfg.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
   // Valor recalculado no servidor.
-  const base = Number(
-    desconto?.valorTotal ?? ag.valor_total ?? ag.valor_original ?? 0,
-  );
+  const base = Number(ag.valor_total ?? 0);
   const pct = cfg.permite_sinal ? Math.min(Math.max(Number(cfg.percentual_sinal ?? 50), 1), 100) : 100;
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
@@ -180,7 +183,6 @@ Deno.serve(async (req: Request) => {
         status: confirmed ? 'confirmado' : 'pendente',
         pix_payload: payment.pixPayload ?? null,
         pix_qr_base64: payment.pixQrBase64 ?? null,
-        desconto: desconto ?? null,
       })
       .select('id')
       .single();
@@ -194,7 +196,6 @@ Deno.serve(async (req: Request) => {
         tipo,
         parcelas: Number(parcelas) || 1,
         valor,
-        desconto: desconto ?? null,
       });
     }
 

@@ -26,7 +26,7 @@ import {
 } from '@/repositories';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
-import { supabase } from '@/lib/supabase';
+import { professionalsRepo } from '@/repositories/professionals';
 import { useAppConfig } from '@/stores/appConfig';
 import type {
   AppointmentModel,
@@ -147,12 +147,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
     }
     let comissao = 0;
     try {
-      const { data } = await supabase
-        .from('perfis')
-        .select('comissao_agendamentos_percentual')
-        .eq('id', appointment.profissionalId)
-        .single();
-      comissao = Number(data?.comissao_agendamentos_percentual ?? 0);
+      comissao = await professionalsRepo.getCommissionPct(appointment.profissionalId);
     } catch { /* sem comissão */ }
     await appointmentsRepo.updateStatusOrPayment({
       appointmentId: ag,

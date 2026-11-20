@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
 import { supabase } from '@/lib/supabase';
-import { appointmentsRepo } from '@/repositories/appointments';
+import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { professionalsRepo, type OccupiedTime } from '@/repositories/professionals';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
@@ -140,13 +140,33 @@ function Picker({
           return;
         }
         const dow = selectedDate.getDay();
+        const profData = await professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate);
+
+        // Mesma regra da tela de agendar: horário do profissional (cruzado com o
+        // da clínica quando os dois existem); sem horário do profissional, vale
+        // o da clínica.
+        const isOpen = (cfg: any) => !!cfg && cfg.fechado !== true;
+        const work = profData.work as any;
         const ch = clinicMap[dow];
-        if (!ch || ch.fechado) {
+        const clinicOpen = isOpen(ch);
+        let winStart: string | undefined;
+        let winEnd: string | undefined;
+        if (isOpen(work)) {
+          winStart = work.hora_inicio;
+          winEnd = work.hora_fim;
+          if (clinicOpen) {
+            if (ch.hora_inicio.localeCompare(winStart!) > 0) winStart = ch.hora_inicio;
+            if (ch.hora_fim.localeCompare(winEnd!) < 0) winEnd = ch.hora_fim;
+          }
+        } else if (!work && clinicOpen) {
+          winStart = ch.hora_inicio;
+          winEnd = ch.hora_fim;
+        }
+        if (!winStart || !winEnd || winStart.localeCompare(winEnd) >= 0) {
           setSlots([]);
           return;
         }
         const allOccupied: OccupiedTime[] = await professionalsRepo.getAnyOccupiedTimes(selectedDate, appointment.id);
-        const profData = await professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate);
         (profData.blocks as any[]).forEach((b) => {
           if (b.dia_todo) return;
           if (b.hora_inicio && b.hora_fim) {
@@ -171,8 +191,8 @@ function Picker({
         }
 
         const duration = appointment.servicoDuracao ?? 60;
-        const startTime = professionalsRepo.parseTimeToDate(ch.hora_inicio, selectedDate);
-        const endTime = professionalsRepo.parseTimeToDate(ch.hora_fim, selectedDate);
+        const startTime = professionalsRepo.parseTimeToDate(winStart, selectedDate);
+        const endTime = professionalsRepo.parseTimeToDate(winEnd, selectedDate);
         const now = new Date();
         const isToday =
           selectedDate.getFullYear() === now.getFullYear() &&
@@ -226,12 +246,13 @@ function Picker({
     try {
       const [h, m] = selectedStartTime.split(':').map((x) => parseInt(x, 10));
       const newDateTime = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), h, m);
-      await appointmentsRepo.reschedule(appointment.id, newDateTime.toISOString());
+      await appointmentsRepo.reagendarComoCliente(appointment.id, newDateTime.toISOString());
       toast.success(t('resch.success'));
       onClose();
       navigate('/reagendamento-sucesso');
     } catch (e: any) {
-      toast.error(e?.message ?? t('resch.error'));
+      const key = clientApptErrorKey(e);
+      toast.error(key ? t(key) : e?.message ?? t('resch.error'));
     } finally {
       setUpdating(false);
     }

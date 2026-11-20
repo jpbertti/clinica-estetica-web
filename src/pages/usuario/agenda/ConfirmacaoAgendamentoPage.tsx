@@ -210,21 +210,10 @@ export default function ConfirmacaoAgendamentoPage() {
         status: 'pendente',
       });
 
-      // 5. Notifica admins e profissional
+      // 5. Admins e profissional são avisados pelo banco (trigger
+      //    trg_notificar_evento_cliente). Aqui só o aviso do próprio cliente.
       try {
-        const interval = `${fmtTime(start)} - ${fmtTime(end)}`;
         const datStr = `${String(start.getDate()).padStart(2, '0')}/${String(start.getMonth() + 1).padStart(2, '0')}/${start.getFullYear()}`;
-        await notificationsRepo.notifyClinicAdmins(clinicaId, {
-          titulo: 'Novo Agendamento',
-          mensagem: `Um novo agendamento foi feito para ${serviceName} às ${interval} no dia ${datStr}.`,
-          tipo: 'agendamento',
-        });
-        await notificationsRepo.create({
-          userId: data.professionalId,
-          titulo: 'Novo Agendamento',
-          mensagem: `Você tem um novo agendamento: ${serviceName} às ${interval} no dia ${datStr}.`,
-          tipo: 'agendamento',
-        });
         // Notifica o próprio cliente (feed de notificações do usuário).
         await notificationsRepo.create({
           userId: clientId,

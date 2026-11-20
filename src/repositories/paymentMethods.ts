@@ -19,7 +19,8 @@ export const paymentMethodsRepo = {
   async list(clinicaId: string): Promise<FormaPagamentoModel[]> {
     const { data, error } = await supabase
       .from('formas_pagamento_clinica')
-      .select('*')
+      // Só colunas liberadas ao app (o token do cartão fica restrito ao servidor).
+      .select('id, clinica_id, brand, last4, exp, principal, ativo, criado_em')
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('principal', { ascending: false })

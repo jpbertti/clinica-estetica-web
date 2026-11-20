@@ -11,7 +11,8 @@ const mapConfig = (row: any): PagamentoConfigModel => ({
   ativo: !!row.ativo,
   provedor: (row.provedor ?? 'manual') as PagamentoProvedor,
   ambiente: (row.ambiente ?? 'sandbox') as PagamentoAmbiente,
-  chaveApi: row.chave_api,
+  chaveApiFinal: row.chave_api_final ?? null,
+  webhookRegistradoEm: row.webhook_registrado_em ?? null,
   chavePublica: row.chave_publica,
   aceitaPix: !!row.aceita_pix,
   aceitaCartao: !!row.aceita_cartao,
@@ -20,7 +21,7 @@ const mapConfig = (row: any): PagamentoConfigModel => ({
 });
 
 export const pagamentosRepo = {
-  /** Config completa (admin) — inclui a chave de API. */
+  /** Config do admin (sem a chave: ela fica no Vault; só os 4 últimos dígitos). */
   async getConfig(clinicaId: string): Promise<PagamentoConfigModel | null> {
     const { data, error } = await supabase
       .from('pagamentos_config')
@@ -33,7 +34,7 @@ export const pagamentosRepo = {
 
   async saveConfig(
     clinicaId: string,
-    input: Omit<PagamentoConfigModel, 'clinicaId'>,
+    input: Omit<PagamentoConfigModel, 'clinicaId' | 'chaveApiFinal' | 'webhookRegistradoEm'>,
   ): Promise<PagamentoConfigModel> {
     const { data, error } = await supabase
       .from('pagamentos_config')
@@ -43,7 +44,6 @@ export const pagamentosRepo = {
           ativo: input.ativo,
           provedor: input.provedor,
           ambiente: input.ambiente,
-          chave_api: input.chaveApi ?? null,
           chave_publica: input.chavePublica ?? null,
           aceita_pix: input.aceitaPix,
           aceita_cartao: input.aceitaCartao,
@@ -56,6 +56,31 @@ export const pagamentosRepo = {
       .single();
     if (error) throw error;
     return mapConfig(data);
+  },
+
+  /**
+   * Salva a chave Asaas no Vault e cadastra o webhook na conta da clínica
+   * (Edge Function `payment-config`). Erros voltam como `code`.
+   */
+  async salvarChaveAsaas(
+    clinicaId: string,
+    ambiente: PagamentoAmbiente,
+    chaveApi: string,
+  ): Promise<{ ok: boolean; code?: string; message?: string; chaveFinal?: string }> {
+    const { data, error } = await supabase.functions.invoke('payment-config', {
+      body: { action: 'salvar', clinicaId, ambiente, chaveApi },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
+  },
+
+  /** Remove a chave Asaas do Vault, o webhook no Asaas e desativa o gateway. */
+  async removerChaveAsaas(clinicaId: string): Promise<{ ok: boolean; code?: string; message?: string }> {
+    const { data, error } = await supabase.functions.invoke('payment-config', {
+      body: { action: 'remover', clinicaId },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as any;
   },
 
   /**
@@ -77,13 +102,6 @@ export const pagamentosRepo = {
       expiryMonth: string;
       expiryYear: string;
       ccv: string;
-    };
-    desconto?: {
-      valorOriginal: number;
-      descontoValor: number;
-      descontoTipo: 'reais' | 'percentual';
-      descontoMotivo: string;
-      valorTotal: number;
     };
   }): Promise<{
     ok: boolean;

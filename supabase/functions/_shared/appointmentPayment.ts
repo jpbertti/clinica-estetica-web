@@ -10,13 +10,6 @@ export interface TransacaoLike {
   tipo: 'total' | 'sinal';
   parcelas: number | null;
   valor: number;
-  desconto?: {
-    valorOriginal: number;
-    descontoValor: number;
-    descontoTipo: 'reais' | 'percentual';
-    descontoMotivo: string;
-    valorTotal: number;
-  } | null;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -32,13 +25,8 @@ export async function markAppointmentPaid(svc: any, tx: TransacaoLike): Promise<
     pagamento_tipo: tx.tipo,
   };
 
-  if (tx.desconto) {
-    updates.valor_original = tx.desconto.valorOriginal;
-    updates.desconto_valor = tx.desconto.descontoValor;
-    updates.desconto_tipo = tx.desconto.descontoTipo;
-    updates.desconto_motivo = tx.desconto.descontoMotivo;
-    updates.valor_total = tx.desconto.valorTotal;
-  }
+  // Desconto de fidelidade não vem daqui: o RPC fidelidade_resgatar já gravou
+  // valor_total/desconto no agendamento antes da cobrança.
 
   // Pagamento integral confirma o agendamento; sinal mantém pendente.
   if (tx.tipo === 'total') {

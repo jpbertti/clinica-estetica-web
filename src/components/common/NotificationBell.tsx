@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
+  Activity,
   Bell,
   Briefcase,
   Calendar,
@@ -213,7 +214,7 @@ export function NotificationBell() {
         title={t('nb.activities')}
         aria-label={t('nb.activities')}
       >
-        <Bell className="h-5 w-5" />
+        <Activity className="h-5 w-5" />
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
