@@ -6,9 +6,6 @@ import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_BG = '#F6F4EF';
-const COLOR_ACCENT = '#C7A36B';
 
 export default function AlterarSenhaPage() {
   const navigate = useNavigate();
@@ -66,8 +63,7 @@ export default function AlterarSenhaPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
@@ -77,12 +73,11 @@ export default function AlterarSenhaPage() {
         <form onSubmit={submit} className="space-y-6 py-6 px-4 md:px-6 lg:px-8">
           <div>
             <h2
-              className="font-display text-2xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold text-primary"
             >
               {t('pwd.securityHeading')}
             </h2>
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-ink-light">
               {t('pwd.securitySub')}
             </p>
           </div>
@@ -113,8 +108,7 @@ export default function AlterarSenhaPage() {
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
           {success && (
             <p
-              className="rounded-lg px-4 py-3 text-sm font-semibold text-white"
-              style={{ backgroundColor: '#16A34A' }}
+              className="rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
             >
               {success}
             </p>
@@ -123,8 +117,7 @@ export default function AlterarSenhaPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY}}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
           >
             {loading ? (
               <Spinner size="sm" className="text-white" />
@@ -169,9 +162,9 @@ function PasswordField({
         />
         <button type="button" tabIndex={-1} onClick={onToggle}>
           {visible ? (
-            <Eye className="h-5 w-5 text-gray-400" />
+            <Eye className="h-5 w-5 text-ink-light" />
           ) : (
-            <EyeOff className="h-5 w-5 text-gray-400" />
+            <EyeOff className="h-5 w-5 text-ink-light" />
           )}
         </button>
       </div>

@@ -1,12 +1,14 @@
+import { COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_ACCENT_LIGHT, COLOR_BG_CARD, COLOR_DIVIDER, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_INK_MUTED, COLOR_PRIMARY, COLOR_PRIMARY_50, COLOR_PRIMARY_600, COLOR_PRIMARY_700, COLOR_SOFT_GREEN, COLOR_WHITE } from '@/theme/tokens';
+
 // CSS escopado (sob `.vas`) da tela de Assinatura — adaptado do mockup
 // assinatura/Assinatura.html. Não vaza para o resto do app.
 export const ASSINATURA_CSS = `
 .vas{
-  --green:#2F5E46; --green-600:#264C39; --green-700:#1E3C2D; --green-900:#14271D;
-  --green-50:#F2F7F4; --green-100:#E9F0EC;
-  --gold:#C7A36B; --gold-600:#B08A4E; --gold-light:#F0E6D2;
-  --card:#FAF9F6; --white:#FFFFFF;
-  --ink:#2B2B2B; --muted:#6E8F7B; --ink-light:rgba(0,0,0,0.54); --divider:#E4E0D7;
+  --green:${COLOR_PRIMARY}; --green-600:${COLOR_PRIMARY_600}; --green-700:${COLOR_PRIMARY_700}; --green-900:${COLOR_PRIMARY_700};
+  --green-50:${COLOR_PRIMARY_50}; --green-100:${COLOR_SOFT_GREEN};
+  --gold:${COLOR_ACCENT}; --gold-600:${COLOR_ACCENT_INK}; --gold-light:${COLOR_ACCENT_LIGHT};
+  --card:${COLOR_BG_CARD}; --white:${COLOR_WHITE}; --error:${COLOR_ERROR};
+  --ink:${COLOR_INK}; --muted:${COLOR_INK_MUTED}; --ink-light:${COLOR_INK_LIGHT}; --divider:${COLOR_DIVIDER};
   --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
   --sh-xs:0 1px 2px rgba(31,40,34,0.05); --sh-sm:0 2px 8px rgba(31,40,34,0.06);
   --sh-md:0 8px 24px rgba(31,40,34,0.08); --sh-lg:0 20px 48px -12px rgba(31,40,34,0.18);
@@ -48,7 +50,7 @@ export const ASSINATURA_CSS = `
 .vas .hero-sub::before{content:"";position:absolute;top:-150px;right:-80px;width:460px;height:460px;background:radial-gradient(circle,rgba(199,163,107,0.28),transparent 62%);pointer-events:none;}
 .vas .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;}
 .vas .hero-l .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);border-radius:var(--r-pill);padding:6px 16px;font-size:12px;font-weight:600;}
-.vas .hero-l .tag .dot{width:8px;height:8px;border-radius:50%;background:#7ee0a0;box-shadow:0 0 0 4px rgba(126,224,160,0.25);}
+.vas .hero-l .tag .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(199,163,107,0.25);}
 .vas .hero-l .pname{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:#fff;margin-top:16px;line-height:1.05;}
 .vas .hero-l .pname span{color:var(--gold-light);font-style:italic;}
 .vas .hero-l .pdesc{color:rgba(255,255,255,0.78);font-size:14px;margin-top:8px;max-width:380px;}
@@ -114,7 +116,7 @@ export const ASSINATURA_CSS = `
 .vas .field .lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;display:block;}
 .vas .inp{width:100%;height:48px;border:1px solid var(--divider);background:var(--white);border-radius:12px;padding:0 16px;font-family:inherit;font-size:16px;color:var(--ink);transition:border-color .2s,box-shadow .2s;}
 .vas .inp:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,94,70,0.1);}
-.vas .inp::placeholder{color:#A9B6AD;}
+.vas .inp::placeholder{color:var(--ink-light);}
 .vas .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .vas .pix-box,.vas .boleto-box{text-align:center;padding:8px 0 4px;display:flex;flex-direction:column;align-items:center;}
 .vas .pix-box .qr{width:140px;height:140px;margin:6px auto 16px;border-radius:var(--r-md);border:1px solid var(--divider);background-image:repeating-conic-gradient(var(--green-900) 0% 25%,#fff 0% 50%);background-size:14px 14px;box-shadow:var(--sh-xs);}
@@ -142,7 +144,7 @@ export const ASSINATURA_CSS = `
 .vas .foot-note .t{font-size:14px;color:var(--ink-light);}
 .vas .foot-note .t b{color:var(--green-700);}
 .vas .link-muted{font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-.vas .link-muted:hover{color:#C2553E;}
+.vas .link-muted:hover{color:var(--error);}
 
 @media (max-width:1080px){
   .vas .hero-grid{grid-template-columns:1fr;gap:24px;}

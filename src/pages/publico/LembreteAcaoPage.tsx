@@ -13,10 +13,8 @@ import {
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
 import { useT, useI18n } from '@/i18n';
 import { Spinner as UiSpinner } from '@/components/ui/Spinner';
+import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 
 type Estado =
   | { fase: 'carregando' }
@@ -131,7 +129,7 @@ function Detalhes({ appt }: { appt: AgendamentoPublico }) {
 function Linha({ Icon, texto }: { Icon: typeof Clock; texto: string }) {
   return (
     <div className="flex items-center gap-3">
-      <Icon className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
+      <Icon className="h-4 w-4 shrink-0 text-accent-bright" />
       <span className="text-sm font-medium capitalize text-ink">{texto}</span>
     </div>
   );
@@ -163,8 +161,7 @@ function Pronto({
         <button
           onClick={() => onAgir('confirmar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60 bg-primary"
         >
           {enviando === 'confirmar' ? <Spinner /> : <Check className="h-4 w-4" />}
           {jaConfirmado ? t('remind.keepConfirmed') : t('remind.confirmAppt')}
@@ -175,8 +172,7 @@ function Pronto({
             href={whatsappLink}
             target="_blank"
             rel="noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors hover:bg-bg"
-            style={{ borderColor: COLOR_PRIMARY, color: COLOR_PRIMARY }}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors hover:bg-bg border-primary text-primary"
           >
             <MessageCircle className="h-4 w-4" />
             {t('remind.talkAgent')}
@@ -186,8 +182,7 @@ function Pronto({
         <button
           onClick={() => onAgir('cancelar')}
           disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60"
-          style={{ color: COLOR_ACCENT_INK }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60 text-accent"
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
           {t('remind.cancelAppt')}
@@ -208,12 +203,12 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
         style={{ backgroundColor: confirmou ? `${COLOR_PRIMARY}15` : `${COLOR_ACCENT}1A` }}
       >
         {confirmou ? (
-          <CheckCircle2 className="h-9 w-9" style={{ color: COLOR_PRIMARY }} />
+          <CheckCircle2 className="h-9 w-9 text-primary" />
         ) : (
-          <XCircle className="h-9 w-9" style={{ color: COLOR_ACCENT }} />
+          <XCircle className="h-9 w-9 text-accent-bright" />
         )}
       </span>
-      <h2 className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+      <h2 className="font-display text-lg font-bold text-primary">
         {confirmou ? t('remind.doneConfirmedTitle') : t('remind.doneCanceledTitle')}
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
@@ -226,8 +221,7 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
           href={whatsappLink}
           target="_blank"
           rel="noreferrer"
-          className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-colors hover:bg-bg"
-          style={{ borderColor: COLOR_PRIMARY, color: COLOR_PRIMARY }}
+          className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-colors hover:bg-bg border-primary text-primary"
         >
           <MessageCircle className="h-4 w-4" />
           {t('remind.rescheduleClinic')}
@@ -240,7 +234,7 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
 function Carregando() {
   return (
     <div className="flex justify-center py-10">
-      <UiSpinner size="lg" style={{ color: COLOR_PRIMARY }} />
+      <UiSpinner className="text-primary" size="lg" />
     </div>
   );
 }
@@ -258,7 +252,7 @@ function Erro({ msg }: { msg: string }) {
 
 function Spinner({ accent }: { accent?: boolean }) {
   return (
-    <UiSpinner size="sm" style={{ color: accent ? COLOR_ACCENT : '#fff' }} />
+    <UiSpinner size="sm" style={{ color: accent ? COLOR_ACCENT : COLOR_WHITE }} />
   );
 }
 

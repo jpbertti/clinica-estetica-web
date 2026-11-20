@@ -19,10 +19,8 @@ import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
+import { COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 interface Purchase {
   id: string;
@@ -49,8 +47,7 @@ export default function MeusProdutosPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
@@ -63,16 +60,14 @@ export default function MeusProdutosPage() {
           ) : purchases.length === 0 ? (
             <div className="flex flex-col items-center py-20 text-center">
               <ShoppingBag
-                className="h-20 w-20"
-                style={{ color: `${COLOR_PRIMARY}1A` }}
+                className="h-20 w-20 text-primary/10"
               />
               <p
-                className="mt-6 font-display text-xl font-bold"
-                style={{ color: `${COLOR_PRIMARY}80` }}
+                className="mt-6 font-display text-xl font-bold text-primary/50"
               >
                 {t('cli.prod.emptyTitle')}
               </p>
-              <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}66` }}>
+              <p className="mt-2 text-sm text-primary/40">
                 {t('cli.prod.emptyDesc')}
               </p>
             </div>
@@ -108,13 +103,11 @@ function PurchaseCard({
   return (
     <button
       onClick={onClick}
-      className="w-full rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
-      style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.03)' }}
+      className="w-full rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev shadow-card"
     >
       <div className="flex items-start gap-4">
         <div
-          className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[12px] overflow-hidden"
-          style={{ backgroundColor: `${COLOR_PRIMARY}0D` }}
+          className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[12px] overflow-hidden bg-primary/5"
         >
           {purchase.produtos?.imagem_url ? (
             <img
@@ -123,26 +116,25 @@ function PurchaseCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <PackageIcon className="h-6 w-6" style={{ color: COLOR_PRIMARY }} />
+            <PackageIcon className="h-6 w-6 text-primary" />
           )}
         </div>
         <div className="flex-1 min-w-0">
           <p
-            className="font-display text-lg font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-lg font-bold leading-tight text-primary"
           >
             {purchase.produtos?.nome ?? t('cli.prod.product')}
           </p>
-          <p className="mt-1 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
+          <p className="mt-1 text-sm text-ink-light">
             {t('cli.prod.quantity')}: {purchase.quantidade}
           </p>
           {purchase.profissional && (
-            <p className="mt-0.5 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
+            <p className="mt-0.5 text-sm text-ink-light">
               {t('cli.prod.seller')}: {purchase.profissional.nome_completo}
             </p>
           )}
           {purchase.forma_pagamento && (
-            <p className="mt-0.5 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
+            <p className="mt-0.5 text-sm text-ink-light">
               {t('cli.prod.payment')}: {formaPagamentoLabel(purchase.forma_pagamento)}
             </p>
           )}
@@ -151,17 +143,17 @@ function PurchaseCard({
           {currency(purchase.valor_total ?? 0)}
         </p>
       </div>
-      <div className="my-4 border-t border-gray-100" />
+      <div className="my-4 border-t border-divider" />
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5" style={{ color: '#9CA3AF' }} />
-          <span className="text-xs text-gray-500">{formatted}</span>
+          <Calendar className="h-3.5 w-3.5 text-ink-light" />
+          <span className="text-xs text-ink-light">{formatted}</span>
         </div>
         <span
           className="rounded-full px-3 py-0.5 text-xs font-extrabold"
           style={{
-            backgroundColor: 'rgba(34,197,94,0.1)',
-            color: '#15803D',
+            backgroundColor: `${COLOR_PRIMARY}1A`,
+            color: COLOR_PRIMARY,
           }}
         >
           {t('cli.prod.paidBadge')}
@@ -191,19 +183,17 @@ function PurchaseDetailDialog({
       >
         {/* Header */}
         <div
-          className="px-6 py-8 text-center"
-          style={{ backgroundColor: `${COLOR_PRIMARY}0A` }}
+          className="px-6 py-8 text-center bg-primary/5"
         >
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white shadow">
-            <ShoppingBag className="h-7 w-7" style={{ color: COLOR_ACCENT }} />
+            <ShoppingBag className="h-7 w-7 text-accent-bright" />
           </div>
           <h3
-            className="mt-5 font-display text-2xl font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="mt-5 font-display text-2xl font-bold text-primary"
           >
             {t('cli.prod.detailTitle')}
           </h3>
-          <p className="mt-2 text-xs font-bold text-gray-500">
+          <p className="mt-2 text-xs font-bold text-ink-light">
             {t('cli.prod.transactionId')}: #{purchase.id.slice(0, 8).toUpperCase()}
           </p>
           <button
@@ -211,7 +201,7 @@ function PurchaseDetailDialog({
             className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-black/5"
             aria-label={t('common.fechar')}
           >
-            <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <X className="h-5 w-5 text-primary" />
           </button>
         </div>
         {/* Body */}
@@ -257,11 +247,11 @@ function PurchaseDetailDialog({
           </div>
         </div>
         {/* Footer */}
-        <div className="bg-gray-50 p-5">
+        <div className="bg-bg-card p-5">
           <button
             onClick={onClose}
-            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-gray-500"
-            style={{ border: '1px solid #E5E7EB' }}
+            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-ink-light"
+            style={{ border: `1px solid ${COLOR_DIVIDER}` }}
           >
             {t('common.fechar')}
           </button>
@@ -283,16 +273,14 @@ function Row({
   return (
     <div className="flex items-start gap-4">
       <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}0D`, color: COLOR_PRIMARY }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary/5 text-primary"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-gray-500">{label}</p>
+        <p className="text-xs font-bold text-ink-light">{label}</p>
         <p
-          className="text-base font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="text-base font-bold text-primary"
         >
           {value}
         </p>

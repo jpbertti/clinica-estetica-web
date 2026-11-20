@@ -11,7 +11,6 @@ import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 
-const COLOR_BG = '#F6F4EF';
 
 export default function ClienteFidelidadePage() {
   const { userId } = useAuth();
@@ -51,7 +50,7 @@ export default function ClienteFidelidadePage() {
   };
 
   return (
-    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
+    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-3xl pb-10">
         <div className="gutter pt-6">
           <PageHeader back title={t('cli.fid.title')} className="mb-0" />

@@ -26,11 +26,10 @@ import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
 
 type TFunc = (key: string, params?: TParams) => string;
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
 
 /** Avisa o shell (badge do sino) que as notificações mudaram. */
 function notifyChanged() {
@@ -163,14 +162,14 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
 
   return (
     <div className="modal-overlay">
-      <div className="modal-panel max-w-lg" style={{ backgroundColor: '#F6F4EF' }}>
+      <div className="modal-panel max-w-lg bg-bg">
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.fechar')}>
+            <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.fechar')}>
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>{t('common.notificacoes')}</h2>
+            <h2 className="font-display text-2xl font-bold text-primary">{t('common.notificacoes')}</h2>
             <span className="w-8" />
           </div>
           {novas.length > 0 && (
@@ -194,7 +193,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
             <>
               {novas.length > 0 && (
                 <>
-                  <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.new')}</p>
+                  <p className="font-display text-lg font-bold text-primary">{t('un.new')}</p>
                   <div className="mt-4 space-y-4">
                     {novas.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
                   </div>
@@ -204,9 +203,9 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
               {grupos.map(([label, list], gi) => (
                 <div key={label} className={gi === 0 && novas.length > 0 ? '' : 'mt-6'}>
                   {gi === 0 && novas.length > 0 ? (
-                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.previous')}</p>
+                    <p className="font-display text-lg font-bold text-primary">{t('un.previous')}</p>
                   ) : (
-                    <p className="font-display text-sm font-bold" style={{ color: `${COLOR_PRIMARY}66` }}>{label}</p>
+                    <p className="font-display text-sm font-bold text-primary/40">{label}</p>
                   )}
                   <div className="mt-4 space-y-4">
                     {list.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
@@ -231,21 +230,21 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
     <button
       onClick={onTap}
       className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
-      style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? '1px solid #E0E0E0' : undefined }}
+      style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined }}
     >
-      {!n.isLida && <span className="absolute right-3 top-3 h-2 w-2 rounded-full" style={{ backgroundColor: COLOR_ACCENT }} />}
+      {!n.isLida && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent" />}
       <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent-bright">
           {iconFor(n.tipo)}
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{titulo}</p>
-          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-gray-600">{mensagem}</p>
+          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-ink-light">{mensagem}</p>
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs font-bold" style={{ color: `${COLOR_ACCENT}CC` }}>
+            <span className="text-xs font-bold text-accent-bright/80">
               {fmtHora(n.dataCriacao)} · {categoryLabel(n.tipo, t)}
             </span>
-            <ArrowRight className="h-3 w-3" style={{ color: `${COLOR_ACCENT}80` }} />
+            <ArrowRight className="h-3 w-3 text-accent-bright/50" />
           </div>
         </div>
       </div>
@@ -287,24 +286,24 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
 
   return (
     <div className="modal-overlay z-[60]" onClick={onClose}>
-      <div className="modal-panel max-w-lg" style={{ backgroundColor: '#F6F4EF' }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
+          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.detailTitle')}</h3>
+          <h3 className="font-display text-base font-bold text-primary">{t('un.detailTitle')}</h3>
           <span className="w-9" />
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <div className="rounded-[24px] bg-white p-6 shadow-elev">
             <div className="flex items-start gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 {iconFor(n.tipo, 'h-6 w-6')}
               </span>
               <div className="min-w-0 flex-1">
-                <h4 className="font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>{titulo}</h4>
-                <p className="text-xs font-medium text-gray-500">{fmtDataHora(n.dataCriacao, lang)}</p>
+                <h4 className="font-display text-xl font-bold text-primary">{titulo}</h4>
+                <p className="text-xs font-medium text-ink-light">{fmtDataHora(n.dataCriacao, lang)}</p>
               </div>
             </div>
 
@@ -318,7 +317,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 <p className="meta-label mt-6">{t('un.message')}</p>
               </>
             )}
-            <p className="mt-2 whitespace-pre-line text-base leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{mensagem}</p>
+            <p className="mt-2 whitespace-pre-line text-base leading-[1.5] text-primary/80">{mensagem}</p>
 
             {/* Clínica de origem da notificação (nome, endereço, telefone). */}
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (
@@ -328,20 +327,20 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 <div className="mt-3 space-y-2">
                   {clinica.nome && (
                     <div className="flex items-center gap-2">
-                      <Building2 className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
-                      <span className="text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{clinica.nome}</span>
+                      <Building2 className="h-4 w-4 shrink-0 text-accent-bright" />
+                      <span className="text-sm font-semibold text-primary">{clinica.nome}</span>
                     </div>
                   )}
                   {clinica.endereco && (
                     <div className="flex items-start gap-2">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
-                      <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.endereco}</span>
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
+                      <span className="text-sm text-primary/80">{clinica.endereco}</span>
                     </div>
                   )}
                   {clinica.telefone && (
                     <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 shrink-0" style={{ color: COLOR_ACCENT }} />
-                      <span className="text-sm" style={{ color: `${COLOR_PRIMARY}CC` }}>{clinica.telefone}</span>
+                      <Phone className="h-4 w-4 shrink-0 text-accent-bright" />
+                      <span className="text-sm text-primary/80">{clinica.telefone}</span>
                     </div>
                   )}
                 </div>
@@ -359,7 +358,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center">
       <span className="meta-label flex-[2]">{label}</span>
-      <span className="flex-[3] text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{value}</span>
+      <span className="flex-[3] text-sm font-semibold text-primary">{value}</span>
     </div>
   );
 }

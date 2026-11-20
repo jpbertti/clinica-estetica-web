@@ -34,11 +34,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import toast from 'react-hot-toast';
+import { COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
-const COLOR_SOFT_GREEN = '#6E8F7B';
 
 type EditField = 'nome' | 'email' | 'telefone';
 
@@ -183,8 +180,7 @@ export default function PerfilPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-16">
         {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
@@ -200,13 +196,7 @@ export default function PerfilPage() {
           <div className="flex flex-col items-center text-center">
             <div className="relative">
               <div
-                className="overflow-hidden rounded-full bg-white"
-                style={{
-                  width: 140,
-                  height: 140,
-                  border: '4px solid #FFFFFF',
-                  boxShadow: '0 8px 15px rgba(0,0,0,0.1)',
-                }}
+                className="overflow-hidden rounded-full bg-white shadow-elev" style={{ width: 140, height: 140, border: `4px solid ${COLOR_WHITE}` }}
               >
                 <img
                   src={
@@ -220,12 +210,7 @@ export default function PerfilPage() {
               <button
                 onClick={onAvatarClick}
                 disabled={updating}
-                className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60"
-                style={{
-                  backgroundColor: COLOR_ACCENT,
-                  border: '3px solid #FFFFFF',
-                  boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-                }}
+                className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 bg-accent shadow-card" style={{ border: `3px solid ${COLOR_WHITE}` }}
                 aria-label={t('cli.perfil.changePhoto')}
               >
                 <Camera className="h-5 w-5 text-white" />
@@ -240,14 +225,12 @@ export default function PerfilPage() {
             </div>
 
             <h2
-              className="mt-6 font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="mt-6 font-display text-2xl font-bold md:text-3xl text-primary"
             >
               {userNome ?? t('cli.perfil.user')}
             </h2>
             <p
-              className="mt-2 text-sm italic"
-              style={{ color: `${COLOR_SOFT_GREEN}B3` }}
+              className="mt-2 text-sm italic text-ink-muted/70"
             >
               {formatDate(userCriadoEm)}
             </p>
@@ -257,25 +240,19 @@ export default function PerfilPage() {
           <div>
             <div className="flex items-center gap-3">
               <div
-                className="flex h-9 w-9 items-center justify-center rounded-[10px]"
-                style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
               >
-                <UserIcon className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                <UserIcon className="h-5 w-5 text-primary" />
               </div>
               <h3
-                className="font-display text-xl font-bold md:text-2xl"
-                style={{ color: COLOR_PRIMARY }}
+                className="font-display text-xl font-bold md:text-2xl text-primary"
               >
                 {t('cli.perfil.personalInfo')}
               </h3>
             </div>
 
             <div
-              className="mt-4 rounded-[20px] bg-white p-5"
-              style={{
-                border: `1px solid ${COLOR_ACCENT}1A`,
-                boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-              }}
+              className="mt-4 rounded-[20px] bg-white p-5 border border-accent/10 shadow-card"
             >
               <div className="grid grid-cols-1 gap-5 pl-1">
                 <InfoRow
@@ -301,14 +278,12 @@ export default function PerfilPage() {
         <section className="mt-8 px-4 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-[10px]"
-              style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
             >
-              <Settings className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+              <Settings className="h-5 w-5 text-primary" />
             </div>
             <h3
-              className="font-display text-xl font-bold md:text-2xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-xl font-bold md:text-2xl text-primary"
             >
               {t('nav.configuracoes')}
             </h3>
@@ -440,7 +415,7 @@ export default function PerfilPage() {
 
       {updating && (
         <div className="modal-overlay">
-          <Spinner size="lg" style={{ color: COLOR_ACCENT }} />
+          <Spinner className="text-accent-bright" size="lg" />
         </div>
       )}
 
@@ -497,7 +472,7 @@ function InfoRow({
         >
           {label}
         </p>
-        <p className="mt-1 truncate text-sm" style={{ color: '#2B2B2B' }}>
+        <p className="mt-1 truncate text-sm text-ink">
           {value}
         </p>
       </div>
@@ -525,32 +500,26 @@ function ActionItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
-      style={{
-        border: `1px solid ${COLOR_ACCENT}1A`,
-        boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-      }}
+      className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
     >
       <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="font-display text-lg font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-lg font-bold text-primary"
         >
           {title}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-sm" style={{ color: COLOR_SOFT_GREEN }}>
+          <p className="mt-0.5 text-sm text-ink-muted">
             {subtitle}
           </p>
         )}
       </div>
-      <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+      <ChevronRight className="h-5 w-5 text-accent-bright" />
     </button>
   );
 }
@@ -589,8 +558,7 @@ function EditDialog({
         className="modal-panel max-w-md overflow-y-auto p-6"
       >
         <h3
-          className="font-display text-xl font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-xl font-bold text-primary"
         >
           {t('ana.edit')} {title}
         </h3>
@@ -612,19 +580,14 @@ function EditDialog({
           <button
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50"
-            style={{
-              color: COLOR_PRIMARY,
-              border: `1px solid ${COLOR_PRIMARY}1A`,
-            }}
+            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-primary border border-primary/10"
           >
             {t('common.cancelar')}
           </button>
           <button
             onClick={onSave}
             disabled={saving}
-            className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-60"
-            style={{ backgroundColor: COLOR_PRIMARY}}
+            className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-60 bg-primary"
           >
             {saving ? (
               <Spinner size="sm" className="text-white" />

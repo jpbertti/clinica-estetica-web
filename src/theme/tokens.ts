@@ -22,3 +22,35 @@ export const COLOR_BG_CARD = '#FAF9F6';
 export const COLOR_INK = '#2B2B2B';
 export const COLOR_INK_MUTED = '#6E8F7B';
 export const COLOR_DIVIDER = '#E0E0E0';
+export const COLOR_INK_LIGHT = 'rgba(0,0,0,0.54)';
+export const COLOR_WHITE = '#FFFFFF';
+export const COLOR_SOFT_GREEN = '#E9F0EC';
+export const COLOR_PRIMARY_50 = '#F2F7F4';
+
+export const COLOR_ERROR = '#B00020';
+export const COLOR_ERROR_LIGHT = '#FDECEA';
+export const COLOR_WARNING = '#9A5B13';
+export const COLOR_WARNING_LIGHT = '#FBF1E1';
+export const COLOR_INFO = '#2F5D7C';
+export const COLOR_INFO_LIGHT = '#E8EFF4';
+
+/** Sombras (iguais às do Tailwind: `shadow-card` e `shadow-elev`). */
+export const SHADOW_CARD = '0 2px 8px rgba(0,0,0,0.06)';
+export const SHADOW_ELEV = '0 4px 16px rgba(0,0,0,0.08)';
+
+/** Séries de gráfico, nesta ordem: marca primeiro, depois tons de apoio que não brigam com ela. */
+export const CHART_PALETTE = [
+  COLOR_PRIMARY, COLOR_ACCENT, COLOR_INK_MUTED, COLOR_INFO, COLOR_WARNING, COLOR_ERROR, '#6B5B95', '#3E8A84',
+];
+
+/** Cores por profissional na grade da agenda (só para diferenciar colunas e blocos). */
+export const PROF_PALETTE = [
+  { bg: '#E8F1FC', border: '#9DC3F0', bar: '#4A90D9', text: '#1B3A5B' }, // azul
+  { bg: '#FCEFE0', border: '#F0C896', bar: '#E0922F', text: '#6B4218' }, // laranja
+  { bg: '#FCE6EE', border: '#F0A9C4', bar: '#D9558A', text: '#6B2042' }, // rosa
+  { bg: '#E5F5EC', border: '#A0DBB8', bar: '#3FAE6E', text: '#1B4F33' }, // verde
+  { bg: '#EFEAFB', border: '#C3B4ED', bar: '#7E5BD9', text: '#37246B' }, // roxo
+  { bg: '#E2F4F4', border: '#9ADCDC', bar: '#34A8A8', text: '#134949' }, // teal
+  { bg: '#FCEDE6', border: '#F2B79E', bar: '#E0682F', text: '#6B2D18' }, // coral
+  { bg: '#EDF0F5', border: '#B7C2D6', bar: '#5B6F95', text: '#26334D' }, // azul-cinza
+] as const;

@@ -10,12 +10,10 @@ import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_ERROR_LIGHT, COLOR_PRIMARY, COLOR_SOFT_GREEN, COLOR_WHITE } from '@/theme/tokens';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 export default function MeusPacotesPage() {
   const { userId } = useAuth();
@@ -54,8 +52,7 @@ export default function MeusPacotesPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
@@ -145,17 +142,16 @@ function PackageCard({
   // Cor/rótulo do badge de status do contrato.
   const statusLabel = cancelado ? t('cli.pkg.statusCancelled') : concluido ? t('cli.pkg.statusDone') : t('cli.pkg.statusInUse');
   const statusBg = cancelado
-    ? 'rgba(220,38,38,0.2)'
+    ? `${COLOR_ERROR}33`
     : concluido
-      ? 'rgba(74,222,128,0.2)'
+      ? `${COLOR_SOFT_GREEN}33`
       : `${COLOR_ACCENT}33`;
-  const statusBorder = cancelado ? '#DC2626' : concluido ? '#4ADE80' : COLOR_ACCENT;
-  const statusColor = cancelado ? '#FCA5A5' : concluido ? '#86EFAC' : '#FFFFFF';
+  const statusBorder = cancelado ? COLOR_ERROR : concluido ? COLOR_SOFT_GREEN : COLOR_ACCENT;
+  const statusColor = cancelado ? COLOR_ERROR_LIGHT : concluido ? COLOR_SOFT_GREEN : COLOR_WHITE;
 
   return (
     <div
-      className="overflow-hidden rounded-[24px] bg-white"
-      style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.04)' }}
+      className="overflow-hidden rounded-[24px] bg-white shadow-elev"
     >
       {/* Header gradient */}
       <div
@@ -182,7 +178,7 @@ function PackageCard({
             <span
               className="text-xs font-bold"
               style={{
-                color: pago ? 'rgba(255,255,255,0.7)' : 'rgba(252,165,165,0.9)',
+                color: pago ? `${COLOR_WHITE}B2` : `${COLOR_ERROR_LIGHT}E6`,
               }}
             >
               {pago ? t('cli.pkg.paid') : t('cli.pkg.unpaid')}
@@ -190,14 +186,7 @@ function PackageCard({
           </div>
         </div>
         <p
-          className="mt-2 text-sm leading-snug"
-          style={{
-            color: 'rgba(255,255,255,0.8)',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
+          className="mt-2 text-sm leading-snug text-white/80" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
         >
           {pacote.template?.descricao ?? t('cli.pkg.defaultDesc')}
         </p>
@@ -207,41 +196,33 @@ function PackageCard({
       <div className="p-5">
         <div className="flex items-center justify-between">
           <span
-            className="text-sm font-medium"
-            style={{ color: 'rgba(0,0,0,0.4)' }}
+            className="text-sm font-medium text-black/40"
           >
             {t('cli.pkg.sessionsDone')}
           </span>
           <span
-            className="text-base font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="text-base font-bold text-primary"
           >
             {realizadas} / {totais}
           </span>
         </div>
 
-        <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-200">
+        <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-divider">
           <div
-            className="h-full rounded-full transition-all"
-            style={{
-              backgroundColor: COLOR_ACCENT,
-              width: `${progresso * 100}%`,
-              boxShadow: `0 2px 4px ${COLOR_ACCENT}4D`,
-            }}
+            className="h-full rounded-full transition-all bg-accent" style={{ width: `${progresso * 100}%`, boxShadow: `0 2px 4px ${COLOR_ACCENT}4D` }}
           />
         </div>
 
         <div className="mt-5 flex items-center gap-2">
-          <CalendarRange className="h-4 w-4" style={{ color: COLOR_ACCENT }} />
-          <span className="text-xs text-gray-500">
+          <CalendarRange className="h-4 w-4 text-accent-bright" />
+          <span className="text-xs text-ink-light">
             {t('cli.pkg.purchasedOnPrefix')}{formatDate(pacote.criadoEm ?? pacote.dataContratacao)}
           </span>
         </div>
 
         <button
           onClick={onOpen}
-          className="inline-flex items-center justify-center mt-5 w-full rounded-xl h-12 text-base font-semibold text-white"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="inline-flex items-center justify-center mt-5 w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
         >
           {t('cli.pkg.view')}
         </button>
@@ -249,7 +230,7 @@ function PackageCard({
         {realizadas === 0 && pacote.status !== 'cancelado' && (
           <button
             onClick={onCancel}
-            className="mt-3 w-full py-2 text-sm font-bold text-red-500"
+            className="mt-3 w-full py-2 text-sm font-bold text-status-error"
           >
             {t('cli.pkg.cancelTitle')}
           </button>

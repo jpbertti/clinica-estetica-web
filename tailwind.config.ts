@@ -33,10 +33,12 @@ const config: Config = {
           'error-light': '#FDECEA',
           success: '#2F5E46',
           'success-light': '#E9F0EC',
-          info: '#1976D2',
-          'info-light': '#E3F2FD',
-          warning: '#ED6C02',
-          'warning-light': '#FFF4E5',
+          // Informação: azul-ardósia, calmo, ao lado do verde e do dourado.
+          info: '#2F5D7C',
+          'info-light': '#E8EFF4',
+          // Aviso: âmbar escuro (contraste 5:1 no branco), no lugar do laranja forte.
+          warning: '#9A5B13',
+          'warning-light': '#FBF1E1',
         },
         divider: '#E0E0E0',
         'soft-green': '#E9F0EC',
@@ -75,6 +77,8 @@ const config: Config = {
       boxShadow: {
         card: '0 2px 8px rgba(0,0,0,0.06)',
         elev: '0 4px 16px rgba(0,0,0,0.08)',
+        // Barra inferior fixa (sombra para cima).
+        nav: '0 -4px 16px rgba(0,0,0,0.05)',
       },
     },
   },

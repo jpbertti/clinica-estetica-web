@@ -111,7 +111,7 @@ export function ProfissionalShell() {
       )}
 
       {/* Navegação inferior */}
-      <nav ref={navRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+      <nav ref={navRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-nav">
         <div className="mx-auto flex max-w-md items-stretch justify-around px-2 py-2">
           {tabs.map((tt) => {
             const Icon = tt.icon;

@@ -7,8 +7,8 @@ import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { Spinner } from '@/components/ui/Spinner';
+import { COLOR_INK_LIGHT } from '@/theme/tokens';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col pb-20" style={{ backgroundColor: COLOR_BG }}>
+    <div className="flex min-h-screen flex-col pb-20 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />
@@ -85,12 +85,11 @@ export default function LoginPage() {
         {/* Form */}
         <div className="py-6 px-4 md:px-6 lg:px-8">
           <h1
-            className="font-display text-3xl font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-3xl font-bold leading-tight text-primary"
           >
             {t('auth.login.title')}
           </h1>
-          <p className="mt-2 text-sm text-[#6B6B6B]">
+          <p className="mt-2 text-sm text-ink-light">
             {t('auth.login.subtitle')}
           </p>
 
@@ -102,7 +101,7 @@ export default function LoginPage() {
               {t('auth.email')}
             </p>
             <div className="input-shell">
-              <Mail className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
+              <Mail className="h-5 w-5 shrink-0 text-primary" />
               <input
                 type="email"
                 autoComplete="email"
@@ -120,7 +119,7 @@ export default function LoginPage() {
               {t('auth.password')}
             </p>
             <div className="input-shell">
-              <Lock className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
+              <Lock className="h-5 w-5 shrink-0 text-primary" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
@@ -136,9 +135,9 @@ export default function LoginPage() {
                 className="shrink-0"
               >
                 {showPassword ? (
-                  <Eye className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                  <Eye className="h-5 w-5 text-primary" />
                 ) : (
-                  <EyeOff className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+                  <EyeOff className="h-5 w-5 text-primary" />
                 )}
               </button>
             </div>
@@ -148,8 +147,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70"
-              style={{ backgroundColor: COLOR_PRIMARY}}
+              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
             >
               {loading ? (
                 <Spinner size="sm" className="text-white" />
@@ -161,17 +159,16 @@ export default function LoginPage() {
               )}
             </button>
 
-            <div className="mt-8 text-center text-sm" style={{ color: '#6B6B6B' }}>
+            <div className="mt-8 text-center text-sm text-ink-light">
               {t('auth.login.noAccount')}{' '}
               <Link
                 to="/cadastro"
-                className="font-bold hover:underline"
-                style={{ color: COLOR_PRIMARY, letterSpacing: '0.5px' }}
+                className="font-bold hover:underline text-primary" style={{ letterSpacing: '0.5px' }}
               >
                 {t('auth.login.register')}
               </Link>
             </div>
-            <div className="mb-4 mt-3 text-center text-sm" style={{ color: '#6B6B6B' }}>
+            <div className="mb-4 mt-3 text-center text-sm text-ink-light">
               {t('auth.login.ownerQuestion')}{' '}
               <Link
                 to="/cadastro-clinica"
@@ -180,7 +177,7 @@ export default function LoginPage() {
                 {t('auth.login.registerClinic')}
               </Link>
             </div>
-            <div className="mb-8 text-center text-xs" style={{ color: '#9A9A9A' }}>
+            <div className="mb-8 text-center text-xs" style={{ color: COLOR_INK_LIGHT }}>
               <Link to="/privacidade" className="hover:underline">{t('legal.privacy')}</Link>
               {' · '}
               <Link to="/termos" className="hover:underline">{t('legal.terms')}</Link>

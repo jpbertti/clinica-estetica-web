@@ -10,7 +10,6 @@ import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -260,8 +259,7 @@ export default function ConfirmacaoAgendamentoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
@@ -271,8 +269,7 @@ export default function ConfirmacaoAgendamentoPage() {
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white"
-            style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
+            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
           >
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
@@ -285,10 +282,9 @@ export default function ConfirmacaoAgendamentoPage() {
                   />
                 ) : (
                   <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[550px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[550px] bg-primary/10"
                   >
-                    <Sparkles className="h-16 w-16" style={{ color: COLOR_PRIMARY }} />
+                    <Sparkles className="h-16 w-16 text-primary" />
                   </div>
                 )}
               </div>
@@ -298,11 +294,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 {data.clientName && (
                   <div className="mb-3 flex justify-center">
                     <span
-                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
-                      style={{
-                        backgroundColor: `${COLOR_ACCENT}1A`,
-                        color: COLOR_ACCENT,
-                      }}
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold bg-accent/10 text-accent-bright"
                     >
                       <User className="h-3 w-3" />
                       {t('cfm.clientPrefix')}{data.clientName}
@@ -311,19 +303,17 @@ export default function ConfirmacaoAgendamentoPage() {
                 )}
 
                 <h2
-                  className={cn(
+                  className={cn('text-primary', 
                     'text-center font-display font-bold leading-tight',
                     pacoteNome ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'
                   )}
-                  style={{ color: COLOR_PRIMARY }}
                 >
                   {(pacoteNome ?? serviceName) ?? ''}
                 </h2>
 
                 {pacoteNome && procedimentoNome && (
                   <p
-                    className="mt-2 text-center text-lg font-semibold"
-                    style={{ color: `${COLOR_PRIMARY}CC` }}
+                    className="mt-2 text-center text-lg font-semibold text-primary/80"
                   >
                     {procedimentoNome}
                   </p>
@@ -339,12 +329,12 @@ export default function ConfirmacaoAgendamentoPage() {
                 {/* Detail cards */}
                 <div className="mt-6 space-y-3">
                   <DetailCard
-                    icon={<CalendarDays className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<CalendarDays className="h-5 w-5 text-primary" />}
                     label={t('cfm.dateLabel')}
                     value={formatDateBR(date)}
                   />
                   <DetailCard
-                    icon={<Clock className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />}
+                    icon={<Clock className="h-5 w-5 text-primary" />}
                     label={t('cfm.timeLabel')}
                     value={`${fmtTime(start)} - ${fmtTime(end)}`}
                   />
@@ -359,7 +349,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 </div>
 
                 {/* Divider + Total */}
-                <div className="mt-8 border-t border-[#F0F0F0]" />
+                <div className="mt-8 border-t border-divider" />
                 <div className="mt-6 flex items-center justify-between">
                   <span
                     className="text-sm font-semibold text-ink"
@@ -367,8 +357,7 @@ export default function ConfirmacaoAgendamentoPage() {
                     {t('cfm.totalService')}
                   </span>
                   <span
-                    className="font-display text-2xl font-bold"
-                    style={{ color: COLOR_PRIMARY }}
+                    className="font-display text-2xl font-bold text-primary"
                   >
                     {servicePrice}
                   </span>
@@ -382,8 +371,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 <button
                   disabled={loading}
                   onClick={submit}
-                  className="inline-flex mt-6 hidden w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 lg:flex"
-                  style={{ backgroundColor: COLOR_PRIMARY}}
+                  className="inline-flex mt-6 hidden w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 lg:flex bg-primary"
                 >
                   {loading ? (
                     <Spinner size="sm" className="text-white" />
@@ -397,8 +385,7 @@ export default function ConfirmacaoAgendamentoPage() {
 
           {/* Fine print */}
           <p
-            className="mt-8 text-center text-xs leading-relaxed"
-            style={{ color: 'rgba(0,0,0,0.45)' }}
+            className="mt-8 text-center text-xs leading-relaxed text-ink-light"
           >
             {t('cfm.finePrint')}
           </p>
@@ -408,8 +395,7 @@ export default function ConfirmacaoAgendamentoPage() {
           <button
             disabled={loading}
             onClick={submit}
-            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70"
-            style={{ backgroundColor: COLOR_PRIMARY}}
+            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 bg-primary"
           >
             {loading ? (
               <Spinner size="sm" className="text-white" />
@@ -436,12 +422,10 @@ function DetailCard({
 }) {
   return (
     <div
-      className="flex items-center gap-4 rounded-[15px] p-4"
-      style={{ backgroundColor: '#F9F9F9' }}
+      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
     >
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
-        style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
       >
         {icon}
       </div>
@@ -449,7 +433,7 @@ function DetailCard({
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold text-primary">
           {value}
         </p>
       </div>
@@ -468,15 +452,14 @@ function DetailCardAvatar({
 }) {
   return (
     <div
-      className="flex items-center gap-4 rounded-[15px] p-4"
-      style={{ backgroundColor: '#F9F9F9' }}
+      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
     >
       <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
       <div className="flex-1 min-w-0">
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold text-primary">
           {value}
         </p>
       </div>

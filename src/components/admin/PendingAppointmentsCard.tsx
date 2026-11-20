@@ -103,7 +103,7 @@ export function PendingAppointmentsCard({
         className={cn(
           'rounded-2xl p-4 text-left shadow-card transition',
           alert
-            ? 'bg-status-warning text-white ring-2 ring-status-warning/40 hover:brightness-95'
+            ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]'
             : 'bg-white hover:bg-bg'
         )}
       >
@@ -111,19 +111,19 @@ export function PendingAppointmentsCard({
           <span
             className={cn(
               'text-xs font-semibold',
-              alert ? 'text-white/90' : 'text-ink-muted'
+              alert ? 'text-status-warning' : 'text-ink-muted'
             )}
           >
             {t('dash.pending.title')}
           </span>
-          <span className={cn('shrink-0', alert ? 'text-white' : 'text-accent')}>
+          <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>
             <CalendarClock className="h-5 w-5" />
           </span>
         </div>
         <p
           className={cn(
-            'font-display text-2xl font-bold leading-tight',
-            alert ? 'text-white' : 'text-primary'
+            'num text-2xl font-bold leading-tight',
+            alert ? 'text-status-warning' : 'text-primary'
           )}
         >
           {total}

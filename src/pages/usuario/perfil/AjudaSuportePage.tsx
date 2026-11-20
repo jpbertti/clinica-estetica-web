@@ -16,10 +16,6 @@ import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { env } from '@/lib/env';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
-const COLOR_SOFT_GREEN = '#6E8F7B';
 
 interface FAQ {
   p: string;
@@ -148,8 +144,7 @@ export default function AjudaSuportePage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
@@ -163,17 +158,11 @@ export default function AjudaSuportePage() {
               <button
                 key={c.title}
                 onClick={() => setActiveTitle(c.title)}
-                className="flex flex-col items-center justify-center rounded-[16px] p-5 transition hover:shadow-elev"
-                style={{
-                  backgroundColor: '#FAF9F6',
-                  border: `1px solid ${COLOR_PRIMARY}0D`,
-                  aspectRatio: '1.4 / 1',
-                }}
+                className="flex flex-col items-center justify-center rounded-[16px] p-5 transition hover:shadow-elev bg-bg-card border border-primary/5" style={{ aspectRatio: '1.4 / 1' }}
               >
-                <div style={{ color: COLOR_PRIMARY }}>{c.icon}</div>
+                <div className="text-primary">{c.icon}</div>
                 <span
-                  className="mt-2 text-center font-display text-xs font-bold leading-tight"
-                  style={{ color: COLOR_PRIMARY }}
+                  className="mt-2 text-center font-display text-xs font-bold leading-tight text-primary"
                 >
                   {c.title}
                 </span>
@@ -185,8 +174,7 @@ export default function AjudaSuportePage() {
         {/* Contact channels */}
         <div className="px-4 md:px-6 lg:px-8">
           <h2
-            className="font-display text-lg font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-lg font-bold text-primary"
           >
             {t('cli.help.channels')}
           </h2>
@@ -207,8 +195,7 @@ export default function AjudaSuportePage() {
         </div>
 
         <p
-          className="mt-12 text-center text-xs"
-          style={{ color: `${COLOR_SOFT_GREEN}99` }}
+          className="mt-12 text-center text-xs text-ink-muted/60"
         >
           Vellora{env.appVersion ? ` · ${t('cli.help.version')} ${env.appVersion}` : ''}
         </p>
@@ -243,27 +230,24 @@ function ContactItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[16px] bg-white p-4 text-left transition hover:shadow-elev"
-      style={{ border: `1px solid ${COLOR_PRIMARY}0D` }}
+      className="flex w-full items-center gap-4 rounded-[16px] bg-white p-4 text-left transition hover:shadow-elev border border-primary/5"
     >
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-        style={{ backgroundColor: '#E9F0EC', color: COLOR_PRIMARY }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary"
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="font-display text-sm font-bold"
-          style={{ color: COLOR_PRIMARY }}
+          className="font-display text-sm font-bold text-primary"
         >
           {title}
         </p>
-        <p className="text-xs" style={{ color: COLOR_SOFT_GREEN }}>
+        <p className="text-xs text-ink-muted">
           {subtitle}
         </p>
       </div>
-      <ChevronRight className="h-5 w-5" style={{ color: COLOR_ACCENT }} />
+      <ChevronRight className="h-5 w-5 text-accent-bright" />
     </button>
   );
 }
@@ -284,19 +268,17 @@ function FAQSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="modal-panel max-w-2xl"
-        style={{ backgroundColor: COLOR_BG }}
+        className="modal-panel max-w-2xl bg-bg"
       >
         <div className="p-6 pb-4">
           <div className="flex items-center justify-between">
             <h3
-              className="font-display text-2xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold text-primary"
             >
               {title}
             </h3>
             <button onClick={onClose}>
-              <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+              <X className="h-5 w-5 text-primary" />
             </button>
           </div>
         </div>
@@ -304,18 +286,15 @@ function FAQSheet({
           {questions.map((q, i) => (
             <div
               key={i}
-              className="rounded-[16px] bg-white p-4"
-              style={{ border: `1px solid ${COLOR_PRIMARY}0D` }}
+              className="rounded-[16px] bg-white p-4 border border-primary/5"
             >
               <p
-                className="font-display text-sm font-bold"
-                style={{ color: COLOR_PRIMARY }}
+                className="font-display text-sm font-bold text-primary"
               >
                 {q.p}
               </p>
               <p
-                className="mt-2 whitespace-pre-line text-sm leading-relaxed"
-                style={{ color: COLOR_SOFT_GREEN }}
+                className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted"
               >
                 {q.r}
               </p>

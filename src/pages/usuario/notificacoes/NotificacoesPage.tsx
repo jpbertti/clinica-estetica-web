@@ -22,7 +22,7 @@ import { cn } from '@/lib/cn';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n, type Lang } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { COLOR_ACCENT, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
 import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: NotificationModel[] = [];
@@ -143,7 +143,7 @@ export default function NotificacoesPage() {
   }, [items, lang]);
 
   return (
-    <div className="min-h-full" style={{ backgroundColor: COLOR_BG }}>
+    <div className="min-h-full bg-bg">
       <div className="mx-auto max-w-6xl">
         <PageHeader
           back
@@ -218,8 +218,7 @@ export default function NotificacoesPage() {
 function SectionLabel({ label }: { label: string }) {
   return (
     <p
-      className="font-display text-base font-bold md:text-lg"
-      style={{ color: COLOR_PRIMARY }}
+      className="font-display text-base font-bold md:text-lg text-primary"
     >
       {label}
     </p>
@@ -229,8 +228,7 @@ function SectionLabel({ label }: { label: string }) {
 function DateLabel({ label }: { label: string }) {
   return (
     <p
-      className="font-display text-sm font-bold"
-      style={{ color: `${COLOR_PRIMARY}66` }}
+      className="font-display text-sm font-bold text-primary/40"
     >
       {label}
     </p>
@@ -253,24 +251,22 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
         !n.isLida && 'cursor-pointer'
       )}
       style={{
-        boxShadow: '0 4px 10px rgba(0,0,0,0.03)',
+        boxShadow: SHADOW_CARD,
         ...(!n.isLida
           ? { borderLeft: `4px solid ${COLOR_ACCENT}` }
-          : { border: '1px solid rgba(0,0,0,0.05)' }),
+          : { border: `1px solid ${COLOR_INK}0D` }),
       }}
     >
       {!n.isLida && (
         <span
-          className="absolute right-3 top-3 h-2 w-2 rounded-full"
-          style={{ backgroundColor: COLOR_ACCENT }}
+          className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent"
         />
       )}
       <div className="flex items-start gap-4">
         <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: COLOR_BG }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg"
         >
-          <Icon className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+          <Icon className="h-5 w-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
           <p
@@ -281,7 +277,7 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
           </p>
           <p
             className={cn('mt-1 text-sm leading-relaxed')}
-            style={{ color: n.isLida ? '#A0A0A0' : '#6B6B6B' }}
+            style={{ color: n.isLida ? COLOR_INK_LIGHT : COLOR_INK_LIGHT }}
           >
             {n.mensagem}
           </p>
@@ -295,8 +291,7 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
           )}
 
           <p
-            className="mt-3 text-xs font-bold"
-            style={{ color: '#A0A0A0', letterSpacing: '0.5px' }}
+            className="mt-3 text-xs font-bold text-ink-light" style={{ letterSpacing: '0.5px' }}
           >
             {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo))}
           </p>
@@ -310,8 +305,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
   const t = useT();
   return (
     <div
-      className="rounded-xl p-3"
-      style={{ backgroundColor: COLOR_BG, border: `1px solid ${COLOR_ACCENT}1A` }}
+      className="rounded-xl p-3 bg-bg border border-accent/10"
     >
       <p
         className="meta-label"
@@ -319,17 +313,16 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
         {field}
       </p>
       <div className="mt-3 rounded-lg bg-white px-3 py-3">
-        <p className="text-xs font-semibold text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
-        <p className="text-sm text-[#999] line-through">{oldVal}</p>
+        <p className="text-xs font-semibold text-ink-light">{t('cli.notif.changeOld')}</p>
+        <p className="text-sm text-ink-light line-through">{oldVal}</p>
       </div>
       <div
-        className="mt-2 rounded-lg px-3 py-3"
-        style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px solid ${COLOR_PRIMARY}1A` }}
+        className="mt-2 rounded-lg px-3 py-3 bg-primary/5 border border-primary/10"
       >
-        <p className="text-xs font-semibold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-xs font-semibold text-primary">
           {t('cli.notif.changeNew')}
         </p>
-        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold text-primary">
           {newVal}
         </p>
       </div>

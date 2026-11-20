@@ -4,7 +4,6 @@ import { ArrowLeft, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { Spinner } from '@/components/ui/Spinner';
 
 const HERO_IMAGE =
@@ -45,7 +44,7 @@ export default function EsqueciSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: COLOR_BG }}>
+    <div className="min-h-screen bg-bg">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
         {/* Header with Back Button */}
         <div className="p-6">
@@ -54,7 +53,7 @@ export default function EsqueciSenhaPage() {
             className="rounded-full p-2 transition hover:bg-black/5"
             aria-label={t('common.voltar')}
           >
-            <ArrowLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <ArrowLeft className="h-5 w-5 text-primary" />
           </button>
         </div>
 
@@ -69,12 +68,11 @@ export default function EsqueciSenhaPage() {
         {/* Title + subtitle (centered) */}
         <div className="mt-12 px-10 text-center">
           <h1
-            className="font-display text-3xl font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-3xl font-bold leading-tight text-primary"
           >
             {t('pwd.forgotTitle')}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#6B6B6B]">
+          <p className="mt-3 text-sm leading-relaxed text-ink-light">
             {t('pwd.forgotSub')}
           </p>
         </div>
@@ -94,7 +92,7 @@ export default function EsqueciSenhaPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t('pwd.emailPlaceholder')}
               />
-              <Mail className="h-5 w-5 shrink-0" style={{ color: '#D0D0D0' }} />
+              <Mail className="h-5 w-5 shrink-0 text-divider" />
             </div>
 
             {error && (
@@ -102,8 +100,7 @@ export default function EsqueciSenhaPage() {
             )}
             {success && (
               <p
-                className="mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-white"
-                style={{ backgroundColor: COLOR_PRIMARY }}
+                className="mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
               >
                 {success}
               </p>
@@ -112,8 +109,7 @@ export default function EsqueciSenhaPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-10 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70"
-              style={{ backgroundColor: COLOR_PRIMARY}}
+              className="mt-10 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
             >
               {loading ? (
                 <Spinner size="sm" className="text-white" />
@@ -128,7 +124,7 @@ export default function EsqueciSenhaPage() {
         <div className="mt-12 mb-8 flex justify-center">
           <button
             onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#6B6B6B] hover:text-[#404040]"
+            className="inline-flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink"
           >
             <LogIn className="h-[18px] w-[18px]" />
             {t('pwd.backToLogin')}

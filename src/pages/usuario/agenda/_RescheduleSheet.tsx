@@ -61,7 +61,7 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
         className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-status-warning-light text-status-warning">
           <RefreshCw className="h-8 w-8" />
         </div>
         <h2 className="mt-4 text-center font-display text-2xl font-bold text-primary">{t('resch.unavailableTitle')}</h2>

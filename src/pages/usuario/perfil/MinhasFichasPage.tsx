@@ -13,9 +13,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: FichaAnamneseModel[] = [];
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
 
 export default function MinhasFichasPage() {
   const { userId } = useAuth();
@@ -29,7 +26,7 @@ export default function MinhasFichasPage() {
   });
 
   return (
-    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8" style={{ backgroundColor: COLOR_BG }}>
+    <div className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
           <PageHeader back title={t('cli.fichas.title')} className="mb-0" />
@@ -46,18 +43,16 @@ export default function MinhasFichasPage() {
                 <button
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
-                  className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev"
-                  style={{ border: `1px solid ${COLOR_ACCENT}1A`, boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}
+                  className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]"
-                    style={{ backgroundColor: `${COLOR_PRIMARY}1A`, color: COLOR_PRIMARY }}>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary/10 text-primary">
                     <ClipboardList className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
+                    <p className="font-display text-lg font-bold text-primary">
                       {t('apd.formPrefix')}{f.modeloNome ?? f.tipo}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" style={{ color: COLOR_PRIMARY + '99' }}>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-primary/60">
                       {f.servicoNome && (
                         <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />{f.servicoNome}</span>
                       )}
@@ -69,7 +64,7 @@ export default function MinhasFichasPage() {
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="h-5 w-5 shrink-0" style={{ color: COLOR_ACCENT }} />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
                 </button>
               ))}
             </div>

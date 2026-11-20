@@ -1,12 +1,14 @@
+import { COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_ACCENT_LIGHT, COLOR_BG, COLOR_BG_CARD, COLOR_DIVIDER, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_INK_MUTED, COLOR_PRIMARY, COLOR_PRIMARY_50, COLOR_PRIMARY_600, COLOR_PRIMARY_700, COLOR_SOFT_GREEN, COLOR_WHITE } from '@/theme/tokens';
+
 // CSS escopado (sob `.vep`) da tela "Escolher plano" — adaptado do mockup
 // assinatura/Escolher Plano.html. Não vaza para o resto do app.
 export const ESCOLHER_PLANO_CSS = `
 .vep{
-  --green:#2F5E46; --green-600:#264C39; --green-700:#1E3C2D; --green-900:#14271D;
-  --green-50:#F2F7F4; --green-100:#E9F0EC;
-  --gold:#C7A36B; --gold-600:#B08A4E; --gold-light:#F0E6D2;
-  --bg-2:#EFEBE2; --card:#FAF9F6; --white:#FFFFFF;
-  --ink:#2B2B2B; --muted:#6E8F7B; --ink-light:rgba(0,0,0,0.54); --divider:#E4E0D7;
+  --green:${COLOR_PRIMARY}; --green-600:${COLOR_PRIMARY_600}; --green-700:${COLOR_PRIMARY_700}; --green-900:${COLOR_PRIMARY_700};
+  --green-50:${COLOR_PRIMARY_50}; --green-100:${COLOR_SOFT_GREEN};
+  --gold:${COLOR_ACCENT}; --gold-600:${COLOR_ACCENT_INK}; --gold-light:${COLOR_ACCENT_LIGHT};
+  --bg-2:${COLOR_BG}; --card:${COLOR_BG_CARD}; --white:${COLOR_WHITE}; --error:${COLOR_ERROR};
+  --ink:${COLOR_INK}; --muted:${COLOR_INK_MUTED}; --ink-light:${COLOR_INK_LIGHT}; --divider:${COLOR_DIVIDER};
   --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
   --sh-xs:0 1px 2px rgba(31,40,34,0.05); --sh-sm:0 2px 8px rgba(31,40,34,0.06);
   --sh-md:0 8px 24px rgba(31,40,34,0.08); --sh-lg:0 20px 48px -12px rgba(31,40,34,0.18);

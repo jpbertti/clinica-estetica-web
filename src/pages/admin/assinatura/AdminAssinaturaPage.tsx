@@ -35,6 +35,7 @@ import { ASSINATURA_CSS } from './assinaturaStyles';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { COLOR_WARNING, COLOR_WARNING_LIGHT } from '@/theme/tokens';
 
 const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -512,7 +513,7 @@ export default function AdminAssinaturaPage() {
                     <MoreVertical />
                   </button>
                   {menuId === f.id && (
-                    <div style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, background: '#fff', border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
+                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
                       {!f.principal && (
                         <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('setDefault', f)}>
                           <Star size={15} /> Tornar principal
@@ -521,7 +522,7 @@ export default function AdminAssinaturaPage() {
                       <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('deactivate', f)}>
                         <Ban size={15} /> Inativar
                       </button>
-                      <button type="button" style={{ ...KEBAB_ITEM, color: '#c0392b' }} onClick={() => acaoForma('remove', f)}>
+                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={() => acaoForma('remove', f)}>
                         <Trash2 size={15} /> Excluir
                       </button>
                     </div>
@@ -546,8 +547,8 @@ export default function AdminAssinaturaPage() {
                     <MoreVertical />
                   </button>
                   {menuId === 'legacy' && (
-                    <div style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, background: '#fff', border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
-                      <button type="button" style={{ ...KEBAB_ITEM, color: '#c0392b' }} onClick={acaoLegacy}>
+                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
+                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={acaoLegacy}>
                         <Trash2 size={15} /> Excluir
                       </button>
                     </div>
@@ -653,7 +654,7 @@ export default function AdminAssinaturaPage() {
                       </div>
                     )}
                     {cupomInfo && !cupomInfo.ok && (
-                      <div style={{ marginTop: 6, fontSize: 12.5, color: '#c0392b' }}>Cupom inválido ou expirado.</div>
+                      <div className="text-status-error" style={{ marginTop: 6, fontSize: 12.5 }}>Cupom inválido ou expirado.</div>
                     )}
                   </div>
                 )}
@@ -722,7 +723,7 @@ export default function AdminAssinaturaPage() {
 
           {/* CANCELAR / REATIVAR */}
           {assinatura?.status === 'cancelada' ? (
-            <div className="foot-note" style={{ background: '#fff8e6', borderColor: '#e6c200' }}>
+            <div className="foot-note" style={{ background: COLOR_WARNING_LIGHT, borderColor: COLOR_WARNING }}>
               <div className="t">
                 <b>Assinatura cancelada.</b> Você mantém o acesso até{' '}
                 <b>{fmtDate(assinatura.proximoVencimento ?? assinatura.trialAte)}</b>. Para voltar, escolha um plano novamente.

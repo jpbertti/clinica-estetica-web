@@ -237,14 +237,14 @@ export default function AdminDashboardPage() {
             {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
             <PendingAppointmentsCard />
             <StatCard icon={<CalendarDays className="h-5 w-5" />} label={t('dash.apptsInPeriod')} value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
-            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} tone="success" onClick={() => goDetail('concluidos')} />
-            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} tone="info" onClick={() => goDetail('confirmados')} />
-            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} tone="error" onClick={() => goDetail('cancelados')} />
-            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} tone="warning" onClick={() => goDetail('no_show')} />
+            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} onClick={() => goDetail('concluidos')} />
+            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} onClick={() => goDetail('confirmados')} />
+            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} onClick={() => goDetail('cancelados')} />
+            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} onClick={() => goDetail('no_show')} />
             <StatCard icon={<Users className="h-5 w-5" />} label={t('dash.clientsBase')} value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
             <StatCard icon={<Star className="h-5 w-5" />} label={t('dash.reviews')} value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} tone="success" onClick={() => goDetail('lembretes_enviados')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} tone={stats?.lembretesNaoEnviados ? 'error' : undefined} onClick={() => goDetail('lembretes_nao_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} onClick={() => goDetail('lembretes_enviados')} />
+            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
           </div>
 
           <h2 className="mb-3 font-display text-xl font-bold text-primary">{t('dash.quickActions')}</h2>
@@ -301,35 +301,34 @@ function MetricCard({ label, value, highlighted, onClick }: { label: string; val
   );
 }
 
-const STAT_TONE: Record<string, string> = {
-  success: 'text-status-success',
-  error: 'text-status-error',
-  warning: 'text-status-warning',
-  info: 'text-status-info',
-};
-
+/** Indicador (DESIGN.md › Cores): ícone e número sempre em verde; âmbar só quando há algo a fazer. */
 function StatCard({
   icon,
   label,
   value,
-  tone,
+  alert,
   onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  tone?: 'success' | 'error' | 'warning' | 'info';
+  alert?: boolean;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg">
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-2xl p-4 text-left shadow-card transition',
+        alert ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]' : 'bg-white hover:bg-bg',
+      )}
+    >
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-ink-muted">{label}</span>
-        <span className={cn('shrink-0', tone ? STAT_TONE[tone] : 'text-accent')}>{icon}</span>
+        <span className={cn('text-xs font-semibold', alert ? 'text-status-warning' : 'text-ink-muted')}>{label}</span>
+        <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>{icon}</span>
       </div>
-      <p className={cn('num text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
-        {value}
-      </p>
+      <p className={cn('num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>{value}</p>
     </button>
   );
 }

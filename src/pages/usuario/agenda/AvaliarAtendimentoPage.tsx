@@ -12,12 +12,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
-const COLOR_BG = '#F6F4EF';
-const COLOR_SOFT_GREEN = '#6E8F7B';
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
@@ -219,8 +215,7 @@ export default function AvaliarAtendimentoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
@@ -230,11 +225,7 @@ export default function AvaliarAtendimentoPage() {
         <div className="space-y-10 py-8 md:py-10 lg:py-12 px-4 md:px-6 lg:px-8">
           {/* Context card */}
           <div
-            className="flex items-center gap-4 rounded-[16px] bg-white p-4"
-            style={{
-              border: `1px solid ${COLOR_PRIMARY}0D`,
-              boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D`,
-            }}
+            className="flex items-center gap-4 rounded-[16px] bg-white p-4 border border-primary/5" style={{ boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D` }}
           >
             <div
               className="h-16 w-16 shrink-0 overflow-hidden rounded-full"
@@ -256,14 +247,12 @@ export default function AvaliarAtendimentoPage() {
                 {t('common.procedimento')}
               </p>
               <p
-                className="text-lg font-bold"
-                style={{ color: COLOR_PRIMARY }}
+                className="text-lg font-bold text-primary"
               >
                 {appointment.servicoNome ?? t('common.procedimento')}
               </p>
               <p
-                className="text-sm font-medium"
-                style={{ color: COLOR_SOFT_GREEN }}
+                className="text-sm font-medium text-ink-muted"
               >
                 {appointment.profissionalNome ?? t('common.profissional')}
               </p>
@@ -273,14 +262,12 @@ export default function AvaliarAtendimentoPage() {
           {/* Rating */}
           <div className="text-center">
             <h2
-              className="font-display text-2xl font-bold md:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold md:text-3xl text-primary"
             >
               {t('cli.eval.howWas')}
             </h2>
             <p
-              className="mt-2 text-sm font-medium"
-              style={{ color: COLOR_SOFT_GREEN }}
+              className="mt-2 text-sm font-medium text-ink-muted"
             >
               {t('cli.eval.opinionMatters')}
             </p>
@@ -307,8 +294,7 @@ export default function AvaliarAtendimentoPage() {
           {/* Tags */}
           <div className="text-center">
             <p
-              className="text-xs font-semibold"
-              style={{ color: `${COLOR_PRIMARY}80` }}
+              className="text-xs font-semibold text-primary/50"
             >
               {t('cli.eval.highlights')}
             </p>
@@ -321,8 +307,8 @@ export default function AvaliarAtendimentoPage() {
                     onClick={() => toggleTag(tag)}
                     className="rounded-full px-4 py-2 text-xs font-bold transition"
                     style={{
-                      backgroundColor: isSel ? COLOR_PRIMARY : '#FFFFFF',
-                      color: isSel ? '#FFFFFF' : COLOR_PRIMARY,
+                      backgroundColor: isSel ? COLOR_PRIMARY : COLOR_WHITE,
+                      color: isSel ? COLOR_WHITE : COLOR_PRIMARY,
                       border: `1px solid ${isSel ? COLOR_PRIMARY : `${COLOR_PRIMARY}1A`}`,
                       boxShadow: isSel ? `0 4px 8px ${COLOR_PRIMARY}4D` : 'none',
                     }}
@@ -337,8 +323,7 @@ export default function AvaliarAtendimentoPage() {
           {/* Comment */}
           <div>
             <p
-              className="mb-2 ml-1 text-sm font-bold"
-              style={{ color: COLOR_PRIMARY }}
+              className="mb-2 ml-1 text-sm font-bold text-primary"
             >
               {t('cli.eval.commentLabel')}
             </p>
@@ -354,8 +339,7 @@ export default function AvaliarAtendimentoPage() {
           {/* Photos */}
           <div>
             <p
-              className="mb-3 ml-1 text-sm font-bold"
-              style={{ color: COLOR_PRIMARY }}
+              className="mb-3 ml-1 text-sm font-bold text-primary"
             >
               {t('cli.eval.photosLabel')}
             </p>
@@ -369,7 +353,7 @@ export default function AvaliarAtendimentoPage() {
                   />
                   <button
                     onClick={() => removeImage(i)}
-                    className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white"
+                    className="absolute -right-2 -top-2 rounded-full bg-status-error p-1 text-white"
                     aria-label={t('cli.eval.removePhoto')}
                   >
                     <X className="h-3 w-3" />
@@ -384,10 +368,9 @@ export default function AvaliarAtendimentoPage() {
                     border: `2px solid ${COLOR_ACCENT}4D`,
                   }}
                 >
-                  <Camera className="h-7 w-7" style={{ color: COLOR_ACCENT }} />
+                  <Camera className="h-7 w-7 text-accent-bright" />
                   <span
-                    className="mt-1 text-xs font-extrabold"
-                    style={{ color: COLOR_ACCENT_INK }}
+                    className="mt-1 text-xs font-extrabold text-accent"
                   >
                     {t('cli.eval.add')}
                   </span>
@@ -396,8 +379,7 @@ export default function AvaliarAtendimentoPage() {
             </div>
             {images.length === 0 && (
               <p
-                className="mt-2 ml-1 text-xs italic"
-                style={{ color: COLOR_SOFT_GREEN }}
+                className="mt-2 ml-1 text-xs italic text-ink-muted"
               >
                 {t('cli.eval.photosHint')}
               </p>
@@ -419,11 +401,7 @@ export default function AvaliarAtendimentoPage() {
           <button
             disabled={!canSubmit || submitting}
             onClick={submit}
-            className="inline-flex w-full items-center justify-center gap-3 rounded-xl h-12 text-base font-semibold transition disabled:cursor-not-allowed"
-            style={{
-              backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D`,
-              color: 'white',
-            }}
+            className="inline-flex w-full items-center justify-center gap-3 rounded-xl h-12 text-base font-semibold transition disabled:cursor-not-allowed text-white" style={{ backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D` }}
           >
             {submitting ? (
               <Spinner size="sm" className="text-white" />
@@ -433,7 +411,7 @@ export default function AvaliarAtendimentoPage() {
                 <Sparkles
                   className="h-5 w-5"
                   style={{
-                    color: canSubmit ? COLOR_ACCENT : 'rgba(255,255,255,0.5)',
+                    color: canSubmit ? COLOR_ACCENT : `${COLOR_WHITE}80`,
                   }}
                 />
               </>

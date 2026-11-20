@@ -10,10 +10,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { COLOR_BG_CARD, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#FBF9F6';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -68,7 +66,7 @@ export default function CancelarAgendamentoPage() {
   return (
     <div
       className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      style={{ backgroundColor: COLOR_BG_CARD }}
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
@@ -79,14 +77,12 @@ export default function CancelarAgendamentoPage() {
           {/* Warning */}
           <div>
             <h2
-              className="font-display text-2xl font-bold leading-tight lg:text-3xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="font-display text-2xl font-bold leading-tight lg:text-3xl text-primary"
             >
               {t('cancelAppt.confirmQuestion')}
             </h2>
             <p
-              className="mt-3 text-sm leading-relaxed md:text-base"
-              style={{ color: 'rgba(0,0,0,0.55)' }}
+              className="mt-3 text-sm leading-relaxed md:text-base text-ink-light"
             >
               {t('cancelAppt.confirmDesc')}
             </p>
@@ -94,11 +90,7 @@ export default function CancelarAgendamentoPage() {
 
           {/* Compact appointment card */}
           <div
-            className="flex items-center gap-4 rounded-[20px] bg-white p-4"
-            style={{
-              boxShadow: `0 5px 15px ${COLOR_PRIMARY}0D`,
-              border: `1px solid ${COLOR_ACCENT}0D`,
-            }}
+            className="flex items-center gap-4 rounded-[20px] bg-white p-4 border border-accent/5" style={{ boxShadow: `0 5px 15px ${COLOR_PRIMARY}0D` }}
           >
             {appointment.servicoImagem ? (
               <img
@@ -108,30 +100,26 @@ export default function CancelarAgendamentoPage() {
               />
             ) : (
               <div
-                className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[12px]"
-                style={{ backgroundColor: `${COLOR_ACCENT}1A` }}
+                className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[12px] bg-accent/10"
               >
-                <Sparkles className="h-6 w-6" style={{ color: COLOR_ACCENT }} />
+                <Sparkles className="h-6 w-6 text-accent-bright" />
               </div>
             )}
             <div className="flex-1 min-w-0">
               <p
-                className="text-base font-bold"
-                style={{ color: COLOR_PRIMARY }}
+                className="text-base font-bold text-primary"
               >
                 {appointment.servicoNome ?? t('common.servico')}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span
-                  className="inline-flex items-center gap-1 text-xs"
-                  style={{ color: 'rgba(0,0,0,0.55)' }}
+                  className="inline-flex items-center gap-1 text-xs text-ink-light"
                 >
                   <Calendar className="h-3 w-3" />
                   {formatShortDate(dt)}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1 text-xs"
-                  style={{ color: 'rgba(0,0,0,0.55)' }}
+                  className="inline-flex items-center gap-1 text-xs text-ink-light"
                 >
                   <Clock className="h-3 w-3" />
                   {fmtTime(dt)}
@@ -143,8 +131,7 @@ export default function CancelarAgendamentoPage() {
           {/* Reason */}
           <div>
             <p
-              className="text-lg font-bold md:text-xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="text-lg font-bold md:text-xl text-primary"
             >
               {t('cancelAppt.reasonHeading')}
             </p>
@@ -159,7 +146,7 @@ export default function CancelarAgendamentoPage() {
                         'flex w-full items-center gap-3 rounded-[16px] px-4 py-3 transition'
                       )}
                       style={{
-                        backgroundColor: isSel ? '#FFFFFF' : '#F4F4F4',
+                        backgroundColor: isSel ? COLOR_WHITE : COLOR_BG_CARD,
                         border: `1.5px solid ${isSel ? COLOR_PRIMARY : 'transparent'}`,
                         boxShadow: isSel ? `0 4px 10px ${COLOR_PRIMARY}1A` : 'none',
                       }}
@@ -167,7 +154,7 @@ export default function CancelarAgendamentoPage() {
                       <span
                         className="flex h-5 w-5 items-center justify-center rounded-full"
                         style={{
-                          border: `2px solid ${isSel ? COLOR_PRIMARY : '#9CA3AF'}`,
+                          border: `2px solid ${isSel ? COLOR_PRIMARY : COLOR_INK_LIGHT}`,
                           backgroundColor: isSel ? COLOR_PRIMARY : 'transparent',
                         }}
                       >
@@ -176,7 +163,7 @@ export default function CancelarAgendamentoPage() {
                       <span
                         className="text-base"
                         style={{
-                          color: isSel ? COLOR_PRIMARY : '#4B5563',
+                          color: isSel ? COLOR_PRIMARY : COLOR_INK_LIGHT,
                           fontWeight: isSel ? 700 : 500,
                         }}
                       >
@@ -192,8 +179,7 @@ export default function CancelarAgendamentoPage() {
           {/* Comment */}
           <div>
             <p
-              className="text-lg font-bold md:text-xl"
-              style={{ color: COLOR_PRIMARY }}
+              className="text-lg font-bold md:text-xl text-primary"
             >
               {t('cancelAppt.commentsHeading')}
             </p>
@@ -215,23 +201,17 @@ export default function CancelarAgendamentoPage() {
             <button
               onClick={() => navigate('/sucesso-manter-agendamento')}
               disabled={loading}
-              className="inline-flex flex-1 rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-50 items-center justify-center"
-              style={{ backgroundColor: COLOR_PRIMARY }}
+              className="inline-flex flex-1 rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-50 items-center justify-center bg-primary"
             >
               {t('cancelAppt.keepBtn')}
             </button>
             <button
               disabled={!reason || loading}
               onClick={handleCancel}
-              className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-              style={{
-                color: COLOR_PRIMARY,
-                backgroundColor: 'white',
-                border: `1px solid ${COLOR_PRIMARY}1A`,
-              }}
+              className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 text-primary bg-white border border-primary/10"
             >
               {loading ? (
-                <Spinner size="sm" style={{ color: COLOR_PRIMARY }} />
+                <Spinner className="text-primary" size="sm" />
               ) : (
                 t('cancelAppt.confirmBtn')
               )}

@@ -29,14 +29,11 @@ import { useT, useI18n, type Lang } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
-const COLOR_BG = '#F6F4EF';
 
 function dateGroupLabel(date: Date, t: (k: string) => string, lang: Lang): string {
   const now = new Date();
@@ -148,8 +145,7 @@ export default function AgendaPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Cabeçalho do cliente (igual ao da home logada) */}
@@ -207,8 +203,7 @@ export default function AgendaPage() {
           {promocoes.length > 0 && (
             <div className="mt-12">
               <h3
-                className="mb-4 font-display text-xl font-bold"
-                style={{ color: COLOR_PRIMARY }}
+                className="mb-4 font-display text-xl font-bold text-primary"
               >
                 {t('cli.agenda.specialOffer')}
               </h3>
@@ -354,8 +349,7 @@ function AppointmentCard({
   return (
     <div
       onClick={onTap}
-      className="cursor-pointer overflow-hidden rounded-[24px] bg-white p-5 transition hover:shadow-elev"
-      style={{ boxShadow: '0 8px 20px rgba(0,0,0,0.04)' }}
+      className="cursor-pointer overflow-hidden rounded-[24px] bg-white p-5 transition hover:shadow-elev shadow-elev"
     >
       {/* Status badges */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -369,8 +363,7 @@ function AppointmentCard({
         {/* Pago online: pago sem vínculo a um caixa físico. */}
         {a.pago && !a.caixaId && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-            style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold bg-primary/10 text-primary"
           >
             <BadgeCheck className="h-2.5 w-2.5" />
             {t('apd.paid')}
@@ -379,8 +372,7 @@ function AppointmentCard({
         {/* Sinal pago online (parcial). */}
         {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-            style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold bg-accent/10 text-accent"
           >
             <BadgeCheck className="h-2.5 w-2.5" />
             {t('apd.depositPaid')}
@@ -392,8 +384,7 @@ function AppointmentCard({
       <div className="mt-4 flex items-start gap-4">
         {/* Date box */}
         <div
-          className="flex h-[52px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[12px]"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="flex h-[52px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-primary"
         >
           <span className="text-lg font-extrabold leading-none text-white">
             {String(dt.getDate()).padStart(2, '0')}
@@ -406,46 +397,41 @@ function AppointmentCard({
         {/* Info */}
         <div className="flex-1 min-w-0">
           <h3
-            className="font-display text-lg font-bold leading-tight"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-lg font-bold leading-tight text-primary"
           >
             {title}
           </h3>
           {a.clinicaNome && (
             <div className="mt-1.5 flex items-center gap-1.5">
-              <Building2 className="h-3 w-3 shrink-0" style={{ color: COLOR_PRIMARY }} />
+              <Building2 className="h-3 w-3 shrink-0 text-primary" />
               <p
-                className="truncate text-xs font-semibold"
-                style={{ color: COLOR_PRIMARY }}
+                className="truncate text-xs font-semibold text-primary"
               >
                 {a.clinicaNome}
               </p>
             </div>
           )}
           <div className="mt-1.5 flex items-center gap-1.5">
-            <User className="h-3 w-3 shrink-0" style={{ color: COLOR_PRIMARY }} />
+            <User className="h-3 w-3 shrink-0 text-primary" />
             <p
-              className="truncate text-xs font-medium"
-              style={{ color: `${COLOR_PRIMARY}99` }}
+              className="truncate text-xs font-medium text-primary/60"
             >
               {a.profissionalNome ?? t('common.profissional')}
             </p>
           </div>
           <div className="mt-1 flex items-center gap-1.5">
-            <Clock className="h-3 w-3 shrink-0" style={{ color: COLOR_ACCENT }} />
+            <Clock className="h-3 w-3 shrink-0 text-accent-bright" />
             <p
-              className="text-xs font-extrabold"
-              style={{ color: COLOR_ACCENT_INK, letterSpacing: '0.2px' }}
+              className="text-xs font-extrabold text-accent" style={{ letterSpacing: '0.2px' }}
             >
               {time} - {timeEnd}
             </p>
           </div>
           {(a as any).pacoteNome && (
             <div className="mt-1.5 flex items-center gap-1.5">
-              <Package className="h-3 w-3 shrink-0" style={{ color: `${COLOR_PRIMARY}66` }} />
+              <Package className="h-3 w-3 shrink-0 text-primary/40" />
               <p
-                className="truncate text-xs font-semibold italic"
-                style={{ color: `${COLOR_PRIMARY}66` }}
+                className="truncate text-xs font-semibold italic text-primary/40"
               >
                 {t('apd.planPrefix')}{(a as any).pacoteNome}
               </p>
@@ -500,7 +486,7 @@ function ActionArea({
   if (status === 'confirmado' && isStaff) {
     return (
       <>
-        <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="mt-4 border-t border-primary/5" />
         <div className="mt-3 flex gap-3">
           <button
             disabled={updating}
@@ -508,8 +494,7 @@ function ActionArea({
               e.stopPropagation();
               onUpdateStatus('concluido');
             }}
-            className="flex-1 rounded-[10px] px-3 py-1.5 text-xs font-bold disabled:opacity-50"
-            style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#16A34A', border: '1px solid rgba(34,197,94,0.5)' }}
+            className="flex-1 rounded-[10px] px-3 py-1.5 text-xs font-bold disabled:opacity-50 text-primary" style={{ backgroundColor: `${COLOR_PRIMARY}1A`, border: `1px solid ${COLOR_PRIMARY}80` }}
           >
             {t('cli.agenda.attended')}
           </button>
@@ -520,7 +505,7 @@ function ActionArea({
               onUpdateStatus('ausente');
             }}
             className="flex-1 rounded-[10px] px-3 py-1.5 text-xs font-bold disabled:opacity-50"
-            style={{ backgroundColor: 'rgba(37,99,235,0.1)', color: '#2563EB', border: '1px solid rgba(37,99,235,0.5)' }}
+            style={{ backgroundColor: `${COLOR_INFO}1A`, color: COLOR_INFO, border: `1px solid ${COLOR_INFO}80` }}
           >
             {t('cli.agenda.missed')}
           </button>
@@ -533,7 +518,7 @@ function ActionArea({
   if (isCancelled) {
     return (
       <>
-        <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="mt-4 border-t border-primary/5" />
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -558,7 +543,7 @@ function ActionArea({
     })();
     return (
       <>
-        <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="mt-4 border-t border-primary/5" />
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -582,8 +567,7 @@ function ActionArea({
           className="mt-3 inline-flex items-center gap-1.5"
         >
           <Star
-            className={cn('h-3.5 w-3.5', isEvaluated ? 'fill-current' : '')}
-            style={{ color: COLOR_ACCENT }}
+            className={cn('text-accent-bright', 'h-3.5 w-3.5', isEvaluated ? 'fill-current' : '')}
           />
           <span
             className="text-xs font-extrabold"
@@ -604,12 +588,12 @@ function ActionArea({
   if (!isCompleted && !isStaff) {
     return (
       <>
-        <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
+        <div className="mt-4 border-t border-primary/5" />
         <div className="mt-3 flex items-center gap-1">
-          <span className="text-xs font-extrabold" style={{ color: COLOR_PRIMARY }}>
+          <span className="text-xs font-extrabold text-primary">
             {t('cli.agenda.viewDetails')}
           </span>
-          <ArrowRight className="h-3.5 w-3.5" style={{ color: COLOR_PRIMARY }} />
+          <ArrowRight className="h-3.5 w-3.5 text-primary" />
         </div>
       </>
     );
@@ -643,16 +627,16 @@ function getStatusInfo(status: string, t: (k: string) => string) {
       };
     case 'cancelado':
       return {
-        bg: 'rgba(239,68,68,0.1)',
-        color: '#991B1B',
+        bg: `${COLOR_ERROR}1A`,
+        color: COLOR_ERROR,
         icon: XCircle,
         label: t('status.cancelado'),
       };
     case 'ausente':
     case 'no_show':
       return {
-        bg: 'rgba(37,99,235,0.1)',
-        color: '#1E40AF',
+        bg: `${COLOR_INFO}1A`,
+        color: COLOR_INFO,
         icon: UserX,
         label: t('cli.agenda.noShow'),
       };
@@ -686,15 +670,14 @@ function PromoCarousel({
         onClick={() => onSelect(item)}
         className="relative block h-[200px] w-full overflow-hidden rounded-[30px] shadow-card transition-all hover:shadow-elev active:scale-[.99] md:h-[260px]"
         style={{
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url('${item.imagemUrl ?? ''}')`,
+          backgroundImage: `linear-gradient(${COLOR_INK}59, ${COLOR_INK}59), url('${item.imagemUrl ?? ''}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
         <div className="absolute inset-0 flex flex-col items-start justify-end p-6 md:p-8">
           <span
-            className="rounded-[10px] px-3 py-1.5 text-xs font-semibold text-white"
-            style={{ backgroundColor: COLOR_ACCENT }}
+            className="rounded-[10px] px-3 py-1.5 text-xs font-semibold text-white bg-accent"
           >
             {t('cli.agenda.limitedOffer')}
           </span>
@@ -714,14 +697,14 @@ function PromoCarousel({
             className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
             aria-label={t('cli.agenda.prev')}
           >
-            <ChevronLeft className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <ChevronLeft className="h-5 w-5 text-primary" />
           </button>
           <button
             onClick={() => onChange((current + 1) % promos.length)}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
             aria-label={t('cli.agenda.next')}
           >
-            <ChevronRight className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <ChevronRight className="h-5 w-5 text-primary" />
           </button>
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
             {promos.map((_, i) => (
@@ -757,18 +740,16 @@ function EvaluationSummary({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="modal-panel max-w-lg overflow-y-auto p-6"
-        style={{ backgroundColor: COLOR_BG }}
+        className="modal-panel max-w-lg overflow-y-auto p-6 bg-bg"
       >
         <div className="flex items-center justify-between">
           <h2
-            className="font-display text-xl font-bold"
-            style={{ color: COLOR_PRIMARY }}
+            className="font-display text-xl font-bold text-primary"
           >
             {t('cli.agenda.yourReview')}
           </h2>
           <button onClick={onClose}>
-            <X className="h-5 w-5" style={{ color: COLOR_PRIMARY }} />
+            <X className="h-5 w-5 text-primary" />
           </button>
         </div>
 
@@ -786,18 +767,15 @@ function EvaluationSummary({
         </div>
 
         <p
-          className="mt-6 text-xs font-semibold"
-          style={{ color: `${COLOR_PRIMARY}80` }}
+          className="mt-6 text-xs font-semibold text-primary/50"
         >
           {t('cli.agenda.comment')}
         </p>
         <div
-          className="mt-2 rounded-[15px] bg-white p-4"
-          style={{ border: `1px solid ${COLOR_ACCENT}1A` }}
+          className="mt-2 rounded-[15px] bg-white p-4 border border-accent/10"
         >
           <p
-            className="text-sm italic leading-relaxed"
-            style={{ color: `${COLOR_PRIMARY}CC` }}
+            className="text-sm italic leading-relaxed text-primary/80"
           >
             {evaluation.comentario ?? t('cli.agenda.noWrittenComment')}
           </p>
@@ -806,8 +784,7 @@ function EvaluationSummary({
         {evaluation.fotos && evaluation.fotos.length > 0 && (
           <>
             <p
-              className="mt-6 text-xs font-semibold"
-              style={{ color: `${COLOR_PRIMARY}80` }}
+              className="mt-6 text-xs font-semibold text-primary/50"
             >
               {t('cli.agenda.sharedPhotos')}
             </p>
@@ -826,8 +803,7 @@ function EvaluationSummary({
 
         <button
           onClick={onClose}
-          className="inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 font-semibold text-white text-base"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 font-semibold text-white text-base bg-primary"
         >
           {t('common.fechar')}
         </button>

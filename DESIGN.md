@@ -49,6 +49,26 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
+### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`)
+
+| Papel | Classe | Constante |
+|---|---|---|
+| Marca | `primary` (`-50`, `-600`, `-700`) | `COLOR_PRIMARY…` |
+| Dourado | `accent` (fundo/ícone), `text-accent` (texto), `text-accent-bright` (texto no escuro), `accent-light` | `COLOR_ACCENT`, `COLOR_ACCENT_INK`, `COLOR_ACCENT_LIGHT` |
+| Fundo | `bg`, `bg-card`, `white`, `soft-green` | `COLOR_BG`, `COLOR_BG_CARD`, `COLOR_WHITE`, `COLOR_SOFT_GREEN` |
+| Texto | `ink`, `ink-muted`, `ink-light` | `COLOR_INK`, `COLOR_INK_MUTED`, `COLOR_INK_LIGHT` |
+| Linha | `divider` | `COLOR_DIVIDER` |
+| Erro | `status-error`, `status-error-light` | `COLOR_ERROR…` |
+| Aviso | `status-warning` (âmbar escuro), `status-warning-light` | `COLOR_WARNING…` |
+| Informação | `status-info` (azul-ardósia), `status-info-light` | `COLOR_INFO…` |
+| Sombra | `shadow-card`, `shadow-elev`, `shadow-nav` | `SHADOW_CARD`, `SHADOW_ELEV` |
+
+- **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
+- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
+- **Indicadores** (cartões de número do painel): ícone e número sempre em verde. Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
+- Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
+- O teste `src/theme/cores.test.ts` cobra.
+
 ## Cabeçalho de tela
 
 Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.tsx`), em todas as áreas:

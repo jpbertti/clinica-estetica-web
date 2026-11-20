@@ -38,6 +38,7 @@ import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { useT, useI18n } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
+import { CHART_PALETTE, COLOR_ACCENT, COLOR_DIVIDER, COLOR_INK_MUTED, COLOR_PRIMARY } from '@/theme/tokens';
 
 const CATEGORY_TITLE_KEYS: Record<string, string> = {
   financeiro: 'report.financeiro.title',
@@ -48,7 +49,7 @@ const CATEGORY_TITLE_KEYS: Record<string, string> = {
   vendas_servicos: 'report.vendas_servicos.title',
 };
 
-const CHART_COLORS = ['#2F5E46', '#C7A36B', '#6E8F7B', '#1976D2', '#ED6C02', '#B00020'];
+const CHART_COLORS = CHART_PALETTE;
 
 /** Rótulos curtos dos dias da semana (0 = domingo), localizados e em maiúsculas. */
 function weekdayShortLabels(lang: string) {
@@ -309,11 +310,11 @@ function FinancialView({
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => currency(v)} />
-              <Line type="monotone" dataKey="value" stroke="#2F5E46" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="value" stroke={COLOR_PRIMARY} strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -386,11 +387,11 @@ function OperationalView({ report }: { report: OperationalReport | null }) {
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="value" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -413,11 +414,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-              <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="count" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -428,11 +429,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
           <BarChart
             data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count, revenue: d.revenue }))}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#E0E0E0" />
-            <XAxis dataKey="label" stroke="#6E8F7B" tick={{ fontSize: 11 }} />
-            <YAxis stroke="#6E8F7B" tick={{ fontSize: 11 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
+            <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+            <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
             <Tooltip />
-            <Bar dataKey="count" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="count" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </Card>

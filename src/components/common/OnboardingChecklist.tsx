@@ -14,10 +14,8 @@ import {
 import { onboardingRepo, type OnboardingStatus } from '@/repositories/onboarding';
 import { track } from '@/lib/analytics';
 import { useT } from '@/i18n';
+import { COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 
 /** Marca de "dispensado" por clínica — não some pra sempre, só some quando completo. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
@@ -140,7 +138,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   };
 
   return (
-    <div className="mb-6 overflow-hidden rounded-2xl border shadow-card" style={{ borderColor: `${COLOR_ACCENT}55` }}>
+    <div className="mb-6 overflow-hidden rounded-2xl border shadow-card border-accent/30">
       {/* Cabeçalho */}
       <div
         className="flex items-start justify-between gap-3 px-5 py-4"
@@ -172,15 +170,14 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
       {/* Progresso */}
       <div className="bg-white px-5 pt-4">
         <div className="mb-1 flex items-center justify-between text-xs font-bold">
-          <span style={{ color: COLOR_PRIMARY }}>
+          <span className="text-primary">
             {status.feitos} {t('onb.of')} {status.total} {t('onb.completed')}
           </span>
-          <span className="num" style={{ color: COLOR_ACCENT_INK }}>{pct}%</span>
+          <span className="num text-accent">{pct}%</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-bg">
           <div
-            className="h-full rounded-full transition-all duration-slow"
-            style={{ width: `${pct}%`, backgroundColor: COLOR_ACCENT }}
+            className="h-full rounded-full transition-all duration-slow bg-accent" style={{ width: `${pct}%` }}
           />
         </div>
       </div>
@@ -216,7 +213,7 @@ function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () 
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
         style={
           done
-            ? { backgroundColor: COLOR_PRIMARY, color: '#fff' }
+            ? { backgroundColor: COLOR_PRIMARY, color: COLOR_WHITE }
             : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }
         }
       >
@@ -237,8 +234,7 @@ function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () 
       {!done && (
         <button
           onClick={onGo}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-card transition-opacity hover:opacity-90"
-          style={{ backgroundColor: COLOR_PRIMARY }}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-white shadow-card transition-opacity hover:opacity-90 bg-primary"
         >
           {t(step.ctaKey)}
           <ArrowRight className="h-3.5 w-3.5" />

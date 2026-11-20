@@ -420,7 +420,7 @@ function StatusBadge({ status }: { status: LembreteStatus }) {
     enviado: { label: t('lem.statusSent'), cls: 'bg-primary/10 text-primary', Icon: Check },
     simulado: { label: t('lem.statusSimulated'), cls: 'bg-accent/10 text-accent', Icon: Info },
     falha: { label: t('lem.statusFailed'), cls: 'bg-status-error-light text-status-error', Icon: XCircle },
-    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-amber-100 text-amber-700', Icon: PhoneOff },
+    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-status-warning-light text-status-warning', Icon: PhoneOff },
   };
   const { label, cls, Icon } = map[status] ?? {
     label: status,

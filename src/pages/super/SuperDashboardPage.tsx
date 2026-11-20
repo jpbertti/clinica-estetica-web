@@ -19,6 +19,7 @@ import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
+import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
 
 type Period = '30' | '90' | '365' | 'all';
 
@@ -153,11 +154,11 @@ export default function SuperDashboardPage() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e7e3da" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} width={48} />
                     <Tooltip formatter={(v: number) => currency(v)} labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="faturamento" fill="#2F5E46" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="faturamento" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -167,11 +168,11 @@ export default function SuperDashboardPage() {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e7e3da" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
                     <Tooltip labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="novasClinicas" fill="#C7A36B" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="novasClinicas" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
