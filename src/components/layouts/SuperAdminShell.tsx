@@ -44,7 +44,7 @@ export function SuperAdminShell() {
             <div className="truncate font-display text-base font-bold text-primary">
               {t('sas.platform')}
             </div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+            <div className="eyebrow-sm truncate">
               {t('sas.superadmin')}
             </div>
           </div>

@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
             <h2 className="font-display text-xl font-bold text-primary">{t('dash.recentActivities')}</h2>
             <button
               onClick={() => navigate('/admin/atividades')}
-              className="text-xs font-bold uppercase tracking-widest text-accent hover:underline"
+              className="link-action text-sm"
             >
               {t('dash.viewAll')}
             </button>
@@ -291,10 +291,10 @@ function MetricCard({ label, value, highlighted, onClick }: { label: string; val
         highlighted ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white hover:bg-bg'
       )}
     >
-      <p className={cn('text-[10px] font-bold uppercase tracking-widest', highlighted ? 'text-accent' : 'text-ink-muted')}>
+      <p className={cn('text-xs font-medium', highlighted ? 'text-accent-bright' : 'text-ink/70')}>
         {label}
       </p>
-      <p className={cn('mt-2 font-display text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
+      <p className={cn('mt-2 num text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
         {value}
       </p>
     </button>
@@ -327,7 +327,7 @@ function StatCard({
         <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</span>
         <span className={cn('shrink-0', tone ? STAT_TONE[tone] : 'text-accent')}>{icon}</span>
       </div>
-      <p className={cn('font-display text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
+      <p className={cn('num text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
         {value}
       </p>
     </button>

@@ -45,6 +45,7 @@ import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 const COLOR_BG = '#F6F4EF';
 
 function fmtTime(d: Date) {
@@ -460,7 +461,7 @@ export default function DetalhesAgendamentoPage() {
                 {/* Divider + Total */}
                 <div className="mt-8 border-t border-[#F0F0F0]" />
                 <div className="mt-6 flex items-center justify-between">
-                  <span className="text-[15px] font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+                  <span className="text-sm font-semibold text-ink">
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? t('apd.duration')
                       : pkgCtx
@@ -486,8 +487,7 @@ export default function DetalhesAgendamentoPage() {
                       style={{ backgroundColor: '#F9F9F9' }}
                     >
                       <span
-                        className="text-[10px] font-bold uppercase tracking-[1px]"
-                        style={{ color: COLOR_ACCENT }}
+                        className="meta-label"
                       >
                         {t('apd.payment')}
                       </span>
@@ -510,7 +510,7 @@ export default function DetalhesAgendamentoPage() {
                       ) : (
                         <span
                           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
-                          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
                         >
                           <Building2 className="h-4 w-4" />
                           {t('apd.payAtClinic')}
@@ -751,7 +751,7 @@ function DetailCard({
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
         <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
@@ -782,7 +782,7 @@ function DetailCardAvatar({
     <div className="flex items-center gap-4 rounded-[15px] p-4" style={{ backgroundColor: '#F9F9F9' }}>
       <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
         <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>

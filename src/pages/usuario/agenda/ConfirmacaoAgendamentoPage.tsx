@@ -337,8 +337,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 )}
                 {sessaoNumero != null && (
                   <p
-                    className="mt-1 text-center text-sm font-bold uppercase tracking-[1px]"
-                    style={{ color: COLOR_ACCENT }}
+                    className="eyebrow-sm mt-1 text-center"
                   >
                     {t('cfm.session')} {sessaoNumero}
                   </p>
@@ -370,8 +369,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 <div className="mt-8 border-t border-[#F0F0F0]" />
                 <div className="mt-6 flex items-center justify-between">
                   <span
-                    className="text-[16px] font-bold uppercase"
-                    style={{ color: COLOR_ACCENT }}
+                    className="text-sm font-semibold text-ink"
                   >
                     {t('cfm.totalService')}
                   </span>
@@ -462,7 +460,7 @@ function DetailCard({
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
         <p className="text-[14px] font-bold" style={{ color: COLOR_PRIMARY }}>
@@ -489,7 +487,7 @@ function DetailCardAvatar({
     >
       <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: COLOR_ACCENT }}>
+        <p className="meta-label">
           {label}
         </p>
         <p className="text-[14px] font-bold" style={{ color: COLOR_PRIMARY }}>

@@ -629,7 +629,7 @@ function EvaluationsList({
                       key={i}
                       className={cn(
                         'h-4 w-4',
-                        i <= ev.nota ? 'fill-accent text-accent' : 'text-divider'
+                        i <= ev.nota ? 'fill-accent text-accent-bright' : 'text-divider'
                       )}
                     />
                   ))}
@@ -671,7 +671,7 @@ function EvaluationDetailModal({
                 key={i}
                 className={cn(
                   'h-6 w-6',
-                  i <= evaluation.nota ? 'fill-accent text-accent' : 'text-divider'
+                  i <= evaluation.nota ? 'fill-accent text-accent-bright' : 'text-divider'
                 )}
               />
             ))}
@@ -718,7 +718,7 @@ function ProductDetailModal({ product, onClose }: { product: any | null; onClose
           </div>
           <div className="rounded-lg bg-soft-green px-4 py-3">
             <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('clidet.totalPaid')}</p>
-            <p className="font-display text-2xl font-bold text-primary">
+            <p className="num text-2xl font-bold text-primary">
               {currency(Number(product.valor_total ?? 0))}
             </p>
           </div>

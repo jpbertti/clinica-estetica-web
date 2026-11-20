@@ -162,8 +162,7 @@ function PasswordField({
   return (
     <div>
       <p
-        className="mb-2 text-xs font-bold tracking-[1.2px]"
-        style={{ color: '#374151' }}
+        className="label mb-2"
       >
         {label}
       </p>

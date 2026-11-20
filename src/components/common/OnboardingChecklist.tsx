@@ -17,6 +17,7 @@ import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 
 /** Marca de "dispensado" por clínica — não some pra sempre, só some quando completo. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
@@ -174,7 +175,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
           <span style={{ color: COLOR_PRIMARY }}>
             {status.feitos} {t('onb.of')} {status.total} {t('onb.completed')}
           </span>
-          <span style={{ color: COLOR_ACCENT }}>{pct}%</span>
+          <span className="num" style={{ color: COLOR_ACCENT_INK }}>{pct}%</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-bg">
           <div
@@ -216,7 +217,7 @@ function StepRow({ step, done, onGo }: { step: StepDef; done: boolean; onGo: () 
         style={
           done
             ? { backgroundColor: COLOR_PRIMARY, color: '#fff' }
-            : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }
+            : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }
         }
       >
         {done ? <Check className="h-5 w-5" /> : <Icon className="h-4 w-4" />}

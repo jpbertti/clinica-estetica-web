@@ -156,7 +156,7 @@ function PurchaseCard({
             </p>
           )}
         </div>
-        <p className="text-sm font-extrabold" style={{ color: COLOR_ACCENT }}>
+        <p className="num text-sm font-bold text-primary">
           {currency(purchase.valor_total ?? 0)}
         </p>
       </div>

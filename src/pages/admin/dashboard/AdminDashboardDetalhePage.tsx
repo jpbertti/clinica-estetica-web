@@ -167,7 +167,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
         date: dateBR(a.criado_em),
         right: (
           <span className="inline-flex items-center gap-1 font-bold text-accent">
-            {a.nota} <Star className="h-3.5 w-3.5 fill-accent text-accent" />
+            {a.nota} <Star className="h-3.5 w-3.5 fill-accent text-accent-bright" />
           </span>
         ),
       }));

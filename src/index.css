@@ -35,6 +35,8 @@ body {
   .font-display {
     font-family: 'Playfair Display', serif;
     color: var(--color-primary);
+    /* Playfair usa algarismos "antigos" (o 0 parece um o); forçamos os alinhados. */
+    font-variant-numeric: lining-nums;
   }
 }
 
@@ -59,6 +61,36 @@ body {
   }
   .badge {
     @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+  }
+
+  /* ── Tipografia dourada: "itálico de assinatura" ──────────────────────
+     Sobretítulos e datas curtas acima de um título. Playfair itálico em
+     ouro envelhecido + fio dourado fino. Um destaque por bloco. */
+  .eyebrow {
+    @apply flex items-center gap-2.5 font-display text-[15px] font-medium italic leading-snug text-accent-ink;
+  }
+  .eyebrow::after {
+    content: '';
+    flex: 0 0 28px;
+    height: 1px;
+    background: theme('colors.accent.DEFAULT');
+  }
+  /* Variante compacta, sem fio (cargo sob nome, legendas dentro de cards). */
+  .eyebrow-sm {
+    @apply font-display text-[13px] font-medium italic leading-snug text-accent-ink;
+  }
+  /* Rótulo de dado (Data, Profissional, Total): tinta escura, sem caixa alta. */
+  .meta-label {
+    @apply text-xs font-medium text-ink/70;
+  }
+  /* Ação em texto (Editar, Marcar todas como lidas): verde, sublinhado dourado. */
+  .link-action {
+    @apply font-semibold text-primary underline decoration-accent decoration-1 underline-offset-[3px] transition-colors hover:text-primary-700 disabled:no-underline disabled:opacity-40;
+  }
+  /* Valores e números: Inter com algarismos de largura fixa. */
+  .num {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 }
 

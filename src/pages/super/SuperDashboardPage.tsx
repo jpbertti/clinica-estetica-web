@@ -253,7 +253,7 @@ function Kpi({
         </span>
         <span className="text-xs font-semibold">{label}</span>
       </div>
-      <p className={cn('font-display text-2xl font-bold', danger ? 'text-status-error' : 'text-primary')}>{value}</p>
+      <p className={cn('num text-2xl font-bold', danger ? 'text-status-error' : 'text-primary')}>{value}</p>
       {sub && <p className="text-xs text-ink-muted">{sub}</p>}
     </Card>
   );

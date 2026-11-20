@@ -201,8 +201,7 @@ function Field({
   return (
     <div>
       <p
-        className="mb-2 ml-1 text-xs font-bold"
-        style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+        className="label mb-2 ml-1"
       >
         {label}
       </p>

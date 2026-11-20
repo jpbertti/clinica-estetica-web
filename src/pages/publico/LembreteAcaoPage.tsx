@@ -15,6 +15,7 @@ import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 
 type Estado =
   | { fase: 'carregando' }
@@ -185,7 +186,7 @@ function Pronto({
           onClick={() => onAgir('cancelar')}
           disabled={!!enviando}
           className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-colors hover:bg-accent/10 disabled:opacity-60"
-          style={{ color: COLOR_ACCENT }}
+          style={{ color: COLOR_ACCENT_INK }}
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
           {t('remind.cancelAppt')}

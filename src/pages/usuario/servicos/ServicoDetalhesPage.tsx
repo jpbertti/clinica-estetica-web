@@ -14,6 +14,7 @@ import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 const COLOR_BG = '#F6F4EF';
 
 export default function ServicoDetalhesPage() {
@@ -91,7 +92,7 @@ export default function ServicoDetalhesPage() {
                   {service.categoriaNome && (
                     <span
                       className="rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1.2px]"
-                      style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                      style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
                     >
                       {service.categoriaNome}
                     </span>
@@ -214,8 +215,7 @@ function DetailCard({
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
-          style={{ color: COLOR_ACCENT }}
+          className="meta-label"
         >
           {label}
         </p>

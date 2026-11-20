@@ -84,7 +84,7 @@ export default function ClienteFidelidadePage() {
 
                     {rewards.length > 0 && (
                       <div className="mt-4 border-t border-divider pt-4">
-                        <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-accent">
+                        <p className="eyebrow mb-2">
                           <Gift className="h-3.5 w-3.5" /> {t('cli.fid.catalog')}
                         </p>
                         <ul className="space-y-2">

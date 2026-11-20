@@ -567,8 +567,7 @@ function InfoRow({
     <div className="flex items-end gap-3">
       <div className="flex-1 min-w-0">
         <p
-          className="text-[11px] font-bold tracking-[1.2px]"
-          style={{ color: COLOR_SOFT_GREEN }}
+          className="meta-label"
         >
           {label}
         </p>
@@ -578,8 +577,7 @@ function InfoRow({
       </div>
       <button
         onClick={onEdit}
-        className="text-xs font-bold uppercase"
-        style={{ color: COLOR_ACCENT }}
+        className="link-action text-sm"
       >
         {t('ana.edit')}
       </button>

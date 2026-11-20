@@ -254,7 +254,7 @@ export default function AdminCaixaHistoryPage() {
                 <dt className="border-t border-primary/20 pt-2 font-bold text-primary">
                   {t('caixa.expectedBalance')}
                 </dt>
-                <dd className="border-t border-primary/20 pt-2 text-right font-display text-base font-bold text-primary">
+                <dd className="border-t border-primary/20 pt-2 text-right num text-base font-bold text-primary">
                   {currency(
                     (detailTarget?.saldoInicial ?? 0) +
                       detailStats.totalEntradas -
@@ -262,7 +262,7 @@ export default function AdminCaixaHistoryPage() {
                   )}
                 </dd>
                 <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
-                <dd className="text-right font-display text-base font-bold text-primary">
+                <dd className="text-right num text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
                     ? currency(detailTarget.saldoFinalReal)
                     : '—'}
@@ -272,7 +272,7 @@ export default function AdminCaixaHistoryPage() {
 
             {Object.entries(detailStats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0).length > 0 && (
               <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
+                <p className="eyebrow mb-2">
                   {t('caixahist.entradasByPayment')}
                 </p>
                 <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
@@ -364,7 +364,7 @@ function SectionList({
   if (items.length === 0) return null;
   return (
     <div>
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">{title}</p>
+      <p className="eyebrow mb-2">{title}</p>
       <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
         {items.map((it) => (
           <li key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm">

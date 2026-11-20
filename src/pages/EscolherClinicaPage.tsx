@@ -75,7 +75,7 @@ export default function EscolherClinicaPage() {
                     <p className="truncate font-display text-base font-bold text-primary">
                       {c.nome}
                     </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-widest text-accent">
+                    <p className="eyebrow-sm mt-0.5 inline-flex items-center gap-1">
                       {isAdminPapel ? (
                         <>
                           <ShieldCheck className="h-3 w-3" />

@@ -331,7 +331,7 @@ function PromoEditor({
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-accent">
+        <p className="eyebrow">
           {t('promo.banner')} #{index + 1}
         </p>
         <div className="flex items-center gap-1">
@@ -499,7 +499,7 @@ function LinkModal({
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-2">
             <Sparkles className="mr-1 inline h-3 w-3" /> {t('nav.servicos')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
@@ -522,7 +522,7 @@ function LinkModal({
           </ul>
         </div>
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-2">
             <Layers className="mr-1 inline h-3 w-3" /> {t('prof.novoag.packages')}
           </p>
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">

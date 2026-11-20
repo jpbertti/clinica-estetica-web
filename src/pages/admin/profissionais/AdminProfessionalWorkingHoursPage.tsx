@@ -114,7 +114,7 @@ export default function AdminProfessionalWorkingHoursPage() {
         <Loading />
       ) : (
         <Card>
-          <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-3">
             <CalendarClock className="h-4 w-4" /> {t('profh.hint')}
           </p>
           <ul className="divide-y divide-divider">

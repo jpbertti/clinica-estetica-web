@@ -287,15 +287,15 @@ export default function CheckoutPage() {
           {/* Total */}
           <div className="rounded-[20px] bg-white p-5" style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+              <span className="text-sm font-semibold text-ink">
                 {t('chk.totalToPay')}
               </span>
-              <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+              <span className="num text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
                 {servicePrice}
               </span>
             </div>
             {rewardDiscount > 0 && (
-              <p className="mt-1 text-right text-[12px] font-semibold" style={{ color: COLOR_ACCENT }}>
+              <p className="mt-1 text-right text-xs font-semibold text-primary">
                 {t('pay.discount')}: -{currency(rewardDiscount)} ({selectedReward?.titulo})
               </p>
             )}
@@ -396,7 +396,7 @@ export default function CheckoutPage() {
                 </p>
 
                 {/* Código copia e cola visível para o cliente conferir */}
-                <p className="mt-4 self-stretch text-left text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+                <p className="meta-label mt-4 self-stretch text-left">
                   {t('chk.pixCode')}
                 </p>
                 <div
@@ -557,7 +557,7 @@ function ValorBtn({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+      <span className="label">
         {label}
       </span>
       {children}

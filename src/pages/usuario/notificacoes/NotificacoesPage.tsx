@@ -171,8 +171,7 @@ export default function NotificacoesPage() {
             <button
               onClick={markAllRead}
               disabled={novas.length === 0}
-              className="text-[11px] font-bold uppercase tracking-[1.2px] disabled:opacity-40"
-              style={{ color: COLOR_ACCENT }}
+              className="link-action text-xs"
             >
               {t('cli.notif.markAllRead')}
             </button>
@@ -326,8 +325,7 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
       style={{ backgroundColor: COLOR_BG, border: `1px solid ${COLOR_ACCENT}1A` }}
     >
       <p
-        className="text-[10px] font-extrabold uppercase tracking-widest"
-        style={{ color: COLOR_ACCENT }}
+        className="meta-label"
       >
         {field}
       </p>

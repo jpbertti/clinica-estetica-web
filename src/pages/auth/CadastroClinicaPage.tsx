@@ -827,7 +827,7 @@ function PlanoCard({
       {/* Preço: promoção em destaque, valor cheio riscado embaixo */}
       <div className="mt-5">
         <div className="flex items-end gap-1.5">
-          <span className="font-display text-4xl font-bold text-primary">
+          <span className="num text-4xl font-bold text-primary">
             {currency(price.mensal)}
           </span>
           <span className="mb-1.5 text-sm text-ink-muted">{t('reg.perMonth')}</span>
@@ -915,7 +915,7 @@ function SkipTrialModal({
         <p className="mt-2 text-center text-sm text-ink-muted">{t('reg.skipModalDesc')}</p>
 
         <div className="mt-5 rounded-2xl border border-accent/30 bg-soft-gold/40 p-4">
-          <p className="text-center text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow justify-center before:h-px before:w-7 before:bg-accent before:content-['']">
             {t('reg.trial30')}
             {planoNome ? ` · ${t('reg.plan')} ${planoNome}` : ''}
           </p>
@@ -965,7 +965,7 @@ function SummarySection({
   return (
     <div className="rounded-xl border border-divider bg-bg p-4">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-widest text-accent">{title}</p>
+        <p className="eyebrow">{title}</p>
         <button
           type="button"
           onClick={onEdit}

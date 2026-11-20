@@ -252,8 +252,7 @@ export default function PacoteSessaoSelecaoPage() {
               <button
                 onClick={() => setShowCancelDialog(false)}
                 disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold"
-                style={{ color: COLOR_ACCENT }}
+                className="px-4 py-2 text-sm font-semibold text-ink/70"
               >
                 {t('cli.pkg.no')}
               </button>

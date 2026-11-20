@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 const COLOR_BG = '#F6F4EF';
 const COLOR_SOFT_GREEN = '#6E8F7B';
 
@@ -258,8 +259,7 @@ export default function AvaliarAtendimentoPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p
-                className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
-                style={{ color: COLOR_ACCENT }}
+                className="meta-label"
               >
                 {t('common.procedimento')}
               </p>
@@ -396,7 +396,7 @@ export default function AvaliarAtendimentoPage() {
                   <Camera className="h-7 w-7" style={{ color: COLOR_ACCENT }} />
                   <span
                     className="mt-1 text-[10px] font-extrabold"
-                    style={{ color: COLOR_ACCENT }}
+                    style={{ color: COLOR_ACCENT_INK }}
                   >
                     {t('cli.eval.add')}
                   </span>

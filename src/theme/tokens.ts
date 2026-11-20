@@ -12,6 +12,9 @@ export const COLOR_PRIMARY_700 = '#1E3C2D';
 
 export const COLOR_ACCENT = '#C7A36B';
 export const COLOR_ACCENT_LIGHT = '#F0E6D2';
+/** Dourado para TEXTO sobre fundo claro ("ouro envelhecido", contraste 4,5:1 no creme).
+ *  O #C7A36B fica para fios, ícones, estrelas e fundos. */
+export const COLOR_ACCENT_INK = '#8A6A3B';
 
 export const COLOR_BG = '#F6F4EF';
 export const COLOR_BG_CARD = '#FAF9F6';

@@ -173,7 +173,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
           </div>
           {novas.length > 0 && (
             <div className="mt-3 flex justify-center">
-              <button onClick={marcarTodas} className="text-[11px] font-bold uppercase tracking-[1.2px]" style={{ color: COLOR_ACCENT }}>
+              <button onClick={marcarTodas} className="link-action text-xs">
                 {t('un.markAllRead')}
               </button>
             </div>
@@ -316,7 +316,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               <>
                 <InfoRow label={t('un.type')} value={categoryLabel(n.tipo, t)} />
                 {valorPago != null && <InfoRow label={t('un.amountPaid')} value={currency(valorPago)} />}
-                <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{t('un.message')}</p>
+                <p className="meta-label mt-6">{t('un.message')}</p>
               </>
             )}
             <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{mensagem}</p>
@@ -325,7 +325,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (
               <>
                 <div className="my-6 border-t border-divider" />
-                <p className="text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{t('un.clinic')}</p>
+                <p className="meta-label">{t('un.clinic')}</p>
                 <div className="mt-3 space-y-2.5">
                   {clinica.nome && (
                     <div className="flex items-center gap-2.5">
@@ -359,7 +359,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center">
-      <span className="flex-[2] text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>{label}</span>
+      <span className="meta-label flex-[2]">{label}</span>
       <span className="flex-[3] text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>{value}</span>
     </div>
   );

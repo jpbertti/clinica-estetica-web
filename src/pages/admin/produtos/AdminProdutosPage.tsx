@@ -176,7 +176,7 @@ export default function AdminProdutosPage() {
             </Card>
             <Card>
               <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('prod.totalValueLabel')}</p>
-              <p className="mt-1 font-display text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
+              <p className="mt-1 num text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
             </Card>
           </div>
 
@@ -522,7 +522,7 @@ function SellProductModal({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.total')}</p>
-            <p className="font-display text-2xl font-bold text-primary">{currency(total)}</p>
+            <p className="num text-2xl font-bold text-primary">{currency(total)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="text" onClick={onClose} disabled={saving}>

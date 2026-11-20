@@ -370,7 +370,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               </div>
 
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-accent">
+                <p className="eyebrow">
                   {t('resch.availableTimes')}
                 </p>
                 {loadingTimes ? (

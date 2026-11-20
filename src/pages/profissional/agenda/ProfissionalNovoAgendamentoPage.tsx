@@ -400,7 +400,7 @@ function Section({
 }) {
   return (
     <div>
-      <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+      <div className="eyebrow mb-2">
         {icon}
         {title}
       </div>

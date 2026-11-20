@@ -75,8 +75,7 @@ export default function AvaliacaoSucessoPage() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
-                  style={{ color: COLOR_ACCENT }}
+                  className="meta-label"
                 >
                   {t('succ.review.summary')}
                 </span>
@@ -154,8 +153,7 @@ export default function AvaliacaoSucessoPage() {
           </button>
           <button
             onClick={() => navigate('/historico-avaliacoes')}
-            className="mt-4 w-full py-3 text-sm font-bold tracking-[0.5px]"
-            style={{ color: COLOR_ACCENT }}
+            className="link-action mt-4 w-full py-3 text-sm"
           >
             {t('succ.review.viewMine')}
           </button>

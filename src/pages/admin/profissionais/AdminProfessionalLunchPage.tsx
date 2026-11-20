@@ -115,7 +115,7 @@ export default function AdminProfessionalLunchPage() {
         <Loading />
       ) : (
         <Card>
-          <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent">
+          <p className="eyebrow mb-3">
             <Utensils className="h-4 w-4" /> {t('profl.hint')}
           </p>
           <ul className="divide-y divide-divider">

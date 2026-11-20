@@ -16,6 +16,8 @@ const config: Config = {
         accent: {
           DEFAULT: '#C7A36B',
           light: '#F0E6D2',
+          // Dourado para texto sobre fundo claro (contraste 4,5:1 no creme).
+          ink: '#8A6A3B',
         },
         bg: {
           DEFAULT: '#F6F4EF',
@@ -39,6 +41,16 @@ const config: Config = {
         divider: '#E0E0E0',
         'soft-green': '#E9F0EC',
         'soft-gold': '#F0E6D2',
+      },
+      // `text-accent` (texto) usa o ouro envelhecido; fundos, bordas e ícones
+      // continuam no #C7A36B. Sobre fundo escuro, use `text-accent-bright`.
+      textColor: {
+        accent: {
+          DEFAULT: '#8A6A3B',
+          light: '#F0E6D2',
+          ink: '#8A6A3B',
+          bright: '#C7A36B',
+        },
       },
       fontFamily: {
         display: ['"Playfair Display"', 'serif'],

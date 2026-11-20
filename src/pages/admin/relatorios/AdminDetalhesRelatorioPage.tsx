@@ -773,7 +773,7 @@ function Stat({
   return (
     <Card>
       <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
-      <p className={`mt-1 font-display text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
+      <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
         {value}
       </p>
     </Card>

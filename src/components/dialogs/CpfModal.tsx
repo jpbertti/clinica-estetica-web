@@ -60,7 +60,7 @@ export function CpfModal({
         </p>
 
         <label className="mt-5 block">
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+          <span className="label">
             {t('cpf.label')}
           </span>
           <input
@@ -97,7 +97,7 @@ export function CpfModal({
             onClick={onClose}
             disabled={saving}
             className="w-full rounded-[14px] py-3 text-base font-bold transition active:scale-[.99] disabled:opacity-60"
-            style={{ color: COLOR_ACCENT, backgroundColor: 'transparent' }}
+            style={{ color: COLOR_PRIMARY, backgroundColor: 'transparent' }}
           >
             {t('cpf.back')}
           </button>

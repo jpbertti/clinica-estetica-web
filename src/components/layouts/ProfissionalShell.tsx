@@ -58,7 +58,7 @@ export function ProfissionalShell() {
             <img src="/vellora_escrito.png" alt="Vellora" className="hidden h-8 w-auto md:block" />
             <Avatar src={userAvatarUrl} name={userNome} size={40} />
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+              <div className="eyebrow-sm truncate">
                 {t('prof.role')}
               </div>
               <div className="font-display text-lg font-bold text-primary">{userNome}</div>

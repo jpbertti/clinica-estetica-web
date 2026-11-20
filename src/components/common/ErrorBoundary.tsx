@@ -5,6 +5,7 @@ import { captureError } from '@/lib/monitoring';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 
 interface Props {
   children: ReactNode;
@@ -57,7 +58,7 @@ export class ErrorBoundary extends Component<Props, State> {
       >
         <span
           className="flex h-20 w-20 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+          style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
         >
           <AlertTriangle className="h-10 w-10" />
         </span>

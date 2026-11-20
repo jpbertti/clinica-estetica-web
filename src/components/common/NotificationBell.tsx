@@ -347,8 +347,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
           <div className="mt-3 flex justify-center">
             <button
               onClick={marcarTodas}
-              className="text-[11px] font-bold uppercase tracking-[1.2px]"
-              style={{ color: COLOR_ACCENT }}
+              className="link-action text-xs"
             >
               {t('un.markAllRead')}
             </button>
@@ -600,7 +599,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
             <div className="h-4" />
             <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
 
-            <p className="mt-6 text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+            <p className="meta-label mt-6">
               {t('nb.description')}
             </p>
             <p className="mt-2 text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>
@@ -652,7 +651,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center">
-      <span className="flex-[2] text-xs font-bold tracking-[0.5px]" style={{ color: COLOR_ACCENT }}>
+      <span className="meta-label flex-[2]">
         {label}
       </span>
       <span className="flex-[3] text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>

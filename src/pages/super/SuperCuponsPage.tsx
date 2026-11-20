@@ -175,7 +175,7 @@ export default function SuperCuponsPage() {
             <Card key={c.id} className={cn(!c.ativo && 'opacity-60')}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-display text-lg font-bold text-primary">{c.codigo}</p>
+                  <p className="num text-lg font-bold text-primary">{c.codigo}</p>
                   <p className="text-sm font-semibold text-accent">{valorLabel(c)} {t('scp.off')}</p>
                   {c.descricao && <p className="mt-0.5 truncate text-xs text-ink-muted">{c.descricao}</p>}
                 </div>

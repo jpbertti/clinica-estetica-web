@@ -77,7 +77,7 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
             <WhatsAppIcon className="h-5 w-5" /> {t('resch.whatsapp')}
           </a>
         )}
-        <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-bold uppercase tracking-wider text-accent">
+        <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-semibold text-primary">
           {t('common.voltar')}
         </button>
       </div>
@@ -374,7 +374,7 @@ function Picker({
               })}
             </div>
 
-            <p className="mt-6 text-xs font-bold uppercase tracking-wider text-accent">{t('resch.availableTimes')}</p>
+            <p className="eyebrow mt-6">{t('resch.availableTimes')}</p>
             {loadingTimes ? (
               <div className="flex h-24 items-center justify-center">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -427,7 +427,7 @@ function Picker({
 function DateBlock({ label, date, muted }: { label: string; date: Date; muted?: boolean }) {
   return (
     <div className="flex-1 text-center">
-      <p className={cn('text-[10px] font-bold uppercase tracking-widest', muted ? 'text-primary/50' : 'text-accent/70')}>
+      <p className={cn('text-xs font-medium', muted ? 'text-ink/50' : 'text-ink/70')}>
         {label}
       </p>
       <p className="mt-1 text-lg font-bold text-primary">{dateBR(date)}</p>

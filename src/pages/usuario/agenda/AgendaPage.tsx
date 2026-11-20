@@ -32,6 +32,7 @@ const EMPTY_PROMOS: PromotionModel[] = [];
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 const COLOR_BG = '#F6F4EF';
 
 function dateGroupLabel(date: Date, t: (k: string) => string, lang: Lang): string {
@@ -40,15 +41,15 @@ function dateGroupLabel(date: Date, t: (k: string) => string, lang: Lang): strin
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const checkDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(date).toUpperCase();
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(date);
   if (checkDate.getTime() === today.getTime()) {
-    return `${t('cli.today').toUpperCase()}, ${weekday}`;
+    return `${t('cli.today')} · ${weekday}`;
   }
   if (checkDate.getTime() === tomorrow.getTime()) {
-    return `${t('cli.tomorrow').toUpperCase()}, ${weekday}`;
+    return `${t('cli.tomorrow')} · ${weekday}`;
   }
-  const dayMonth = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(date).toUpperCase();
-  return `${dayMonth}, ${weekday}`;
+  const dayMonth = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(date);
+  return `${dayMonth} · ${weekday}`;
 }
 
 function groupByDate(items: AppointmentModel[], t: (k: string) => string, lang: Lang) {
@@ -312,8 +313,7 @@ function GroupsList({
       {groups.map((g) => (
         <div key={g.label}>
           <p
-            className="mb-4 text-xs font-extrabold uppercase tracking-[2px]"
-            style={{ color: COLOR_ACCENT }}
+            className="eyebrow mb-4"
           >
             {g.label}
           </p>
@@ -399,7 +399,7 @@ function AppointmentCard({
         {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
           <span
             className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
-            style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+            style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
             {t('apd.depositPaid')}
@@ -454,7 +454,7 @@ function AppointmentCard({
             <Clock className="h-3 w-3 shrink-0" style={{ color: COLOR_ACCENT }} />
             <p
               className="text-[12px] font-extrabold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '0.2px' }}
+              style={{ color: COLOR_ACCENT_INK, letterSpacing: '0.2px' }}
             >
               {time} - {timeEnd}
             </p>
@@ -558,8 +558,7 @@ function ActionArea({
             e.stopPropagation();
             onAgendarNovamente();
           }}
-          className="mt-3 inline-block text-[12px] font-extrabold underline"
-          style={{ color: COLOR_ACCENT }}
+          className="link-action mt-3 inline-block text-xs"
         >
           {t('cli.agenda.bookAgain')}
         </button>

@@ -379,8 +379,7 @@ function SelectableProfessional({
           {prof.nomeCompleto}
         </p>
         <p
-          className="text-[10px] font-bold uppercase tracking-[0.5px]"
-          style={{ color: COLOR_ACCENT }}
+          className="meta-label"
         >
           {(prof.cargo ?? t('bk.specialist')).toUpperCase()}
         </p>

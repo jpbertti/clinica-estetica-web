@@ -137,7 +137,7 @@ export function AdminShell() {
             <div className="truncate font-display text-base font-bold text-primary">
               {nomeComercial}
             </div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-accent">
+            <div className="eyebrow-sm truncate">
               {t('admin.shell.panel')}
             </div>
           </div>

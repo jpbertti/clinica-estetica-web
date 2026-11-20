@@ -195,8 +195,7 @@ function EvaluationCard({
         {editavel && (
           <button
             onClick={onEdit}
-            className="text-[10px] font-bold uppercase tracking-[0.5px]"
-            style={{ color: COLOR_ACCENT }}
+            className="link-action text-xs"
           >
             {t('ana.edit')}
           </button>

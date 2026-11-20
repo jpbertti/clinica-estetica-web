@@ -14,6 +14,7 @@ import { useT, useI18n } from '@/i18n';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
+const COLOR_ACCENT_INK = '#8A6A3B'; // dourado para texto
 const COLOR_BG = '#F6F4EF';
 
 export default function PacoteDetalhesPage() {
@@ -95,7 +96,7 @@ export default function PacoteDetalhesPage() {
                   style={
                     promo
                       ? { backgroundColor: 'rgba(239,68,68,0.1)', color: '#EF4444' }
-                      : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }
+                      : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }
                   }
                 >
                   {promo ? t('cli.svc.offer') : t('cli.pkgd.exclusive')}

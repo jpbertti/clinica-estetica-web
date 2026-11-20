@@ -92,7 +92,7 @@ export function ClinicSwitcher({ compact }: Props) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{c.nome}</span>
-                <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-accent">
+                <span className="eyebrow-sm shrink-0">
                   {c.papel}
                 </span>
                 {selected && <Check className="h-4 w-4 shrink-0 text-primary" />}

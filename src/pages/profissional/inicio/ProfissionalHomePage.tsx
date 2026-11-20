@@ -278,7 +278,7 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
     <Card className="flex items-center gap-3">
       <span className="rounded-md bg-soft-green p-2 text-primary">{icon}</span>
       <div>
-        <p className="font-display text-xl font-bold text-primary">{value}</p>
+        <p className="num text-xl font-bold text-primary">{value}</p>
         <p className="text-[11px] text-ink-muted">{label}</p>
       </div>
     </Card>

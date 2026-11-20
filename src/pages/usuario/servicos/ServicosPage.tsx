@@ -49,7 +49,7 @@ import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
@@ -623,20 +623,20 @@ const ServiceCard = ({
               <p className="text-[12px] font-medium line-through text-ink/40">
                 {currency(service.preco)}
               </p>
-              <p className="text-[18px] font-bold" style={{ color: COLOR_ACCENT }}>
+              <p className="num text-lg font-bold text-primary">
                 {currency(service.precoPromocional!)}
               </p>
               {service.dataFimPromocao && (
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
-                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT_INK }}>
                     {t('cli.svcs.offerValidUntil')}{new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <p className="text-[17px] font-bold" style={{ color: COLOR_ACCENT }}>
+            <p className="num text-[17px] font-bold text-primary">
               {currency(service.preco)}
             </p>
           )}
@@ -729,20 +729,20 @@ function PackageCard({
               <p className="text-[12px] font-medium line-through text-ink/40">
                 {currency(pacote.valorTotal)}
               </p>
-              <p className="font-display text-[20px] font-bold" style={{ color: COLOR_ACCENT }}>
+              <p className="num text-xl font-bold text-primary">
                 {currency(pacote.precoPromocional!)}
               </p>
               {pacote.dataFimPromocao && (
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3" style={{ color: COLOR_ACCENT }} />
-                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                  <p className="text-[11px] font-semibold" style={{ color: COLOR_ACCENT_INK }}>
                     {t('cli.svcs.offerValidUntil')}{new Date(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <p className="font-display text-[18px] font-bold" style={{ color: COLOR_ACCENT }}>
+            <p className="num text-lg font-bold text-primary">
               {currency(pacote.valorTotal)}
             </p>
           )}
@@ -885,7 +885,7 @@ function DetalhesTab({
                   <span className="text-[11px] font-semibold" style={{ color: COLOR_PRIMARY }}>
                     {t(meta.labelKey)}
                     {estacionamentoPago && (
-                      <span className="block text-[10px] font-normal" style={{ color: COLOR_ACCENT }}>
+                      <span className="block text-[10px] font-normal" style={{ color: COLOR_ACCENT_INK }}>
                         {t('cli.pkg.paid')}
                       </span>
                     )}
@@ -1084,8 +1084,7 @@ function ProfissionaisTab({
                     {p.nomeCompleto}
                   </p>
                   <p
-                    className="mt-1 font-sans text-sm font-semibold uppercase tracking-wide"
-                    style={{ color: COLOR_ACCENT }}
+                    className="eyebrow-sm mt-1"
                   >
                     {p.cargo || t('bk.specialist')}
                   </p>
@@ -1188,7 +1187,7 @@ function AvaliacoesTab({
                     <p className="mt-2 text-sm leading-snug text-ink/80">{a.comentario}</p>
                   )}
                   {a.serviceName && (
-                    <p className="mt-1.5 text-[11px] font-semibold" style={{ color: COLOR_ACCENT }}>
+                    <p className="mt-1.5 text-[11px] font-semibold" style={{ color: COLOR_ACCENT_INK }}>
                       {a.serviceName}
                     </p>
                   )}
@@ -1225,8 +1224,7 @@ function ContactItem({
       </div>
       <button
         onClick={action.onClick}
-        className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide"
-        style={{ color: COLOR_ACCENT }}
+        className="link-action inline-flex items-center gap-1 text-xs"
       >
         {action.icon}
         {action.label}

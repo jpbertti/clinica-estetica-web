@@ -5,7 +5,7 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { CpfModal } from '@/components/dialogs/CpfModal';
-import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_BG } from '@/theme/tokens';
 import { BackButton } from '@/components/common/BackButton';
 import { useT } from '@/i18n';
 
@@ -83,10 +83,10 @@ export default function OpcoesPagamentoPage() {
               {serviceName}
             </p>
             <div className="mt-4 flex items-center justify-between border-t pt-4" style={{ borderColor: '#F0F0F0' }}>
-              <span className="text-sm font-bold uppercase" style={{ color: COLOR_ACCENT }}>
+              <span className="text-sm font-semibold text-ink">
                 {t('opt.total')}
               </span>
-              <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
+              <span className="num text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
                 {servicePrice}
               </span>
             </div>
@@ -127,7 +127,7 @@ export default function OpcoesPagamentoPage() {
             >
               <span
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
-                style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT }}
+                style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
               >
                 <Building2 className="h-6 w-6" />
               </span>

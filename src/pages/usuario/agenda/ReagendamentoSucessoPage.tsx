@@ -96,8 +96,7 @@ export default function ReagendamentoSucessoPage() {
               <div className="p-6">
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-[10px] font-bold uppercase tracking-[1px]"
-                    style={{ color: COLOR_ACCENT }}
+                    className="meta-label"
                   >
                     {t('succ.resch.newTime')}
                   </span>

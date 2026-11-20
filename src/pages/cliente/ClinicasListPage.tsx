@@ -190,7 +190,7 @@ export default function ClinicasListPage() {
       <ClienteTopBar className="mb-6" />
 
       <header className="mb-6">
-        <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-accent">
+        <p className="eyebrow">
           {hojeExtenso(lang)}
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">

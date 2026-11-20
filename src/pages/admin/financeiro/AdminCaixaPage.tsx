@@ -286,15 +286,15 @@ function OpenState({
       <Card className="bg-primary text-white">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">{t('caixa.expectedBalance')}</p>
-            <p className="font-display text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
+            <p className="text-xs font-medium text-accent-bright">{t('caixa.expectedBalance')}</p>
+            <p className="num text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
             <p className="mt-1 text-xs text-white/70">
               {t('caixa.openedAt')} {dateTimeBR(caixa.abertoEm)}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-accent">{t('caixa.initialBalance')}</p>
-            <p className="font-display text-xl font-bold text-white">{currency(caixa.saldoInicial)}</p>
+            <p className="text-xs font-medium text-accent-bright">{t('caixa.initialBalance')}</p>
+            <p className="num text-xl font-bold text-white">{currency(caixa.saldoInicial)}</p>
           </div>
         </div>
       </Card>
@@ -351,7 +351,7 @@ function OpenState({
                         {info.transacoes.length} {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')} · {t('caixa.seeDetails')}
                       </p>
                     </div>
-                    <p className="font-display text-base font-bold text-primary">{currency(info.valorTotal)}</p>
+                    <p className="num text-base font-bold text-primary">{currency(info.valorTotal)}</p>
                   </button>
                 </li>
               );
@@ -407,7 +407,7 @@ function DetailModal({
           <p className="text-xs text-ink-muted">
             {rows.length} {rows.length === 1 ? t('caixa.item1') : t('caixa.itemN')}
           </p>
-          <p className="font-display text-lg font-bold text-primary">{currency(total)}</p>
+          <p className="num text-lg font-bold text-primary">{currency(total)}</p>
         </div>
       }
     >
@@ -476,7 +476,7 @@ function MetricCard({
         <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
         <span className={tone ? TONE[tone] : 'text-accent'}>{icon}</span>
       </div>
-      <p className={cn('font-display text-xl font-bold', tone ? TONE[tone] : 'text-primary')}>
+      <p className={cn('num text-xl font-bold', tone ? TONE[tone] : 'text-primary')}>
         {value}
       </p>
     </>
@@ -687,7 +687,7 @@ function CloseCaixaModal({
       <div className="space-y-3">
         <div className="rounded-lg bg-soft-green p-3">
           <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('caixa.expectedBalance')}</p>
-          <p className="font-display text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
+          <p className="num text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
         </div>
         <Input
           label={t('caixa.countedFinal')}

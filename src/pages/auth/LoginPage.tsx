@@ -99,8 +99,7 @@ export default function LoginPage() {
           <form onSubmit={submit} className="mt-8">
             {/* EMAIL */}
             <p
-              className="text-xs font-bold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+              className="label mb-0"
             >
               {t('auth.email')}
             </p>
@@ -131,8 +130,7 @@ export default function LoginPage() {
 
             {/* SENHA */}
             <p
-              className="mt-4 text-xs font-bold"
-              style={{ color: COLOR_ACCENT, letterSpacing: '2px', fontFamily: 'Inter' }}
+              className="label mb-0 mt-4"
             >
               {t('auth.password')}
             </p>
@@ -205,8 +203,7 @@ export default function LoginPage() {
               {t('auth.login.ownerQuestion')}{' '}
               <Link
                 to="/cadastro-clinica"
-                className="font-bold hover:underline"
-                style={{ color: COLOR_ACCENT, letterSpacing: '0.5px' }}
+                className="link-action"
               >
                 {t('auth.login.registerClinic')}
               </Link>

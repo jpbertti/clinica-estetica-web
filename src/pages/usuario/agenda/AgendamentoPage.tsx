@@ -468,8 +468,7 @@ export default function AgendamentoPage() {
         <div className="mx-auto w-full max-w-6xl px-6 py-6 md:px-8 lg:px-10 lg:py-8">
           {/* Profissional */}
           <p
-            className="text-[11px] font-bold uppercase tracking-[1.6px]"
-            style={{ color: COLOR_ACCENT }}
+            className="eyebrow"
           >
             {t('bk.whoAttends')}
           </p>
@@ -549,8 +548,7 @@ export default function AgendamentoPage() {
                           {p.nomeCompleto}
                         </p>
                         <p
-                          className="text-xs font-semibold uppercase tracking-wider"
-                          style={{ color: COLOR_ACCENT }}
+                          className="eyebrow-sm"
                         >
                           {p.cargo ?? t('bk.specialist')}
                         </p>
@@ -696,8 +694,7 @@ export default function AgendamentoPage() {
             {/* Time slots */}
             <div className="mt-8 lg:mt-0">
               <p
-                className="text-[11px] font-bold uppercase tracking-[1.6px]"
-                style={{ color: COLOR_ACCENT }}
+                className="eyebrow"
               >
                 {t('bk.chooseBestTime')}
               </p>

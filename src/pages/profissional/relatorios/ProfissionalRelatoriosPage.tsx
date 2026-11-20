@@ -156,7 +156,7 @@ export default function ProfissionalRelatoriosPage() {
       <div className="space-y-6">
         {Object.entries(grouped).map(([sectionKey, items]) => (
           <div key={sectionKey}>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-accent">
+            <p className="eyebrow mb-2">
               {t(sectionKey)}
             </p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -208,7 +208,7 @@ function SummaryCard({
         <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{title}</p>
         <span className="text-accent">{icon}</span>
       </div>
-      <p className="font-display text-2xl font-bold text-primary">{value}</p>
+      <p className="num text-2xl font-bold text-primary">{value}</p>
       {hasGrowth ? (
         <p
           className={cn(
