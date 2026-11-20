@@ -26,3 +26,6 @@ supabase/.branches
 # Dumps de backup do banco (nunca versionar dados)
 backups/
 *.dump
+
+# Credenciais locais do Supabase (nunca commitar)
+.env.supabase
