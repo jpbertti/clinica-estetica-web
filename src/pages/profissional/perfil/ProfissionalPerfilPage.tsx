@@ -124,7 +124,7 @@ export default function ProfissionalPerfilPage() {
           />
         </div>
         <h2 className="mt-5 font-display text-3xl font-bold text-primary">{userNome}</h2>
-        <p className="eyebrow-sm mt-1 text-[15px]">
+        <p className="eyebrow-sm mt-1 text-base">
           {userCargo ?? t('prof.perfil.noRole')}
         </p>
       </Card>

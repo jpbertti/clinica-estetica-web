@@ -292,12 +292,12 @@ export default function CheckoutPage() {
               </p>
             )}
             {parcelaLabel && (
-              <p className="mt-1 text-right text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              <p className="mt-1 text-right text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
                 {parcelaLabel}
               </p>
             )}
             {tipo === 'sinal' && precoComDesconto > 0 && (
-              <p className="mt-1 text-right text-[12px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              <p className="mt-1 text-right text-xs" style={{ color: 'rgba(0,0,0,0.55)' }}>
                 {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(precoComDesconto - valorACobrar)} {t('chk.atClinic')}
               </p>
             )}
@@ -392,7 +392,7 @@ export default function CheckoutPage() {
                   {t('chk.pixCode')}
                 </p>
                 <div
-                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-[12px] leading-relaxed"
+                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-xs leading-relaxed"
                   style={{ backgroundColor: `${COLOR_PRIMARY}0A`, color: 'rgba(0,0,0,0.7)' }}
                 >
                   {pixData.payload}
@@ -459,7 +459,7 @@ export default function CheckoutPage() {
           </div>
           )}
 
-          <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs" style={{ color: 'rgba(0,0,0,0.45)' }}>
             <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
             {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
           </div>
@@ -536,7 +536,7 @@ function ValorBtn({
           : { backgroundColor: '#fff', border: '1px solid #E0E0E0' }
       }
     >
-      <span className="block text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+      <span className="block text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
         {title}
       </span>
       <span className="block font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>

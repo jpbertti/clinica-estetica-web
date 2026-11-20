@@ -431,7 +431,7 @@ function DetailModal({
                 {r.subtitulo && (
                   <p className="truncate text-xs text-ink-muted">{r.subtitulo}</p>
                 )}
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   {r.meio ? formaLabel(t, r.meio) : '—'}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
@@ -474,7 +474,7 @@ function MetricCard({
   const inner = (
     <>
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+        <p className="text-xs font-semibold text-ink-muted">{label}</p>
         <span className={tone ? TONE[tone] : 'text-accent'}>{icon}</span>
       </div>
       <p className={cn('num text-xl font-bold', tone ? TONE[tone] : 'text-primary')}>
@@ -687,7 +687,7 @@ function CloseCaixaModal({
     >
       <div className="space-y-3">
         <div className="rounded-lg bg-soft-green p-3">
-          <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('caixa.expectedBalance')}</p>
+          <p className="text-xs text-primary/70">{t('caixa.expectedBalance')}</p>
           <p className="num text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
         </div>
         <Input

@@ -7,6 +7,7 @@ import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { useT, useI18n } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -69,12 +70,7 @@ export default function HistoricoAvaliacoesPage() {
           {loading ? (
             <Loading />
           ) : items.length === 0 ? (
-            <p
-              className="py-20 text-center text-sm"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.aval.empty')}
-            </p>
+            <EmptyState icon={<Star />} title={t('cli.aval.empty')} />
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {items.map((av) => (
@@ -123,7 +119,7 @@ function EvaluationCard({
             {avaliacao.serviceName ?? t('common.procedimento')}
           </p>
           <p
-            className="mt-1 text-[10px] font-bold uppercase tracking-[1.2px]"
+            className="mt-1 text-xs font-semibold"
             style={{ color: `${COLOR_PRIMARY}99` }}
           >
             {t('cli.aval.ratedOnPrefix')}{formatDate(avaliacao.criadoEm)}

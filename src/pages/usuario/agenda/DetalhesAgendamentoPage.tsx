@@ -42,6 +42,7 @@ import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -387,7 +388,7 @@ export default function DetalhesAgendamentoPage() {
                 >
                   <statusInfo.Icon className="h-3.5 w-3.5" style={{ color: statusInfo.color }} />
                   <span
-                    className="text-[11px] font-bold uppercase tracking-[0.5px]"
+                    className="text-xs font-semibold"
                     style={{ color: statusInfo.color }}
                   >
                     {statusInfo.label}
@@ -459,7 +460,7 @@ export default function DetalhesAgendamentoPage() {
                         ? t('apd.totalPackage')
                         : t('cfm.totalService')}
                   </span>
-                  <span className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
+                  <span className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
                     {appointment.sessaoNumero != null && appointment.sessaoNumero > 1
                       ? `${duracao} min`
                       : pkgCtx
@@ -484,7 +485,7 @@ export default function DetalhesAgendamentoPage() {
                       </span>
                       {isPaid ? (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
                           style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
                         >
                           <BadgeCheck className="h-4 w-4" />
@@ -492,7 +493,7 @@ export default function DetalhesAgendamentoPage() {
                         </span>
                       ) : sinalPago ? (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
                           style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
                         >
                           <BadgeCheck className="h-4 w-4" />
@@ -500,7 +501,7 @@ export default function DetalhesAgendamentoPage() {
                         </span>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.5px]"
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
                           style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
                         >
                           <Building2 className="h-4 w-4" />
@@ -510,7 +511,7 @@ export default function DetalhesAgendamentoPage() {
                     </div>
 
                     {sinalPago && valorAPagar > 0 && (
-                      <p className="mt-2 text-center text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                      <p className="mt-2 text-center text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
                         {t('apd.remainingA')}{currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}{t('apd.remainingB')}
                       </p>
                     )}
@@ -629,14 +630,10 @@ export default function DetalhesAgendamentoPage() {
         )}
       </div>
 
-      {/* Mobile / tablet sticky bottom actions */}
       {hasActions && (
-        <div
-          className="sticky bottom-0 z-20 space-y-3 px-4 py-4 md:px-6 lg:hidden"
-          style={{ backgroundColor: COLOR_BG, boxShadow: '0 -10px 20px rgba(0,0,0,0.04)' }}
-        >
+        <StickyActionBar mobileOnly stack>
           {renderActions('mobile')}
-        </div>
+        </StickyActionBar>
       )}
 
       <div className="h-8 lg:h-12" />
@@ -745,11 +742,11 @@ function DetailCard({
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-base font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
           {value}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+          <p className="mt-0.5 text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
             {subtitle}
           </p>
         )}
@@ -776,11 +773,11 @@ function DetailCardAvatar({
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-[16px] font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-base font-bold leading-snug" style={{ color: COLOR_PRIMARY }}>
           {value}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
+          <p className="mt-0.5 text-sm font-semibold" style={{ color: 'rgba(0,0,0,0.5)' }}>
             {subtitle}
           </p>
         )}

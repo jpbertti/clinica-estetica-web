@@ -67,7 +67,7 @@ export function ClinicSwitcher({ compact }: Props) {
 
       {open && !single && (
         <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev">
-          <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+          <p className="px-3 py-2 text-xs font-semibold text-ink-muted">
             {t('cs.switch')}
           </p>
           {clinicas.map((c) => {

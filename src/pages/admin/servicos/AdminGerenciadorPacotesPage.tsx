@@ -132,7 +132,7 @@ export default function AdminGerenciadorPacotesPage() {
                       ) : (
                         <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
                       )}
-                      <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
+                      <span className="text-xs text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
                     </div>
                   </div>
                 </div>

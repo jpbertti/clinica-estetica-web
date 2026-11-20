@@ -396,7 +396,7 @@ export default function ProfissionalAgendaPage() {
         titulo: 'Alteração Realizada',
         mensagem: `Você alterou o status do agendamento de ${servico} (${
           appt.clienteNome ?? 'cliente'
-        }) para ${String(newStatus).toUpperCase()}.`,
+        }) para ${String(newStatus).replace(/_/g, " ")}.`,
         tipo: 'logger',
       });
     } catch (e) {
@@ -607,8 +607,7 @@ export default function ProfissionalAgendaPage() {
           <div className="mt-4">
             <div
               ref={daySelectorRef}
-              className="flex gap-2 overflow-x-auto pb-2"
-              style={{ scrollbarWidth: 'thin' }}
+              className="no-scrollbar flex gap-2 overflow-x-auto pb-2"
             >
               {Array.from({ length: daysInMonth }, (_, i) => {
                 const day = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i + 1);
@@ -631,7 +630,7 @@ export default function ProfissionalAgendaPage() {
                           : 'border-divider bg-white text-primary hover:bg-bg'
                     )}
                   >
-                    <span className="text-[10px] font-semibold uppercase">
+                    <span className="text-xs font-semibold">
                       {day.toLocaleDateString(lang, { weekday: 'short' }).slice(0, 3)}
                     </span>
                     <span className="text-lg font-bold">{day.getDate()}</span>
@@ -652,7 +651,7 @@ export default function ProfissionalAgendaPage() {
             {isCalendarExpanded && (
               <div className="mt-3 grid grid-cols-7 gap-1">
                 {weekdayShortLabels.map((d, di) => (
-                  <p key={di} className="text-center text-[10px] font-bold uppercase text-ink-muted">
+                  <p key={di} className="text-center text-xs font-semibold text-ink-muted">
                     {d}
                   </p>
                 ))}
@@ -695,11 +694,11 @@ export default function ProfissionalAgendaPage() {
         <Card>
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex animate-pulse items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-divider/60" />
+              <div key={i} className="flex items-center gap-3">
+                <div className="skeleton h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-1/3 rounded bg-divider/60" />
-                  <div className="h-3 w-1/2 rounded bg-divider/40" />
+                  <div className="skeleton h-3 w-1/3" />
+                  <div className="skeleton h-3 w-1/2" />
                 </div>
               </div>
             ))}

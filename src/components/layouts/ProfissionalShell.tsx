@@ -11,6 +11,7 @@ import { UserNotificationsModal } from '@/components/common/UserNotificationsMod
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { useBottomNavOffset } from './useBottomNavOffset';
 
 const tabs = [
   { to: '/profissional/inicio', label: 'nav.inicio', icon: Home },
@@ -20,6 +21,7 @@ const tabs = [
 ];
 
 export function ProfissionalShell() {
+  const navRef = useBottomNavOffset();
   const { userId, userNome, userAvatarUrl } = useAuth();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const loadConfig = useAppConfig((s) => s.loadConfig);
@@ -74,7 +76,7 @@ export function ProfissionalShell() {
             >
               <Bell className="h-5 w-5" />
               {unread > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
                   {unread > 99 ? '99+' : unread}
                 </span>
               )}
@@ -109,7 +111,7 @@ export function ProfissionalShell() {
       )}
 
       {/* Navegação inferior */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+      <nav ref={navRef} className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
         <div className="mx-auto flex max-w-md items-stretch justify-around px-2 py-2">
           {tabs.map((tt) => {
             const Icon = tt.icon;
@@ -119,7 +121,7 @@ export function ProfissionalShell() {
                 to={tt.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-bold uppercase tracking-wide transition-colors',
+                    'flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-xs font-semibold transition-colors',
                     isActive ? 'text-primary' : 'text-ink-muted hover:text-primary'
                   )
                 }

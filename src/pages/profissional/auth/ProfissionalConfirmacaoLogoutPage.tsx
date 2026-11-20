@@ -43,7 +43,7 @@ export default function ProfissionalConfirmacaoLogoutPage() {
           <LogOut className="h-8 w-8 text-primary" />
         </div>
 
-        <h2 className="mt-8 text-center font-display text-[28px] font-bold text-ink">
+        <h2 className="mt-8 text-center font-display text-3xl font-bold text-ink">
           {t('prof.logout.title')}
         </h2>
 

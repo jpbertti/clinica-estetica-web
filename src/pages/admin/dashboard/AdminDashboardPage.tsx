@@ -200,7 +200,7 @@ export default function AdminDashboardPage() {
               ))}
               {period === 'Personalizado' && (
                 <div className="border-t border-divider px-3 py-2">
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.de')}</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
                   <input
                     type="date"
                     value={customStart}
@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setCustomStart(e.target.value)}
                     className="input-field mb-2"
                   />
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('period.ate')}</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
                   <input
                     type="date"
                     value={customEnd}
@@ -324,7 +324,7 @@ function StatCard({
   return (
     <button type="button" onClick={onClick} className="rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</span>
+        <span className="text-xs font-semibold text-ink-muted">{label}</span>
         <span className={cn('shrink-0', tone ? STAT_TONE[tone] : 'text-accent')}>{icon}</span>
       </div>
       <p className={cn('num text-2xl font-bold leading-tight', tone ? STAT_TONE[tone] : 'text-primary')}>
@@ -357,7 +357,7 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
         <p className="text-sm font-bold text-primary">{a.titulo}</p>
         <p className="line-clamp-2 text-xs text-ink-muted">{description}</p>
       </div>
-      <span className="shrink-0 text-[10px] font-bold uppercase text-ink-muted">{timeStr}</span>
+      <span className="shrink-0 text-xs font-semibold text-ink-muted">{timeStr}</span>
     </button>
   );
 }
@@ -365,7 +365,7 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
 function relativeTime(d: Date, t: (k: string) => string) {
   const now = Date.now();
   const diff = Math.floor((now - d.getTime()) / 60_000);
-  if (diff < 60) return `${Math.max(diff, 0)}${t('dash.minAgo')}`;
-  if (diff < 60 * 24) return `${Math.floor(diff / 60)}${t('dash.hourAgo')}`;
+  if (diff < 60) return `${Math.max(diff, 0)} ${t('dash.minAgo')}`;
+  if (diff < 60 * 24) return `${Math.floor(diff / 60)} ${t('dash.hourAgo')}`;
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

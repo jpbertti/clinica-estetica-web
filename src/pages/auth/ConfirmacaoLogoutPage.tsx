@@ -42,7 +42,7 @@ export default function ConfirmacaoLogoutPage() {
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
           <LogOut className="h-9 w-9 text-primary" />
         </div>
-        <h2 className="mt-8 text-center font-display text-[28px] font-bold text-ink">
+        <h2 className="mt-8 text-center font-display text-3xl font-bold text-ink">
           {t('clogout.title')}
         </h2>
         <p className="mx-auto mt-3 max-w-md text-center text-base leading-relaxed text-ink-muted">

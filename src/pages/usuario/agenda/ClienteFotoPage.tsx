@@ -68,18 +68,18 @@ export default function ClienteFotoPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {sessao.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{sessao.servicoNome}</p>
             </div>
           )}
           {sessao.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{sessao.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('apd.session')}</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('apd.session')}</p>
             <p className="text-ink">{dateBR(sessao.dataSessao ?? sessao.criadoEm)}</p>
           </div>
         </div>

@@ -194,7 +194,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
 
       {/* Passos opcionais (não contam no progresso) */}
       <div className="bg-white px-5 pb-2">
-        <p className="mt-1 mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="mt-1 mb-1 text-xs font-semibold text-ink-muted">
           {t('onb.optional')}
         </p>
         <ul className="divide-y divide-divider">

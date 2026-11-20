@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
 
 type EditReward = FidelidadeRecompensaModel & { _key: string; _dirty?: boolean; _new?: boolean };
 
@@ -176,7 +177,7 @@ export default function AdminFidelidadePage() {
             <span className="block font-semibold text-primary">{t('fid.enable')}</span>
             <span className="block text-xs text-ink-muted">{t('fid.enableHint')}</span>
           </span>
-          <Switch checked={config.ativo} onChange={(v) => setConfig((c) => ({ ...c, ativo: v }))} />
+          <Toggle checked={config.ativo} onChange={(v) => setConfig((c) => ({ ...c, ativo: v }))} />
         </label>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -203,11 +204,11 @@ export default function AdminFidelidadePage() {
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:gap-6">
           <label className="inline-flex items-center gap-2 text-sm">
-            <Switch checked={config.incluiProdutos} onChange={(v) => setConfig((c) => ({ ...c, incluiProdutos: v }))} />
+            <Toggle checked={config.incluiProdutos} onChange={(v) => setConfig((c) => ({ ...c, incluiProdutos: v }))} />
             <span className="font-semibold text-primary">{t('fid.includeProducts')}</span>
           </label>
           <label className="inline-flex items-center gap-2 text-sm">
-            <Switch checked={config.incluiPacotes} onChange={(v) => setConfig((c) => ({ ...c, incluiPacotes: v }))} />
+            <Toggle checked={config.incluiPacotes} onChange={(v) => setConfig((c) => ({ ...c, incluiPacotes: v }))} />
             <span className="font-semibold text-primary">{t('fid.includePackages')}</span>
           </label>
         </div>
@@ -324,7 +325,7 @@ export default function AdminFidelidadePage() {
               )}
 
               <label className="mt-3 inline-flex items-center gap-2 text-sm">
-                <Switch checked={r.ativo} onChange={(v) => patchReward(r._key, { ativo: v })} />
+                <Toggle checked={r.ativo} onChange={(v) => patchReward(r._key, { ativo: v })} />
                 <span className="font-semibold text-primary">{r.ativo ? t('fid.active') : t('fid.inactive')}</span>
               </label>
             </Card>
@@ -348,30 +349,10 @@ function Field({
 }) {
   return (
     <label className={cn('block', className)}>
-      <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-ink-muted">{label}</span>
+      <span className="mb-1 block text-xs font-semibold text-ink-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-ink-muted">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}
     </label>
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-divider'
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-4' : 'translate-x-1'
-        )}
-      />
-    </button>
-  );
-}

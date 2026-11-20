@@ -45,6 +45,8 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Dourado de texto** `#8A6A3B` (`text-accent`): só em sobretítulos e datas curtas, no "itálico de assinatura". O dourado claro `#C7A36B` fica para fios, ícones, estrelas e fundos; sobre fundo escuro use `text-accent-bright`.
 - **Playfair Display** só em títulos e no itálico de assinatura (`.eyebrow`, `.eyebrow-sm`). Números e preços em Inter (`.num`).
 - **Rótulos de dado e de campo** em tinta escura, sem caixa alta (`.label`, `.meta-label`).
+- **Sem caixa alta e sem espaçamento de letras** em nenhum texto: selos, rótulos, abas e status ficam em texto normal ("Pago", "Não compareceu"). Siglas (CPF, PIX) continuam em maiúsculas porque são escritas assim. Nada de `uppercase`, `tracking-*` nem `.toUpperCase()` em texto de interface.
+- **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
 ## Cabeçalho de tela
@@ -63,7 +65,7 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - O fio de baixo já vem no `PageHeader`; não desenhe outro divisor logo depois.
 - Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
-- Tela de resultado (sucesso, cancelamento) sem volta: troque a seta por um X de fechar em `actions`.
+- Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
 
 ## Botões
 
@@ -80,6 +82,64 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
 - Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
 - O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
+
+## Campos
+
+- Todo campo de formulário tem 48px de altura, cantos de 12px, borda `divider`, fundo branco e anel verde suave no foco. Use `.input-field` em `<input>`, `<select>` e `<textarea>` (o select já traz a seta; o textarea cresce a partir de 96px).
+- Campo com ícone ou botão dentro (senha, busca): `<div className="input-shell"><Icon /><input … /></div>`. O ícone fica verde e o foco vale para o conjunto.
+- Filtro compacto em barra de ferramentas: `input-field input-sm` (40px).
+- Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
+- Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.
+
+## Interruptor e abas
+
+- **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.
+- **Abas** de uma tela: `<Tabs items value onChange />` (`components/ui/Tabs.tsx`), segmentado, 40px de altura. Mais abas do que cabem: rolam para o lado sem barra.
+- **Rolagem horizontal** (abas, chips, dias da semana) sempre com `no-scrollbar`. Só tabela larga mantém a barra, marcada com `table-scroll`.
+
+## Estado vazio
+
+Lista sem itens mostra `<EmptyState>` (`components/common/EmptyState.tsx`), nunca um parágrafo solto.
+
+| Variante | Onde | Desenho |
+|---|---|---|
+| `page` (padrão) | lista principal da tela | ícone de 28px num círculo verde claro de 64px, título em Playfair `text-xl`, frase em `text-sm` |
+| `compact` | dentro de card, aba, modal ou bloco secundário | ícone de 20px em círculo de 40px, título `text-sm font-semibold` |
+
+- O título diz o que falta ("Nenhum agendamento por aqui"); a descrição, o que vai aparecer ali ou como começar. Quando houver próximo passo, passe o botão em `action`.
+- Escolha um ícone do assunto (calendário para agenda, sino para avisos). Sem borda tracejada.
+- Sugestão de busca vazia dentro de lista suspensa pode ficar em texto simples.
+
+## Tela de resultado
+
+O fim de um fluxo (agendou, cancelou, reagendou, avaliou) usa `<ResultScreen>` (`components/common/ResultScreen.tsx`):
+
+```
+                                   [X]
+              ( ✓ )   selo de 80px
+          Título em Playfair
+       uma frase do que acontece agora
+      [ resumo opcional (card branco) ]
+         ───────── ✦ ─────────   ornamento
+
+[        Ação principal (48px)         ]
+[      ação secundária (opcional)      ]
+```
+
+- `tone="success"` (selo verde, check branco) para o que deu certo; `tone="neutral"` (selo dourado claro) para encerramentos, como cancelar.
+- Sem título de cabeçalho ("Sucesso", "Confirmação") e sem seta de voltar: só o X, que leva ao mesmo lugar da ação principal.
+- Sem foto de banco de imagem e sem brilho piscando; o único movimento é o `anim-pop` do selo.
+- **Ornamento de fechamento** (`<Ornament />`, `components/common/Ornament.tsx`): dois fios dourados que somem nas pontas e uma estrela dourada no meio, logo antes das ações. É a assinatura do fim de um fluxo e já vem no `ResultScreen`. Use só em telas de finalização (sucesso, cancelamento, avaliação enviada, pagamento concluído); não use como divisor comum entre seções.
+
+## Barra de ação
+
+A ação que conclui uma tela longa (Confirmar, Próximo, Salvar) fica numa `<StickyActionBar>` (`components/common/StickyActionBar.tsx`): gruda no rodapé, **logo acima da navegação inferior**, e nunca por baixo dela.
+
+- A navegação inferior publica a própria altura em `--bottom-nav-h` (`useBottomNavOffset`); a barra lê essa variável. No admin, sem navegação inferior, ela vai até a borda.
+- `stack`: botões um embaixo do outro, largura total (telas do cliente). Sem `stack`: alinhados à direita (formulários do painel).
+- `mobileOnly`: some no desktop quando a tela já mostra o botão na coluna lateral. `bleed`: ocupa a largura toda quando a tela está dentro do recuo do shell.
+- Formulário de configuração curto mantém o "Salvar" nas ações do `PageHeader`. Modal usa o próprio rodapé (`footer`).
+- O teste `src/theme/texto-e-campos.test.ts` cobra caixa alta, espaçamento de letras, fonte fora da escala, rolagem com barra e campo feito à mão.
 
 ## Modais
 

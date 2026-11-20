@@ -128,7 +128,7 @@ export function ProfissionalForm({
               className="h-5 w-5 accent-primary"
             />
           </label>
-          <p className="mt-1 text-[11px] text-ink-muted">
+          <p className="mt-1 text-xs text-ink-muted">
             {t('proff.inactiveHint')}
           </p>
         </div>
@@ -219,7 +219,7 @@ export function ProfissionalForm({
                 <option value="admin">{t('papel.admin')}</option>
               </select>
               {lockTipoIfAdmin && (
-                <p className="mt-1 text-[11px] text-status-warning">
+                <p className="mt-1 text-xs text-status-warning">
                   {t('proff.cantDemoteSelf')}
                 </p>
               )}

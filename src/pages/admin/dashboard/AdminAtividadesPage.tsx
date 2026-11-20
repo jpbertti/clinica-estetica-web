@@ -240,7 +240,7 @@ function Section({
     <div>
       <p className="mb-3 font-display text-xl font-bold text-primary">{title}</p>
       {subTitle && (
-        <p className="-mt-1 mb-3 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="-mt-1 mb-3 text-xs font-semibold text-ink-muted">
           {subTitle}
         </p>
       )}
@@ -273,7 +273,7 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
         <p className={cn('mt-1 line-clamp-2 text-sm', a.isLida ? 'text-ink-muted/80' : 'text-ink')}>
           {description}
         </p>
-        <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+        <p className="mt-2 text-xs font-semibold text-ink-muted">
           {hh}:{mi}
           {a.actorName ? ` · ${a.actorName}` : ''}
         </p>

@@ -25,6 +25,7 @@ import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
+import { EmptyState } from '@/components/common/EmptyState';
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -169,7 +170,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
             <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.fechar')}>
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>{t('common.notificacoes')}</h2>
+            <h2 className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>{t('common.notificacoes')}</h2>
             <span className="w-8" />
           </div>
           {novas.length > 0 && (
@@ -188,10 +189,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
               <Spinner size="md" />
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center pt-20 text-center">
-              <Bell className="h-16 w-16" style={{ color: `${COLOR_ACCENT}33` }} />
-              <p className="mt-4 text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.empty')}</p>
-            </div>
+            <EmptyState className="pt-16" icon={<Bell />} title={t('un.empty')} />
           ) : (
             <>
               {novas.length > 0 && (
@@ -208,7 +206,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
                   {gi === 0 && novas.length > 0 ? (
                     <p className="font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.previous')}</p>
                   ) : (
-                    <p className="font-display text-sm font-bold tracking-[1px]" style={{ color: `${COLOR_PRIMARY}66` }}>{label}</p>
+                    <p className="font-display text-sm font-bold" style={{ color: `${COLOR_PRIMARY}66` }}>{label}</p>
                   )}
                   <div className="mt-4 space-y-4">
                     {list.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
@@ -242,9 +240,9 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{titulo}</p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">{mensagem}</p>
+          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-gray-600">{mensagem}</p>
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[11px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ACCENT}CC` }}>
+            <span className="text-xs font-bold" style={{ color: `${COLOR_ACCENT}CC` }}>
               {fmtHora(n.dataCriacao)} · {categoryLabel(n.tipo, t)}
             </span>
             <ArrowRight className="h-3 w-3" style={{ color: `${COLOR_ACCENT}80` }} />
@@ -294,7 +292,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
           <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold tracking-[1.2px]" style={{ color: COLOR_PRIMARY }}>{t('un.detailTitle')}</h3>
+          <h3 className="font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>{t('un.detailTitle')}</h3>
           <span className="w-9" />
         </div>
 
@@ -320,7 +318,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 <p className="meta-label mt-6">{t('un.message')}</p>
               </>
             )}
-            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{mensagem}</p>
+            <p className="mt-2 whitespace-pre-line text-base leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>{mensagem}</p>
 
             {/* Clínica de origem da notificação (nome, endereço, telefone). */}
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (

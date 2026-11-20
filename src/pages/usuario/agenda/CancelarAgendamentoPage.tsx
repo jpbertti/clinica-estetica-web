@@ -79,7 +79,7 @@ export default function CancelarAgendamentoPage() {
           {/* Warning */}
           <div>
             <h2
-              className="font-display text-[22px] font-bold leading-tight md:text-2xl lg:text-3xl"
+              className="font-display text-2xl font-bold leading-tight lg:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
               {t('cancelAppt.confirmQuestion')}
@@ -116,21 +116,21 @@ export default function CancelarAgendamentoPage() {
             )}
             <div className="flex-1 min-w-0">
               <p
-                className="text-[16px] font-bold"
+                className="text-base font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
                 {appointment.servicoNome ?? t('common.servico')}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span
-                  className="inline-flex items-center gap-1 text-[12px]"
+                  className="inline-flex items-center gap-1 text-xs"
                   style={{ color: 'rgba(0,0,0,0.55)' }}
                 >
                   <Calendar className="h-3 w-3" />
                   {formatShortDate(dt)}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1 text-[12px]"
+                  className="inline-flex items-center gap-1 text-xs"
                   style={{ color: 'rgba(0,0,0,0.55)' }}
                 >
                   <Clock className="h-3 w-3" />
@@ -143,7 +143,7 @@ export default function CancelarAgendamentoPage() {
           {/* Reason */}
           <div>
             <p
-              className="text-[18px] font-bold md:text-xl"
+              className="text-lg font-bold md:text-xl"
               style={{ color: COLOR_PRIMARY }}
             >
               {t('cancelAppt.reasonHeading')}
@@ -174,7 +174,7 @@ export default function CancelarAgendamentoPage() {
                         {isSel && <Check className="h-3 w-3 text-white" />}
                       </span>
                       <span
-                        className="text-[15px]"
+                        className="text-base"
                         style={{
                           color: isSel ? COLOR_PRIMARY : '#4B5563',
                           fontWeight: isSel ? 700 : 500,
@@ -192,7 +192,7 @@ export default function CancelarAgendamentoPage() {
           {/* Comment */}
           <div>
             <p
-              className="text-[18px] font-bold md:text-xl"
+              className="text-lg font-bold md:text-xl"
               style={{ color: COLOR_PRIMARY }}
             >
               {t('cancelAppt.commentsHeading')}
@@ -202,16 +202,7 @@ export default function CancelarAgendamentoPage() {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={t('cancelAppt.commentsPlaceholder')}
-              className="mt-3 w-full rounded-[16px] bg-white p-4 text-sm outline-none transition focus:outline-none"
-              style={{
-                border: `1px solid ${COLOR_ACCENT}1A`,
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.border = `1px solid ${COLOR_ACCENT}`;
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.border = `1px solid ${COLOR_ACCENT}1A`;
-              }}
+              className="input-field mt-3"
             />
           </div>
 

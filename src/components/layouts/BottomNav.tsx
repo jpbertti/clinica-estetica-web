@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { Building2, CalendarDays, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { useBottomNavOffset } from './useBottomNavOffset';
 
 /**
  * Barra de navegação inferior do cliente — fixa: Clínicas, Agendamentos e Perfil.
@@ -17,8 +18,9 @@ const TABS = [
 export function BottomNav() {
   const { pathname } = useLocation();
   const t = useT();
+  const navRef = useBottomNavOffset();
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-divider bg-white shadow-elev">
+    <nav ref={navRef} className="fixed bottom-0 left-0 right-0 z-20 border-t border-divider bg-white shadow-elev">
       <div className="mx-auto flex max-w-3xl items-stretch justify-around">
         {TABS.map((tab) => {
           const active = pathname === tab.to || pathname.startsWith(tab.to + '/');

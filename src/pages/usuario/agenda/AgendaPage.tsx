@@ -16,6 +16,7 @@ import {
   UserX,
   X,
   XCircle,
+  CalendarDays,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -27,6 +28,7 @@ import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n, type Lang } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -269,14 +271,7 @@ function TabItem({
 }
 
 function EmptyText({ text }: { text: string }) {
-  return (
-    <p
-      className="py-12 text-center text-sm"
-      style={{ color: `${COLOR_PRIMARY}80` }}
-    >
-      {text}
-    </p>
-  );
+  return <EmptyState icon={<CalendarDays />} title={text} />;
 }
 
 function GroupsList({
@@ -365,7 +360,7 @@ function AppointmentCard({
       {/* Status badges */}
       <div className="flex flex-wrap items-center gap-1.5">
         <span
-          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
           style={{ backgroundColor: statusInfo.bg, color: statusInfo.color }}
         >
           <statusInfo.icon className="h-2.5 w-2.5" />
@@ -374,7 +369,7 @@ function AppointmentCard({
         {/* Pago online: pago sem vínculo a um caixa físico. */}
         {a.pago && !a.caixaId && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
             style={{ backgroundColor: `${COLOR_PRIMARY}14`, color: COLOR_PRIMARY }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
@@ -384,7 +379,7 @@ function AppointmentCard({
         {/* Sinal pago online (parcial). */}
         {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.8px]"
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
             style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
           >
             <BadgeCheck className="h-2.5 w-2.5" />
@@ -400,18 +395,18 @@ function AppointmentCard({
           className="flex h-[52px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[12px]"
           style={{ backgroundColor: COLOR_PRIMARY }}
         >
-          <span className="text-[18px] font-extrabold leading-none text-white">
+          <span className="text-lg font-extrabold leading-none text-white">
             {String(dt.getDate()).padStart(2, '0')}
           </span>
-          <span className="mt-0.5 text-[10px] font-bold leading-none text-white/90">
-            {new Intl.DateTimeFormat(lang, { month: 'short' }).format(dt).toUpperCase()}
+          <span className="mt-0.5 text-xs font-bold leading-none text-white/90">
+            {new Intl.DateTimeFormat(lang, { month: 'short' }).format(dt).replace('.', '')}
           </span>
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
           <h3
-            className="font-display text-[17px] font-bold leading-tight md:text-lg"
+            className="font-display text-lg font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
             {title}
@@ -420,7 +415,7 @@ function AppointmentCard({
             <div className="mt-1.5 flex items-center gap-1.5">
               <Building2 className="h-3 w-3 shrink-0" style={{ color: COLOR_PRIMARY }} />
               <p
-                className="truncate text-[12px] font-semibold"
+                className="truncate text-xs font-semibold"
                 style={{ color: COLOR_PRIMARY }}
               >
                 {a.clinicaNome}
@@ -430,7 +425,7 @@ function AppointmentCard({
           <div className="mt-1.5 flex items-center gap-1.5">
             <User className="h-3 w-3 shrink-0" style={{ color: COLOR_PRIMARY }} />
             <p
-              className="truncate text-[12px] font-medium"
+              className="truncate text-xs font-medium"
               style={{ color: `${COLOR_PRIMARY}99` }}
             >
               {a.profissionalNome ?? t('common.profissional')}
@@ -439,7 +434,7 @@ function AppointmentCard({
           <div className="mt-1 flex items-center gap-1.5">
             <Clock className="h-3 w-3 shrink-0" style={{ color: COLOR_ACCENT }} />
             <p
-              className="text-[12px] font-extrabold"
+              className="text-xs font-extrabold"
               style={{ color: COLOR_ACCENT_INK, letterSpacing: '0.2px' }}
             >
               {time} - {timeEnd}
@@ -449,7 +444,7 @@ function AppointmentCard({
             <div className="mt-1.5 flex items-center gap-1.5">
               <Package className="h-3 w-3 shrink-0" style={{ color: `${COLOR_PRIMARY}66` }} />
               <p
-                className="truncate text-[11px] font-semibold italic"
+                className="truncate text-xs font-semibold italic"
                 style={{ color: `${COLOR_PRIMARY}66` }}
               >
                 {t('apd.planPrefix')}{(a as any).pacoteNome}
@@ -513,7 +508,7 @@ function ActionArea({
               e.stopPropagation();
               onUpdateStatus('concluido');
             }}
-            className="flex-1 rounded-[10px] px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+            className="flex-1 rounded-[10px] px-3 py-1.5 text-xs font-bold disabled:opacity-50"
             style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#16A34A', border: '1px solid rgba(34,197,94,0.5)' }}
           >
             {t('cli.agenda.attended')}
@@ -524,7 +519,7 @@ function ActionArea({
               e.stopPropagation();
               onUpdateStatus('ausente');
             }}
-            className="flex-1 rounded-[10px] px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+            className="flex-1 rounded-[10px] px-3 py-1.5 text-xs font-bold disabled:opacity-50"
             style={{ backgroundColor: 'rgba(37,99,235,0.1)', color: '#2563EB', border: '1px solid rgba(37,99,235,0.5)' }}
           >
             {t('cli.agenda.missed')}
@@ -591,7 +586,7 @@ function ActionArea({
             style={{ color: COLOR_ACCENT }}
           />
           <span
-            className="text-[12px] font-extrabold"
+            className="text-xs font-extrabold"
             style={{ color: isEvaluated ? COLOR_ACCENT : COLOR_PRIMARY }}
           >
             {isEvaluated
@@ -611,7 +606,7 @@ function ActionArea({
       <>
         <div className="mt-4 border-t" style={{ borderColor: `${COLOR_PRIMARY}0D` }} />
         <div className="mt-3 flex items-center gap-1">
-          <span className="text-[12px] font-extrabold" style={{ color: COLOR_PRIMARY }}>
+          <span className="text-xs font-extrabold" style={{ color: COLOR_PRIMARY }}>
             {t('cli.agenda.viewDetails')}
           </span>
           <ArrowRight className="h-3.5 w-3.5" style={{ color: COLOR_PRIMARY }} />
@@ -698,7 +693,7 @@ function PromoCarousel({
       >
         <div className="absolute inset-0 flex flex-col items-start justify-end p-6 md:p-8">
           <span
-            className="rounded-[10px] px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white"
+            className="rounded-[10px] px-3 py-1.5 text-xs font-semibold text-white"
             style={{ backgroundColor: COLOR_ACCENT }}
           >
             {t('cli.agenda.limitedOffer')}
@@ -791,7 +786,7 @@ function EvaluationSummary({
         </div>
 
         <p
-          className="mt-6 text-[10px] font-bold uppercase tracking-[1.2px]"
+          className="mt-6 text-xs font-semibold"
           style={{ color: `${COLOR_PRIMARY}80` }}
         >
           {t('cli.agenda.comment')}
@@ -811,12 +806,12 @@ function EvaluationSummary({
         {evaluation.fotos && evaluation.fotos.length > 0 && (
           <>
             <p
-              className="mt-6 text-[10px] font-bold uppercase tracking-[1.2px]"
+              className="mt-6 text-xs font-semibold"
               style={{ color: `${COLOR_PRIMARY}80` }}
             >
               {t('cli.agenda.sharedPhotos')}
             </p>
-            <div className="mt-3 flex gap-2 overflow-x-auto">
+            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               {evaluation.fotos.map((url, i) => (
                 <img
                   key={i}

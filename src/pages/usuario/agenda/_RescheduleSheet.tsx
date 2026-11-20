@@ -338,7 +338,7 @@ function Picker({
 
             <div className="mt-3 grid grid-cols-7 gap-1">
               {DIAS.map((d) => (
-                <p key={d} className="text-center text-[10px] font-bold uppercase text-primary/40">
+                <p key={d} className="text-center text-xs font-semibold text-primary/40">
                   {d}
                 </p>
               ))}
@@ -397,7 +397,7 @@ function Picker({
                       )}
                     >
                       <p className="text-sm font-bold">{s.start} - {s.end}</p>
-                      <p className={cn('text-[11px] font-semibold', isSel ? 'text-white/80' : 'text-primary/50')}>
+                      <p className={cn('text-xs font-semibold', isSel ? 'text-white/80' : 'text-primary/50')}>
                         {s.duration} min
                       </p>
                     </button>

@@ -23,6 +23,7 @@ import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 type Step = 'procedure' | 'client';
 
@@ -175,7 +176,7 @@ export default function ProfissionalNovoAgendamentoPage() {
         />
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+      <StickyActionBar bleed>
         {step === 'client' && (
           <Button variant="text" onClick={() => setStep('procedure')}>
             {t('common.voltar')}
@@ -192,7 +193,7 @@ export default function ProfissionalNovoAgendamentoPage() {
         >
           {step === 'procedure' ? t('prof.novoag.next') : t('prof.novoag.schedule')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }
@@ -329,7 +330,7 @@ function ClientStep({
       {selectedProcedure && (
         <Card className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('prof.novoag.stepProcedure')}</p>
+            <p className="text-xs text-ink-muted">{t('prof.novoag.stepProcedure')}</p>
             <p className="font-display text-base font-bold text-primary">{selectedProcedure}</p>
           </div>
         </Card>

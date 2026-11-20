@@ -71,7 +71,7 @@ export default function ClienteFidelidadePage() {
                   <Card key={s.clinicaId}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{s.clinicaNome}</p>
+                        <p className="text-xs font-semibold text-ink-muted">{s.clinicaNome}</p>
                         <p className="mt-1 font-display text-3xl font-bold text-primary">
                           {s.saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
                         </p>
@@ -113,7 +113,7 @@ export default function ClienteFidelidadePage() {
                             );
                           })}
                         </ul>
-                        <p className="mt-3 inline-flex items-center gap-1 text-[11px] text-ink-muted">
+                        <p className="mt-3 inline-flex items-center gap-1 text-xs text-ink-muted">
                           <Sparkles className="h-3 w-3 text-accent" /> {t('cli.fid.redeemHint')}
                         </p>
                       </div>
@@ -132,7 +132,7 @@ export default function ClienteFidelidadePage() {
                         <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
-                            <p className="text-[11px] text-ink-muted">
+                            <p className="text-xs text-ink-muted">
                               {new Date(tr.criadoEm).toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' })}
                             </p>
                           </div>

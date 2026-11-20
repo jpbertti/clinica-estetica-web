@@ -313,7 +313,7 @@ function FAQSheet({
                 {q.p}
               </p>
               <p
-                className="mt-2 whitespace-pre-line text-[13px] leading-relaxed"
+                className="mt-2 whitespace-pre-line text-sm leading-relaxed"
                 style={{ color: COLOR_SOFT_GREEN }}
               >
                 {q.r}

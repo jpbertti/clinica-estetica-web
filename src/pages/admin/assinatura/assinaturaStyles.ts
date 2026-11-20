@@ -13,12 +13,12 @@ export const ASSINATURA_CSS = `
   --ease:cubic-bezier(0.22,1,0.36,1);
   color:var(--ink);
 }
-.vas h1,.vas h2,.vas h3,.vas h4{font-family:'Playfair Display',Georgia,serif;color:var(--green-700);font-weight:600;letter-spacing:-0.01em;margin:0;}
+.vas h2,.vas h3,.vas h4{font-family:'Playfair Display',Georgia,serif;color:var(--green-700);font-weight:600;letter-spacing:-0.01em;margin:0;}
 .vas p{margin:0;}
 .vas button{font-family:inherit;cursor:pointer;}
 
 .vas .page-head{margin-bottom:24px;}
-.vas .page-head .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-600);margin-bottom:12px;}
+.vas .page-head .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--gold-600);margin-bottom:12px;}
 .vas .page-head .eyebrow::before{content:"";width:20px;height:1.5px;background:var(--gold);}
 .vas .page-head h1{font-size:34px;line-height:1.05;}
 .vas .page-head p{margin-top:8px;color:var(--ink-light);font-size:15px;}
@@ -59,7 +59,7 @@ export const ASSINATURA_CSS = `
 .vas .hero-price .yr{font-size:13px;color:rgba(255,255,255,0.62);margin-left:6px;align-self:center;background:rgba(255,255,255,0.1);padding:6px 12px;border-radius:var(--r-pill);}
 .vas .hero-r{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 .vas .fact{background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.16);border-radius:var(--r-md);padding:16px;}
-.vas .fact .k{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,0.66);}
+.vas .fact .k{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.66);}
 .vas .fact .k svg{width:13px;height:13px;color:var(--gold-light);}
 .vas .fact .v{font-size:16px;font-weight:700;margin-top:8px;color:#fff;}
 .vas .fact .s{font-size:12px;color:rgba(255,255,255,0.66);margin-top:2px;}
@@ -86,7 +86,7 @@ export const ASSINATURA_CSS = `
 .vas .plan .pr{text-align:right;}
 .vas .plan .pr .amt{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--green-700);line-height:1;}
 .vas .plan .pr .per{font-size:12px;color:var(--muted);}
-.vas .tag-current{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green);background:var(--green-100);padding:4px 8px;border-radius:var(--r-pill);}
+.vas .tag-current{font-size:12px;font-weight:700;color:var(--green);background:var(--green-100);padding:4px 8px;border-radius:var(--r-pill);}
 
 .vas .change-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 24px 24px;margin-top:20px;border-top:1px solid var(--divider);}
 .vas .change-foot .summ{font-size:14px;color:var(--ink-light);}
@@ -111,8 +111,8 @@ export const ASSINATURA_CSS = `
 
 .vas .pay-body{padding:20px 24px 24px;}
 .vas .field{margin-bottom:12px;}
-.vas .field .lbl{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block;}
-.vas .inp{width:100%;border:1px solid var(--divider);background:var(--white);border-radius:var(--r-sm);padding:12px 16px;font-family:inherit;font-size:14px;color:var(--ink);transition:border-color .2s,box-shadow .2s;}
+.vas .field .lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;display:block;}
+.vas .inp{width:100%;height:48px;border:1px solid var(--divider);background:var(--white);border-radius:12px;padding:0 16px;font-family:inherit;font-size:16px;color:var(--ink);transition:border-color .2s,box-shadow .2s;}
 .vas .inp:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,94,70,0.1);}
 .vas .inp::placeholder{color:#A9B6AD;}
 .vas .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
@@ -127,7 +127,7 @@ export const ASSINATURA_CSS = `
 .vas .secure svg{width:14px;height:14px;color:var(--green);}
 
 .vas .tbl{width:100%;border-collapse:collapse;margin-top:4px;}
-.vas .tbl thead th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 24px;border-bottom:1px solid var(--divider);}
+.vas .tbl thead th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:12px 24px;border-bottom:1px solid var(--divider);}
 .vas .tbl thead th.right,.vas .tbl tbody td.right{text-align:right;}
 .vas .tbl tbody td{padding:16px 24px;border-bottom:1px solid var(--divider);font-size:14px;color:var(--ink);}
 .vas .tbl tbody tr:last-child td{border-bottom:none;}

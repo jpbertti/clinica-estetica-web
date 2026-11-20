@@ -8,6 +8,7 @@ import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -68,18 +69,7 @@ export default function MeusPacotesPage() {
           {loading ? (
             <Loading />
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center py-20 text-center">
-              <Package className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
-              <p
-                className="mt-4 font-display text-xl font-bold"
-                style={{ color: COLOR_PRIMARY }}
-              >
-                {t('cli.pkg.emptyTitle')}
-              </p>
-              <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                {t('cli.pkg.emptyDesc')}
-              </p>
-            </div>
+            <EmptyState icon={<Package />} title={t('cli.pkg.emptyTitle')} description={t('cli.pkg.emptyDesc')} />
           ) : (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
               {items.map((p) => (
@@ -205,7 +195,7 @@ function PackageCard({
           </h3>
           <div className="flex flex-col items-end gap-1">
             <span
-              className="rounded-[10px] px-3 py-1 text-[10px] font-bold tracking-[0.5px]"
+              className="rounded-[10px] px-3 py-1 text-xs font-bold"
               style={{
                 backgroundColor: statusBg,
                 border: `1px solid ${statusBorder}`,
@@ -215,7 +205,7 @@ function PackageCard({
               {statusLabel}
             </span>
             <span
-              className="text-[10px] font-bold"
+              className="text-xs font-bold"
               style={{
                 color: pago ? 'rgba(255,255,255,0.7)' : 'rgba(252,165,165,0.9)',
               }}
@@ -225,7 +215,7 @@ function PackageCard({
           </div>
         </div>
         <p
-          className="mt-2 text-[13px] leading-snug"
+          className="mt-2 text-sm leading-snug"
           style={{
             color: 'rgba(255,255,255,0.8)',
             display: '-webkit-box',
@@ -242,13 +232,13 @@ function PackageCard({
       <div className="p-5">
         <div className="flex items-center justify-between">
           <span
-            className="text-[13px] font-medium"
+            className="text-sm font-medium"
             style={{ color: 'rgba(0,0,0,0.4)' }}
           >
             {t('cli.pkg.sessionsDone')}
           </span>
           <span
-            className="text-[15px] font-bold"
+            className="text-base font-bold"
             style={{ color: COLOR_PRIMARY }}
           >
             {realizadas} / {totais}
@@ -284,7 +274,7 @@ function PackageCard({
         {realizadas === 0 && pacote.status !== 'cancelado' && (
           <button
             onClick={onCancel}
-            className="mt-3 w-full py-2 text-[13px] font-bold text-red-500"
+            className="mt-3 w-full py-2 text-sm font-bold text-red-500"
           >
             {t('cli.pkg.cancelTitle')}
           </button>

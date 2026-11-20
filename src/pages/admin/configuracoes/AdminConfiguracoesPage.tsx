@@ -245,7 +245,7 @@ export default function AdminConfiguracoesPage() {
               />
             </div>
             <p className="mt-3 text-center font-display text-base font-bold text-primary">{nome}</p>
-            <p className="text-[11px] text-ink-muted">{t('cfg.logoLabel')}</p>
+            <p className="text-xs text-ink-muted">{t('cfg.logoLabel')}</p>
           </Card>
 
           <div>
@@ -332,7 +332,7 @@ export default function AdminConfiguracoesPage() {
                 leftIcon={<Building2 className="h-4 w-4" />}
               />
               <div className="rounded-xl border border-divider p-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
+                <p className="mb-2 text-xs font-semibold text-ink-muted">
                   {t('cfg.address')}
                 </p>
                 <div className="grid gap-3 md:grid-cols-6">
@@ -457,7 +457,7 @@ function ShortcutCard({
       <span className="shrink-0 rounded-md bg-primary/10 p-2 text-primary">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-sm font-bold text-primary">{title}</p>
-        <p className="truncate text-[11px] text-ink-muted">{subtitle}</p>
+        <p className="truncate text-xs text-ink-muted">{subtitle}</p>
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-accent" />
     </button>

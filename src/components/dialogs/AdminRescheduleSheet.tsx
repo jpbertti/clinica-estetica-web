@@ -325,7 +325,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                     <p
                       key={i}
-                      className="text-center text-[10px] font-bold uppercase text-ink-muted"
+                      className="text-center text-xs font-semibold text-ink-muted"
                     >
                       {t(`day.short.${i}`)}
                     </p>
@@ -401,7 +401,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                           </p>
                           <p
                             className={cn(
-                              'text-[11px] font-semibold',
+                              'text-xs font-semibold',
                               isSel ? 'text-white/80' : 'text-ink-muted'
                             )}
                           >
@@ -439,7 +439,7 @@ function DateBlock({ label, date, muted }: { label: string; date: Date; muted?: 
     <div className="flex-1 text-center">
       <p
         className={cn(
-          'text-[10px] font-bold uppercase tracking-widest',
+          'text-xs font-semibold',
           muted ? 'text-ink-muted' : 'text-accent'
         )}
       >

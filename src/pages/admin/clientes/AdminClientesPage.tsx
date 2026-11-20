@@ -153,7 +153,7 @@ export default function AdminClientesPage() {
                   {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
                 </div>
                 <p className="truncate text-xs text-ink-muted">{c.email ?? '—'}</p>
-                <p className="mt-1 text-[11px] text-ink-muted">
+                <p className="mt-1 text-xs text-ink-muted">
                   {c.ultimoAgendamento
                     ? `${t('cli.lastService')} ${dateBR(c.ultimoAgendamento)}`
                     : t('cli.noAppointments')}

@@ -1,12 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarDays, CalendarPlus, Check, Clock, Sparkles, User } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, User } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { AppointmentModel } from '@/types/models';
 import { useT, useI18n } from '@/i18n';
-import { PageHeader } from '@/components/common/PageHeader';
-
-const COLOR_PRIMARY = '#2F5E46';
-const COLOR_ACCENT = '#C7A36B';
-const COLOR_BG = '#F6F4EF';
+import { Button } from '@/components/ui/Button';
+import { ResultScreen } from '@/components/common/ResultScreen';
 
 export default function ReagendamentoSucessoPage() {
   const navigate = useNavigate();
@@ -26,143 +24,59 @@ export default function ReagendamentoSucessoPage() {
   const formatTime = (d: Date) =>
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+  const addToGoogle = () => {
+    if (!appointment) return;
+    const start = newDateTime;
+    const end = new Date(start.getTime() + (appointment.servicoDuracao ?? 60) * 60000);
+    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const title = encodeURIComponent(appointment.servicoNome ?? t('succ.resch.eventTitle'));
+    window.open(
+      `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${fmt(start)}/${fmt(end)}`,
+      '_blank',
+    );
+  };
+
   return (
-    <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8"
-      style={{ backgroundColor: COLOR_BG }}
+    <ResultScreen
+      onClose={goHome}
+      title={t('succ.resch.title')}
+      description={t('succ.resch.desc')}
+      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
+      secondary={
+        appointment && (
+          <Button size="lg" variant="outline" className="w-full" leftIcon={<CalendarPlus className="h-5 w-5" />} onClick={addToGoogle}>
+            {t('succ.resch.addGoogle')}
+          </Button>
+        )
+      }
     >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <PageHeader back={goHome} title={t('succ.confirmationCaps')} className="mb-0" />
-        </div>
-
-        <div className="py-6 md:py-10 px-4 md:px-6 lg:px-8">
-          <div className="flex justify-center">
-            <div
-              className="anim-pop flex h-20 w-20 items-center justify-center rounded-full md:h-24 md:w-24"
-              style={{ backgroundColor: COLOR_PRIMARY }}
-            >
-              <Check className="h-10 w-10 text-white md:h-12 md:w-12" />
-            </div>
+      {appointment && (
+        <div className="rounded-2xl bg-white p-5 shadow-card">
+          <div className="flex items-center justify-between">
+            <span className="meta-label">{t('succ.resch.newTime')}</span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              {t('succ.resch.confirmed')}
+            </span>
           </div>
-
-          <h2
-            className="mt-6 text-center font-display text-2xl font-bold leading-tight md:text-3xl"
-            style={{ color: COLOR_PRIMARY }}
-          >
-            {t('succ.resch.title')}
-          </h2>
-          <p
-            className="mt-3 text-center text-sm leading-relaxed"
-            style={{ color: `${COLOR_PRIMARY}99` }}
-          >
-            {t('succ.resch.desc')}
-          </p>
-
-          <div className="my-8 border-t border-black/10" />
-
-          {appointment && (
-            <div
-              className="overflow-hidden rounded-[28px] bg-white"
-              style={{ boxShadow: '0 10px 20px rgba(0,0,0,0.05)' }}
-            >
-              {appointment.servicoImagem ? (
-                <img
-                  src={appointment.servicoImagem}
-                  alt=""
-                  className="h-[180px] w-full object-cover md:h-[220px]"
-                />
-              ) : (
-                <div
-                  className="flex h-[180px] w-full items-center justify-center md:h-[220px]"
-                  style={{ backgroundColor: `${COLOR_PRIMARY}1A` }}
-                >
-                  <Sparkles className="h-12 w-12" style={{ color: COLOR_PRIMARY }} />
-                </div>
-              )}
-              <div className="p-6">
-                <div className="flex items-center justify-between">
-                  <span
-                    className="meta-label"
-                  >
-                    {t('succ.resch.newTime')}
-                  </span>
-                  <span
-                    className="rounded-full px-3 py-1 text-[10px] font-bold"
-                    style={{ backgroundColor: '#F0F4F2', color: COLOR_PRIMARY }}
-                  >
-                    {t('succ.resch.confirmed')}
-                  </span>
-                </div>
-                <div className="my-3 border-t border-black/10" />
-                <h3
-                  className="font-display text-xl font-bold"
-                  style={{ color: COLOR_PRIMARY }}
-                >
-                  {appointment.servicoNome ?? t('common.servico')}
-                </h3>
-                <div className="mt-5 space-y-3">
-                  <InfoRow
-                    icon={<CalendarDays className="h-4 w-4" />}
-                    text={formatDate(newDateTime)}
-                  />
-                  <InfoRow
-                    icon={<Clock className="h-4 w-4" />}
-                    text={formatTime(newDateTime)}
-                  />
-                  <InfoRow
-                    icon={<User className="h-4 w-4" />}
-                    text={appointment.profissionalNome ?? t('common.profissional')}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-12 space-y-3">
-            <button
-              onClick={goHome}
-              className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
-              style={{ backgroundColor: COLOR_PRIMARY }}
-            >
-              {t('succ.backHome')}
-            </button>
-            <button
-              onClick={() => {
-                if (appointment) {
-                  const start = newDateTime;
-                  const end = new Date(
-                    start.getTime() + (appointment.servicoDuracao ?? 60) * 60000
-                  );
-                  const fmt = (d: Date) =>
-                    d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-                  const title = encodeURIComponent(appointment.servicoNome ?? t('succ.resch.eventTitle'));
-                  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${fmt(start)}/${fmt(end)}`;
-                  window.open(url, '_blank');
-                }
-              }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white"
-              style={{ backgroundColor: COLOR_ACCENT }}
-            >
-              <CalendarPlus className="h-5 w-5" />
-              {t('succ.resch.addGoogle')}
-            </button>
+          <h3 className="mt-4 font-display text-xl font-bold text-primary">
+            {appointment.servicoNome ?? t('common.servico')}
+          </h3>
+          <div className="mt-4 space-y-3">
+            <InfoRow icon={<CalendarDays className="h-4 w-4" />} text={formatDate(newDateTime)} />
+            <InfoRow icon={<Clock className="h-4 w-4" />} text={formatTime(newDateTime)} />
+            <InfoRow icon={<User className="h-4 w-4" />} text={appointment.profissionalNome ?? t('common.profissional')} />
           </div>
         </div>
-
-        <div className="h-10" />
-      </div>
-    </div>
+      )}
+    </ResultScreen>
   );
 }
 
-function InfoRow({ icon, text }: { icon: React.ReactNode; text: string }) {
+function InfoRow({ icon, text }: { icon: ReactNode; text: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <span style={{ color: `${COLOR_PRIMARY}66` }}>{icon}</span>
-      <span className="text-sm font-medium" style={{ color: `${COLOR_PRIMARY}B3` }}>
-        {text}
-      </span>
+    <div className="flex items-center gap-2 text-sm text-ink-muted">
+      <span className="text-primary/50">{icon}</span>
+      <span className="num">{text}</span>
     </div>
   );
 }

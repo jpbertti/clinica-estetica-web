@@ -8,6 +8,7 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import type { AppointmentModel, ProfessionalModel } from '@/types/models';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 interface Props {
   open: boolean;
@@ -117,9 +118,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       {loading ? (
         <p className="text-sm text-ink-muted">{t('spd.loading')}</p>
       ) : profs.length === 0 ? (
-        <p className="text-sm text-ink-muted">
-          {t('spd.empty')}
-        </p>
+        <EmptyState variant="compact" icon={<Users />} title={t('spd.empty')} />
       ) : (
         <ul className="-mx-2 divide-y divide-divider">
           {profs.map((p) => (

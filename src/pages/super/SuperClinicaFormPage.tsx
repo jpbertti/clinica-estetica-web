@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { ClinicMembersSection } from './_ClinicMembersSection';
 import { useT } from '@/i18n';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 function slugify(s: string) {
   return s
@@ -250,14 +251,14 @@ export default function SuperClinicaFormPage() {
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <StickyActionBar bleed>
         <Button variant="text" onClick={() => navigate('/super/clinicas')} disabled={saving}>
           {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('common.salvar')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

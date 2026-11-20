@@ -18,6 +18,7 @@ import { Loading } from '@/components/common/Loading';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 type Period = '30' | '90' | '365' | 'all';
 
@@ -181,12 +182,12 @@ export default function SuperDashboardPage() {
           <Card className="overflow-hidden p-0">
             <p className="border-b border-divider px-4 py-3 text-sm font-bold text-primary">{t('sad.tbl.title')}</p>
             {data.clinicas.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-ink-muted">{t('sad.empty')}</p>
+              <EmptyState variant="compact" title={t('sad.empty')} />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="table-scroll overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
                   <thead>
-                    <tr className="border-b border-divider text-left text-xs uppercase tracking-wider text-ink-muted">
+                    <tr className="border-b border-divider text-left text-xs text-ink-muted">
                       <th className="px-4 py-3 font-semibold">{t('sad.tbl.clinica')}</th>
                       <th className="px-4 py-3 font-semibold">{t('sad.tbl.plano')}</th>
                       <th className="px-4 py-3 font-semibold">{t('sad.tbl.status')}</th>

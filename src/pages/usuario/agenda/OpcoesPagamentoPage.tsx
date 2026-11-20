@@ -70,7 +70,7 @@ export default function OpcoesPagamentoPage() {
             <p className="text-center text-sm font-semibold" style={{ color: `${COLOR_PRIMARY}CC` }}>
               {t('opt.confirmedFor')}
             </p>
-            <p className="mt-1 text-center font-display text-lg font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
+            <p className="mt-1 text-center font-display text-lg font-bold" style={{ color: COLOR_PRIMARY }}>
               {serviceName}
             </p>
             <div className="mt-4 flex items-center justify-between border-t pt-4" style={{ borderColor: '#F0F0F0' }}>
@@ -104,7 +104,7 @@ export default function OpcoesPagamentoPage() {
                 <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
                   {t('opt.payOnlineTitle')}
                 </span>
-                <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                <span className="block text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
                   {t('opt.payOnlineSub')}
                 </span>
               </span>
@@ -126,7 +126,7 @@ export default function OpcoesPagamentoPage() {
                 <span className="block font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
                   {t('opt.payClinicTitle')}
                 </span>
-                <span className="block text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+                <span className="block text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
                   {t('opt.payClinicSub')}
                 </span>
               </span>
@@ -134,7 +134,7 @@ export default function OpcoesPagamentoPage() {
             </button>
           </div>
 
-          <p className="mt-8 text-center text-[12px] leading-relaxed" style={{ color: 'rgba(0,0,0,0.45)' }}>
+          <p className="mt-8 text-center text-xs leading-relaxed" style={{ color: 'rgba(0,0,0,0.45)' }}>
             {t('opt.note')}
           </p>
         </div>

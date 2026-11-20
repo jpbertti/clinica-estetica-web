@@ -185,12 +185,12 @@ export default function PacoteSessaoSelecaoPage() {
                   )}
                   <div className="flex-1 min-w-0">
                     <p
-                      className="font-display text-[18px] font-bold"
+                      className="font-display text-lg font-bold"
                       style={{ color: COLOR_PRIMARY }}
                     >
                       {pacote.titulo}
                     </p>
-                    <p className="text-[12px] font-medium text-black/40">
+                    <p className="text-xs font-medium text-black/40">
                       {pacote.quantidadeSessoes} {t('cli.sess.totalSessions')}
                     </p>
                   </div>
@@ -344,7 +344,7 @@ function findAppointment(
 function SectionHeader({ title }: { title: string }) {
   return (
     <h3
-      className="text-[19px] font-extrabold"
+      className="text-xl font-extrabold"
       style={{ color: COLOR_PRIMARY, letterSpacing: '0.5px' }}
     >
       {title}
@@ -463,13 +463,13 @@ function SessionCard({
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[14px] font-bold"
+          className="text-sm font-bold"
           style={{ color: titleColor }}
         >
           {t('apd.session')} {sessaoNumero}
         </p>
         <p
-          className="mt-1 text-[12px] leading-relaxed"
+          className="mt-1 text-xs leading-relaxed"
           style={{ color: disabled ? '#00000033' : '#00000073' }}
         >
           {subtitle}

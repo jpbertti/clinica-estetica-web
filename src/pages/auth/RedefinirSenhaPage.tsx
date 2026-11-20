@@ -86,7 +86,7 @@ export default function RedefinirSenhaPage() {
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
         <div className="mt-12 px-10 text-center">
           <h1
-            className="font-display text-[32px] font-bold leading-tight"
+            className="font-display text-3xl font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
             {t('pwd.resetTitle')}
@@ -174,22 +174,15 @@ function PasswordField({
 }) {
   return (
     <div>
-      <p
-        className="mb-2 text-xs font-bold"
-        style={{ color: COLOR_PRIMARY, letterSpacing: '1.2px', fontFamily: 'Inter' }}
-      >
+      <p className="label">
         {label}
       </p>
-      <div
-        className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3"
-        style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-      >
+      <div className="input-shell">
         <input
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[15px] text-black placeholder:text-[#B0B0B0] focus:outline-none"
         />
         <button type="button" tabIndex={-1} onClick={onToggle}>
           {visible ? (

@@ -63,18 +63,18 @@ export default function ClienteTermoPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {termo.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{termo.servicoNome}</p>
             </div>
           )}
           {termo.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{termo.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('cli.termoView.signedAt')}</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('cli.termoView.signedAt')}</p>
             <p className="text-ink">{dateTimeBR(termo.assinadoEm)}</p>
           </div>
         </div>

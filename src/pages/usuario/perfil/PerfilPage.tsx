@@ -251,7 +251,7 @@ export default function PerfilPage() {
             </div>
 
             <h2
-              className="mt-6 font-display text-2xl font-bold md:text-[28px]"
+              className="mt-6 font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
               {userNome ?? t('cli.perfil.user')}
@@ -661,8 +661,7 @@ function EditDialog({
             placeholder={`${t('cli.perfil.enterNew')} ${title}`}
             type={field === 'email' ? 'email' : 'text'}
             inputMode={field === 'telefone' ? 'tel' : 'text'}
-            className="w-full border-b bg-transparent py-2 outline-none transition"
-            style={{ borderColor: `${COLOR_ACCENT}80`, color: COLOR_PRIMARY }}
+            className="input-field"
             autoFocus
           />
         </div>

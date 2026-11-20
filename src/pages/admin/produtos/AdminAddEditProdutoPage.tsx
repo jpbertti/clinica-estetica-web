@@ -174,7 +174,7 @@ export default function AdminAddEditProdutoPage() {
                 className="h-5 w-5 accent-primary"
               />
             </label>
-            <p className="mt-1 text-[11px] text-ink-muted">{t('prodf.inactiveHint')}</p>
+            <p className="mt-1 text-xs text-ink-muted">{t('prodf.inactiveHint')}</p>
           </div>
 
           {estoqueAtual <= estoqueMinimo && (

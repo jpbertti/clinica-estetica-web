@@ -114,7 +114,7 @@ export default function StatusPage() {
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold text-primary">{stateLabel(it.result.state)}</p>
                 {it.result.ms != null && (
-                  <p className="text-[11px] text-ink-muted">{it.result.ms} ms</p>
+                  <p className="text-xs text-ink-muted">{it.result.ms} ms</p>
                 )}
               </div>
             </li>

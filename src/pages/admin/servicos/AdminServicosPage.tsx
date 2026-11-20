@@ -36,6 +36,7 @@ import {
   CategoryIcon,
   isHttpUrl,
 } from '@/lib/categoryIcon';
+import { Tabs } from '@/components/ui/Tabs';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -151,27 +152,16 @@ export default function AdminServicosPage() {
         }
       />
 
-      <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">
-        {(
-          [
-            { id: 'procedimentos', label: t('srv.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
-            { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-            { id: 'categorias', label: t('srv.tabCategories'), icon: <Folder className="h-4 w-4" /> },
-          ] as { id: Tab; label: string; icon: React.ReactNode }[]
-        ).map((tb) => (
-          <button
-            key={tb.id}
-            onClick={() => setTab(tb.id)}
-            className={cn(
-              'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition',
-              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
-            )}
-          >
-            {tb.icon}
-            {tb.label}
-          </button>
-        ))}
-      </div>
+      <Tabs<Tab>
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'procedimentos', label: t('srv.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
+          { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+          { id: 'categorias', label: t('srv.tabCategories'), icon: <Folder className="h-4 w-4" /> },
+        ]}
+      />
 
       {tab !== 'categorias' && (
         <Card className="mb-3">
@@ -369,7 +359,7 @@ function ProcedimentosList({
                   ) : (
                     <span className="text-sm font-bold text-primary">{currency(s.preco)}</span>
                   )}
-                  <span className="text-[10px] text-ink-muted">· {s.duracaoMinutos} min</span>
+                  <span className="text-xs text-ink-muted">· {s.duracaoMinutos} min</span>
                 </div>
               </div>
             </div>
@@ -441,7 +431,7 @@ function PacotesList({
                   ) : (
                     <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
                   )}
-                  <span className="text-[10px] text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
+                  <span className="text-xs text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
                 </div>
               </div>
             </div>
@@ -616,7 +606,7 @@ function CategoriaFormModal({
 
         {/* Grade de ícones predefinidos + opção de upload */}
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-ink-muted">
+          <p className="mb-2 text-xs font-semibold text-ink-muted">
             {t('srv.icon')}
           </p>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">

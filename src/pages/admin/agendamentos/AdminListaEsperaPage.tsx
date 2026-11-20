@@ -54,7 +54,7 @@ function DayChips({
             onClick={() => toggle(d)}
             className={cn(
               'rounded-full border font-semibold transition',
-              size === 'sm' ? 'px-3 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
+              size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3 py-1.5 text-xs',
               active
                 ? 'border-primary bg-primary text-white'
                 : 'border-divider bg-white text-ink hover:bg-bg'
@@ -283,7 +283,7 @@ export default function AdminListaEsperaPage() {
       {/* Filtros por dia e horário */}
       <Card className="mb-4 space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{t('wl.filter')}</p>
+          <p className="text-xs font-semibold text-ink-muted">{t('wl.filter')}</p>
           {filtrosAtivos && (
             <button
               onClick={() => { setFilterDays([]); setFilterTime(''); }}
@@ -336,13 +336,13 @@ export default function AdminListaEsperaPage() {
                       {[...(i.diasSemana ?? [])].sort((a, b) => a - b).map((d) => (
                         <span
                           key={d}
-                          className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary"
+                          className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary"
                         >
                           {t(diaKey(d))}
                         </span>
                       ))}
                       {i.horaInicio && i.horaFim && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
                           <Clock className="h-3 w-3" />
                           {i.horaInicio}–{i.horaFim}
                         </span>

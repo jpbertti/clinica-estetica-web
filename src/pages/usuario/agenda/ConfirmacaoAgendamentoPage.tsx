@@ -14,6 +14,7 @@ import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -297,7 +298,7 @@ export default function ConfirmacaoAgendamentoPage() {
                 {data.clientName && (
                   <div className="mb-3 flex justify-center">
                     <span
-                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase"
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
                       style={{
                         backgroundColor: `${COLOR_ACCENT}1A`,
                         color: COLOR_ACCENT,
@@ -311,7 +312,7 @@ export default function ConfirmacaoAgendamentoPage() {
 
                 <h2
                   className={cn(
-                    'text-center font-display font-bold leading-tight uppercase',
+                    'text-center font-display font-bold leading-tight',
                     pacoteNome ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'
                   )}
                   style={{ color: COLOR_PRIMARY }}
@@ -366,7 +367,7 @@ export default function ConfirmacaoAgendamentoPage() {
                     {t('cfm.totalService')}
                   </span>
                   <span
-                    className="font-display text-[22px] font-bold"
+                    className="font-display text-2xl font-bold"
                     style={{ color: COLOR_PRIMARY }}
                   >
                     {servicePrice}
@@ -396,21 +397,14 @@ export default function ConfirmacaoAgendamentoPage() {
 
           {/* Fine print */}
           <p
-            className="mt-8 text-center text-[12px] leading-relaxed"
+            className="mt-8 text-center text-xs leading-relaxed"
             style={{ color: 'rgba(0,0,0,0.45)' }}
           >
             {t('cfm.finePrint')}
           </p>
         </div>
 
-        {/* Mobile/tablet sticky bottom bar */}
-        <div
-          className="sticky bottom-0 z-20 px-4 py-4 md:px-6 lg:hidden"
-          style={{
-            backgroundColor: COLOR_BG,
-            boxShadow: '0 -10px 20px rgba(0,0,0,0.04)',
-          }}
-        >
+        <StickyActionBar mobileOnly stack>
           <button
             disabled={loading}
             onClick={submit}
@@ -423,7 +417,7 @@ export default function ConfirmacaoAgendamentoPage() {
               t('cfm.confirmBtn')
             )}
           </button>
-        </div>
+        </StickyActionBar>
 
         <div className="h-8 lg:h-12" />
       </div>
@@ -455,7 +449,7 @@ function DetailCard({
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-[14px] font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
           {value}
         </p>
       </div>
@@ -482,7 +476,7 @@ function DetailCardAvatar({
         <p className="meta-label">
           {label}
         </p>
-        <p className="text-[14px] font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
           {value}
         </p>
       </div>

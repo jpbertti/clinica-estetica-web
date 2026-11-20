@@ -8,6 +8,8 @@ import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: FotoSessaoModel[] = [];
 
@@ -35,19 +37,9 @@ export default function MinhasFotosPage() {
 
         <div className="px-4 py-4 md:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-20">
-              <Spinner size="lg" />
-            </div>
+            <Loading />
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center py-20 text-center">
-              <Images className="h-16 w-16" style={{ color: `${COLOR_PRIMARY}33` }} />
-              <p className="mt-4 font-display text-xl font-bold" style={{ color: COLOR_PRIMARY }}>
-                {t('cli.fotos.emptyTitle')}
-              </p>
-              <p className="mt-2 text-sm" style={{ color: `${COLOR_PRIMARY}99` }}>
-                {t('cli.fotos.emptyDesc')}
-              </p>
-            </div>
+            <EmptyState icon={<Images />} title={t('cli.fotos.emptyTitle')} description={t('cli.fotos.emptyDesc')} />
           ) : (
             <div className="space-y-3">
               {items.map((s) => {

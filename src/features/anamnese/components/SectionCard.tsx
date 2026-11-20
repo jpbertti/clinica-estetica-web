@@ -16,7 +16,7 @@ export function SectionCard({ section, locked, children }: Props) {
     <Card className="mb-4">
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-divider pb-3">
         <h3 className="font-display text-lg text-primary">{section.title}</h3>
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted">
           {locked && <Lock className="h-3 w-3" />}
           {isCliente ? <User className="h-3 w-3" /> : <Stethoscope className="h-3 w-3" />}
           {isCliente ? 'Auto-relato' : 'Avaliação profissional'}

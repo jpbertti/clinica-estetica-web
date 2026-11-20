@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n, type Lang } from '@/i18n';
 
 import { COLOR_PRIMARY, COLOR_ACCENT, COLOR_BG } from '@/theme/tokens';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: NotificationModel[] = [];
 
@@ -172,7 +173,7 @@ export default function NotificacoesPage() {
           {loading ? (
             <div className="anim-stagger space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />
+                <div key={i} className="skeleton h-24 rounded-2xl" />
               ))}
             </div>
           ) : items.length === 0 ? (
@@ -228,7 +229,7 @@ function SectionLabel({ label }: { label: string }) {
 function DateLabel({ label }: { label: string }) {
   return (
     <p
-      className="font-display text-sm font-bold uppercase tracking-wide"
+      className="font-display text-sm font-bold"
       style={{ color: `${COLOR_PRIMARY}66` }}
     >
       {label}
@@ -273,13 +274,13 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
         </div>
         <div className="flex-1 min-w-0">
           <p
-            className={cn('font-display text-base font-bold leading-tight md:text-[17px]')}
+            className={cn('font-display text-base font-bold leading-tight md:text-lg')}
             style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}
           >
             {n.titulo}
           </p>
           <p
-            className={cn('mt-1 text-[13px] leading-relaxed')}
+            className={cn('mt-1 text-sm leading-relaxed')}
             style={{ color: n.isLida ? '#A0A0A0' : '#6B6B6B' }}
           >
             {n.mensagem}
@@ -294,10 +295,10 @@ function NotificationCard({ n, onClick }: { n: NotificationModel; onClick?: () =
           )}
 
           <p
-            className="mt-3 text-[11px] font-bold tracking-wide"
+            className="mt-3 text-xs font-bold"
             style={{ color: '#A0A0A0', letterSpacing: '0.5px' }}
           >
-            {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo)).toUpperCase()}
+            {formattedTime(n.dataCriacao)} · {t(categoryKeyForTipo(n.tipo))}
           </p>
         </div>
       </div>
@@ -318,17 +319,17 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
         {field}
       </p>
       <div className="mt-3 rounded-lg bg-white px-3 py-3">
-        <p className="text-[9px] font-bold uppercase text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
-        <p className="text-[13px] text-[#999] line-through">{oldVal}</p>
+        <p className="text-xs font-semibold text-[#A0A0A0]">{t('cli.notif.changeOld')}</p>
+        <p className="text-sm text-[#999] line-through">{oldVal}</p>
       </div>
       <div
         className="mt-2 rounded-lg px-3 py-3"
         style={{ backgroundColor: `${COLOR_PRIMARY}0D`, border: `1px solid ${COLOR_PRIMARY}1A` }}
       >
-        <p className="text-[9px] font-bold uppercase" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-xs font-semibold" style={{ color: COLOR_PRIMARY }}>
           {t('cli.notif.changeNew')}
         </p>
-        <p className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+        <p className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
           {newVal}
         </p>
       </div>
@@ -338,18 +339,5 @@ function ChangeCard({ field, oldVal, newVal }: { field: string; oldVal: string; 
 
 function EmptyView() {
   const t = useT();
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center text-center px-4 md:px-6 lg:px-8">
-      <BellOff className="h-16 w-16" style={{ color: `${COLOR_ACCENT}40` }} />
-      <p
-        className="mt-4 font-display text-lg font-bold md:text-xl"
-        style={{ color: COLOR_PRIMARY }}
-      >
-        {t('cli.notif.emptyTitle')}
-      </p>
-      <p className="mt-1 text-sm" style={{ color: `${COLOR_PRIMARY}80` }}>
-        {t('cli.notif.emptyDesc')}
-      </p>
-    </div>
-  );
+  return <EmptyState icon={<BellOff />} title={t('cli.notif.emptyTitle')} description={t('cli.notif.emptyDesc')} />;
 }

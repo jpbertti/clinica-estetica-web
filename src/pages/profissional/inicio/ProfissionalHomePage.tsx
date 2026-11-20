@@ -181,7 +181,7 @@ export default function ProfissionalHomePage() {
 
       {/* Hub de acessos */}
       <div>
-        <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('prof.home.access')}</h2>
+        <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('prof.home.access')}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {cards.map((c) => {
             const Icon = c.icon;
@@ -257,7 +257,7 @@ export default function ProfissionalHomePage() {
                         <span className="text-xs font-bold text-primary">
                           {listView === 'hoje' ? fmtHora(a.dataHora) : fmtDiaHora(a.dataHora)}
                         </span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_CLASS[status]}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_CLASS[status]}`}>
                           {t(STATUS_KEY[status])}
                         </span>
                       </div>
@@ -279,7 +279,7 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
       <span className="rounded-md bg-soft-green p-2 text-primary">{icon}</span>
       <div>
         <p className="num text-xl font-bold text-primary">{value}</p>
-        <p className="text-[11px] text-ink-muted">{label}</p>
+        <p className="text-xs text-ink-muted">{label}</p>
       </div>
     </Card>
   );

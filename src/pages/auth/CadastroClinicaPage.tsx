@@ -547,7 +547,7 @@ export default function CadastroClinicaPage() {
                           {c.badge && (
                             <span
                               className={cn(
-                                'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                                'rounded-full px-1.5 py-0.5 text-xs font-bold',
                                 on ? 'bg-white/20 text-white' : 'bg-soft-gold text-accent'
                               )}
                             >
@@ -756,7 +756,7 @@ function StepIndicator({ step }: { step: Step }) {
             </div>
             <span
               className={cn(
-                'truncate text-xs font-semibold uppercase tracking-widest',
+                'truncate text-xs font-semibold',
                 active ? 'text-primary' : 'text-ink-muted'
               )}
             >
@@ -837,7 +837,7 @@ function PlanoCard({
             <span className="text-sm font-semibold text-ink-muted line-through">
               {t('reg.priceFrom')} {currency(price.original!)}
             </span>
-            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-xs font-semibold text-accent">
               {t('reg.promo')}
             </span>
           </div>
@@ -921,13 +921,13 @@ function SkipTrialModal({
           </p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-center">
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {t('reg.trialStartsAt')}
               </p>
               <p className="mt-1 text-sm font-bold text-primary">{fmt(start)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {t('reg.trialEndsAt')}
               </p>
               <p className="mt-1 text-sm font-bold text-primary">{fmt(end)}</p>

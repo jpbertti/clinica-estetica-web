@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { currency, dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const PROVEDORES = [
   { value: 'focus_nfe', label: 'Focus NFe' },
@@ -171,12 +172,12 @@ export default function AdminNfsePage() {
           <FileCheck2 className="h-5 w-5 text-accent" /> {t('nfse.issued')}
         </h2>
         {notas.length === 0 ? (
-          <Card><p className="text-sm text-ink-muted">{t('nfse.noneIssued')}</p></Card>
+          <Card><EmptyState variant="compact" icon={<FileCheck2 />} title={t('nfse.noneIssued')} /></Card>
         ) : (
           <Card className="!p-0">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+                <tr className="border-b border-divider text-left text-xs text-ink-muted">
                   <th className="px-4 py-3">{t('common.data')}</th>
                   <th className="px-4 py-3">{t('common.cliente')}</th>
                   <th className="px-4 py-3 text-right">{t('common.valor')}</th>

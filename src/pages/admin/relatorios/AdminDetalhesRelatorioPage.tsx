@@ -525,10 +525,10 @@ function CommissionsView({
         {t('arepdet.commissionNote')}
       </p>
       <Card className="!p-0">
-        <div className="overflow-x-auto">
+        <div className="table-scroll overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+              <tr className="border-b border-divider text-left text-xs text-ink-muted">
                 <th className="px-4 py-3">{t('common.profissional')}</th>
                 <th className="px-4 py-3 text-right">{quantidadeLabel}</th>
                 <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -545,7 +545,7 @@ function CommissionsView({
                   <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
                   <td className="px-4 py-3 text-right text-ink-muted">
                     {r.percentual.toFixed(1)}%
-                    <span className="ml-1 text-[11px] text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
+                    <span className="ml-1 text-xs text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
                   </td>
                 </tr>
               ))}
@@ -689,7 +689,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{t('common.servico')}</th>
               <th className="px-4 py-3 text-right">{t('reldet.appointments')}</th>
               <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -727,7 +727,7 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{t('common.produto')}</th>
               <th className="px-4 py-3 text-right">{t('common.quantidade')}</th>
               <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
@@ -766,7 +766,7 @@ function Stat({
   };
   return (
     <Card>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
         {value}
       </p>

@@ -16,6 +16,8 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { Toggle } from '@/components/ui/Toggle';
+import { Tabs } from '@/components/ui/Tabs';
 
 const DIA_KEYS = [
   'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
@@ -233,21 +235,7 @@ export default function ProfissionalConfigAgendaPage() {
         subtitle={tr('prof.config.subtitle')}
       />
 
-      <div className="mb-4 flex gap-2 overflow-x-auto rounded-lg border border-divider bg-white p-1 shadow-card">
-        {TABS.map((tb) => (
-          <button
-            key={tb.id}
-            onClick={() => setTab(tb.id)}
-            className={cn(
-              'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition',
-              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
-            )}
-          >
-            {tb.icon}
-            <span className="whitespace-nowrap">{tb.label}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs className="mb-4" value={tab} onChange={setTab} items={TABS} />
 
       {loading ? (
         <Loading />
@@ -321,7 +309,7 @@ function WorkingTab({
             <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
               <div className="w-32 shrink-0">
                 <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
-                {isClinicClosed && <p className="text-[11px] text-status-error">{t('prof.config.clinicClosed')}</p>}
+                {isClinicClosed && <p className="text-xs text-status-error">{t('prof.config.clinicClosed')}</p>}
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -345,7 +333,7 @@ function WorkingTab({
                 />
               </div>
               <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                <Switch
+                <Toggle
                   checked={!r.fechado && !isClinicClosed}
                   disabled={isClinicClosed}
                   onChange={(v) =>
@@ -397,7 +385,7 @@ function LunchTab({
               <div className="w-32 shrink-0">
                 <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
                 {notWorking && (
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-xs text-ink-muted">
                     {isClinicClosed ? t('prof.config.clinicClosed') : t('prof.config.noExpedient')}
                   </p>
                 )}
@@ -424,7 +412,7 @@ function LunchTab({
                 />
               </div>
               <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                <Switch
+                <Toggle
                   checked={r.ativo && !notWorking}
                   disabled={notWorking}
                   onChange={(v) =>
@@ -612,7 +600,7 @@ function NewBlockModal({
           onChange={(e) => setData(e.target.value)}
         />
         <label className="inline-flex items-center gap-2 text-sm">
-          <Switch checked={diaTodo} onChange={setDiaTodo} />
+          <Toggle checked={diaTodo} onChange={setDiaTodo} />
           <span className="font-semibold text-primary">{t('prof.config.allDayField')}</span>
         </label>
         {!diaTodo && (
@@ -642,36 +630,6 @@ function NewBlockModal({
   );
 }
 
-function Switch({
-  checked,
-  onChange,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-divider',
-        disabled && 'opacity-40'
-      )}
-      aria-pressed={checked}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-          checked ? 'translate-x-4' : 'translate-x-1'
-        )}
-      />
-    </button>
-  );
-}
 
 function today() {
   const d = new Date();

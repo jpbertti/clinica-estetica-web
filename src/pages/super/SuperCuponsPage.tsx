@@ -113,7 +113,6 @@ export default function SuperCuponsPage() {
 
   const valorLabel = (c: CupomModel) => (c.tipo === 'percentual' ? `${c.valor}%` : currency(c.valor));
 
-  const inputCls = 'w-full rounded-lg border border-divider bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none';
 
   return (
     <div>
@@ -128,30 +127,30 @@ export default function SuperCuponsPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.code')}</span>
-              <input className={inputCls} value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BEMVINDO10" />
+              <input className="input-field" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BEMVINDO10" />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.type')}</span>
-              <select className={inputCls} value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as CupomTipo })}>
+              <select className="input-field" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as CupomTipo })}>
                 <option value="percentual">{t('scp.percent')}</option>
                 <option value="reais">{t('scp.reais')}</option>
               </select>
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.value')}</span>
-              <input className={inputCls} value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder={form.tipo === 'percentual' ? '10' : '20,00'} inputMode="decimal" />
+              <input className="input-field" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder={form.tipo === 'percentual' ? '10' : '20,00'} inputMode="decimal" />
             </label>
             <label className="block sm:col-span-2 lg:col-span-1">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.desc')}</span>
-              <input className={inputCls} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+              <input className="input-field" value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.validity')}</span>
-              <input type="date" className={inputCls} value={form.validade} onChange={(e) => setForm({ ...form, validade: e.target.value })} />
+              <input type="date" className="input-field" value={form.validade} onChange={(e) => setForm({ ...form, validade: e.target.value })} />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.maxUses')}</span>
-              <input className={inputCls} value={form.maxUsos} onChange={(e) => setForm({ ...form, maxUsos: e.target.value.replace(/\D/g, '') })} placeholder="∞" inputMode="numeric" />
+              <input className="input-field" value={form.maxUsos} onChange={(e) => setForm({ ...form, maxUsos: e.target.value.replace(/\D/g, '') })} placeholder="∞" inputMode="numeric" />
             </label>
           </div>
           <label className="mt-3 inline-flex items-center gap-2 text-sm">

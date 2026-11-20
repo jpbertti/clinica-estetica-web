@@ -154,19 +154,19 @@ export default function ModelosTermoPage() {
             <div className="space-y-6">
               {clinica.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
                   <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
                 </section>
               )}
               {meus.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
                   <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
                 </section>
               )}
               {outros.map((g) => (
                 <section key={g.criadorId}>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">
                     {t('mod.section.outrosPrefix')}{g.criadorNome}
                   </h2>
                   <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>

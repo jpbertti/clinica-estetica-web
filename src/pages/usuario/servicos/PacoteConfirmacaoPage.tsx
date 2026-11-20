@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -162,7 +163,7 @@ export default function PacoteConfirmacaoPage() {
                 {/* Choose professional */}
                 <div className="mt-6">
                   <p
-                    className="text-[10px] font-bold uppercase tracking-[1px]"
+                    className="text-xs font-semibold"
                     style={{ color: 'rgba(0,0,0,0.26)' }}
                   >
                     {t('cli.pkgc.chooseProf')}
@@ -194,15 +195,15 @@ export default function PacoteConfirmacaoPage() {
 
                 {/* Total summary */}
                 <div className="flex items-center justify-between py-6">
-                  <span className="text-[16px] text-black/55">{t('apd.totalPackage')}</span>
+                  <span className="text-base text-black/55">{t('apd.totalPackage')}</span>
                   <div className="flex flex-col items-end">
                     {promo && (
-                      <span className="text-[14px] line-through text-black/30">
+                      <span className="text-sm line-through text-black/30">
                         {currency(pacote.valorTotal)}
                       </span>
                     )}
                     <span
-                      className="font-display text-[22px] font-bold"
+                      className="font-display text-2xl font-bold"
                       style={{ color: promo ? COLOR_ACCENT : COLOR_PRIMARY }}
                     >
                       {currency(promo ? pacote.precoPromocional! : pacote.valorTotal)}
@@ -233,21 +234,14 @@ export default function PacoteConfirmacaoPage() {
 
           {/* Fine print */}
           <p
-            className="mt-8 text-center text-[12px] leading-relaxed"
+            className="mt-8 text-center text-xs leading-relaxed"
             style={{ color: 'rgba(0,0,0,0.45)' }}
           >
             {t('cli.pkgc.finePrint')}
           </p>
         </div>
 
-        {/* Mobile/tablet sticky bottom bar */}
-        <div
-          className="sticky bottom-0 z-20 px-4 py-4 md:px-6 lg:hidden"
-          style={{
-            backgroundColor: COLOR_BG,
-            boxShadow: '0 -10px 20px rgba(0,0,0,0.04)',
-          }}
-        >
+        <StickyActionBar mobileOnly stack>
           <button
             disabled={!selectedProf || saving}
             onClick={confirmar}
@@ -260,7 +254,7 @@ export default function PacoteConfirmacaoPage() {
               t('cfm.confirmBtn')
             )}
           </button>
-        </div>
+        </StickyActionBar>
 
         <div className="h-8 lg:h-12" />
       </div>
@@ -294,19 +288,19 @@ function DetailCardStacked({
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
+          className="text-xs font-semibold"
           style={{ color: 'rgba(0,0,0,0.26)' }}
         >
           {label}
         </p>
         <p
-          className="text-[14px] font-bold"
+          className="text-sm font-bold"
           style={{ color: 'rgba(0,0,0,0.87)' }}
         >
           {value}
         </p>
         {subtitle && (
-          <p className="text-[12px] line-through" style={{ color: 'rgba(0,0,0,0.26)' }}>
+          <p className="text-xs line-through" style={{ color: 'rgba(0,0,0,0.26)' }}>
             {subtitle}
           </p>
         )}
@@ -348,13 +342,13 @@ function SelectableProfessional({
       </div>
       <div className="flex-1 text-left">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
+          className="text-xs font-semibold"
           style={{ color: 'rgba(0,0,0,0.26)' }}
         >
           {t('common.profissional')}
         </p>
         <p
-          className="text-[14px] font-bold"
+          className="text-sm font-bold"
           style={{ color: selected ? COLOR_PRIMARY : 'rgba(0,0,0,0.87)' }}
         >
           {prof.nomeCompleto}
@@ -362,7 +356,7 @@ function SelectableProfessional({
         <p
           className="meta-label"
         >
-          {(prof.cargo ?? t('bk.specialist')).toUpperCase()}
+          {prof.cargo ?? t('bk.specialist')}
         </p>
       </div>
       {selected ? (

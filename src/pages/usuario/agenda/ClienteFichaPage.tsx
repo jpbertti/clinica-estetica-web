@@ -117,18 +117,18 @@ export default function ClienteFichaPage() {
         <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
           {ficha.servicoNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.atendimento')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
               <p className="text-ink">{ficha.servicoNome}</p>
             </div>
           )}
           {ficha.profissionalNome && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('common.profissional')}</p>
+              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
               <p className="text-ink">{ficha.profissionalNome}</p>
             </div>
           )}
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{t('cfm.dateLabel')}</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('cfm.dateLabel')}</p>
             <p className="text-ink">{dateTimeBR(ficha.dataHora ?? ficha.criadoEm)}</p>
           </div>
         </div>

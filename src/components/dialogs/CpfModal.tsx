@@ -75,7 +75,7 @@ export function CpfModal({
             style={showError ? { borderColor: '#DC2626' } : undefined}
           />
           {showError && (
-            <span className="mt-1 block text-[12px] font-semibold" style={{ color: '#DC2626' }}>
+            <span className="mt-1 block text-xs font-semibold" style={{ color: '#DC2626' }}>
               {t('cpf.invalid')}
             </span>
           )}

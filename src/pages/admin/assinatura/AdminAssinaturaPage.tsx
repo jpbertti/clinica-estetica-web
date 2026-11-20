@@ -32,6 +32,8 @@ import type {
   PlanoPrecoCicloModel,
 } from '@/types/models';
 import { ASSINATURA_CSS } from './assinaturaStyles';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
 
 const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -327,13 +329,10 @@ export default function AdminAssinaturaPage() {
     <div className="vas">
       <style>{ASSINATURA_CSS}</style>
 
-      <div className="page-head">
-        <h1>Assinatura</h1>
-        <p>Gerencie o plano, os pagamentos e a mensalidade da sua clínica.</p>
-      </div>
+      <PageHeader title="Assinatura" subtitle="Gerencie o plano, os pagamentos e a mensalidade da sua clínica." />
 
       {loading ? (
-        <p style={{ color: 'var(--ink-light)', padding: '24px 2px' }}>{t('common.loading')}</p>
+        <Loading />
       ) : (
         <>
           {/* STATUS HERO */}

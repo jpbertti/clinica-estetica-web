@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Search, UserX } from 'lucide-react';
+import { Check, Search, UserX, Users } from 'lucide-react';
 import { clientsRepo } from '@/repositories';
 import type { ProfileModel } from '@/types/models';
 import { Modal } from '@/components/dialogs/Modal';
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 interface Props {
   open: boolean;
@@ -78,7 +79,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
           {loading ? (
             <p className="py-8 text-center text-sm text-ink-muted">{t('cp.loading')}</p>
           ) : clients.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink-muted">{t('cp.empty')}</p>
+            <EmptyState variant="compact" icon={<Users />} title={t('cp.empty')} />
           ) : (
             clients.map((c) => (
               <button

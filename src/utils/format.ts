@@ -68,3 +68,7 @@ export const currencyInputToCents = (raw: string) => {
   const digits = (raw ?? '').replace(/\D/g, '');
   return digits ? parseInt(digits, 10) : 0;
 };
+
+/** Primeira letra maiúscula, resto como veio ("enviado" → "Enviado"). */
+export const capitalize = (v: string | null | undefined) =>
+  v ? v.charAt(0).toUpperCase() + v.slice(1) : '';

@@ -55,7 +55,7 @@ export default function AdminAtividadeDetalhesPage() {
                   {activityDisplayDescription(item)}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
-                  <span className="font-bold uppercase tracking-widest">
+                  <span className="font-semibold">
                     {formatFullDate(new Date(item.criadoEm), lang)}
                   </span>
                   {item.actorName && (
@@ -77,7 +77,7 @@ export default function AdminAtividadeDetalhesPage() {
               <ul className="divide-y divide-divider">
                 {metaEntries(item.metadata).map(([k, v]) => (
                   <li key={k} className="flex flex-wrap items-start gap-3 py-2">
-                    <span className="w-44 shrink-0 text-xs font-bold uppercase tracking-widest text-ink-muted">
+                    <span className="w-44 shrink-0 text-xs font-semibold text-ink-muted">
                       {metaKeyLabel(k, tr)}
                     </span>
                     <span className="flex-1 break-words text-sm text-ink">

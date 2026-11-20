@@ -12,8 +12,7 @@ import {
   MoreVertical,
   User,
   UserX,
-  XCircle,
-} from 'lucide-react';
+  XCircle, CalendarCheck } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -21,6 +20,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { dateTimeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -110,7 +110,7 @@ export function PendingAppointmentsCard({
         <div className="mb-2 flex items-center justify-between">
           <span
             className={cn(
-              'text-[10px] font-bold uppercase tracking-widest',
+              'text-xs font-semibold',
               alert ? 'text-white/90' : 'text-ink-muted'
             )}
           >
@@ -140,7 +140,7 @@ export function PendingAppointmentsCard({
         disableBackdropClose
       >
         {total === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-muted">{t('dash.pending.empty')}</p>
+          <EmptyState variant="compact" icon={<CalendarCheck />} title={t('dash.pending.empty')} />
         ) : (
           <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
             {pendentes.map((a) => (

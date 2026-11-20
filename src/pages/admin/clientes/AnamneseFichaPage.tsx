@@ -243,7 +243,7 @@ export default function AnamneseFichaPage() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <UserRound className="h-4 w-4 text-accent" />
           <h3 className="font-display text-base text-primary">{t('ana.clientData')}</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
             {t('ana.automatic')}
           </span>
         </div>
@@ -307,7 +307,7 @@ export default function AnamneseFichaPage() {
 function InfoField({ label, value, breakAll }: { label: string; value: string; breakAll?: boolean }) {
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</p>
     </div>
   );

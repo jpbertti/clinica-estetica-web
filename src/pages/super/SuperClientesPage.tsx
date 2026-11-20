@@ -53,7 +53,7 @@ export default function SuperClientesPage() {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder={t('sac.search')}
-          className="w-full rounded-lg border border-divider bg-white py-3 pl-10 pr-3 text-sm text-ink outline-none focus:border-primary"
+          className="input-field pl-10"
         />
       </div>
 
@@ -125,7 +125,7 @@ export default function SuperClientesPage() {
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
       <dd className="truncate font-medium text-ink">{value}</dd>
     </div>
   );
@@ -137,7 +137,7 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: s
       <span className="shrink-0 text-primary">{icon}</span>
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-ink">{value}</p>
-        <p className="truncate text-[10px] text-ink-muted">{label}</p>
+        <p className="truncate text-xs text-ink-muted">{label}</p>
       </div>
     </div>
   );

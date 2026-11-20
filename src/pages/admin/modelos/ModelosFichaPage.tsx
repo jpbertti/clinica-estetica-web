@@ -162,19 +162,19 @@ export default function ModelosFichaPage() {
           <div className="space-y-6">
             {clinica.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.clinica')}</h2>
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
                 <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
               </section>
             )}
             {meus.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{t('mod.section.meus')}</h2>
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
                 <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
               </section>
             )}
             {outros.map((g) => (
               <section key={g.criadorId}>
-                <h2 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                <h2 className="mb-2 text-xs font-semibold text-ink-muted">
                   {t('mod.section.outrosPrefix')}{g.criadorNome}
                 </h2>
                 <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
@@ -202,7 +202,7 @@ export default function ModelosFichaPage() {
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-semibold text-primary">
                   {seed.nome}
-                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
                     {t('mod.examples.badge')}
                   </span>
                 </p>

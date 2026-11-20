@@ -29,9 +29,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -88,7 +85,7 @@ export default function LoginPage() {
         {/* Form */}
         <div className="py-6 px-4 md:px-6 lg:px-8">
           <h1
-            className="font-display text-[32px] font-bold leading-tight"
+            className="font-display text-3xl font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
             {t('auth.login.title')}
@@ -100,21 +97,11 @@ export default function LoginPage() {
           <form onSubmit={submit} className="mt-8">
             {/* EMAIL */}
             <p
-              className="label mb-0"
+              className="label"
             >
               {t('auth.email')}
             </p>
-            <div
-              className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base'
-              )}
-              style={{
-                border: `2px solid ${emailFocused ? COLOR_ACCENT : 'transparent'}`,
-                boxShadow: emailFocused
-                  ? `0 4px 15px 2px ${COLOR_ACCENT}33`
-                  : '0 4px 15px rgba(0,0,0,0.05)',
-              }}
-            >
+            <div className="input-shell">
               <Mail className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
               <input
                 type="email"
@@ -122,30 +109,17 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onFocus={() => setEmailFocused(true)}
-                onBlur={() => setEmailFocused(false)}
                 placeholder={t('auth.login.emailPlaceholder')}
-                className="w-full bg-transparent text-[15px] font-medium text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
             </div>
 
             {/* SENHA */}
             <p
-              className="label mb-0 mt-4"
+              className="label mt-4"
             >
               {t('auth.password')}
             </p>
-            <div
-              className={cn(
-                'mt-2 flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base'
-              )}
-              style={{
-                border: `2px solid ${passwordFocused ? COLOR_ACCENT : 'transparent'}`,
-                boxShadow: passwordFocused
-                  ? `0 4px 15px 2px ${COLOR_ACCENT}33`
-                  : '0 4px 15px rgba(0,0,0,0.05)',
-              }}
-            >
+            <div className="input-shell">
               <Lock className="h-5 w-5 shrink-0" style={{ color: COLOR_PRIMARY }} />
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -153,10 +127,7 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onFocus={() => setPasswordFocused(true)}
-                onBlur={() => setPasswordFocused(false)}
                 placeholder="••••••••"
-                className="w-full bg-transparent text-[15px] font-medium text-black placeholder:text-[#B0B0B0] focus:outline-none"
               />
               <button
                 type="button"

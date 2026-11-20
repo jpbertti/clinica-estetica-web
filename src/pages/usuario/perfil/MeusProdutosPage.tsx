@@ -17,6 +17,8 @@ import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { formaPagamentoLabel } from '@/utils/formaPagamento';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -131,17 +133,17 @@ function PurchaseCard({
           >
             {purchase.produtos?.nome ?? t('cli.prod.product')}
           </p>
-          <p className="mt-1 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+          <p className="mt-1 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
             {t('cli.prod.quantity')}: {purchase.quantidade}
           </p>
           {purchase.profissional && (
-            <p className="mt-0.5 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
+            <p className="mt-0.5 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
               {t('cli.prod.seller')}: {purchase.profissional.nome_completo}
             </p>
           )}
           {purchase.forma_pagamento && (
-            <p className="mt-0.5 text-[13px]" style={{ color: 'rgba(0,0,0,0.55)' }}>
-              {t('cli.prod.payment')}: {(purchase.forma_pagamento ?? '').replace(/_/g, ' ').toUpperCase()}
+            <p className="mt-0.5 text-sm" style={{ color: 'rgba(0,0,0,0.55)' }}>
+              {t('cli.prod.payment')}: {formaPagamentoLabel(purchase.forma_pagamento)}
             </p>
           )}
         </div>
@@ -156,7 +158,7 @@ function PurchaseCard({
           <span className="text-xs text-gray-500">{formatted}</span>
         </div>
         <span
-          className="rounded-full px-3 py-0.5 text-[10px] font-extrabold"
+          className="rounded-full px-3 py-0.5 text-xs font-extrabold"
           style={{
             backgroundColor: 'rgba(34,197,94,0.1)',
             color: '#15803D',
@@ -201,7 +203,7 @@ function PurchaseDetailDialog({
           >
             {t('cli.prod.detailTitle')}
           </h3>
-          <p className="mt-2 text-xs font-bold tracking-[0.5px] text-gray-500">
+          <p className="mt-2 text-xs font-bold text-gray-500">
             {t('cli.prod.transactionId')}: #{purchase.id.slice(0, 8).toUpperCase()}
           </p>
           <button
@@ -239,7 +241,7 @@ function PurchaseDetailDialog({
           <Row
             icon={<CreditCard className="h-4 w-4" />}
             label={t('cli.prod.paymentMethod')}
-            value={(purchase.forma_pagamento ?? t('cli.prod.notInformedF')).replace(/_/g, ' ').toUpperCase()}
+            value={purchase.forma_pagamento ? formaPagamentoLabel(purchase.forma_pagamento) : t('cli.prod.notInformedF')}
           />
           <div className="grid grid-cols-2 gap-4">
             <Row
@@ -289,7 +291,7 @@ function Row({
       <div className="flex-1 min-w-0">
         <p className="text-xs font-bold text-gray-500">{label}</p>
         <p
-          className="text-[15px] font-bold"
+          className="text-base font-bold"
           style={{ color: COLOR_PRIMARY }}
         >
           {value}

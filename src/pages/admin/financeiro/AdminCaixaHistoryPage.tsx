@@ -169,7 +169,7 @@ export default function AdminCaixaHistoryPage() {
                       <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
                       {c.observacoes && (
                         <div className="md:col-span-2">
-                          <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                          <dt className="text-xs font-semibold text-ink-muted">
                             {t('common.observacoes')}
                           </dt>
                           <dd className="text-sm text-ink">{c.observacoes}</dd>
@@ -332,7 +332,7 @@ export default function AdminCaixaHistoryPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
       <dd className="text-sm text-ink">{value}</dd>
     </>
   );

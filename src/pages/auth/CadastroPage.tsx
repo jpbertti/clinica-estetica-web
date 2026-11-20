@@ -69,7 +69,7 @@ export default function CadastroPage() {
       <div className="mx-auto flex w-full max-w-xl flex-col px-4 pb-6 md:px-6">
         <div className="mt-6">
           <h1
-            className="font-display text-[36px] font-bold leading-tight"
+            className="font-display text-4xl font-bold leading-tight"
             style={{ color: COLOR_PRIMARY }}
           >
             {t('auth.register.title')}
@@ -127,7 +127,7 @@ export default function CadastroPage() {
             }
           />
 
-          <label className="flex items-start gap-2 text-[13px]" style={{ color: '#6B6B6B' }}>
+          <label className="flex items-start gap-2 text-sm" style={{ color: '#6B6B6B' }}>
             <input
               type="checkbox"
               checked={aceito}
@@ -198,35 +198,20 @@ function Field({
   right?: React.ReactNode;
   inputMode?: 'text' | 'tel' | 'email' | 'numeric' | 'decimal';
 }) {
-  const [focused, setFocused] = useState(false);
   return (
-    <div>
-      <p
-        className="label mb-2 ml-1"
-      >
-        {label}
-      </p>
-      <div
-        className="flex items-center gap-3 rounded-[15px] bg-white px-4 py-3 transition-all duration-base"
-        style={{
-          border: `${focused ? 2 : 1}px solid ${focused ? COLOR_ACCENT : `${COLOR_PRIMARY}1A`}`,
-          boxShadow: focused ? `0 4px 15px 2px ${COLOR_ACCENT}33` : 'none',
-        }}
-      >
+    <label className="block">
+      <span className="label">{label}</span>
+      <div className="input-shell">
         {icon}
         <input
           type={type}
           inputMode={inputMode}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[15px] font-medium text-black focus:outline-none"
-          style={{ ['--ph-color' as any]: `${COLOR_SOFT_GREEN}66` }}
         />
         {right}
       </div>
-    </div>
+    </label>
   );
 }

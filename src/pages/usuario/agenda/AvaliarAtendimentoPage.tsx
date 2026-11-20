@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -83,9 +84,7 @@ export default function AvaliarAtendimentoPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Spinner size="lg" className="text-primary" />
-      </div>
+      <Loading />
     );
   }
 
@@ -257,13 +256,13 @@ export default function AvaliarAtendimentoPage() {
                 {t('common.procedimento')}
               </p>
               <p
-                className="text-[18px] font-bold"
+                className="text-lg font-bold"
                 style={{ color: COLOR_PRIMARY }}
               >
                 {appointment.servicoNome ?? t('common.procedimento')}
               </p>
               <p
-                className="text-[14px] font-medium"
+                className="text-sm font-medium"
                 style={{ color: COLOR_SOFT_GREEN }}
               >
                 {appointment.profissionalNome ?? t('common.profissional')}
@@ -274,7 +273,7 @@ export default function AvaliarAtendimentoPage() {
           {/* Rating */}
           <div className="text-center">
             <h2
-              className="font-display text-[26px] font-bold md:text-[28px]"
+              className="font-display text-2xl font-bold md:text-3xl"
               style={{ color: COLOR_PRIMARY }}
             >
               {t('cli.eval.howWas')}
@@ -308,7 +307,7 @@ export default function AvaliarAtendimentoPage() {
           {/* Tags */}
           <div className="text-center">
             <p
-              className="text-[10px] font-extrabold uppercase tracking-[1.5px]"
+              className="text-xs font-semibold"
               style={{ color: `${COLOR_PRIMARY}80` }}
             >
               {t('cli.eval.highlights')}
@@ -320,7 +319,7 @@ export default function AvaliarAtendimentoPage() {
                   <button
                     key={tag}
                     onClick={() => toggleTag(tag)}
-                    className="rounded-full px-4 py-2 text-[12px] font-bold transition"
+                    className="rounded-full px-4 py-2 text-xs font-bold transition"
                     style={{
                       backgroundColor: isSel ? COLOR_PRIMARY : '#FFFFFF',
                       color: isSel ? '#FFFFFF' : COLOR_PRIMARY,
@@ -348,8 +347,7 @@ export default function AvaliarAtendimentoPage() {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={t('cli.eval.commentPlaceholder')}
-              className="w-full rounded-[16px] bg-white p-5 text-sm outline-none"
-              style={{ color: COLOR_PRIMARY }}
+              className="input-field"
             />
           </div>
 
@@ -388,7 +386,7 @@ export default function AvaliarAtendimentoPage() {
                 >
                   <Camera className="h-7 w-7" style={{ color: COLOR_ACCENT }} />
                   <span
-                    className="mt-1 text-[10px] font-extrabold"
+                    className="mt-1 text-xs font-extrabold"
                     style={{ color: COLOR_ACCENT_INK }}
                   >
                     {t('cli.eval.add')}
@@ -398,7 +396,7 @@ export default function AvaliarAtendimentoPage() {
             </div>
             {images.length === 0 && (
               <p
-                className="mt-2 ml-1 text-[11px] italic"
+                className="mt-2 ml-1 text-xs italic"
                 style={{ color: COLOR_SOFT_GREEN }}
               >
                 {t('cli.eval.photosHint')}

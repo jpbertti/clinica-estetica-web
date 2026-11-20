@@ -492,7 +492,7 @@ export default function AgendamentoPage() {
                 </p>
               </div>
             ) : (
-              <div className="flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
+              <div className="no-scrollbar flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
                 {professionals.map((p) => {
                   const isSel = selectedProf?.id === p.id;
                   return (
@@ -528,7 +528,7 @@ export default function AgendamentoPage() {
                       </div>
                       <div className="text-center">
                         <p
-                          className="font-display text-base md:text-[17px]"
+                          className="font-display text-base md:text-lg"
                           style={{
                             color: COLOR_PRIMARY,
                             fontWeight: isSel ? 700 : 600,
@@ -745,11 +745,11 @@ export default function AgendamentoPage() {
                               : '0 2px 4px rgba(0,0,0,0.02)',
                           }}
                         >
-                          <span className="whitespace-nowrap text-[13px] font-bold leading-none sm:text-sm md:text-base">
+                          <span className="whitespace-nowrap text-sm font-bold leading-none md:text-base">
                             {slot.start} – {slot.end}
                           </span>
                           <span
-                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold leading-none sm:text-xs"
+                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold leading-none"
                             style={{
                               color: isSel ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.54)',
                             }}

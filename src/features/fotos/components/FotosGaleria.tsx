@@ -4,7 +4,7 @@ import type { FotoArquivoModel } from '@/types/models';
 function Coluna({ titulo, fotos }: { titulo: string; fotos: FotoArquivoModel[] }) {
   return (
     <div className="flex-1">
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-ink-muted">{titulo}</p>
+      <p className="mb-2 text-xs font-semibold text-ink-muted">{titulo}</p>
       {fotos.length === 0 ? (
         <div className="flex h-32 flex-col items-center justify-center rounded-xl border border-dashed border-divider text-ink-muted">
           <Images className="h-6 w-6" />
@@ -23,7 +23,7 @@ function Coluna({ titulo, fotos }: { titulo: string; fotos: FotoArquivoModel[] }
                   <Images className="h-6 w-6" />
                 </div>
               )}
-              {f.legenda && <figcaption className="px-2 py-1 text-[11px] text-ink-muted">{f.legenda}</figcaption>}
+              {f.legenda && <figcaption className="px-2 py-1 text-xs text-ink-muted">{f.legenda}</figcaption>}
             </figure>
           ))}
         </div>

@@ -6,6 +6,7 @@ import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -77,7 +78,7 @@ export default function ServicoDetalhesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   {service.categoriaNome && (
                     <span
-                      className="rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1.2px]"
+                      className="rounded-full px-3 py-1.5 text-xs font-semibold"
                       style={{ backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }}
                     >
                       {service.categoriaNome}
@@ -85,7 +86,7 @@ export default function ServicoDetalhesPage() {
                   )}
                   {promo && (
                     <span
-                      className="rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1.2px]"
+                      className="rounded-full px-3 py-1.5 text-xs font-semibold"
                       style={{ backgroundColor: 'rgba(239,68,68,0.1)', color: '#EF4444' }}
                     >
                       {t('cli.svc.offer')}
@@ -137,7 +138,7 @@ export default function ServicoDetalhesPage() {
                     {t('cli.svc.about')}
                   </h3>
                   <p
-                    className="mt-3 text-[15px] leading-relaxed"
+                    className="mt-3 text-base leading-relaxed"
                     style={{ color: 'rgba(0,0,0,0.6)' }}
                   >
                     {service.descricao ?? t('cli.svc.noDesc')}
@@ -157,14 +158,7 @@ export default function ServicoDetalhesPage() {
           </div>
         </div>
 
-        {/* Mobile / tablet sticky bottom bar */}
-        <div
-          className="sticky bottom-0 z-20 px-4 py-4 md:px-6 lg:hidden"
-          style={{
-            backgroundColor: COLOR_BG,
-            boxShadow: '0 -10px 20px rgba(0,0,0,0.04)',
-          }}
-        >
+        <StickyActionBar mobileOnly stack>
           <button
             onClick={() => navigate(`${prefix}/agendamento`, { state: { service } })}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
@@ -172,7 +166,7 @@ export default function ServicoDetalhesPage() {
           >
             {t('cli.svc.bookNow')}
           </button>
-        </div>
+        </StickyActionBar>
 
         <div className="h-8 lg:h-12" />
       </div>
@@ -206,13 +200,13 @@ function DetailCard({
           {label}
         </p>
         <p
-          className="text-[16px] font-bold"
+          className="text-base font-bold"
           style={{ color: COLOR_PRIMARY }}
         >
           {value}
         </p>
         {subtitle && (
-          <p className="text-[12px] text-ink/30 line-through">{subtitle}</p>
+          <p className="text-xs text-ink/30 line-through">{subtitle}</p>
         )}
       </div>
     </div>

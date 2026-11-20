@@ -156,20 +156,16 @@ function PasswordField({
   return (
     <div>
       <p
-        className="label mb-2"
+        className="label"
       >
         {label}
       </p>
-      <div
-        className="flex items-center gap-3 rounded-[15px] bg-white px-4 py-3"
-        style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.05)' }}
-      >
+      <div className="input-shell">
         <input
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder ?? '••••••••'}
-          className="w-full bg-transparent text-sm placeholder:text-gray-400 focus:outline-none"
         />
         <button type="button" tabIndex={-1} onClick={onToggle}>
           {visible ? (

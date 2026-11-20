@@ -217,7 +217,7 @@ export function NotificationBell() {
       >
         <Activity className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -333,7 +333,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
             >
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-[22px] font-bold" style={{ color: COLOR_PRIMARY }}>
+            <h2 className="font-display text-2xl font-bold" style={{ color: COLOR_PRIMARY }}>
               {t('nb.activities')}
             </h2>
             <button
@@ -363,7 +363,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
             style={{ borderColor: '#E0E0E0' }}
           >
             <CalendarDays className="h-[18px] w-[18px]" style={{ color: COLOR_ACCENT }} />
-            <span className="text-[13px] font-bold" style={{ color: COLOR_PRIMARY }}>
+            <span className="text-sm font-bold" style={{ color: COLOR_PRIMARY }}>
               {start && end ? `${fmtBR(start)} - ${fmtBR(end)}` : t('nb.filterByPeriod')}
             </span>
             <span className="ml-auto">
@@ -384,22 +384,22 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
           </button>
           {showDate && (
             <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-white p-3" style={{ borderColor: '#E0E0E0' }}>
-              <label className="flex flex-col text-[11px] font-bold text-gray-500">
+              <label className="flex flex-col text-xs font-bold text-gray-500">
                 {t('nb.from')}
                 <input
                   type="date"
                   value={start ? dInput(start) : ''}
                   onChange={(e) => setStart(e.target.value ? new Date(e.target.value + 'T00:00:00') : null)}
-                  className="mt-1 rounded-md border border-divider px-2 py-1 text-sm text-ink"
+                  className="input-field input-sm mt-1"
                 />
               </label>
-              <label className="flex flex-col text-[11px] font-bold text-gray-500">
+              <label className="flex flex-col text-xs font-bold text-gray-500">
                 {t('nb.to')}
                 <input
                   type="date"
                   value={end ? dInput(end) : ''}
                   onChange={(e) => setEnd(e.target.value ? new Date(e.target.value + 'T23:59:59') : null)}
-                  className="mt-1 rounded-md border border-divider px-2 py-1 text-sm text-ink"
+                  className="input-field input-sm mt-1"
                 />
               </label>
             </div>
@@ -409,14 +409,12 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
         {/* Filtro: usuário */}
         {users.length > 0 && (
           <div className="px-6 pt-2">
-            <div className="flex items-center gap-3 rounded-[15px] border bg-white px-4" style={{ borderColor: '#E0E0E0' }}>
-              <User className="h-[18px] w-[18px]" style={{ color: COLOR_ACCENT }} />
-              <select
-                value={userId ?? ''}
-                onChange={(e) => setUserId(e.target.value || null)}
-                className="flex-1 bg-transparent py-3 text-[13px] font-bold focus:outline-none"
-                style={{ color: COLOR_PRIMARY }}
-              >
+            <select
+              value={userId ?? ''}
+              onChange={(e) => setUserId(e.target.value || null)}
+              className="input-field"
+              aria-label={t('nb.allUsers')}
+            >
                 <option value="">{t('nb.allUsers')}</option>
                 {users.map((u) => {
                   const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
@@ -427,7 +425,6 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                   );
                 })}
               </select>
-            </div>
           </div>
         )}
 
@@ -465,7 +462,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
                       <SectionLabel>{t('un.previous')}</SectionLabel>
                     ) : (
                       <p
-                        className="font-display text-sm font-bold tracking-[1px]"
+                        className="font-display text-sm font-bold"
                         style={{ color: `${COLOR_PRIMARY}66` }}
                       >
                         {label}
@@ -507,7 +504,7 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
   const t = useT();
   const cor = listColor(act.tipo);
   const nome = actorNome(act);
-  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0].toUpperCase()}` : t('nb.systemUpper');
+  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.systemUpper');
   return (
     <button
       onClick={onTap}
@@ -534,12 +531,12 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
           >
             {act.titulo}
           </p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.4] text-gray-600">
+          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-gray-600">
             {activityDisplayDescription(act)}
           </p>
           <div className="mt-3 flex items-center justify-between">
             <span
-              className="text-[11px] font-bold tracking-[0.5px]"
+              className="text-xs font-bold"
               style={{ color: `${COLOR_ACCENT}CC` }}
             >
               {fmtHora(act.criadoEm)} · {actor}
@@ -568,7 +565,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5" style={{ color: COLOR_PRIMARY }} aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold tracking-[1.2px]" style={{ color: COLOR_PRIMARY }}>
+          <h3 className="font-display text-base font-bold" style={{ color: COLOR_PRIMARY }}>
             {t('nb.detailTitle')}
           </h3>
           <span className="w-9" />
@@ -603,7 +600,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
             <p className="meta-label mt-6">
               {t('nb.description')}
             </p>
-            <p className="mt-2 text-[15px] leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>
+            <p className="mt-2 text-base leading-[1.5]" style={{ color: `${COLOR_PRIMARY}CC` }}>
               {activityDisplayDescription(atividade)}
             </p>
           </div>
@@ -611,7 +608,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           {/* Campos alterados */}
           {changes.length > 0 && (
             <div className="mt-6">
-              <p className="mb-4 pl-1 text-xs font-bold tracking-[1.2px]" style={{ color: `${COLOR_PRIMARY}80` }}>
+              <p className="mb-4 pl-1 text-xs font-bold" style={{ color: `${COLOR_PRIMARY}80` }}>
                 {t('nb.changedFields')}
               </p>
               <div className="space-y-3">
@@ -622,17 +619,17 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
                     </p>
                     <div className="mt-4 flex items-center">
                       <div className="flex-1">
-                        <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_ERROR}99` }}>
+                        <p className="text-xs font-bold" style={{ color: `${COLOR_ERROR}99` }}>
                           {t('nb.wasBefore')}
                         </p>
-                        <p className="mt-1 text-[13px] text-black/80">{c.old}</p>
+                        <p className="mt-1 text-sm text-black/80">{c.old}</p>
                       </div>
                       <ArrowRight className="mx-2 h-4 w-4 shrink-0" style={{ color: `${COLOR_ACCENT}4D` }} />
                       <div className="flex-1">
-                        <p className="text-[10px] font-bold tracking-[0.5px]" style={{ color: `${COLOR_PRIMARY}99` }}>
+                        <p className="text-xs font-bold" style={{ color: `${COLOR_PRIMARY}99` }}>
                           {t('nb.wasAfter')}
                         </p>
-                        <p className="mt-1 text-[13px] font-semibold" style={{ color: COLOR_PRIMARY }}>
+                        <p className="mt-1 text-sm font-semibold" style={{ color: COLOR_PRIMARY }}>
                           {c.new}
                         </p>
                       </div>

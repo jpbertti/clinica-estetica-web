@@ -219,7 +219,7 @@ export function PaymentDialog({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-right">
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">
+            <p className="text-xs text-ink-muted">
               {sinalPago ? t('pay.receiveNow') : t('pay.totalToPay')}
             </p>
             <p className="num text-2xl font-bold text-primary">
@@ -257,11 +257,11 @@ export function PaymentDialog({
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-soft-green px-4 py-3">
-            <p className="text-[11px] uppercase tracking-widest text-primary/70">{t('pay.originalValue')}</p>
+            <p className="text-xs text-primary/70">{t('pay.originalValue')}</p>
             <p className="num text-lg font-bold text-primary">{currency(valorOriginal)}</p>
           </div>
           <div className="rounded-lg bg-bg px-4 py-3">
-            <p className="text-[11px] uppercase tracking-widest text-ink-muted">{t('pay.discount')}</p>
+            <p className="text-xs text-ink-muted">{t('pay.discount')}</p>
             <p className="num text-lg font-bold text-status-error">
               -{currency(descontoEmReais)}
             </p>
@@ -337,7 +337,7 @@ export function PaymentDialog({
               ))}
             </select>
             {rewardId && (
-              <p className="mt-1.5 text-[11px] text-primary">{t('pay.rewardApplied')}</p>
+              <p className="mt-1.5 text-xs text-primary">{t('pay.rewardApplied')}</p>
             )}
           </div>
         )}

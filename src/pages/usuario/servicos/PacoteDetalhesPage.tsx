@@ -5,6 +5,7 @@ import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -77,7 +78,7 @@ export default function PacoteDetalhesPage() {
               <div className="p-6 md:p-8">
                 {/* Single badge */}
                 <span
-                  className="inline-block rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1.2px]"
+                  className="inline-block rounded-full px-3 py-1.5 text-xs font-semibold"
                   style={
                     promo
                       ? { backgroundColor: 'rgba(239,68,68,0.1)', color: '#EF4444' }
@@ -131,7 +132,7 @@ export default function PacoteDetalhesPage() {
                     {t('cli.pkgd.about')}
                   </h3>
                   <p
-                    className="mt-3 text-[15px] leading-relaxed"
+                    className="mt-3 text-base leading-relaxed"
                     style={{ color: 'rgba(0,0,0,0.6)' }}
                   >
                     {pacote.descricao ?? t('cli.pkgd.aboutDefault')}
@@ -142,7 +143,7 @@ export default function PacoteDetalhesPage() {
                 {pacote.servicos && pacote.servicos.length > 0 && (
                   <div className="mt-8">
                     <h3
-                      className="text-[18px] font-bold"
+                      className="text-lg font-bold"
                       style={{ color: COLOR_PRIMARY }}
                     >
                       {t('cli.pkgd.included')}
@@ -160,12 +161,12 @@ export default function PacoteDetalhesPage() {
                             />
                             <div className="flex-1 min-w-0">
                               <p
-                                className="text-[14px] font-bold"
+                                className="text-sm font-bold"
                                 style={{ color: COLOR_PRIMARY }}
                               >
                                 {s.nome ?? t('cli.pkgd.procedureSession')}
                               </p>
-                              <p className="text-[12px] text-black/45">
+                              <p className="text-xs text-black/45">
                                 {s.quantidade} {t('cli.pkgd.sessions')}
                               </p>
                             </div>
@@ -189,14 +190,7 @@ export default function PacoteDetalhesPage() {
           </div>
         </div>
 
-        {/* Mobile/tablet sticky bottom bar */}
-        <div
-          className="sticky bottom-0 z-20 px-4 py-4 md:px-6 lg:hidden"
-          style={{
-            backgroundColor: COLOR_BG,
-            boxShadow: '0 -10px 20px rgba(0,0,0,0.04)',
-          }}
-        >
+        <StickyActionBar mobileOnly stack>
           <button
             onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white"
@@ -204,7 +198,7 @@ export default function PacoteDetalhesPage() {
           >
             {t('cli.pkgd.choose')}
           </button>
-        </div>
+        </StickyActionBar>
 
         <div className="h-8 lg:h-12" />
       </div>
@@ -237,20 +231,20 @@ function DetailCardInline({
       </div>
       <div className="flex-1 min-w-0">
         <p
-          className="text-[10px] font-bold uppercase tracking-[1px]"
+          className="text-xs font-semibold"
           style={{ color: 'rgba(0,0,0,0.26)' }}
         >
           {label}
         </p>
         <div className="flex items-baseline gap-2">
           <p
-            className="text-[14px] font-bold"
+            className="text-sm font-bold"
             style={{ color: hasSubtitle ? COLOR_ACCENT : 'rgba(0,0,0,0.87)' }}
           >
             {value}
           </p>
           {hasSubtitle && (
-            <p className="text-[10px] line-through text-black/30">{subtitle}</p>
+            <p className="text-xs line-through text-black/30">{subtitle}</p>
           )}
         </div>
       </div>

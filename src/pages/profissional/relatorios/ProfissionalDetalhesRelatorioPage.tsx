@@ -457,7 +457,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{tr('common.servico')}</th>
               <th className="px-4 py-3 text-right">{tr('reldet.appointments')}</th>
               <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
@@ -497,7 +497,7 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
       <Card className="!p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-divider text-left text-[11px] uppercase tracking-widest text-ink-muted">
+            <tr className="border-b border-divider text-left text-xs text-ink-muted">
               <th className="px-4 py-3">{tr('common.produto')}</th>
               <th className="px-4 py-3 text-right">{tr('common.quantidade')}</th>
               <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
@@ -537,7 +537,7 @@ function Stat({
   };
   return (
     <Card>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>{value}</p>
     </Card>
   );

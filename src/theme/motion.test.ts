@@ -18,6 +18,8 @@ const REGRAS: { nome: string; re: RegExp }[] = [
   { nome: 'canto só em cima (folha de baixo)', re: /\brounded-t-(\[\d+px\]|2xl|3xl)\b/ },
   { nome: 'duração fora da paleta (use duration-fast|base|slow)', re: /\bduration-\d+\b/ },
   { nome: 'spinner feito à mão (use <Spinner> ou <Loading>)', re: /animate-spin rounded-full/ },
+  { nome: 'esqueleto feito à mão (use <Skeleton> ou .skeleton)', re: /\banimate-pulse\b/ },
+  { nome: 'pulso infinito (animate-ping): o selo de sucesso só usa anim-pop', re: /\banimate-ping\b/ },
 ];
 
 function arquivos(dir: string): string[] {

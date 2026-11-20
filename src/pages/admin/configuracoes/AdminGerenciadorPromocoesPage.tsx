@@ -421,12 +421,12 @@ function PromoEditor({
               <div className="flex-1 min-w-0">
                 {promo.servicoNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('common.servico')}</p>
+                    <p className="text-xs text-ink-muted">{t('common.servico')}</p>
                     <p className="font-semibold text-primary">{promo.servicoNome}</p>
                   </>
                 ) : promo.pacoteNome ? (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest text-ink-muted">{t('clidet.pkgFallback')}</p>
+                    <p className="text-xs text-ink-muted">{t('clidet.pkgFallback')}</p>
                     <p className="font-semibold text-primary">{promo.pacoteNome}</p>
                   </>
                 ) : (

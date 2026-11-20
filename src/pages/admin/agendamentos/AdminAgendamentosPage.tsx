@@ -459,7 +459,7 @@ export default function AdminAgendamentosPage() {
         titulo: 'Alteração Realizada',
         mensagem: `Você alterou o status do agendamento de ${servico} (${
           appt.clienteNome ?? 'cliente'
-        }) para ${String(newStatus).toUpperCase()}.`,
+        }) para ${String(newStatus).replace(/_/g, " ")}.`,
         tipo: 'logger',
       });
     } catch (e) {
@@ -677,7 +677,7 @@ export default function AdminAgendamentosPage() {
 
       {/* Seletor de profissional */}
       <Card className="mb-3 !p-2 md:!p-3">
-        <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'thin' }}>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           <ProfessionalPill
             label={tr('common.todos')}
             avatar={null}
@@ -787,8 +787,7 @@ export default function AdminAgendamentosPage() {
           <div className="mt-4">
             <div
               ref={daySelectorRef}
-              className="flex gap-2 overflow-x-auto pb-2"
-              style={{ scrollbarWidth: 'thin' }}
+              className="no-scrollbar flex gap-2 overflow-x-auto pb-2"
             >
               {Array.from({ length: daysInMonth }, (_, i) => {
                 const day = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i + 1);
@@ -811,7 +810,7 @@ export default function AdminAgendamentosPage() {
                           : 'border-divider bg-white text-primary hover:bg-bg'
                     )}
                   >
-                    <span className="text-[10px] font-semibold uppercase">
+                    <span className="text-xs font-semibold">
                       {day.toLocaleDateString(lang, { weekday: 'short' }).slice(0, 3)}
                     </span>
                     <span className="text-base font-bold md:text-lg">{day.getDate()}</span>
@@ -832,7 +831,7 @@ export default function AdminAgendamentosPage() {
             {isCalendarExpanded && (
               <div className="mt-3 grid grid-cols-7 gap-1">
                 {weekdayShortLabels.map((d, di) => (
-                  <p key={di} className="text-center text-[10px] font-bold uppercase text-ink-muted">
+                  <p key={di} className="text-center text-xs font-semibold text-ink-muted">
                     {d}
                   </p>
                 ))}
@@ -871,7 +870,7 @@ export default function AdminAgendamentosPage() {
       </Card>
 
       {viewMode !== 'monthly' && (
-        <p className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-primary md:text-base">
+        <p className="mb-3 font-display text-sm font-bold text-primary md:text-base">
           {selectedDate.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
         </p>
       )}
@@ -880,11 +879,11 @@ export default function AdminAgendamentosPage() {
         <Card>
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex animate-pulse items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-divider/60" />
+              <div key={i} className="flex items-center gap-3">
+                <div className="skeleton h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-1/3 rounded bg-divider/60" />
-                  <div className="h-3 w-1/2 rounded bg-divider/40" />
+                  <div className="skeleton h-3 w-1/3" />
+                  <div className="skeleton h-3 w-1/2" />
                 </div>
               </div>
             ))}
@@ -1095,7 +1094,7 @@ function ProfessionalPill({
       >
         {avatar ? <Avatar src={avatar} name={label} size={48} /> : icon}
       </div>
-      <span className="w-full truncate text-center text-[11px] font-bold">{label}</span>
+      <span className="w-full truncate text-center text-xs font-bold">{label}</span>
     </button>
   );
 }
