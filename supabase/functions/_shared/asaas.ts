@@ -30,7 +30,10 @@ async function asaasFetch(
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const desc = json?.errors?.[0]?.description ?? `Asaas HTTP ${res.status}`;
-    throw new Error(desc);
+    // Etapa que falhou (sem ids) — ajuda a diagnosticar sem expor dados.
+    const etapa = `${init?.method ?? 'GET'} ${path.split('?')[0].replace(/\/(pay|cus|sub|wh)_[A-Za-z0-9]+/g, '/:id')}`;
+    console.error('[asaas]', res.status, etapa, JSON.stringify(json?.errors ?? json));
+    throw new Error(`${desc} [${etapa} → ${res.status}]`);
   }
   return json;
 }
@@ -163,9 +166,16 @@ export async function createPayment(
   };
 
   if (input.metodo === 'pix') {
-    const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);
-    result.pixPayload = qr.payload;
-    result.pixQrBase64 = qr.encodedImage;
+    try {
+      const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);
+      result.pixPayload = qr.payload;
+      result.pixQrBase64 = qr.encodedImage;
+    } catch (e) {
+      // Sem QR (ex.: conta da clínica sem chave Pix): não deixa cobrança órfã.
+      await asaasFetch(ambiente, apiKey, `/payments/${payment.id}`, { method: 'DELETE' }).catch(() => {});
+      console.error('[asaas] QR Pix indisponível:', (e as Error).message);
+      throw new Error('PIX indisponível nesta clínica no momento. Pague com cartão ou na clínica.');
+    }
   }
 
   return result;
