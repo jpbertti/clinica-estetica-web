@@ -31,7 +31,7 @@ DECLARE
     c1 UUID; c2 UUID; s1 UUID; p1 UUID; a1 UUID;
     u1 UUID := '00000000-0000-4000-a000-0000000000b1';
     u3 UUID := '00000000-0000-4000-a000-0000000000b3';
-    dia TIMESTAMPTZ := date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
+    dia TIMESTAMPTZ := (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days');
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT id INTO c2 FROM public.clinicas WHERE slug = 'renova';
@@ -115,7 +115,7 @@ GRANT ALL ON _novo TO authenticated;
 WITH x AS (
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, status)
     VALUES (pg_temp.id('c1'), pg_temp.id('u1'), pg_temp.id('p1'), pg_temp.id('s1'),
-            (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') + interval '12 days 15 hours',
+            ((date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days')) + interval '12 days 15 hours',
             'pendente')
     RETURNING id)
 INSERT INTO _novo SELECT id FROM x;

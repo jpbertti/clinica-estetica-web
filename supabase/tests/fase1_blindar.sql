@@ -39,7 +39,7 @@ DECLARE
     c1 UUID; s1 UUID; p1 UUID; a1 UUID; t1 UUID; k2 UUID;
     u1 UUID := '00000000-0000-4000-a000-0000000000a1';
     u2 UUID := '00000000-0000-4000-a000-0000000000a2';
-    dia TIMESTAMPTZ := date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
+    dia TIMESTAMPTZ := (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days');
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT id INTO s1 FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
@@ -163,7 +163,7 @@ BEGIN
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora,
                                      valor_total, status, pago, valor_pago, desconto_valor)
     VALUES (pg_temp.id('c1'), auth.uid(), pg_temp.id('p1'), pg_temp.id('s1'),
-            (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') + interval '11 days 10 hours',
+            ((date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days')) + interval '11 days 10 hours',
             1, 'confirmado', true, 999, 50)
     RETURNING id INTO v_id;
     INSERT INTO _res (teste, ok, detalhe)
@@ -181,7 +181,7 @@ BEGIN
     BEGIN
         INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, pacote_contratado_id)
         VALUES (pg_temp.id('c1'), auth.uid(), pg_temp.id('p1'), pg_temp.id('s1'),
-                (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') + interval '12 days 10 hours',
+                ((date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days')) + interval '12 days 10 hours',
                 pg_temp.id('k2'));
     EXCEPTION WHEN OTHERS THEN v_erro := SQLERRM;
     END;
@@ -246,7 +246,7 @@ BEGIN
         (r->>'reembolso_pendente')::boolean, r::text);
 
     r := public.cliente_reagendar_agendamento(pg_temp.id('ag_reagendar'),
-        (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') + interval '13 days 15 hours');
+        ((date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days')) + interval '13 days 15 hours');
     INSERT INTO _res (teste, ok, detalhe) VALUES ('R5 cliente reagenda com antecedência', r->>'status' = 'pendente', r::text);
 
     v_erro := NULL;
@@ -259,7 +259,7 @@ BEGIN
     v_erro := NULL;
     BEGIN
         PERFORM public.cliente_reagendar_agendamento(pg_temp.id('ag_reagendar'),
-            (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo') + interval '8 days 10 hours');
+            ((date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '60 days')) + interval '8 days 10 hours');
     EXCEPTION WHEN OTHERS THEN v_erro := SQLERRM;
     END;
     INSERT INTO _res (teste, ok, detalhe) VALUES ('R7 reagendar em horário ocupado é recusado', v_erro LIKE 'Horário indisponível%', v_erro);

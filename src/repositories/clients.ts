@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfileModel } from '@/types/models';
+import { PERFIL_COLS } from '@/repositories/professionals';
 
 export interface ClientWithStats extends ProfileModel {
   ativo: boolean;
@@ -41,52 +42,21 @@ const mapClientWithStats = (row: any): ClientWithStats => {
 
 export const clientsRepo = {
   /**
-   * Lista clientes. Clientes são GLOBAIS (sem `clinica_id` em `perfis`), então
-   * essa listagem é a base de todos os usuários `tipo='cliente'`. Se `clinicaId`
-   * for passado, filtra para clientes que JÁ AGENDARAM nessa clínica.
+   * Busca de clientes pela equipe da clínica (RPC `buscar_clientes`): clientes
+   * da clínica por nome/e-mail/telefone parcial; clientes de fora só aparecem
+   * com e-mail ou telefone exatos (evita listar a base inteira da plataforma).
    */
-  async list(search?: string, clinicaId?: string): Promise<ProfileModel[]> {
-    if (clinicaId) {
-      // Clientes com pelo menos 1 agendamento na clínica.
-      const { data: ag, error: e1 } = await supabase
-        .from('agendamentos')
-        .select('cliente_id')
-        .eq('clinica_id', clinicaId);
-      if (e1) throw e1;
-      const ids = Array.from(new Set((ag ?? []).map((r: any) => r.cliente_id)));
-      if (ids.length === 0) return [];
-      let q = supabase
-        .from('perfis')
-        .select('*')
-        .in('id', ids)
-        .eq('tipo', 'cliente')
-        .eq('ativo', true)
-        .order('nome_completo');
-      const term = sanitizeSearch(search);
-      if (term) {
-        q = q.or(`nome_completo.ilike.%${term}%,telefone.ilike.%${term}%,email.ilike.%${term}%`);
-      }
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []).map(mapClient);
-    }
-    let q = supabase
-      .from('perfis')
-      .select('*')
-      .eq('tipo', 'cliente')
-      .eq('ativo', true)
-      .order('nome_completo');
-    const term = sanitizeSearch(search);
-    if (term) {
-      q = q.or(`nome_completo.ilike.%${term}%,telefone.ilike.%${term}%,email.ilike.%${term}%`);
-    }
-    const { data, error } = await q;
+  async list(search: string | undefined, clinicaId: string): Promise<ProfileModel[]> {
+    const { data, error } = await supabase.rpc('buscar_clientes', {
+      p_clinica: clinicaId,
+      p_termo: sanitizeSearch(search) || null,
+    });
     if (error) throw error;
     return (data ?? []).map(mapClient);
   },
 
   async getById(id: string) {
-    const { data, error } = await supabase.from('perfis').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle();
     if (error) throw error;
     return data ? mapClient(data) : null;
   },
@@ -100,7 +70,7 @@ export const clientsRepo = {
         telefone: input.telefone,
         tipo: 'cliente',
       })
-      .select('*')
+      .select(PERFIL_COLS)
       .single();
     if (error) throw error;
     return mapClient(data);
@@ -120,7 +90,7 @@ export const clientsRepo = {
 
     const { data, error } = await supabase
       .from('perfis')
-      .select('*')
+      .select(PERFIL_COLS)
       .in('id', Array.from(idsSet))
       .eq('tipo', 'cliente')
       .order('nome_completo');

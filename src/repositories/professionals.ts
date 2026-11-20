@@ -34,6 +34,33 @@ export interface OccupiedTime {
   type?: 'appointment' | 'block' | 'lunch';
 }
 
+/** Colunas de `perfis` liberadas para leitura direta (o resto via RPC). */
+export const PERFIL_COLS = 'id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em';
+
+/** CPF, comissões e observações internas — só o próprio, super admin ou quem
+ *  tem permissão "caixa" numa clínica do profissional (RPC no servidor). */
+async function dadosInternos(ids: string[]): Promise<Map<string, any>> {
+  const map = new Map<string, any>();
+  if (ids.length === 0) return map;
+  const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: ids });
+  if (error) return map;
+  for (const r of (data ?? []) as any[]) map.set(r.id, r);
+  return map;
+}
+
+const comInternos = async (rows: any[]): Promise<any[]> => {
+  const internos = await dadosInternos(rows.map((r) => r.id));
+  return rows.map((r) => ({ ...r, ...(internos.get(r.id) ?? {}) }));
+};
+
+/** Equipe ativa (nome, foto, cargo) para a vitrine — sem contato nem dados internos. */
+async function perfisPublicos(ids: string[]): Promise<ProfessionalModel[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.rpc('perfis_publicos', { p_ids: ids });
+  if (error) throw error;
+  return (data ?? []).map(mapProfessional);
+}
+
 export const professionalsRepo = {
   /**
    * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
@@ -51,17 +78,13 @@ export const professionalsRepo = {
     const { data, error } = await supabase
       .from('profissional_clinicas')
       .select(
-        'papel, profissional:profissional_id(id, nome_completo, email, telefone, avatar_url, ' +
-          'cargo, tipo, ativo, comissao_produtos_percentual, comissao_agendamentos_percentual, ' +
-          'observacoes_internas, criado_em)'
-      )
+`papel, profissional:profissional_id(${PERFIL_COLS})`)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .in('papel', papeis);
     if (error) throw error;
-    const list = (data ?? [])
-      .map((r: any) => r.profissional)
-      .filter(Boolean)
+    const rows = await comInternos((data ?? []).map((r: any) => r.profissional).filter(Boolean));
+    const list = rows
       .map(mapProfessional)
       .filter((p) => includeInactive || p.ativo !== false)
       .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto));
@@ -96,15 +119,7 @@ export const professionalsRepo = {
       .eq('servico_id', servicoId);
     if (e1) throw e1;
     if (!links || links.length === 0) return [];
-    const ids = links.map((r: any) => r.profissional_id);
-    const { data, error } = await supabase
-      .from('perfis')
-      .select('*')
-      .in('id', ids)
-      .eq('ativo', true)
-      .order('nome_completo');
-    if (error) throw error;
-    return (data ?? []).map(mapProfessional);
+    return perfisPublicos(links.map((r: any) => r.profissional_id));
   },
 
   async listByPackage(packageId: string): Promise<ProfessionalModel[]> {
@@ -114,21 +129,21 @@ export const professionalsRepo = {
       .eq('pacote_id', packageId);
     if (e1) throw e1;
     if (!links || links.length === 0) return [];
-    const ids = links.map((r: any) => r.profissional_id);
-    const { data, error } = await supabase
-      .from('perfis')
-      .select('*')
-      .in('id', ids)
-      .eq('ativo', true)
-      .order('nome_completo');
-    if (error) throw error;
-    return (data ?? []).map(mapProfessional);
+    return perfisPublicos(links.map((r: any) => r.profissional_id));
   },
 
   async getById(id: string): Promise<ProfessionalModel | null> {
-    const { data, error } = await supabase.from('perfis').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle();
     if (error) throw error;
-    return data ? mapProfessional(data) : null;
+    if (!data) return null;
+    const [row] = await comInternos([data]);
+    return mapProfessional(row);
+  },
+
+  /** % de comissão por atendimento do profissional (0 se não puder ver). */
+  async getCommissionPct(id: string): Promise<number> {
+    const internos = await dadosInternos([id]);
+    return Number(internos.get(id)?.comissao_agendamentos_percentual ?? 0);
   },
 
   async getWorkingHours(profId: string, clinicaId: string): Promise<any[]> {

@@ -27,12 +27,12 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !clinicaId) return;
     let cancel = false;
     setLoading(true);
     const handle = setTimeout(() => {
       clientsRepo
-        .list(search.trim() || undefined, clinicaId ?? undefined)
+        .list(search.trim() || undefined, clinicaId)
         .then((list) => { if (!cancel) setClients(list); })
         .catch(() => { if (!cancel) setClients([]); })
         .finally(() => { if (!cancel) setLoading(false); });

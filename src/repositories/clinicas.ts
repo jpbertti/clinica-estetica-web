@@ -19,6 +19,27 @@ const mapClinica = (row: any): ClinicaModel => ({
 });
 
 export const clinicasRepo = {
+  /** Taxas e desconto máximo — só membros da clínica (RPC; não é público). */
+  async getConfigFinanceira(clinicaId: string): Promise<{
+    taxaDebito: number;
+    taxaCredito: number;
+    taxaCreditoParcelado: number;
+    taxaPix: number;
+    descontoMaximoPercentual: number;
+  } | null> {
+    const { data, error } = await supabase.rpc('config_financeira', { p_clinica: clinicaId });
+    if (error) throw error;
+    const r = Array.isArray(data) ? data[0] : data;
+    if (!r) return null;
+    return {
+      taxaDebito: Number(r.taxa_debito ?? 0),
+      taxaCredito: Number(r.taxa_credito ?? 0),
+      taxaCreditoParcelado: Number(r.taxa_credito_parcelado ?? 0),
+      taxaPix: Number(r.taxa_pix ?? 0),
+      descontoMaximoPercentual: Number(r.desconto_maximo_percentual ?? 100),
+    };
+  },
+
   /** Lista todas as clínicas ATIVAS (público — usado na home dos clientes).
    *  O endereço/cidade/uf exibidos vêm de `configuracoes_clinica` (fonte que o
    *  admin edita); cai pro valor de `clinicas` quando ainda não configurado. */

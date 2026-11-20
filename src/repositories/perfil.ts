@@ -4,13 +4,11 @@ import { supabase } from '@/lib/supabase';
 export const perfilRepo = {
   /** CPF salvo do usuário (somente dígitos) — null se ainda não cadastrado. */
   async getCpf(userId: string): Promise<string | null> {
-    const { data, error } = await supabase
-      .from('perfis')
-      .select('cpf')
-      .eq('id', userId)
-      .maybeSingle();
+    // CPF não é lido direto da tabela: a RPC só devolve o do próprio usuário.
+    const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: [userId] });
     if (error) throw error;
-    return data?.cpf ?? null;
+    const row = Array.isArray(data) ? data[0] : data;
+    return row?.cpf ?? null;
   },
 
   /** Salva o CPF (somente dígitos) no perfil do usuário. */

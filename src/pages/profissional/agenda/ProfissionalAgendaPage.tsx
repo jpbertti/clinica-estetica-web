@@ -22,10 +22,10 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
+import { clinicasRepo } from '@/repositories/clinicas';
 import { caixaRepo } from '@/repositories/caixa';
 import { notificationsRepo } from '@/repositories/notifications';
 import { nfseRepo } from '@/repositories/nfse';
-import { supabase } from '@/lib/supabase';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -260,12 +260,9 @@ export default function ProfissionalAgendaPage() {
       }
       // busca desconto máximo
       try {
-        const { data } = await supabase
-          .from('configuracoes_clinica')
-          .select('desconto_maximo_percentual')
-          .limit(1)
-          .maybeSingle();
-        setDescontoMaximo(Number(data?.desconto_maximo_percentual ?? 100));
+        const cid = appt.clinicaId ?? clinicaAtivaId;
+        const fin = cid ? await clinicasRepo.getConfigFinanceira(cid) : null;
+        setDescontoMaximo(fin?.descontoMaximoPercentual ?? 100);
       } catch {
         setDescontoMaximo(100);
       }
@@ -293,12 +290,7 @@ export default function ProfissionalAgendaPage() {
         (newStatus === 'concluido' && paymentData)
       ) {
         try {
-          const { data: prof } = await supabase
-            .from('perfis')
-            .select('comissao_agendamentos_percentual')
-            .eq('id', appt.profissionalId)
-            .single();
-          comissao = Number(prof?.comissao_agendamentos_percentual ?? 0);
+          comissao = await professionalsRepo.getCommissionPct(appt.profissionalId);
         } catch {
           comissao = 0;
         }

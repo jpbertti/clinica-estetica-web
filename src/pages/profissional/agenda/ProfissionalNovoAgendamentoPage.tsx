@@ -77,9 +77,10 @@ export default function ProfissionalNovoAgendamentoPage() {
   }, [clientSearch]);
 
   const { data: clientsData, isFetching: loadingClients } = useQuery({
-    queryKey: ['prof', 'novo-ag-clientes', debouncedClientSearch],
-    enabled: step === 'client',
-    queryFn: async () => (await clientsRepo.list(debouncedClientSearch || undefined)).slice(0, 30),
+    queryKey: ['prof', 'novo-ag-clientes', clinicaAtivaId, debouncedClientSearch],
+    enabled: step === 'client' && !!clinicaAtivaId,
+    queryFn: async () =>
+      (await clientsRepo.list(debouncedClientSearch || undefined, clinicaAtivaId as string)).slice(0, 30),
   });
   const clients = clientsData ?? EMPTY_CLIENTS;
 

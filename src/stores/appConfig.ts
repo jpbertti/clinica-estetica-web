@@ -111,11 +111,24 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       set({ ...DEFAULT_CONFIG, loaded: true });
       return;
     }
-    const { data, error } = await supabase
-      .from('configuracoes_clinica')
-      .select('*')
-      .eq('clinica_id', clinicaId)
-      .maybeSingle();
+    // Taxas e desconto máximo não são públicos: vêm da RPC config_financeira
+    // (só membros da clínica; para os demais volta vazio e ficam os padrões).
+    const [{ data, error }, { data: finRows }] = await Promise.all([
+      supabase
+        .from('configuracoes_clinica')
+        .select(
+          'id, clinica_id, nome_comercial, endereco, cep, rua, numero, bairro, cidade, uf, sobre, ' +
+            'comodidades, formas_pagamento, redes_sociais, telefone_fixo, telefone_fixo_ativo, ' +
+            'whatsapp, email_contato, logo_url, descricao, prazo_cancelamento_horas',
+        )
+        .eq('clinica_id', clinicaId)
+        .maybeSingle<Record<string, any>>(),
+      supabase.rpc('config_financeira', { p_clinica: clinicaId }).then(
+        (r) => r,
+        () => ({ data: null }),
+      ),
+    ]);
+    const fin: Record<string, any> = (Array.isArray(finRows) ? finRows[0] : finRows) ?? {};
     if (error || !data) {
       // Não há linha de config para esta clínica — usa defaults mas preserva o id.
       set({ ...DEFAULT_CONFIG, clinicaId, loaded: true });
@@ -142,11 +155,11 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       emailContato: data.email_contato,
       descricao: data.descricao,
       logoUrl: data.logo_url,
-      taxaDebito: Number(data.taxa_debito ?? 0),
-      taxaCredito: Number(data.taxa_credito ?? 0),
-      taxaCreditoParcelado: Number(data.taxa_credito_parcelado ?? 0),
-      taxaPix: Number(data.taxa_pix ?? 0),
-      descontoMaximoPercentual: Number(data.desconto_maximo_percentual ?? 100),
+      taxaDebito: Number(fin.taxa_debito ?? 0),
+      taxaCredito: Number(fin.taxa_credito ?? 0),
+      taxaCreditoParcelado: Number(fin.taxa_credito_parcelado ?? 0),
+      taxaPix: Number(fin.taxa_pix ?? 0),
+      descontoMaximoPercentual: Number(fin.desconto_maximo_percentual ?? 100),
       prazoCancelamentoHoras: Number(data.prazo_cancelamento_horas ?? 24),
       loaded: true,
     });

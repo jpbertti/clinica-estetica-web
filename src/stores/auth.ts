@@ -162,7 +162,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!user) return false;
     const { data: profile } = await supabase
       .from('perfis')
-      .select('*')
+      .select('id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em')
       .eq('id', user.id)
       .maybeSingle();
 
