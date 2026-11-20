@@ -78,13 +78,6 @@ export const pagamentosRepo = {
       expiryYear: string;
       ccv: string;
     };
-    desconto?: {
-      valorOriginal: number;
-      descontoValor: number;
-      descontoTipo: 'reais' | 'percentual';
-      descontoMotivo: string;
-      valorTotal: number;
-    };
   }): Promise<{
     ok: boolean;
     code?: string;

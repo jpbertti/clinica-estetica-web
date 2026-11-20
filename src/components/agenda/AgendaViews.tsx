@@ -89,6 +89,8 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   const label =
     appt.status === 'no_show'
       ? t('av.noShow')
+      : appt.reembolsoPendente
+        ? `${t('av.refundPending')} – ${statusLabel}`
       : pi.isPaid
         ? `${t('av.paid')} – ${statusLabel}`
         : pi.isSinal
@@ -98,9 +100,9 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
     <span
       className={cn(
         'inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide',
-        tone.bg,
-        tone.text
+        appt.reembolsoPendente ? 'bg-status-error-light text-status-error' : [tone.bg, tone.text]
       )}
+      title={appt.reembolsoPendente ? t('av.refundPendingHint') : undefined}
     >
       {label}
     </span>

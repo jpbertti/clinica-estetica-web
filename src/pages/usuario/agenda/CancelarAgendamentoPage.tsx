@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, Check, Clock, Sparkles } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
-import { appointmentsRepo } from '@/repositories/appointments';
+import toast from 'react-hot-toast';
+import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { cn } from '@/lib/cn';
 import { BackButton } from '@/components/common/BackButton';
@@ -52,7 +53,8 @@ export default function CancelarAgendamentoPage() {
     setError(null);
     setLoading(true);
     try {
-      await appointmentsRepo.cancel(appointment.id);
+      const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
+      if (reembolsoPendente) toast(t('cancelAppt.refundPending'));
       try {
         const fmtFull = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
         if (appointment.clinicaId) {
@@ -67,7 +69,8 @@ export default function CancelarAgendamentoPage() {
       }
       navigate('/sucesso-cancelamento');
     } catch (e: any) {
-      setError(t('cancelAppt.cancelError') + (e?.message ?? ''));
+      const key = clientApptErrorKey(e);
+      setError(key ? t(key) : t('cancelAppt.cancelError') + (e?.message ?? ''));
     } finally {
       setLoading(false);
     }

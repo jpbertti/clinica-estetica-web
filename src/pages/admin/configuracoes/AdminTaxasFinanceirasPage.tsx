@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
+  CalendarX,
   CreditCard,
   DollarSign,
   Percent,
@@ -31,6 +32,7 @@ export default function AdminTaxasFinanceirasPage() {
   const [taxaCreditoParcelado, setTaxaCreditoParcelado] = useState(config.taxaCreditoParcelado);
   const [taxaPix, setTaxaPix] = useState(config.taxaPix);
   const [descontoMaximo, setDescontoMaximo] = useState(config.descontoMaximoPercentual);
+  const [prazoCancelamento, setPrazoCancelamento] = useState(config.prazoCancelamentoHoras);
 
   useEffect(() => {
     if (config.loaded) return;
@@ -45,12 +47,17 @@ export default function AdminTaxasFinanceirasPage() {
     setTaxaCreditoParcelado(config.taxaCreditoParcelado);
     setTaxaPix(config.taxaPix);
     setDescontoMaximo(config.descontoMaximoPercentual);
+    setPrazoCancelamento(config.prazoCancelamentoHoras);
     setLoading(false);
   }, [config.loaded]);
 
   const handleSave = async () => {
     if (descontoMaximo < 0 || descontoMaximo > 100) {
       toast.error(t('taxa.discountRange'));
+      return;
+    }
+    if (!Number.isInteger(prazoCancelamento) || prazoCancelamento < 0 || prazoCancelamento > 720) {
+      toast.error(t('taxa.cancelRange'));
       return;
     }
     setSaving(true);
@@ -61,6 +68,7 @@ export default function AdminTaxasFinanceirasPage() {
         taxa_credito_parcelado: taxaCreditoParcelado,
         taxa_pix: taxaPix,
         desconto_maximo_percentual: descontoMaximo,
+        prazo_cancelamento_horas: prazoCancelamento,
       };
       if (config.id == null) {
         toast.error(t('taxa.notInitialized'));
@@ -162,6 +170,22 @@ export default function AdminTaxasFinanceirasPage() {
           onChange={(e) => setDescontoMaximo(Number(e.target.value) || 0)}
           rightIcon={<Percent className="h-3.5 w-3.5" />}
           hint={t('taxa.maxDiscountHint')}
+        />
+      </Card>
+
+      <Card className="mb-6">
+        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
+          <CalendarX className="h-5 w-5" /> {t('taxa.cancelSection')}
+        </h3>
+        <Input
+          label={t('taxa.cancelHours')}
+          type="number"
+          min="0"
+          max="720"
+          step="1"
+          value={prazoCancelamento}
+          onChange={(e) => setPrazoCancelamento(Math.trunc(Number(e.target.value) || 0))}
+          hint={t('taxa.cancelHint')}
         />
       </Card>
 

@@ -310,6 +310,8 @@ export interface AppointmentModel {
   dataPagamento?: string | null;
   caixaId?: string | null;
   valorComissao?: number | null;
+  /** Cliente cancelou depois de pagar: a clínica precisa reembolsar. */
+  reembolsoPendente?: boolean;
 
   // Package info
   pacoteContratadoId?: string | null;

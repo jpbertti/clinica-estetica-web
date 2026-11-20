@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   // Localiza a transação pela referência do gateway.
   const { data: tx } = await svc
     .from('pagamentos_transacoes')
-    .select('id, agendamento_id, metodo, tipo, parcelas, valor, desconto, status')
+    .select('id, agendamento_id, metodo, tipo, parcelas, valor, status')
     .eq('provedor', 'asaas')
     .eq('gateway_payment_id', paymentId)
     .maybeSingle();

@@ -84,7 +84,7 @@ export default function CheckoutPage() {
     else if (aceitaPix && !aceitaCartao) setMetodo('pix');
   }, [aceitaPix, aceitaCartao]);
 
-  // Gateway real (Asaas) ativo? Senão, cai no fluxo simulado.
+  // Gateway real (Asaas) ativo? Senão, o pagamento fica para o atendimento.
   const gatewayAtivo = !!cfg && cfg.ativo && cfg.provedor === 'asaas';
   const [pixData, setPixData] = useState<{ transacaoId: string; payload: string; qrBase64: string } | null>(null);
 
@@ -182,30 +182,25 @@ export default function CheckoutPage() {
     }
   };
 
-  // Desconto de fidelidade a persistir no agendamento.
-  const descontoPayload =
-    selectedReward && rewardDiscount > 0
-      ? {
-          valorOriginal: priceValue,
-          descontoValor: rewardDiscount,
-          descontoTipo: (selectedReward.tipo === 'desconto_percentual' ? 'percentual' : 'reais') as
-            | 'percentual'
-            | 'reais',
-          descontoMotivo: selectedReward.titulo,
-          valorTotal: precoComDesconto,
-        }
-      : undefined;
-
-  // Fluxo simulado (sem gateway configurado): registra o pagamento direto.
-  const pagarSimulado = async () => {
-    await appointmentsRepo.registrarPagamentoOnline(appointmentId, {
-      formaPagamento: metodo,
-      parcelas: metodo === 'cartao_credito' ? parcelas : 1,
-      tipo,
-      valorPago: valorACobrar,
-      desconto: descontoPayload,
-    });
-    goSuccess(tipo === 'sinal');
+  // Sem gateway real: em produção o cliente paga no atendimento (o agendamento
+  // fica pendente de pagamento). Só em desenvolvimento, com
+  // VITE_CHECKOUT_SIMULADO=true, dá para simular a tela de sucesso — sem gravar
+  // nada no banco (o banco recusa "pago" vindo do navegador).
+  const simuladoPermitido = import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_SIMULADO === 'true';
+  const semPagamentoOnline = () => {
+    if (simuladoPermitido) {
+      toast(t('chk.simulatedDone'));
+      goSuccess(tipo === 'sinal');
+      return;
+    }
+    toast.error(t('chk.unavailable'));
+    if (successTo) {
+      navigate(successTo, { replace: true });
+      return;
+    }
+    const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
+    const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
+    navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false, sinal: false } });
   };
 
   const confirmar = async () => {
@@ -236,13 +231,12 @@ export default function CheckoutPage() {
                   ccv: cardCvv,
                 }
               : undefined,
-          desconto: descontoPayload,
         });
 
         if (!res.ok) {
-          // Gateway não configurado → mantém o fluxo simulado.
+          // Gateway não configurado → pagamento fica para o atendimento.
           if (res.code === 'gateway_not_configured') {
-            await pagarSimulado();
+            semPagamentoOnline();
             return;
           }
           toast.error(res.message ?? t('chk.payError'));
@@ -262,7 +256,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      await pagarSimulado();
+      semPagamentoOnline();
     } catch (e: any) {
       toast.error(e?.message ?? t('chk.payError'));
     } finally {
@@ -475,7 +469,7 @@ export default function CheckoutPage() {
 
           <div className="mt-5 flex items-center justify-center gap-2 text-[12px]" style={{ color: 'rgba(0,0,0,0.45)' }}>
             <ShieldCheck className="h-4 w-4" style={{ color: COLOR_PRIMARY }} />
-            {gatewayAtivo ? t('chk.secure') : t('chk.simulated')}
+            {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
           </div>
 
           {!pixData && (

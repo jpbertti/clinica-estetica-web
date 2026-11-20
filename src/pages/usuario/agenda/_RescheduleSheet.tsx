@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
 import { supabase } from '@/lib/supabase';
-import { appointmentsRepo } from '@/repositories/appointments';
+import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { professionalsRepo, type OccupiedTime } from '@/repositories/professionals';
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
@@ -226,12 +226,13 @@ function Picker({
     try {
       const [h, m] = selectedStartTime.split(':').map((x) => parseInt(x, 10));
       const newDateTime = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), h, m);
-      await appointmentsRepo.reschedule(appointment.id, newDateTime.toISOString());
+      await appointmentsRepo.reagendarComoCliente(appointment.id, newDateTime.toISOString());
       toast.success(t('resch.success'));
       onClose();
       navigate('/reagendamento-sucesso');
     } catch (e: any) {
-      toast.error(e?.message ?? t('resch.error'));
+      const key = clientApptErrorKey(e);
+      toast.error(key ? t(key) : e?.message ?? t('resch.error'));
     } finally {
       setUpdating(false);
     }

@@ -168,22 +168,8 @@ export const clinicasRepo = {
       );
     if (error) throw error;
 
-    // Sincroniza perfis.tipo. Regras:
-    // - super_admin nunca é rebaixado
-    // - admin não vira profissional só por causa de outro vínculo
-    // - cliente vira admin ou profissional conforme o papel novo
-    const { data: perfil } = await supabase
-      .from('perfis')
-      .select('tipo')
-      .eq('id', input.profissionalId)
-      .maybeSingle();
-    const tipoAtual = perfil?.tipo as string | undefined;
-    if (tipoAtual === 'super_admin') return;
-    if (tipoAtual === 'admin' && input.papel === 'profissional') return;
-    const novoTipo = input.papel === 'admin' ? 'admin' : 'profissional';
-    if (tipoAtual !== novoTipo) {
-      await supabase.from('perfis').update({ tipo: novoTipo }).eq('id', input.profissionalId);
-    }
+    // perfis.tipo é sincronizado no banco pelo trigger trg_sync_tipo_por_vinculo
+    // (o app não pode mais alterar o próprio papel nem o de outros).
   },
 
   async unlinkProfessional(profissionalId: string, clinicaId: string) {

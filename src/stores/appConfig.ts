@@ -61,6 +61,8 @@ export interface ClinicConfigState {
   taxaCreditoParcelado: number;
   taxaPix: number;
   descontoMaximoPercentual: number;
+  /** Antecedência mínima (h) para o cliente cancelar/reagendar pelo app. 0 = até o horário. */
+  prazoCancelamentoHoras: number;
 }
 
 interface AppConfigState extends ClinicConfigState {
@@ -97,6 +99,7 @@ const DEFAULT_CONFIG: ClinicConfigState = {
   taxaCreditoParcelado: 0,
   taxaPix: 0,
   descontoMaximoPercentual: 100,
+  prazoCancelamentoHoras: 24,
 };
 
 export const useAppConfig = create<AppConfigState>((set) => ({
@@ -144,6 +147,7 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       taxaCreditoParcelado: Number(data.taxa_credito_parcelado ?? 0),
       taxaPix: Number(data.taxa_pix ?? 0),
       descontoMaximoPercentual: Number(data.desconto_maximo_percentual ?? 100),
+      prazoCancelamentoHoras: Number(data.prazo_cancelamento_horas ?? 24),
       loaded: true,
     });
   },

@@ -7,9 +7,10 @@
 // Invocação (cliente autenticado — JWT no Authorization):
 //   POST {
 //     appointmentId, metodo: 'pix'|'cartao_credito', tipo: 'total'|'sinal',
-//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv },
-//     desconto?: { valorOriginal, descontoValor, descontoTipo, descontoMotivo, valorTotal }
+//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv }
 //   }
+// O valor cobrado é sempre o valor_total gravado no agendamento (desconto de
+// fidelidade já aplicado pelo RPC fidelidade_resgatar). Nada de valor vem do app.
 //
 // PIX  → retorna { status:'pendente', transacaoId, pix:{ payload, qrBase64 } }.
 //        A confirmação chega depois pelo `asaas-webhook` (marca o agendamento pago).
@@ -78,7 +79,7 @@ Deno.serve(async (req: Request) => {
     return fail('invalid_json');
   }
 
-  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card, desconto } = body ?? {};
+  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card } = body ?? {};
   if (!appointmentId || (metodo !== 'pix' && metodo !== 'cartao_credito')) {
     return fail('invalid_input');
   }
@@ -108,9 +109,7 @@ Deno.serve(async (req: Request) => {
   const ambiente = (cfg.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
   // Valor recalculado no servidor.
-  const base = Number(
-    desconto?.valorTotal ?? ag.valor_total ?? ag.valor_original ?? 0,
-  );
+  const base = Number(ag.valor_total ?? 0);
   const pct = cfg.permite_sinal ? Math.min(Math.max(Number(cfg.percentual_sinal ?? 50), 1), 100) : 100;
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
@@ -180,7 +179,6 @@ Deno.serve(async (req: Request) => {
         status: confirmed ? 'confirmado' : 'pendente',
         pix_payload: payment.pixPayload ?? null,
         pix_qr_base64: payment.pixQrBase64 ?? null,
-        desconto: desconto ?? null,
       })
       .select('id')
       .single();
@@ -194,7 +192,6 @@ Deno.serve(async (req: Request) => {
         tipo,
         parcelas: Number(parcelas) || 1,
         valor,
-        desconto: desconto ?? null,
       });
     }
 
