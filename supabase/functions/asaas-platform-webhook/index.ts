@@ -9,14 +9,15 @@
 //
 // Config no Asaas (conta da plataforma): URL desta função + token =
 //   secret ASAAS_PLATFORM_WEBHOOK_TOKEN (header asaas-access-token).
-// Secrets: ASAAS_PLATFORM_WEBHOOK_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+// Segurança: token obrigatório; a cobrança é reconsultada no Asaas (o corpo do
+// evento não é confiável); cada evento é processado uma vez.
+// Secrets: ASAAS_PLATFORM_WEBHOOK_TOKEN, ASAAS_PLATFORM_API_KEY,
+//   ASAAS_PLATFORM_AMBIENTE, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
+import { getPayment, isPaidStatus, isRefundStatus, safeEqual, type AsaasAmbiente } from '../_shared/asaas.ts';
 
-const PAID = ['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED'];
-const OVERDUE = ['PAYMENT_OVERDUE'];
-const REFUND = ['PAYMENT_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED'];
 const GRACE_DAYS = 7;
 const CYCLE_MONTHS: Record<string, number> = { mensal: 1, semestral: 6, anual: 12 };
 
@@ -26,22 +27,59 @@ function addMonths(isoDate: string, months: number): string {
   return d.toISOString();
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
 
+Deno.serve(async (req: Request) => {
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  // Sem token configurado ou token errado → nunca processa.
   const expected = Deno.env.get('ASAAS_PLATFORM_WEBHOOK_TOKEN');
-  if (expected && req.headers.get('asaas-access-token') !== expected) {
-    return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+  if (!expected || !safeEqual(req.headers.get('asaas-access-token'), expected)) {
+    return json({ error: 'unauthorized' }, 401);
   }
+  const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
+  if (!apiKey) return json({ error: 'gateway_not_configured' }, 503);
+  const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
   const svc = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+  // deno-lint-ignore no-explicit-any
   let body: any;
-  try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: 'invalid_json' }), { status: 400 }); }
+  try { body = await req.json(); } catch { return json({ error: 'invalid_json' }, 400); }
 
-  const event: string = body?.event ?? '';
-  const p = body?.payment;
-  if (!p?.id) return new Response(JSON.stringify({ ok: true, skipped: 'no_payment' }), { status: 200 });
+  const event: string = String(body?.event ?? '');
+  const paymentId: string | undefined = body?.payment?.id;
+  if (!paymentId) return json({ ok: true, skipped: 'no_payment' });
+
+  // Idempotência: cada evento do Asaas é processado uma vez.
+  const eventoId = `p:${String(body?.id ?? `${event}:${paymentId}:${body?.payment?.status ?? ''}`)}`;
+  const { error: dupErr } = await svc.from('asaas_webhook_eventos').insert({
+    evento_id: eventoId, origem: 'plataforma', evento: event, payment_id: paymentId,
+  });
+  if (dupErr) {
+    if (dupErr.code === '23505') return json({ ok: true, duplicate: true });
+    return json({ error: 'db_error' }, 500);
+  }
+
+  try {
+    return await processar(svc, ambiente, apiKey, paymentId);
+  } catch (e) {
+    await svc.from('asaas_webhook_eventos').delete().eq('evento_id', eventoId);
+    console.error('[asaas-platform-webhook] erro', e);
+    return json({ error: 'processing_failed' }, 500);
+  }
+});
+
+// deno-lint-ignore no-explicit-any
+async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paymentId: string): Promise<Response> {
+  // Fonte da verdade: a cobrança reconsultada no Asaas, não o corpo recebido.
+  const p = await getPayment(ambiente, apiKey, paymentId);
+  const st = String(p.status ?? '');
+  const isPaid = isPaidStatus(st);
+  const isOverdue = st === 'OVERDUE';
+  const isRefund = isRefundStatus(st);
 
   // Clínica: externalReference (setado na assinatura) ou via gateway_subscription_id.
   let clinicaId: string | null = p.externalReference ?? null;
@@ -49,9 +87,9 @@ Deno.serve(async (req: Request) => {
     const { data } = await svc.from('assinaturas_clinicas').select('clinica_id').eq('gateway_subscription_id', p.subscription).maybeSingle();
     clinicaId = data?.clinica_id ?? null;
   }
-  if (!clinicaId) return new Response(JSON.stringify({ ok: true, skipped: 'clinic_not_found' }), { status: 200 });
+  if (!clinicaId) return json({ ok: true, skipped: 'clinic_not_found' });
 
-  const faturaStatus = PAID.includes(event) ? 'pago' : OVERDUE.includes(event) ? 'vencido' : REFUND.includes(event) ? 'estornado' : 'pendente';
+  const faturaStatus = isPaid ? 'pago' : isOverdue ? 'vencido' : isRefund ? 'estornado' : 'pendente';
 
   // Espelha a fatura.
   await svc.from('assinaturas_faturas').upsert(
@@ -61,7 +99,7 @@ Deno.serve(async (req: Request) => {
       valor: Number(p.value ?? 0),
       status: faturaStatus,
       vencimento: p.dueDate ?? null,
-      pago_em: PAID.includes(event) ? new Date().toISOString() : null,
+      pago_em: isPaid ? new Date().toISOString() : null,
       url_fatura: p.invoiceUrl ?? p.bankSlipUrl ?? null,
     },
     { onConflict: 'gateway_payment_id' },
@@ -71,7 +109,7 @@ Deno.serve(async (req: Request) => {
   const { data: ass } = await svc.from('assinaturas_clinicas').select('ciclo').eq('clinica_id', clinicaId).maybeSingle();
   const meses = CYCLE_MONTHS[ass?.ciclo ?? 'mensal'] ?? 1;
 
-  if (PAID.includes(event)) {
+  if (isPaid) {
     const prox = p.dueDate ? addMonths(p.dueDate, meses) : null;
     await svc
       .from('assinaturas_clinicas')
@@ -89,7 +127,7 @@ Deno.serve(async (req: Request) => {
       mensagem: `Recebemos o pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura. Plano ativo${prox ? ` até ${brDate(prox)}` : ''}.`,
       tipo: 'pagamento',
     });
-  } else if (OVERDUE.includes(event)) {
+  } else if (isOverdue) {
     const bloqueio = new Date();
     bloqueio.setUTCDate(bloqueio.getUTCDate() + GRACE_DAYS);
     await svc
@@ -101,7 +139,7 @@ Deno.serve(async (req: Request) => {
       mensagem: `O pagamento da sua assinatura (${BRL(Number(p.value ?? 0))}) está vencido. Regularize para manter o acesso — bloqueio em ${brDate(bloqueio.toISOString())}.`,
       tipo: 'pagamento',
     });
-  } else if (REFUND.includes(event)) {
+  } else if (isRefund) {
     await notifyClinicAdmins(svc, clinicaId, {
       titulo: 'Pagamento estornado',
       mensagem: `O pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura foi estornado.`,
@@ -109,5 +147,5 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-});
+  return json({ ok: true, status: st });
+}

@@ -674,7 +674,9 @@ export interface PagamentoConfigModel {
   ativo: boolean;
   provedor: PagamentoProvedor;
   ambiente: PagamentoAmbiente;
-  chaveApi?: string | null;
+  /** Últimos 4 dígitos da chave de API (a chave fica no Vault). */
+  chaveApiFinal?: string | null;
+  webhookRegistradoEm?: string | null;
   chavePublica?: string | null;
   aceitaPix: boolean;
   aceitaCartao: boolean;
