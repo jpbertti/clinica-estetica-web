@@ -34,6 +34,7 @@ import type {
 import { ASSINATURA_CSS } from './assinaturaStyles';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 
 const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -229,7 +230,14 @@ export default function AdminAssinaturaPage() {
   // Cancela a assinatura — acesso mantido até o fim do período pago.
   const cancelar = async () => {
     if (!clinicaId) return;
-    if (!window.confirm('Cancelar a assinatura? Você mantém o acesso até o fim do período pago.')) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: 'Cancelar a assinatura?',
+      message: 'Você mantém o acesso até o fim do período já pago.',
+      cancelLabel: 'Manter',
+      confirmLabel: 'Cancelar assinatura',
+    });
+    if (!ok) return;
     try {
       const res = await subscriptionsRepo.cancel(clinicaId);
       if (!res.ok) {
@@ -299,7 +307,16 @@ export default function AdminAssinaturaPage() {
   const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel) => {
     if (!clinicaId) return;
     setMenuId(null);
-    if (action === 'remove' && !window.confirm('Excluir este cartão?')) return;
+    if (
+      action === 'remove' &&
+      !(await confirmar({
+        variant: 'danger',
+        title: 'Excluir este cartão?',
+        message: 'Ele deixa de ser usado nas próximas cobranças.',
+        confirmLabel: 'Excluir',
+      }))
+    )
+      return;
     const fn =
       action === 'setDefault' ? paymentMethodsRepo.setDefault : action === 'deactivate' ? paymentMethodsRepo.deactivate : paymentMethodsRepo.remove;
     const res = await fn(clinicaId, f.id);
@@ -315,7 +332,13 @@ export default function AdminAssinaturaPage() {
   const acaoLegacy = async () => {
     if (!clinicaId) return;
     setMenuId(null);
-    if (!window.confirm('Excluir o cartão atual?')) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: 'Excluir o cartão atual?',
+      message: 'Ele deixa de ser usado nas próximas cobranças.',
+      confirmLabel: 'Excluir',
+    });
+    if (!ok) return;
     const res = await paymentMethodsRepo.clearCurrent(clinicaId);
     if (!res.ok) {
       toast.error(res.message ?? t('sub.error'));

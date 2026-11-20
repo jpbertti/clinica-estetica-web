@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -213,44 +214,17 @@ export default function PacoteSessaoSelecaoPage() {
         )}
       </div>
 
-      {/* Cancel dialog */}
-      {showCancelDialog && (
-        <div
-          className="modal-overlay"
-          onClick={() => !cancelling && setShowCancelDialog(false)}
-        >
-          <div
-            className="modal-panel max-w-md overflow-y-auto p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2
-              className="font-display text-xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.pkg.cancelTitle')}
-            </h2>
-            <p className="mt-2 text-sm text-ink/70">
-              {t('cli.sess.cancelDesc')}
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                onClick={() => setShowCancelDialog(false)}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-semibold text-ink/70"
-              >
-                {t('cli.pkg.no')}
-              </button>
-              <button
-                onClick={handleConfirmCancel}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold text-red-500 disabled:opacity-60"
-              >
-                {cancelling ? t('cli.pkg.cancelling') : t('cancelAppt.confirmBtn')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!showCancelDialog}
+        variant="danger"
+        title={t('cli.pkg.cancelTitle')}
+        message={t('cli.sess.cancelDesc')}
+        cancelLabel={t('cli.pkg.no')}
+        confirmLabel={t('cancelAppt.confirmBtn')}
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setShowCancelDialog(false)}
+      />
     </div>
   );
 }

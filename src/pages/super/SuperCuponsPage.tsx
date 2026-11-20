@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 
 type FormState = {
   id: string | null;
@@ -101,7 +102,13 @@ export default function SuperCuponsPage() {
   };
 
   const remove = async (c: CupomModel) => {
-    if (!window.confirm(t('scp.deleteConfirm'))) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('scp.deleteConfirm'),
+      message: t('scp.deleteDesc'),
+      confirmLabel: t('common.excluir'),
+    });
+    if (!ok) return;
     try {
       await couponsRepo.remove(c.id);
       toast.success(t('scp.deleted'));

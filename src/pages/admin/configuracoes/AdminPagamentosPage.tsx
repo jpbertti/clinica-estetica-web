@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -110,7 +111,14 @@ export default function AdminPagamentosPage() {
   };
 
   const handleRemoveKey = async () => {
-    if (!clinicaAtivaId || !window.confirm(t('pag.removeKeyConfirm'))) return;
+    if (!clinicaAtivaId) return;
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('pag.removeKeyTitle'),
+      message: t('pag.removeKeyDesc'),
+      confirmLabel: t('common.remover'),
+    });
+    if (!ok) return;
     setRemoving(true);
     try {
       const r = await pagamentosRepo.removerChaveAsaas(clinicaAtivaId);

@@ -9,6 +9,7 @@ import { useT } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -105,43 +106,17 @@ export default function MeusPacotesPage() {
         </div>
       </div>
 
-      {showCancel && (
-        <div
-          className="modal-overlay"
-          onClick={() => !cancelling && setShowCancel(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="modal-panel max-w-md overflow-y-auto p-6"
-          >
-            <h3
-              className="font-display text-xl font-bold"
-              style={{ color: COLOR_PRIMARY }}
-            >
-              {t('cli.pkg.cancelTitle')}
-            </h3>
-            <p className="mt-2 text-sm text-ink/70">
-              {t('cli.pkg.cancelDesc')}
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                onClick={() => setShowCancel(null)}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold text-gray-500"
-              >
-                {t('cli.pkg.no')}
-              </button>
-              <button
-                onClick={confirmCancel}
-                disabled={cancelling}
-                className="px-4 py-2 text-sm font-bold text-red-500 disabled:opacity-60"
-              >
-                {cancelling ? t('cli.pkg.cancelling') : t('cli.pkg.yesCancel')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!showCancel}
+        variant="danger"
+        title={t('cli.pkg.cancelTitle')}
+        message={t('cli.pkg.cancelDesc')}
+        cancelLabel={t('cli.pkg.no')}
+        confirmLabel={t('cli.pkg.yesCancel')}
+        loading={cancelling}
+        onConfirm={confirmCancel}
+        onCancel={() => setShowCancel(null)}
+      />
     </div>
   );
 }

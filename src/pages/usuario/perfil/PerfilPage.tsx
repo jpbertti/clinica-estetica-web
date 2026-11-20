@@ -32,6 +32,8 @@ import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import toast from 'react-hot-toast';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -65,22 +67,13 @@ export default function PerfilPage() {
   const [editing, setEditing] = useState<EditField | null>(null);
   const [editValue, setEditValue] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const PALAVRA_CONFIRMACAO = t('cli.perfil.confirmWord');
-  const podeExcluir = confirmText.trim() === PALAVRA_CONFIRMACAO;
 
-  const abrirExclusao = () => {
-    setConfirmText('');
-    setConfirmDelete(true);
-  };
-  const fecharExclusao = () => {
-    setConfirmDelete(false);
-    setConfirmText('');
-  };
+  const abrirExclusao = () => setConfirmDelete(true);
+  const fecharExclusao = () => setConfirmDelete(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -97,7 +90,6 @@ export default function PerfilPage() {
   };
 
   const handleExcluirConta = async () => {
-    if (!podeExcluir) return;
     setDeleting(true);
     try {
       await excluirMeusDados();
@@ -110,10 +102,7 @@ export default function PerfilPage() {
     }
   };
 
-  const showToast = (msg: string, ok = true) => {
-    setToast({ msg, ok });
-    window.setTimeout(() => setToast(null), 3000);
-  };
+  const showToast = (msg: string, ok = true) => (ok ? toast.success(msg) : toast.error(msg));
 
   const formatDate = (iso: string | null) => {
     const fmt = (d: Date) =>
@@ -455,74 +444,25 @@ export default function PerfilPage() {
         </div>
       )}
 
-      {confirmDelete && (
-        <div className="modal-overlay">
-          <div className="modal-panel max-w-md overflow-y-auto p-6">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-status-error-light text-status-error">
-                <Trash2 className="h-5 w-5" />
-              </span>
-              <h3 className="font-display text-lg font-bold text-primary">{t('cli.perfil.deleteAccount')}</h3>
-            </div>
-            <p className="text-sm text-ink">
+      <ConfirmDialog
+        open={confirmDelete}
+        variant="danger"
+        icon={<Trash2 className="h-6 w-6" />}
+        title={t('cli.perfil.deleteAccount')}
+        message={
+          <>
+            <p>
               {t('cli.perfil.deleteBody1A')}<strong>{t('cli.perfil.deleteBodyStrong')}</strong>{t('cli.perfil.deleteBody1B')}
             </p>
-            <p className="mt-2 text-xs text-ink-muted">
-              {t('cli.perfil.deleteBody2')}
-            </p>
-
-            <label className="mt-4 block">
-              <span className="text-sm text-ink">
-                {t('cli.perfil.confirmTypeA')}<strong>{PALAVRA_CONFIRMACAO}</strong>{t('cli.perfil.confirmTypeB')}
-              </span>
-              <input
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                disabled={deleting}
-                placeholder={PALAVRA_CONFIRMACAO}
-                autoFocus
-                autoComplete="off"
-                aria-label={`${t('cli.perfil.typeAriaA')}${PALAVRA_CONFIRMACAO}${t('cli.perfil.typeAriaB')}`}
-                className="input-field mt-1.5"
-                onKeyDown={(e) => { if (e.key === 'Enter' && podeExcluir) handleExcluirConta(); }}
-              />
-            </label>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={fecharExclusao}
-                disabled={deleting}
-                className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-60"
-              >
-                {t('common.cancelar')}
-              </button>
-              <button
-                onClick={handleExcluirConta}
-                disabled={deleting || !podeExcluir}
-                className="inline-flex items-center gap-2 rounded-lg bg-status-error px-4 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {deleting ? (
-                  <Spinner size="sm" className="text-white" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                {t('cli.perfil.deletePermanently')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toast && (
-        <div
-          className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-lg"
-          style={{
-            backgroundColor: toast.ok ? COLOR_PRIMARY : '#DC2626',
-          }}
-        >
-          {toast.msg}
-        </div>
-      )}
+            <p className="mt-2 text-xs">{t('cli.perfil.deleteBody2')}</p>
+          </>
+        }
+        requireText={PALAVRA_CONFIRMACAO}
+        confirmLabel={t('cli.perfil.deletePermanently')}
+        loading={deleting}
+        onConfirm={handleExcluirConta}
+        onCancel={fecharExclusao}
+      />
 
       {editing && (
         <EditDialog

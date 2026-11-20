@@ -171,6 +171,19 @@ Todo conteúdo que abre por cima da tela é um **modal centralizado**. O app nã
 - Um modal sobre outro: acrescente `z-[60]` ao segundo `.modal-overlay`.
 - Exceções: menu lateral do painel no celular (gaveta), aviso de cookies e menus de contexto.
 
+## Avisos e confirmações
+
+O app tem só dois jeitos de avisar ou perguntar.
+
+**Aviso rápido** — `toast.success(…)`, `toast.error(…)`, `toast(…)` (informação) e `toast.loading(…)` do `react-hot-toast`. O visual vem do `AppToaster` (`components/feedback/AppToaster.tsx`), montado uma vez no `main.tsx`: cartão branco no topo e no centro, círculo de cor (verde, vermelho, dourado, girando) e X para fechar. Sucesso fica 3 s, informação 3,5 s e erro 5 s. Não monte aviso próprio na tela.
+
+**Confirmação** — `<ConfirmDialog>` (`components/dialogs/ConfirmDialog.tsx`), ou `await confirmar({…})` quando a pergunta nasce dentro de uma função. Modal pequeno: ícone em círculo, título em forma de pergunta, uma ou duas frases do que acontece, e dois botões do mesmo tamanho (Cancelar em contorno à esquerda, ação à direita).
+- Ação sem volta: `variant="danger"` (ícone e botão vermelhos).
+- Apaga dados para sempre (excluir conta): `requireText="PALAVRA"` pede a palavra digitada antes de liberar o botão.
+- O botão da ação diz o que faz ("Excluir", "Cancelar assinatura"), não "Sim" ou "OK".
+
+Proibido: `window.confirm`, `alert()`, `prompt()` e faixa de aviso feita à mão. O teste `src/theme/avisos.test.ts` cobra.
+
 ## Movimento
 
 Personalidade **elegante e contida**: movimentos curtos e suaves, sem quique. O único "salto" permitido é o selo de sucesso.

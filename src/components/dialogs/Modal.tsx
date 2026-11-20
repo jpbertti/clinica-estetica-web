@@ -11,6 +11,8 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Nome do diálogo para leitores de tela quando não há `title`. */
+  ariaLabel?: string;
   /** Quando true, não fecha ao clicar no backdrop. */
   disableBackdropClose?: boolean;
 }
@@ -32,6 +34,7 @@ export function Modal({
   footer,
   size = 'md',
   disableBackdropClose,
+  ariaLabel,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -87,7 +90,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        aria-label={title ? undefined : 'Janela'}
+        aria-label={title ? undefined : (ariaLabel ?? 'Janela')}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
