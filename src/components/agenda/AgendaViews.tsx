@@ -284,12 +284,11 @@ export function AppointmentRow({
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
   return (
-    <div className={cn('flex items-center gap-2 md:gap-4', compact && 'gap-2')}>
+    <div className={cn('flex items-center gap-3 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
         <span className="num text-base font-semibold text-primary md:text-lg">{fmt(date)}</span>
         <span className="num text-xs text-ink-muted">{fmt(endDate)}</span>
       </div>
-      <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={compact ? 32 : 40} />
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <StatusBadge appt={appt} />
@@ -432,7 +431,6 @@ function GridCard({
       )}
       {!hideClient && (
         <div className="mt-auto flex items-center gap-2 pt-2">
-          <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={22} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
             {showProfessional && appt.profissionalNome && (

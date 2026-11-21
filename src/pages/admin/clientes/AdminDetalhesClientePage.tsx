@@ -55,7 +55,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
-import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { currency, dateBR, dateTimeBR, phoneMask, timeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
@@ -217,37 +217,29 @@ export default function AdminDetalhesClientePage() {
   if (!client) return <EmptyState title={t('clidet.notFound')} />;
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}
         title={client.nomeCompleto}
-        subtitle={t('clidet.subtitle')}
       />
 
-      <Card className="mb-4 flex flex-wrap items-center gap-4">
-        <Avatar src={client.avatarUrl} name={client.nomeCompleto} size={72} />
+      {/* Quem é: foto e desde quando, sem repetir o nome */}
+      <div className="mb-6 flex items-center gap-4">
+        <Avatar src={client.avatarUrl} name={client.nomeCompleto} size={64} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-2xl font-bold text-primary">{client.nomeCompleto}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1">
-              <Mail className="h-3 w-3" /> {client.email ?? '—'}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Phone className="h-3 w-3" /> {client.telefone ?? '—'}
-            </span>
-            {client.criadoEm && (
-              <span className="inline-flex items-center gap-1">
-                <CalendarDays className="h-3 w-3" /> {t('clidet.clientSince')} {dateBR(client.criadoEm)}
-              </span>
-            )}
-            {client.ativo === false && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
-          </div>
+          {client.criadoEm && (
+            <p className="text-sm text-ink-muted">
+              {t('clidet.clientSince')} <span className="num">{dateBR(client.criadoEm)}</span>
+            </p>
+          )}
+          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email ?? '—')}</p>
+          {client.ativo === false && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
         </div>
-      </Card>
+      </div>
 
       {/* Tabs */}
       <Tabs<Tab>
-        className="mb-4"
+        className="mb-8"
         value={tab}
         onChange={setTab}
         items={[
@@ -264,21 +256,25 @@ export default function AdminDetalhesClientePage() {
       />
 
       {tab === 'info' && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('clidet.contactData')}</h3>
-            <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email ?? '—'} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
-            <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ?? '—'} onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
-            <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} copyTitle={t('common.copiar')} />
-          </Card>
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('common.observacoes')}</h3>
-            <p className="whitespace-pre-line text-sm text-ink">
+        <div className="grid gap-8 md:grid-cols-2">
+          <section>
+            <p className="eyebrow">{t('clidet.contact')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.contactData')}</h2>
+            <div className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
+              <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? phoneMask(client.telefone) : '—'} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
+              <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email ?? '—'} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
+              <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
+            </div>
+          </section>
+          <section>
+            <p className="eyebrow">{t('clidet.notesEyebrow')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('common.observacoes')}</h2>
+            <p className="whitespace-pre-line rounded-2xl bg-bg-card p-4 text-sm text-ink shadow-card">
               {client.observacoes?.trim() || (
                 <span className="text-ink-muted">{t('clidet.noObs')}</span>
               )}
             </p>
-          </Card>
+          </section>
         </div>
       )}
 
@@ -388,24 +384,26 @@ function InfoRow({
   icon,
   label,
   value,
+  num,
   onCopy,
   copyTitle,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  num?: boolean;
   onCopy?: () => void;
   copyTitle: string;
 }) {
   return (
-    <div className="flex items-center gap-3 py-2">
+    <div className="flex items-center gap-3 py-3">
       <span className="rounded-full bg-bg p-2 text-primary">{icon}</span>
-      <div className="flex-1">
-        <p className="text-xs font-semibold text-ink-muted">{label}</p>
-        <p className="text-sm text-ink">{value}</p>
+      <div className="min-w-0 flex-1">
+        <p className="meta-label">{label}</p>
+        <p className={cn('truncate text-base text-ink', num && 'num')}>{value}</p>
       </div>
       {onCopy && value !== '—' && (
-        <button onClick={onCopy} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={copyTitle}>
+        <button type="button" onClick={onCopy} className="icon-btn" title={copyTitle} aria-label={`${copyTitle} ${label}`}>
           <Copy className="h-4 w-4" />
         </button>
       )}
@@ -424,57 +422,59 @@ function AppointmentsList({
   if (appointments.length === 0)
     return <EmptyState icon={<Calendar className="h-10 w-10" />} title={t('clidet.noAppts')} />;
   return (
-    <Card className="!p-0">
-      <ul className="divide-y divide-divider">
-        {appointments.map((a) => (
-          <li key={a.id} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-base font-bold text-primary">{a.servicoNome ?? t('common.servico')}</p>
-              <dl className="mt-1.5 space-y-1">
-                <ApptInfo label={t('common.data')} value={dateTimeBR(a.dataHora)} />
-                <ApptInfo label={t('common.profissional')} value={a.profissionalNome ?? '—'} />
-                <ApptInfo label={t('common.status')}>
-                  <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{statusLabel(t, a.status)}</Badge>
-                </ApptInfo>
-                {(() => {
-                  const pi = getPaymentInfo(a);
-                  const blocked = a.status === 'no_show' || a.status === 'ausente';
-                  return (
-                    <>
-                      <ApptInfo label={t('clidet.payment')}>
-                        {pi.isPaid && !blocked ? (
-                          <Badge tone="success">{t('clidet.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
-                        ) : pi.isSinal && !blocked ? (
-                          <Badge tone="warning">{t('clidet.sinalBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
-                        ) : (
-                          <Badge tone="neutral">{t('clidet.unpaidBadge')}</Badge>
-                        )}
-                      </ApptInfo>
-                      {a.valorTotal != null && <ApptInfo label={t('common.valor')} value={currency(a.valorTotal)} />}
-                      {pi.isSinal && !blocked && (
-                        <>
-                          <ApptInfo label={t('clidet.paid')} value={currency(pi.paidAmount)} />
-                          <ApptInfo label={t('clidet.remaining')} value={currency(pi.remaining)} />
-                        </>
-                      )}
-                    </>
-                  );
-                })()}
-              </dl>
-            </div>
-            <button
-              onClick={() => onAction(a)}
-              aria-label={t('common.acoes')}
-              title={t('common.acoes')}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-divider px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-bg sm:px-3"
-            >
-              <MoreVertical className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('common.acoes')}</span>
-            </button>
-          </li>
-        ))}
+    <section>
+      <p className="eyebrow">
+        {appointments.length === 1 ? t('agenda.countOne') : t('agenda.countMany', { n: appointments.length })}
+      </p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.history')}</h2>
+      <ul className="anim-stagger divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+        {appointments.map((a) => {
+          const pi = getPaymentInfo(a);
+          const blocked = a.status === 'no_show' || a.status === 'ausente';
+          return (
+            <li key={a.id} className="flex items-start gap-3 px-4 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-ink">{a.servicoNome ?? t('common.servico')}</p>
+                <p className="mt-1 truncate text-sm text-ink-muted">
+                  <span className="num">{dateBR(a.dataHora)} · {timeBR(a.dataHora)}</span>
+                  {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{statusLabel(t, a.status)}</Badge>
+                    {pi.isPaid && !blocked ? (
+                      <Badge tone="success">{t('clidet.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                    ) : pi.isSinal && !blocked ? (
+                      <Badge tone="warning">{t('clidet.sinalBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                    ) : (
+                      <Badge tone="neutral">{t('clidet.unpaidBadge')}</Badge>
+                    )}
+                  </div>
+                  {a.valorTotal != null && (
+                    <span className="num shrink-0 text-base font-semibold text-ink">{currency(a.valorTotal)}</span>
+                  )}
+                </div>
+                {pi.isSinal && !blocked && (
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {t('clidet.paid')} <span className="num">{currency(pi.paidAmount)}</span> · {t('clidet.remaining')}{' '}
+                    <span className="num">{currency(pi.remaining)}</span>
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => onAction(a)}
+                aria-label={t('common.acoes')}
+                title={t('common.acoes')}
+                className="icon-btn shrink-0"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </li>
+          );
+        })}
       </ul>
-    </Card>
+    </section>
   );
 }
 

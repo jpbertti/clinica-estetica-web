@@ -232,6 +232,16 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Título do dia: sobretítulo "Sexta-feira · 1 atendimento" + Playfair "27 de novembro". Na vista Mês: "No mês todo · N" e rótulo curto por dia ("Qui, 26 de nov · N").
   - Celular abre na **Lista**; a partir de 768px, na Grade.
   - Horários em `.num` (Inter), nunca Playfair.
+  - Linha e cartão do atendimento sem foto da cliente: quase nenhuma tem foto, e a inicial só repetia o nome ao lado.
+- **Clientes (`/admin/clientes`):**
+  - Título **Clientes** sem subtítulo; "Novo cliente" vira **+** no celular.
+  - Busca e filtros soltos, sem cartão em volta; filtros em pílulas de 40px que rolam (`fade-x`). Sem botão de recarregar: a lista se atualiza ao voltar para a tela.
+  - Lista com sobretítulo do filtro + Playfair com a contagem ("Todos · 1 cliente"); clientes num cartão só, separadas por fios, com nome em Inter, último atendimento e seta.
+- **Ficha da cliente (`/admin/clientes/:id`):**
+  - Nome só no título; embaixo, foto ou inicial, "Cliente desde" e telefone formatado (`phoneMask`).
+  - Informações: "Contato · Dados de contato" e "Anotações da clínica · Observações"; números em `.num`, copiar em `.icon-btn`.
+  - Agendamentos: "N atendimentos · Histórico"; cada um em três linhas: serviço, data · hora · profissional, selos de status e pagamento com o valor à direita.
+- **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 
 ## Estado vazio
 

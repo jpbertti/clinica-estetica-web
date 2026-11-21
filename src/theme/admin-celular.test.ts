@@ -12,7 +12,9 @@ const ler = (rel: string) => readFileSync(path.join(SRC, rel), 'utf-8');
 const PAINEL = 'pages/admin/dashboard/AdminDashboardPage.tsx';
 const AGENDA = 'pages/admin/agendamentos/AdminAgendamentosPage.tsx';
 const AGENDA_VIEWS = 'components/agenda/AgendaViews.tsx';
-const REDESENHADAS = [PAINEL, AGENDA];
+const CLIENTES = 'pages/admin/clientes/AdminClientesPage.tsx';
+const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -41,6 +43,27 @@ describe('admin e profissional no celular', () => {
     expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
     expect(/grid-cols-7/.test(s), 'Calendário "Abrir calendário" não volta').toBe(false);
     expect(/matchMedia\?\.\('\(min-width: 768px\)'\)\.matches \? 'grid' : 'list'/.test(s), 'Celular abre na Lista').toBe(true);
-    expect(/className="num [^"]*"\>\{fmt\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
+    expect(/className="num [^"]*">\{fmt\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
+    expect(/clienteAvatar/.test(ler(AGENDA_VIEWS)), 'Atendimento sem foto da cliente').toBe(false);
+  });
+
+  it('Clientes: sem subtítulo, sem recarregar, lista em cartão único', () => {
+    const s = ler(CLIENTES);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Clientes sem subtítulo').toBe(false);
+    expect(/RotateCcw/.test(s), 'Sem botão de recarregar').toBe(false);
+    expect(/fade-x/.test(s), 'Filtros rolam com fade-x').toBe(true);
+    expect(/cli\.countMany/.test(s), 'Título da lista com a contagem').toBe(true);
+  });
+
+  it('Ficha da cliente: nome só no título, telefone formatado, histórico', () => {
+    const s = ler(FICHA);
+    expect(/<h2[^>]*>\{client\.nomeCompleto\}/.test(s), 'Nome não se repete abaixo do título').toBe(false);
+    expect(/phoneMask\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
+    expect(/clidet\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
+  });
+
+  it('listas divididas não usam .concentric', () => {
+    const com = REDESENHADAS.filter((f) => /concentric[^"]*divide-y|divide-y[^"]*concentric/.test(ler(f)));
+    expect(com, `.concentric arredonda cada linha: ${com.join(', ')}`).toEqual([]);
   });
 });
