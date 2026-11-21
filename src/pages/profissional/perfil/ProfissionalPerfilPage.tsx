@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/common/Avatar';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -98,14 +99,7 @@ export default function ProfissionalPerfilPage() {
       <Card className="flex flex-col items-center text-center lg:col-span-1">
         <div className="relative">
           <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white shadow-elev">
-            <img
-              src={
-                userAvatarUrl ??
-                'https://cdn-icons-png.flaticon.com/512/149/149071.png'
-              }
-              alt={userNome ?? 'Avatar'}
-              className="h-full w-full object-cover"
-            />
+            <Avatar src={userAvatarUrl} name={userNome} size={null} className="h-full w-full text-5xl" />
           </div>
           <button
             onClick={() => fileRef.current?.click()}

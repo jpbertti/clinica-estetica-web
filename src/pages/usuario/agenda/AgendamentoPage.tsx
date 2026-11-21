@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WHITE, SHADOW_CARD } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { Avatar } from '@/components/common/Avatar';
 
 interface NavState {
   service?: ServiceModel;
@@ -503,13 +504,11 @@ export default function AgendamentoPage() {
                             backgroundColor: isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`,
                           }}
                         >
-                          <img
-                            src={
-                              p.avatarUrl ??
-                              'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
-                            }
-                            alt={p.nomeCompleto}
-                            className="h-[68px] w-[68px] rounded-full object-cover transition-transform duration-base group-hover:scale-105 md:h-[80px] md:w-[80px]"
+                          <Avatar
+                            src={p.avatarUrl}
+                            name={p.nomeCompleto}
+                            size={null}
+                            className="h-[68px] w-[68px] text-2xl transition-transform duration-base group-hover:scale-105 md:h-[80px] md:w-[80px]"
                           />
                         </div>
                         {isSel && (

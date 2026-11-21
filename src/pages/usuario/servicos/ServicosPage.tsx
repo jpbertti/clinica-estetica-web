@@ -240,7 +240,7 @@ export default function ServicosPage() {
     <div className="-mx-4 -mt-6 md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
-        <div className="sticky top-0 z-30 backdrop-blur bg-bg/90">
+        <div className="bg-bg">
           <div className="gutter flex items-center gap-3 pt-6 pb-4">
             {!showSearch ? (
               <PageHeader
@@ -290,11 +290,18 @@ export default function ServicosPage() {
 
         {/* Hero image — foto da clínica */}
         <div className="p-4 md:p-6 lg:p-8">
-          <div
-            className="relative h-[180px] w-full overflow-hidden rounded-[20px] bg-cover bg-center shadow-card md:h-[220px] lg:h-[280px] border border-accent/10" style={{ backgroundImage: `url('${logoUrl ?? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80'}')` }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
-          </div>
+          {logoUrl ? (
+            <div
+              className="relative h-[180px] w-full overflow-hidden rounded-[20px] bg-cover bg-center shadow-card md:h-[220px] lg:h-[280px] border border-accent/10"
+              style={{ backgroundImage: `url('${logoUrl}')` }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <div className="flex h-[180px] w-full items-center justify-center rounded-[20px] border border-accent/10 bg-accent/10 md:h-[220px] lg:h-[280px]">
+              <Sparkles className="h-10 w-10 text-accent-bright" />
+            </div>
+          )}
 
           {/* Localização da clínica */}
           {endereco && (
@@ -307,9 +314,9 @@ export default function ServicosPage() {
           )}
         </div>
 
-        {/* Sticky tabs — troca o conteúdo exibido abaixo */}
+        {/* Abas grudadas logo abaixo do topo do app (h-16) — trocam o conteúdo exibido abaixo */}
         <div
-          className="sticky top-[60px] z-20 border-b md:top-[68px] bg-bg border-accent/10"
+          className="sticky top-16 z-10 border-b bg-bg border-accent/10"
         >
           <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar fade-x">
             <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
@@ -1211,11 +1218,13 @@ function SearchResults({
                 onClick={() => onSelect(s)}
                 className="flex w-full items-center gap-3 px-1 py-3 text-left"
               >
-                <img
-                  src={s.imagemUrl ?? 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=100'}
-                  alt=""
-                  className="h-10 w-10 rounded-lg object-cover"
-                />
+                {s.imagemUrl ? (
+                  <img src={s.imagemUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+                    <Sparkles className="h-4 w-4 text-accent-bright" />
+                  </span>
+                )}
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <p

@@ -45,6 +45,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_PRIMARY } from '@/theme/tokens';
+import { Avatar } from '@/components/common/Avatar';
 
 
 function fmtTime(d: Date) {
@@ -413,10 +414,7 @@ export default function DetalhesAgendamentoPage() {
                     />
                   )}
                   <DetailCardAvatar
-                    image={
-                      appointment.profissionalAvatar ??
-                      'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
-                    }
+                    image={appointment.profissionalAvatar}
                     label={t('common.profissional')}
                     value={appointment.profissionalNome ?? t('common.profissional')}
                     subtitle={toBeginningOfSentenceCase(
@@ -736,14 +734,14 @@ function DetailCardAvatar({
   value,
   subtitle,
 }: {
-  image: string;
+  image?: string | null;
   label: string;
   value: string;
   subtitle?: string;
 }) {
   return (
     <div className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card">
-      <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+      <Avatar src={image} name={value} className="shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="meta-label">
           {label}

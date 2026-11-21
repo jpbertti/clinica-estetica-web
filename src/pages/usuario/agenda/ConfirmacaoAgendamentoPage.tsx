@@ -14,6 +14,7 @@ import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { Avatar } from '@/components/common/Avatar';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -60,9 +61,7 @@ export default function ConfirmacaoAgendamentoPage() {
   const serviceName = data.serviceName ?? t('common.procedimento');
   const servicePrice = data.price ?? t('common.aConsultar');
   const priceValue = data.priceValue ?? 0;
-  const serviceImage =
-    data.serviceImage ??
-    'https://images.unsplash.com/photo-1512290923902-8a9f81dc2069?auto=format&fit=crop&q=80&w=400';
+  const serviceImage = data.serviceImage;
   const professionalName = data.professional ?? t('common.profissional');
   const professionalImage = data.professionalImage;
   const pacoteNome = data.pacoteNome as string | undefined;
@@ -339,10 +338,7 @@ export default function ConfirmacaoAgendamentoPage() {
                     value={`${fmtTime(start)} - ${fmtTime(end)}`}
                   />
                   <DetailCardAvatar
-                    image={
-                      professionalImage ??
-                      'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
-                    }
+                    image={professionalImage}
                     label={t('common.profissional')}
                     value={professionalName}
                   />
@@ -446,7 +442,7 @@ function DetailCardAvatar({
   label,
   value,
 }: {
-  image: string;
+  image?: string | null;
   label: string;
   value: string;
 }) {
@@ -454,7 +450,7 @@ function DetailCardAvatar({
     <div
       className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
     >
-      <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+      <Avatar src={image} name={value} className="shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="meta-label">
           {label}
