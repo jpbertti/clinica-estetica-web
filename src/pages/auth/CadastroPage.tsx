@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { BottomNav } from '@/components/layouts/BottomNav';
 import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { phoneMask } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
@@ -58,7 +57,7 @@ export default function CadastroPage() {
   };
 
   return (
-    <div className="min-h-dvh pb-20 bg-bg">
+    <div className="min-h-dvh pb-8 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />
@@ -169,7 +168,6 @@ export default function CadastroPage() {
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 }

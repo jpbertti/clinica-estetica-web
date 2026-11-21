@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
-  Activity,
   Bell,
   Briefcase,
   Calendar,
@@ -31,6 +29,7 @@ import {
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_PRIMARY } from '@/theme/tokens';
+import { cn } from '@/lib/cn';
 
 type TFunc = (key: string) => string;
 
@@ -178,65 +177,20 @@ function extractChanges(metadata?: Record<string, any> | null): ChangeItem[] {
 }
 
 /**
- * Sino + tela de Atividades do admin — réplica fiel do app Flutter
- * (AdminAtividadesPage + AdminAtividadeDetalhesPage). Lê de `dashboard_atividades`.
+ * Tela de Atividades da clínica (lê `dashboard_atividades`). Abre pela central de
+ * avisos do admin, na aba Atividades. `tabs` e `instant` como no UserNotificationsModal.
  */
-export function NotificationBell() {
-  const t = useT();
-  const clinicaId = useAuth((s) => s.clinicaAtivaId);
-  const [unread, setUnread] = useState(0);
-  const [open, setOpen] = useState(false);
-
-  const checkUnread = () => {
-    if (!clinicaId) return;
-    dashboardRepo
-      .countUnreadActivities(clinicaId)
-      .then((c) => setUnread(c))
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    checkUnread();
-    if (!clinicaId) return;
-    const t = window.setInterval(checkUnread, 60000);
-    return () => window.clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId]);
-
-  if (!clinicaId) return null;
-
-  return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className="relative rounded-full p-2 text-primary transition-colors hover:bg-bg"
-        title={t('nb.activities')}
-        aria-label={t('nb.activities')}
-      >
-        <Activity className="h-5 w-5" />
-        {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </button>
-
-      {open &&
-        createPortal(
-          <AtividadesScreen
-            clinicaId={clinicaId}
-            onClose={() => {
-              setOpen(false);
-              checkUnread();
-            }}
-          />,
-          document.body,
-        )}
-    </>
-  );
-}
-
-function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: () => void }) {
+export function AtividadesScreen({
+  clinicaId,
+  onClose,
+  tabs,
+  instant,
+}: {
+  clinicaId: string;
+  onClose: () => void;
+  tabs?: ReactNode;
+  instant?: boolean;
+}) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const [activities, setActivities] = useState<DashboardAtividade[]>([]);
@@ -315,10 +269,8 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
   };
 
   return (
-    <div className="modal-overlay">
-      <div
-        className="modal-panel max-w-lg bg-bg"
-      >
+    <div className={cn('modal-overlay', instant && '!animate-none')}>
+      <div className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
@@ -340,6 +292,7 @@ function AtividadesScreen({ clinicaId, onClose }: { clinicaId: string; onClose: 
               <ArrowUpDown className="h-5 w-5" />
             </button>
           </div>
+          {tabs && <div className="mt-3">{tabs}</div>}
           <div className="mt-3 flex justify-center">
             <button
               onClick={marcarTodas}

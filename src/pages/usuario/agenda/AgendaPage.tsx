@@ -24,7 +24,6 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n, type Lang } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -148,9 +147,6 @@ export default function AgendaPage() {
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Cabeçalho do cliente (igual ao da home logada) */}
-        <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
-
         <div className="gutter pt-6">
           <PageHeader back={() => navigate('/inicio')} title={t('cli.agenda.title')} className="mb-0" />
         </div>

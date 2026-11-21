@@ -1,10 +1,26 @@
 import { useEffect } from 'react';
-import { Outlet, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Building2, CalendarDays, LogIn, User } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
-import { RouteErrorBoundary } from '@/components/common/ErrorBoundary';
-import { BottomNav } from './BottomNav';
+import { useAuth } from '@/stores/auth';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { useT } from '@/i18n';
+import { AppShell } from './nav/AppShell';
+import { AccountMenu } from './nav/AccountMenu';
+import type { NavItem } from './nav/types';
+
+const CLINICAS: NavItem = { to: '/clinicas', label: 'nav.clinicas', icon: Building2 };
+const AGENDA: NavItem = { to: '/agenda', label: 'nav.agendamentos', icon: CalendarDays };
+const PERFIL: NavItem = { to: '/perfil', label: 'nav.perfil', icon: User };
+const ITENS = [CLINICAS, AGENDA, PERFIL];
+
+/** Telas de fluxo e de resultado: sem barra de baixo (o botão da tela é a saída). */
+const FLUXO = [
+  /^\/c\/[^/]+\/(pacote-confirmacao|pacote-sessao-selecao|agendamento|confirmacao-agendamento|opcoes-pagamento|checkout|sucesso-agendamento)/,
+  /^\/(checkout|cancelar-agendamento|sucesso-cancelamento|sucesso-manter-agendamento|reagendamento-sucesso|avaliar-atendimento|avaliar-sucesso|confirmacao-logout)/,
+];
 
 /**
  * Shell do cliente. Tem duas modalidades:
@@ -13,12 +29,13 @@ import { useT } from '@/i18n';
  *  b) Rotas sem slug (`/agenda`, `/perfil`, etc.) — cliente cross-clínica;
  *     usa a última seleção persistida (se houver).
  *
- * As tabs do menu inferior linkam para a clínica selecionada (se houver) ou
- * para `/` quando o cliente ainda não escolheu.
+ * O visitante (sem login) vê "Entrar" no lugar da conta.
  */
 export function UsuarioShell() {
   const t = useT();
+  const navigate = useNavigate();
   const params = useParams<{ slug?: string }>();
+  const isAuthenticated = useAuth((s) => s.isAuthenticated);
   const { setFromSlug, id: clinicaId } = useClinicSelection();
   const { loadConfig, clinicaId: configClinicaId } = useAppConfig();
 
@@ -38,15 +55,38 @@ export function UsuarioShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaId]);
 
+  const sair = () => navigate('/confirmacao-logout');
+
   return (
-    <div className="flex min-h-dvh flex-col bg-bg pb-20">
-      <a href="#conteudo" className="skip-link">{t('common.skipToContent')}</a>
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 lg:px-8 focus:outline-none">
-        <RouteErrorBoundary>
-          <Outlet />
-        </RouteErrorBoundary>
-      </main>
-      <BottomNav />
-    </div>
+    <AppShell
+      menu={ITENS}
+      abas={ITENS}
+      titulo={<img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto" />}
+      acoes={
+        isAuthenticated ? (
+          <NotificationCenter />
+        ) : (
+          <>
+            <Link to="/cadastro-clinica" className="link-action hidden text-sm sm:inline">
+              {t('auth.login.registerClinic')}
+            </Link>
+            <span className="md:hidden">
+              <LanguageSwitcher compact />
+            </span>
+            <Link
+              to="/login"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-600"
+            >
+              <LogIn className="h-4 w-4" />
+              {t('auth.login.submit')}
+            </Link>
+          </>
+        )
+      }
+      conta={isAuthenticated ? <AccountMenu items={[PERFIL, AGENDA]} onSair={sair} /> : null}
+      onSair={isAuthenticated ? sair : undefined}
+      larguraMaxima
+      semBarraEm={FLUXO}
+    />
   );
 }

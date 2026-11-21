@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { BottomNav } from '@/components/layouts/BottomNav';
 import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -74,7 +73,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col pb-20 bg-bg">
+    <div className="flex min-h-dvh flex-col pb-8 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />
@@ -187,7 +186,6 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
-      <BottomNav />
     </div>
   );
 }
