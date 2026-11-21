@@ -123,11 +123,8 @@ export default function AdminAddProfissionalPage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title={t('proff.newTitle')}
-        subtitle={t('proff.newSubtitle')}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/profissionais')} title={t('proff.newTitle')} />
 
       <ProfissionalForm
         values={values}
@@ -138,15 +135,15 @@ export default function AdminAddProfissionalPage() {
         errors={errors}
       />
 
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="cancel"
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {t('cli.register')}
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+          {t('proff.submit')}
         </Button>
       </div>
     </div>

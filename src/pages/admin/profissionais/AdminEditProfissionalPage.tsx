@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Layers, Save, Sparkles, Utensils } from 'lucide-react';
+import { ChevronRight, Layers, Save, Sparkles, Utensils } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { ToggleTrack } from '@/components/ui/Toggle';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
@@ -163,12 +163,8 @@ export default function AdminEditProfissionalPage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        back={() => navigate('/admin/profissionais')}
-        title={t('proff.editTitle')}
-        subtitle={initial.nomeCompleto}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/profissionais')} title={t('proff.editTitle')} />
 
       <ProfissionalForm
         values={values}
@@ -183,81 +179,73 @@ export default function AdminEditProfissionalPage() {
 
       {/* Permissões (só para profissional; admin tem acesso total) */}
       {values.tipo === 'profissional' && (
-        <Card className="mt-6">
-          <p className="font-display text-lg text-primary">{t('proff.permsTitle')}</p>
-          <p className="mb-3 text-xs text-ink-muted">
-            {t('proff.permsDesc')}
-          </p>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <section className="mt-8">
+          <p className="eyebrow">{t('proff.permsEyebrow')}</p>
+          <h2 className="mb-1 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.permsTitle')}</h2>
+          <p className="mb-4 text-sm text-ink-muted">{t('proff.permsDesc')}</p>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {PERMISSOES_PROFISSIONAL.map((p) => {
               const checked = !!permissoes[p.key];
               return (
-                <label
-                  key={p.key}
-                  className="flex items-start gap-3 rounded-lg border border-divider bg-white p-3 hover:bg-bg"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) =>
+                <li key={p.key}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={checked}
+                    onClick={() =>
                       setPermissoes((prev) => ({
                         ...prev,
-                        [p.key as PermissaoProfissional]: e.target.checked,
+                        [p.key as PermissaoProfissional]: !checked,
                       }))
                     }
-                    className="mt-0.5 h-4 w-4 accent-primary"
-                  />
-                  <span className="text-sm">
-                    <span className="font-semibold text-ink">{p.label}</span>
-                    <span className="block text-xs text-ink-muted">{p.descricao}</span>
-                  </span>
-                </label>
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold text-primary">{p.label}</span>
+                      <span className="block text-sm text-ink-muted">{p.descricao}</span>
+                    </span>
+                    <ToggleTrack checked={checked} />
+                  </button>
+                </li>
               );
             })}
-          </div>
-        </Card>
+          </ul>
+        </section>
       )}
 
-      {/* Atalhos para vínculos */}
-      <Card className="mt-6">
-        <p className="mb-3 font-display text-lg text-primary">{t('proff.linksHours')}</p>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-          <Button
-            variant="outline"
-            leftIcon={<Sparkles className="h-4 w-4" />}
-            onClick={() => navigate('/admin/profissionais/vincular', { state: { professional: initial } })}
-          >
-            {t('profm.linkServices')}
-          </Button>
-          <Button
-            variant="outline"
-            leftIcon={<Layers className="h-4 w-4" />}
-            onClick={() =>
-              navigate(`/admin/profissionais/vincular-pacotes/${initial.id}`, {
-                state: { professional: initial },
-              })
-            }
-          >
-            {t('profm.linkPackages')}
-          </Button>
-          <Button
-            variant="outline"
-            leftIcon={<Utensils className="h-4 w-4" />}
-            onClick={() => navigate(`/admin/profissionais/almoco/${initial.id}`)}
-          >
-            {t('profm.lunchTime')}
-          </Button>
-        </div>
-      </Card>
+      {/* Atalhos para vínculos: lista com seta, não três botões de contorno */}
+      <section className="mt-8">
+        <p className="eyebrow">{t('proff.linksEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.linksHours')}</h2>
+        <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+          {[
+            { icon: <Sparkles className="h-5 w-5" />, label: t('profm.linkServices'), go: () => navigate('/admin/profissionais/vincular', { state: { professional: initial } }) },
+            { icon: <Layers className="h-5 w-5" />, label: t('profm.linkPackages'), go: () => navigate(`/admin/profissionais/vincular-pacotes/${initial.id}`, { state: { professional: initial } }) },
+            { icon: <Utensils className="h-5 w-5" />, label: t('profm.lunchTime'), go: () => navigate(`/admin/profissionais/almoco/${initial.id}`) },
+          ].map((l) => (
+            <li key={l.label}>
+              <button
+                type="button"
+                onClick={l.go}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+              >
+                <span className="rounded-full bg-soft-green p-2 text-primary">{l.icon}</span>
+                <span className="flex-1 text-base font-semibold text-primary">{l.label}</span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="cancel"
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
           {t('common.saveChanges')}
         </Button>
       </div>
