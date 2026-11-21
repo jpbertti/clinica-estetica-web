@@ -225,6 +225,13 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Indicadores em grade de 3 colunas: número em cima, rótulo curto embaixo ("Faltas", não "No-show"). Âmbar só quando há algo a fazer.
   - Ações rápidas em grade de 3 colunas (ícone + nome), com "Novo agendamento" primeiro.
   - Atividades recentes: as 3 últimas num cartão só, separadas por fios, com "Ver todas".
+- **Agenda (`/admin/agendamentos`):**
+  - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
+  - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.
+  - Sem o calendário "Abrir calendário": as setas do mês e da faixa levam a qualquer dia.
+  - Título do dia: sobretítulo "Sexta-feira · 1 atendimento" + Playfair "27 de novembro". Na vista Mês: "No mês todo · N" e rótulo curto por dia ("Qui, 26 de nov · N").
+  - Celular abre na **Lista**; a partir de 768px, na Grade.
+  - Horários em `.num` (Inter), nunca Playfair.
 
 ## Estado vazio
 

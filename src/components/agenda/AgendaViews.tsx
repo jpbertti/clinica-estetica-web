@@ -40,7 +40,7 @@ export type { LunchTime, AgendaBlock } from '@/components/agenda/gridLayout';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
-import { currency } from '@/utils/format';
+import { capitalize, currency } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 
@@ -286,8 +286,8 @@ export function AppointmentRow({
   return (
     <div className={cn('flex items-center gap-2 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
-        <span className="font-display text-base font-bold text-primary md:text-lg">{fmt(date)}</span>
-        <span className="text-xs text-ink-muted">{fmt(endDate)}</span>
+        <span className="num text-base font-semibold text-primary md:text-lg">{fmt(date)}</span>
+        <span className="num text-xs text-ink-muted">{fmt(endDate)}</span>
       </div>
       <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={compact ? 32 : 40} />
       <div className="flex-1 min-w-0">
@@ -335,16 +335,16 @@ export function MonthlyView({
       {grouped.map(([key, list]) => {
         const [y, m, d] = key.split('-').map((n) => parseInt(n, 10));
         const date = new Date(y, m - 1, d);
-        const header = new Intl.DateTimeFormat(lang, {
-          weekday: 'long',
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        }).format(date);
+        // "Qui, 26 de nov": o mês e o ano já estão no topo da tela.
+        const header = capitalize(
+          new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+            .format(date)
+            .replace(/\./g, ''),
+        );
         return (
           <div key={key}>
-            <p className="mb-2 font-display text-sm font-bold text-primary">
-              {header}
+            <p className="mb-2 text-sm font-semibold text-ink-muted">
+              {header} <span className="num font-normal">· {list.length}</span>
             </p>
             <Card className="!p-0">
               <ul className="divide-y divide-divider">

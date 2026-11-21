@@ -10,7 +10,9 @@ const SRC = path.resolve(__dirname, '..');
 const ler = (rel: string) => readFileSync(path.join(SRC, rel), 'utf-8');
 
 const PAINEL = 'pages/admin/dashboard/AdminDashboardPage.tsx';
-const REDESENHADAS = [PAINEL];
+const AGENDA = 'pages/admin/agendamentos/AdminAgendamentosPage.tsx';
+const AGENDA_VIEWS = 'components/agenda/AgendaViews.tsx';
+const REDESENHADAS = [PAINEL, AGENDA];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -31,5 +33,14 @@ describe('admin e profissional no celular', () => {
     expect(/<PageHeader\b[^>]*title=\{t\('nav\.painel'\)\}/.test(s), 'Painel usa PageHeader com nav.painel').toBe(true);
     expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
     expect((s.match(/grid grid-cols-3/g) ?? []).length, 'Indicadores e ações em 3 colunas').toBeGreaterThanOrEqual(2);
+  });
+
+  it('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular', () => {
+    const s = ler(AGENDA);
+    expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
+    expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
+    expect(/grid-cols-7/.test(s), 'Calendário "Abrir calendário" não volta').toBe(false);
+    expect(/matchMedia\?\.\('\(min-width: 768px\)'\)\.matches \? 'grid' : 'list'/.test(s), 'Celular abre na Lista').toBe(true);
+    expect(/className="num [^"]*"\>\{fmt\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
   });
 });
