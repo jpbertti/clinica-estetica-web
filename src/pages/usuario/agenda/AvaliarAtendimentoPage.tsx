@@ -13,6 +13,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
+import { Avatar } from '@/components/common/Avatar';
 
 
 export default function AvaliarAtendimentoPage() {
@@ -231,13 +232,11 @@ export default function AvaliarAtendimentoPage() {
               className="h-16 w-16 shrink-0 overflow-hidden rounded-full"
               style={{ border: `2px solid ${COLOR_ACCENT}33` }}
             >
-              <img
-                src={
-                  appointment.profissionalAvatar ??
-                  'https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=200&q=80'
-                }
-                alt=""
-                className="h-full w-full object-cover"
+              <Avatar
+                src={appointment.profissionalAvatar}
+                name={appointment.profissionalNome}
+                size={null}
+                className="h-full w-full text-2xl"
               />
             </div>
             <div className="flex-1 min-w-0">

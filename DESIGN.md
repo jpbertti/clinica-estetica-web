@@ -118,11 +118,28 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
 - Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
 
-### Barra fixa do topo (shell)
+## Navegação
 
-- **Nome da clínica sempre inteiro e em uma linha.** No celular ele fica em `<FitText>` (`components/common/FitText.tsx`), que desce na escala (`text-lg` → `text-base` → `text-sm` → `text-xs`) até caber. Não use `truncate` nem deixe quebrar linha.
-- O seletor de clínica (`ClinicSwitcher`) só aparece para quem tem mais de uma clínica; no celular ele mostra só o ícone e a seta.
-- No celular os ícones da direita ficam com `gap-1`, para sobrar espaço para o nome.
+Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`components/layouts/nav/`). Cada shell só diz quais itens tem. Ninguém monta topo, menu ou barra de baixo à mão. O teste `src/theme/navegacao.test.ts` cobra.
+
+### Celular: barra de baixo
+- `TabBar`: até 5 posições iguais, ícone de 20px com rótulo curto (`text-xs`). A ativa fica em verde, em seminegrito, com o ponto dourado em cima. As outras ficam em `ink-muted`.
+- Sobrou item? A 5ª posição é **Mais**, que abre um modal centralizado com o resto em blocos de duas colunas (nunca gaveta lateral nem folha que sobe de baixo). Se a tela atual está dentro do "Mais", ele fica ativo.
+- Itens por perfil: **admin** Painel · Agenda · Clientes · Caixa · Mais; **profissional** Início · Agenda · Relatórios · Perfil; **cliente** Clínicas · Agendamentos · Perfil; **super admin** Painel · Clínicas · Clientes · Cupons.
+- A barra **some** no login e no cadastro (que não têm shell) e nas telas de fluxo e de resultado (agendar, pagar, sucesso, avaliar, sair), passadas em `semBarraEm`. Nelas a saída é o botão da própria tela.
+- A barra publica a altura em `--bottom-nav-h`. A `StickyActionBar` e o botão flutuante param logo acima dela.
+
+### Tablet e computador: menu lateral
+- `SideNav` a partir de `md`: fechado mostra só os ícones (80px) e abre ao passar o mouse. O ☰ fixa aberto (256px, lembrado no aparelho). O item ativo tem fundo `primary-50` e o mesmo ponto dourado. "Sair" fica no rodapé.
+- No computador não existe barra de baixo.
+
+### Topo (igual em todos)
+- **Celular:** à esquerda, o nome da clínica, sempre inteiro e em uma linha (`<FitText>`, que desce na escala `text-lg` → `text-xs` até caber; nada de `truncate`). No cliente, a marca Vellora. **Computador:** a marca Vellora.
+- À direita, nesta ordem: idioma (só computador), **sino**, troca de clínica (só com mais de uma), **conta**. No celular os ícones ficam com `gap-1`, para sobrar espaço para o nome.
+- **Sino único** (`NotificationCenter`): um ícone, um número (a soma do que não foi lido). No admin o modal tem duas abas: Notificações (avisos do usuário) e Atividades (o que aconteceu na clínica), cada uma com a própria contagem. Ele abre na aba que tem novidade. O modal vai para o `body` (portal), senão o topo fixo o prenderia atrás da barra de baixo.
+- **Conta** (`AccountMenu`): a foto abre um menu curto com nome, e-mail, atalhos do perfil e **Sair**. É o jeito de sair no celular.
+- O "Voltar" de cada tela continua no cabeçalho da tela (`PageHeader`), não no topo.
+- O topo do app tem 64px e fica sempre por cima. O que gruda dentro da tela (abas, filtros) usa `sticky top-16`, logo abaixo dele (uma coluna lateral pode usar `top-20`, com folga); nunca `sticky top-0`.
 
 ## Botões
 
@@ -169,6 +186,12 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 - As setas voltam e avançam **um dia**, passando de um mês para o outro. O título do mês acompanha.
 - Dia fechado ou bloqueado: vermelho claro com cadeado. Hoje: ponto dourado embaixo do número.
 - Mês por extenso só com a primeira letra maiúscula ("Novembro de 2026"): use `capitalize()`, não a classe `capitalize`.
+
+## Imagens
+
+- Foto de serviço, de profissional, de pacote ou da clínica vem **só da própria clínica**. Imagem de banco (Unsplash e afins) no lugar dela engana o cliente, que pensa que é da clínica.
+- Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
+- Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Vellora. O teste `src/theme/imagens.test.ts` cobra.
 
 ## Estado vazio
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
+import { cn } from '@/lib/cn';
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -103,7 +104,22 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
  * Modal de notificações do usuário (profissional/cliente) — mesma UX do sino do
  * admin: lista (Novas/Anteriores) + tela de detalhes ao tocar. Lê de `notificacoes`.
  */
-export function UserNotificationsModal({ userId, onClose }: { userId: string; onClose: () => void }) {
+/**
+ * Lista de notificações do usuário. `tabs` aparece logo abaixo do título (central de
+ * avisos do admin: Notificações | Atividades); `instant` tira a animação de entrada
+ * quando o modal só troca de aba.
+ */
+export function UserNotificationsModal({
+  userId,
+  onClose,
+  tabs,
+  instant,
+}: {
+  userId: string;
+  onClose: () => void;
+  tabs?: ReactNode;
+  instant?: boolean;
+}) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const [items, setItems] = useState<NotificationModel[]>([]);
@@ -161,8 +177,8 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-panel max-w-lg bg-bg">
+    <div className={cn('modal-overlay', instant && '!animate-none')}>
+      <div className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
@@ -172,6 +188,7 @@ export function UserNotificationsModal({ userId, onClose }: { userId: string; on
             <h2 className="font-display text-2xl font-bold text-primary">{t('common.notificacoes')}</h2>
             <span className="w-8" />
           </div>
+          {tabs && <div className="mt-3">{tabs}</div>}
           {novas.length > 0 && (
             <div className="mt-3 flex justify-center">
               <button onClick={marcarTodas} className="link-action text-xs">

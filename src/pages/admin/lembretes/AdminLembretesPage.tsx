@@ -275,7 +275,7 @@ export default function AdminLembretesPage() {
         </Card>
 
         {/* ===== Coluna direita (fixa): prévia + salvar ===== */}
-        <div className="space-y-4 lg:sticky lg:top-6">
+        <div className="space-y-4 lg:sticky lg:top-20">
           <div>
             <p className="mb-2 text-sm font-semibold text-primary">{t('lem.preview')}</p>
             <WhatsAppPreview

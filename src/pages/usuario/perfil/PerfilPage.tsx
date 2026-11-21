@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/common/Avatar';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -28,7 +29,6 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
-import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -183,9 +183,6 @@ export default function PerfilPage() {
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-16">
-        {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}
-        <ClienteTopBar className="px-4 pt-6 md:px-6 lg:px-8" />
-
         <div className="gutter pt-6">
           <PageHeader back={() => navigate('/inicio')} title={t('cli.perfil.title')} className="mb-0" />
         </div>
@@ -198,13 +195,11 @@ export default function PerfilPage() {
               <div
                 className="overflow-hidden rounded-full bg-white shadow-elev" style={{ width: 140, height: 140, border: `4px solid ${COLOR_WHITE}` }}
               >
-                <img
-                  src={
-                    userAvatarUrl ??
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(userNome ?? t('common.cliente'))}&background=2F5E46&color=fff&size=512`
-                  }
-                  alt=""
-                  className="h-full w-full object-cover"
+                <Avatar
+                  src={userAvatarUrl}
+                  name={userNome ?? t('common.cliente')}
+                  size={null}
+                  className="h-full w-full text-5xl"
                 />
               </div>
               <button

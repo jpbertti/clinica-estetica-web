@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 
-const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
-
+/**
+ * Foto da pessoa. Sem foto (ou se ela não carregar), mostra a inicial do nome:
+ * nunca uma imagem de banco ou de outro site no lugar de alguém da clínica.
+ * `size` em px; sem `size`, o tamanho vem do `className`.
+ */
 export function Avatar({
   src,
   name,
@@ -10,19 +14,36 @@ export function Avatar({
 }: {
   src?: string | null;
   name?: string | null;
-  size?: number;
+  size?: number | null;
   className?: string;
 }) {
-  const url = src && src.length > 0 ? src : DEFAULT_AVATAR;
+  const [falhou, setFalhou] = useState(false);
+  const style = size ? { width: size, height: size } : undefined;
+
+  if (!src || falhou) {
+    const inicial = (name ?? '').trim().charAt(0).toUpperCase();
+    return (
+      <span
+        role="img"
+        aria-label={name ?? 'Avatar'}
+        className={cn(
+          'inline-flex shrink-0 select-none items-center justify-center rounded-full bg-primary-50 font-semibold text-primary',
+          className,
+        )}
+        style={{ ...style, fontSize: size ? Math.round(size * 0.4) : undefined }}
+      >
+        {inicial || '·'}
+      </span>
+    );
+  }
+
   return (
     <img
-      src={url}
+      src={src}
       alt={name ?? 'Avatar'}
       className={cn('rounded-full object-cover', className)}
-      style={{ width: size, height: size }}
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = DEFAULT_AVATAR;
-      }}
+      style={style}
+      onError={() => setFalhou(true)}
     />
   );
 }

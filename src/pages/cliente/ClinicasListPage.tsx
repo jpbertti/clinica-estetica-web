@@ -17,7 +17,6 @@ import type { ClinicaModel } from '@/types/models';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
-import { ClienteTopBar } from '@/components/common/ClienteTopBar';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 
@@ -186,9 +185,6 @@ export default function ClinicasListPage() {
 
   return (
     <div>
-      {/* Barra superior: marca Vellora à esquerda + ações à direita */}
-      <ClienteTopBar className="mb-6" />
-
       <header className="mb-6">
         <p className="eyebrow">
           {hojeExtenso(lang)}

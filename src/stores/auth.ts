@@ -69,7 +69,6 @@ interface AuthState {
   getClinicaAtiva: () => ClinicaAcesso | null;
 }
 
-const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
 
 export const useAuth = create<AuthState>((set, get) => ({
   isAuthenticated: false,
@@ -195,7 +194,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       userTelefone: profile?.telefone ?? null,
       userTipo: (profile?.tipo as UserType) ?? 'cliente',
       userCargo: profile?.cargo ?? null,
-      userAvatarUrl: profile?.avatar_url ?? DEFAULT_AVATAR,
+      userAvatarUrl: profile?.avatar_url ?? null,
       userCriadoEm: profile?.criado_em ?? user.created_at ?? null,
     });
 

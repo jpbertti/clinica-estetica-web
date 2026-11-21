@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { Bell } from 'lucide-react';
+import { notificationsRepo } from '@/repositories/notifications';
+import { dashboardRepo } from '@/repositories/dashboard';
+import { UserNotificationsModal } from '@/components/common/UserNotificationsModal';
+import { AtividadesScreen } from '@/components/common/AtividadesScreen';
+import { Tabs } from '@/components/ui/Tabs';
+import { useAuth } from '@/stores/auth';
+import { useT } from '@/i18n';
+
+type Aba = 'notificacoes' | 'atividades';
+
+/**
+ * Sino único do app (DESIGN.md › Navegação). Um número só, com a soma do que não
+ * foi lido. Para o admin (`atividades`) o modal tem duas abas: Notificações
+ * (avisos do próprio usuário) e Atividades (o que aconteceu na clínica).
+ */
+export function NotificationCenter({ atividades = false }: { atividades?: boolean }) {
+  const t = useT();
+  const location = useLocation();
+  const userId = useAuth((s) => s.userId);
+  const clinicaId = useAuth((s) => s.clinicaAtivaId);
+  const comAtividades = atividades && !!clinicaId;
+
+  const [naoLidas, setNaoLidas] = useState({ notificacoes: 0, atividades: 0 });
+  const [aberto, setAberto] = useState(false);
+  const [aba, setAba] = useState<Aba>('notificacoes');
+  /** Depois da primeira abertura, a troca de aba não repete a entrada do modal. */
+  const [trocouAba, setTrocouAba] = useState(false);
+
+  const atualizar = useCallback(() => {
+    if (userId) {
+      notificationsRepo
+        .getUnreadCount(userId)
+        .then((n) => setNaoLidas((v) => ({ ...v, notificacoes: n })))
+        .catch(() => {});
+    }
+    if (comAtividades && clinicaId) {
+      dashboardRepo
+        .countUnreadActivities(clinicaId)
+        .then((n) => setNaoLidas((v) => ({ ...v, atividades: n })))
+        .catch(() => {});
+    }
+  }, [userId, clinicaId, comAtividades]);
+
+  useEffect(() => {
+    atualizar();
+    const timer = window.setInterval(atualizar, 60_000);
+    window.addEventListener('notif:changed', atualizar);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('notif:changed', atualizar);
+    };
+  }, [atualizar, location.pathname]);
+
+  if (!userId) return null;
+
+  const total = naoLidas.notificacoes + (comAtividades ? naoLidas.atividades : 0);
+  const abrir = () => {
+    // Abre direto onde há novidade: notificações primeiro, depois atividades.
+    setAba(naoLidas.notificacoes === 0 && naoLidas.atividades > 0 && comAtividades ? 'atividades' : 'notificacoes');
+    setTrocouAba(false);
+    setAberto(true);
+  };
+  const fechar = () => {
+    setAberto(false);
+    atualizar();
+  };
+
+  const rotulo = (texto: string, n: number) => (n > 0 ? `${texto} (${n > 99 ? '99+' : n})` : texto);
+  const abas = comAtividades ? (
+    <Tabs<Aba>
+      items={[
+        { id: 'notificacoes', label: rotulo(t('common.notificacoes'), naoLidas.notificacoes) },
+        { id: 'atividades', label: rotulo(t('nb.activities'), naoLidas.atividades) },
+      ]}
+      value={aba}
+      onChange={(v) => {
+        setAba(v);
+        setTrocouAba(true);
+        atualizar();
+      }}
+    />
+  ) : undefined;
+
+  return (
+    <>
+      <button
+        onClick={abrir}
+        className="icon-btn relative text-primary hover:bg-bg"
+        title={t('common.notificacoes')}
+        aria-label={total > 0 ? `${t('common.notificacoes')} (${total})` : t('common.notificacoes')}
+      >
+        <Bell className="h-5 w-5" />
+        {total > 0 && (
+          <span className="num absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
+            {total > 99 ? '99+' : total}
+          </span>
+        )}
+      </button>
+      {/* No body: o topo fixo cria uma camada própria e prenderia o modal atrás da barra de baixo. */}
+      {aberto &&
+        createPortal(
+          aba === 'atividades' && clinicaId ? (
+            <AtividadesScreen clinicaId={clinicaId} onClose={fechar} tabs={abas} instant={trocouAba} />
+          ) : (
+            <UserNotificationsModal userId={userId} onClose={fechar} tabs={abas} instant={trocouAba} />
+          ),
+          document.body,
+        )}
+    </>
+  );
+}

@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, LogOut } from 'lucide-react';
+import { Avatar } from '@/components/common/Avatar';
+import { useAuth } from '@/stores/auth';
+import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+import type { NavItem } from './types';
+
+/**
+ * Foto do usuário no canto do topo (DESIGN.md › Navegação). Abre um menu curto com
+ * os atalhos da conta e "Sair", igual para todos os perfis. É o jeito de sair no
+ * celular, onde não há menu lateral.
+ */
+export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () => void }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { userNome, userEmail, userAvatarUrl } = useAuth();
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setAberto(false), [pathname]);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAberto(false);
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [aberto]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setAberto((v) => !v)}
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-bg"
+        aria-label={t('nav.contaMenu')}
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+      >
+        <Avatar src={userAvatarUrl} name={userNome} size={32} />
+        <span className="hidden max-w-[160px] truncate text-sm font-semibold text-ink lg:block">{userNome}</span>
+        <ChevronDown className={cn('h-4 w-4 text-ink-muted transition-transform duration-fast', aberto && 'rotate-180')} />
+      </button>
+
+      {aberto && (
+        <div role="menu" className="anim-fade absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-divider bg-white py-1 shadow-elev">
+          <div className="border-b border-divider px-4 py-3">
+            <div className="truncate text-sm font-semibold text-ink">{userNome}</div>
+            {userEmail && <div className="truncate text-xs text-ink-muted">{userEmail}</div>}
+          </div>
+          {items.map((it) => {
+            const Icon = it.icon;
+            return (
+              <button
+                key={it.to}
+                role="menuitem"
+                onClick={() => navigate(it.to)}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-bg"
+              >
+                <Icon className="h-4 w-4 text-ink-muted" />
+                {t(it.label)}
+              </button>
+            );
+          })}
+          <div className="my-1 border-t border-divider" />
+          <button
+            role="menuitem"
+            onClick={onSair}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-status-error transition-colors hover:bg-status-error-light"
+          >
+            <LogOut className="h-4 w-4" />
+            {t('common.sair')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
