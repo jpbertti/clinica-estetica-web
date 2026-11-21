@@ -212,6 +212,20 @@ O caminho do cliente: página da clínica → detalhes do serviço → **Horári
 - **Detalhes do serviço:** preço e duração em cartões empilhados, um por linha.
 - **Confirmação:** um cartão de resumo em lista (serviço com foto pequena, data, horário, profissional) com o **total** no rodapé do cartão. O aviso da política de cancelamento fica logo acima do botão de confirmar.
 
+## Admin e profissional no celular
+
+Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/theme/admin-celular.test.ts` cobra.
+
+- **Fontes das seções:** a mesma regra do fluxo de reserva: sobretítulo `.eyebrow` + título Playfair (`font-display text-xl font-bold`, `md:text-2xl`).
+- **Fundo dos cartões:** `bg-bg-card`, nunca `bg-white` (some no modo escuro).
+- **Painel (`/admin`):**
+  - Título **Painel**, o mesmo nome da barra de baixo, em `PageHeader`; o filtro de período fica nas ações.
+  - Faturamento num cartão escuro só: total em cima e Serviços · Produtos embaixo, cada parte abrindo o detalhe.
+  - Agendamentos pendentes como aviso âmbar em linha (`PendingAppointmentsCard variant="row"`), logo abaixo do faturamento; só aparece quando há pendentes.
+  - Indicadores em grade de 3 colunas: número em cima, rótulo curto embaixo ("Faltas", não "No-show"). Âmbar só quando há algo a fazer.
+  - Ações rápidas em grade de 3 colunas (ícone + nome), com "Novo agendamento" primeiro.
+  - Atividades recentes: as 3 últimas num cartão só, separadas por fios, com "Ver todas".
+
 ## Estado vazio
 
 Lista sem itens mostra `<EmptyState>` (`components/common/EmptyState.tsx`), nunca um parágrafo solto.

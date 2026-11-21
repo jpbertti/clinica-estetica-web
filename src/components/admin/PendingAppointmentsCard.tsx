@@ -12,7 +12,7 @@ import {
   MoreVertical,
   User,
   UserX,
-  XCircle, CalendarCheck } from 'lucide-react';
+  XCircle, CalendarCheck, ChevronRight } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -35,7 +35,10 @@ type MenuState = { id: string; top: number; left: number; up: boolean } | null;
 export function PendingAppointmentsCard({
   profissionalId,
   agendaPath = '/admin/agendamentos',
+  variant = 'tile',
 }: {
+  /** `row`: aviso em linha que só aparece quando há pendentes. */
+  variant?: 'tile' | 'row';
   /** Quando informado, lista só os pendentes deste profissional. */
   profissionalId?: string;
   /** Rota da agenda usada no item "abrir agenda". */
@@ -97,6 +100,27 @@ export function PendingAppointmentsCard({
 
   return (
     <>
+      {variant === 'row' ? (
+        // Aviso em linha (Painel do admin): só aparece quando há pendentes.
+        alert && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="anim-pop flex w-full items-center gap-3 rounded-2xl bg-status-warning-light p-4 text-left shadow-card ring-1 ring-status-warning/30 transition hover:brightness-[.98]"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-status-warning/10 text-status-warning">
+              <CalendarClock className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-status-warning">
+                {t(total === 1 ? 'dash.pending.rowOne' : 'dash.pending.rowMany', { n: total })}
+              </span>
+              <span className="block text-xs text-ink-muted">{t('dash.pending.rowHint')}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-status-warning" />
+          </button>
+        )
+      ) : (
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -129,6 +153,7 @@ export function PendingAppointmentsCard({
           {total}
         </p>
       </button>
+      )}
 
       <Modal
         open={open}
