@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Accessibility,
   ArrowRight,
+  ChevronRight,
   Baby,
   Banknote,
   CalendarCheck2,
@@ -48,7 +49,7 @@ import { isServicePromo } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { PageHeader } from '@/components/common/PageHeader';
-import { COLOR_ACCENT, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_INK, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -96,7 +97,7 @@ export default function ServicosPage() {
   // Aba ativa (troca o conteúdo exibido abaixo)
   type TabKey = 'procedimentos' | 'detalhes' | 'profissionais' | 'pacotes' | 'avaliacoes';
   const [activeTab, setActiveTab] = useState<TabKey>('procedimentos');
-  const targetServiceRef = useRef<HTMLDivElement | null>(null);
+  const targetServiceRef = useRef<HTMLButtonElement>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
   const categoryMenuRef = useRef<HTMLDivElement | null>(null);
@@ -318,10 +319,10 @@ export default function ServicosPage() {
         <div
           className="sticky top-16 z-10 border-b bg-bg border-accent/10"
         >
-          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar fade-x">
+          <nav className="no-scrollbar fade-x mx-auto flex max-w-3xl items-center justify-between gap-3 overflow-x-auto px-4 md:px-6">
             <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
             <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
-            <TabItem label={t('nav.profissionais')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
+            <TabItem label={t('cli.svcs.tabTeam')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
             <TabItem label={t('cli.svcs.tabPackages')} active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
             <TabItem label={t('cli.svcs.tabReviews')} active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
           </nav>
@@ -396,9 +397,9 @@ export default function ServicosPage() {
             {/* Service cards */}
             <div className="mt-6">
               {loading ? (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="skeleton h-40 rounded-2xl" />
+                    <div key={i} className="skeleton h-24 rounded-2xl" />
                   ))}
                 </div>
               ) : servicosFiltrados.length === 0 ? (
@@ -406,7 +407,7 @@ export default function ServicosPage() {
                   {t('cli.svcs.noProcedures')}
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="anim-stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {servicosFiltrados.map((s) => (
                     <ServiceCard
                       key={s.id}
@@ -501,17 +502,13 @@ function TabItem({ label, active, onClick }: { label: string; active: boolean; o
   return (
     <button
       onClick={onClick}
-      className="group whitespace-nowrap px-1 py-4 transition"
-      style={{
-        borderBottom: `2px solid ${active ? COLOR_PRIMARY : 'transparent'}`,
-      }}
+      aria-pressed={active}
+      className={cn(
+        'shrink-0 whitespace-nowrap border-b-2 py-4 text-sm transition-colors duration-fast',
+        active ? 'border-primary font-semibold text-primary' : 'border-transparent font-medium text-ink-muted hover:text-primary',
+      )}
     >
-      <span
-        className="font-display text-sm font-black transition-colors group-hover:opacity-80"
-        style={{ color: active ? COLOR_PRIMARY : COLOR_INK_LIGHT }}
-      >
-        {label}
-      </span>
+      {label}
     </button>
   );
 }
@@ -527,109 +524,69 @@ const ServiceCard = ({
   isVinculadoPromocao: boolean;
   highlighted?: boolean;
   onClick: () => void;
-  ref?: React.RefObject<HTMLDivElement>;
+  ref?: React.RefObject<HTMLButtonElement>;
 }) => {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const promo = isServicePromo(service);
   const showOferta = promo || isVinculadoPromocao;
+  // Cartão baixo (DESIGN.md › Fluxo de reserva): o cartão inteiro abre os detalhes;
+  // a reserva começa lá. Foto pequena, nome, categoria · duração e preço.
   return (
-    <div
-      ref={ref as any}
+    <button
+      ref={ref}
+      type="button"
       onClick={onClick}
       className={cn(
-        'flex cursor-pointer gap-4 rounded-[15px] bg-white p-3 transition-all hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99]',
-        highlighted && 'ring-2 ring-offset-2'
+        'concentric press flex w-full items-center gap-4 rounded-2xl border bg-white p-3 text-left shadow-card transition-shadow duration-fast hover:shadow-elev',
+        highlighted ? 'border-accent ring-2 ring-accent/40' : 'border-transparent',
       )}
-      style={{
-        boxShadow: SHADOW_CARD,
-        ...(highlighted ? { boxShadow: `0 0 0 2px ${COLOR_ACCENT}` } : {}),
-      }}
     >
-      {/* Image */}
-      <div className="relative h-[110px] w-[110px] shrink-0 overflow-hidden rounded-[10px]">
-        {service.imagemUrl ? (
-          <img src={service.imagemUrl} alt={service.nome} className="h-full w-full object-cover" />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center bg-accent/10"
-          >
-            <Sparkles className="h-8 w-8 text-accent-bright" />
-          </div>
-        )}
-        {/* Category badge */}
-        <span
-          className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-xs font-semibold bg-white/90 text-primary"
-        >
-          {service.categoriaNome ?? t('cli.svcs.general')}
+      {service.imagemUrl ? (
+        <img src={service.imagemUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+      ) : (
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-accent/10">
+          <Sparkles className="h-6 w-6 text-accent-bright" />
         </span>
-        {showOferta && (
-          <span
-            className="absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-xs font-semibold text-white bg-accent/90"
-          >
-            {t('cli.svc.offer')}
+      )}
+
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start gap-2">
+          <span className="line-clamp-2 font-display text-base font-bold leading-tight text-primary">
+            {service.nome}
           </span>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="flex flex-1 flex-col">
-        <h3
-          className="font-display text-lg font-bold leading-tight text-primary"
-        >
-          {service.nome}
-        </h3>
-        {service.descricao && (
-          <p
-            className="mt-1 text-xs leading-snug text-ink/60"
-            style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-          >
-            {service.descricao}
-          </p>
-        )}
-
-        <div className="mt-2">
+          {showOferta && (
+            <span className="mt-0.5 shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-xs font-semibold text-white">
+              {t('cli.svc.offer')}
+            </span>
+          )}
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
+          {service.categoriaNome ?? t('cli.svcs.general')}
+          <span aria-hidden>·</span>
+          <Clock className="h-3 w-3" />
+          {service.duracaoMinutos} min
+        </span>
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
           {promo ? (
             <>
-              <p className="text-xs font-medium line-through text-ink/40">
-                {currency(service.preco)}
-              </p>
-              <p className="num text-lg font-bold text-primary">
-                {currency(service.precoPromocional!)}
-              </p>
+              <span className="num text-base font-bold text-primary">{currency(service.precoPromocional!)}</span>
+              <span className="num text-xs text-ink-muted line-through">{currency(service.preco)}</span>
               {service.dataFimPromocao && (
-                <div className="mt-0.5 flex items-center gap-1">
-                  <CalendarCheck2 className="h-3 w-3 text-accent-bright" />
-                  <p className="text-xs font-semibold text-accent">
-                    {t('cli.svcs.offerValidUntil')}{new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                  </p>
-                </div>
+                <span className="text-xs font-semibold text-accent">
+                  {t('cli.svcs.offerValidUntil')}
+                  {new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit' })}
+                </span>
               )}
             </>
           ) : (
-            <p className="num text-lg font-bold text-primary">
-              {currency(service.preco)}
-            </p>
+            <span className="num text-base font-bold text-primary">{currency(service.preco)}</span>
           )}
-        </div>
+        </span>
+      </span>
 
-        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink/80">
-          <Clock className="h-3.5 w-3.5 text-accent-bright" />
-          {service.duracaoMinutos} min
-        </div>
-
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onClick();
-          }}
-          className="group/btn mt-2 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98] bg-primary"
-        >
-          {t('cli.svc.bookNow')}
-          <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
-        </button>
-      </div>
-    </div>
+      <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
+    </button>
   );
 };
 

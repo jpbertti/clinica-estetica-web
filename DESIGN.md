@@ -193,6 +193,25 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 - Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
 - Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Vellora. O teste `src/theme/imagens.test.ts` cobra.
 
+## Fluxo de reserva
+
+O caminho do cliente: página da clínica → detalhes do serviço → **Horário → Confirmação → Pagamento**. O teste `src/theme/fluxo-reserva.test.ts` cobra.
+
+- **Cartão de serviço:** baixo, e o cartão inteiro abre os detalhes. Tem foto de 64px (ou ✦), nome, "categoria · duração", preço e seta. Não tem botão de reservar no cartão: a reserva começa nos detalhes. Lista com 12px entre cartões.
+- **Abas da clínica:** rótulos curtos (Serviços · Detalhes · Equipe · Pacotes · Avaliações), em Inter, para as cinco caberem numa tela de 390px.
+- **Passo:** toda tela do fluxo começa com `<FlowSteps>` (traços finos e "Passo 2 de 3 · Confirmação"). O pagamento só conta como passo quando a clínica cobra online e há valor (`usePassosReserva`).
+- **Título das telas do fluxo em uma linha:** `PageHeader` com `fit`, que diminui a fonte na escala (3xl → base) até caber na largura da tela. Nunca quebra em duas linhas nem corta com reticências.
+- **Fontes das seções (regra fixa):** cada seção abre com o sobretítulo em itálico dourado (`.eyebrow`, ex.: "Quem vai te atender", "Escolha o melhor horário") e o título em Playfair (`font-display text-xl font-bold`, `md:text-2xl`). O nome da profissional também vai em Playfair, com o cargo embaixo em itálico dourado (`.eyebrow-sm`).
+- **Horário:**
+  - O título é o nome do serviço, e embaixo vem "duração · preço".
+  - Profissional em fila horizontal, com foto de 56px.
+  - Mês centralizado, em Playfair, com setas dos dois lados para trocar de mês. A seta cai no primeiro dia com vaga do mês, e não volta para antes do mês atual. Não há rótulo "Dia".
+  - Embaixo do mês, a faixa de dias (`DayStrip` com `min` = hoje e `travar`). Dia passado ou sem vaga fica apagado e riscado, e as setas da faixa pulam para o próximo dia livre. Nada de calendário do mês.
+  - Horários em botões de 44px, 4 por linha, só com a hora de início, agrupados em Manhã, Tarde e Noite.
+- **Botão de avançar:** sempre na `StickyActionBar`, preso embaixo. Acima dele vai o resumo do que foi escolhido ("Sáb, 21 de nov · 10:00 · R$ 150,00") ou o que falta escolher.
+- **Detalhes do serviço:** preço e duração em cartões empilhados, um por linha.
+- **Confirmação:** um cartão de resumo em lista (serviço com foto pequena, data, horário, profissional) com o **total** no rodapé do cartão. O aviso da política de cancelamento fica logo acima do botão de confirmar.
+
 ## Estado vazio
 
 Lista sem itens mostra `<EmptyState>` (`components/common/EmptyState.tsx`), nunca um parágrafo solto.

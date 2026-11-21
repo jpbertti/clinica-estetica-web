@@ -59,9 +59,9 @@ export default function ServicoDetalhesPage() {
                   />
                 ) : (
                   <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[500px] bg-primary/10"
+                    className="flex h-32 w-full items-center justify-center bg-accent/10 md:h-[300px] lg:h-full lg:min-h-[500px]"
                   >
-                    <Sparkles className="h-20 w-20 text-primary" />
+                    <Sparkles className="h-10 w-10 text-accent-bright md:h-16 md:w-16" />
                   </div>
                 )}
               </div>
@@ -94,7 +94,7 @@ export default function ServicoDetalhesPage() {
                 </h2>
 
                 {/* Detail cards */}
-                <div className="mt-6 space-y-3">
+                <div className="mt-6 flex flex-col gap-3">
                   <DetailCard
                     icon={<Wallet className="h-5 w-5 text-primary" />}
                     label={t('cli.svc.investment')}
@@ -166,14 +166,16 @@ function DetailCard({
   label,
   value,
   subtitle,
+  className,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   subtitle?: string;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card">
+    <div className={`flex min-w-0 items-center gap-3 rounded-[15px] bg-bg-card p-4 ${className ?? ''}`}>
       <div
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
       >

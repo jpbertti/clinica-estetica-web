@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Search, UserX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, Search, UserX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -12,12 +12,18 @@ import type {
   ServiceModel,
 } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { currency } from '@/utils/format';
+import { capitalize, currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WHITE, SHADOW_CARD } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/ui/Button';
+import { DayStrip } from '@/components/agenda/DayStrip';
+import { EmptyState } from '@/components/common/EmptyState';
+import { FlowSteps } from '@/components/common/FlowSteps';
+import { usePassosReserva } from '@/hooks/usePassosReserva';
+import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 
 interface NavState {
   service?: ServiceModel;
@@ -42,13 +48,11 @@ export default function AgendamentoPage() {
   const location = useLocation();
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const DIAS_SEMANA = [0, 1, 2, 3, 4, 5, 6].map((n) => t(`day.short.${n}`).toUpperCase());
   const state = (location.state ?? {}) as NavState;
   const { userId, isAuthenticated } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProf, setSelectedProf] = useState<ProfessionalModel | null>(null);
@@ -407,370 +411,274 @@ export default function AgendamentoPage() {
     navigate(`${prefix}/confirmacao-agendamento`, { state: { bookingData: extra } });
   };
 
-  const headerTitle = `${t('bk.bookPrefix')}${state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? t('common.servico')}`;
-
-  const calendarDays = useMemo(() => {
-    const firstDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-    const lastDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
-    const offset = firstDay.getDay();
-    const cells: Array<{ day: number | null; date?: Date }> = [];
-    for (let i = 0; i < offset; i++) cells.push({ day: null });
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-      cells.push({
-        day: d,
-        date: new Date(selectedDate.getFullYear(), selectedDate.getMonth(), d),
-      });
-    }
-    return cells;
-  }, [selectedDate.getFullYear(), selectedDate.getMonth()]);
+  const servicoNome =
+    state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? t('common.servico');
+  const duracao = state.service?.duracaoMinutos ?? 60;
+  const precoValor = state.pacote
+    ? 0
+    : state.service
+      ? isServicePromo(state.service)
+        ? state.service.precoPromocional!
+        : state.service.preco
+      : 0;
+  const precoTexto = state.pacote
+    ? t('bk.includedInPackage')
+    : state.service
+      ? currency(precoValor)
+      : t('common.aConsultar');
+  const passos = usePassosReserva({
+    clinicaId,
+    valor: precoValor,
+    pacote: !!state.pacote,
+    paraOutroCliente: !!state.clientId,
+  });
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  return (
-    <div
-      className="fixed inset-0 z-30 flex flex-col bg-bg"
-    >
-      {/* Header */}
-      <header
-        className="border-b border-accent/40 bg-bg"
-      >
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 py-2 md:py-3 px-4 md:px-6 lg:px-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="-ml-2 rounded-full p-2 transition hover:bg-black/5 text-primary"
-            aria-label={t('common.fechar')}
-          >
-            <X className="h-6 w-6 md:h-7 md:w-7" />
-          </button>
-          <h1
-            className="flex-1 truncate text-center font-display text-xl font-bold md:text-2xl lg:text-3xl text-primary"
-          >
-            {headerTitle}
-          </h1>
-          <div className="w-10 md:w-12" />
-        </div>
-      </header>
+  // Dia sem vaga: passado, fechado (profissional ou clínica) ou bloqueado o dia todo.
+  // Só valores marcados `fechado === true` contam como fechado; sem dado = aberto.
+  const diaIndisponivel = (d: Date) => {
+    if (d < today) return true;
+    const dow = d.getDay();
+    const fechado = (cfg: any) => !!cfg && cfg.fechado === true;
+    const profHasData = !!selectedProf && !!profWorkMap && Object.keys(profWorkMap).length > 0;
+    const clinicHasData = Object.keys(clinicConfigMap).length > 0;
+    let isClosed = false;
+    if (profHasData) {
+      const cfg = profWorkMap![dow];
+      if (cfg == null && clinicHasData) isClosed = fechado(clinicConfigMap[dow]) || !clinicConfigMap[dow];
+      else isClosed = !cfg || fechado(cfg);
+    } else if (clinicHasData) {
+      const cfg = clinicConfigMap[dow];
+      isClosed = !cfg || fechado(cfg);
+    }
+    const mesmoMes =
+      d.getFullYear() === selectedDate.getFullYear() && d.getMonth() === selectedDate.getMonth();
+    return isClosed || (mesmoMes && blockedDaysInMonth.has(d.getDate()));
+  };
 
-      {/* Scrollable body */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-6xl py-6 lg:py-8 px-4 md:px-6 lg:px-8">
-          {/* Profissional */}
-          <p
-            className="eyebrow"
-          >
-            {t('bk.whoAttends')}
-          </p>
-          <h2
-            className="font-display text-xl font-bold md:text-2xl text-primary"
-          >
-            {t('bk.selectProf')}
-          </h2>
+  const escolherDia = (d: Date) => {
+    // Precisa escolher o profissional antes da data.
+    if (!selectedProf) {
+      setProfError(true);
+      setShakeProfs(true);
+      return;
+    }
+    setSelectedDate(d);
+    setSelectedTime(null);
+  };
+
+  const mesTitulo = capitalize(
+    new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate),
+  );
+  const podeVoltarMes =
+    selectedDate.getFullYear() * 12 + selectedDate.getMonth() > today.getFullYear() * 12 + today.getMonth();
+
+  // Troca de mês: vai para o primeiro dia com vaga do mês (hoje, se for o mês atual).
+  const mudarMes = (dir: 1 | -1) => {
+    if (dir < 0 && !podeVoltarMes) return;
+    const alvo = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + dir, 1);
+    let d = alvo < today ? new Date(today) : alvo;
+    for (let i = 0; i < 31 && diaIndisponivel(d) && d.getMonth() === alvo.getMonth(); i++) {
+      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    }
+    if (d.getMonth() !== alvo.getMonth()) d = alvo < today ? new Date(today) : alvo;
+    setSelectedDate(d);
+    setSelectedTime(null);
+  };
+
+  // Horários agrupados por período do dia.
+  const grupos = [
+    { k: 'morning', slots: timeSlots.filter((x) => x.start < '12:00') },
+    { k: 'afternoon', slots: timeSlots.filter((x) => x.start >= '12:00' && x.start < '18:00') },
+    { k: 'evening', slots: timeSlots.filter((x) => x.start >= '18:00') },
+  ].filter((g) => g.slots.length > 0);
+
+  const resumo = selectedTime
+    ? `${capitalize(
+        new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+          .format(selectedDate)
+          .replace(/\./g, ''),
+      )} · ${selectedTime} · ${precoTexto}`
+    : null;
+
+  return (
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <FlowSteps passos={passos} atual="horario" />
+        <PageHeader back fit title={servicoNome} subtitle={`${duracao} min · ${precoTexto}`} />
+
+        {/* Profissional */}
+        <section>
+          <p className="eyebrow">{t('bk.whoAttends')}</p>
+          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('bk.selectProf')}</h2>
           {profError && (
-            <p className="mt-1 text-sm font-semibold text-status-error">
-              {t('bk.profRequired')}
-            </p>
+            <p className="mt-1 text-sm font-semibold text-status-error">{t('bk.profRequired')}</p>
           )}
           <div
-            className={cn('mt-4 min-h-[200px]', shakeProfs && 'animate-shake')}
+            className={cn('mt-4', shakeProfs && 'animate-shake')}
             onAnimationEnd={() => setShakeProfs(false)}
           >
             {loadingProfs ? (
-              <div className="flex h-44 items-center justify-center">
+              <div className="flex h-24 items-center justify-center">
                 <Spinner className="text-primary" size="md" />
               </div>
             ) : professionals.length === 0 ? (
-              <div className="flex h-44 flex-col items-center justify-center gap-2 text-ink-muted">
-                <UserX className="h-10 w-10" />
-                <p className="font-semibold">{t('bk.noProfs')}</p>
-                <p className="text-xs">
-                  {t('bk.noProfsSub')}
-                </p>
-              </div>
+              <EmptyState
+                variant="compact"
+                icon={<UserX />}
+                title={t('bk.noProfs')}
+                description={t('bk.noProfsSub')}
+              />
             ) : (
-              <div className="no-scrollbar fade-x flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
+              <div className="no-scrollbar fade-x -mx-4 flex gap-4 overflow-x-auto px-4 py-1">
                 {professionals.map((p) => {
                   const isSel = selectedProf?.id === p.id;
                   return (
                     <button
                       key={p.id}
                       onClick={() => handleSelectProfessional(p)}
-                      className="group flex shrink-0 flex-col items-center gap-3 transition active:scale-[.97] focus:outline-none"
+                      aria-pressed={isSel}
+                      className="press flex w-24 shrink-0 flex-col items-center gap-2"
                     >
-                      <div className="relative">
-                        <div
-                          className="rounded-full p-1 transition-colors"
-                          style={{
-                            backgroundColor: isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`,
-                          }}
+                      <span className="relative">
+                        <span
+                          className={cn(
+                            'block rounded-full p-1 transition-colors duration-fast',
+                            isSel ? 'bg-accent' : 'bg-accent/20',
+                          )}
                         >
-                          <Avatar
-                            src={p.avatarUrl}
-                            name={p.nomeCompleto}
-                            size={null}
-                            className="h-[68px] w-[68px] text-2xl transition-transform duration-base group-hover:scale-105 md:h-[80px] md:w-[80px]"
-                          />
-                        </div>
+                          <Avatar src={p.avatarUrl} name={p.nomeCompleto} size={56} className="text-xl" />
+                        </span>
                         {isSel && (
-                          <span
-                            className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full text-white bg-accent"
-                          >
+                          <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white">
                             <Check className="h-4 w-4" />
                           </span>
                         )}
-                      </div>
-                      <div className="text-center">
-                        <p
-                          className="font-display text-base md:text-lg text-primary" style={{ fontWeight: isSel ? 700 : 600 }}
+                      </span>
+                      <span className="flex flex-col items-center">
+                        <span
+                          className={cn(
+                            'line-clamp-2 text-center font-display text-base leading-tight text-primary',
+                            isSel ? 'font-bold' : 'font-semibold',
+                          )}
                         >
                           {p.nomeCompleto}
-                        </p>
-                        <p
-                          className="eyebrow-sm"
-                        >
-                          {p.cargo ?? t('bk.specialist')}
-                        </p>
-                      </div>
+                        </span>
+                        <span className="eyebrow-sm text-center">{p.cargo ?? t('bk.specialist')}</span>
+                      </span>
                     </button>
                   );
                 })}
               </div>
             )}
           </div>
+        </section>
 
-          {/* Desktop: 2 columns layout starting from here. Mobile: stack. */}
-          <div className="mt-8 lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-10">
-            {/* Calendar */}
-            <div>
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    setSelectedDate(
-                      new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1)
-                    );
-                    setSelectedTime(null);
-                  }}
-                  className="rounded-full p-2 transition hover:bg-black/5 text-primary"
-                >
-                  <ChevronLeft className="h-7 w-7" />
-                </button>
-                <p
-                  className="font-display text-2xl font-semibold md:text-3xl text-primary"
-                >
-                  {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
-                </p>
-                <button
-                  onClick={() => {
-                    setSelectedDate(
-                      new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1)
-                    );
-                    setSelectedTime(null);
-                  }}
-                  className="rounded-full p-2 transition hover:bg-black/5 text-primary"
-                >
-                  <ChevronRight className="h-7 w-7" />
-                </button>
-              </div>
-
-              <div className="mt-4">
-                <div className="grid grid-cols-7 gap-2">
-                  {DIAS_SEMANA.map((d) => (
-                    <div
-                      key={d}
-                      className="text-center text-xs font-bold md:text-sm text-black/40"
-                    >
-                      {d}
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 grid grid-cols-7 gap-2">
-                  {calendarDays.map((cell, i) => {
-                    if (cell.day === null) return <div key={i} />;
-                    const d = cell.date!;
-                    const isPast = d < today;
-                    const dow = d.getDay();
-
-                    // Considera um dia FECHADO somente se o dado correspondente
-                    // existir e estiver explicitamente marcado `fechado === true`.
-                    // Linhas com `fechado` null/undefined ou false são tratadas
-                    // como abertas — assim a UI nunca pinta tudo vermelho
-                    // quando o BD está incompleto. Quando NÃO há nenhum dado
-                    // ainda (mapas vazios), também consideramos aberto.
-                    const isExplicitlyClosed = (cfg: any) =>
-                      !!cfg && cfg.fechado === true;
-                    let isClosed = false;
-                    const profHasData =
-                      !!selectedProf &&
-                      !!profWorkMap &&
-                      Object.keys(profWorkMap).length > 0;
-                    const clinicHasData = Object.keys(clinicConfigMap).length > 0;
-                    if (profHasData) {
-                      const cfg = profWorkMap![dow];
-                      // Sem linha para o dia → cai pra config da clínica como fallback
-                      if (cfg == null && clinicHasData) {
-                        isClosed = isExplicitlyClosed(clinicConfigMap[dow])
-                          || !clinicConfigMap[dow]; // sem linha na clínica = fechado
-                      } else {
-                        isClosed = !cfg || isExplicitlyClosed(cfg);
-                      }
-                    } else if (clinicHasData) {
-                      const cfg = clinicConfigMap[dow];
-                      isClosed = !cfg || isExplicitlyClosed(cfg);
-                    }
-                    const isFullyBlocked = blockedDaysInMonth.has(cell.day);
-                    const isUnavailable = isClosed || isFullyBlocked;
-                    const isSelected = selectedDate.getDate() === cell.day;
-                    const isSunday = dow === 0;
-                    let textColor = COLOR_INK;
-                    if (isSelected) textColor = COLOR_WHITE;
-                    else if (isPast) textColor = `${COLOR_ACCENT}66`;
-                    else if (isSunday || isUnavailable) textColor = COLOR_ERROR;
-
-                    return (
-                      <button
-                        key={i}
-                        disabled={isPast || isUnavailable}
-                        onClick={() => {
-                          // Exige escolher o profissional antes da data.
-                          if (!selectedProf) {
-                            setProfError(true);
-                            setShakeProfs(true);
-                            return;
-                          }
-                          setSelectedDate(
-                            new Date(
-                              selectedDate.getFullYear(),
-                              selectedDate.getMonth(),
-                              cell.day!
-                            )
-                          );
-                          setSelectedTime(null);
-                        }}
-                        className={cn(
-                          'flex aspect-square items-center justify-center rounded-full text-base font-medium transition md:text-lg',
-                          (isPast || isUnavailable) && 'cursor-not-allowed',
-                          !isPast && !isUnavailable && !isSelected && 'hover:bg-black/5 active:scale-95'
-                        )}
-                        style={{
-                          backgroundColor: isSelected ? COLOR_ACCENT : 'transparent',
-                          color: textColor,
-                          fontWeight: isSelected ? 700 : 500,
-                        }}
-                      >
-                        {cell.day}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Time slots */}
-            <div className="mt-8 lg:mt-0">
-              <p
-                className="eyebrow"
-              >
-                {t('bk.chooseBestTime')}
-              </p>
-              <h2
-                className="font-display text-xl font-bold md:text-2xl text-primary"
-              >
-                {t('bk.times')}
-              </h2>
-              <div className="mt-4">
-                {loadingTimes ? (
-                  <div className="flex h-32 items-center justify-center">
-                    <Spinner className="text-primary" size="md" />
-                  </div>
-                ) : timeSlots.length === 0 ? (
-                  <div className="flex h-48 flex-col items-center justify-center gap-2 text-ink-muted">
-                    {selectedProf == null ? (
-                      <Search className="h-10 w-10" />
-                    ) : (
-                      <Clock className="h-10 w-10" />
-                    )}
-                    <p className="font-semibold">
-                      {selectedProf == null
-                        ? t('bk.selectProfShort')
-                        : t('bk.noTimes')}
-                    </p>
-                    <p className="px-6 text-center text-xs">
-                      {selectedProf == null
-                        ? t('bk.selectProfHint')
-                        : t('bk.noTimesHint')}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-                    {timeSlots.map((slot) => {
-                      const isSel = selectedTime === slot.start;
-                      return (
-                        <button
-                          key={slot.start}
-                          onClick={() => {
-                            setSelectedTime(slot.start);
-                            setTimeout(() => {
-                              scrollRef.current?.scrollTo({
-                                top: scrollRef.current.scrollHeight,
-                                behavior: 'smooth',
-                              });
-                            }, 100);
-                          }}
-                          className={cn(
-                            'flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-3 transition active:scale-[.97] sm:px-3 sm:py-3',
-                            !isSel && 'hover:-translate-y-0.5'
-                          )}
-                          style={{
-                            backgroundColor: isSel ? COLOR_ACCENT : COLOR_WHITE,
-                            color: isSel ? COLOR_WHITE : COLOR_PRIMARY,
-                            border: `1.5px solid ${isSel ? COLOR_ACCENT : `${COLOR_ACCENT}33`}`,
-                            boxShadow: isSel
-                              ? `0 8px 20px ${COLOR_ACCENT}4D`
-                              : SHADOW_CARD,
-                          }}
-                        >
-                          <span className="whitespace-nowrap text-sm font-bold leading-none md:text-base">
-                            {slot.start} – {slot.end}
-                          </span>
-                          <span
-                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold leading-none"
-                            style={{
-                              color: isSel ? `${COLOR_WHITE}E6` : COLOR_INK_LIGHT,
-                            }}
-                          >
-                            <Clock className="h-3 w-3" />
-                            {slot.duration} min
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+        {/* Dia */}
+        <section className="mt-8">
+          {/* Mês centralizado; as setas trocam de mês e já caem no primeiro dia com vaga. */}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => mudarMes(-1)}
+              disabled={!podeVoltarMes}
+              className="icon-btn press text-primary disabled:opacity-30"
+              aria-label={t('bk.prevMonth')}
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <h2 key={mesTitulo} className="anim-swap font-display text-2xl font-semibold text-primary">
+              {mesTitulo}
+            </h2>
+            <button
+              type="button"
+              onClick={() => mudarMes(1)}
+              className="icon-btn press text-primary"
+              aria-label={t('bk.nextMonth')}
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
           </div>
+          <DayStrip
+            className="mt-4"
+            value={selectedDate}
+            onChange={escolherDia}
+            isUnavailable={diaIndisponivel}
+            min={today}
+            travar
+          />
+        </section>
 
-          {/* CTA */}
-          <button
-            disabled={!selectedProf || !selectedTime}
-            onClick={goToConfirmation}
-            className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition enabled:active:scale-[.99] lg:mt-10"
-            style={{
-              backgroundColor: selectedProf && selectedTime ? COLOR_PRIMARY : COLOR_DIVIDER,
-              color: selectedProf && selectedTime ? COLOR_WHITE : `${COLOR_INK}66`,
-              cursor: selectedProf && selectedTime ? 'pointer' : 'not-allowed',
-              boxShadow:
-                selectedProf && selectedTime
-                  ? `0 8px 20px ${COLOR_PRIMARY}4C`
-                  : 'none',
-            }}
-          >
-            <CalendarDays className="h-5 w-5" />
-            {t('bk.goConfirm')}
-          </button>
-          <div className="h-10" />
-        </div>
+        {/* Horário */}
+        <section className="mt-8">
+          <p className="eyebrow">{t('bk.chooseBestTime')}</p>
+          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('bk.times')}</h2>
+          <div className="mt-4">
+            {loadingTimes ? (
+              <div className="flex h-24 items-center justify-center">
+                <Spinner className="text-primary" size="md" />
+              </div>
+            ) : timeSlots.length === 0 ? (
+              <EmptyState
+                variant="compact"
+                icon={selectedProf == null ? <Search /> : <Clock />}
+                title={selectedProf == null ? t('bk.selectProfShort') : t('bk.noTimes')}
+                description={selectedProf == null ? t('bk.selectProfHint') : t('bk.noTimesHint')}
+              />
+            ) : (
+              <div className="flex flex-col gap-6">
+                {grupos.map((g) => (
+                  <div key={g.k}>
+                    <p className="meta-label mb-2">{t(`bk.${g.k}`)}</p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {g.slots.map((slot) => {
+                        const isSel = selectedTime === slot.start;
+                        return (
+                          <button
+                            key={slot.start}
+                            onClick={() => setSelectedTime(slot.start)}
+                            aria-pressed={isSel}
+                            className={cn(
+                              'press num h-11 rounded-xl border text-sm font-semibold transition-colors duration-fast',
+                              isSel
+                                ? 'border-primary bg-primary text-white shadow-card'
+                                : 'border-divider bg-white text-primary hover:border-primary/40',
+                            )}
+                          >
+                            {slot.start}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
       </div>
+
+      <StickyActionBar stack>
+        <p
+          key={resumo ?? 'vazio'}
+          className={cn(
+            'anim-swap text-center text-sm',
+            resumo ? 'font-semibold text-primary' : 'text-ink-muted',
+          )}
+        >
+          {resumo ?? t('bk.pickTime')}
+        </p>
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={!selectedProf || !selectedTime}
+          onClick={goToConfirmation}
+        >
+          {t('bk.continue')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

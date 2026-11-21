@@ -9,12 +9,14 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { PagamentoConfigPublico } from '@/types/models';
-import { cn } from '@/lib/cn';
+import { capitalize } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
-import { Spinner } from '@/components/ui/Spinner';
+import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
+import { FlowSteps } from '@/components/common/FlowSteps';
+import { usePassosReserva } from '@/hooks/usePassosReserva';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -40,6 +42,13 @@ export default function ConfirmacaoAgendamentoPage() {
     if (!clinicaId) return;
     pagamentosRepo.getConfigPublica(clinicaId).then(setPayCfg).catch(() => {});
   }, [clinicaId]);
+
+  const passos = usePassosReserva({
+    clinicaId,
+    valor: data?.priceValue ?? 0,
+    pacote: !!data?.pacote,
+    paraOutroCliente: !!data?.clientId,
+  });
 
   if (!data) {
     return (
@@ -257,208 +266,92 @@ export default function ConfirmacaoAgendamentoPage() {
   };
 
   return (
-    <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('cfm.header')} className="mb-0" />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <FlowSteps passos={passos} atual="confirmacao" />
+        <PageHeader back fit title={t('cfm.header')} />
 
-        {/* Main card */}
-        <div className="px-4 py-4 md:px-6 lg:px-8">
-          <div
-            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
-          >
-            <div className="lg:grid lg:grid-cols-2 lg:gap-0">
-              {/* Image */}
-              <div className="lg:h-full">
-                {serviceImage ? (
-                  <img
-                    src={serviceImage}
-                    alt=""
-                    className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[550px]"
-                  />
-                ) : (
-                  <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[550px] bg-primary/10"
-                  >
-                    <Sparkles className="h-16 w-16 text-primary" />
-                  </div>
-                )}
-              </div>
+        {data.clientName && (
+          <p className="mb-4 inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+            <User className="h-3 w-3" />
+            {t('cfm.clientPrefix')}
+            {data.clientName}
+          </p>
+        )}
 
-              {/* Content */}
-              <div className="p-6 md:p-8">
-                {data.clientName && (
-                  <div className="mb-3 flex justify-center">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold bg-accent/10 text-accent-bright"
-                    >
-                      <User className="h-3 w-3" />
-                      {t('cfm.clientPrefix')}{data.clientName}
-                    </span>
-                  </div>
-                )}
-
-                <h2
-                  className={cn('text-primary', 
-                    'text-center font-display font-bold leading-tight',
-                    pacoteNome ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'
-                  )}
-                >
-                  {(pacoteNome ?? serviceName) ?? ''}
-                </h2>
-
-                {pacoteNome && procedimentoNome && (
-                  <p
-                    className="mt-2 text-center text-lg font-semibold text-primary/80"
-                  >
-                    {procedimentoNome}
-                  </p>
-                )}
-                {sessaoNumero != null && (
-                  <p
-                    className="eyebrow-sm mt-1 text-center"
-                  >
-                    {t('cfm.session')} {sessaoNumero}
-                  </p>
-                )}
-
-                {/* Detail cards */}
-                <div className="mt-6 space-y-3">
-                  <DetailCard
-                    icon={<CalendarDays className="h-5 w-5 text-primary" />}
-                    label={t('cfm.dateLabel')}
-                    value={formatDateBR(date)}
-                  />
-                  <DetailCard
-                    icon={<Clock className="h-5 w-5 text-primary" />}
-                    label={t('cfm.timeLabel')}
-                    value={`${fmtTime(start)} - ${fmtTime(end)}`}
-                  />
-                  <DetailCardAvatar
-                    image={professionalImage}
-                    label={t('common.profissional')}
-                    value={professionalName}
-                  />
-                </div>
-
-                {/* Divider + Total */}
-                <div className="mt-8 border-t border-divider" />
-                <div className="mt-6 flex items-center justify-between">
-                  <span
-                    className="text-sm font-semibold text-ink"
-                  >
-                    {t('cfm.totalService')}
-                  </span>
-                  <span
-                    className="font-display text-2xl font-bold text-primary"
-                  >
-                    {servicePrice}
-                  </span>
-                </div>
-
-                {error && (
-                  <p className="mt-4 text-sm font-semibold text-status-error">{error}</p>
-                )}
-
-                {/* Desktop CTA inline */}
-                <button
-                  disabled={loading}
-                  onClick={submit}
-                  className="inline-flex mt-6 hidden w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 lg:flex bg-primary"
-                >
-                  {loading ? (
-                    <Spinner size="sm" className="text-white" />
-                  ) : (
-                    t('cfm.confirmBtn')
-                  )}
-                </button>
-              </div>
+        {/* Resumo: uma lista só, do que foi escolhido ao total */}
+        <section className="overflow-hidden rounded-2xl bg-white shadow-card">
+          <div className="flex items-center gap-4 p-5">
+            {serviceImage ? (
+              <img src={serviceImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-accent/10">
+                <Sparkles className="h-6 w-6 text-accent-bright" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="meta-label">{t('cfm.service')}</p>
+              <p className="font-display text-lg font-bold leading-tight text-primary">
+                {pacoteNome ?? serviceName}
+              </p>
+              {pacoteNome && procedimentoNome && (
+                <p className="text-sm text-ink-muted">
+                  {procedimentoNome}
+                  {sessaoNumero != null && ` · ${t('cfm.session')} ${sessaoNumero}`}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Fine print */}
-          <p
-            className="mt-8 text-center text-xs leading-relaxed text-ink-light"
-          >
-            {t('cfm.finePrint')}
-          </p>
-        </div>
+          <dl className="divide-y divide-divider border-t border-divider">
+            <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('cfm.dateLabel')}>
+              {capitalize(formatDateBR(date))}
+            </Linha>
+            <Linha icon={<Clock className="h-4 w-4" />} label={t('cfm.timeLabel')}>
+              <span className="num">
+                {fmtTime(start)} – {fmtTime(end)}
+              </span>
+            </Linha>
+            <Linha icon={<Avatar src={professionalImage} name={professionalName} size={24} className="text-xs" />} label={t('common.profissional')}>
+              {professionalName}
+            </Linha>
+          </dl>
 
-        <StickyActionBar mobileOnly stack>
-          <button
-            disabled={loading}
-            onClick={submit}
-            className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-70 bg-primary"
-          >
-            {loading ? (
-              <Spinner size="sm" className="text-white" />
-            ) : (
-              t('cfm.confirmBtn')
-            )}
-          </button>
-        </StickyActionBar>
+          <div className="flex items-center justify-between border-t border-divider bg-bg-card px-5 py-4">
+            <span className="text-sm font-semibold text-ink">{t('cfm.totalService')}</span>
+            <span className="num text-xl font-bold text-primary">{servicePrice}</span>
+          </div>
+        </section>
 
-        <div className="h-8 lg:h-12" />
+        {error && <p className="mt-4 text-sm font-semibold text-status-error">{error}</p>}
       </div>
+
+      <StickyActionBar stack>
+        <p className="text-center text-xs leading-relaxed text-ink-muted">{t('cfm.finePrint')}</p>
+        <Button size="lg" className="w-full" loading={loading} onClick={submit}>
+          {t('cfm.confirmBtn')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }
 
-function DetailCard({
+function Linha({
   icon,
   label,
-  value,
+  children,
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div
-      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
-    >
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
-      >
+    <div className="flex items-center gap-3 px-5 py-4">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
         {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="meta-label">
-          {label}
-        </p>
-        <p className="text-sm font-bold text-primary">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function DetailCardAvatar({
-  image,
-  label,
-  value,
-}: {
-  image?: string | null;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div
-      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
-    >
-      <Avatar src={image} name={value} className="shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="meta-label">
-          {label}
-        </p>
-        <p className="text-sm font-bold text-primary">
-          {value}
-        </p>
-      </div>
+      </span>
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="ml-auto min-w-0 text-right text-sm font-semibold text-primary">{children}</dd>
     </div>
   );
 }

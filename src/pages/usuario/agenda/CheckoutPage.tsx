@@ -13,6 +13,7 @@ import { COLOR_DIVIDER, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
+import { FlowSteps } from '@/components/common/FlowSteps';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -271,7 +272,11 @@ export default function CheckoutPage() {
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
-          <PageHeader back title={t('chk.header')} className="mb-0" />
+          {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
+          {/^\/c\/[^/]+\/checkout/.test(window.location.pathname) && (
+            <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
+          )}
+          <PageHeader back fit title={t('chk.header')} className="mb-0" />
         </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">

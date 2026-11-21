@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { BackButton } from './BackButton';
+import { FitText } from './FitText';
+
+/** Escala dos títulos de tela com `fit`, do maior para o menor. */
+const TITLE_STEPS = ['text-3xl', 'text-2xl', 'text-xl', 'text-lg', 'text-base'];
 
 /**
  * Cabeçalho único de tela (DESIGN.md › Cabeçalho).
@@ -16,6 +20,7 @@ export function PageHeader({
   eyebrow,
   actions,
   back,
+  fit,
   className,
 }: {
   title: ReactNode;
@@ -23,6 +28,8 @@ export function PageHeader({
   eyebrow?: ReactNode;
   actions?: ReactNode;
   back?: boolean | string | (() => void);
+  /** Título sempre em uma linha: a fonte desce na escala (3xl → base) até caber na tela. */
+  fit?: boolean;
   className?: string;
 }) {
   return (
@@ -38,9 +45,15 @@ export function PageHeader({
               onClick={typeof back === 'function' ? back : undefined}
             />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-            <h1 className="font-display text-2xl font-bold leading-tight text-primary md:text-3xl">{title}</h1>
+            {fit ? (
+              <h1 className="font-display font-bold leading-tight text-primary">
+                <FitText steps={TITLE_STEPS}>{title}</FitText>
+              </h1>
+            ) : (
+              <h1 className="font-display text-2xl font-bold leading-tight text-primary md:text-3xl">{title}</h1>
+            )}
             {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
           </div>
         </div>
