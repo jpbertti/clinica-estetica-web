@@ -93,7 +93,7 @@ function Boot() {
 
   if (!ready) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-bg">
+      <div className="flex h-dvh w-screen items-center justify-center bg-bg">
         <Spinner size="lg" className="text-primary" />
       </div>
     );

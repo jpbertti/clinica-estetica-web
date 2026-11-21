@@ -147,7 +147,7 @@ export default function AdminProdutosPage() {
         }
       />
 
-      <div className="mb-4 flex gap-2 rounded-lg border border-divider bg-white p-1 shadow-card">
+      <div className="concentric mb-4 flex gap-2 border border-divider bg-white shadow-card">
         {(
           [
             { id: 'estoque', label: t('prod.tabStock'), icon: <Package className="h-4 w-4" /> },
@@ -158,7 +158,7 @@ export default function AdminProdutosPage() {
             key={tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              'inline-flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition',
+              'inline-flex flex-1 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold transition',
               tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
             )}
           >
@@ -315,7 +315,7 @@ export default function AdminProdutosPage() {
             onChange={(e) => setPickSearch(e.target.value)}
             autoFocus
           />
-          <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+          <div className="max-h-[55dvh] space-y-2 overflow-y-auto">
             {products
               .filter((p) => p.ativo && p.estoqueAtual > 0)
               .filter((p) => p.nome.toLowerCase().includes(pickSearch.trim().toLowerCase()))

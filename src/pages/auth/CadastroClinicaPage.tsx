@@ -311,7 +311,7 @@ export default function CadastroClinicaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-dvh bg-bg">
       <main className="mx-auto max-w-5xl px-4 py-6 md:px-6">
         <div className="mx-auto max-w-3xl">
           <PageHeader

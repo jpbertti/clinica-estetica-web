@@ -67,14 +67,14 @@ export default function SuperDashboardPage() {
         title={t('sad.title')}
         subtitle={t('sad.subtitle')}
         actions={
-          <div className="inline-flex rounded-lg border border-divider bg-white p-0.5">
+          <div className="concentric [--p:2px] inline-flex border border-divider bg-white">
             {periods.map((p) => (
               <button
                 key={p.key}
                 type="button"
                 onClick={() => setPeriod(p.key)}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-xs font-semibold transition',
+                  'px-3 py-1.5 text-xs font-semibold transition',
                   period === p.key ? 'bg-primary text-white' : 'text-ink-muted hover:text-primary',
                 )}
               >

@@ -58,7 +58,7 @@ export default function CadastroPage() {
   };
 
   return (
-    <div className="min-h-screen pb-20 bg-bg">
+    <div className="min-h-dvh pb-20 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />

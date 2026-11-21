@@ -129,7 +129,7 @@ export default function PacoteSessaoSelecaoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
+      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">

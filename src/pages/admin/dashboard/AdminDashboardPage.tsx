@@ -288,13 +288,13 @@ function MetricCard({ label, value, highlighted, onClick }: { label: string; val
       onClick={onClick}
       className={cn(
         'rounded-2xl p-5 text-left shadow-card transition',
-        highlighted ? 'bg-primary text-white hover:bg-primary/90' : 'bg-white hover:bg-bg'
+        highlighted ? 'surface-dark hover:brightness-110' : 'bg-white hover:bg-bg'
       )}
     >
       <p className={cn('text-xs font-medium', highlighted ? 'text-accent-bright' : 'text-ink/70')}>
         {label}
       </p>
-      <p className={cn('mt-2 num text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
+      <p key={value} className={cn('anim-swap mt-2 num text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
         {value}
       </p>
     </button>
@@ -328,7 +328,7 @@ function StatCard({
         <span className={cn('text-xs font-semibold', alert ? 'text-status-warning' : 'text-ink-muted')}>{label}</span>
         <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>{icon}</span>
       </div>
-      <p className={cn('num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>{value}</p>
+      <p key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>{value}</p>
     </button>
   );
 }

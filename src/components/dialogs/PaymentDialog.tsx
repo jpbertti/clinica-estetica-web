@@ -344,12 +344,12 @@ export function PaymentDialog({
 
         <div>
           <label className="label">{t('pay.discount')}</label>
-          <div className="mb-2 inline-flex rounded-lg border border-divider bg-white p-1">
+          <div className="concentric mb-2 inline-flex border border-divider bg-white">
             <button
               type="button"
               onClick={() => setDescontoTipo('reais')}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold',
+                'inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold',
                 descontoTipo === 'reais' ? 'bg-primary text-white' : 'text-ink-muted'
               )}
             >
@@ -359,7 +359,7 @@ export function PaymentDialog({
               type="button"
               onClick={() => setDescontoTipo('percentual')}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold',
+                'inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold',
                 descontoTipo === 'percentual' ? 'bg-primary text-white' : 'text-ink-muted'
               )}
             >

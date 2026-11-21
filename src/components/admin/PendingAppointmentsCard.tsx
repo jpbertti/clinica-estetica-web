@@ -142,7 +142,7 @@ export function PendingAppointmentsCard({
         {total === 0 ? (
           <EmptyState variant="compact" icon={<CalendarCheck />} title={t('dash.pending.empty')} />
         ) : (
-          <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
+          <ul className="max-h-[60dvh] space-y-2 overflow-y-auto">
             {pendentes.map((a) => (
               <li
                 key={a.id}

@@ -24,7 +24,7 @@ export function ActivityTypeIcon({ tipo, className = 'h-4 w-4' }: { tipo: string
       <span className="relative inline-flex">
         <Banknote className={className} />
         <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-primary text-white">
-          <Plus className="h-2 w-2" strokeWidth={4} />
+          <Plus className="h-2 w-2 [--icon-stroke:4]" />
         </span>
       </span>
     );

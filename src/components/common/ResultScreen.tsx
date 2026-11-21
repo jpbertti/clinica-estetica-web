@@ -50,7 +50,7 @@ export function ResultScreen({
               tone === 'success' ? 'bg-primary text-white shadow-elev' : 'bg-accent/10 text-accent',
             )}
           >
-            {icon ?? <Check strokeWidth={2.5} />}
+            {icon ?? <Check className="[--icon-stroke:2.5]" />}
           </div>
           <h1 className="anim-fade mt-6 font-display text-3xl font-bold leading-tight text-primary">{title}</h1>
           {badge && <div className="anim-fade mt-3">{badge}</div>}

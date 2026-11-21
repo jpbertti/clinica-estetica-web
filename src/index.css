@@ -3,12 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #2f5e46;
-  --color-accent: #c7a36b;
-  --color-bg: #f6f4ef;
-  --color-card: #faf9f6;
-  --color-ink: #2b2b2b;
-  --color-ink-muted: #6e8f7b;
+  /* Famílias da paleta em OKLCH (DESIGN.md › Cores): matiz e croma; os tons variam a luminosidade. */
+  --green-h: 160;  --green-c: 0.066;
+  --gold-h: 78;    --gold-c: 0.085;
+  --cream-h: 89;   --cream-c: 0.007;
+  --red-h: 24;     --red-c: 0.193;
+  --blue-h: 240;   --blue-c: 0.072;
+  --amber-h: 63;   --amber-c: 0.114;
+
+  --color-primary: oklch(44.1% var(--green-c) var(--green-h));
+  --color-accent: oklch(73.5% var(--gold-c) var(--gold-h));
+  --color-bg: oklch(96.7% var(--cream-c) var(--cream-h));
+  --color-card: oklch(98.2% calc(var(--cream-c) * 0.6) var(--cream-h));
+  --color-ink: oklch(28.9% 0 0);
+  --color-ink-muted: oklch(61.9% calc(var(--green-c) * 0.73) var(--green-h));
+  --border: rgb(0 0 0 / 0.12);
 }
 
 html,
@@ -28,6 +37,15 @@ body {
 }
 
 @layer base {
+  /* Ícones no peso do texto (DESIGN.md › Ícones): o traço do ícone acompanha o
+     peso da fonte do elemento em volta. */
+  :root { --icon-stroke: 1.75; }
+  .font-normal { --icon-stroke: 1.5; }
+  .font-medium { --icon-stroke: 1.75; }
+  .font-semibold { --icon-stroke: 2; }
+  .font-bold { --icon-stroke: 2.25; }
+  svg.lucide { stroke-width: var(--icon-stroke); }
+
   h1,
   h2,
   h3,
@@ -87,12 +105,50 @@ body {
   /* Rolagem lateral (abas, chips) sem barra visível. */
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
-  /* Esmaece a borda direita: sinal de que a faixa continua ao rolar. */
-  .scroll-fade {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  /* Pontas com máscara (DESIGN.md › Pontas): o conteúdo que rola some nas bordas
+     em vez de ser cortado seco. A ponta só aparece do lado que ainda tem conteúdo
+     (timeline de rolagem); faixa que não rola fica sem ponta. */
+  .fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+    animation: v-fade-ends linear both;
+    animation-timeline: scroll(self inline);
   }
-  @media (min-width: 768px) { .scroll-fade { -webkit-mask-image: none; mask-image: none; } }
+  .fade-y {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+    animation: v-fade-ends linear both;
+    animation-timeline: scroll(self block);
+  }
+  /* Navegador sem timeline de rolagem: só a ponta final, fixa. */
+  @supports not (animation-timeline: scroll()) {
+    .fade-x, .fade-y { animation: none; --fade-b: 24px; }
+  }
+
+  /* Raio concêntrico (DESIGN.md › Raio): o filho usa o raio do pai menos a folga,
+     então as curvas ficam paralelas. Troque `--r`/`--p` com [--r:16px] [--p:8px]. */
+  .concentric {
+    --r: 0.75rem;
+    --p: 0.25rem;
+    border-radius: var(--r);
+    padding: var(--p);
+  }
+  .concentric > * { border-radius: calc(var(--r) - var(--p)); }
+
+  /* Profundidade no escuro (DESIGN.md › Fundo escuro): degradê em OKLCH, luz no
+     topo e fio claro por dentro. Cor escura chapada parece um buraco na tela.
+     Seletor dobrado para vencer o fundo e a sombra de peças como o Card. */
+  .surface-dark.surface-dark {
+    background-color: var(--color-primary);
+    background-image: linear-gradient(160deg in oklch,
+      oklch(48% var(--green-c) var(--green-h)),
+      oklch(36% calc(var(--green-c) * 0.85) var(--green-h)));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 8px 24px -12px oklch(30% var(--green-c) var(--green-h) / 0.5);
+    color: #fff;
+  }
   .card {
     @apply rounded-lg bg-bg-card p-5 shadow-card;
   }
@@ -129,7 +185,7 @@ body {
     content: '';
     flex: 0 0 28px;
     height: 1px;
-    background: theme('colors.accent.DEFAULT');
+    background: var(--color-accent);
   }
   /* Variante compacta, sem fio (cargo sob nome, legendas dentro de cards). */
   .eyebrow-sm {
@@ -176,18 +232,35 @@ body {
   --dur-slow: 400ms;   /* troca de tela, sucesso */
 }
 
+@property --fade-a { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes v-fade-ends {
+  0% { --fade-a: 0px; --fade-b: 24px; }
+  10% { --fade-a: 24px; }
+  90% { --fade-b: 24px; }
+  100% { --fade-a: 24px; --fade-b: 0px; }
+}
+
+/* Trocas com desfoque (DESIGN.md › Movimento): tudo que entra vem de um leve
+   desfoque de 4px, que some junto com a opacidade. */
 @keyframes v-rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
 }
 @keyframes v-fade {
-  from { opacity: 0; }
+  from { opacity: 0; filter: blur(4px); }
 }
 @keyframes v-modal {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  from { opacity: 0; transform: translateY(8px) scale(0.98); filter: blur(4px); }
+}
+@keyframes v-swap {
+  from { opacity: 0; filter: blur(4px); transform: translateY(2px); }
 }
 @keyframes v-pop {
   0% { opacity: 0; transform: scale(0.6); }
   100% { opacity: 1; transform: scale(1); }
+}
+@keyframes v-dim {
+  from { opacity: 0; }
 }
 @keyframes v-shimmer {
   from { background-position: 150% 0; }
@@ -200,6 +273,8 @@ body {
 .anim-rise { animation: v-rise var(--dur-base) var(--ease-brand) backwards; }
 .anim-fade { animation: v-fade var(--dur-base) var(--ease-brand) backwards; }
 .anim-pop { animation: v-pop var(--dur-slow) var(--ease-pop) backwards; }
+/* Texto que muda no lugar (mês da agenda, valor de período): use com key={valor}. */
+.anim-swap { animation: v-swap var(--dur-base) var(--ease-brand) backwards; }
 
 /* Listas: filhos entram em cascata de 40ms (no máximo 8 itens animados, < 400ms). */
 .anim-stagger > * { animation: v-rise var(--dur-base) var(--ease-brand) backwards; }
@@ -221,14 +296,14 @@ body {
   justify-content: center;
   padding: 1rem;
   background: rgb(43 43 43 / 0.5);
-  animation: v-fade var(--dur-base) var(--ease-brand) backwards;
+  animation: v-dim var(--dur-base) var(--ease-brand) backwards;
 }
 .modal-panel {
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow: hidden;
   border-radius: 1.5rem;
   background: #fff;
@@ -239,7 +314,7 @@ body {
 /* Esqueleto de carregamento (brilho passando da esquerda p/ direita). */
 .skeleton {
   border-radius: 0.75rem;
-  background: linear-gradient(90deg, #ece9e2 25%, #f6f4ef 50%, #ece9e2 75%);
+  background: linear-gradient(90deg in oklch, oklch(93.5% var(--cream-c) var(--cream-h)) 25%, var(--color-bg) 50%, oklch(93.5% var(--cream-c) var(--cream-h)) 75%);
   background-size: 200% 100%;
   animation: v-shimmer 1.4s linear infinite;
 }
@@ -282,7 +357,7 @@ body {
   border-radius: inherit;
   padding: 2px;
   background: conic-gradient(
-    from var(--clinic-angle),
+    from var(--clinic-angle) in oklch,
     transparent 8%,
     var(--color-accent) 28%,
     var(--color-primary) 50%,
@@ -333,6 +408,9 @@ select:focus-visible {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .fade-x:not(.lp-root):not(.lp-root *), .fade-y:not(.lp-root):not(.lp-root *) {
+    animation-duration: auto !important;
   }
 }
 

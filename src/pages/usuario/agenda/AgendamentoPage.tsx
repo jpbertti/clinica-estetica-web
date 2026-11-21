@@ -487,7 +487,7 @@ export default function AgendamentoPage() {
                 </p>
               </div>
             ) : (
-              <div className="no-scrollbar flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
+              <div className="no-scrollbar fade-x flex gap-5 overflow-x-auto py-2 md:gap-6 lg:gap-8">
                 {professionals.map((p) => {
                   const isSel = selectedProf?.id === p.id;
                   return (

@@ -49,8 +49,8 @@ export class ErrorBoundary extends Component<Props, State> {
       <div
         className={
           this.props.inline
-            ? 'flex min-h-[60vh] w-full flex-col items-center justify-center p-6 text-center'
-            : 'flex min-h-screen w-full flex-col items-center justify-center p-6 text-center'
+            ? 'flex min-h-[60dvh] w-full flex-col items-center justify-center p-6 text-center'
+            : 'flex min-h-dvh w-full flex-col items-center justify-center p-6 text-center'
         }
         style={this.props.inline ? undefined : { backgroundColor: COLOR_BG }}
       >

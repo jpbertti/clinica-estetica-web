@@ -21,7 +21,7 @@ export function SuperAdminShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-bg">
+    <div className="flex min-h-dvh bg-bg">
       {mobileOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 md:hidden"
@@ -32,7 +32,7 @@ export function SuperAdminShell() {
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-divider bg-white transition-transform duration-base',
-          'md:sticky md:top-0 md:h-screen md:translate-x-0',
+          'md:sticky md:top-0 md:h-dvh md:translate-x-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
         )}
       >

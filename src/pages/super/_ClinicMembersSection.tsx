@@ -307,13 +307,13 @@ function AddMemberModal({
       size="lg"
       disableBackdropClose
     >
-      <div className="mb-4 flex rounded-lg border border-divider bg-bg p-1">
+      <div className="concentric mb-4 flex border border-divider bg-bg">
         {(['existing', 'new'] as Mode[]).map((m) => (
           <button
             key={m}
             onClick={() => setMode(m)}
             className={cn(
-              'flex-1 rounded-md px-3 py-2 text-sm font-semibold transition',
+              'flex-1 px-3 py-2 text-sm font-semibold transition',
               mode === m ? 'bg-white text-primary shadow-card' : 'text-ink-muted'
             )}
           >

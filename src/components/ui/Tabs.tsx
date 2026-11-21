@@ -21,7 +21,7 @@ export function Tabs<T extends string | number>({
   return (
     <div
       role="tablist"
-      className={cn('no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-divider bg-white p-1 shadow-card', className)}
+      className={cn('concentric no-scrollbar fade-x flex gap-1 overflow-x-auto border border-divider bg-white shadow-card', className)}
     >
       {items.map((tb) => {
         const ativo = tb.id === value;
@@ -33,7 +33,7 @@ export function Tabs<T extends string | number>({
             aria-selected={ativo}
             onClick={() => onChange(tb.id)}
             className={cn(
-              'press inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors',
+              'press inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-semibold transition-colors',
               ativo ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg',
             )}
           >

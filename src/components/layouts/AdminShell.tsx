@@ -88,7 +88,7 @@ export function AdminShell() {
   const sidebarWidth = collapsed ? 'md:w-20' : 'md:w-64';
 
   return (
-    <div className="flex min-h-screen bg-bg">
+    <div className="flex min-h-dvh bg-bg">
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       {/* Overlay mobile */}
       {mobileOpen && (
@@ -104,7 +104,7 @@ export function AdminShell() {
         onMouseLeave={() => setHovered(false)}
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-divider bg-white transition-transform duration-base',
-          'md:top-0 md:h-screen md:translate-x-0 md:transition-[width] md:duration-base',
+          'md:top-0 md:h-dvh md:translate-x-0 md:transition-[width] md:duration-base',
           sidebarWidth,
           // Quando expande só por hover (não fixado), sobrepõe o conteúdo com sombra.
           expanded && !pinned && 'md:shadow-elev',

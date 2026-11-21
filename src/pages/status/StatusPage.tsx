@@ -53,7 +53,7 @@ export default function StatusPage() {
   const stateLabel = (s: HealthState) => t(`status.state.${s}`);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-dvh bg-bg">
       <header className="border-b border-divider bg-white">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
           <Link
