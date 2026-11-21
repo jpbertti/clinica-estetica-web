@@ -75,7 +75,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
           </button>
         )}
 
-        <div className="max-h-[50vh] space-y-2 overflow-y-auto">
+        <div className="fade-y max-h-[50dvh] space-y-2 overflow-y-auto">
           {loading ? (
             <p className="py-8 text-center text-sm text-ink-muted">{t('cp.loading')}</p>
           ) : clients.length === 0 ? (

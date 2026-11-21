@@ -162,7 +162,7 @@ export default function DetalhesAgendamentoPage() {
   if (!appointment) {
     return (
       <EmptyState
-        className="min-h-[60vh]"
+        className="min-h-[60dvh]"
         icon={<CalendarX />}
         title={t('cancelAppt.notFound')}
         description={t('nf.apptDesc')}
@@ -341,7 +341,7 @@ export default function DetalhesAgendamentoPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
+      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">

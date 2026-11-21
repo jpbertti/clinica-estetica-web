@@ -74,7 +74,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col pb-20 bg-bg">
+    <div className="flex min-h-dvh flex-col pb-20 bg-bg">
       {/* Cabeçalho na largura da home (landing) */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
         <PublicTopBar />

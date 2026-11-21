@@ -75,12 +75,11 @@ export default function LembreteAcaoPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-8">
+    <div className="flex min-h-dvh items-center justify-center bg-bg px-4 py-8">
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-elev">
         {/* Cabeçalho */}
         <div
-          className="px-6 py-5 text-center"
-          style={{ background: `linear-gradient(135deg, ${COLOR_PRIMARY}, ${COLOR_PRIMARY}E6)` }}
+          className="surface-dark px-6 py-5 text-center"
         >
           <span className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white">
             <CalendarDays className="h-6 w-6" />

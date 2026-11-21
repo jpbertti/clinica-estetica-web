@@ -114,7 +114,7 @@ export function Modal({
             </button>
           </header>
         )}
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="fade-y flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <footer className="border-t border-divider px-6 py-4">{footer}</footer>}
       </div>
     </div>

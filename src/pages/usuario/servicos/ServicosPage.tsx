@@ -311,7 +311,7 @@ export default function ServicosPage() {
         <div
           className="sticky top-[60px] z-20 border-b md:top-[68px] bg-bg border-accent/10"
         >
-          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar scroll-fade">
+          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-1 overflow-x-auto px-2 md:px-6 no-scrollbar fade-x">
             <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
             <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
             <TabItem label={t('nav.profissionais')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />

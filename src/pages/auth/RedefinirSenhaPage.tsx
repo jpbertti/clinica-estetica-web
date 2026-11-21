@@ -81,8 +81,8 @@ export default function RedefinirSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
+    <div className="min-h-dvh bg-bg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
         <div className="mt-12 px-10 text-center">
           <h1
             className="font-display text-3xl font-bold leading-tight text-primary"

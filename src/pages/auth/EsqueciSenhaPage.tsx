@@ -44,8 +44,8 @@ export default function EsqueciSenhaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
+    <div className="min-h-dvh bg-bg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
         {/* Header with Back Button */}
         <div className="p-6">
           <button

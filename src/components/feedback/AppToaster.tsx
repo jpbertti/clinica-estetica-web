@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/Spinner';
  * passam por aqui: um único visual, no topo e no centro, com fechar.
  */
 const KIND: Record<string, { icon: React.ReactNode; dot: string }> = {
-  success: { icon: <Check className="h-4 w-4" strokeWidth={2.5} />, dot: 'bg-primary text-white' },
+  success: { icon: <Check className="h-4 w-4 [--icon-stroke:2.5]" />, dot: 'bg-primary text-white' },
   error: { icon: <AlertCircle className="h-4 w-4" />, dot: 'bg-status-error text-white' },
   blank: { icon: <Info className="h-4 w-4" />, dot: 'bg-soft-gold text-accent' },
   loading: { icon: <Spinner size="sm" className="text-primary" />, dot: 'bg-soft-green' },
@@ -21,7 +21,7 @@ function ToastCard({ t }: { t: Toast }) {
       {...t.ariaProps}
       className={cn(
         'pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-divider bg-white py-3 pl-4 pr-2 shadow-elev transition-all duration-base',
-        t.visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
+        t.visible ? 'translate-y-0 opacity-100 blur-0' : '-translate-y-2 opacity-0 blur-[4px]',
       )}
     >
       <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full', k.dot)} aria-hidden>

@@ -180,7 +180,7 @@ export default function PerfilPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
+      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-16">
         {/* Cabeçalho do cliente (igual ao da home/agenda logada) */}

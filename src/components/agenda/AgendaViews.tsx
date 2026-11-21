@@ -176,7 +176,7 @@ export function ActionMenu({
         <div
           ref={menuRef}
           style={{ top: pos.top, bottom: pos.bottom, right: pos.right }}
-          className="fixed z-50 max-h-[80vh] w-56 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
+          className="fixed z-50 max-h-[80dvh] w-56 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
         >
           {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
           <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>

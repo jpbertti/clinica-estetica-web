@@ -512,7 +512,10 @@ export default function ProfissionalAgendaPage() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="font-display text-xl font-bold text-primary">
+            <p
+              key={`${selectedDate.getFullYear()}-${selectedDate.getMonth()}`}
+              className="anim-swap font-display text-xl font-bold text-primary"
+            >
               {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
             </p>
             <button
@@ -560,11 +563,11 @@ export default function ProfissionalAgendaPage() {
             </div>
 
             {/* View mode toggle */}
-            <div className="inline-flex rounded-lg border border-divider bg-white p-1">
+            <div className="concentric inline-flex border border-divider bg-white">
               <button
                 onClick={() => setViewMode('list')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'list' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewList')}
@@ -574,7 +577,7 @@ export default function ProfissionalAgendaPage() {
               <button
                 onClick={() => setViewMode('grid')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewGrid')}
@@ -584,7 +587,7 @@ export default function ProfissionalAgendaPage() {
               <button
                 onClick={() => setViewMode('monthly')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'monthly' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewMonth')}

@@ -145,7 +145,7 @@ export default function AgendaPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
+      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl">
         {/* Cabeçalho do cliente (igual ao da home logada) */}
@@ -670,7 +670,7 @@ function PromoCarousel({
         onClick={() => onSelect(item)}
         className="relative block h-[200px] w-full overflow-hidden rounded-[30px] shadow-card transition-all hover:shadow-elev active:scale-[.99] md:h-[260px]"
         style={{
-          backgroundImage: `linear-gradient(${COLOR_INK}59, ${COLOR_INK}59), url('${item.imagemUrl ?? ''}')`,
+          backgroundImage: `linear-gradient(in oklch, ${COLOR_INK}59, ${COLOR_INK}59), url('${item.imagemUrl ?? ''}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -788,7 +788,7 @@ function EvaluationSummary({
             >
               {t('cli.agenda.sharedPhotos')}
             </p>
-            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            <div className="no-scrollbar fade-x mt-3 flex gap-2 overflow-x-auto">
               {evaluation.fotos.map((url, i) => (
                 <img
                   key={i}

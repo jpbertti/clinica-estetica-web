@@ -49,7 +49,7 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
-### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`)
+### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`; em OKLCH, ver Ajustes finos)
 
 | Papel | Classe | Constante |
 |---|---|---|
@@ -57,7 +57,7 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 | Dourado | `accent` (fundo/ícone), `text-accent` (texto), `text-accent-bright` (texto no escuro), `accent-light` | `COLOR_ACCENT`, `COLOR_ACCENT_INK`, `COLOR_ACCENT_LIGHT` |
 | Fundo | `bg`, `bg-card`, `white`, `soft-green` | `COLOR_BG`, `COLOR_BG_CARD`, `COLOR_WHITE`, `COLOR_SOFT_GREEN` |
 | Texto | `ink`, `ink-muted`, `ink-light` | `COLOR_INK`, `COLOR_INK_MUTED`, `COLOR_INK_LIGHT` |
-| Linha | `divider` | `COLOR_DIVIDER` |
+| Linha | `divider` (preto 12%, transparente) | `COLOR_DIVIDER` |
 | Erro | `status-error`, `status-error-light` | `COLOR_ERROR…` |
 | Aviso | `status-warning` (âmbar escuro), `status-warning-light` | `COLOR_WARNING…` |
 | Informação | `status-info` (azul-ardósia), `status-info-light` | `COLOR_INFO…` |
@@ -68,6 +68,37 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Indicadores** (cartões de número do painel): ícone e número sempre em verde. Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.
+
+## Ajustes finos
+
+Nove detalhes que valem em toda tela nova. O teste `src/theme/refinos.test.ts` cobra os que dá para checar no código.
+
+### Raio concêntrico
+Peça arredondada dentro de outra, com folga pequena (seletor segmentado, abas, lista de opções num quadro), usa raio do filho = raio do pai − folga, para as curvas ficarem paralelas. Use `.concentric` no contêiner: ele aplica `--r` (12px) e `--p` (4px) e os filhos diretos recebem `calc(var(--r) - var(--p))`. Para outra medida: `concentric [--p:8px]`. Não coloque `rounded-*` nos filhos. Quando a folga é igual ou maior que o raio (ícone dentro de card com `p-4`), a regra não se aplica.
+
+### Bordas transparentes
+Borda é preto com 12% de opacidade (`border-divider` = `rgb(0 0 0 / 0.12)`), nunca cinza sólido. No branco dá o mesmo tom de antes; no creme, no verde-claro ou sobre foto, ela acompanha o fundo em vez de virar uma linha cinza por cima.
+
+### Paleta em OKLCH
+As cores ficam em OKLCH: cada família tem matiz e croma (`--green-h`/`--green-c`, `--gold-…`, `--cream-…`, `--red-…`, `--blue-…`, `--amber-…` em `index.css`) e os tons variam só a luminosidade, por exemplo `oklch(44.1% var(--green-c) var(--green-h))`. Tom novo é a mesma família com outra luminosidade, nunca um hex avulso. Os valores batem com a paleta anterior (diferença de no máximo 2/255). `src/theme/tokens.ts` continua em hex porque o código monta transparência colando o sufixo (`${COLOR_PRIMARY}1A`).
+
+### Degradês em OKLCH
+Todo degradê mistura em OKLCH: `linear-gradient(135deg in oklch, …)`. Assim a passagem entre duas cores não fica acinzentada nem "suja" no meio. As classes `bg-gradient-to-*` já saem assim (configurado no `tailwind.config.ts`).
+
+### Ícones no peso do texto
+O traço do ícone acompanha o peso da fonte em volta: `font-normal` 1,5 · `font-medium` 1,75 · `font-semibold` 2 · `font-bold` 2,25 (fora disso, 1,75). Não passe `strokeWidth` no ícone; no caso raro de precisar (o "+" de 8px, o check do selo), use `[--icon-stroke:2.5]` na classe.
+
+### Pontas com máscara
+Conteúdo que rola some nas bordas com `mask-image: linear-gradient(…)` em vez de ser cortado seco: `.fade-x` em faixas que rolam para o lado (abas, filtros, profissionais), `.fade-y` em listas que rolam dentro do modal. A ponta só aparece do lado que ainda tem conteúdo, e faixa que não rola não esmaece. Onde o navegador não suporta timeline de rolagem, fica só a ponta final.
+
+### Trocas com desfoque
+O que entra na tela vem de um desfoque leve (`filter: blur(4px)`) junto com a opacidade: troca de tela, itens de lista, modal e aviso rápido. Texto que muda no lugar (mês da agenda, número do painel ao trocar o período) usa `.anim-swap` com `key={valor}`. O fundo escurecido do modal só esmaece, sem desfoque.
+
+### Profundidade no escuro
+Superfície verde escura não é cor chapada: use `.surface-dark` (degradê em OKLCH do verde 48% ao 36%, luz de 1px no topo, fio claro por dentro e sombra verde). Vale para o faturamento do painel, o total do Caixa, os cabeçalhos escuros (início guiado, lembrete, pacote) e o destaque da assinatura. Nada de `linear-gradient(${COLOR_PRIMARY}…)` feito à mão.
+
+### Altura dinâmica
+Altura de tela é `dvh`, nunca `vh`: `min-h-dvh`, `h-dvh`, `max-h-[90dvh]`, `min-h-[calc(100dvh-80px)]`. No celular a barra do navegador aparece e some; com `vh` o rodapé e o botão fixo ficam escondidos atrás dela.
 
 ## Cabeçalho de tela
 

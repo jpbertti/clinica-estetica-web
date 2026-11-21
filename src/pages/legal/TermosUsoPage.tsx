@@ -6,7 +6,7 @@ import { useT } from '@/i18n';
 export default function TermosUsoPage() {
   const t = useT();
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-dvh bg-bg">
       <header className="border-b border-divider bg-white">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
           <Link to="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">

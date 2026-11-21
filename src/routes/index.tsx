@@ -14,7 +14,7 @@ import { SuperAdminShell } from '@/components/layouts/SuperAdminShell';
 /** Spinner leve para o fallback do Suspense enquanto o chunk carrega. */
 function PageLoader() {
   return (
-    <div className="loading-delay flex min-h-[60vh] w-full items-center justify-center text-primary">
+    <div className="loading-delay flex min-h-[60dvh] w-full items-center justify-center text-primary">
       <Spinner size="lg" />
     </div>
   );

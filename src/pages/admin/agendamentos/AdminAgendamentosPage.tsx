@@ -671,7 +671,7 @@ export default function AdminAgendamentosPage() {
 
       {/* Seletor de profissional */}
       <Card className="mb-3 !p-2 md:!p-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar fade-x flex gap-2 overflow-x-auto pb-1">
           <ProfessionalPill
             label={tr('common.todos')}
             avatar={null}
@@ -699,7 +699,10 @@ export default function AdminAgendamentosPage() {
             <button onClick={() => changeMonth(-1)} className="rounded-full p-2 text-primary hover:bg-bg" aria-label={tr('agenda.prevMonth')}>
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="truncate font-display text-lg font-bold text-primary md:text-xl">
+            <p
+              key={`${selectedDate.getFullYear()}-${selectedDate.getMonth()}`}
+              className="anim-swap truncate font-display text-lg font-bold text-primary md:text-xl"
+            >
               {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
             </p>
             <button onClick={() => changeMonth(1)} className="rounded-full p-2 text-primary hover:bg-bg" aria-label={tr('agenda.nextMonth')}>
@@ -741,11 +744,11 @@ export default function AdminAgendamentosPage() {
               )}
             </div>
 
-            <div className="inline-flex rounded-lg border border-divider bg-white p-1">
+            <div className="concentric inline-flex border border-divider bg-white">
               <button
                 onClick={() => setViewMode('list')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'list' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewList')}
@@ -756,7 +759,7 @@ export default function AdminAgendamentosPage() {
               <button
                 onClick={() => setViewMode('grid')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewGrid')}
@@ -766,7 +769,7 @@ export default function AdminAgendamentosPage() {
               <button
                 onClick={() => setViewMode('monthly')}
                 className={cn(
-                  'rounded-md px-2 py-1.5 text-primary',
+                  'px-2 py-1.5 text-primary',
                   viewMode === 'monthly' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
                 )}
                 title={tr('agenda.viewMonth')}
@@ -835,7 +838,7 @@ export default function AdminAgendamentosPage() {
       </Card>
 
       {viewMode !== 'monthly' && (
-        <p className="mb-3 font-display text-sm font-bold text-primary md:text-base">
+        <p key={selectedDate.toDateString()} className="anim-swap mb-3 font-display text-sm font-bold text-primary md:text-base">
           {selectedDate.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
         </p>
       )}

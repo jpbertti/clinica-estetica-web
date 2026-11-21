@@ -284,7 +284,7 @@ function OpenState({
 
   return (
     <div className="space-y-6">
-      <Card className="bg-primary text-white">
+      <Card className="surface-dark">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-accent-bright">{t('caixa.expectedBalance')}</p>

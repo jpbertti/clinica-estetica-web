@@ -46,8 +46,8 @@ export const ASSINATURA_CSS = `
 .vas .btn-sm{height:36px;padding:0 16px;font-size:14px;margin-top:12px;}
 .vas .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
 
-.vas .hero-sub{background:linear-gradient(150deg,var(--green) 0%,var(--green-700) 100%);border-radius:var(--r-xl);color:#fff;padding:32px 40px;position:relative;overflow:hidden;box-shadow:var(--sh-lg);margin-bottom:24px;}
-.vas .hero-sub::before{content:"";position:absolute;top:-150px;right:-80px;width:460px;height:460px;background:radial-gradient(circle,rgba(199,163,107,0.28),transparent 62%);pointer-events:none;}
+.vas .hero-sub{background:linear-gradient(150deg in oklch,var(--green) 0%,var(--green-700) 100%);box-shadow:inset 0 1px 0 rgb(255 255 255/.12),inset 0 0 0 1px rgb(255 255 255/.06),var(--sh-md, 0 8px 24px -12px rgb(0 0 0/.3));border-radius:var(--r-xl);color:#fff;padding:32px 40px;position:relative;overflow:hidden;box-shadow:var(--sh-lg);margin-bottom:24px;}
+.vas .hero-sub::before{content:"";position:absolute;top:-150px;right:-80px;width:460px;height:460px;background:radial-gradient(circle in oklch,rgba(199,163,107,0.28),transparent 62%);pointer-events:none;}
 .vas .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;}
 .vas .hero-l .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);border-radius:var(--r-pill);padding:6px 16px;font-size:12px;font-weight:600;}
 .vas .hero-l .tag .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(199,163,107,0.25);}
@@ -78,7 +78,7 @@ export const ASSINATURA_CSS = `
 .vas .plans{display:grid;gap:12px;padding:24px 24px 0;}
 .vas .plan{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;border:1.5px solid var(--divider);border-radius:var(--r-md);padding:20px 20px;background:var(--white);cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s;}
 .vas .plan:hover{border-color:rgba(47,94,70,0.4);box-shadow:var(--sh-xs);}
-.vas .plan.sel{border-color:var(--green);background:linear-gradient(120deg,#fff,var(--green-50));box-shadow:var(--sh-sm);}
+.vas .plan.sel{border-color:var(--green);background:linear-gradient(120deg in oklch,#fff,var(--green-50));box-shadow:var(--sh-sm);}
 .vas .plan .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--divider);display:grid;place-items:center;transition:border-color .2s;flex:none;}
 .vas .plan.sel .radio{border-color:var(--green);}
 .vas .plan .radio span{width:11px;height:11px;border-radius:50%;background:var(--green);transform:scale(0);transition:transform .2s var(--ease);}
@@ -96,7 +96,7 @@ export const ASSINATURA_CSS = `
 .vas .change-foot .summ .new{color:var(--gold-600);}
 
 .vas .pay-current{margin:20px 24px 0;display:flex;align-items:center;gap:16px;background:var(--white);border:1px solid var(--divider);border-radius:var(--r-md);padding:16px 20px;}
-.vas .brand-card{width:48px;height:32px;border-radius:7px;background:linear-gradient(135deg,#1a2b6b,#3454c4);position:relative;flex:none;box-shadow:var(--sh-xs);}
+.vas .brand-card{width:48px;height:32px;border-radius:7px;background:linear-gradient(135deg in oklch,#1a2b6b,#3454c4);position:relative;flex:none;box-shadow:var(--sh-xs);}
 .vas .brand-card::after{content:"";position:absolute;right:6px;bottom:6px;width:16px;height:11px;border-radius:50%;background:#f0a02e;opacity:.92;box-shadow:-7px 0 0 #e74c3c;}
 .vas .pay-current .pi{flex:1;min-width:0;}
 .vas .pay-current .pi .t{font-size:14.5px;font-weight:700;color:var(--ink);}

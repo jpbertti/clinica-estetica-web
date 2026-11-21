@@ -382,7 +382,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                     {t('resch.noTimes')}
                   </div>
                 ) : (
-                  <div className="mt-3 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1">
+                  <div className="mt-3 fade-y grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1">
                     {slots.map((s) => {
                       const isSel = selectedStartTime === s.start;
                       return (

@@ -39,7 +39,7 @@ export function UsuarioShell() {
   }, [clinicaId]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg pb-20">
+    <div className="flex min-h-dvh flex-col bg-bg pb-20">
       <a href="#conteudo" className="skip-link">{t('common.skipToContent')}</a>
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6 lg:px-8 focus:outline-none">
         <RouteErrorBoundary>

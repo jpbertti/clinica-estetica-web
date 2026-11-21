@@ -10,7 +10,7 @@ import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { COLOR_ACCENT, COLOR_ERROR, COLOR_ERROR_LIGHT, COLOR_PRIMARY, COLOR_SOFT_GREEN, COLOR_WHITE } from '@/theme/tokens';
+import { COLOR_ACCENT, COLOR_ERROR, COLOR_ERROR_LIGHT, COLOR_SOFT_GREEN, COLOR_WHITE } from '@/theme/tokens';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -52,7 +52,7 @@ export default function MeusPacotesPage() {
 
   return (
     <div
-      className="-mx-4 -mt-6 min-h-[calc(100vh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
+      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-10">
         <div className="gutter pt-6">
@@ -155,10 +155,7 @@ function PackageCard({
     >
       {/* Header gradient */}
       <div
-        className="p-5"
-        style={{
-          background: `linear-gradient(135deg, ${COLOR_PRIMARY}, ${COLOR_PRIMARY}CC)`,
-        }}
+        className="surface-dark p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <h3 className="flex-1 font-display text-xl font-bold leading-tight text-white">

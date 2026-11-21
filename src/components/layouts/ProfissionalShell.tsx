@@ -50,7 +50,7 @@ export function ProfissionalShell() {
   }, [userId, location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg">
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-divider bg-white">

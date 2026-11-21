@@ -22,7 +22,7 @@ export default function ServicoDetalhesPage() {
   if (!service) {
     return (
       <EmptyState
-        className="min-h-[60vh]"
+        className="min-h-[60dvh]"
         icon={<SearchX />}
         title={t('cli.svc.notFound')}
         description={t('nf.svcDesc')}
@@ -36,7 +36,7 @@ export default function ServicoDetalhesPage() {
   const promo = isServicePromo(service);
 
   return (
-    <div className="-mx-4 -mt-6 flex min-h-[calc(100vh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg">
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
           <PageHeader back title={t('cli.svc.title')} className="mb-0" />

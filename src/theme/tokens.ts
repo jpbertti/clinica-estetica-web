@@ -21,7 +21,7 @@ export const COLOR_BG_CARD = '#FAF9F6';
 
 export const COLOR_INK = '#2B2B2B';
 export const COLOR_INK_MUTED = '#6E8F7B';
-export const COLOR_DIVIDER = '#E0E0E0';
+export const COLOR_DIVIDER = 'rgb(0 0 0 / 0.12)'; // borda transparente (DESIGN.md › Bordas)
 export const COLOR_INK_LIGHT = 'rgba(0,0,0,0.54)';
 export const COLOR_WHITE = '#FFFFFF';
 export const COLOR_SOFT_GREEN = '#E9F0EC';

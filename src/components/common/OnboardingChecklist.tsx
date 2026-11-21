@@ -141,8 +141,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     <div className="mb-6 overflow-hidden rounded-2xl border shadow-card border-accent/30">
       {/* Cabeçalho */}
       <div
-        className="flex items-start justify-between gap-3 px-5 py-4"
-        style={{ background: `linear-gradient(135deg, ${COLOR_PRIMARY}, ${COLOR_PRIMARY}E6)` }}
+        className="surface-dark flex items-start justify-between gap-3 px-5 py-4"
       >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">

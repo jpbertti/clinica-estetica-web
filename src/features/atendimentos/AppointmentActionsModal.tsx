@@ -236,13 +236,13 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
               )}
             </div>
             {statusOpen && (
-              <div className="mt-2 space-y-1 rounded-xl border border-divider p-2">
+              <div className="concentric [--p:8px] mt-2 space-y-1 border border-divider">
                 {STATUS_OPCOES.filter((o) => o.value !== appointment.status).map((o) => (
                   <button
                     key={o.value}
                     disabled={busy}
                     onClick={() => changeStatus(o.value)}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-bg"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg"
                   >
                     <o.icon className={`h-4 w-4 ${o.color}`} />
                     {o.label}

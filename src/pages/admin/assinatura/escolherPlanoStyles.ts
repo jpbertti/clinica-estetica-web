@@ -20,7 +20,7 @@ export const ESCOLHER_PLANO_CSS = `
 .vep button{font-family:inherit;cursor:pointer;}
 .vep ul{list-style:none;padding:0;margin:0;}
 
-.vep .trial{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,var(--gold-light),#fff);border:1px solid rgba(199,163,107,0.5);border-radius:var(--r-lg);padding:16px 24px;margin-bottom:32px;box-shadow:var(--sh-xs);}
+.vep .trial{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg in oklch,var(--gold-light),#fff);border:1px solid rgba(199,163,107,0.5);border-radius:var(--r-lg);padding:16px 24px;margin-bottom:32px;box-shadow:var(--sh-xs);}
 .vep .trial .ic{width:40px;height:40px;border-radius:11px;background:var(--gold);color:var(--green-900);display:grid;place-items:center;flex:none;}
 .vep .trial .ic svg{width:20px;height:20px;}
 .vep .trial .t{flex:1;}
@@ -44,7 +44,7 @@ export const ESCOLHER_PLANO_CSS = `
 .vep .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px;align-items:stretch;}
 .vep .plan{position:relative;background:var(--card);border:1.5px solid var(--divider);border-radius:var(--r-xl);padding:32px 32px;box-shadow:var(--sh-xs);display:flex;flex-direction:column;cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .25s;}
 .vep .plan:hover{transform:translateY(-5px);box-shadow:var(--sh-md);border-color:rgba(199,163,107,0.5);}
-.vep .plan.featured{background:linear-gradient(172deg,#fff,var(--green-50));border-color:var(--green);box-shadow:var(--sh-lg);}
+.vep .plan.featured{background:linear-gradient(172deg in oklch,#fff,var(--green-50));border-color:var(--green);box-shadow:var(--sh-lg);}
 .vep .plan.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(47,94,70,0.12),var(--sh-md);}
 .vep .plan-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;font-size:12px;font-weight:700;padding:6px 16px;border-radius:var(--r-pill);box-shadow:var(--sh-sm);letter-spacing:.03em;}
 .vep .plan .ptop{display:flex;align-items:center;justify-content:space-between;}
