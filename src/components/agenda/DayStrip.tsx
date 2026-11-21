@@ -18,11 +18,17 @@ export function DayStrip({
   value,
   onChange,
   isUnavailable,
+  min,
+  travar,
   className,
 }: {
   value: Date;
   onChange: (d: Date) => void;
   isUnavailable?: (d: Date) => boolean;
+  /** Primeiro dia que pode ser escolhido (ex.: hoje, na reserva do cliente). */
+  min?: Date;
+  /** Reserva: dia sem vaga não pode ser tocado e as setas pulam para o próximo dia com vaga. */
+  travar?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -50,13 +56,26 @@ export function DayStrip({
   const half = Math.floor(count / 2);
   const days = Array.from({ length: count }, (_, i) => addDays(value, i - half));
   const today = new Date();
+  const antesDoMin = (d: Date) =>
+    !!min && new Date(d.getFullYear(), d.getMonth(), d.getDate()) < new Date(min.getFullYear(), min.getMonth(), min.getDate());
+  const bloqueado = (d: Date) => antesDoMin(d) || (!!travar && (isUnavailable?.(d) ?? false));
+  // Seta: anda um dia; no modo travado, pula até o próximo dia livre (até 60 dias).
+  const passo = (dir: 1 | -1) => {
+    let d = addDays(value, dir);
+    if (travar) {
+      for (let i = 0; i < 60 && bloqueado(d); i++) d = addDays(d, dir);
+    }
+    if (!antesDoMin(d) && !(travar && bloqueado(d))) onChange(d);
+  };
+  const podeVoltar = !min || !antesDoMin(addDays(value, -1)) && (!travar || Array.from({ length: 60 }, (_, i) => addDays(value, -(i + 1))).some((d) => !bloqueado(d)));
 
   return (
     <div className={cn('flex items-center gap-1', className)}>
       <button
         type="button"
-        onClick={() => onChange(addDays(value, -1))}
-        className="icon-btn press w-8 shrink-0 text-primary"
+        onClick={() => passo(-1)}
+        disabled={!podeVoltar}
+        className="icon-btn press w-8 shrink-0 text-primary disabled:opacity-30"
         aria-label={t('agenda.prevDay')}
       >
         <ChevronLeft className="h-5 w-5" />
@@ -70,6 +89,23 @@ export function DayStrip({
         {days.map((day) => {
           const sel = sameDay(day, value);
           const off = isUnavailable?.(day) ?? false;
+          if (bloqueado(day) && !sel) {
+            // Reserva: dia passado ou sem vaga fica apagado e não responde ao toque.
+            return (
+              <button
+                key={day.toDateString()}
+                type="button"
+                disabled
+                aria-label={day.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
+                className="flex h-16 flex-col items-center justify-center rounded-2xl border border-transparent text-ink-muted/50"
+              >
+                <span className="text-xs font-semibold">
+                  {day.toLocaleDateString(lang, { weekday: 'short' }).replace('.', '').slice(0, 3)}
+                </span>
+                <span className="num text-lg font-bold leading-tight line-through decoration-1">{day.getDate()}</span>
+              </button>
+            );
+          }
           return (
             <button
               key={day.toDateString()}
@@ -104,7 +140,7 @@ export function DayStrip({
 
       <button
         type="button"
-        onClick={() => onChange(addDays(value, 1))}
+        onClick={() => passo(1)}
         className="icon-btn press w-8 shrink-0 text-primary"
         aria-label={t('agenda.nextDay')}
       >

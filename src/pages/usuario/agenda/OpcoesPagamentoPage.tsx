@@ -8,6 +8,7 @@ import { CpfModal } from '@/components/dialogs/CpfModal';
 import { COLOR_PRIMARY, } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { FlowSteps } from '@/components/common/FlowSteps';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 
@@ -74,7 +75,8 @@ export default function OpcoesPagamentoPage() {
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
-          <PageHeader back title={t('opt.header')} className="mb-0" />
+          <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
+          <PageHeader back fit title={t('opt.header')} className="mb-0" />
         </div>
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
