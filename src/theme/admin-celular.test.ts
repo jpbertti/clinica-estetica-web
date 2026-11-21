@@ -14,7 +14,9 @@ const AGENDA = 'pages/admin/agendamentos/AdminAgendamentosPage.tsx';
 const AGENDA_VIEWS = 'components/agenda/AgendaViews.tsx';
 const CLIENTES = 'pages/admin/clientes/AdminClientesPage.tsx';
 const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA];
+const CAIXA = 'pages/admin/financeiro/AdminCaixaPage.tsx';
+const CAIXA_HIST = 'pages/admin/financeiro/AdminCaixaHistoryPage.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -60,6 +62,22 @@ describe('admin e profissional no celular', () => {
     expect(/<h2[^>]*>\{client\.nomeCompleto\}/.test(s), 'Nome não se repete abaixo do título').toBe(false);
     expect(/phoneMask\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
     expect(/clidet\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
+  });
+
+  it('Caixa: sem subtítulo, ações logo abaixo do saldo, sem cartões de métrica', () => {
+    const s = ler(CAIXA);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Caixa sem subtítulo').toBe(false);
+    expect(/MetricCard/.test(s), 'Métricas viraram lista Entradas e saídas').toBe(false);
+    const saldo = s.indexOf("t('caixa.expectedBalance')");
+    const fechar = s.indexOf("t('caixa.closeCash')");
+    const fluxo = s.indexOf("t('caixa.flowTitle')");
+    expect(saldo > -1 && saldo < fechar && fechar < fluxo, 'Sangria/Fechar logo abaixo do saldo').toBe(true);
+  });
+
+  it('Histórico de caixas: sem subtítulo nem cartão no filtro', () => {
+    const s = ler(CAIXA_HIST);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Histórico sem subtítulo').toBe(false);
+    expect(/caixahist\.countMany/.test(s), 'Título com a contagem').toBe(true);
   });
 
   it('listas divididas não usam .concentric', () => {

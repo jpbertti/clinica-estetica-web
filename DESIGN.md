@@ -241,6 +241,13 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Nome só no título; embaixo, foto ou inicial, "Cliente desde" e telefone formatado (`phoneMask`).
   - Informações: "Contato · Dados de contato" e "Anotações da clínica · Observações"; números em `.num`, copiar em `.icon-btn`.
   - Agendamentos: "N atendimentos · Histórico"; cada um em três linhas: serviço, data · hora · profissional, selos de status e pagamento com o valor à direita.
+- **Caixa (`/admin/caixa`):**
+  - Título **Caixa** sem subtítulo; Histórico como `.icon-btn` no celular.
+  - Aberto: saldo esperado no cartão escuro com "Saldo inicial · Aberto às" numa linha; **Sangria** e **Fechar caixa** logo abaixo, nunca no fim da tela.
+  - "Entradas e saídas" em lista (Entradas, Saídas, Sangrias) com sinal de menos nas saídas; a contagem de movimentações vai no sobretítulo.
+  - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
+  - Fechado: `EmptyState` com Abrir caixa hoje.
+- **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 
 ## Estado vazio

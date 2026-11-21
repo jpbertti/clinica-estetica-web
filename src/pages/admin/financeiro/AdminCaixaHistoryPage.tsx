@@ -15,7 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { currency, dateBR, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -94,104 +94,116 @@ export default function AdminCaixaHistoryPage() {
   };
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(`${base}/caixa`)}
         title={t('caixahist.title')}
-        subtitle={`${items.length} ${t('caixahist.sessions')}`}
       />
 
-      <Card className="mb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="date"
-            label={t('caixahist.filterByDate')}
-            value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
-            className="md:flex-1"
-          />
-          {filterDate && (
-            <button
-              onClick={() => setFilterDate('')}
-              className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
-              title={t('common.limpar')}
-            >
-              <RotateCcw className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </Card>
+      {/* Filtro por data, sem moldura */}
+      <div className="mb-8 flex items-end gap-2">
+        <Input
+          type="date"
+          label={t('caixahist.filterByDate')}
+          value={filterDate}
+          onChange={(e) => setFilterDate(e.target.value)}
+          className="flex-1"
+        />
+        {filterDate && (
+          <button
+            type="button"
+            onClick={() => setFilterDate('')}
+            className="icon-btn mb-1"
+            title={t('common.limpar')}
+            aria-label={t('common.limpar')}
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       {loading ? (
         <Loading />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={<History className="h-10 w-10" />}
+          icon={<History className="h-7 w-7" />}
           title={filterDate ? `${t('caixahist.noneOn')} ${dateBR(filterDate)}` : t('caixahist.noHistory')}
+          description={filterDate ? undefined : t('caixahist.noHistoryDesc')}
         />
       ) : (
-        <div className="space-y-3">
-          {filtered.map((c) => {
-            const isOpen = expanded.has(c.id);
-            const isFechado = c.status === 'fechado';
-            return (
-              <Card key={c.id} className="!p-0">
-                <button
-                  onClick={() => toggle(c.id)}
-                  className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-bg"
-                >
-                  <span className={cn('rounded-full p-2', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
-                    {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-display text-base font-bold text-primary">
-                      {dateBR(c.abertoEm)}
-                    </p>
-                    <p className="text-xs text-ink-muted">
-                      {isFechado
-                        ? `${t('caixahist.closedOn')} ${dateTimeBR(c.fechadoEm)}`
-                        : `${t('caixahist.openedOn')} ${dateTimeBR(c.abertoEm)}`}
-                    </p>
-                  </div>
-                  <Badge tone={isFechado ? 'neutral' : 'success'}>
-                    {isFechado ? t('caixahist.closed') : t('caixahist.open')}
-                  </Badge>
-                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                </button>
-                {isOpen && (
-                  <div className="border-t border-divider px-5 py-4">
-                    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
-                      <Row label={t('caixa.initialBalance')} value={currency(c.saldoInicial)} />
-                      <Row
-                        label={t('caixahist.finalBalanceReal')}
-                        value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
-                      />
-                      <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
-                      {c.observacoes && (
-                        <div className="md:col-span-2">
-                          <dt className="text-xs font-semibold text-ink-muted">
-                            {t('common.observacoes')}
-                          </dt>
-                          <dd className="text-sm text-ink">{c.observacoes}</dd>
-                        </div>
-                      )}
-                    </dl>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
-                        {t('common.verDetalhes')}
-                      </Button>
-                      {isFechado && (
-                        <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
-                          {t('caixahist.reopen')}
-                        </Button>
-                      )}
+        <section>
+          <p className="eyebrow">{filterDate ? dateBR(filterDate) : t('caixahist.allEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {filtered.length === 1 ? t('caixahist.countOne') : t('caixahist.countMany', { n: filtered.length })}
+          </h2>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            {filtered.map((c) => {
+              const isOpen = expanded.has(c.id);
+              const isFechado = c.status === 'fechado';
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(c.id)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+                  >
+                    <span className={cn('rounded-full p-2', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
+                      {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="num text-base font-semibold text-ink">{dateBR(c.abertoEm)}</p>
+                      <p className="truncate text-sm text-ink-muted">
+                        {isFechado ? (
+                          dateBR(c.fechadoEm) === dateBR(c.abertoEm) ? (
+                            <>{t('caixahist.closedAtShort')} <span className="num">{timeBR(c.fechadoEm)}</span></>
+                          ) : (
+                            <>{t('caixahist.closedOn')} <span className="num">{dateTimeBR(c.fechadoEm)}</span></>
+                          )
+                        ) : (
+                          <>{t('caixa.openedAtShort')} <span className="num">{timeBR(c.abertoEm)}</span></>
+                        )}
+                      </p>
                     </div>
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
+                    <Badge tone={isFechado ? 'neutral' : 'success'}>
+                      {isFechado ? t('caixahist.closed') : t('caixahist.open')}
+                    </Badge>
+                    <ChevronDown className={cn('h-5 w-5 shrink-0 text-ink-muted transition-transform', isOpen && 'rotate-180')} aria-hidden />
+                  </button>
+                  {isOpen && (
+                    <div className="anim-swap border-t border-divider bg-bg/40 px-4 py-4">
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                        <Row label={t('caixa.initialBalance')} value={currency(c.saldoInicial)} num />
+                        <Row
+                          label={t('caixahist.finalBalanceReal')}
+                          value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
+                          num
+                        />
+                        <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
+                        {c.observacoes && (
+                          <div className="col-span-2">
+                            <dt className="meta-label">{t('common.observacoes')}</dt>
+                            <dd className="text-sm text-ink">{c.observacoes}</dd>
+                          </div>
+                        )}
+                      </dl>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
+                          {t('common.verDetalhes')}
+                        </Button>
+                        {isFechado && (
+                          <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
+                            {t('caixahist.reopen')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       <Modal
@@ -259,7 +271,7 @@ export default function AdminCaixaHistoryPage() {
                 <p className="eyebrow mb-2">
                   {t('caixahist.entradasByPayment')}
                 </p>
-                <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
+                <ul className="divide-y divide-divider rounded-xl border border-divider bg-bg-card">
                   {Object.entries(detailStats.porMeioPagamento)
                     .filter(([, v]) => v.valorTotal > 0)
                     .sort((a, b) => b[1].valorTotal - a[1].valorTotal)
@@ -329,12 +341,12 @@ export default function AdminCaixaHistoryPage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, num }: { label: string; value: string; num?: boolean }) {
   return (
-    <>
-      <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
-      <dd className="text-sm text-ink">{value}</dd>
-    </>
+    <div>
+      <dt className="meta-label">{label}</dt>
+      <dd className={cn('text-base text-ink', num && 'num')}>{value}</dd>
+    </div>
   );
 }
 
@@ -349,14 +361,14 @@ function SectionList({
   return (
     <div>
       <p className="eyebrow mb-2">{title}</p>
-      <ul className="divide-y divide-divider rounded-lg border border-divider bg-white">
+      <ul className="divide-y divide-divider rounded-xl border border-divider bg-bg-card">
         {items.map((it) => (
           <li key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm">
             <div className="flex-1 min-w-0">
               <p className="truncate font-semibold text-primary">{it.title}</p>
               <p className="truncate text-xs text-ink-muted">{it.subtitle}</p>
             </div>
-            <p className={cn('font-bold', it.positive ? 'text-status-success' : 'text-status-error')}>
+            <p className={cn('num font-semibold', it.positive ? 'text-status-success' : 'text-status-error')}>
               {it.positive ? '+' : '−'}
               {currency(it.value)}
             </p>
