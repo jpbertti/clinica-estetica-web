@@ -330,7 +330,7 @@ function StatTile({
         alert ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]' : 'bg-bg-card hover:bg-bg',
       )}
     >
-      <span key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>
+      <span key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-ink')}>
         {value ?? 0}
       </span>
       <span className={cn('mt-1 text-xs leading-snug', alert ? 'font-semibold text-status-warning' : 'text-ink-muted')}>{label}</span>
@@ -366,10 +366,10 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-semibold text-primary">{a.titulo}</p>
+          <p className="text-base font-semibold text-primary">{a.titulo}</p>
           <span className="num shrink-0 text-xs text-ink-muted">{timeStr}</span>
         </div>
-        <p className="line-clamp-2 text-xs text-ink-muted">{description}</p>
+        <p className="line-clamp-2 text-sm text-ink-muted">{description}</p>
       </div>
     </button>
   );

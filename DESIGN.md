@@ -49,6 +49,25 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
+### Texto: cor e estilo
+
+Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto, quando e como falar; cinza explica.**
+
+| Papel | Exemplo | Fonte | Cor |
+|---|---|---|---|
+| Título da tela | "Clientes", "Novo cliente" | Playfair bold (`PageHeader`) | verde |
+| Título de seção | "Dados de contato", "Histórico" | Playfair `text-xl font-bold` | verde |
+| Sobretítulo | "Contato", "4 atendimentos" | Playfair itálico (`.eyebrow`) | dourado |
+| Título do item | nome da cliente, serviço, forma de pagamento, atividade, data do caixa | Inter `text-base font-semibold` | verde (`text-primary`) |
+| Dado e valor | R$, horário, data, telefone, e-mail, número de indicador, texto digitado | Inter (`.num` para números) | tinta (`text-ink`) |
+| Apoio | "com Ana Souza", "Último atendimento", descrição | Inter `text-sm` | cinza (`text-ink-muted`) |
+| Rótulo de dado | "Telefone", "Saldo inicial" | `.meta-label` | tinta 70% |
+| Rótulo de campo | "Nome completo" | `.label` | tinta |
+| Cancelar | qualquer "Cancelar" que fecha sem salvar | `<Button variant="cancel">` | dourado |
+
+- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção e no sobretítulo.
+- Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
+
 ### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`; em OKLCH, ver Ajustes finos)
 
 | Papel | Classe | Constante |
@@ -65,7 +84,7 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 
 - **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
 - Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
-- **Indicadores** (cartões de número do painel): ícone e número sempre em verde. Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
+- **Indicadores** (cartões de número do painel): número em tinta, como todo dado (ver Texto: cor e estilo). Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.
 
@@ -155,6 +174,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - **Cantos de 12px** (`rounded-xl`) em todos os botões retangulares.
 - **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
 - Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
+- **Cancelar é sempre dourado** (`<Button variant="cancel">`), em tela, modal e confirmação. Só o cancelar que destrói algo (cancelar agendamento, cancelar contrato de pacote) fica vermelho, porque é uma ação e não um "fechar sem salvar".
 - Sobre fundo escuro (cartão verde), a ação principal é branca com texto verde e a secundária é contorno claro. Botão dourado cheio não é usado.
 - O texto do botão nunca quebra de linha (`whitespace-nowrap` já vem no `Button`); se não couber, encurte o texto.
 - O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
@@ -248,6 +268,12 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
   - Fechado: `EmptyState` com Abrir caixa hoje.
 - **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
+- **Formulários do admin (molde: Novo cliente):**
+  - `PageHeader` com voltar e título em caixa normal ("Novo cliente"), sem subtítulo; largura `max-w-2xl`.
+  - Foto opcional numa linha: círculo de 80px + "Escolher foto · Opcional". Nunca um cartão só para a foto.
+  - Seções na ordem de preenchimento (obrigatórios primeiro, opcionais por último), cada uma com `.eyebrow` + h2 Playfair e os campos num cartão `rounded-2xl bg-bg-card p-4 shadow-card`.
+  - Campos com `type`/`inputMode`/`autoComplete` certos (tel, email, name).
+  - Ações no fim: principal com largura total no celular (`w-full sm:w-auto`), Cancelar dourado embaixo dela.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 
 ## Estado vazio

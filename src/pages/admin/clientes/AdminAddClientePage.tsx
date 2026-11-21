@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { clientsRepo, generateTempPassword } from '@/repositories/clients';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
@@ -101,133 +100,144 @@ export default function AdminAddClientePage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title={t('cliadd.title')}
-        subtitle={t('cliadd.subtitle')}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate(`${base}/clientes`)} title={t('cliadd.title')} />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Coluna esquerda: foto + observações */}
-        <div className="flex flex-col gap-4 md:col-span-1">
-        <Card className="flex flex-col items-center">
-          <div className="relative">
-            <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white shadow-elev">
+      <div className="flex flex-col gap-8">
+        {/* Foto: opcional, numa linha */}
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative shrink-0"
+            aria-label={t('cliadd.choosePhoto')}
+          >
+            <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
               {avatarPreview ? (
                 <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-soft-green">
-                  <UserIcon className="h-12 w-12 text-primary" />
-                </div>
+                <UserIcon className="h-8 w-8 text-primary" />
               )}
-            </div>
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-accent text-white shadow-card hover:opacity-90"
-              title={t('cliadd.choosePhoto')}
-            >
+            </span>
+            <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
               <Camera className="h-4 w-4" />
+            </span>
+          </button>
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {avatarPreview ? t('form.changePhoto') : t('cliadd.choosePhoto')}
             </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => onAvatarPick(e.target.files?.[0] ?? null)}
-            />
+            <p className="text-sm text-ink-muted">{t('form.optional')}</p>
           </div>
-          <p className="mt-4 text-center text-xs text-ink-muted">
-            {t('cliadd.photoHint')}
-          </p>
-        </Card>
-
-          <Card className="flex flex-1 flex-col">
-            <h3 className="mb-3 font-display text-lg text-primary">{t('common.observacoes')}</h3>
-            <textarea
-              value={observacoes}
-              onChange={(e) => setObservacoes(e.target.value)}
-              className="input-field flex-1 resize-none"
-              placeholder={t('cliadd.obsPlaceholder')}
-            />
-          </Card>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => onAvatarPick(e.target.files?.[0] ?? null)}
+          />
         </div>
 
-        <div className="space-y-4 md:col-span-2">
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('cliadd.personalData')}</h3>
-            <div className="space-y-3">
-              <Input
-                label={t('prof.perfil.fullName')}
-                value={nome}
-                error={errors.nome}
-                onChange={(e) => {
-                  setNome(e.target.value);
-                  if (errors.nome) setErrors((p) => ({ ...p, nome: undefined }));
-                }}
-                placeholder={t('cliadd.namePlaceholder')}
-                leftIcon={<UserIcon className="h-4 w-4" />}
-              />
-              <Input
-                label={t('prof.perfil.email')}
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
-                }}
-                placeholder="email@exemplo.com"
-                leftIcon={<Mail className="h-4 w-4" />}
-                error={errors.email ?? (email && !isValidEmail ? t('common.invalidEmail') : undefined)}
-              />
-              <Input
-                label={t('prof.perfil.phone')}
-                value={telefone}
-                onChange={(e) => {
-                  setTelefone(phoneMask(e.target.value));
-                  if (errors.telefone) setErrors((p) => ({ ...p, telefone: undefined }));
-                }}
-                placeholder="(00) 00000-0000"
-                leftIcon={<Phone className="h-4 w-4" />}
-                error={errors.telefone ?? (telefone && !isValidPhone ? t('common.invalidPhone') : undefined)}
-              />
-            </div>
-          </Card>
+        <section>
+          <p className="eyebrow">{t('cliadd.dataEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cliadd.personalData')}</h2>
+          <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+            <Input
+              label={t('prof.perfil.fullName')}
+              value={nome}
+              error={errors.nome}
+              autoComplete="name"
+              onChange={(e) => {
+                setNome(e.target.value);
+                if (errors.nome) setErrors((p) => ({ ...p, nome: undefined }));
+              }}
+              placeholder={t('cliadd.namePlaceholder')}
+              leftIcon={<UserIcon className="h-4 w-4" />}
+            />
+            <Input
+              label={t('prof.perfil.phone')}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={telefone}
+              onChange={(e) => {
+                setTelefone(phoneMask(e.target.value));
+                if (errors.telefone) setErrors((p) => ({ ...p, telefone: undefined }));
+              }}
+              placeholder="(00) 00000-0000"
+              leftIcon={<Phone className="h-4 w-4" />}
+              error={errors.telefone ?? (telefone && !isValidPhone ? t('common.invalidPhone') : undefined)}
+            />
+            <Input
+              label={t('prof.perfil.email')}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+              }}
+              placeholder="email@exemplo.com"
+              leftIcon={<Mail className="h-4 w-4" />}
+              error={errors.email ?? (email && !isValidEmail ? t('common.invalidEmail') : undefined)}
+            />
+          </div>
+        </section>
 
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('cliadd.accessPassword')}</h3>
-            <div className="flex items-center gap-2">
-              <Input
-                value={password}
-                readOnly
-                leftIcon={<Key className="h-4 w-4" />}
-                hint={t('cliadd.passwordHint')}
-                className="font-mono"
-              />
+        <section>
+          <p className="eyebrow">{t('cliadd.accessEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cliadd.accessPassword')}</h2>
+          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <Input
+                  value={password}
+                  readOnly
+                  aria-label={t('cliadd.accessPassword')}
+                  leftIcon={<Key className="h-4 w-4" />}
+                  hint={t('cliadd.passwordHint')}
+                  className="num"
+                />
+              </div>
               <button
                 onClick={() => setPassword(generateTempPassword())}
                 title={t('cliadd.newPassword')}
                 aria-label={t('cliadd.newPassword')}
-                className="flex items-center justify-center rounded-lg border border-divider bg-white px-3 py-3 text-primary hover:bg-bg"
+                className="icon-btn mt-1"
                 type="button"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
             </div>
-          </Card>
+          </div>
+        </section>
 
-        </div>
+        <section>
+          <p className="eyebrow">{t('cliadd.notesEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('common.observacoes')}</h2>
+          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+            <textarea
+              value={observacoes}
+              onChange={(e) => setObservacoes(e.target.value)}
+              rows={3}
+              aria-label={t('common.observacoes')}
+              className="input-field resize-none"
+              placeholder={t('cliadd.obsPlaceholder')}
+            />
+          </div>
+        </section>
 
-        {/* Rodapé full width */}
-        <div className="flex justify-end gap-3 md:col-span-3">
-          <Button
-            variant="text"
-            onClick={() => navigate(`${base}/clientes`)}
-            disabled={saving}
-            className="text-accent hover:bg-accent/10"
-          >
+        {/* Ações: principal com largura total no celular */}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="cancel" onClick={() => navigate(`${base}/clientes`)} disabled={saving}>
             {t('common.cancelar')}
           </Button>
-          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
             {t('cliadd.submit')}
           </Button>
         </div>

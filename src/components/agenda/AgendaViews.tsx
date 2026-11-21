@@ -286,7 +286,7 @@ export function AppointmentRow({
   return (
     <div className={cn('flex items-center gap-3 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
-        <span className="num text-base font-semibold text-primary md:text-lg">{fmt(date)}</span>
+        <span className="num text-base font-semibold text-ink md:text-lg">{fmt(date)}</span>
         <span className="num text-xs text-ink-muted">{fmt(endDate)}</span>
       </div>
       <div className="flex-1 min-w-0">
@@ -299,17 +299,17 @@ export function AppointmentRow({
             </span>
           )}
         </div>
-        <p className="truncate font-display text-sm font-bold text-primary">
+        <p className="truncate text-base font-semibold text-primary">
           {appt.servicoNome ?? t('common.servico')}
         </p>
-        <p className="truncate text-xs text-ink">{appt.clienteNome ?? '—'}</p>
+        <p className="truncate text-sm text-ink">{appt.clienteNome ?? '—'}</p>
         {showProfessional && appt.profissionalNome && (
-          <p className="truncate text-xs text-ink-muted">
-            {t('av.with')} <span className="font-semibold">{appt.profissionalNome}</span>
+          <p className="truncate text-sm text-ink-muted">
+            {t('av.with')} {appt.profissionalNome}
           </p>
         )}
         {!compact && appt.valorTotal != null && (
-          <p className="mt-1 text-xs text-ink-muted">{currency(appt.valorTotal)}</p>
+          <p className="num mt-1 text-sm text-ink">{currency(appt.valorTotal)}</p>
         )}
       </div>
       <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
@@ -418,7 +418,7 @@ function GridCard({
         </div>
       </div>
       <p
-        className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-tight text-primary"
+        className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight text-primary"
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('common.servico')}

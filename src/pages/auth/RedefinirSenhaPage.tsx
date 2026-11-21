@@ -142,7 +142,7 @@ export default function RedefinirSenhaPage() {
             <button
               type="button"
               onClick={handleCancel}
-              className="text-sm text-ink-light hover:underline"
+              className="text-sm font-semibold text-accent hover:underline"
             >
               {t('pwd.cancelToLogin')}
             </button>

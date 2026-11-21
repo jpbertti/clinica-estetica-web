@@ -152,7 +152,7 @@ export default function AdminCaixaHistoryPage() {
                       {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="num text-base font-semibold text-ink">{dateBR(c.abertoEm)}</p>
+                      <p className="num text-base font-semibold text-primary">{dateBR(c.abertoEm)}</p>
                       <p className="truncate text-sm text-ink-muted">
                         {isFechado ? (
                           dateBR(c.fechadoEm) === dateBR(c.abertoEm) ? (
@@ -365,8 +365,8 @@ function SectionList({
         {items.map((it) => (
           <li key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm">
             <div className="flex-1 min-w-0">
-              <p className="truncate font-semibold text-primary">{it.title}</p>
-              <p className="truncate text-xs text-ink-muted">{it.subtitle}</p>
+              <p className="truncate text-base font-semibold text-primary">{it.title}</p>
+              <p className="truncate text-sm text-ink-muted">{it.subtitle}</p>
             </div>
             <p className={cn('num font-semibold', it.positive ? 'text-status-success' : 'text-status-error')}>
               {it.positive ? '+' : '−'}

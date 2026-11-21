@@ -175,8 +175,7 @@ export default function AdminTaxasFinanceirasPage() {
       </Card>
 
       <div className="flex justify-end gap-3">
-        <Button
-          variant="text"
+        <Button variant="cancel"
           onClick={() => navigate('/admin/configuracoes')}
           disabled={saving}
         >

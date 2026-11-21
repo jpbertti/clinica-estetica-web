@@ -166,7 +166,7 @@ export default function SuperCuponsPage() {
           </label>
           <div className="mt-4 flex gap-2">
             <Button onClick={save} disabled={saving}>{saving ? t('common.saving') : t('scp.save')}</Button>
-            <Button variant="outline" onClick={() => setForm(null)}>{t('scp.cancel')}</Button>
+            <Button variant="cancel" onClick={() => setForm(null)}>{t('scp.cancel')}</Button>
           </div>
         </Card>
       )}

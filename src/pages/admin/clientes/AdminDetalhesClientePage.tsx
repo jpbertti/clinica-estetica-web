@@ -434,7 +434,7 @@ function AppointmentsList({
           return (
             <li key={a.id} className="flex items-start gap-3 px-4 py-4">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-ink">{a.servicoNome ?? t('common.servico')}</p>
+                <p className="truncate text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</p>
                 <p className="mt-1 truncate text-sm text-ink-muted">
                   <span className="num">{dateBR(a.dataHora)} · {timeBR(a.dataHora)}</span>
                   {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
@@ -510,7 +510,7 @@ function ProductsList({ products, onOpenDetail }: { products: any[]; onOpenDetai
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="truncate font-display text-base font-bold text-primary">
+                <p className="truncate text-base font-semibold text-primary">
                   {p.produtos?.nome ?? t('common.produto')}
                 </p>
                 <p className="text-xs text-ink-muted">
@@ -543,7 +543,7 @@ function PackagesList({
         return (
           <Card key={pkg.id}>
             <div className="flex items-start justify-between gap-2">
-              <p className="font-display text-base font-bold text-primary">
+              <p className="text-base font-semibold text-primary">
                 {pkg.template?.titulo ?? t('clidet.pkgFallback')}
               </p>
               <Badge
@@ -605,7 +605,7 @@ function EvaluationsList({
               className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-bg"
             >
               <div className="flex-1 min-w-0">
-                <p className="truncate font-display text-base font-bold text-primary">
+                <p className="truncate text-base font-semibold text-primary">
                   {ev.serviceName ?? t('common.servico')}
                 </p>
                 <div className="mt-1 flex items-center gap-1">
@@ -843,7 +843,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <p className="text-xs font-semibold text-ink-muted">{t('fid.balance')}</p>
-        <p className="mt-1 font-display text-4xl font-bold text-primary">
+        <p className="num mt-1 text-4xl font-bold text-ink">
           {saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
         </p>
         <div className="mt-5 border-t border-divider pt-4">

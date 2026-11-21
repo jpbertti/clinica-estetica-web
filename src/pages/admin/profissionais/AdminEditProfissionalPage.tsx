@@ -251,9 +251,7 @@ export default function AdminEditProfissionalPage() {
       </Card>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button
-          variant="text"
-          className="bg-transparent text-accent hover:bg-accent/10"
+        <Button variant="cancel"
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >

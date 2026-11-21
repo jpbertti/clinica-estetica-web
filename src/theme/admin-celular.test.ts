@@ -3,7 +3,7 @@
  * Cada tela redesenhada na etapa 4 entra aqui.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const SRC = path.resolve(__dirname, '..');
@@ -16,7 +16,8 @@ const CLIENTES = 'pages/admin/clientes/AdminClientesPage.tsx';
 const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
 const CAIXA = 'pages/admin/financeiro/AdminCaixaPage.tsx';
 const CAIXA_HIST = 'pages/admin/financeiro/AdminCaixaHistoryPage.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST];
+const ADD_CLIENTE = 'pages/admin/clientes/AdminAddClientePage.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -78,6 +79,41 @@ describe('admin e profissional no celular', () => {
     const s = ler(CAIXA_HIST);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Histórico sem subtítulo').toBe(false);
     expect(/caixahist\.countMany/.test(s), 'Título com a contagem').toBe(true);
+  });
+
+  it('Playfair só em título de tela/seção, nunca em linha de item', () => {
+    const com = [...REDESENHADAS, AGENDA_VIEWS, ADD_CLIENTE].filter((f) =>
+      [...ler(f).matchAll(/font-display/g)].some((m) => {
+        const antes = ler(f).slice(0, m.index);
+        const tag = antes.slice(antes.lastIndexOf('<')).match(/^<(\w+)/)?.[1];
+        return tag !== 'h1' && tag !== 'h2';
+      }),
+    );
+    expect(com, `font-display fora de h1/h2: ${com.join(', ')}`).toEqual([]);
+  });
+
+  it('título do item em verde, não em tinta', () => {
+    const com = [...REDESENHADAS, AGENDA_VIEWS].filter((f) =>
+      /text-base font-semibold text-ink">\{(?:c\.nomeCompleto|a\.servicoNome|label|formaLabel)/.test(ler(f)),
+    );
+    expect(com, `Título de item em tinta: ${com.join(', ')}`).toEqual([]);
+  });
+
+  it('todo Cancelar que fecha sem salvar é dourado (variant="cancel")', () => {
+    const fora: string[] = [];
+    const varrer = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) varrer(p);
+        else if (p.endsWith('.tsx')) {
+          const s = readFileSync(p, 'utf-8');
+          const re = /<Button\b((?:(?!<Button\b|<\/Button>)[\s\S])*?)>\s*\{(?:cancelLabel \?\? )?t\('(?:common\.cancelar|scp\.cancel)'\)\}/g;
+          for (const m of s.matchAll(re)) if (!/variant="cancel"/.test(m[1])) fora.push(path.relative(SRC, p));
+        }
+      }
+    };
+    varrer(SRC);
+    expect(fora, `Cancelar fora do dourado: ${fora.join(', ')}`).toEqual([]);
   });
 
   it('listas divididas não usam .concentric', () => {

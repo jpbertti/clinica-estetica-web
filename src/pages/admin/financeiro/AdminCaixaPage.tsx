@@ -359,7 +359,7 @@ function OpenState({
                     <FormaIcon forma={forma} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold text-ink">{formaLabel(t, forma)}</p>
+                    <p className="text-base font-semibold text-primary">{formaLabel(t, forma)}</p>
                     <p className="text-sm text-ink-muted">
                       <span className="num">{info.transacoes.length}</span>{' '}
                       {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')}
@@ -412,7 +412,7 @@ function DetailModal({
           <p className="text-xs text-ink-muted">
             {rows.length} {rows.length === 1 ? t('caixa.item1') : t('caixa.itemN')}
           </p>
-          <p className="num text-lg font-bold text-primary">{currency(total)}</p>
+          <p className="num text-lg font-bold text-ink">{currency(total)}</p>
         </div>
       }
     >
@@ -431,11 +431,11 @@ function DetailModal({
                 <FormaIcon forma={r.meio ?? 'outro'} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-primary">{r.titulo}</p>
+                <p className="truncate text-base font-semibold text-primary">{r.titulo}</p>
                 {r.subtitulo && (
-                  <p className="truncate text-xs text-ink-muted">{r.subtitulo}</p>
+                  <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
-                <p className="text-xs text-ink-muted">
+                <p className="text-sm text-ink-muted">
                   {r.meio ? formaLabel(t, r.meio) : '—'}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
@@ -443,7 +443,7 @@ function DetailModal({
               <p
                 className={cn(
                   'num whitespace-nowrap text-base font-semibold',
-                  r.saida ? 'text-status-error' : 'text-primary'
+                  r.saida ? 'text-status-error' : 'text-ink'
                 )}
               >
                 {r.saida ? '-' : ''}
@@ -483,7 +483,7 @@ function FlowRow({
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
       >
         <span className={cn('rounded-full p-2', TONE[tone])}>{icon}</span>
-        <p className="flex-1 text-base font-semibold text-ink">{label}</p>
+        <p className="flex-1 text-base font-semibold text-primary">{label}</p>
         <p className="num text-base font-semibold text-ink">{value}</p>
         <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
       </button>
@@ -519,11 +519,9 @@ function OpenCaixaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button
-            variant="text"
+          <Button variant="cancel"
             onClick={onClose}
             disabled={saving}
-            className="text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </Button>
@@ -584,7 +582,7 @@ function SangriaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="text" onClick={onClose} disabled={saving}>
+          <Button variant="cancel" onClick={onClose} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button
@@ -663,7 +661,7 @@ function CloseCaixaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="text" onClick={onClose} disabled={saving}>
+          <Button variant="cancel" onClick={onClose} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button

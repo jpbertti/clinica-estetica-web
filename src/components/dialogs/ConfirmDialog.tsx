@@ -86,7 +86,7 @@ export function ConfirmDialog({
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <Button variant="outline" onClick={onCancel} disabled={loading}>
+        <Button variant="cancel" onClick={onCancel} disabled={loading}>
           {cancelLabel ?? t('common.cancelar')}
         </Button>
         <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={blocked}>

@@ -365,7 +365,7 @@ function NewBlockModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="text" onClick={onClose} disabled={saving}>
+          <Button variant="cancel" onClick={onClose} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>

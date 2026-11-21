@@ -151,7 +151,7 @@ export default function AdminClientesPage() {
                   <Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-base font-semibold text-ink">{c.nomeCompleto}</p>
+                      <p className="truncate text-base font-semibold text-primary">{c.nomeCompleto}</p>
                       {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
                       {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
                     </div>

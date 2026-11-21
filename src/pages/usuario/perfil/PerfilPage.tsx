@@ -575,7 +575,7 @@ function EditDialog({
           <button
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-primary border border-primary/10"
+            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </button>

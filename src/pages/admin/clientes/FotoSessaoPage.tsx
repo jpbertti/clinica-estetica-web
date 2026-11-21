@@ -315,7 +315,7 @@ export default function FotoSessaoPage() {
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" className="text-accent hover:bg-accent/10" onClick={() => setEditOpen(false)}>
+            <Button variant="cancel" onClick={() => setEditOpen(false)}>
               {t('common.cancelar')}
             </Button>
             <Button onClick={handleSaveMeta}>{t('common.salvar')}</Button>
@@ -347,7 +347,7 @@ export default function FotoSessaoPage() {
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" className="text-accent hover:bg-accent/10" onClick={() => setFotoToDelete(null)}>
+            <Button variant="cancel" onClick={() => setFotoToDelete(null)}>
               {t('common.cancelar')}
             </Button>
             <Button variant="danger" loading={removing} onClick={confirmRemoveFoto}>

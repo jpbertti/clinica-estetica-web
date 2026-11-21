@@ -252,7 +252,7 @@ export default function SuperClinicaFormPage() {
       )}
 
       <StickyActionBar bleed>
-        <Button variant="text" onClick={() => navigate('/super/clinicas')} disabled={saving}>
+        <Button variant="cancel" onClick={() => navigate('/super/clinicas')} disabled={saving}>
           {t('common.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>

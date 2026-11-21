@@ -165,7 +165,7 @@ export default function AdminVincularServicosPage() {
         <p className="mr-auto text-xs text-ink-muted">
           {linkedIds.size} {t('vinc.of')} {services.length} {services.length === 1 ? t('vinc.service1') : t('vinc.serviceN')} {t('vinc.linkedSuffix')}
         </p>
-          <Button variant="text" onClick={() => navigate(-1)} disabled={saving}>
+          <Button variant="cancel" onClick={() => navigate(-1)} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>

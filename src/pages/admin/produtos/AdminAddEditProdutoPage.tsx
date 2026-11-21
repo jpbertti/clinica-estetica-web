@@ -284,11 +284,9 @@ export default function AdminAddEditProdutoPage() {
       </div>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button
-          variant="text"
+        <Button variant="cancel"
           onClick={() => navigate('/admin/produtos')}
           disabled={saving}
-          className="text-accent hover:bg-accent/10"
         >
           {t('common.cancelar')}
         </Button>

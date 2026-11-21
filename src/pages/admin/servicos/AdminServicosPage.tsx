@@ -576,11 +576,9 @@ function CategoriaFormModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button
-            variant="text"
+          <Button variant="cancel"
             onClick={onClose}
             disabled={saving}
-            className="text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </Button>

@@ -227,9 +227,7 @@ export function PaymentDialog({
             </p>
           </div>
           <div className="flex gap-2">
-            <Button
-              variant="text"
-              className="bg-transparent text-accent hover:bg-accent/10"
+            <Button variant="cancel"
               onClick={onClose}
               disabled={saving}
             >

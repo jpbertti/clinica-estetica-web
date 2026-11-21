@@ -223,7 +223,7 @@ export default function ProfissionalPerfilPage() {
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => setEdit(null)} disabled={saving}>
+            <Button variant="cancel" onClick={() => setEdit(null)} disabled={saving}>
               {t('common.cancelar')}
             </Button>
             <Button onClick={saveEdit} loading={saving}>
