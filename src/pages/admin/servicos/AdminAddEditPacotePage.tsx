@@ -3,9 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Camera,
-  ChevronDown,
-  ChevronRight,
-  DollarSign,
+  Check,
   Layers,
   Save,
   Search,
@@ -17,25 +15,15 @@ import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { ToggleTrack } from '@/components/ui/Toggle';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-
-/** Máscara monetária "0,00" — digitação da direita para a esquerda (em centavos). */
-function parseCurrency(formatted: string): number {
-  const digits = formatted.replace(/\D/g, '');
-  return digits ? parseInt(digits, 10) / 100 : 0;
-}
-function numberToCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -86,7 +74,6 @@ export default function AdminAddEditPacotePage() {
     });
     return map;
   });
-  const [expanded, setExpanded] = useState<Set<string>>(new Set(links.keys()));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titulo?: string; valorTotal?: string }>({});
@@ -130,6 +117,14 @@ export default function AdminAddEditPacotePage() {
     return services.filter((s) => s.nome.toLowerCase().includes(q));
   }, [services, search]);
 
+  // Quanto a cliente pagaria pelas mesmas sessões avulsas: referência para o preço do pacote.
+  const valorAvulso = useMemo(() => {
+    return Array.from(links.values()).reduce((acc, l) => {
+      const svc = services.find((x) => x.id === l.servicoId);
+      return acc + (svc ? svc.preco * l.quantidade : 0);
+    }, 0);
+  }, [links, services]);
+
   const totalSessoes = useMemo(() => {
     return Array.from(links.values()).reduce((acc, l) => acc + l.quantidade, 0);
   }, [links]);
@@ -139,12 +134,6 @@ export default function AdminAddEditPacotePage() {
       const next = new Map(prev);
       if (next.has(svcId)) next.delete(svcId);
       else next.set(svcId, { servicoId: svcId, quantidade: 5 });
-      return next;
-    });
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(svcId)) next.delete(svcId);
-      else next.add(svcId);
       return next;
     });
   };
@@ -225,135 +214,168 @@ export default function AdminAddEditPacotePage() {
 
   if (loading) return <Loading />;
 
+  const temFoto = !!(imagePreview || imagemUrl);
+  const temPromo = precoPromocional != null && precoPromocional > 0;
+  const promoInvalida = temPromo && precoPromocional! >= valorTotal && valorTotal > 0;
+
   return (
-    <div>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
+        back={() => navigate('/admin/servicos')}
         title={isEdit ? t('pacf.editTitle') : t('pacf.newTitle')}
       />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Coluna lateral */}
-        <div className="flex flex-col gap-6 md:col-span-1">
-        <Card className="flex flex-col items-center">
-          <div className="relative">
-            <div className="h-32 w-32 overflow-hidden rounded-2xl border-4 border-white shadow-elev">
-              {imagePreview || imagemUrl ? (
+      <div className="flex flex-col gap-8">
+        {/* Foto: opcional, numa linha */}
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative shrink-0"
+            aria-label={t('cliadd.choosePhoto')}
+          >
+            <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-gold">
+              {temFoto ? (
                 <img src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-soft-gold">
-                  <Layers className="h-12 w-12 text-accent" />
-                </div>
+                <Layers className="h-8 w-8 text-accent" />
               )}
-            </div>
+            </span>
+            <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
+              <Camera className="h-4 w-4" />
+            </span>
+          </button>
+          <div className="min-w-0">
+            {isEdit && titulo && <p className="truncate text-base font-semibold text-primary">{titulo}</p>}
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-accent text-white shadow-card hover:opacity-90"
+              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
             >
-              <Camera className="h-4 w-4" />
+              {temFoto ? t('form.changePhoto') : t('cliadd.choosePhoto')}
             </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
-            />
+            {!isEdit && <p className="text-sm text-ink-muted">{t('form.optional')}</p>}
           </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
+          />
+        </div>
 
-          <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
-            <label className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-primary">{t('pacf.activePackage')}</span>
-              <input
-                type="checkbox"
-                checked={ativo}
-                onChange={(e) => setAtivo(e.target.checked)}
-                className="h-5 w-5 accent-primary"
-              />
-            </label>
-          </div>
-
-          <div className="mt-3 w-full rounded-lg bg-soft-green px-4 py-3 text-center">
-            <p className="text-xs text-primary/70">{t('pacf.totalSessions')}</p>
-            <p className="num text-3xl font-semibold text-primary">{totalSessoes}</p>
-            <p className="text-xs text-ink-muted">{t('pacf.summedFromServices')}</p>
-          </div>
-        </Card>
-
-          <Card>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg text-primary">{t('pacf.includedServices')}</h3>
-              <span className="text-xs text-ink-muted">
-                {links.size} {links.size === 1 ? t('pacf.servicesSelected1') : t('pacf.servicesSelectedN')}
-              </span>
-            </div>
+        <section>
+          <p className="eyebrow">{t('pacf.infoEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacf.info')}</h2>
+          <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Input
-              leftIcon={<Search className="h-4 w-4" />}
-              placeholder={t('pacf.searchService')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              label={t('pacf.packageTitleLabel')}
+              value={titulo}
+              error={errors.titulo}
+              placeholder={t('pacf.titlePlaceholder')}
+              onChange={(e) => {
+                setTitulo(e.target.value);
+                if (errors.titulo) setErrors((p) => ({ ...p, titulo: undefined }));
+              }}
             />
-            <ul className="mt-3 divide-y divide-divider">
+            <div>
+              <label className="label" htmlFor="pacf-categoria">{t('procf.category')}</label>
+              <select
+                id="pacf-categoria"
+                value={categoriaId}
+                onChange={(e) => setCategoriaId(e.target.value)}
+                className="input-field"
+              >
+                <option value="">{t('procf.selectDots')}</option>
+                {categorias.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="pacf-desc">
+                {t('procf.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+              </label>
+              <textarea
+                id="pacf-desc"
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+                rows={3}
+                className="input-field resize-none"
+                placeholder={t('pacf.descPlaceholder')}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p className="eyebrow">
+            {totalSessoes === 1 ? t('pacf.sessionsOne') : t('pacf.sessionsMany', { n: totalSessoes })}
+            {' · '}
+            {links.size === 1 ? t('pacf.servicesOne') : t('pacf.servicesMany', { n: links.size })}
+          </p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacf.includedServices')}</h2>
+          {services.length > 6 && (
+            <div className="mb-3">
+              <Input
+                leftIcon={<Search className="h-4 w-4" />}
+                placeholder={t('pacf.searchService')}
+                aria-label={t('pacf.searchService')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          )}
+          {filteredServices.length === 0 ? (
+            <EmptyState variant="compact" icon={<Sparkles className="h-6 w-6" />} title={t('pacf.noActiveServices')} />
+          ) : (
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {filteredServices.map((s) => {
                 const link = links.get(s.id);
                 const isSelected = !!link;
-                const isExpanded = expanded.has(s.id);
                 return (
-                  <li key={s.id}>
-                    <div
-                      className={cn(
-                        'flex items-center gap-3 py-3 transition',
-                        isSelected && 'bg-primary/5'
-                      )}
+                  <li key={s.id} className={cn('transition-colors', isSelected && 'bg-primary/5')}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      onClick={() => togglePick(s.id)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left"
                     >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => togglePick(s.id)}
-                        className="h-5 w-5 accent-primary"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate font-semibold text-primary">{s.nome}</p>
-                        <p className="text-xs text-ink-muted">
+                      <span
+                        className={cn(
+                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                          isSelected ? 'border-primary bg-primary text-white' : 'border-divider'
+                        )}
+                        aria-hidden
+                      >
+                        {isSelected && <Check className="h-3.5 w-3.5" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-semibold text-primary">{s.nome}</span>
+                        <span className="num block text-sm text-ink-muted">
                           {currency(s.preco)} · {s.duracaoMinutos} min
-                        </p>
-                      </div>
-                      {isSelected && (
-                        <button
-                          onClick={() =>
-                            setExpanded((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(s.id)) next.delete(s.id);
-                              else next.add(s.id);
-                              return next;
-                            })
-                          }
-                          className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary"
-                        >
-                          {isExpanded ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    {isSelected && isExpanded && link && (
-                      <div className="px-2 pb-3">
-                        <p className="mb-2 text-xs font-semibold text-ink-muted">
-                          {t('pacf.sessionsOfService')}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
+                        </span>
+                      </span>
+                    </button>
+                    {isSelected && link && (
+                      <div className="anim-swap px-4 pb-4 pl-12">
+                        <p className="mb-2 text-sm text-ink-muted">{t('pacf.sessionsOfService')}</p>
+                        <div className="no-scrollbar fade-x -mr-4 flex gap-2 overflow-x-auto pr-4">
                           {SESSION_OPTIONS.map((n) => (
                             <button
                               key={n}
                               type="button"
+                              aria-pressed={link.quantidade === n}
                               onClick={() => setQuantidade(s.id, n)}
                               className={cn(
-                                'rounded-md border px-3 py-1 text-xs font-bold transition',
+                                'num press h-10 min-w-10 shrink-0 rounded-full border px-3 text-sm font-semibold transition-colors',
                                 link.quantidade === n
                                   ? 'border-primary bg-primary text-white'
-                                  : 'border-divider bg-white text-primary hover:bg-bg'
+                                  : 'border-divider bg-bg-card text-ink hover:border-primary/40'
                               )}
                             >
                               {n}
@@ -365,97 +387,42 @@ export default function AdminAddEditPacotePage() {
                   </li>
                 );
               })}
-              {filteredServices.length === 0 && (
-                <li className="py-6 text-center text-sm text-ink-muted">
-                  <Sparkles className="mx-auto h-8 w-8 opacity-30" />
-                  {t('pacf.noActiveServices')}
-                </li>
-              )}
             </ul>
-          </Card>
-        </div>
+          )}
+        </section>
 
-        {/* Form principal */}
-        <div className="space-y-4 md:col-span-2">
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('pacf.info')}</h3>
-            <div className="space-y-3">
-              <Input
-                label={t('pacf.packageTitle')}
-                value={titulo}
-                error={errors.titulo}
-                onChange={(e) => {
-                  setTitulo(e.target.value);
-                  if (errors.titulo) setErrors((p) => ({ ...p, titulo: undefined }));
+        <section>
+          <p className="eyebrow">{t('prodf.priceEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.price')}</h2>
+          <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+            {/* Lado a lado a partir de 360px; no celular o rótulo da promoção encurta para "· Opcional" caber na linha */}
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+              <MoneyInput
+                label={t('pacf.totalValueLabel')}
+                value={valorTotal}
+                error={errors.valorTotal}
+                onChange={(v) => {
+                  setValorTotal(v ?? 0);
+                  if (errors.valorTotal) setErrors((p) => ({ ...p, valorTotal: undefined }));
                 }}
+                hint={valorAvulso > 0 ? t('pacf.avulsoHint', { v: currency(valorAvulso) }) : undefined}
               />
-              <div>
-                <label className="label">{t('procf.category')}</label>
-                <select
-                  value={categoriaId}
-                  onChange={(e) => setCategoriaId(e.target.value)}
-                  className="input-field"
-                >
-                  <option value="">{t('procf.selectDots')}</option>
-                  {categorias.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label">{t('procf.description')}</label>
-                <textarea
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                  rows={4}
-                  className="input-field resize-none"
-                  placeholder={t('pacf.descPlaceholder')}
+              <div className="min-w-0">
+                <label className="label whitespace-nowrap" htmlFor="pacf-promo">
+                  <span className="sm:hidden">{t('pacf.promoShort')}</span>
+                  <span className="hidden sm:inline">{t('pacf.promoValue')}</span>{' '}
+                  <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+                </label>
+                <MoneyInput
+                  id="pacf-promo"
+                  value={precoPromocional}
+                  onChange={setPrecoPromocional}
+                  error={promoInvalida ? t('pacf.promoLessThanTotal') : undefined}
                 />
               </div>
             </div>
-          </Card>
-
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('procf.price')}</h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Input
-                label={t('pacf.totalValue')}
-                type="text"
-                inputMode="numeric"
-                value={valorTotal ? numberToCurrency(valorTotal) : ''}
-                error={errors.valorTotal}
-                onChange={(e) => {
-                  setValorTotal(parseCurrency(e.target.value));
-                  if (errors.valorTotal) setErrors((p) => ({ ...p, valorTotal: undefined }));
-                }}
-                placeholder="0,00"
-                leftIcon={<DollarSign className="h-4 w-4" />}
-              />
-              <Input
-                label={t('pacf.promoValue')}
-                type="text"
-                inputMode="numeric"
-                value={
-                  precoPromocional != null && precoPromocional > 0
-                    ? numberToCurrency(precoPromocional)
-                    : ''
-                }
-                onChange={(e) => {
-                  const d = e.target.value.replace(/\D/g, '');
-                  setPrecoPromocional(d ? parseCurrency(e.target.value) : null);
-                }}
-                placeholder="0,00"
-                leftIcon={<DollarSign className="h-4 w-4" />}
-                hint={t('common.optional')}
-              />
-            </div>
-            <p className="mt-2 text-xs text-ink-muted">
-              {t('pacf.commissionNote')}
-            </p>
-            {precoPromocional != null && precoPromocional > 0 && (
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {temPromo && (
+              <div className="anim-swap grid grid-cols-2 gap-3">
                 <Input
                   label={t('procf.promoStart')}
                   type="date"
@@ -470,21 +437,33 @@ export default function AdminAddEditPacotePage() {
                 />
               </div>
             )}
-          </Card>
+            <p className="text-sm text-ink-muted">{t('pacf.commissionNote')}</p>
+          </div>
+        </section>
 
-        </div>
-      </div>
-
-      <div className="mt-6 flex justify-end gap-3">
-        <Button variant="cancel"
-          onClick={() => navigate('/admin/servicos')}
-          disabled={saving}
+        {/* Ativo: interruptor numa linha */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ativo}
+          onClick={() => setAtivo(!ativo)}
+          className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
         >
-          {t('common.cancelar')}
-        </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {isEdit ? t('common.saveChanges') : t('pacf.createBtn')}
-        </Button>
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-semibold text-primary">{t('pacf.activePackage')}</p>
+            <p className="text-sm text-ink-muted">{ativo ? t('pacf.activeOn') : t('pacf.activeOff')}</p>
+          </div>
+          <ToggleTrack checked={ativo} />
+        </button>
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="cancel" onClick={() => navigate('/admin/servicos')} disabled={saving}>
+            {t('common.cancelar')}
+          </Button>
+          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+            {isEdit ? t('common.saveChanges') : t('pacf.createBtn')}
+          </Button>
+        </div>
       </div>
     </div>
   );

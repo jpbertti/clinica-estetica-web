@@ -13,21 +13,10 @@ import { productsRepo } from '@/repositories/products';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { useAuth } from '@/stores/auth';
 import type { ProductModel } from '@/types/models';
-
-/** Máscara monetária "0,00" — digitação da direita para a esquerda (em centavos). */
-function parseCurrency(formatted: string): number {
-  const digits = formatted.replace(/\D/g, '');
-  return digits ? parseInt(digits, 10) / 100 : 0;
-}
-function numberToCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 import { PageHeader } from '@/components/common/PageHeader';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
@@ -222,32 +211,19 @@ export default function AdminAddEditProdutoPage() {
           <p className="eyebrow">{t('prodf.priceEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prodf.prices')}</h2>
           <div className="grid grid-cols-2 gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
-            <Input
+            <MoneyInput
               label={t('prodf.salePriceLabel')}
-              type="text"
-              inputMode="numeric"
-              className="num"
-              value={precoVenda ? numberToCurrency(precoVenda) : ''}
+              value={precoVenda}
               error={errors.precoVenda}
-              onChange={(e) => {
-                setPrecoVenda(parseCurrency(e.target.value));
+              onChange={(v) => {
+                setPrecoVenda(v ?? 0);
                 if (errors.precoVenda) setErrors((p) => ({ ...p, precoVenda: undefined }));
               }}
-              placeholder="0,00"
-              leftIcon={<span className="text-sm font-semibold">R$</span>}
             />
-            <Input
+            <MoneyInput
               label={t('prodf.costPrice')}
-              type="text"
-              inputMode="numeric"
-              className="num"
-              value={precoCusto != null && precoCusto > 0 ? numberToCurrency(precoCusto) : ''}
-              onChange={(e) => {
-                const d = e.target.value.replace(/\D/g, '');
-                setPrecoCusto(d ? parseCurrency(e.target.value) : null);
-              }}
-              placeholder="0,00"
-              leftIcon={<span className="text-sm font-semibold">R$</span>}
+              value={precoCusto}
+              onChange={setPrecoCusto}
               hint={t('form.optional')}
             />
           </div>

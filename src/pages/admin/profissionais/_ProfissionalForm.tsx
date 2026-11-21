@@ -19,24 +19,13 @@ import { Input } from '@/components/ui/Input';
 import { phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 
-/** Máscara "0,00" — digitação da direita para a esquerda (em centésimos). */
-function formatCurrencyInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return '0,00';
-  return (parseInt(digits, 10) / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-function parseCurrency(formatted: string): number {
-  const digits = formatted.replace(/\D/g, '');
+/** Porcentagem com 2 casas, digitada da direita para a esquerda (1 → 0,01 → 0,12 → 1,23). */
+function percentFromInput(raw: string): number {
+  const digits = raw.replace(/\D/g, '').slice(0, 5);
   return digits ? parseInt(digits, 10) / 100 : 0;
 }
-function numberToCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+function percentToInput(value: number): string {
+  return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export interface ProfissionalFormValues {
@@ -229,10 +218,10 @@ export function ProfissionalForm({
             type="text"
             inputMode="numeric"
             className="num"
-            value={numberToCurrency(values.comissaoAgendamentosPercentual)}
+            value={percentToInput(values.comissaoAgendamentosPercentual)}
             onChange={(e) =>
               update({
-                comissaoAgendamentosPercentual: parseCurrency(formatCurrencyInput(e.target.value)),
+                comissaoAgendamentosPercentual: percentFromInput(e.target.value),
               })
             }
             rightIcon={<Percent className="h-4 w-4" />}
@@ -242,10 +231,10 @@ export function ProfissionalForm({
             type="text"
             inputMode="numeric"
             className="num"
-            value={numberToCurrency(values.comissaoProdutosPercentual)}
+            value={percentToInput(values.comissaoProdutosPercentual)}
             onChange={(e) =>
               update({
-                comissaoProdutosPercentual: parseCurrency(formatCurrencyInput(e.target.value)),
+                comissaoProdutosPercentual: percentFromInput(e.target.value),
               })
             }
             rightIcon={<Percent className="h-4 w-4" />}

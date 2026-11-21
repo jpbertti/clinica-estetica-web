@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Sparkles } from 'lucide-react';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import type { ServiceModel } from '@/types/models';
 import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
@@ -30,31 +31,6 @@ export interface ProcedimentoFormValues {
 const DURATIONS = [15, 20, 30, 40, 45, 60, 75, 80, 90, 100, 120, 150, 180, 200, 240];
 
 export type ProcedimentoErrors = { nome?: string; categoriaId?: string; preco?: string };
-
-/** Formata digitação como moeda BR (da direita para a esquerda, em centavos). */
-export function formatCurrencyInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return '';
-  const cents = parseInt(digits, 10);
-  return (cents / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-/** Converte o valor formatado (ex: "1.234,56") para número (1234.56). */
-export function parseCurrency(formatted: string): number {
-  const digits = formatted.replace(/\D/g, '');
-  return digits ? parseInt(digits, 10) / 100 : 0;
-}
-
-/** Formata um número para o formato monetário BR (sem o "R$"). */
-export function numberToCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 /** Valida os campos obrigatórios e devolve mensagens por campo. */
 export function validateProcedimentoFields(v: ProcedimentoFormValues, t: TFn): ProcedimentoErrors {
@@ -207,19 +183,14 @@ export function ProcedimentoForm({
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.priceDuration')}</h2>
         <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <div className="grid grid-cols-2 gap-3">
-            <Input
+            <MoneyInput
               label={t('procf.price')}
-              type="text"
-              inputMode="numeric"
-              value={values.preco ? numberToCurrency(values.preco) : ''}
+              value={values.preco}
               error={errors?.preco}
-              onChange={(e) => {
-                update({ preco: parseCurrency(e.target.value) });
+              onChange={(v) => {
+                update({ preco: v ?? 0 });
                 if (errors?.preco) clearError?.('preco');
               }}
-              leftIcon={<span className="text-sm font-semibold">R$</span>}
-              placeholder="0,00"
-              className="num"
             />
             <div>
               <label className="label" htmlFor="procf-duracao">{t('procf.duration')}</label>
@@ -237,19 +208,11 @@ export function ProcedimentoForm({
               </select>
             </div>
           </div>
-          <Input
+          <MoneyInput
             label={t('procf.promoPrice')}
-            type="text"
-            inputMode="numeric"
-            value={values.precoPromocional != null ? numberToCurrency(values.precoPromocional) : ''}
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, '');
-              update({ precoPromocional: digits ? parseCurrency(e.target.value) : null });
-            }}
-            leftIcon={<span className="text-sm font-semibold">R$</span>}
-            placeholder="0,00"
+            value={values.precoPromocional}
+            onChange={(v) => update({ precoPromocional: v })}
             hint={temPromo ? undefined : t('procf.promoHint')}
-            className="num"
             error={
               values.precoPromocional != null && values.precoPromocional >= values.preco
                 ? t('procf.promoLessThanPrice')

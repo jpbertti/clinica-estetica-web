@@ -25,10 +25,11 @@ import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency, currencyInputToCents, currencyMaskFromCents, dateTimeBR, timeBR } from '@/utils/format';
+import { currency, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -538,11 +539,10 @@ function OpenCaixaModal({
         </div>
       }
     >
-      <Input
+      <MoneyInput
         label={t('caixa.initialCash')}
-        inputMode="numeric"
-        value={currencyMaskFromCents(saldoCents)}
-        onChange={(e) => setSaldoCents(currencyInputToCents(e.target.value))}
+        value={saldoCents / 100}
+        onChange={(v) => setSaldoCents(Math.round((v ?? 0) * 100))}
         hint={t('caixa.initialCashHint')}
       />
     </Modal>
@@ -601,11 +601,10 @@ function SangriaModal({
       }
     >
       <div className="space-y-3">
-        <Input
+        <MoneyInput
           label={t('common.valor')}
-          inputMode="numeric"
-          value={currencyMaskFromCents(valorCents)}
-          onChange={(e) => setValorCents(currencyInputToCents(e.target.value))}
+          value={valorCents / 100}
+          onChange={(v) => setValorCents(Math.round((v ?? 0) * 100))}
         />
         <Input
           label={t('caixa.reason')}
@@ -683,11 +682,10 @@ function CloseCaixaModal({
           <p className="text-xs text-primary/70">{t('caixa.expectedBalance')}</p>
           <p className="num text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
         </div>
-        <Input
+        <MoneyInput
           label={t('caixa.countedFinal')}
-          inputMode="numeric"
-          value={currencyMaskFromCents(saldoRealCents)}
-          onChange={(e) => setSaldoRealCents(currencyInputToCents(e.target.value))}
+          value={saldoRealCents / 100}
+          onChange={(v) => setSaldoRealCents(Math.round((v ?? 0) * 100))}
         />
         {Math.abs(diff) > 0.01 && (
           <p

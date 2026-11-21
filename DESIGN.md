@@ -188,6 +188,16 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
 - Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.
 
+### Campos de dinheiro
+
+- **Todo valor em reais que se digita usa `<MoneyInput>`** (`components/ui/MoneyInput`): preço, promoção, custo, valor do pacote, abertura, sangria e fechamento de caixa, desconto em R$, crédito da fidelidade, cupom em reais.
+- Vazio, mostra **`0,00`** em cinza, com **`R$` fixo à esquerda**. Nunca `R$` dentro do valor, nunca placeholder de exemplo ("20,00").
+- **A digitação vai da direita para a esquerda**: cada dígito entra nos centavos (1 → 0,01 → 0,12 → 1,23 → 12,34). Teclado numérico (`inputMode="numeric"`), cursor sempre no fim e número com `.num`.
+- O valor fica em reais (`number | null`); apagar tudo devolve `null`. Campo obrigatório converte com `v ?? 0`; opcional guarda o `null`.
+- Nunca `type="number"` para dinheiro (aceita "e", ponto e vírgula trocados, e as setinhas somam de 1 em 1). Porcentagem e quantidade não são dinheiro e seguem com o campo comum.
+- Quando o campo é opcional e fica lado a lado com outro, o "· Opcional" vai no rótulo, na mesma linha. No celular o rótulo encurta se for preciso (ex.: "Promoção · Opcional"), e abaixo de 360px os dois campos empilham.
+- Guarda: `src/theme/campos-dinheiro.test.ts`.
+
 ## Interruptor e abas
 
 - **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.
@@ -268,11 +278,12 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
   - Fechado: `EmptyState` com Abrir caixa hoje.
 - **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
-- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço, profissional, produto):**
+- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço, profissional, produto, pacote):**
   - `PageHeader` com voltar e título em caixa normal ("Novo cliente"), sem subtítulo; largura `max-w-2xl`.
   - Foto opcional numa linha: círculo de 80px + "Escolher foto · Opcional". Nunca um cartão só para a foto.
   - Seções na ordem de preenchimento (obrigatórios primeiro, opcionais por último), cada uma com `.eyebrow` + h2 Playfair e os campos num cartão `rounded-2xl bg-bg-card p-4 shadow-card`.
-  - Campos com `type`/`inputMode`/`autoComplete` certos (tel, email, name).
+  - Campos com `type`/`inputMode`/`autoComplete` certos (tel, email, name). Valor em reais sempre com `<MoneyInput>` (ver Campos de dinheiro).
+  - Seleção múltipla em lista (serviços do pacote): linha com marcador redondo de 20px (`role="checkbox"`); o detalhe do item marcado abre na própria linha, recuado `pl-12` para alinhar com o nome.
   - Ações no fim: principal com largura total no celular (`w-full sm:w-auto`), Cancelar dourado embaixo dela.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 

@@ -21,7 +21,8 @@ const FORM_SERVICO = 'pages/admin/servicos/_ProcedimentoForm.tsx';
 const FORM_PROF = 'pages/admin/profissionais/_ProfissionalForm.tsx';
 const EDIT_PROF = 'pages/admin/profissionais/AdminEditProfissionalPage.tsx';
 const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO];
+const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
