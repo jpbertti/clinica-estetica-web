@@ -3,8 +3,8 @@
  * Stand-alone — apenas controla state, salvamento é do parent.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Clock, DollarSign, Image as ImageIcon, Sparkles, Tag } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import { Camera, Sparkles } from 'lucide-react';
+import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import type { ServiceModel } from '@/types/models';
 import { servicesRepo } from '@/repositories/services';
@@ -102,105 +102,111 @@ export function ProcedimentoForm({
     return [...DURATIONS, values.duracaoMinutos].sort((a, b) => a - b);
   })();
 
+  const temFoto = !!(imagePreview || values.imagemUrl);
+  const temPromo = values.precoPromocional != null && values.precoPromocional > 0;
+
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <Card className="flex flex-col items-center md:col-span-1">
-        <div className="relative">
-          <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white shadow-elev">
-            {imagePreview || values.imagemUrl ? (
+    <div className="flex flex-col gap-8">
+      {/* Foto: opcional, numa linha */}
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="relative shrink-0"
+          aria-label={t('procf.choosePhoto')}
+        >
+          <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
+            {temFoto ? (
               <img src={imagePreview ?? values.imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-soft-green">
-                <Sparkles className="h-12 w-12 text-primary" />
-              </div>
+              <Sparkles className="h-8 w-8 text-primary" />
             )}
-          </div>
+          </span>
+          <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
+            <Camera className="h-4 w-4" />
+          </span>
+        </button>
+        <div className="min-w-0">
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-accent text-white shadow-card hover:opacity-90"
+            className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
           >
-            <Camera className="h-4 w-4" />
+            {temFoto ? t('form.changePhoto') : t('procf.choosePhoto')}
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
+          <p className="text-sm text-ink-muted">{t('form.optional')}</p>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
+        />
+      </div>
+
+      <section>
+        <p className="eyebrow">{t('procf.dataEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.dataTitle')}</h2>
+        <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+          <Input
+            label={t('procf.name')}
+            value={values.nome}
+            error={errors?.nome}
+            onChange={(e) => {
+              update({ nome: e.target.value });
+              if (errors?.nome) clearError?.('nome');
+            }}
+            leftIcon={<Sparkles className="h-4 w-4" />}
+            placeholder={t('procf.namePlaceholder')}
           />
-        </div>
-        <p className="mt-4 text-center text-xs text-ink-muted">{t('procf.photoHint')}</p>
-
-        <div className="mt-6 w-full rounded-lg bg-bg px-4 py-3">
-          <label className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-primary">{t('procf.activeProcedure')}</span>
-            <input
-              type="checkbox"
-              checked={values.ativo}
-              onChange={(e) => update({ ativo: e.target.checked })}
-              className="h-5 w-5 accent-primary"
-            />
-          </label>
-        </div>
-      </Card>
-
-      <div className="space-y-4 md:col-span-2">
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('procf.dataTitle')}</h3>
-          <div className="space-y-3">
-            <Input
-              label={t('procf.name')}
-              value={values.nome}
-              error={errors?.nome}
+          <div>
+            <label className="label" htmlFor="procf-categoria">{t('procf.category')}</label>
+            <select
+              id="procf-categoria"
+              value={values.categoriaId}
               onChange={(e) => {
-                update({ nome: e.target.value });
-                if (errors?.nome) clearError?.('nome');
+                update({ categoriaId: e.target.value });
+                if (errors?.categoriaId) clearError?.('categoriaId');
               }}
-              leftIcon={<Sparkles className="h-4 w-4" />}
-              placeholder={t('procf.namePlaceholder')}
-            />
-            <div>
-              <label className="label">{t('procf.category')}</label>
-              <select
-                value={values.categoriaId}
-                onChange={(e) => {
-                  update({ categoriaId: e.target.value });
-                  if (errors?.categoriaId) clearError?.('categoriaId');
-                }}
-                className={cn(
-                  'input-field',
-                  errors?.categoriaId &&
-                    'border-status-error focus:border-status-error focus:ring-status-error/20'
-                )}
-              >
-                <option value="">{t('procf.selectDots')}</option>
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-              {errors?.categoriaId && (
-                <p className="mt-1 text-xs text-status-error">{errors.categoriaId}</p>
+              className={cn(
+                'input-field',
+                errors?.categoriaId &&
+                  'border-status-error focus:border-status-error focus:ring-status-error/20'
               )}
-            </div>
-            <div>
-              <label className="label">{t('procf.description')}</label>
-              <textarea
-                value={values.descricao}
-                onChange={(e) => update({ descricao: e.target.value })}
-                rows={4}
-                className="input-field resize-none"
-                placeholder={t('procf.descPlaceholder')}
-              />
-            </div>
+            >
+              <option value="">{t('procf.selectDots')}</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            {errors?.categoriaId && (
+              <p className="mt-1 text-xs text-status-error">{errors.categoriaId}</p>
+            )}
           </div>
-        </Card>
+          <div>
+            <label className="label" htmlFor="procf-descricao">
+              {t('procf.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+            </label>
+            <textarea
+              id="procf-descricao"
+              value={values.descricao}
+              onChange={(e) => update({ descricao: e.target.value })}
+              rows={3}
+              className="input-field resize-none"
+              placeholder={t('procf.descPlaceholder')}
+            />
+          </div>
+        </div>
+      </section>
 
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('procf.priceDuration')}</h3>
-          <div className="grid gap-3 md:grid-cols-3">
+      <section>
+        <p className="eyebrow">{t('procf.priceEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.priceDuration')}</h2>
+        <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+          <div className="grid grid-cols-2 gap-3">
             <Input
               label={t('procf.price')}
               type="text"
@@ -211,34 +217,17 @@ export function ProcedimentoForm({
                 update({ preco: parseCurrency(e.target.value) });
                 if (errors?.preco) clearError?.('preco');
               }}
-              leftIcon={<DollarSign className="h-4 w-4" />}
+              leftIcon={<span className="text-sm font-semibold">R$</span>}
               placeholder="0,00"
-            />
-            <Input
-              label={t('procf.promoPrice')}
-              type="text"
-              inputMode="numeric"
-              value={
-                values.precoPromocional != null
-                  ? numberToCurrency(values.precoPromocional)
-                  : ''
-              }
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, '');
-                update({ precoPromocional: digits ? parseCurrency(e.target.value) : null });
-              }}
-              leftIcon={<DollarSign className="h-4 w-4" />}
-              placeholder="0,00"
-              hint={t('common.optional')}
+              className="num"
             />
             <div>
-              <label className="label">
-                <Clock className="mr-1 inline h-3 w-3" /> {t('procf.duration')}
-              </label>
+              <label className="label" htmlFor="procf-duracao">{t('procf.duration')}</label>
               <select
+                id="procf-duracao"
                 value={values.duracaoMinutos}
                 onChange={(e) => update({ duracaoMinutos: Number(e.target.value) })}
-                className="input-field"
+                className="input-field num"
               >
                 {durationsWithCurrent.map((d) => (
                   <option key={d} value={d}>
@@ -248,9 +237,27 @@ export function ProcedimentoForm({
               </select>
             </div>
           </div>
-
-          {values.precoPromocional != null && values.precoPromocional > 0 && (
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <Input
+            label={t('procf.promoPrice')}
+            type="text"
+            inputMode="numeric"
+            value={values.precoPromocional != null ? numberToCurrency(values.precoPromocional) : ''}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              update({ precoPromocional: digits ? parseCurrency(e.target.value) : null });
+            }}
+            leftIcon={<span className="text-sm font-semibold">R$</span>}
+            placeholder="0,00"
+            hint={temPromo ? undefined : t('procf.promoHint')}
+            className="num"
+            error={
+              values.precoPromocional != null && values.precoPromocional >= values.preco
+                ? t('procf.promoLessThanPrice')
+                : undefined
+            }
+          />
+          {temPromo && (
+            <div className="anim-swap grid grid-cols-2 gap-3">
               <Input
                 label={t('procf.promoStart')}
                 type="date"
@@ -265,14 +272,23 @@ export function ProcedimentoForm({
               />
             </div>
           )}
+        </div>
+      </section>
 
-          {values.precoPromocional != null && values.precoPromocional >= values.preco && (
-            <p className="mt-2 text-xs text-status-error">
-              {t('procf.promoLessThanPrice')}
-            </p>
-          )}
-        </Card>
-      </div>
+      {/* Ativo: interruptor numa linha, sem caixa de marcar */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={values.ativo}
+        onClick={() => update({ ativo: !values.ativo })}
+        className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-primary">{t('procf.activeProcedure')}</p>
+          <p className="text-sm text-ink-muted">{values.ativo ? t('procf.activeOn') : t('procf.activeOff')}</p>
+        </div>
+        <ToggleTrack checked={values.ativo} />
+      </button>
     </div>
   );
 }

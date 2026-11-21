@@ -17,7 +17,8 @@ const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
 const CAIXA = 'pages/admin/financeiro/AdminCaixaPage.tsx';
 const CAIXA_HIST = 'pages/admin/financeiro/AdminCaixaHistoryPage.tsx';
 const ADD_CLIENTE = 'pages/admin/clientes/AdminAddClientePage.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE];
+const FORM_SERVICO = 'pages/admin/servicos/_ProcedimentoForm.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {

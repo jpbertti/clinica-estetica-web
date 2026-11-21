@@ -79,8 +79,8 @@ export default function AdminAddProcedimentoPage() {
   };
 
   return (
-    <div>
-      <PageHeader title={t('dash.newProcedure')} />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/servicos')} title={t('dash.newProcedure')} />
 
       <ProcedimentoForm
         values={values}
@@ -92,15 +92,15 @@ export default function AdminAddProcedimentoPage() {
         clearError={(field) => setErrors((p) => ({ ...p, [field]: undefined }))}
       />
 
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="cancel"
           onClick={() => navigate('/admin/servicos')}
           disabled={saving}
         >
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {t('cli.register')}
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+          {t('procf.submit')}
         </Button>
       </div>
     </div>

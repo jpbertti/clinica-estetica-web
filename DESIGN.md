@@ -268,7 +268,7 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
   - Fechado: `EmptyState` com Abrir caixa hoje.
 - **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
-- **Formulários do admin (molde: Novo cliente):**
+- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço):**
   - `PageHeader` com voltar e título em caixa normal ("Novo cliente"), sem subtítulo; largura `max-w-2xl`.
   - Foto opcional numa linha: círculo de 80px + "Escolher foto · Opcional". Nunca um cartão só para a foto.
   - Seções na ordem de preenchimento (obrigatórios primeiro, opcionais por último), cada uma com `.eyebrow` + h2 Playfair e os campos num cartão `rounded-2xl bg-bg-card p-4 shadow-card`.
