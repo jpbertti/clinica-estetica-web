@@ -34,6 +34,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
+import { cn } from '@/lib/cn';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { useT, useI18n } from '@/i18n';
@@ -47,6 +48,16 @@ const CATEGORY_TITLE_KEYS: Record<string, string> = {
   pico: 'report.pico.title',
   vendas_produtos: 'report.vendas_produtos.title',
   vendas_servicos: 'report.vendas_servicos.title',
+};
+
+/** Título curto na tela (o longo continua no PDF): já se está dentro de Relatórios. */
+const CATEGORY_SHORT_KEYS: Record<string, string> = {
+  financeiro: 'reldet.short.financeiro',
+  comissoes: 'reldet.short.comissoes',
+  operacional: 'reldet.short.operacional',
+  pico: 'reldet.short.pico',
+  vendas_produtos: 'reldet.short.vendas_produtos',
+  vendas_servicos: 'reldet.short.vendas_servicos',
 };
 
 const CHART_COLORS = CHART_PALETTE;
@@ -221,28 +232,32 @@ export default function ProfissionalDetalhesRelatorioPage() {
     }
   };
 
+  const curto = (iso: Date) => iso.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });
+
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate('/profissional/relatorios')}
-        title={tr(CATEGORY_TITLE_KEYS[category] ?? 'reldet.fallbackTitle')}
-        subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <PeriodFilter value={periodKey} onChange={setPeriodKey} />
-            {!loading && !error && (
-              <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
-                {tr('reldet.exportCsv')}
-              </Button>
-            )}
-            {!loading && !error && printData && (
-              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-                {tr('reldet.exportPdf')}
-              </Button>
-            )}
-          </div>
-        }
+        title={tr(CATEGORY_SHORT_KEYS[category] ?? 'reldet.fallbackTitle')}
       />
+
+      {/* Período e exportar numa linha só */}
+      <div className="mb-6 flex items-center gap-2">
+        <PeriodFilter value={periodKey} onChange={setPeriodKey} />
+        <span className="num min-w-0 flex-1 truncate text-sm text-ink-muted">
+          {curto(range.start)} – {curto(range.end)}
+        </span>
+        {!loading && !error && (
+          <button type="button" onClick={handleExport} className="icon-btn" aria-label={tr('reldet.exportCsv')} title={tr('reldet.exportCsv')}>
+            <Download className="h-5 w-5" />
+          </button>
+        )}
+        {!loading && !error && printData && (
+          <button type="button" onClick={() => window.print()} className="icon-btn" aria-label={tr('reldet.exportPdf')} title={tr('reldet.exportPdf')}>
+            <Printer className="h-5 w-5" />
+          </button>
+        )}
+      </div>
 
       {loading ? (
         <Loading />
@@ -295,70 +310,68 @@ function FinancialView({
   const tr = useT();
   if (!report) return <Loading />;
   const totalLabel = commissionMode ? tr('reldet.fin.commissionTotal') : tr('reldet.fin.netRevenue');
+  const porForma = relabelFormasPagamento(report.revenueByPaymentMethod);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={totalLabel} value={currency(report.totalRevenue)} />
-        <Stat label={tr('reldet.fin.paidAppointments')} value={String(report.totalAppointments)} />
-        <Stat label={tr('reldet.fin.avgCommission')} value={currency(report.averageTicket)} />
-      </div>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={totalLabel}
+        value={currency(report.totalRevenue)}
+        partes={[
+          { label: tr('reldet.fin.paidAppointments'), value: String(report.totalAppointments) },
+          { label: tr('reldet.fin.avgCommission'), value: currency(report.averageTicket) },
+        ]}
+      />
 
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.fin.evolution')}</h3>
+      <Secao eyebrow={tr('reldet.inPeriod')} titulo={tr('reldet.fin.evolution')}>
         {report.revenueByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
+          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
-              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v: number) => currency(v)} />
-              <Line type="monotone" dataKey="value" stroke={COLOR_PRIMARY} strokeWidth={2} dot={{ r: 3 }} />
-            </LineChart>
-          </ResponsiveContainer>
+          <Grafico>
+            <ResponsiveContainer width="100%" height={240}>
+              <LineChart data={report.revenueByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
+                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={40} />
+                <Tooltip formatter={(v: number) => currency(v)} />
+                <Line type="monotone" dataKey="value" stroke={COLOR_PRIMARY} strokeWidth={2} dot={{ r: 3 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </Grafico>
         )}
-      </Card>
+      </Secao>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byService')}</h3>
-          <Breakdown data={report.revenueByService} format="currency" />
-        </Card>
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byPayment')}</h3>
-          {Object.keys(report.revenueByPaymentMethod).length === 0 ? (
-            <p className="text-sm text-ink-muted">{tr('reldet.noData')}</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={220}>
+      <Secao eyebrow={tr('reldet.origin')} titulo={tr('reldet.byService')}>
+        <Breakdown data={report.revenueByService} format="currency" />
+      </Secao>
+
+      <Secao eyebrow={tr('reldet.received')} titulo={tr('reldet.byPayment')}>
+        {Object.keys(porForma).length > 0 && (
+          <Grafico className="mb-3">
+            <ResponsiveContainer width="100%" height={200}>
               <PieChart>
                 <Pie
                   dataKey="value"
-                  data={Object.entries(relabelFormasPagamento(report.revenueByPaymentMethod)).map(([name, value]) => ({
-                    name,
-                    value,
-                  }))}
+                  data={Object.entries(porForma).map(([name, value]) => ({ name, value }))}
                   innerRadius={50}
                   outerRadius={80}
                   paddingAngle={2}
                 >
-                  {Object.keys(report.revenueByPaymentMethod).map((_, i) => (
+                  {Object.keys(porForma).map((_, i) => (
                     <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(v: number) => currency(v)} />
               </PieChart>
             </ResponsiveContainer>
-          )}
-          <Breakdown data={relabelFormasPagamento(report.revenueByPaymentMethod)} format="currency" />
-        </Card>
-      </div>
+          </Grafico>
+        )}
+        <Breakdown data={porForma} format="currency" />
+      </Secao>
 
       {Object.keys(report.revenueByConvenio).length > 0 && (
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.byConvenio')}</h3>
+        <Secao eyebrow={tr('reldet.received')} titulo={tr('reldet.byConvenio')}>
           <Breakdown data={report.revenueByConvenio} format="currency" />
-        </Card>
+        </Secao>
       )}
     </div>
   );
@@ -553,31 +566,65 @@ function Breakdown({
 }) {
   const tr = useT();
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <p className="text-sm text-ink-muted">{tr('reldet.noData')}</p>;
+  if (entries.length === 0) return <EmptyState variant="compact" title={tr('reldet.noData')} />;
   const total = entries.reduce((acc, [, v]) => acc + v, 0);
   return (
-    <ul className="divide-y divide-divider">
+    <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
       {entries.map(([name, value], i) => (
-        <li key={name} className="flex items-center justify-between gap-2 py-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-ink">{name}</p>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-divider">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${total > 0 ? (value / total) * 100 : 0}%`,
-                  background: CHART_COLORS[i % CHART_COLORS.length],
-                }}
-              />
-            </div>
+        <li key={name} className="px-4 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-base font-semibold text-primary">{name}</span>
+            <span className="num shrink-0 text-base font-semibold text-ink">
+              {format === 'currency' ? currency(value) : value}
+            </span>
           </div>
-          <span className="font-bold text-primary">
-            {format === 'currency' ? currency(value) : value}
-          </span>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-divider">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${total > 0 ? (value / total) * 100 : 0}%`,
+                background: CHART_COLORS[i % CHART_COLORS.length],
+              }}
+            />
+          </div>
         </li>
       ))}
     </ul>
   );
+}
+
+/** Total do relatório no cartão escuro, com as partes embaixo (molde do Painel). */
+function Destaque({ label, value, partes }: { label: string; value: string; partes: { label: string; value: string }[] }) {
+  return (
+    <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
+      <div className="px-3 pb-3 pt-3">
+        <span className="text-xs font-medium text-accent-bright">{label}</span>
+        <span key={value} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">{value}</span>
+      </div>
+      <div className={cn('grid border-t border-white/10 pt-1', partes.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+        {partes.map((p) => (
+          <div key={p.label} className="px-3 py-2">
+            <span className="block text-xs text-white/70">{p.label}</span>
+            <span key={p.value} className="anim-swap num block text-base font-semibold text-white">{p.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Secao({ eyebrow, titulo, children }: { eyebrow: string; titulo: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Grafico({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn('rounded-2xl bg-bg-card p-4 shadow-card', className)}>{children}</div>;
 }
 
 function shortDate(iso: string) {
