@@ -80,16 +80,7 @@ export default function AdminProfessionalWorkingHoursPage() {
     }
     setSaving(true);
     try {
-      for (const r of rows) {
-        await professionalsRepo.upsertWorkingHour(
-          id,
-          clinicaAtivaId,
-          r.diaSemana,
-          r.horaInicio,
-          r.horaFim,
-          r.fechado
-        );
-      }
+      await professionalsRepo.upsertWorkingHours(id, clinicaAtivaId, rows);
       toast.success(t('prof.config.hoursSaved'));
       navigate(-1);
     } catch (e: any) {

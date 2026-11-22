@@ -87,6 +87,22 @@ export const fidelidadeRepo = {
     return (data ?? []).map(mapReward);
   },
 
+  /** Recompensas ativas de várias clínicas numa consulta só, agrupadas por clínica. */
+  async listActiveRewardsByClinicas(clinicaIds: string[]): Promise<Record<string, FidelidadeRecompensaModel[]>> {
+    const out: Record<string, FidelidadeRecompensaModel[]> = {};
+    clinicaIds.forEach((id) => (out[id] = []));
+    if (clinicaIds.length === 0) return out;
+    const { data, error } = await supabase
+      .from('fidelidade_recompensas')
+      .select('*')
+      .in('clinica_id', clinicaIds)
+      .eq('ativo', true)
+      .order('ordem');
+    if (error) throw error;
+    for (const row of data ?? []) (out[row.clinica_id] ??= []).push(mapReward(row));
+    return out;
+  },
+
   async upsertReward(clinicaId: string, input: Partial<FidelidadeRecompensaModel>): Promise<void> {
     const payload: Record<string, any> = {
       id: input.id,

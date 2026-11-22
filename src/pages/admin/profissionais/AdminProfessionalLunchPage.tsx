@@ -81,16 +81,7 @@ export default function AdminProfessionalLunchPage() {
     }
     setSaving(true);
     try {
-      for (const r of rows) {
-        await professionalsRepo.upsertLunchHour(
-          id,
-          clinicaAtivaId,
-          r.diaSemana,
-          r.horaInicio,
-          r.horaFim,
-          r.ativo
-        );
-      }
+      await professionalsRepo.upsertLunchHours(id, clinicaAtivaId, rows);
       toast.success(t('profl.saved'));
       navigate(-1);
     } catch (e: any) {

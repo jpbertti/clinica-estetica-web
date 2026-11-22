@@ -106,24 +106,28 @@ export default function AdminHorariosPage() {
     }
     setSavingHours(true);
     try {
-      for (const h of hours) {
-        const { error } = h.id
-          ? await supabase
-              .from('horarios_clinica')
-              .update({
+      // Os 7 dias em paralelo (antes, um depois do outro).
+      const resultados = await Promise.all(
+        hours.map((h) =>
+          h.id
+            ? supabase
+                .from('horarios_clinica')
+                .update({
+                  hora_inicio: h.horaInicio,
+                  hora_fim: h.horaFim,
+                  fechado: h.fechado,
+                })
+                .eq('id', h.id)
+            : supabase.from('horarios_clinica').insert({
+                dia_semana: h.diaSemana,
                 hora_inicio: h.horaInicio,
                 hora_fim: h.horaFim,
                 fechado: h.fechado,
-              })
-              .eq('id', h.id)
-          : await supabase.from('horarios_clinica').insert({
-              dia_semana: h.diaSemana,
-              hora_inicio: h.horaInicio,
-              hora_fim: h.horaFim,
-              fechado: h.fechado,
-            });
-        if (error) throw error;
-      }
+              }),
+        ),
+      );
+      const falha = resultados.find((r) => r.error);
+      if (falha?.error) throw falha.error;
       toast.success(t('chr.saved'));
       await load();
     } catch (e: any) {

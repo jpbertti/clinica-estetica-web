@@ -22,14 +22,12 @@ export default function ClienteFidelidadePage() {
     enabled: !!userId,
     queryFn: async () => {
       const uid = userId as string;
-      const saldos = await fidelidadeRepo.listClienteSaldos(uid);
-      const rewardsByClinica: Record<string, FidelidadeRecompensaModel[]> = {};
-      await Promise.all(
-        saldos.map(async (s) => {
-          rewardsByClinica[s.clinicaId] = await fidelidadeRepo.listActiveRewards(s.clinicaId);
-        })
-      );
-      const trans = await fidelidadeRepo.listTransacoesCliente(uid);
+      // Saldos e extrato em paralelo; recompensas de todas as clínicas numa consulta só.
+      const [saldos, trans] = await Promise.all([
+        fidelidadeRepo.listClienteSaldos(uid),
+        fidelidadeRepo.listTransacoesCliente(uid),
+      ]);
+      const rewardsByClinica = await fidelidadeRepo.listActiveRewardsByClinicas(saldos.map((s) => s.clinicaId));
       return { saldos, rewardsByClinica, trans };
     },
   });

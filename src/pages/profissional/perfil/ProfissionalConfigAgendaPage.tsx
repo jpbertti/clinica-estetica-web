@@ -128,16 +128,7 @@ export default function ProfissionalConfigAgendaPage() {
     }
     setSavingWork(true);
     try {
-      for (const w of working) {
-        await professionalsRepo.upsertWorkingHour(
-          userId,
-          clinicaAtivaId,
-          w.diaSemana,
-          w.horaInicio,
-          w.horaFim,
-          w.fechado
-        );
-      }
+      await professionalsRepo.upsertWorkingHours(userId, clinicaAtivaId, working);
       const ativos = working
         .filter((w) => !w.fechado && (clinicDays.size === 0 || clinicDays.has(w.diaSemana)))
         .map((w) => tr(DIA_KEYS[w.diaSemana]).slice(0, 3))
@@ -174,16 +165,7 @@ export default function ProfissionalConfigAgendaPage() {
     }
     setSavingLunch(true);
     try {
-      for (const l of lunch) {
-        await professionalsRepo.upsertLunchHour(
-          userId,
-          clinicaAtivaId,
-          l.diaSemana,
-          l.horaInicio,
-          l.horaFim,
-          l.ativo
-        );
-      }
+      await professionalsRepo.upsertLunchHours(userId, clinicaAtivaId, lunch);
       const ativos = lunch.filter((l) => l.ativo).map((l) => tr(DIA_KEYS[l.diaSemana]).slice(0, 3));
       try {
         await notificationsRepo.create({

@@ -225,16 +225,16 @@ export default function AdminAgendamentosPage() {
           }
         } catch { /* usa faixa padrão */ }
 
-        // Almoço + bloqueios do dia para todos os profissionais (em paralelo).
-        const entries = await Promise.all(
-          professionals.map(async (p) => {
-            const b = await professionalsRepo.getProfessionalBlocksAndLunch(cId, p.id, selectedDate);
-            return [p.id, parseLunch(b.lunch as any), b.blocks as AgendaBlock[]] as const;
-          })
+        // Almoço + bloqueios do dia de todos os profissionais: 3 consultas no total.
+        const porProf = await professionalsRepo.getBlocksAndLunchForProfessionals(
+          cId,
+          professionals.map((p) => p.id),
+          selectedDate,
         );
-        for (const [id, lunch, blocks] of entries) {
-          lunchByProfVal[id] = lunch;
-          blocksByProfVal[id] = blocks;
+        for (const p of professionals) {
+          const b = porProf[p.id];
+          lunchByProfVal[p.id] = parseLunch(b?.lunch as any);
+          blocksByProfVal[p.id] = (b?.blocks ?? []) as AgendaBlock[];
         }
       } else if (selectedProfId !== ALL_PROFS) {
         const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, selectedProfId, selectedDate);
