@@ -255,6 +255,11 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Indicadores em grade de 3 colunas: número em cima, rótulo curto embaixo ("Faltas", não "No-show"). Âmbar só quando há algo a fazer.
   - Ações rápidas em grade de 3 colunas (ícone + nome), com "Novo agendamento" primeiro.
   - Atividades recentes: as 3 últimas num cartão só, separadas por fios, com "Ver todas".
+- **Início da profissional (`/profissional/inicio`):** o molde do Painel.
+  - Título **Início**, o nome da barra de baixo; sem saudação nem subtítulo.
+  - Cartão escuro com a comissão do mês; embaixo Hoje, Próximos (abrem a lista) e Avaliação.
+  - Pendentes em linha (`PendingAppointmentsCard variant="row"`), depois "Próximos atendimentos" (3, em cartão único, com "Ver agenda").
+  - Ações rápidas em grade de 3 colunas; as que dependem de permissão só aparecem com ela.
 - **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
   - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
   - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.

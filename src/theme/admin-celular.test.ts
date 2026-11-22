@@ -23,8 +23,9 @@ const EDIT_PROF = 'pages/admin/profissionais/AdminEditProfissionalPage.tsx';
 const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
 const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
 const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
+const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF];
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -45,6 +46,14 @@ describe('admin e profissional no celular', () => {
     expect(/<PageHeader\b[^>]*title=\{t\('nav\.painel'\)\}/.test(s), 'Painel usa PageHeader com nav.painel').toBe(true);
     expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
     expect((s.match(/grid grid-cols-3/g) ?? []).length, 'Indicadores e ações em 3 colunas').toBeGreaterThanOrEqual(2);
+  });
+
+  it('Início da profissional: título "Início", pendentes em linha, ações em 3 colunas', () => {
+    const s = ler(INICIO_PROF);
+    expect(/<PageHeader\b[^>]*title=\{t\('nav\.inicio'\)\}/.test(s), 'Início usa PageHeader com nav.inicio').toBe(true);
+    expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
+    expect(/grid grid-cols-3 gap-3/.test(s), 'Ações em 3 colunas').toBe(true);
+    expect(/prof\.home\.hello/.test(s), 'Sem saudação no topo').toBe(false);
   });
 
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {

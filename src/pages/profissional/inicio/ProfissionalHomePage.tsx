@@ -2,32 +2,29 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BarChart3,
   CalendarDays,
-  CalendarClock,
-  ChartColumn,
+  CalendarPlus,
   ClipboardList,
-  DollarSign,
   FileSignature,
   Hourglass,
   ShoppingBag,
-  Star,
   Users,
   Wallet,
-  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { reportsRepo } from '@/repositories/reports';
 import { evaluationsRepo } from '@/repositories/evaluations';
-import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
-import { Avatar } from '@/components/common/Avatar';
 import { currency } from '@/utils/format';
-import { useT } from '@/i18n';
-import type { AppointmentStatus } from '@/types/models';
+import { cn } from '@/lib/cn';
+import { useT, useI18n } from '@/i18n';
+import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 
 const STATUS_KEY: Record<AppointmentStatus, string> = {
   pendente: 'status.pendente',
@@ -52,9 +49,9 @@ const fmtHora = (iso: string) => {
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const fmtDiaHora = (iso: string) => {
+const fmtDia = (iso: string) => {
   const d = new Date(iso);
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 };
 
 function isSameDay(a: Date, b: Date) {
@@ -69,7 +66,7 @@ export default function ProfissionalHomePage() {
   const navigate = useNavigate();
   const t = useT();
   const userId = useAuth((s) => s.userId);
-  const userNome = useAuth((s) => s.userNome);
+  const lang = useI18n((s) => s.lang);
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const hasPermissao = useAuth((s) => s.hasPermissao);
 
@@ -132,89 +129,112 @@ export default function ProfissionalHomePage() {
     };
   }, [upcoming]);
 
-  const cards = [
-    { key: 'caixa', label: t('nav.caixa'), desc: t('prof.card.caixa.desc'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
-    { key: 'clientes', label: t('nav.clientes'), desc: t('prof.card.clientes.desc'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
-    { key: 'lista', label: t('prof.card.lista.label'), desc: t('prof.card.lista.desc'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
-    { key: 'produtos', label: t('prof.card.produtos.label'), desc: t('prof.card.produtos.desc'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
-    { key: 'fichas', label: t('prof.card.fichas.label'), desc: t('prof.card.fichas.desc'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
-    { key: 'termos', label: t('prof.card.termos.label'), desc: t('prof.card.termos.desc'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
+  // Ações rápidas: as fixas primeiro, depois as que dependem de permissão.
+  const acoes = [
+    { key: 'novo', label: t('dash.newAppointment'), icon: CalendarPlus, to: '/profissional/novo-agendamento', perm: null },
+    { key: 'relatorios', label: t('dash.viewReports'), icon: BarChart3, to: '/profissional/relatorios', perm: null },
+    { key: 'caixa', label: t('nav.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
+    { key: 'clientes', label: t('nav.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
+    { key: 'lista', label: t('prof.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
+    { key: 'produtos', label: t('prof.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
+    { key: 'fichas', label: t('prof.card.fichas.label'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
+    { key: 'termos', label: t('prof.card.termos.label'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
   ].filter((c) => c.perm == null || hasPermissao(c.perm));
+
+  const proximosTres = [...hojeList, ...proximosList].slice(0, 3);
+  const mes = new Date().toLocaleDateString(lang, { month: 'long' });
 
   if (loading) return <Loading />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-primary md:text-3xl">
-          {t('prof.home.hello')}, {userNome?.split(' ')[0] ?? t('prof.role')} 👋
-        </h1>
-        <p className="text-sm text-ink-muted">{t('prof.home.subtitle')}</p>
-      </div>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title={t('nav.inicio')} />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <PendingAppointmentsCard profissionalId={userId ?? undefined} agendaPath="/profissional/agenda" />
-        <button onClick={() => setListView('hoje')} className="h-full w-full text-left transition hover:opacity-90">
-          <Kpi icon={<CalendarDays className="h-5 w-5" />} label={t('prof.home.kpiToday')} value={hoje} />
-        </button>
-        <button onClick={() => setListView('proximos')} className="h-full w-full text-left transition hover:opacity-90">
-          <Kpi icon={<CalendarClock className="h-5 w-5" />} label={t('prof.home.kpiUpcoming')} value={proximos} />
-        </button>
-        <button
-          onClick={() => navigate('/profissional/relatorios/detalhes/comissoes')}
-          className="h-full w-full text-left transition hover:opacity-90"
-        >
-          <Kpi icon={<DollarSign className="h-5 w-5" />} label={t('prof.home.kpiCommission')} value={currency(comissaoMes)} />
-        </button>
-        <Kpi
-          icon={<Star className="h-5 w-5" />}
-          label={t('prof.home.kpiRatings')}
-          value={totalAval > 0 ? `${mediaNota.toFixed(1)} ★ (${totalAval})` : 0}
-        />
-        <button
-          onClick={() => navigate('/profissional/relatorios')}
-          className="h-full w-full text-left transition hover:opacity-90"
-        >
-          <Kpi icon={<ChartColumn className="h-5 w-5" />} label={t('prof.home.kpiReports')} value={<ArrowRight className="h-6 w-6" aria-hidden />} />
-        </button>
-      </div>
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-3">
+          {/* Comissão do mês num cartão escuro; hoje, próximos e avaliação embaixo */}
+          <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
+            <button
+              type="button"
+              onClick={() => navigate('/profissional/relatorios/detalhes/comissoes')}
+              className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
+            >
+              <span className="text-xs font-medium text-accent-bright">{t('prof.home.commissionOf', { mes })}</span>
+              <span key={comissaoMes} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
+                {currency(comissaoMes)}
+              </span>
+            </button>
+            <div className="grid grid-cols-3 border-t border-white/10 pt-1">
+              <Parte label={t('prof.home.today')} value={String(hoje)} onClick={() => setListView('hoje')} />
+              <Parte label={t('prof.home.upcoming')} value={String(proximos)} onClick={() => setListView('proximos')} />
+              <Parte label={t('prof.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : '—'} />
+            </div>
+          </div>
 
-      {/* Hub de acessos */}
-      <div>
-        <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('prof.home.access')}</h2>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {cards.map((c) => {
-            const Icon = c.icon;
-            return (
-              <button
-                key={c.key}
-                onClick={() => navigate(c.to)}
-                className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg"
-              >
-                <span className="rounded-md bg-primary/10 p-2 text-primary">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="flex-1">
-                  <p className="font-display text-base font-bold text-primary">{c.label}</p>
-                  <p className="text-xs text-ink-muted">{c.desc}</p>
-                </div>
-              </button>
-            );
-          })}
+          {/* Só aparece quando há o que fazer */}
+          <PendingAppointmentsCard variant="row" profissionalId={userId ?? undefined} agendaPath="/profissional/agenda" />
         </div>
+
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow">{t('prof.home.nextEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('prof.home.nextTitle')}</h2>
+            </div>
+            <button type="button" onClick={() => navigate('/profissional/agenda')} className="link-action text-sm">
+              {t('prof.home.seeAgenda')}
+            </button>
+          </div>
+          {proximosTres.length === 0 ? (
+            <EmptyState variant="compact" icon={<CalendarDays />} title={t('prof.home.noNext')} />
+          ) : (
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {proximosTres.map((a) => (
+                <li key={a.id}>
+                  <LinhaAtendimento
+                    a={a}
+                    hoje={isSameDay(new Date(a.dataHora), new Date())}
+                    onClick={() => navigate('/profissional/agenda')}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <p className="eyebrow">{t('dash.shortcuts')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
+          <div className="grid grid-cols-3 gap-3">
+            {acoes.map((c) => {
+              const Icon = c.icon;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => navigate(c.to)}
+                  className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-bg-card p-3 text-center shadow-card transition hover:bg-bg"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-xs font-semibold leading-snug text-primary">{c.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
       <Modal
         open={listView != null}
         onClose={() => setListView(null)}
         title={listView === 'hoje' ? t('prof.home.todayTitle') : t('prof.home.upcomingTitle')}
-        subtitle={
-          listView === 'hoje'
-            ? `${hojeList.length} ${t('prof.home.apptsToday')}`
-            : `${proximosList.length} ${t('prof.home.apptsAhead')}`
-        }
-        icon={listView === 'hoje' ? <CalendarDays className="h-6 w-6" /> : <CalendarClock className="h-6 w-6" />}
+        subtitle={(() => {
+          const n = listView === 'hoje' ? hojeList.length : proximosList.length;
+          return t(n === 1 ? 'agenda.countOne' : 'agenda.countMany', { n });
+        })()}
+        icon={<CalendarDays className="h-6 w-6" />}
         size="lg"
       >
         {(() => {
@@ -222,50 +242,26 @@ export default function ProfissionalHomePage() {
           if (list.length === 0) {
             return (
               <EmptyState
-                icon={<CalendarDays className="h-10 w-10" />}
-                title={t('prof.home.emptyTitle')}
-                description={
-                  listView === 'hoje'
-                    ? t('prof.home.emptyToday')
-                    : t('prof.home.emptyUpcoming')
-                }
+                variant="compact"
+                icon={<CalendarDays />}
+                title={listView === 'hoje' ? t('prof.home.emptyToday') : t('prof.home.emptyUpcoming')}
               />
             );
           }
           return (
-            <ul className="space-y-2">
-              {list.map((a) => {
-                const status = (a.status ?? 'pendente') as AppointmentStatus;
-                return (
-                  <li key={a.id}>
-                    <button
-                      onClick={() => {
-                        setListView(null);
-                        navigate('/profissional/agenda');
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl border border-divider bg-white p-3 text-left transition hover:bg-bg"
-                    >
-                      <Avatar src={a.clienteAvatar} name={a.clienteNome ?? '?'} size={40} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-primary">
-                          {a.clienteNome ?? t('common.cliente')}
-                        </p>
-                        <p className="truncate text-xs text-ink-muted">
-                          {a.servicoNome ?? t('common.servico')}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="text-xs font-bold text-primary">
-                          {listView === 'hoje' ? fmtHora(a.dataHora) : fmtDiaHora(a.dataHora)}
-                        </span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_CLASS[status]}`}>
-                          {t(STATUS_KEY[status])}
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {list.map((a) => (
+                <li key={a.id}>
+                  <LinhaAtendimento
+                    a={a}
+                    hoje={listView === 'hoje'}
+                    onClick={() => {
+                      setListView(null);
+                      navigate('/profissional/agenda');
+                    }}
+                  />
+                </li>
+              ))}
             </ul>
           );
         })()}
@@ -274,14 +270,39 @@ export default function ProfissionalHomePage() {
   );
 }
 
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
+function Parte({ label, value, onClick }: { label: string; value: string; onClick?: () => void }) {
+  const conteudo = (
+    <>
+      <span className="block text-xs text-white/70">{label}</span>
+      <span key={value} className="anim-swap num block text-base font-semibold text-white">{value}</span>
+    </>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} className="rounded-xl px-3 py-2 text-left transition hover:bg-white/5">
+      {conteudo}
+    </button>
+  ) : (
+    <div className="px-3 py-2">{conteudo}</div>
+  );
+}
+
+/** Linha de atendimento: horário em .num, serviço em verde, cliente em cinza e status. */
+function LinhaAtendimento({ a, hoje, onClick }: { a: AppointmentModel; hoje: boolean; onClick: () => void }) {
+  const t = useT();
+  const status = (a.status ?? 'pendente') as AppointmentStatus;
   return (
-    <Card className="flex items-center gap-3">
-      <span className="rounded-md bg-soft-green p-2 text-primary">{icon}</span>
-      <div>
-        <p className="num text-xl font-bold text-primary">{value}</p>
-        <p className="text-xs text-ink-muted">{label}</p>
-      </div>
-    </Card>
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg">
+      <span className="w-14 shrink-0">
+        <span className="num block text-base font-bold text-ink">{fmtHora(a.dataHora)}</span>
+        <span className="num block text-xs text-ink-muted">{hoje ? t('prof.home.today') : fmtDia(a.dataHora)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</span>
+        <span className="block truncate text-sm text-ink-muted">{a.clienteNome ?? t('common.cliente')}</span>
+      </span>
+      <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-bold', STATUS_CLASS[status])}>
+        {t(STATUS_KEY[status])}
+      </span>
+    </button>
   );
 }
