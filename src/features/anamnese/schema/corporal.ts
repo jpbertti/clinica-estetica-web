@@ -172,12 +172,12 @@ const SECAO_BIOIMPEDANCIA: SectionDef = {
         { key: 'referencia', label: 'Referência', type: 'text', readonly: true },
       ],
       rows: [
-        { key: 'tgc', label: 'TGC', fixed: { referencia: '—' } },
+        { key: 'tgc', label: 'TGC', fixed: { referencia: 'Não se aplica' } },
         { key: 'taxa_muscular', label: 'Taxa muscular', fixed: { referencia: '30% ou mais' } },
         { key: 'gordura_visceral', label: 'Taxa de gordura visceral', fixed: { referencia: 'Até 10' } },
         { key: 'gordura_subcutanea', label: 'Taxa de gordura subcutânea', fixed: { referencia: '20% a 25% do peso' } },
-        { key: 'qtd_gordura', label: 'Quantidade de gordura corporal', fixed: { referencia: '—' } },
-        { key: 'peso_sem_gordura', label: 'Peso sem gordura', fixed: { referencia: '—' } },
+        { key: 'qtd_gordura', label: 'Quantidade de gordura corporal', fixed: { referencia: 'Não se aplica' } },
+        { key: 'peso_sem_gordura', label: 'Peso sem gordura', fixed: { referencia: 'Não se aplica' } },
       ],
     },
     {

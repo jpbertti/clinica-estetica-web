@@ -199,13 +199,13 @@ export default function SuperDashboardPage() {
                         )}
                       >
                         <td className="px-4 py-3 font-semibold text-ink">{c.nome}</td>
-                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? '—'}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? t('common.semPlano')}</td>
                         <td className="px-4 py-3">
                           <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_TONE[c.status ?? ''] ?? 'bg-ink-muted/10 text-ink-muted')}>
                             {statusLabel(c.status)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : t('common.semData')}</td>
                         <td className="px-4 py-3 text-right text-ink">{currency(c.valorMensal)}</td>
                         <td className="px-4 py-3 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
                         <td className="px-4 py-3 text-right text-ink-muted">{c.profissionais}</td>

@@ -121,7 +121,7 @@ export default function AdminGerenciadorPacotesPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
-                    <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? '—'}</p>
+                    <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? t('common.semDescricao')}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {promo ? (
                         <>

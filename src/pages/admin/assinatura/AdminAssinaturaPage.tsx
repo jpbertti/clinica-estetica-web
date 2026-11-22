@@ -53,7 +53,7 @@ const maskExpiry = (v: string) => {
   const d = onlyDigits(v).slice(0, 4);
   return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
 };
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Sem data');
 const BRANDS: Record<string, string> = { VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'Amex', AMERICAN_EXPRESS: 'Amex', DINERS: 'Diners', HIPERCARD: 'Hipercard', DISCOVER: 'Discover', JCB: 'JCB' };
 const brandLabel = (b: string | null) => {
   if (!b || b.toUpperCase() === 'UNKNOWN') return 'Cartão';
@@ -219,7 +219,7 @@ export default function AdminAssinaturaPage() {
         toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
         return;
       }
-      toast.success('Plano alterado — vale a partir do próximo vencimento.');
+      toast.success('Plano alterado. A troca vale a partir do próximo vencimento.');
       reload();
     } catch (e: any) {
       toast.error(e?.message ?? t('sub.error'));
@@ -390,7 +390,7 @@ export default function AdminAssinaturaPage() {
                   </div>
                   <div className="fact">
                     <div className="k"><CreditCard /> Forma de pagamento</div>
-                    <div className="v">{assinatura.cardLast4 ? `${brandLabel(assinatura.cardBrand)} •••• ${assinatura.cardLast4}` : assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : '—'}</div>
+                    <div className="v">{assinatura.cardLast4 ? `${brandLabel(assinatura.cardBrand)} •••• ${assinatura.cardLast4}` : assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : 'Não definida'}</div>
                     <div className="s">{assinatura.cardExp ? `Expira ${assinatura.cardExp}` : statusOk ? 'Renova automaticamente' : 'Defina abaixo'}</div>
                   </div>
                   <div className="fact">
@@ -423,7 +423,7 @@ export default function AdminAssinaturaPage() {
                   <span className="ic"><TrendingUp /></span>
                   <div>
                     <h2>{statusOk ? 'Trocar de plano' : 'Alterar plano'}</h2>
-                    <div className="sub">{statusOk ? 'A troca vale a partir do próximo vencimento — sem cobrança extra agora.' : 'Faça upgrade ou downgrade quando quiser.'}</div>
+                    <div className="sub">{statusOk ? 'A troca vale a partir do próximo vencimento, sem cobrança extra agora.' : 'Faça upgrade ou downgrade quando quiser.'}</div>
                   </div>
                 </div>
                 <div className="seg">
@@ -447,7 +447,7 @@ export default function AdminAssinaturaPage() {
                         <div className="pn">{p.nome}{atual && <span className="tag-current">Plano atual</span>}</div>
                         <div className="pc">{p.descricao ?? ''}</div>
                       </div>
-                      <div className="pr"><div className="amt">R$ <span>{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '—'}</span></div><div className="per">/mês</div></div>
+                      <div className="pr"><div className="amt">R$ <span>{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : 'sob consulta'}</span></div><div className="per">/mês</div></div>
                     </div>
                   );
                 })}
@@ -458,9 +458,9 @@ export default function AdminAssinaturaPage() {
                   <>
                     <div className="summ">
                       {!planoCicloChanged ? (
-                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
+                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b>, sem nenhuma alteração.</>
                       ) : (
-                        <>Trocar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}. Vale no próximo vencimento.</>
+                        <>Trocar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> por {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}. Vale no próximo vencimento.</>
                       )}
                     </div>
                     <button className="btn btn-primary" disabled={!planoCicloChanged || saving} onClick={trocarPlano}>
@@ -471,9 +471,9 @@ export default function AdminAssinaturaPage() {
                   <>
                     <div className="summ">
                       {!changed ? (
-                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b> — nenhuma alteração.</>
+                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b>, sem nenhuma alteração.</>
                       ) : (
-                        <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> — {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
+                        <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> por {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
                       )}
                     </div>
                     <button className="btn btn-primary" disabled={!podeAtualizar || saving} onClick={atualizar}>
@@ -711,7 +711,7 @@ export default function AdminAssinaturaPage() {
                   {faturas.map((f) => (
                     <tr key={f.id}>
                       <td>{fmtDate(f.vencimento ?? f.criadoEm)}</td>
-                      <td className="desc">{f.descricao ?? '—'}{f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}{f.formaPagamento === 'cartao' && assinatura?.cardLast4 ? ` •••• ${assinatura.cardLast4}` : ''}</td>
+                      <td className="desc">{f.descricao ?? 'Fatura'}{f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}{f.formaPagamento === 'cartao' && assinatura?.cardLast4 ? ` •••• ${assinatura.cardLast4}` : ''}</td>
                       <td><span className={`status ${f.status === 'pago' ? 'paid' : 'open'}`}><span className="d" />{t(`sub.fatura.${f.status}`)}</span></td>
                       <td className="right" style={{ fontWeight: 600 }}>{currency(f.valor)}</td>
                     </tr>

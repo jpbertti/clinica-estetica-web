@@ -329,7 +329,7 @@ function ProcedimentosList({
   const t = useT();
   if (items.length === 0)
     return <EmptyState icon={<Sparkles className="h-10 w-10" />} title={t('srv.noProcedures')} />;
-  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? '—';
+  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('common.semCategoria');
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((s) => {
@@ -421,7 +421,7 @@ function PacotesList({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
-                <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? '—'}</p>
+                <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? t('common.semDescricao')}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   {promo ? (
                     <>

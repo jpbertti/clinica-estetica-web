@@ -180,10 +180,10 @@ export default function AdminCaixaHistoryPage() {
                         <Row label={t('caixa.initialBalance')} value={currency(c.saldoInicial)} num />
                         <Row
                           label={t('caixahist.finalBalanceReal')}
-                          value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : '—'}
+                          value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : t('common.naoInformado')}
                           num
                         />
-                        <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? '—'} />
+                        <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? t('common.naoInformado')} />
                         {c.observacoes && (
                           <div className="col-span-2">
                             <dt className="meta-label">{t('common.observacoes')}</dt>
@@ -236,7 +236,7 @@ export default function AdminCaixaHistoryPage() {
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
                 <dt className="text-primary/70">{t('caixahist.opening')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {detailTarget ? dateTimeBR(detailTarget.abertoEm) : '—'}
+                  {detailTarget ? dateTimeBR(detailTarget.abertoEm) : ''}
                 </dd>
                 <dt className="text-primary/70">{t('caixahist.closing')}</dt>
                 <dd className="text-right font-bold text-primary">
@@ -272,7 +272,7 @@ export default function AdminCaixaHistoryPage() {
                 <dd className="text-right num text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
                     ? currency(detailTarget.saldoFinalReal)
-                    : '—'}
+                    : t('common.naoInformado')}
                 </dd>
               </dl>
             </div>

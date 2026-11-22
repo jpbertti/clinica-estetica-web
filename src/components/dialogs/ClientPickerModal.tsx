@@ -94,7 +94,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-base font-bold text-primary">{c.nomeCompleto}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {[c.telefone, c.email].filter(Boolean).join(' · ') || '—'}
+                    {[c.telefone, c.email].filter(Boolean).join(' · ') || t('common.semContato')}
                   </p>
                 </div>
                 {selectedId === c.id && <Check className="h-5 w-5 shrink-0 text-status-success" />}

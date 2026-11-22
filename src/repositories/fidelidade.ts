@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n';
 import type {
   FidelidadeConfigModel,
   FidelidadeRecompensaModel,
@@ -207,7 +208,7 @@ export const fidelidadeRepo = {
     return rows
       .map((r: any) => ({
         clinicaId: r.clinica_id,
-        clinicaNome: nameById.get(r.clinica_id) ?? '—',
+        clinicaNome: nameById.get(r.clinica_id) ?? t('common.clinica'),
         saldo: Number(r.saldo ?? 0),
       }))
       .sort((a, b) => b.saldo - a.saldo);

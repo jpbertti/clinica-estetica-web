@@ -566,7 +566,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
 
             <InfoRow label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
             <div className="h-4" />
-            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || '—'} />
+            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || t('common.naoInformado')} />
             <div className="h-4" />
             <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
 

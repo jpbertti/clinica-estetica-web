@@ -171,7 +171,7 @@ function ProfessionalCard({
             {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
             {!isActive && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
           </div>
-          <p className="truncate text-xs text-ink-muted">{prof.cargo ?? '—'}</p>
+          <p className="truncate text-xs text-ink-muted">{prof.cargo ?? t('common.semCargo')}</p>
           <p className="truncate text-xs text-ink-muted">{prof.email}</p>
         </div>
         <div className="relative">

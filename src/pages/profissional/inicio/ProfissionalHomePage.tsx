@@ -174,7 +174,7 @@ export default function ProfissionalHomePage() {
             <div className="grid grid-cols-3 border-t border-white/10 pt-1">
               <Parte label={t('prof.home.today')} value={String(hoje)} onClick={() => setListView('hoje')} />
               <Parte label={t('prof.home.upcoming')} value={String(proximos)} onClick={() => setListView('proximos')} />
-              <Parte label={t('prof.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : '—'} />
+              <Parte label={t('prof.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : t('common.semAvaliacao')} />
             </div>
           </div>
 

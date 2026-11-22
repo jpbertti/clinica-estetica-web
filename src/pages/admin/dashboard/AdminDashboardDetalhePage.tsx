@@ -159,7 +159,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a: any) => ({
         key: a.id,
         title: a.cliente?.nome_completo ?? t('common.cliente'),
-        subtitle: `${a.agendamentos?.servicos?.nome ?? t('common.atendimento')}${a.comentario ? ` — "${a.comentario}"` : ''}`,
+        subtitle: `${a.agendamentos?.servicos?.nome ?? t('common.atendimento')}${a.comentario ? `: "${a.comentario}"` : ''}`,
         date: dateBR(a.criado_em),
         right: (
           <span className="inline-flex items-center gap-1 font-bold text-accent">

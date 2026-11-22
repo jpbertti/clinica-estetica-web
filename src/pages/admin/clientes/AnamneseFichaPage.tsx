@@ -248,13 +248,13 @@ export default function AnamneseFichaPage() {
           </span>
         </div>
         <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <InfoField label={t('ana.name')} value={clienteNome || '—'} />
-          <InfoField label={t('prof.perfil.phone')} value={clienteTelefone || '—'} />
-          <InfoField label={t('ana.email')} value={clienteEmail || '—'} breakAll />
+          <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} />
+          <InfoField label={t('prof.perfil.phone')} value={clienteTelefone || t('common.naoInformado')} />
+          <InfoField label={t('ana.email')} value={clienteEmail || t('common.naoInformado')} breakAll />
           {(cardServico || cardData) && (
             <InfoField
               label={t('common.atendimento')}
-              value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || '—'}
+              value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || t('common.naoInformado')}
             />
           )}
         </div>

@@ -551,11 +551,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
   const destacaDia = diasPico.length < report.dailyData.filter((d) => d.count > 0).length;
   const fmtHora = (h: number) => `${String(h).padStart(2, '0')}h`;
   const valorHora =
-    horasPico.length === 0 ? '—'
+    horasPico.length === 0 ? tr('common.semDados')
       : horasPico.length === 1 ? fmtHora(horasPico[0].hour)
         : tr('reldet.peak.tiedHours', { n: horasPico.length });
   const valorDia =
-    diasPico.length === 0 ? '—'
+    diasPico.length === 0 ? tr('common.semDados')
       : diasPico.length <= 3
         ? new Intl.ListFormat(lang, { type: 'conjunction' }).format(
             diasPico.map((d, i) => (i === 0 ? diaPorExtenso(d.weekday, lang) : diaPorExtenso(d.weekday, lang).toLowerCase())),

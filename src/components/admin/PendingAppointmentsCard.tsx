@@ -181,7 +181,7 @@ export function PendingAppointmentsCard({
                     {a.clienteNome ?? t('common.cliente')}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    {a.servicoNome ?? '—'}
+                    {a.servicoNome ?? t('common.servico')}
                     {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
                   </p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-accent">

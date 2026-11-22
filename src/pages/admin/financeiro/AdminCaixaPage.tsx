@@ -437,7 +437,7 @@ function DetailModal({
                   <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
                 <p className="text-sm text-ink-muted">
-                  {r.meio ? formaLabel(t, r.meio) : '—'}
+                  {r.meio ? formaLabel(t, r.meio) : t('common.naoInformado')}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
               </div>

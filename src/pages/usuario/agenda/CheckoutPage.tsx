@@ -321,7 +321,7 @@ export default function CheckoutPage() {
                 <option value="">{t('pay.rewardNone')}</option>
                 {rewards.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.titulo} — {r.pontosCusto} {t('cli.fid.pts')}
+                    {r.titulo} ({r.pontosCusto} {t('cli.fid.pts')})
                   </option>
                 ))}
               </select>

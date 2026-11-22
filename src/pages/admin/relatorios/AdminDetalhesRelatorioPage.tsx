@@ -514,7 +514,7 @@ function CommissionsView({
                 <td className="px-4 py-3 text-right">{currency(totalFat)}</td>
                 <td className="px-4 py-3 text-right text-accent">{currency(totalCom)}</td>
                 <td className="px-4 py-3 text-right text-ink-muted">
-                  {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '—'}
+                  {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '0%'}
                 </td>
               </tr>
             </tbody>
@@ -632,7 +632,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Stat label={t('reldet.appointments')} value={String(totalCount)} />
         <Stat label={t('common.faturamento')} value={currency(totalRevenue)} />
-        <Stat label={t('arepdet.topService')} value={rows[0]?.servicoNome ?? '—'} />
+        <Stat label={t('arepdet.topService')} value={rows[0]?.servicoNome ?? t('common.semDados')} />
       </div>
       <Card className="!p-0">
         <table className="w-full text-sm">
@@ -670,7 +670,7 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Stat label={t('reldet.prod.units')} value={String(totalQty)} />
         <Stat label={t('common.faturamento')} value={currency(totalRevenue)} />
-        <Stat label={t('arepdet.topProduct')} value={rows[0]?.produtoNome ?? '—'} />
+        <Stat label={t('arepdet.topProduct')} value={rows[0]?.produtoNome ?? t('common.semDados')} />
       </div>
       <Card className="!p-0">
         <table className="w-full text-sm">

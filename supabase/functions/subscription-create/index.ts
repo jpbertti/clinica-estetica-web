@@ -222,7 +222,7 @@ Deno.serve(async (req: Request) => {
         valor: valorComDesconto,
         parcelas,
         dueDate: today(),
-        description: `Plano ${ciclo} (${parcelas}x) — ${clinica.nome_comercial ?? clinicaId}`,
+        description: `Plano ${ciclo} (${parcelas}x) da clínica ${clinica.nome_comercial ?? clinicaId}`,
         externalReference: clinicaId,
         card: {
           holderName: card.holderName,
@@ -257,7 +257,7 @@ Deno.serve(async (req: Request) => {
         {
           clinica_id: clinicaId,
           gateway_payment_id: pay.id,
-          descricao: `Plano ${ciclo} — ${parcelas}x`,
+          descricao: `Plano ${ciclo} em ${parcelas}x`,
           valor: valorComDesconto,
           status: paid ? 'pago' : 'pendente',
           vencimento: today(),
@@ -271,7 +271,7 @@ Deno.serve(async (req: Request) => {
       const cupomTxt = desconto > 0 ? ` (cupom ${cupomRow.codigo}: −${BRL(desconto)})` : '';
       await notifyClinicAdmins(svc, clinicaId, {
         titulo: 'Assinatura atualizada',
-        mensagem: `Plano ${planoNome} (${CICLO_PT[ciclo]}) contratado no cartão em ${parcelas}x de ${BRL(valorComDesconto / parcelas)} — total ${BRL(valorComDesconto)}${cupomTxt}.${paid ? ' Pagamento confirmado.' : ' Processando o pagamento.'}`,
+        mensagem: `Plano ${planoNome} (${CICLO_PT[ciclo]}) contratado no cartão em ${parcelas}x de ${BRL(valorComDesconto / parcelas)}, total de ${BRL(valorComDesconto)}${cupomTxt}.${paid ? ' Pagamento confirmado.' : ' Processando o pagamento.'}`,
         tipo: 'assinatura',
       });
       return json({
@@ -292,7 +292,7 @@ Deno.serve(async (req: Request) => {
       ciclo: ciclo as Ciclo,
       valor,
       nextDueDate: firstDue,
-      description: `Assinatura ${ciclo} — ${clinica.nome_comercial ?? clinicaId}`,
+      description: `Assinatura ${ciclo} da clínica ${clinica.nome_comercial ?? clinicaId}`,
       externalReference: clinicaId,
       card: card
         ? {
@@ -380,7 +380,7 @@ Deno.serve(async (req: Request) => {
     const msgForma =
       forma === 'cartao'
         ? `Cartão cadastrado para o plano ${planoNome} (${CICLO_PT[ciclo]}).${quando}`
-        : `Cobrança por ${FORMA_PT[forma]} gerada para o plano ${planoNome} (${CICLO_PT[ciclo]}) — ${BRL(valor)}.${inTrial ? ` Vencimento em ${brDate(firstDue)}.` : ''}`;
+        : `Cobrança por ${FORMA_PT[forma]} gerada para o plano ${planoNome} (${CICLO_PT[ciclo]}), no valor de ${BRL(valor)}.${inTrial ? ` Vencimento em ${brDate(firstDue)}.` : ''}`;
     await notifyClinicAdmins(svc, clinicaId, { titulo: 'Assinatura atualizada', mensagem: msgForma, tipo: 'assinatura' });
 
     return json({ ok: true, subscriptionId: sub.id, forma, valor, fatura });

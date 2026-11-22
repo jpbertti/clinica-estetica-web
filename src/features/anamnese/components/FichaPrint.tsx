@@ -50,7 +50,7 @@ export function FichaPrint({ schema, values, clinicaNome, logoUrl, clienteNome, 
         </div>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 12 }}>
-        <span><strong>Cliente:</strong> {clienteNome ?? '—'}</span>
+        <span><strong>Cliente:</strong> {clienteNome ?? 'Não informado'}</span>
         <span><strong>Criada em:</strong> {criadoLabel}</span>
       </div>
 
@@ -94,21 +94,21 @@ function formatValue(field: FieldDef, values: Record<string, unknown>): string {
   const v = values[field.key];
   switch (field.type) {
     case 'boolean':
-      return v === true ? 'Sim' : v === false ? 'Não' : '—';
+      return v === true ? 'Sim' : v === false ? 'Não' : 'Não informado';
     case 'boolean_detail': {
       const bd = (v as BooleanDetailValue) ?? { sim: null };
-      if (bd.sim == null) return '—';
+      if (bd.sim == null) return 'Não informado';
       const det = values[field.detailKey ?? `${field.key}_detalhe`] as string | undefined;
-      return bd.sim ? `Sim${det ? ` — ${det}` : ''}` : 'Não';
+      return bd.sim ? `Sim${det ? `: ${det}` : ''}` : 'Não';
     }
     case 'select': {
       const opt = field.options?.find((o) => o.value === v);
-      return opt?.label ?? '—';
+      return opt?.label ?? 'Não informado';
     }
     case 'multiselect':
     case 'checklist': {
       const arr = (v as string[]) ?? [];
-      if (!arr.length) return '—';
+      if (!arr.length) return 'Não informado';
       return arr
         .map((val) => field.options?.find((o) => o.value === val)?.label ?? val)
         .join(', ');
@@ -126,9 +126,9 @@ function formatValue(field: FieldDef, values: Record<string, unknown>): string {
           .join(' · ');
         if (cells) parts.push(`${row.label} (${cells})`);
       }
-      return parts.length ? parts.join('; ') : '—';
+      return parts.length ? parts.join('; ') : 'Não informado';
     }
     default:
-      return v == null || v === '' ? '—' : String(v);
+      return v == null || v === '' ? 'Não informado' : String(v);
   }
 }

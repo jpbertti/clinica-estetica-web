@@ -202,7 +202,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             <div className="flex items-center justify-between">
               <span className="font-semibold text-primary">{appointment.status}</span>
               <span className="text-ink-muted">
-                {appointment.valorTotal != null ? currency(appointment.valorTotal) : '—'}
+                {appointment.valorTotal != null ? currency(appointment.valorTotal) : 'Sem valor'}
                 {payInfo.isPaid
                   ? ` · Pago${payInfo.formaLabel ? ` (${payInfo.formaLabel})` : ''}`
                   : payInfo.isSinal

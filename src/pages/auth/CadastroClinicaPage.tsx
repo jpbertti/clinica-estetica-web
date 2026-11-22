@@ -631,9 +631,9 @@ export default function CadastroClinicaPage() {
                   items={[
                     [t('reg.name'), clinicaNome],
                     [t('reg.publicUrl'), `/c/${clinicaSlug}`],
-                    [t('cli.svcs.address'), montarEndereco() || '—'],
+                    [t('cli.svcs.address'), montarEndereco() || t('common.naoInformado')],
                     [t('sup.city'), `${clinicaCidade}, ${clinicaUf}`],
-                    [t('sup.description'), clinicaDescricao || '—'],
+                    [t('sup.description'), clinicaDescricao || t('common.naoInformado')],
                   ]}
                   onEdit={() => setStep(2)}
                 />
@@ -976,7 +976,7 @@ function SummarySection({
         {items.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
             <dt className="shrink-0 text-ink-muted">{k}:</dt>
-            <dd className="font-semibold text-ink truncate">{v || '—'}</dd>
+            <dd className="font-semibold text-ink truncate">{v || t('common.naoInformado')}</dd>
           </div>
         ))}
       </dl>

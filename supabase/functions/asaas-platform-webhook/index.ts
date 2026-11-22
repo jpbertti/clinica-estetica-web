@@ -136,7 +136,7 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
       .eq('clinica_id', clinicaId);
     await notifyClinicAdmins(svc, clinicaId, {
       titulo: 'Pagamento vencido',
-      mensagem: `O pagamento da sua assinatura (${BRL(Number(p.value ?? 0))}) está vencido. Regularize para manter o acesso — bloqueio em ${brDate(bloqueio.toISOString())}.`,
+      mensagem: `O pagamento da sua assinatura (${BRL(Number(p.value ?? 0))}) está vencido. Regularize para manter o acesso. O bloqueio acontece em ${brDate(bloqueio.toISOString())}.`,
       tipo: 'pagamento',
     });
   } else if (isRefund) {
