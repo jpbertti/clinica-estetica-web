@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clinicasRepo } from '@/repositories/clinicas';
-import { professionalsRepo } from '@/repositories/professionals';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
@@ -250,6 +249,8 @@ export const useAuth = create<AuthState>((set, get) => ({
       return;
     }
     try {
+      // Import dinâmico: o repositório de profissionais só baixa para quem é profissional.
+      const { professionalsRepo } = await import('@/repositories/professionals');
       const p = await professionalsRepo.getPermissoes(uid, clinicaId);
       set({ permissoesAtivas: p ?? {} });
     } catch {

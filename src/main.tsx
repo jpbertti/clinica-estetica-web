@@ -11,6 +11,7 @@ import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
+import { idiomaPronto } from '@/i18n';
 import './index.css';
 import { VelloraLoader } from '@/components/common/VelloraLoader';
 
@@ -67,6 +68,8 @@ function Boot() {
       }
     };
     (async () => {
+      // Dicionário do idioma salvo (inglês é baixado à parte) junto da sessão.
+      const idioma = idiomaPronto();
       try {
         await useAuth.getState().initialize();
         // Em modo multi-clínica, NÃO carregamos config aqui — ela depende de
@@ -83,6 +86,7 @@ function Boot() {
       } catch {
         /* mesmo se a inicialização falhar, renderiza (guard manda p/ login) */
       } finally {
+        await idioma;
         finish();
       }
     })();

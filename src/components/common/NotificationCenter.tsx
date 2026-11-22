@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
-import { dashboardRepo } from '@/repositories/dashboard';
-import { UserNotificationsModal } from '@/components/common/UserNotificationsModal';
-import { AtividadesScreen } from '@/components/common/AtividadesScreen';
 import { Tabs } from '@/components/ui/Tabs';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
 type Aba = 'notificacoes' | 'atividades';
+
+// Os modais só baixam quando o sino é aberto (ficam fora da primeira carga).
+const carregarNotificacoes = () => import('@/components/common/UserNotificationsModal');
+const carregarAtividades = () => import('@/components/common/AtividadesScreen');
+const UserNotificationsModal = lazy(() => carregarNotificacoes().then((m) => ({ default: m.UserNotificationsModal })));
+const AtividadesScreen = lazy(() => carregarAtividades().then((m) => ({ default: m.AtividadesScreen })));
+/** Adianta o download quando o ponteiro/foco chega no sino (o clique abre sem espera). */
+const preCarregar = () => {
+  void carregarNotificacoes().catch(() => {});
+  void carregarAtividades().catch(() => {});
+};
 
 /**
  * Sino único do app (DESIGN.md › Navegação). Um número só, com a soma do que não
@@ -38,8 +46,8 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         .catch(() => {});
     }
     if (comAtividades && clinicaId) {
-      dashboardRepo
-        .countUnreadActivities(clinicaId)
+      import('@/repositories/dashboard')
+        .then(({ dashboardRepo }) => dashboardRepo.countUnreadActivities(clinicaId))
         .then((n) => setNaoLidas((v) => ({ ...v, atividades: n })))
         .catch(() => {});
     }
@@ -89,6 +97,9 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
     <>
       <button
         onClick={abrir}
+        onPointerEnter={preCarregar}
+        onFocus={preCarregar}
+        onTouchStart={preCarregar}
         className="icon-btn relative text-primary hover:bg-bg"
         title={t('common.notificacoes')}
         aria-label={total > 0 ? `${t('common.notificacoes')} (${total})` : t('common.notificacoes')}
@@ -103,11 +114,13 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
       {/* No body: o topo fixo cria uma camada própria e prenderia o modal atrás da barra de baixo. */}
       {aberto &&
         createPortal(
-          aba === 'atividades' && clinicaId ? (
-            <AtividadesScreen clinicaId={clinicaId} onClose={fechar} tabs={abas} instant={trocouAba} />
-          ) : (
-            <UserNotificationsModal userId={userId} onClose={fechar} tabs={abas} instant={trocouAba} />
-          ),
+          <Suspense fallback={null}>
+            {aba === 'atividades' && clinicaId ? (
+              <AtividadesScreen clinicaId={clinicaId} onClose={fechar} tabs={abas} instant={trocouAba} />
+            ) : (
+              <UserNotificationsModal userId={userId} onClose={fechar} tabs={abas} instant={trocouAba} />
+            )}
+          </Suspense>,
           document.body,
         )}
     </>
