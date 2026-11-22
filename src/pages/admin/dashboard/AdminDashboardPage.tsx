@@ -219,7 +219,7 @@ export default function AdminDashboardPage() {
       <PageHeader title={t('nav.painel')} actions={periodPicker} />
 
       {loading ? (
-        <Loading />
+        <Loading variant="painel" />
       ) : (
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-3">

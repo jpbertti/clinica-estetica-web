@@ -15,7 +15,7 @@ import { isServicePromo } from '@/types/models';
 import { capitalize, currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/ui/Button';
 import { DayStrip } from '@/components/agenda/DayStrip';
@@ -521,8 +521,14 @@ export default function AgendamentoPage() {
             onAnimationEnd={() => setShakeProfs(false)}
           >
             {loadingProfs ? (
-              <div className="flex h-24 items-center justify-center">
-                <Spinner className="text-primary" size="md" />
+              <div className="loading-delay -mx-4 flex gap-4 overflow-hidden px-4 py-1" role="status" aria-label={t('common.loading')}>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex w-24 shrink-0 flex-col items-center gap-2">
+                    <Skeleton className="h-16 w-16 rounded-full" />
+                    <Skeleton className="h-4 w-16 rounded-md" />
+                    <Skeleton className="h-3 w-12 rounded-md" />
+                  </div>
+                ))}
               </div>
             ) : professionals.length === 0 ? (
               <EmptyState
@@ -617,8 +623,13 @@ export default function AgendamentoPage() {
           <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('bk.times')}</h2>
           <div className="mt-4">
             {loadingTimes ? (
-              <div className="flex h-24 items-center justify-center">
-                <Spinner className="text-primary" size="md" />
+              <div className="loading-delay" role="status" aria-label={t('common.loading')}>
+                <Skeleton className="mb-2 h-3 w-16 rounded-md" />
+                <div className="grid grid-cols-4 gap-2">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <Skeleton key={i} className="h-11 rounded-xl" />
+                  ))}
+                </div>
               </div>
             ) : timeSlots.length === 0 ? (
               <EmptyState

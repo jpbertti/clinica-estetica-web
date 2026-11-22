@@ -30,6 +30,6 @@ export function Spinner({
 }
 
 /** Bloco de esqueleto com brilho. Dê altura/largura pelo className. */
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('skeleton', className)} />;
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden style={style} className={cn('skeleton', className)} />;
 }

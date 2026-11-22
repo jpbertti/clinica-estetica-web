@@ -127,7 +127,7 @@ export default function AdminCaixaPage() {
       />
 
       {loading ? (
-        <Loading />
+        <Loading variant="destaque" />
       ) : !caixa ? (
         <ClosedState onOpen={() => setOpenModal('open')} onHistory={goHistory} />
       ) : (

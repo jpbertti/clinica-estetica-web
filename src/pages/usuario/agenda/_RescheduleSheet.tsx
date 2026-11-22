@@ -11,7 +11,7 @@ import { professionalsRepo, type OccupiedTime } from '@/repositories/professiona
 import { cn } from '@/lib/cn';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
 
 interface Props {
   appointment: AppointmentModel;
@@ -375,8 +375,10 @@ function Picker({
 
             <p className="eyebrow mt-6">{t('resch.availableTimes')}</p>
             {loadingTimes ? (
-              <div className="flex h-24 items-center justify-center">
-                <Spinner size="md" className="text-primary" />
+              <div className="loading-delay mt-3 grid grid-cols-2 gap-3" role="status" aria-label={t('common.loading')}>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-14 rounded-xl" />
+                ))}
               </div>
             ) : slots.length === 0 ? (
               <div className="mt-3 flex items-center gap-2 rounded-2xl bg-primary/5 p-4 text-sm text-ink-muted">

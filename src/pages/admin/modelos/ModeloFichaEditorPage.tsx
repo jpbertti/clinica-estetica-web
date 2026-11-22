@@ -102,7 +102,7 @@ export default function ModeloFichaEditorPage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
     <div className="mx-auto max-w-4xl">

@@ -434,6 +434,19 @@ Não use outras durações (`duration-300`, `duration-500`…) nem `linear` em m
 | Ação em botão (salvar, pagar) | `<Button loading>` (spinner pequeno dentro do botão; o botão fica desabilitado) |
 | Ação pontual fora de botão | `<Spinner size="sm|md|lg" />` |
 
+- O esqueleto tem **o formato do que vai chegar**, para a tela não pular quando os dados aparecem:
+
+  | Tela | Esqueleto |
+  |---|---|
+  | Listas (padrão) | `<Loading />` |
+  | Painel, Início da profissional | `<Loading variant="painel" />` (cartão escuro + grade de indicadores) |
+  | Só o cartão escuro carrega (resumo de relatórios, Caixa) | `<Loading variant="destaque" />` |
+  | Detalhe de relatório | `<Loading variant="relatorio" />` (cartão escuro + gráfico + linhas) |
+  | Telas de editar (serviço, pacote, produto, profissional, modelos, configurações) | `<Loading variant="formulario" />` |
+  | Detalhe de cliente | `<Loading variant="detalhe" />` (avatar, abas, dados) |
+  | Profissionais e horários no agendamento | `<Skeleton>` no formato do avatar e dos botões de horário |
+
+  Sobre o cartão escuro use `skeleton-dark`. Quando a tela tem título, mostre o `PageHeader` já no carregamento.
 - O carregamento só aparece se demorar **mais de 300ms** (`loading-delay`), para não piscar.
 - Nada de spinner feito à mão (`animate-spin rounded-full …`); o teste `src/theme/motion.test.ts` cobra isso, as folhas de baixo e as durações fora da paleta.
 

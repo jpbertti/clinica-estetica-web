@@ -92,7 +92,7 @@ export default function AdminNfsePage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
     <div className="mx-auto max-w-3xl">

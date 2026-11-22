@@ -284,7 +284,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
       </div>
 
       {loading ? (
-        <Loading />
+        <Loading variant="relatorio" />
       ) : errorMsg ? (
         <EmptyState
           title={tr('reldet.errorTitle')}
@@ -332,7 +332,7 @@ function ticketMedio(r: ProfessionalFinancialReport) {
 
 function FinancialView({ report }: { report: ProfessionalFinancialReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const porForma = relabelFormasPagamento(report.grossByPaymentMethod);
   return (
     <div className="flex flex-col gap-8">
@@ -405,7 +405,7 @@ function FinancialView({ report }: { report: ProfessionalFinancialReport | null 
 // ====== Comissões (o que ela ganha) ==============================
 function CommissionView({ report }: { report: ProfessionalCommissionReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const temProdutos = Object.keys(report.porProduto).length > 0;
   return (
     <div className="flex flex-col gap-8">
@@ -485,7 +485,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 // ====== Operacional ==============================================
 function OperationalView({ report }: { report: OperationalReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const total = report.totalAgendamentos;
   return (
     <div className="flex flex-col gap-8">
@@ -572,7 +572,7 @@ function diaPorExtenso(weekday: number, lang: string) {
 function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; diasSemana: string[] }) {
   const tr = useT();
   const lang = useI18n((st) => st.lang);
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const hourly = report.hourlyData.filter((h) => h.count > 0);
   const total = hourly.reduce((acc, h) => acc + h.count, 0);
   const maxHora = Math.max(0, ...hourly.map((h) => h.count));

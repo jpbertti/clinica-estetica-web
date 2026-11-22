@@ -144,7 +144,14 @@ export default function ProfissionalHomePage() {
   const proximosTres = [...hojeList, ...proximosList].slice(0, 3);
   const mes = new Date().toLocaleDateString(lang, { month: 'long' });
 
-  if (loading) return <Loading />;
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title={t('nav.inicio')} />
+        <Loading variant="painel" partes={3} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl">

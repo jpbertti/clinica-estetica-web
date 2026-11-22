@@ -114,7 +114,7 @@ export default function AdminAddEditProdutoPage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   const temFoto = !!(imagePreview || imagemUrl);
   // Novo produto começa com estoque 0: o aviso só aparece depois que há estoque digitado.

@@ -313,8 +313,15 @@ body {
 
 /* Esqueleto de carregamento (brilho passando da esquerda p/ direita). */
 .skeleton {
-  border-radius: 0.75rem;
   background: linear-gradient(90deg in oklch, oklch(93.5% var(--cream-c) var(--cream-h)) 25%, var(--color-bg) 50%, oklch(93.5% var(--cream-c) var(--cream-h)) 75%);
+  background-size: 200% 100%;
+  animation: v-shimmer 1.4s linear infinite;
+}
+/* Raio padrão sem especificidade: as classes rounded-* do Tailwind podem trocar. */
+:where(.skeleton, .skeleton-dark) { border-radius: 0.75rem; }
+/* Esqueleto sobre o cartão escuro (Destaque): o mesmo brilho, em branco translúcido. */
+.skeleton-dark {
+  background: linear-gradient(90deg in oklch, rgb(255 255 255 / 0.10) 25%, rgb(255 255 255 / 0.22) 50%, rgb(255 255 255 / 0.10) 75%);
   background-size: 200% 100%;
   animation: v-shimmer 1.4s linear infinite;
 }

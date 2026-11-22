@@ -213,7 +213,7 @@ export default function AdminDetalhesClientePage() {
     } catch {/* ignora */}
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="detalhe" linhas={4} />;
   if (!client) return <EmptyState title={t('clidet.notFound')} />;
 
   return (

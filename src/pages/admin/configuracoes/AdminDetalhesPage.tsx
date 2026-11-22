@@ -143,7 +143,7 @@ export default function AdminDetalhesPage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
     <div>
