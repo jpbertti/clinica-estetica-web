@@ -30,7 +30,7 @@ import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { useSmoothScroll } from '@/lib/useSmoothScroll';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { ThreeHeroBackground } from '@/components/landing/ThreeHeroBackground';
+import { HeroParticles } from '@/components/landing/HeroParticles';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -343,8 +343,8 @@ function Hero() {
       />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg via-bg/75 to-bg/5" />
 
-      {/* Partículas 3D (three.js) por cima da foto, atrás do conteúdo */}
-      <ThreeHeroBackground className="absolute inset-0 z-[1]" />
+      {/* Poeira dourada em profundidade (canvas 2D) por cima da foto, atrás do conteúdo */}
+      <HeroParticles className="absolute inset-0 z-[1]" />
 
       <div ref={contentRef} className="relative z-10 mx-auto w-full max-w-6xl px-4 py-12 md:px-6">
         <div className="max-w-3xl">
