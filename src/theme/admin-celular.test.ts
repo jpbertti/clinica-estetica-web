@@ -87,6 +87,15 @@ describe('admin e profissional no celular', () => {
     expect(/<LineChart/.test(s), 'Dia a dia em barras, não em linha').toBe(false);
   });
 
+  it('Operacional da profissional: cartão escuro, taxas em lista, "Faltas" e % no formato do idioma', () => {
+    const s = ler(RELATORIO_DET_PROF);
+    const op = s.slice(s.indexOf('function OperationalView'), s.indexOf('// ====== Pico'));
+    expect(/<Destaque\b/.test(op), 'Abre com o cartão escuro').toBe(true);
+    expect(/<Stat\b/.test(op), 'Sem os cartões de número soltos').toBe(false);
+    expect(/reldet\.noShow'/.test(op), 'Diz "Faltas", não "No-show"').toBe(false);
+    expect(/toFixed\(/.test(op), 'Porcentagem com toLocaleString, não toFixed').toBe(false);
+  });
+
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
     const s = ler(arquivo);
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);

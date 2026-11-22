@@ -487,35 +487,77 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 function OperationalView({ report }: { report: OperationalReport | null }) {
   const tr = useT();
   if (!report) return <Loading />;
+  const total = report.totalAgendamentos;
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={tr('reldet.op.total')} value={String(report.totalAgendamentos)} />
-        <Stat label={tr('reldet.op.completed')} value={String(report.concluidos)} tone="success" />
-        <Stat label={tr('reldet.op.canceled')} value={String(report.cancelados)} tone="error" />
-        <Stat label={tr('reldet.noShow')} value={String(report.ausentes)} tone="warning" />
-      </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Stat label={tr('reldet.op.cancelRate')} value={`${report.cancelRate.toFixed(1)}%`} tone="error" />
-        <Stat label={tr('reldet.op.noShowRate')} value={`${report.noShowRate.toFixed(1)}%`} tone="warning" />
-      </div>
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.op.apptsByDay')}</h3>
-        {report.appointmentsByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={tr('reldet.op.inPeriod')}
+        value={String(total)}
+        partes={[
+          { label: tr('reldet.op.completed'), value: String(report.concluidos) },
+          { label: tr('reldet.op.canceled'), value: String(report.cancelados) },
+          { label: tr('reldet.op.noShows'), value: String(report.ausentes) },
+        ]}
+      />
+
+      <Secao eyebrow={tr('reldet.op.howEyebrow')} titulo={tr('reldet.op.ratesTitle')}>
+        {total === 0 ? (
+          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
-              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="value" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <Taxa
+              nome={tr('reldet.op.cancels')}
+              detalhe={tr('reldet.op.ofTotal', { n: report.cancelados, total })}
+              pct={report.cancelRate}
+              cor="bg-status-error"
+            />
+            <Taxa
+              nome={tr('reldet.op.noShows')}
+              detalhe={tr('reldet.op.ofTotal', { n: report.ausentes, total })}
+              pct={report.noShowRate}
+              cor="bg-status-warning"
+            />
+          </ul>
         )}
-      </Card>
+      </Secao>
+
+      <Secao eyebrow={tr('reldet.inPeriod')} titulo={tr('reldet.op.apptsByDay')}>
+        {report.appointmentsByDay.length === 0 ? (
+          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+        ) : (
+          <Grafico>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
+                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
+                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
+                <Bar dataKey="value" name={tr('reldet.appointments')} fill={COLOR_PRIMARY} radius={[6, 6, 0, 0]} maxBarSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Grafico>
+        )}
+      </Secao>
     </div>
+  );
+}
+
+/** Linha de taxa: nome em verde, "n de total" em cinza, porcentagem e barra na cor do status. */
+function Taxa({ nome, detalhe, pct, cor }: { nome: string; detalhe: string; pct: number; cor: string }) {
+  const lang = useI18n((st) => st.lang);
+  return (
+    <li className="px-4 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block text-base font-semibold text-primary">{nome}</span>
+          <span className="block text-sm text-ink-muted">{detalhe}</span>
+        </span>
+        <span className="num shrink-0 text-base font-semibold text-ink">{pct.toLocaleString(lang, { maximumFractionDigits: 1 })}%</span>
+      </div>
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-divider">
+        <div className={cn('h-full rounded-full', cor)} style={{ width: `${Math.min(pct, 100)}%` }} />
+      </div>
+    </li>
   );
 }
 
