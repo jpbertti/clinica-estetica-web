@@ -204,6 +204,15 @@ export default function AgendamentoPage() {
       setLoadingTimes(true);
       try {
         const dow = selectedDate.getDay();
+        // Horários ocupados e expediente/bloqueios saem juntos (antes, um depois do outro).
+        const effectiveClient = state.clientId ?? userId ?? undefined;
+        const occupiedPromise = professionalsRepo.getOccupiedTimes({
+          profId: selectedProf.id,
+          date: selectedDate,
+          clientId: effectiveClient,
+        });
+        // Se a tela sair antes por dia fechado, a consulta não vira erro solto.
+        occupiedPromise.catch(() => {});
         const profData = await professionalsRepo.getProfessionalBlocksAndLunch(
           clinicaId,
           selectedProf.id,
@@ -257,12 +266,7 @@ export default function AgendamentoPage() {
           return;
         }
 
-        const effectiveClient = state.clientId ?? userId ?? undefined;
-        const allOccupied: OccupiedTime[] = await professionalsRepo.getOccupiedTimes({
-          profId: selectedProf.id,
-          date: selectedDate,
-          clientId: effectiveClient,
-        });
+        const allOccupied: OccupiedTime[] = await occupiedPromise;
 
         blocks.forEach((b: any) => {
           if (b.dia_todo) return;

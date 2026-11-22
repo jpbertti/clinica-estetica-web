@@ -135,13 +135,18 @@ function Picker({
       setSlots([]);
       try {
         const profId = appointment.profissionalId;
-        const isBlocked = await professionalsRepo.isDateBlocked(profId, selectedDate);
+        // As três consultas saem juntas (antes, uma depois da outra).
+        const occupiedPromise = professionalsRepo.getAnyOccupiedTimes(selectedDate, appointment.id);
+        occupiedPromise.catch(() => {});
+        const [isBlocked, profData] = await Promise.all([
+          professionalsRepo.isDateBlocked(profId, selectedDate),
+          professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate),
+        ]);
         if (isBlocked) {
           setSlots([]);
           return;
         }
         const dow = selectedDate.getDay();
-        const profData = await professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate);
 
         // Mesma regra da tela de agendar: horário do profissional (cruzado com o
         // da clínica quando os dois existem); sem horário do profissional, vale
@@ -167,7 +172,7 @@ function Picker({
           setSlots([]);
           return;
         }
-        const allOccupied: OccupiedTime[] = await professionalsRepo.getAnyOccupiedTimes(selectedDate, appointment.id);
+        const allOccupied: OccupiedTime[] = await occupiedPromise;
         (profData.blocks as any[]).forEach((b) => {
           if (b.dia_todo) return;
           if (b.hora_inicio && b.hora_fim) {
