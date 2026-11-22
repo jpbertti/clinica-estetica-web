@@ -105,11 +105,15 @@ describe('admin e profissional no celular', () => {
     expect(/<Card\b/.test(pico), 'Sem os cartões antigos').toBe(false);
   });
 
-  it('Vendas de produtos: cartão escuro e lista de cartão único, sem tabela', () => {
+  it.each([
+    ['ServiceSalesView', '// ====== Vendas de Produtos'],
+    ['ProductSalesView', 'function ListaVendas'],
+  ])('Vendas (%s): cartão escuro e lista de cartão único, sem tabela', (vista, fim) => {
     const s = ler(RELATORIO_DET_PROF);
-    const v = s.slice(s.indexOf('function ProductSalesView'), s.indexOf('function ListaVendas'));
+    const v = s.slice(s.indexOf(`function ${vista}`), s.indexOf(fim));
     expect(/<Destaque\b/.test(v), 'Abre com o cartão escuro').toBe(true);
     expect(/<ListaVendas\b/.test(v), 'Itens em ListaVendas').toBe(true);
+    expect(/value=\{currency\(totalCommission\)\}/.test(v), 'Número grande é a comissão').toBe(true);
     expect(/<table\b/.test(v), 'Sem tabela (vaza no celular)').toBe(false);
   });
 

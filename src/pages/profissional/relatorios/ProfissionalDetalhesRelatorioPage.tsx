@@ -28,7 +28,6 @@ import {
 } from '@/repositories/reports';
 import { RelatorioPrint, type PrintStat, type PrintTable } from '@/features/relatorios/RelatorioPrint';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
@@ -663,34 +662,27 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
   const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={tr('reldet.appointments')} value={String(totalCount)} />
-        <Stat label={tr('reldet.svc.grossRevenue')} value={currency(totalRevenue)} />
-        <Stat label={tr('reldet.svc.totalCommission')} value={currency(totalCommission)} />
-      </div>
-      <Card className="!p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-divider text-left text-xs text-ink-muted">
-              <th className="px-4 py-3">{tr('common.servico')}</th>
-              <th className="px-4 py-3 text-right">{tr('reldet.appointments')}</th>
-              <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
-              <th className="px-4 py-3 text-right">{tr('common.comissao')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.servicoId} className="border-b border-divider last:border-b-0">
-                <td className="px-4 py-3 font-semibold text-primary">{r.servicoNome}</td>
-                <td className="px-4 py-3 text-right">{r.count}</td>
-                <td className="px-4 py-3 text-right">{currency(r.totalRevenue)}</td>
-                <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.totalCommission)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={tr('reldet.com.total')}
+        value={currency(totalCommission)}
+        partes={[
+          { label: tr('reldet.com.fromAppointments'), value: String(totalCount) },
+          { label: tr('reldet.prod.sold'), value: currency(totalRevenue) },
+        ]}
+      />
+      <Secao eyebrow={tr('reldet.prod.topEyebrow')} titulo={tr('reldet.byService')}>
+        <ListaVendas
+          itens={[...rows]
+            .sort((a, b) => b.totalCommission - a.totalCommission)
+            .map((r) => ({
+              id: r.servicoId,
+              nome: r.servicoNome,
+              valor: r.totalCommission,
+              detalhe: tr('reldet.svc.rowDetail', { n: r.count, total: currency(r.totalRevenue) }),
+            }))}
+        />
+      </Secao>
     </div>
   );
 }
@@ -705,22 +697,22 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={tr('reldet.prod.sold')}
-        value={currency(totalRevenue)}
+        label={tr('reldet.com.total')}
+        value={currency(totalCommission)}
         partes={[
           { label: tr('reldet.prod.units'), value: String(totalQty) },
-          { label: tr('reldet.com.total'), value: currency(totalCommission) },
+          { label: tr('reldet.prod.sold'), value: currency(totalRevenue) },
         ]}
       />
       <Secao eyebrow={tr('reldet.prod.topEyebrow')} titulo={tr('reldet.com.byProduct')}>
         <ListaVendas
           itens={[...rows]
-            .sort((a, b) => b.totalRevenue - a.totalRevenue)
+            .sort((a, b) => b.totalCommission - a.totalCommission)
             .map((r) => ({
               id: r.produtoId,
               nome: r.produtoNome,
-              valor: r.totalRevenue,
-              detalhe: tr('reldet.prod.rowDetail', { n: r.quantity, com: currency(r.totalCommission) }),
+              valor: r.totalCommission,
+              detalhe: tr('reldet.prod.rowDetail', { n: r.quantity, total: currency(r.totalRevenue) }),
             }))}
         />
       </Secao>
@@ -730,8 +722,8 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
 
 /**
  * Lista de vendas (produtos ou serviços) em cartão único: nome em verde, detalhe em cinza
- * (quantidade e comissão), valor vendido à direita e barra de proporção. Substitui a tabela,
- * que vazava da tela no celular.
+ * (quantidade e total vendido), comissão à direita e barra de proporção da comissão.
+ * Substitui a tabela, que vazava da tela no celular.
  */
 function ListaVendas({ itens }: { itens: { id: string; nome: string; valor: number; detalhe: string }[] }) {
   const total = itens.reduce((acc, it) => acc + it.valor, 0);
@@ -762,28 +754,6 @@ function ListaVendas({ itens }: { itens: { id: string; nome: string; valor: numb
 }
 
 // ====== Helpers UI ===============================================
-function Stat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: 'success' | 'error' | 'warning';
-}) {
-  const TONE: Record<string, string> = {
-    success: 'text-status-success',
-    error: 'text-status-error',
-    warning: 'text-status-warning',
-  };
-  return (
-    <Card>
-      <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>{value}</p>
-    </Card>
-  );
-}
-
 function Breakdown({
   data,
   format,
