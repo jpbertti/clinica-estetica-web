@@ -270,6 +270,8 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Destaque no cartão escuro do Painel (`Destaque`): número principal em cima e as partes embaixo.
   - Cada bloco é uma `Secao`: sobretítulo dourado + título ("Dia a dia · Evolução no período").
   - Divisões (por serviço, por forma de pagamento) em lista de cartão único: nome em verde, valor com `num`, barra de proporção embaixo. Sem dados, `EmptyState compact`.
+  - Dia a dia em barras, nunca em linha (com um dia só a linha vira um ponto; entre dias ela inventa valores). Anel de forma de pagamento só com 2 formas ou mais.
+  - **Financeiro** = o que ela gerou (valor bruto, ticket médio, descontos). **Comissões** = o que ela ganha: atendimentos e produtos separados, os percentuais dela e o que falta receber de atendimentos marcados e não pagos. Os dois nunca mostram o mesmo número.
 - **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
   - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
   - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.

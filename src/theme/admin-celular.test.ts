@@ -77,6 +77,16 @@ describe('admin e profissional no celular', () => {
     expect(/<Card\b/.test(fin), 'Financeiro sem os cartões antigos').toBe(false);
   });
 
+  it('Financeiro x Comissões da profissional: bruto num, comissão no outro, dia a dia em barras', () => {
+    const s = ler(RELATORIO_DET_PROF);
+    const fin = s.slice(s.indexOf('function FinancialView'), s.indexOf('function CommissionView'));
+    const com = s.slice(s.indexOf('function CommissionView'), s.indexOf('// ====== Operacional'));
+    expect(/totalGrossRevenue/.test(fin), 'Financeiro mostra o valor bruto').toBe(true);
+    expect(/report\.totalRevenue/.test(fin), 'Financeiro não repete a comissão').toBe(false);
+    expect(/pctAtendimentos/.test(com) && /aReceber/.test(com) && /produtos/.test(com), 'Comissões: percentuais, a receber e produtos').toBe(true);
+    expect(/<LineChart/.test(s), 'Dia a dia em barras, não em linha').toBe(false);
+  });
+
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
     const s = ler(arquivo);
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
