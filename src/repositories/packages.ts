@@ -124,11 +124,12 @@ export const packagesRepo = {
   },
 
   async cancelContract(id: string) {
-    await supabase
+    const { error: apptErr } = await supabase
       .from('agendamentos')
       .update({ status: 'cancelado' })
       .eq('pacote_contratado_id', id)
       .in('status', ['reservado', 'pendente', 'confirmado']);
+    if (apptErr) throw apptErr;
     const { error } = await supabase
       .from('pacotes_contratados')
       .update({ status: 'cancelado' })
@@ -199,16 +200,22 @@ export const packagesRepo = {
   },
 
   async replaceTemplateServices(pacoteId: string, items: { servicoId: string; quantidade: number }[]) {
-    await supabase.from('pacote_servicos').delete().eq('pacote_id', pacoteId);
+    // Grava primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
     if (items.length > 0) {
-      await supabase.from('pacote_servicos').insert(
+      const { error } = await supabase.from('pacote_servicos').upsert(
         items.map((i) => ({
           pacote_id: pacoteId,
           servico_id: i.servicoId,
           quantidade_sessoes: i.quantidade,
-        }))
+        })),
+        { onConflict: 'pacote_id,servico_id' },
       );
+      if (error) throw error;
     }
+    let remover = supabase.from('pacote_servicos').delete().eq('pacote_id', pacoteId);
+    if (items.length > 0) remover = remover.not('servico_id', 'in', `(${items.map((i) => i.servicoId).join(',')})`);
+    const { error: delErr } = await remover;
+    if (delErr) throw delErr;
   },
 
   async updateTemplate(id: string, input: Partial<PacoteTemplateModel>) {

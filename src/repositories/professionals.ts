@@ -401,21 +401,37 @@ export const professionalsRepo = {
   },
 
   async linkServices(profId: string, serviceIds: string[]) {
-    await supabase.from('profissional_servicos').delete().eq('profissional_id', profId);
+    // Insere primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
     if (serviceIds.length > 0) {
-      await supabase
+      const { error } = await supabase
         .from('profissional_servicos')
-        .insert(serviceIds.map((sid) => ({ profissional_id: profId, servico_id: sid })));
+        .upsert(serviceIds.map((sid) => ({ profissional_id: profId, servico_id: sid })), {
+          onConflict: 'profissional_id,servico_id',
+          ignoreDuplicates: true,
+        });
+      if (error) throw error;
     }
+    let remover = supabase.from('profissional_servicos').delete().eq('profissional_id', profId);
+    if (serviceIds.length > 0) remover = remover.not('servico_id', 'in', `(${serviceIds.join(',')})`);
+    const { error: delErr } = await remover;
+    if (delErr) throw delErr;
   },
 
   async linkPackages(profId: string, packageIds: string[]) {
-    await supabase.from('profissional_pacotes').delete().eq('profissional_id', profId);
+    // Insere primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
     if (packageIds.length > 0) {
-      await supabase
+      const { error } = await supabase
         .from('profissional_pacotes')
-        .insert(packageIds.map((pid) => ({ profissional_id: profId, pacote_id: pid })));
+        .upsert(packageIds.map((pid) => ({ profissional_id: profId, pacote_id: pid })), {
+          onConflict: 'profissional_id,pacote_id',
+          ignoreDuplicates: true,
+        });
+      if (error) throw error;
     }
+    let remover = supabase.from('profissional_pacotes').delete().eq('profissional_id', profId);
+    if (packageIds.length > 0) remover = remover.not('pacote_id', 'in', `(${packageIds.join(',')})`);
+    const { error: delErr } = await remover;
+    if (delErr) throw delErr;
   },
 
   async getLinkedServiceIds(profId: string): Promise<string[]> {
@@ -526,7 +542,7 @@ export const professionalsRepo = {
     horaFim: string,
     fechado: boolean,
   ) {
-    await supabase.from('horarios_trabalho_profissional').upsert(
+    const { error } = await supabase.from('horarios_trabalho_profissional').upsert(
       {
         profissional_id: profId,
         clinica_id: clinicaId,
@@ -537,6 +553,7 @@ export const professionalsRepo = {
       },
       { onConflict: 'profissional_id,clinica_id,dia_semana' },
     );
+    if (error) throw error;
   },
 
   async upsertLunchHour(
@@ -547,7 +564,7 @@ export const professionalsRepo = {
     horaFim: string,
     ativo = true,
   ) {
-    await supabase.from('horarios_almoco_profissional').upsert(
+    const { error } = await supabase.from('horarios_almoco_profissional').upsert(
       {
         profissional_id: profId,
         clinica_id: clinicaId,
@@ -558,6 +575,7 @@ export const professionalsRepo = {
       },
       { onConflict: 'profissional_id,clinica_id,dia_semana' },
     );
+    if (error) throw error;
   },
 
   async addAgendaBlock(input: {
@@ -569,7 +587,7 @@ export const professionalsRepo = {
     diaTodo?: boolean;
     motivo?: string;
   }) {
-    await supabase.from('bloqueios_agenda').insert({
+    const { error } = await supabase.from('bloqueios_agenda').insert({
       clinica_id: input.clinicaId,
       profissional_id: input.profissionalId,
       data: input.data,
@@ -578,10 +596,12 @@ export const professionalsRepo = {
       dia_todo: input.diaTodo ?? false,
       motivo: input.motivo,
     });
+    if (error) throw error;
   },
 
   async removeAgendaBlock(id: string) {
-    await supabase.from('bloqueios_agenda').delete().eq('id', id);
+    const { error } = await supabase.from('bloqueios_agenda').delete().eq('id', id);
+    if (error) throw error;
   },
 
   /** Lista bloqueios do profissional a partir de uma data (ISO yyyy-MM-dd). */

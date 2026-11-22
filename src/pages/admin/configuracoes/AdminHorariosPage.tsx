@@ -107,23 +107,22 @@ export default function AdminHorariosPage() {
     setSavingHours(true);
     try {
       for (const h of hours) {
-        if (h.id) {
-          await supabase
-            .from('horarios_clinica')
-            .update({
+        const { error } = h.id
+          ? await supabase
+              .from('horarios_clinica')
+              .update({
+                hora_inicio: h.horaInicio,
+                hora_fim: h.horaFim,
+                fechado: h.fechado,
+              })
+              .eq('id', h.id)
+          : await supabase.from('horarios_clinica').insert({
+              dia_semana: h.diaSemana,
               hora_inicio: h.horaInicio,
               hora_fim: h.horaFim,
               fechado: h.fechado,
-            })
-            .eq('id', h.id);
-        } else {
-          await supabase.from('horarios_clinica').insert({
-            dia_semana: h.diaSemana,
-            hora_inicio: h.horaInicio,
-            hora_fim: h.horaFim,
-            fechado: h.fechado,
-          });
-        }
+            });
+        if (error) throw error;
       }
       toast.success(t('chr.saved'));
       await load();
