@@ -12,7 +12,7 @@ import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import './index.css';
-import { Spinner } from '@/components/ui/Spinner';
+import { VelloraLoader } from '@/components/common/VelloraLoader';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -93,9 +93,7 @@ function Boot() {
 
   if (!ready) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center bg-bg">
-        <Spinner size="lg" className="text-primary" />
-      </div>
+      <VelloraLoader variant="app" />
     );
   }
 

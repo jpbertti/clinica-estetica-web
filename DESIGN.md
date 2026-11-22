@@ -431,6 +431,7 @@ Não use outras durações (`duration-300`, `duration-500`…) nem `linear` em m
 | Situação | O que mostrar |
 |---|---|
 | Tela ou lista carregando | **esqueleto** com brilho: `<Loading />` (cards) ou `<Skeleton className="h-4 w-1/2" />` para formas próprias |
+| Troca de tela (código da tela ainda baixando) e abertura do app | `<VelloraLoader />` e `<VelloraLoader variant="app" />`: a estrela dourada da logo respira e o traço se desenha (ciclo de 1,8s). Já ligados no `PageLoader` e no `main.tsx`; não use em outro lugar |
 | Ação em botão (salvar, pagar) | `<Button loading>` (spinner pequeno dentro do botão; o botão fica desabilitado) |
 | Ação pontual fora de botão | `<Spinner size="sm|md|lg" />` |
 

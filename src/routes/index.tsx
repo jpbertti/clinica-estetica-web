@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType, type JSX } from 'react';
-import { Spinner } from '@/components/ui/Spinner';
+import { VelloraLoader } from '@/components/common/VelloraLoader';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RouteGuard } from './guards';
 import { PermissaoGuard } from '@/components/common/PermissaoGuard';
@@ -11,13 +11,9 @@ import { AdminShell } from '@/components/layouts/AdminShell';
 import { ProfissionalShell } from '@/components/layouts/ProfissionalShell';
 import { SuperAdminShell } from '@/components/layouts/SuperAdminShell';
 
-/** Spinner leve para o fallback do Suspense enquanto o chunk carrega. */
+/** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
-  return (
-    <div className="loading-delay flex min-h-[60dvh] w-full items-center justify-center text-primary">
-      <Spinner size="lg" />
-    </div>
-  );
+  return <VelloraLoader />;
 }
 
 /**

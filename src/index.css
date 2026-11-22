@@ -328,6 +328,25 @@ body {
 /* O carregamento só aparece se demorar mais de 300ms (evita "piscar"). */
 .loading-delay { animation: v-fade var(--dur-base) var(--ease-brand) 300ms backwards; }
 
+/* Carregamento com a marca (VelloraLoader): estrela que respira, traço que se desenha,
+   halo que pulsa. Um ciclo de 1,8s, calmo, sem quique. */
+.vl-mark { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 14px; }
+.vl-star { position: relative; z-index: 1; transform-origin: 50% 50%; animation: vl-breathe 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.vl-glow {
+  position: absolute; top: -10px; left: 50%; width: 68px; height: 68px; margin-left: -34px; border-radius: 9999px;
+  background: radial-gradient(circle in oklch, oklch(73.5% var(--gold-c) var(--gold-h) / 0.45), transparent 70%);
+  animation: vl-glow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.vl-line {
+  display: block; width: 96px; height: 2px; border-radius: 9999px; transform-origin: 50% 50%;
+  background: linear-gradient(90deg in oklch, transparent, oklch(78% var(--gold-c) var(--gold-h)) 30%, oklch(78% var(--gold-c) var(--gold-h)) 70%, transparent);
+  animation: vl-line 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.vl-word { animation: v-fade var(--dur-slow) var(--ease-brand) backwards; }
+@keyframes vl-breathe { 0%, 100% { transform: scale(0.82) rotate(0deg); } 50% { transform: scale(1) rotate(12deg); } }
+@keyframes vl-glow { 0%, 100% { opacity: 0.25; transform: scale(0.9); } 50% { opacity: 0.6; transform: scale(1.1); } }
+@keyframes vl-line { 0% { transform: scaleX(0.1); opacity: 0; } 50% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(0.1); opacity: 0; } }
+
 /* Toque: botões e cards clicáveis "afundam" levemente. */
 .press { transition: transform var(--dur-fast) var(--ease-brand); }
 .press:active:not(:disabled) { transform: scale(0.98); }
