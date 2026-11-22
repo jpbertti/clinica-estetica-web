@@ -182,7 +182,9 @@ export default function CadastroClinicaPage() {
   const buscarCep = async (cepDigits: string) => {
     setBuscandoCep(true);
     try {
-      const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`);
+      const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`, {
+        signal: AbortSignal.timeout(8_000),
+      });
       const data = await res.json();
       if (data?.erro) {
         toast.error(t('reg.cepNotFound'));

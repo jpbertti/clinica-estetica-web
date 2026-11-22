@@ -37,18 +37,40 @@ function haversineKm(a: Coord, b: Coord): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** Geocodifica um endereço via Nominatim (OpenStreetMap). Sem chave de API. */
+const GEO_CACHE = 'vellora:geo:v1';
+
+function lerGeoCache(): Record<string, Coord | null> {
+  try {
+    return JSON.parse(localStorage.getItem(GEO_CACHE) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Geocodifica um endereço via Nominatim (OpenStreetMap). Sem chave de API.
+ * Endereço de clínica quase não muda: guarda o resultado no navegador para não
+ * perguntar de novo (o Nominatim pede no máximo 1 consulta por segundo) e
+ * desiste em 8s se o serviço não responder.
+ */
 async function geocodeAddress(query: string): Promise<Coord | null> {
+  const cache = lerGeoCache();
+  if (query in cache) return cache[query];
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
       query
     )}`;
-    const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+    const res = await fetch(url, {
+      headers: { 'Accept-Language': 'pt-BR' },
+      signal: AbortSignal.timeout(8_000),
+    });
     const data = await res.json();
-    if (Array.isArray(data) && data[0]) {
-      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-    }
-    return null;
+    const coord =
+      Array.isArray(data) && data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
+    try {
+      localStorage.setItem(GEO_CACHE, JSON.stringify({ ...lerGeoCache(), [query]: coord }));
+    } catch {/* sem armazenamento: só não guarda */}
+    return coord;
   } catch {
     return null;
   }

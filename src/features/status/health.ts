@@ -45,7 +45,7 @@ export async function checkEdgeFunctions(): Promise<CheckResult> {
       headers.apikey = env.supabaseAnonKey;
       headers.Authorization = `Bearer ${env.supabaseAnonKey}`;
     }
-    const res = await fetch(FN_URL, { method: 'GET', headers });
+    const res = await fetch(FN_URL, { method: 'GET', headers, signal: AbortSignal.timeout(8_000) });
     const ms = Math.round(performance.now() - t0);
     if (res.ok) return { state: 'ok', ms };
     if (res.status === 503) return { state: 'degraded', ms, detail: 'health 503' };
