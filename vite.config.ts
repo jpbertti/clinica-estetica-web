@@ -26,7 +26,8 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-supabase': ['@supabase/supabase-js'],
-          'vendor-observability': ['@sentry/react', 'posthog-js'],
+          // Sentry e PostHog ficam fora: são baixados sob demanda depois da carga
+          // (src/lib/monitoring.ts e analytics.ts).
         },
       },
     },

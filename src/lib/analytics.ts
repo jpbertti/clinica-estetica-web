@@ -12,10 +12,24 @@
  *   - venda_registrada
  *   - servico_criado, produto_criado, profissional_criado
  */
-import posthog from 'posthog-js';
+import type { PostHog } from 'posthog-js';
 import { env } from '@/lib/env';
+import { depoisDaCarga } from '@/lib/monitoring';
 
-let enabled = false;
+// O SDK é baixado só com consentimento e depois que a página carrega
+// (import dinâmico). Até lá, as chamadas ficam numa fila curta.
+let posthog: PostHog | null = null;
+let ligado = false;
+const fila: ((ph: PostHog) => void)[] = [];
+const MAX_FILA = 50;
+// Avisados quando o SDK chega (para assinar as flags).
+const aoCarregar = new Set<() => void>();
+
+function quandoPronto(fn: (ph: PostHog) => void): void {
+  if (!ligado) return;
+  if (posthog) fn(posthog);
+  else if (fila.length < MAX_FILA) fila.push(fn);
+}
 
 /* ===== Consentimento de cookies (LGPD) ===== */
 const CONSENT_KEY = 'cookie_consent';
@@ -39,17 +53,28 @@ function setCookieConsent(v: CookieConsent): void {
 }
 
 function doInit(): void {
-  if (enabled || !env.posthogKey) return;
-  posthog.init(env.posthogKey, {
-    api_host: env.posthogHost,
-    person_profiles: 'identified_only',
-    capture_pageview: false, // controlamos manualmente via trackPageView
-    autocapture: true,
-    loaded: () => {
-      enabled = true;
-    },
+  if (ligado || !env.posthogKey) return;
+  ligado = true;
+  depoisDaCarga(() => {
+    import('posthog-js')
+      .then(({ default: ph }) => {
+        // Recusou os cookies enquanto o SDK baixava: não inicia.
+        if (!ligado) return;
+        ph.init(env.posthogKey!, {
+          api_host: env.posthogHost,
+          person_profiles: 'identified_only',
+          capture_pageview: false, // controlamos manualmente via trackPageView
+          autocapture: true,
+        });
+        posthog = ph;
+        fila.splice(0).forEach((fn) => fn(ph));
+        aoCarregar.forEach((cb) => cb());
+      })
+      .catch(() => {
+        ligado = false;
+        fila.length = 0;
+      });
   });
-  enabled = true;
 }
 
 /**
@@ -75,15 +100,17 @@ export function enableAnalytics(): void {
 /** Usuário recusou os cookies — não rastreia (e desliga se estava ligado). */
 export function disableAnalytics(): void {
   setCookieConsent('rejected');
-  if (enabled) {
+  if (posthog) {
     try {
       posthog.opt_out_capturing();
       posthog.reset();
     } catch {
       /* ignore */
     }
-    enabled = false;
+    posthog = null;
   }
+  ligado = false;
+  fila.length = 0;
 }
 
 /** Identifica o usuário logado (chamar no login). */
@@ -91,19 +118,17 @@ export function identifyUser(
   id: string,
   props?: { email?: string | null; nome?: string | null; tipo?: string | null; clinicaId?: string | null }
 ): void {
-  if (!enabled) return;
-  posthog.identify(id, {
+  quandoPronto((ph) => ph.identify(id, {
     email: props?.email ?? undefined,
     name: props?.nome ?? undefined,
     tipo: props?.tipo ?? undefined,
     clinica_id: props?.clinicaId ?? undefined,
-  });
+  }));
 }
 
 /** Limpa a identidade (chamar no logout). */
 export function resetAnalytics(): void {
-  if (!enabled) return;
-  posthog.reset();
+  quandoPronto((ph) => ph.reset());
 }
 
 /** Dispara um evento de produto. */
@@ -111,14 +136,12 @@ export function track(event: string, props?: Record<string, unknown>): void {
   if (env.isDev) {
     console.debug('[track]', event, props ?? '');
   }
-  if (!enabled) return;
-  posthog.capture(event, props);
+  quandoPronto((ph) => ph.capture(event, props));
 }
 
 /** Pageview manual (chamar quando a rota muda). */
 export function trackPageView(path: string): void {
-  if (!enabled) return;
-  posthog.capture('$pageview', { $current_url: path });
+  quandoPronto((ph) => ph.capture('$pageview', { $current_url: path }));
 }
 
 /* ===== Feature flags (rollout / kill-switch por cima do plano) ===== */
@@ -132,7 +155,7 @@ export function trackPageView(path: string): void {
  * Sem PostHog configurado/consentido, retorna sempre `undefined` (no-op seguro).
  */
 export function featureOverride(key: string): boolean | undefined {
-  if (!enabled) return undefined;
+  if (!posthog) return undefined;
   try {
     return posthog.isFeatureEnabled(key);
   } catch {
@@ -142,11 +165,28 @@ export function featureOverride(key: string): boolean | undefined {
 
 /** Assina mudanças nas flags do PostHog. Retorna função para cancelar. */
 export function onFeatureFlags(cb: () => void): () => void {
-  if (!enabled) return () => {};
-  try {
-    const unsub = posthog.onFeatureFlags(cb);
-    return typeof unsub === 'function' ? unsub : () => {};
-  } catch {
-    return () => {};
+  if (!ligado) return () => {};
+  let cancelar = () => {};
+  const assinar = () => {
+    try {
+      const unsub = posthog?.onFeatureFlags(cb);
+      if (typeof unsub === 'function') cancelar = unsub;
+    } catch {
+      /* ignore */
+    }
+  };
+  if (posthog) {
+    assinar();
+    return () => cancelar();
   }
+  // SDK ainda baixando: assina quando chegar.
+  const pendente = () => {
+    aoCarregar.delete(pendente);
+    assinar();
+  };
+  aoCarregar.add(pendente);
+  return () => {
+    aoCarregar.delete(pendente);
+    cancelar();
+  };
 }
