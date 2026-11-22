@@ -24,8 +24,9 @@ const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
 const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
 const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
 const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
+const RELATORIOS_PROF = 'pages/profissional/relatorios/ProfissionalRelatoriosPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF];
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -54,6 +55,14 @@ describe('admin e profissional no celular', () => {
     expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
     expect(/grid grid-cols-3 gap-3/.test(s), 'Ações em 3 colunas').toBe(true);
     expect(/prof\.home\.hello/.test(s), 'Sem saudação no topo').toBe(false);
+  });
+
+  it('Relatórios da profissional: título "Relatórios", sem subtítulo, listas em cartão único', () => {
+    const s = ler(RELATORIOS_PROF);
+    expect(/<PageHeader\b[^>]*title=\{t\('nav\.relatorios'\)\}/.test(s), 'Usa PageHeader com nav.relatorios').toBe(true);
+    expect(/subtitle=/.test(s), 'Sem subtítulo').toBe(false);
+    expect(/divide-y divide-divider/.test(s), 'Relatórios em lista dividida').toBe(true);
+    expect(/font-display text-base/.test(s), 'Nome do relatório em Inter, não Playfair').toBe(false);
   });
 
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {

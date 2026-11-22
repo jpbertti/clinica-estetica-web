@@ -391,6 +391,9 @@ const ptBR: Dict = {
   'report.vendas_servicos.desc': 'Serviços realizados e faturamento por atendimento.',
 
   // Profissional — Relatórios (resumo)
+  'prof.rel.vsPrevious': 'sobre o período anterior',
+  'prof.rel.completedAppts': 'Atendimentos concluídos',
+  'prof.rel.byArea': 'Por área',
   'prof.rel.title': 'Meu Desempenho',
   'prof.rel.subtitle': 'Seus indicadores e relatórios detalhados',
   'prof.rel.loading': 'Carregando indicadores...',
@@ -3431,6 +3434,9 @@ const enUS: Dict = {
   'report.vendas_servicos.title': 'Service Sales',
   'report.vendas_servicos.desc': 'Services performed and revenue per appointment.',
 
+  'prof.rel.vsPrevious': 'vs. previous period',
+  'prof.rel.completedAppts': 'Completed appointments',
+  'prof.rel.byArea': 'By area',
   'prof.rel.title': 'My Performance',
   'prof.rel.subtitle': 'Your indicators and detailed reports',
   'prof.rel.loading': 'Loading indicators...',

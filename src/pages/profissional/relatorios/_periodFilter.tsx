@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -144,18 +144,21 @@ export function PeriodFilter({
   return (
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
+        aria-expanded={open}
+        aria-label={`${t('period.label')}: ${buttonLabel}`}
+        className="inline-flex h-9 items-center gap-2 rounded-full border border-divider bg-bg-card px-4 text-sm font-semibold text-primary shadow-card hover:bg-bg"
       >
-        <CalendarDays className="h-4 w-4" />
-        {t('period.label')}: <span className="text-primary">{buttonLabel}</span>
+        {buttonLabel}
         <ChevronDown className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
+        <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
           {options.map((k) => (
             <button
               key={k}
+              type="button"
               onClick={() => {
                 onChange(k);
                 if (k !== 'personalizado') setOpen(false);

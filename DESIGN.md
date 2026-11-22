@@ -260,6 +260,10 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Cartão escuro com a comissão do mês; embaixo Hoje, Próximos (abrem a lista) e Avaliação.
   - Pendentes em linha (`PendingAppointmentsCard variant="row"`), depois "Próximos atendimentos" (3, em cartão único, com "Ver agenda").
   - Ações rápidas em grade de 3 colunas; as que dependem de permissão só aparecem com ela.
+- **Relatórios da profissional (`/profissional/relatorios`):** o molde do Painel.
+  - Título **Relatórios**, o nome da barra de baixo; período em pílula nas ações (mesmo filtro dos relatórios detalhados).
+  - Cartão escuro com a comissão do período (e a variação, quando houver); embaixo atendimentos concluídos e comissão média.
+  - Relatórios em listas de cartão único, um grupo por área com o nome no `.eyebrow` dourado.
 - **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
   - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
   - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.
