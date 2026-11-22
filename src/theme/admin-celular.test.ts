@@ -22,7 +22,8 @@ const FORM_PROF = 'pages/admin/profissionais/_ProfissionalForm.tsx';
 const EDIT_PROF = 'pages/admin/profissionais/AdminEditProfissionalPage.tsx';
 const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
 const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE];
+const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -119,6 +120,15 @@ describe('admin e profissional no celular', () => {
     };
     varrer(SRC);
     expect(fora, `Cancelar fora do dourado: ${fora.join(', ')}`).toEqual([]);
+  });
+
+  it('novo agendamento do admin e da profissional usa o mesmo componente', () => {
+    const paginas = [
+      'pages/admin/agendamentos/AdminNovoAgendamentoPage.tsx',
+      'pages/profissional/agenda/ProfissionalNovoAgendamentoPage.tsx',
+    ];
+    const sem = paginas.filter((f) => !/<NovoAgendamentoForm\b/.test(ler(f)) || /function (StepIndicator|SelectionCard)\b/.test(ler(f)));
+    expect(sem, `Desenho próprio em vez do NovoAgendamentoForm: ${sem.join(', ')}`).toEqual([]);
   });
 
   it('listas divididas não usam .concentric', () => {

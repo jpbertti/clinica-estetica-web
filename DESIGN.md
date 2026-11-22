@@ -278,13 +278,18 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
   - Fechado: `EmptyState` com Abrir caixa hoje.
 - **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
-- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço, profissional, produto, pacote):**
+- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço, profissional, produto, pacote, novo agendamento):**
   - `PageHeader` com voltar e título em caixa normal ("Novo cliente"), sem subtítulo; largura `max-w-2xl`.
   - Foto opcional numa linha: círculo de 80px + "Escolher foto · Opcional". Nunca um cartão só para a foto.
   - Seções na ordem de preenchimento (obrigatórios primeiro, opcionais por último), cada uma com `.eyebrow` + h2 Playfair e os campos num cartão `rounded-2xl bg-bg-card p-4 shadow-card`.
   - Campos com `type`/`inputMode`/`autoComplete` certos (tel, email, name). Valor em reais sempre com `<MoneyInput>` (ver Campos de dinheiro).
   - Seleção múltipla em lista (serviços do pacote): linha com marcador redondo de 20px (`role="checkbox"`); o detalhe do item marcado abre na própria linha, recuado `pl-12` para alinhar com o nome.
   - Ações no fim: principal com largura total no celular (`w-full sm:w-auto`), Cancelar dourado embaixo dela.
+- **Novo agendamento (admin e profissional):** um componente só, `components/agenda/NovoAgendamentoForm`; cada página guarda só os dados.
+  - Título fixo "Novo agendamento"; o passo vai no `.eyebrow` ("Passo 1 de 2") com dois traços de progresso, nunca bolinhas numeradas.
+  - Passo 1 "O que vai ser feito": serviços e pacotes em listas de cartão único (`role="radiogroup"`), linha com miniatura de 48px, nome em até 2 linhas (`line-clamp-2`), apoio em `.num` cinza e marcador redondo de 20px. Pacote com fundo `bg-soft-gold`. Busca só com mais de 6 opções.
+  - Passo 2 "Para quem": cartão com o procedimento escolhido e "Trocar", depois busca e lista de clientes (avatar, nome, telefone).
+  - Botão diz o próximo passo ("Escolher cliente", "Escolher horário"), nunca "Agendar" antes do horário. Cancelar dourado no passo 1, Voltar no passo 2.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 
 ## Estado vazio
