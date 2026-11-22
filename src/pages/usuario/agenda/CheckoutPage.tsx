@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -357,7 +358,7 @@ export default function CheckoutPage() {
               <MetodoBtn
                 active={metodo === 'pix'}
                 onClick={() => { setMetodo('pix'); setPixData(null); }}
-                icon={<i className="fa-brands fa-pix text-lg" aria-hidden />}
+                icon={<PixIcon className="h-5 w-5" />}
                 label={t('forma.pix')}
               />
             )}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { gsap } from 'gsap';
@@ -31,6 +31,11 @@ import { useI18n, useT } from '@/i18n';
 import { useSmoothScroll } from '@/lib/useSmoothScroll';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HeroParticles } from '@/components/landing/HeroParticles';
+import { CaixaRegistradoraIcon } from '@/components/icons/MarcaIcons';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+
+/** Ícone dos blocos da landing: Lucide ou SVG próprio. */
+type IconeLanding = ComponentType<{ className?: string }>;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -420,12 +425,12 @@ function Hero() {
 function Pains() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
-  const items: { k: string; icon?: LucideIcon; fa?: string }[] = [
+  const items: { k: string; icon: IconeLanding }[] = [
     { k: 'p1', icon: CalendarX2 },
-    { k: 'p2', fa: 'fa-brands fa-whatsapp' },
+    { k: 'p2', icon: WhatsAppIcon },
     { k: 'p3', icon: CalendarDays },
     { k: 'p4', icon: ClipboardList },
-    { k: 'p5', fa: 'fa-solid fa-cash-register' },
+    { k: 'p5', icon: CaixaRegistradoraIcon },
     { k: 'p6', icon: BarChart3 },
   ];
 
@@ -487,7 +492,7 @@ function Pains() {
                 )}
               >
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary ring-1 ring-primary/10 transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
-                  {Icon ? <Icon className="h-5 w-5" /> : <i className={cn('fa-fw text-[18px] leading-none', it.fa)} aria-hidden="true" />}
+                  <Icon className="h-5 w-5" />
                 </span>
                 <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
               </li>
@@ -521,12 +526,12 @@ function Features() {
   const barRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
-  const feats: { k: string; icon?: LucideIcon; fa?: string }[] = [
+  const feats: { k: string; icon: IconeLanding }[] = [
     { k: 'agenda', icon: CalendarDays },
-    { k: 'whatsapp', fa: 'fa-brands fa-whatsapp' },
+    { k: 'whatsapp', icon: WhatsAppIcon },
     { k: 'prontuario', icon: ClipboardList },
     { k: 'fotos', icon: Camera },
-    { k: 'caixa', fa: 'fa-solid fa-cash-register' },
+    { k: 'caixa', icon: CaixaRegistradoraIcon },
     { k: 'relatorios', icon: BarChart3 },
     { k: 'pagamento', icon: CreditCard },
     { k: 'pacotes', icon: Package },
@@ -647,7 +652,7 @@ function Features() {
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="relative inline-flex w-fit rounded-2xl bg-soft-green p-3.5 text-primary transition-colors duration-500 group-hover:bg-white/10 group-hover:text-accent-bright">
-                  {Icon ? <Icon className="h-7 w-7" /> : <i className={cn('fa-fw text-[28px] leading-none', f.fa)} aria-hidden="true" />}
+                  <Icon className="h-7 w-7" />
                 </span>
                 <div className="relative">
                   <h3 className="font-display text-2xl font-bold text-primary transition-colors duration-500 group-hover:text-white">
@@ -1418,7 +1423,7 @@ function FloatingControls() {
         title={t('lp.wa.aria')}
         className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elev transition hover:scale-105"
       >
-        <i className="fa-brands fa-whatsapp text-[30px] leading-none" aria-hidden="true" />
+        <WhatsAppIcon className="h-8 w-8" />
       </a>
     </div>
   );
