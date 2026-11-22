@@ -26,8 +26,9 @@ const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
 const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
 const RELATORIOS_PROF = 'pages/profissional/relatorios/ProfissionalRelatoriosPage.tsx';
 const RELATORIO_DET_PROF = 'pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage.tsx';
+const PERFIL_PROF = 'pages/profissional/perfil/ProfissionalPerfilPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF];
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -115,6 +116,15 @@ describe('admin e profissional no celular', () => {
     expect(/<ListaVendas\b/.test(v), 'Itens em ListaVendas').toBe(true);
     expect(/value=\{currency\(totalCommission\)\}/.test(v), 'Número grande é a comissão').toBe(true);
     expect(/<table\b/.test(v), 'Sem tabela (vaza no celular)').toBe(false);
+  });
+
+  it('Perfil da profissional: título "Perfil", sem cartão na foto, sobretítulo nos dados, atalhos em grupos', () => {
+    const s = ler(PERFIL_PROF);
+    expect(/<PageHeader\b[^>]*title=\{t\('nav\.perfil'\)\}/.test(s), 'PageHeader com nav.perfil').toBe(true);
+    expect(/<Card\b/.test(s), 'Foto e dados sem o Card antigo').toBe(false);
+    expect(/bg-soft-green/.test(s), 'Sem ícone em quadrado ao lado do título').toBe(false);
+    expect((s.match(/<MenuList grupo=/g) ?? []).length, 'Atalhos em 3 grupos').toBe(3);
+    expect(/<Pencil\b/.test(s), 'Editar sem lápis, como na cliente').toBe(false);
   });
 
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {

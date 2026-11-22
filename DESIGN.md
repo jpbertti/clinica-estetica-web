@@ -275,6 +275,11 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - **Operacional:** cartão escuro com os atendimentos do período e Concluídos · Cancelados · Faltas ("Faltas", nunca "No-show"). Taxas numa lista de cartão único: nome, "n de total" em cinza, porcentagem no formato do idioma ("12,5%") e barra na cor do status (vermelho cancelamento, âmbar falta).
   - **Horário de pico:** cartão escuro com o horário mais cheio, o dia mais cheio e o total. Barras com eixo de inteiros; o pico em dourado só quando algo se destaca. Empate não escolhe um ao acaso: diz "6 empatados" ou lista os dias ("Terça, quarta e sexta"), e a nota embaixo do gráfico explica.
   - **Vendas (produtos e serviços):** o número grande do cartão escuro é a **comissão** (o que ela ganha); embaixo, a quantidade e o total vendido. Itens em `ListaVendas` (cartão único), ordenados pela comissão: nome em verde, **comissão à direita**, "3 un. · R$ 195,00 vendidos" em cinza e barra de proporção da comissão. Nunca tabela de colunas no celular: ela vaza da tela.
+- **Perfil da profissional (`/profissional/perfil`):** o molde do perfil da cliente.
+  - Título **Perfil** em `PageHeader`; foto, nome e cargo soltos, sem cartão.
+  - "Seus dados · Dados pessoais" (sobretítulo + h2) e os campos num cartão só, com "Editar" sublinhado (sem lápis).
+  - "Sua conta · Configurações" com os atalhos em grupos `MenuList`: Sua agenda, Seus modelos, Conta (Alterar senha e Sair, em vermelho).
+  - Nomes sem iniciais maiúsculas ("Horário de trabalho").
 - **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
   - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
   - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.

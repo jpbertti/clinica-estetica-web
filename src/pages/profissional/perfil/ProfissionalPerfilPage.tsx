@@ -11,12 +11,10 @@ import {
   Loader2,
   LogOut,
   Lock,
-  Pencil,
-  User,
   Utensils,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
@@ -94,9 +92,11 @@ export default function ProfissionalPerfilPage() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      {/* Coluna 1: avatar + nome */}
-      <Card className="flex flex-col items-center text-center lg:col-span-1">
+    <div className="mx-auto w-full max-w-3xl">
+      <PageHeader title={t('nav.perfil')} />
+
+      {/* Foto, nome e cargo: soltos, sem cartão (molde do perfil da cliente) */}
+      <div className="flex flex-col items-center text-center">
         <div className="relative">
           <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white shadow-elev">
             <Avatar src={userAvatarUrl} name={userNome} size={null} className="h-full w-full text-5xl" />
@@ -104,10 +104,10 @@ export default function ProfissionalPerfilPage() {
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-accent text-white shadow-card hover:opacity-90 disabled:opacity-50"
-            title={t('prof.perfil.changePhoto')}
+            className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-accent text-white shadow-card hover:opacity-90 disabled:opacity-50"
+            aria-label={t('prof.perfil.changePhoto')}
           >
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-5 w-5" />}
           </button>
           <input
             ref={fileRef}
@@ -117,99 +117,98 @@ export default function ProfissionalPerfilPage() {
             onChange={(e) => onAvatarPick(e.target.files?.[0] ?? null)}
           />
         </div>
-        <h2 className="mt-5 font-display text-3xl font-bold text-primary">{userNome}</h2>
-        <p className="eyebrow-sm mt-1 text-base">
-          {userCargo ?? t('prof.perfil.noRole')}
-        </p>
-      </Card>
-
-      {/* Coluna 2: dados pessoais + ações */}
-      <div className="space-y-6 lg:col-span-2">
-        <Card>
-          <div className="mb-4 flex items-center gap-3">
-            <span className="rounded-md bg-soft-green p-2 text-primary">
-              <User className="h-4 w-4" />
-            </span>
-            <h3 className="font-display text-xl font-bold text-primary">{t('prof.perfil.personalData')}</h3>
-          </div>
-
-          <ul className="divide-y divide-divider">
-            <InfoItem
-              label={t('prof.perfil.fullName')}
-              value={userNome ?? t('common.naoInformado')}
-              onEdit={() => openEdit('nome', t('prof.perfil.editName'), userNome)}
-              editLabel={t('common.editar')}
-            />
-            <InfoItem
-              label={t('prof.perfil.role')}
-              value={userCargo ?? t('common.naoInformado')}
-              onEdit={() => openEdit('cargo', t('prof.perfil.role'), userCargo)}
-              editLabel={t('common.editar')}
-            />
-            <InfoItem
-              label={t('prof.perfil.email')}
-              value={userEmail ?? t('common.naoInformado')}
-              onEdit={() => openEdit('email', t('prof.perfil.email'), userEmail)}
-              editLabel={t('common.editar')}
-            />
-            <InfoItem
-              label={t('prof.perfil.phone')}
-              value={userTelefone ?? t('common.naoInformado')}
-              onEdit={() => openEdit('telefone', t('prof.perfil.phone'), userTelefone)}
-              editLabel={t('common.editar')}
-            />
-          </ul>
-        </Card>
-
-        <MenuList>
-          <MenuItem
-            icone={<Clock />}
-            titulo={t('prof.perfil.workHours')}
-            descricao={t('prof.perfil.workHoursDesc')}
-            onClick={() => navigate('/profissional/gerenciar-agenda?tab=0')}
-          />
-          <MenuItem
-            icone={<Utensils />}
-            titulo={t('prof.perfil.lunch')}
-            descricao={t('prof.perfil.lunchDesc')}
-            onClick={() => navigate('/profissional/gerenciar-agenda?tab=1')}
-          />
-          <MenuItem
-            icone={<Lock />}
-            titulo={t('prof.perfil.block')}
-            descricao={t('prof.perfil.blockDesc')}
-            onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
-          />
-          <MenuItem
-            icone={<ClipboardList />}
-            titulo={t('prof.perfil.formTemplates')}
-            descricao={t('prof.perfil.formTemplatesDesc')}
-            onClick={() => navigate('/profissional/modelos-ficha')}
-          />
-          <MenuItem
-            icone={<FileSignature />}
-            titulo={t('prof.perfil.consentTemplates')}
-            descricao={t('prof.perfil.consentTemplatesDesc')}
-            onClick={() => navigate('/profissional/modelos-termo')}
-          />
-          <MenuItem
-            icone={<KeyRound />}
-            titulo={t('prof.perfil.changePassword')}
-            descricao={t('prof.perfil.changePasswordDesc')}
-            onClick={() => navigate('/profissional/alterar-senha')}
-          />
-        </MenuList>
-
-        <MenuList>
-          <MenuItem
-            perigo
-            icone={<LogOut />}
-            titulo={t('prof.perfil.logout')}
-            descricao={t('prof.perfil.logoutDesc')}
-            onClick={() => navigate('/profissional/confirmacao-logout')}
-          />
-        </MenuList>
+        <h2 className="mt-5 font-display text-2xl font-bold text-primary md:text-3xl">{userNome}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{userCargo ?? t('prof.perfil.noRole')}</p>
       </div>
+
+      <section className="mt-8">
+        <p className="eyebrow">{t('cli.perfil.eyebrowData')}</p>
+        <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('prof.perfil.personalData')}</h2>
+        <ul className="mt-4 divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
+          <InfoItem
+            label={t('prof.perfil.fullName')}
+            value={userNome ?? t('common.naoInformado')}
+            onEdit={() => openEdit('nome', t('prof.perfil.editName'), userNome)}
+            editLabel={t('common.editar')}
+          />
+          <InfoItem
+            label={t('prof.perfil.role')}
+            value={userCargo ?? t('common.naoInformado')}
+            onEdit={() => openEdit('cargo', t('prof.perfil.role'), userCargo)}
+            editLabel={t('common.editar')}
+          />
+          <InfoItem
+            label={t('prof.perfil.email')}
+            value={userEmail ?? t('common.naoInformado')}
+            onEdit={() => openEdit('email', t('prof.perfil.email'), userEmail)}
+            editLabel={t('common.editar')}
+          />
+          <InfoItem
+            label={t('prof.perfil.phone')}
+            value={userTelefone ? phoneMask(userTelefone) : t('common.naoInformado')}
+            onEdit={() => openEdit('telefone', t('prof.perfil.phone'), userTelefone)}
+            editLabel={t('common.editar')}
+          />
+        </ul>
+      </section>
+
+      <section className="mt-8 pb-8">
+        <p className="eyebrow">{t('cli.perfil.eyebrowSettings')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('nav.configuracoes')}</h2>
+        <div className="flex flex-col gap-6">
+          <MenuList grupo={t('prof.perfil.grpAgenda')}>
+            <MenuItem
+              icone={<Clock />}
+              titulo={t('prof.perfil.workHours')}
+              descricao={t('prof.perfil.workHoursDesc')}
+              onClick={() => navigate('/profissional/gerenciar-agenda?tab=0')}
+            />
+            <MenuItem
+              icone={<Utensils />}
+              titulo={t('prof.perfil.lunch')}
+              descricao={t('prof.perfil.lunchDesc')}
+              onClick={() => navigate('/profissional/gerenciar-agenda?tab=1')}
+            />
+            <MenuItem
+              icone={<Lock />}
+              titulo={t('prof.perfil.block')}
+              descricao={t('prof.perfil.blockDesc')}
+              onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
+            />
+          </MenuList>
+
+          <MenuList grupo={t('prof.perfil.grpModels')}>
+            <MenuItem
+              icone={<ClipboardList />}
+              titulo={t('prof.perfil.formTemplates')}
+              descricao={t('prof.perfil.formTemplatesDesc')}
+              onClick={() => navigate('/profissional/modelos-ficha')}
+            />
+            <MenuItem
+              icone={<FileSignature />}
+              titulo={t('prof.perfil.consentTemplates')}
+              descricao={t('prof.perfil.consentTemplatesDesc')}
+              onClick={() => navigate('/profissional/modelos-termo')}
+            />
+          </MenuList>
+
+          <MenuList grupo={t('prof.perfil.grpAccount')}>
+            <MenuItem
+              icone={<KeyRound />}
+              titulo={t('prof.perfil.changePassword')}
+              descricao={t('prof.perfil.changePasswordDesc')}
+              onClick={() => navigate('/profissional/alterar-senha')}
+            />
+            <MenuItem
+              perigo
+              icone={<LogOut />}
+              titulo={t('prof.perfil.logout')}
+              descricao={t('prof.perfil.logoutDesc')}
+              onClick={() => navigate('/profissional/confirmacao-logout')}
+            />
+          </MenuList>
+        </div>
+      </section>
 
       <Modal
         open={!!edit}
@@ -264,16 +263,13 @@ function InfoItem({
   editLabel: string;
 }) {
   return (
-    <li className="flex items-center justify-between py-3">
+    <li className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <p className="meta-label">{label}</p>
         <p className="mt-1 truncate text-sm text-ink">{value}</p>
       </div>
-      <button
-        onClick={onEdit}
-        className="link-action inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-bg"
-      >
-        <Pencil className="h-3 w-3" /> {editLabel}
+      <button type="button" onClick={onEdit} className="link-action shrink-0 text-sm">
+        {editLabel}
       </button>
     </li>
   );
