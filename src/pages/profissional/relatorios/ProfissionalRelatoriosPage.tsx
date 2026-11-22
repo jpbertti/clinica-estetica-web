@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
-  ChevronRight,
   Clock,
   PiggyBank,
   ShoppingBag,
@@ -14,10 +13,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { reportsRepo } from '@/repositories/reports';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
-import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
@@ -154,32 +153,20 @@ export default function ProfissionalRelatoriosPage() {
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prof.rel.detailedReports')}</h2>
           <div className="flex flex-col gap-6">
             {Object.entries(grouped).map(([sectionKey, items]) => (
-              <div key={sectionKey}>
-                <p className="eyebrow mb-2">{t(sectionKey)}</p>
-                <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-                  {items.map((r) => {
-                    const Icon = r.icon;
-                    return (
-                      <li key={r.id}>
-                        <button
-                          type="button"
-                          onClick={() => goDetails(r.id)}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg"
-                        >
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                            <Icon className="h-5 w-5" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-base font-semibold text-primary">{t(r.titleKey)}</span>
-                            <span className="block text-sm text-ink-muted">{t(r.descKey)}</span>
-                          </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+              <MenuList key={sectionKey} grupo={t(sectionKey)}>
+                {items.map((r) => {
+                  const Icon = r.icon;
+                  return (
+                    <MenuItem
+                      key={r.id}
+                      icone={<Icon />}
+                      titulo={t(r.titleKey)}
+                      descricao={t(r.descKey)}
+                      onClick={() => goDetails(r.id)}
+                    />
+                  );
+                })}
+              </MenuList>
             ))}
           </div>
         </section>

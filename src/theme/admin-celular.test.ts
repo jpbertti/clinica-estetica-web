@@ -25,6 +25,7 @@ const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
 const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
 const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
 const RELATORIOS_PROF = 'pages/profissional/relatorios/ProfissionalRelatoriosPage.tsx';
+const RELATORIO_DET_PROF = 'pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
 const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF];
 
@@ -61,8 +62,19 @@ describe('admin e profissional no celular', () => {
     const s = ler(RELATORIOS_PROF);
     expect(/<PageHeader\b[^>]*title=\{t\('nav\.relatorios'\)\}/.test(s), 'Usa PageHeader com nav.relatorios').toBe(true);
     expect(/subtitle=/.test(s), 'Sem subtítulo').toBe(false);
-    expect(/divide-y divide-divider/.test(s), 'Relatórios em lista dividida').toBe(true);
+    expect(/<MenuList\b/.test(s), 'Relatórios em MenuList (cartão único dividido)').toBe(true);
     expect(/font-display text-base/.test(s), 'Nome do relatório em Inter, não Playfair').toBe(false);
+  });
+
+  it('Relatório detalhado da profissional: título curto, período e exportar numa linha, Financeiro no molde do Painel', () => {
+    const s = ler(RELATORIO_DET_PROF);
+    expect(/title=\{tr\(CATEGORY_SHORT_KEYS\[/.test(s), 'Título curto (reldet.short.*)').toBe(true);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Sem subtítulo com as datas').toBe(false);
+    expect(/className="icon-btn"[^>]*aria-label=\{tr\('reldet\.exportCsv'\)\}/.test(s), 'Exportar como ícone').toBe(true);
+    const fin = s.slice(s.indexOf('function FinancialView'), s.indexOf('function', s.indexOf('function FinancialView') + 10));
+    expect(/<Destaque\b/.test(fin), 'Financeiro abre com o cartão escuro').toBe(true);
+    expect(/<Secao\b/.test(fin), 'Seções com sobretítulo + título').toBe(true);
+    expect(/<Card\b/.test(fin), 'Financeiro sem os cartões antigos').toBe(false);
   });
 
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {

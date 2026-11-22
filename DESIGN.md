@@ -264,6 +264,12 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Título **Relatórios**, o nome da barra de baixo; período em pílula nas ações (mesmo filtro dos relatórios detalhados).
   - Cartão escuro com a comissão do período (e a variação, quando houver); embaixo atendimentos concluídos e comissão média.
   - Relatórios em listas de cartão único, um grupo por área com o nome no `.eyebrow` dourado.
+- **Relatório detalhado da profissional (`/profissional/relatorios/detalhes/:categoria`):**
+  - Título curto ("Financeiro", não "Relatório Financeiro"), sem subtítulo. O nome longo fica só no PDF.
+  - Uma linha só embaixo do título: período em pílula, datas curtas (`num`) e exportar como ícones (planilha e PDF).
+  - Destaque no cartão escuro do Painel (`Destaque`): número principal em cima e as partes embaixo.
+  - Cada bloco é uma `Secao`: sobretítulo dourado + título ("Dia a dia · Evolução no período").
+  - Divisões (por serviço, por forma de pagamento) em lista de cartão único: nome em verde, valor com `num`, barra de proporção embaixo. Sem dados, `EmptyState compact`.
 - **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
   - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
   - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.
@@ -300,6 +306,21 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Passo 2 "Para quem": cartão com o procedimento escolhido e "Trocar", depois busca e lista de clientes (avatar, nome, telefone).
   - Botão diz o próximo passo ("Escolher cliente", "Escolher horário"), nunca "Agendar" antes do horário. Cancelar dourado no passo 1, Voltar no passo 2.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
+
+## Lista de atalhos
+
+Linha com ícone, nome, descrição e seta que abre outra tela: perfil da cliente e da profissional, relatórios, configurações, meus termos, minhas fotos. Vale para admin, profissional e cliente.
+
+- **Só `MenuList` + `MenuItem`** (`components/ui/MenuList.tsx`). Nunca montar essa linha à mão nem criar `ActionItem`, `ActionCard` ou `ShortcutCard`.
+- **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos nem grade de cartões.
+- **Ícone** num círculo verde claro de 40px. Em lista de registros com foto (Minhas fotos), a foto entra no círculo.
+- **Nome** em Inter verde `text-base font-semibold`, **descrição** em cinza `text-sm`. Nunca Playfair na linha.
+- **Seta dourada** (`text-accent`) em todo item. Só o item de perigo (sair, excluir conta) fica todo vermelho: ícone, nome e seta.
+- **Nome do grupo** no sobretítulo dourado (`grupo`, que vira `.eyebrow`) acima do cartão. Título da seção é sobretítulo + h2, nunca ícone em quadrado ao lado do título.
+- Sair fica num `MenuList` separado no fim, ou no último grupo ("Conta e privacidade").
+- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses seguem o padrão de texto (nome em Inter) e também levam a seta dourada.
+
+Guarda: `src/theme/lista-atalhos.test.ts`.
 
 ## Estado vazio
 

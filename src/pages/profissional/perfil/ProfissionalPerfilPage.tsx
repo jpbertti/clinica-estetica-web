@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Camera,
-  ChevronRight,
   ClipboardList,
   Clock,
   FileSignature,
@@ -22,6 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { phoneMask } from '@/utils/format';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { useT } from '@/i18n';
 
 type Field = 'nome' | 'cargo' | 'email' | 'telefone';
@@ -161,58 +161,54 @@ export default function ProfissionalPerfilPage() {
           </ul>
         </Card>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <ActionCard
-            icon={<Clock className="h-5 w-5" />}
-            title={t('prof.perfil.workHours')}
-            subtitle={t('prof.perfil.workHoursDesc')}
+        <MenuList>
+          <MenuItem
+            icone={<Clock />}
+            titulo={t('prof.perfil.workHours')}
+            descricao={t('prof.perfil.workHoursDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=0')}
           />
-          <ActionCard
-            icon={<Utensils className="h-5 w-5" />}
-            title={t('prof.perfil.lunch')}
-            subtitle={t('prof.perfil.lunchDesc')}
+          <MenuItem
+            icone={<Utensils />}
+            titulo={t('prof.perfil.lunch')}
+            descricao={t('prof.perfil.lunchDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=1')}
           />
-          <ActionCard
-            icon={<Lock className="h-5 w-5" />}
-            title={t('prof.perfil.block')}
-            subtitle={t('prof.perfil.blockDesc')}
+          <MenuItem
+            icone={<Lock />}
+            titulo={t('prof.perfil.block')}
+            descricao={t('prof.perfil.blockDesc')}
             onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
           />
-          <ActionCard
-            icon={<ClipboardList className="h-5 w-5" />}
-            title={t('prof.perfil.formTemplates')}
-            subtitle={t('prof.perfil.formTemplatesDesc')}
+          <MenuItem
+            icone={<ClipboardList />}
+            titulo={t('prof.perfil.formTemplates')}
+            descricao={t('prof.perfil.formTemplatesDesc')}
             onClick={() => navigate('/profissional/modelos-ficha')}
           />
-          <ActionCard
-            icon={<FileSignature className="h-5 w-5" />}
-            title={t('prof.perfil.consentTemplates')}
-            subtitle={t('prof.perfil.consentTemplatesDesc')}
+          <MenuItem
+            icone={<FileSignature />}
+            titulo={t('prof.perfil.consentTemplates')}
+            descricao={t('prof.perfil.consentTemplatesDesc')}
             onClick={() => navigate('/profissional/modelos-termo')}
           />
-          <ActionCard
-            icon={<KeyRound className="h-5 w-5" />}
-            title={t('prof.perfil.changePassword')}
-            subtitle={t('prof.perfil.changePasswordDesc')}
+          <MenuItem
+            icone={<KeyRound />}
+            titulo={t('prof.perfil.changePassword')}
+            descricao={t('prof.perfil.changePasswordDesc')}
             onClick={() => navigate('/profissional/alterar-senha')}
           />
-        </div>
+        </MenuList>
 
-        <button
-          onClick={() => navigate('/profissional/confirmacao-logout')}
-          className="flex w-full items-center gap-3 rounded-2xl border border-status-error bg-white p-4 text-left shadow-card hover:bg-status-error-light/40"
-        >
-          <span className="rounded-md bg-status-error-light p-2 text-status-error">
-            <LogOut className="h-5 w-5" />
-          </span>
-          <div className="flex-1">
-            <p className="font-display text-lg font-bold text-status-error">{t('prof.perfil.logout')}</p>
-            <p className="text-xs text-ink-muted">{t('prof.perfil.logoutDesc')}</p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-status-error" />
-        </button>
+        <MenuList>
+          <MenuItem
+            perigo
+            icone={<LogOut />}
+            titulo={t('prof.perfil.logout')}
+            descricao={t('prof.perfil.logoutDesc')}
+            onClick={() => navigate('/profissional/confirmacao-logout')}
+          />
+        </MenuList>
       </div>
 
       <Modal
@@ -280,31 +276,5 @@ function InfoItem({
         <Pencil className="h-3 w-3" /> {editLabel}
       </button>
     </li>
-  );
-}
-
-function ActionCard({
-  icon,
-  title,
-  subtitle,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg"
-    >
-      <span className="rounded-md bg-primary/10 p-2 text-primary">{icon}</span>
-      <div className="flex-1">
-        <p className="font-display text-base font-bold text-primary">{title}</p>
-        <p className="text-xs text-ink-muted">{subtitle}</p>
-      </div>
-      <ChevronRight className="h-4 w-4 text-accent" />
-    </button>
   );
 }
