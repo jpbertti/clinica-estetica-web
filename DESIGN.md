@@ -83,7 +83,7 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 | Sombra | `shadow-card`, `shadow-elev`, `shadow-nav` | `SHADOW_CARD`, `SHADOW_ELEV` |
 
 - **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
-- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
+- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Gráficos: `GraficoBarras` e `GraficoRosca` de `@/components/charts/Graficos` (SVG leve, sem biblioteca); evolução no tempo também em barras. Cores por profissional na agenda: `PROF_PALETTE`.
 - **Indicadores** (cartões de número do painel): número em tinta, como todo dado (ver Texto: cor e estilo). Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.

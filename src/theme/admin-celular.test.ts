@@ -101,7 +101,7 @@ describe('admin e profissional no celular', () => {
     const s = ler(RELATORIO_DET_PROF);
     const pico = s.slice(s.indexOf('function PeakTimeView'), s.indexOf('// ====== Vendas de Serviços'));
     expect(/<Destaque\b/.test(pico), 'Abre com o cartão escuro').toBe(true);
-    expect((pico.match(/allowDecimals=\{false\}/g) ?? []).length, 'Eixo sem 1,5 atendimento').toBe(2);
+    expect((pico.match(/<GraficoBarras(?:(?!\/>)[\s\S])*?\binteiros\b/g) ?? []).length, 'Eixo sem 1,5 atendimento').toBe(2);
     expect(/destacaHora && /.test(pico) && /destacaDia && /.test(pico), 'Dourado só quando algo se destaca').toBe(true);
     expect(/<Card\b/.test(pico), 'Sem os cartões antigos').toBe(false);
   });

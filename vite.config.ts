@@ -25,9 +25,6 @@ export default defineConfig({
         // não recarregam quando só o código da aplicação muda.
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          // recharts fica fora: as dependências dele (ex.: clsx, usado em todo o app)
-          // puxavam o chunk de gráficos para a primeira carga. Sem a entrada, ele só
-          // é baixado nas telas com gráfico (relatórios).
           'vendor-supabase': ['@supabase/supabase-js'],
           'vendor-observability': ['@sentry/react', 'posthog-js'],
         },
