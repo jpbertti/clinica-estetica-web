@@ -111,6 +111,8 @@ export const clientsRepo = {
   /** Cria cliente com usuário/auth via RPC `registerProfessionalAsAdmin`
    * (mesma RPC usada pelo Flutter). Faz upload do avatar opcional. */
   async createWithAuth(input: {
+    /** Clínica de quem cadastra: o banco só deixa a equipe dela criar a cliente. */
+    clinicaId: string;
     nomeCompleto: string;
     email: string;
     telefone: string;
@@ -141,8 +143,8 @@ export const clientsRepo = {
       p_cargo: 'Cliente',
       p_telefone: input.telefone,
       p_tipo: 'cliente',
-      // Clientes são globais — sem vínculo de clínica nem papel.
-      p_clinica: null,
+      // Cliente é global (sem vínculo); a clínica só autoriza quem cadastra.
+      p_clinica: input.clinicaId,
       p_papel: 'profissional',
       p_avatar_url: avatarUrl,
       p_observacoes: input.observacoes ?? '',
