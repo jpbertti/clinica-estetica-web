@@ -47,12 +47,21 @@ export const caixaRepo = {
     return data ? map(data) : null;
   },
 
-  async history(clinicaId: string): Promise<CaixaModel[]> {
-    const { data, error } = await supabase
-      .from('caixas')
-      .select(CAIXA_SELECT)
-      .eq('clinica_id', clinicaId)
-      .order('aberto_em', { ascending: false });
+  /**
+   * Os `limite` caixas mais recentes (a tela pede mais com "Mostrar mais").
+   * Com `dia` (AAAA-MM-DD), traz só os caixas abertos naquele dia, sem limite.
+   */
+  async history(clinicaId: string, opts: { limite?: number; dia?: string } = {}): Promise<CaixaModel[]> {
+    let q = supabase.from('caixas').select(CAIXA_SELECT).eq('clinica_id', clinicaId);
+    if (opts.dia) {
+      const ini = new Date(`${opts.dia}T00:00:00`);
+      const fim = new Date(ini);
+      fim.setDate(fim.getDate() + 1);
+      q = q.gte('aberto_em', ini.toISOString()).lt('aberto_em', fim.toISOString());
+    } else {
+      q = q.limit(opts.limite ?? 30);
+    }
+    const { data, error } = await q.order('aberto_em', { ascending: false });
     if (error) throw error;
     return (data ?? []).map(map);
   },

@@ -29,18 +29,6 @@ const mapClient = (row: any): ProfileModel => ({
   criadoEm: row.criado_em,
 });
 
-const mapClientWithStats = (row: any): ClientWithStats => {
-  const ags: any[] = row.agendamentos ?? [];
-  ags.sort((a, b) => (b.data_hora ?? '').localeCompare(a.data_hora ?? ''));
-  return {
-    ...mapClient(row),
-    ativo: row.ativo ?? true,
-    observacoes: row.observacoes,
-    ultimoAgendamento: ags[0]?.data_hora ?? null,
-    temConcluido: ags.some((a) => a.status === 'concluido'),
-  };
-};
-
 export const clientsRepo = {
   /**
    * Busca de clientes pela equipe da clínica (RPC `buscar_clientes`): clientes
@@ -77,37 +65,30 @@ export const clientsRepo = {
     return mapClient(data);
   },
 
-  /** Lista clientes (escopados por clínica) com join de agendamentos da clínica
-   * pra derivar "novo" / último atendimento. Usado em AdminClientesPage. */
+  /** Clientes da clínica (quem tem agendamento nela) com último atendimento e se
+   * já concluiu algum. O banco calcula tudo (RPC `listar_clientes_clinica`): uma linha
+   * por cliente, lida em blocos de 1.000 (limite por resposta do PostgREST).
+   * Usado em AdminClientesPage. */
   async listWithStats(clinicaId: string): Promise<ClientWithStats[]> {
-    // Pega os ids de clientes com agendamento nesta clínica
-    const { data: ag, error: e1 } = await supabase
-      .from('agendamentos')
-      .select('cliente_id, data_hora, status')
-      .eq('clinica_id', clinicaId);
-    if (e1) throw e1;
-    const idsSet = new Set((ag ?? []).map((r: any) => r.cliente_id));
-    if (idsSet.size === 0) return [];
-
-    const { data, error } = await supabase
-      .from('perfis')
-      .select(PERFIL_COLS)
-      .in('id', Array.from(idsSet))
-      .eq('tipo', 'cliente')
-      .order('nome_completo');
-    if (error) throw error;
-
-    // Agrupa agendamentos da clínica por cliente para popular stats.
-    const byClient = new Map<string, any[]>();
-    (ag ?? []).forEach((r: any) => {
-      const arr = byClient.get(r.cliente_id) ?? [];
-      arr.push(r);
-      byClient.set(r.cliente_id, arr);
-    });
-    return (data ?? []).map((row: any) =>
-      mapClientWithStats({ ...row, agendamentos: byClient.get(row.id) ?? [] }),
-    );
+    const BLOCO = 1000;
+    const rows: any[] = [];
+    for (let de = 0; ; de += BLOCO) {
+      const { data, error } = await supabase
+        .rpc('listar_clientes_clinica', { p_clinica: clinicaId })
+        .range(de, de + BLOCO - 1);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if (!data || data.length < BLOCO) break;
+    }
+    return rows.map((row: any) => ({
+      ...mapClient(row),
+      ativo: row.ativo ?? true,
+      observacoes: row.observacoes,
+      ultimoAgendamento: row.ultimo_agendamento ?? null,
+      temConcluido: !!row.tem_concluido,
+    }));
   },
+
 
   /** Cria cliente com usuário/auth via RPC `registerProfessionalAsAdmin`
    * (mesma RPC usada pelo Flutter). Faz upload do avatar opcional. */

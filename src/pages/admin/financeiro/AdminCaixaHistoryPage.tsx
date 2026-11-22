@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ChevronDown, ChevronRight, History, Lock, LockOpen, RotateCcw } from 'lucide-react';
 import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
@@ -19,6 +19,7 @@ import { currency, dateBR, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
+const POR_PAGINA = 30;
 const EMPTY_CAIXAS: CaixaModel[] = [];
 
 const FORMA_KEY: Record<string, string> = {
@@ -43,10 +44,13 @@ export default function AdminCaixaHistoryPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<CaixaModel | null>(null);
 
-  const { data: items = EMPTY_CAIXAS, isLoading: loading, refetch } = useQuery({
-    queryKey: ['admin', 'caixa-historico', clinicaAtivaId],
+  const [limite, setLimite] = useState(POR_PAGINA);
+  const { data: items = EMPTY_CAIXAS, isLoading: loading, isFetching, refetch } = useQuery({
+    queryKey: ['admin', 'caixa-historico', clinicaAtivaId, filterDate, limite],
     enabled: !!clinicaAtivaId,
-    queryFn: () => caixaRepo.history(clinicaAtivaId as string),
+    // Ao pedir mais, mantém a lista na tela enquanto carrega.
+    placeholderData: keepPreviousData,
+    queryFn: () => caixaRepo.history(clinicaAtivaId as string, { limite, dia: filterDate || undefined }),
   });
   const load = async () => { await refetch(); };
 
@@ -127,12 +131,12 @@ export default function AdminCaixaHistoryPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<History className="h-7 w-7" />}
-          title={filterDate ? `${t('caixahist.noneOn')} ${dateBR(filterDate)}` : t('caixahist.noHistory')}
+          title={filterDate ? `${t('caixahist.noneOn')} ${dateBR(`${filterDate}T00:00:00`)}` : t('caixahist.noHistory')}
           description={filterDate ? undefined : t('caixahist.noHistoryDesc')}
         />
       ) : (
         <section>
-          <p className="eyebrow">{filterDate ? dateBR(filterDate) : t('caixahist.allEyebrow')}</p>
+          <p className="eyebrow">{filterDate ? dateBR(`${filterDate}T00:00:00`) : t('caixahist.allEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
             {filtered.length === 1 ? t('caixahist.countOne') : t('caixahist.countMany', { n: filtered.length })}
           </h2>
@@ -203,6 +207,13 @@ export default function AdminCaixaHistoryPage() {
               );
             })}
           </ul>
+          {!filterDate && items.length >= limite && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="outline" loading={isFetching} onClick={() => setLimite((n) => n + POR_PAGINA)}>
+                {t('common.showMore')}
+              </Button>
+            </div>
+          )}
         </section>
       )}
 

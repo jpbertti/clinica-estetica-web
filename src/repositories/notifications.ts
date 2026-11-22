@@ -14,12 +14,14 @@ const map = (row: any): NotificationModel => ({
 });
 
 export const notificationsRepo = {
-  async listForUser(userId: string): Promise<NotificationModel[]> {
+  /** As `limite` notificações mais recentes (as antigas não fazem falta na tela). */
+  async listForUser(userId: string, limite = 100): Promise<NotificationModel[]> {
     const { data, error } = await supabase
       .from('notificacoes')
       .select('*')
       .eq('user_id', userId)
-      .order('data_criacao', { ascending: false });
+      .order('data_criacao', { ascending: false })
+      .limit(limite);
     if (error) throw error;
     return (data ?? []).map(map);
   },

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowUpDown, CheckCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -27,6 +27,7 @@ interface AdminUser {
 }
 
 const EMPTY_USERS: AdminUser[] = [];
+const POR_PAGINA = 100;
 const EMPTY_ACTS: DashboardAtividade[] = [];
 
 export default function AdminAtividadesPage() {
@@ -39,6 +40,7 @@ export default function AdminAtividadesPage() {
   const [endDate, setEndDate] = useState<string>('');
   const [userId, setUserId] = useState<string>('');
   const [newestFirst, setNewestFirst] = useState(true);
+  const [limite, setLimite] = useState(POR_PAGINA);
 
   const { data: adminUsers = EMPTY_USERS } = useQuery({
     queryKey: ['admin', 'clinic-members', clinicaAtivaId],
@@ -46,16 +48,19 @@ export default function AdminAtividadesPage() {
     queryFn: async () => (await dashboardRepo.getClinicMembers(clinicaAtivaId as string)) as AdminUser[],
   });
 
-  const activitiesKey = ['admin', 'atividades', clinicaAtivaId, startDate, endDate, userId, newestFirst] as const;
-  const { data: items = EMPTY_ACTS, isLoading: loading } = useQuery({
+  const activitiesKey = ['admin', 'atividades', clinicaAtivaId, startDate, endDate, userId, newestFirst, limite] as const;
+  const { data: items = EMPTY_ACTS, isLoading: loading, isFetching } = useQuery({
     queryKey: activitiesKey,
     enabled: !!clinicaAtivaId,
+    // Ao pedir mais, mantém a lista na tela enquanto carrega.
+    placeholderData: keepPreviousData,
     queryFn: () =>
       dashboardRepo.getAllActivities(clinicaAtivaId as string, {
         start: startDate ? new Date(startDate) : undefined,
         end: endDate ? new Date(`${endDate}T23:59:59`) : undefined,
         userId: userId || undefined,
         newestFirst,
+        limite,
       }),
   });
 
@@ -221,6 +226,13 @@ export default function AdminAtividadesPage() {
               </div>
             </Section>
           ))}
+          {items.length >= limite && (
+            <div className="flex justify-center">
+              <Button variant="outline" loading={isFetching} onClick={() => setLimite((n) => n + POR_PAGINA)}>
+                {t('common.showMore')}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
