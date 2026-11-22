@@ -105,6 +105,14 @@ describe('admin e profissional no celular', () => {
     expect(/<Card\b/.test(pico), 'Sem os cartões antigos').toBe(false);
   });
 
+  it('Vendas de produtos: cartão escuro e lista de cartão único, sem tabela', () => {
+    const s = ler(RELATORIO_DET_PROF);
+    const v = s.slice(s.indexOf('function ProductSalesView'), s.indexOf('function ListaVendas'));
+    expect(/<Destaque\b/.test(v), 'Abre com o cartão escuro').toBe(true);
+    expect(/<ListaVendas\b/.test(v), 'Itens em ListaVendas').toBe(true);
+    expect(/<table\b/.test(v), 'Sem tabela (vaza no celular)').toBe(false);
+  });
+
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
     const s = ler(arquivo);
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);

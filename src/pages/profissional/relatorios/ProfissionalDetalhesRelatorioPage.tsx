@@ -703,35 +703,61 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantity, 0);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={tr('reldet.prod.units')} value={String(totalQty)} />
-        <Stat label={tr('common.faturamento')} value={currency(totalRevenue)} />
-        <Stat label={tr('reldet.svc.totalCommission')} value={currency(totalCommission)} />
-      </div>
-      <Card className="!p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-divider text-left text-xs text-ink-muted">
-              <th className="px-4 py-3">{tr('common.produto')}</th>
-              <th className="px-4 py-3 text-right">{tr('common.quantidade')}</th>
-              <th className="px-4 py-3 text-right">{tr('common.faturamento')}</th>
-              <th className="px-4 py-3 text-right">{tr('common.comissao')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.produtoId} className="border-b border-divider last:border-b-0">
-                <td className="px-4 py-3 font-semibold text-primary">{r.produtoNome}</td>
-                <td className="px-4 py-3 text-right">{r.quantity}</td>
-                <td className="px-4 py-3 text-right">{currency(r.totalRevenue)}</td>
-                <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.totalCommission)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={tr('reldet.prod.sold')}
+        value={currency(totalRevenue)}
+        partes={[
+          { label: tr('reldet.prod.units'), value: String(totalQty) },
+          { label: tr('reldet.com.total'), value: currency(totalCommission) },
+        ]}
+      />
+      <Secao eyebrow={tr('reldet.prod.topEyebrow')} titulo={tr('reldet.com.byProduct')}>
+        <ListaVendas
+          itens={[...rows]
+            .sort((a, b) => b.totalRevenue - a.totalRevenue)
+            .map((r) => ({
+              id: r.produtoId,
+              nome: r.produtoNome,
+              valor: r.totalRevenue,
+              detalhe: tr('reldet.prod.rowDetail', { n: r.quantity, com: currency(r.totalCommission) }),
+            }))}
+        />
+      </Secao>
     </div>
+  );
+}
+
+/**
+ * Lista de vendas (produtos ou serviços) em cartão único: nome em verde, detalhe em cinza
+ * (quantidade e comissão), valor vendido à direita e barra de proporção. Substitui a tabela,
+ * que vazava da tela no celular.
+ */
+function ListaVendas({ itens }: { itens: { id: string; nome: string; valor: number; detalhe: string }[] }) {
+  const total = itens.reduce((acc, it) => acc + it.valor, 0);
+  return (
+    <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+      {itens.map((it, i) => (
+        <li key={it.id} className="px-4 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-base font-semibold text-primary">{it.nome}</span>
+              <span className="block text-sm text-ink-muted">{it.detalhe}</span>
+            </span>
+            <span className="num shrink-0 text-base font-semibold text-ink">{currency(it.valor)}</span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-divider">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${total > 0 ? (it.valor / total) * 100 : 0}%`,
+                background: CHART_COLORS[i % CHART_COLORS.length],
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
