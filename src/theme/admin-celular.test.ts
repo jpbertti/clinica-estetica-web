@@ -96,6 +96,15 @@ describe('admin e profissional no celular', () => {
     expect(/toFixed\(/.test(op), 'Porcentagem com toLocaleString, não toFixed').toBe(false);
   });
 
+  it('Horário de pico: cartão escuro, eixo inteiro, dourado só sem empate', () => {
+    const s = ler(RELATORIO_DET_PROF);
+    const pico = s.slice(s.indexOf('function PeakTimeView'), s.indexOf('// ====== Vendas de Serviços'));
+    expect(/<Destaque\b/.test(pico), 'Abre com o cartão escuro').toBe(true);
+    expect((pico.match(/allowDecimals=\{false\}/g) ?? []).length, 'Eixo sem 1,5 atendimento').toBe(2);
+    expect(/destacaHora && /.test(pico) && /destacaDia && /.test(pico), 'Dourado só quando algo se destaca').toBe(true);
+    expect(/<Card\b/.test(pico), 'Sem os cartões antigos').toBe(false);
+  });
+
   it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
     const s = ler(arquivo);
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);

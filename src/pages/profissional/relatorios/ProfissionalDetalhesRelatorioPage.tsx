@@ -562,42 +562,95 @@ function Taxa({ nome, detalhe, pct, cor }: { nome: string; detalhe: string; pct:
 }
 
 // ====== Pico =====================================================
+/** Nome do dia da semana por extenso (0 = domingo), no idioma da tela. */
+function diaPorExtenso(weekday: number, lang: string) {
+  const d = new Date(2026, 10, 1 + weekday); // 01/11/2026 é domingo
+  // "terça-feira" vira "terça": cabe no cartão e se entende igual.
+  const nome = d.toLocaleDateString(lang, { weekday: 'long' }).replace(/-feira$/, '');
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
 function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; diasSemana: string[] }) {
   const tr = useT();
+  const lang = useI18n((st) => st.lang);
   if (!report) return <Loading />;
   const hourly = report.hourlyData.filter((h) => h.count > 0);
+  const total = hourly.reduce((acc, h) => acc + h.count, 0);
+  const maxHora = Math.max(0, ...hourly.map((h) => h.count));
+  const maxDia = Math.max(0, ...report.dailyData.map((d) => d.count));
+  const horasPico = hourly.filter((h) => h.count === maxHora);
+  const diasPico = maxDia > 0 ? report.dailyData.filter((d) => d.count === maxDia) : [];
+  // Dourado só quando algo se destaca: se tudo empata, nenhuma barra é "a mais cheia".
+  const destacaHora = horasPico.length < hourly.length;
+  const destacaDia = diasPico.length < report.dailyData.filter((d) => d.count > 0).length;
+  const fmtHora = (h: number) => `${String(h).padStart(2, '0')}h`;
+  const valorHora =
+    horasPico.length === 0 ? '—'
+      : horasPico.length === 1 ? fmtHora(horasPico[0].hour)
+        : tr('reldet.peak.tiedHours', { n: horasPico.length });
+  const valorDia =
+    diasPico.length === 0 ? '—'
+      : diasPico.length <= 3
+        ? new Intl.ListFormat(lang, { type: 'conjunction' }).format(
+            diasPico.map((d, i) => (i === 0 ? diaPorExtenso(d.weekday, lang) : diaPorExtenso(d.weekday, lang).toLowerCase())),
+          )
+        : tr('reldet.peak.tiedDays', { n: diasPico.length });
   return (
-    <div className="space-y-6">
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.peak.byHour')}</h3>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={horasPico.length > 1 ? tr('reldet.peak.busiestHours') : tr('reldet.peak.busiestHour')}
+        value={valorHora}
+        partes={[
+          { label: diasPico.length > 1 ? tr('reldet.peak.busiestDays') : tr('reldet.peak.busiestDay'), value: valorDia },
+          { label: tr('reldet.appointments'), value: String(total) },
+        ]}
+      />
+
+      <Secao eyebrow={tr('reldet.peak.dayEyebrow')} titulo={tr('reldet.peak.byHour')}>
         {hourly.length === 0 ? (
-          <p className="text-sm text-ink-muted">{tr('reldet.noDataPeriod')}</p>
+          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
-              <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="count" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <Grafico>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
+                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
+                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
+                <Bar dataKey="count" name={tr('reldet.appointments')} radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  {hourly.map((h) => (
+                    <Cell key={h.hour} fill={destacaHora && h.count === maxHora ? COLOR_ACCENT : COLOR_PRIMARY} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="mt-2 text-sm text-ink-muted">{tr(destacaHora ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
+          </Grafico>
         )}
-      </Card>
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{tr('reldet.peak.byWeekday')}</h3>
-        <ResponsiveContainer width="100%" height={260}>
-          <BarChart
-            data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count, revenue: d.revenue }))}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} />
-            <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-            <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-            <Tooltip />
-            <Bar dataKey="count" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </Card>
+      </Secao>
+
+      <Secao eyebrow={tr('reldet.peak.weekEyebrow')} titulo={tr('reldet.peak.byWeekday')}>
+        {maxDia === 0 ? (
+          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+        ) : (
+          <Grafico>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
+                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
+                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
+                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
+                <Bar dataKey="count" name={tr('reldet.appointments')} radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  {report.dailyData.map((d) => (
+                    <Cell key={d.weekday} fill={destacaDia && d.count === maxDia ? COLOR_ACCENT : COLOR_PRIMARY} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="mt-2 text-sm text-ink-muted">{tr(destacaDia ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
+          </Grafico>
+        )}
+      </Secao>
     </div>
   );
 }
