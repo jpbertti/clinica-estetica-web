@@ -22,8 +22,9 @@ const FORM_PROF = 'pages/admin/profissionais/_ProfissionalForm.tsx';
 const EDIT_PROF = 'pages/admin/profissionais/AdminEditProfissionalPage.tsx';
 const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
 const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
+const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO];
+const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -46,9 +47,10 @@ describe('admin e profissional no celular', () => {
     expect((s.match(/grid grid-cols-3/g) ?? []).length, 'Indicadores e ações em 3 colunas').toBeGreaterThanOrEqual(2);
   });
 
-  it('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular', () => {
-    const s = ler(AGENDA);
+  it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
+    const s = ler(arquivo);
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Agenda sem subtítulo').toBe(false);
     expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
     expect(/grid-cols-7/.test(s), 'Calendário "Abrir calendário" não volta').toBe(false);
     expect(/matchMedia\?\.\('\(min-width: 768px\)'\)\.matches \? 'grid' : 'list'/.test(s), 'Celular abre na Lista').toBe(true);

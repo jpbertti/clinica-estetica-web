@@ -4,21 +4,17 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Calendar,
-  CalendarDays,
-  CalendarRange,
   CheckCircle,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Filter,
-  LayoutGrid,
-  List as ListIcon,
   Lock,
   UserX,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { Tabs } from '@/components/ui/Tabs';
 import { useAppConfig } from '@/stores/appConfig';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
@@ -105,8 +101,9 @@ export default function ProfissionalAgendaPage() {
     return d;
   });
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [isCalendarExpanded, setIsCalendarExpanded] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches ? 'grid' : 'list',
+  );
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -462,199 +459,118 @@ export default function ProfissionalAgendaPage() {
   };
 
 
-  const daysInMonth = useMemo(
-    () => new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate(),
-    [selectedDate.getFullYear(), selectedDate.getMonth()]
-  );
-
-  const calendarCells = useMemo(() => {
-    const firstDow = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1).getDay();
-    const cells: Array<Date | null> = [];
-    for (let i = 0; i < firstDow; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) {
-      cells.push(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), d));
-    }
-    return cells;
-  }, [selectedDate.getFullYear(), selectedDate.getMonth(), daysInMonth]);
-
   const monthlyGrouped = useMemo(() => groupByDay(appointments), [appointments]);
 
   // ====== Renderers =============================================
   const currentStatusOption =
     STATUS_OPTIONS.find((o) => o.value === statusFilter) ?? STATUS_OPTIONS[0];
 
-  // Rótulos curtos dos dias da semana, localizados (0 = domingo).
-  const weekdayShortLabels = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' })),
-    [lang],
-  );
-
   return (
-    <div>
-      <PageHeader
-        title={tr('nav.agenda')}
-        subtitle={selectedDate.toLocaleDateString(lang, {
-          weekday: 'long',
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        })}
-      />
+    <div className="min-w-0">
+      <PageHeader title={tr('nav.agenda')} />
 
-      {/* Header: month nav + view toggle */}
-      <Card className="mb-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center justify-between gap-2 md:flex-1">
+      <div className="mb-8 flex flex-col gap-4">
+        {/* Vista + filtro de status */}
+        <div className="flex items-center gap-2">
+          <Tabs<ViewMode>
+            className="min-w-0 flex-1"
+            value={viewMode}
+            onChange={setViewMode}
+            items={[
+              { id: 'list', label: tr('agenda.viewList') },
+              { id: 'grid', label: tr('agenda.viewGrid') },
+              { id: 'monthly', label: tr('agenda.viewMonth') },
+            ]}
+          />
+          <div ref={filterMenuRef} className="relative shrink-0">
             <button
-              onClick={() => changeMonth(-1)}
-              className="rounded-full p-2 text-primary hover:bg-bg"
-              aria-label={tr('agenda.prevMonth')}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <p
-              key={`${selectedDate.getFullYear()}-${selectedDate.getMonth()}`}
-              className="anim-swap font-display text-xl font-bold text-primary"
-            >
-              {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
-            </p>
-            <button
-              onClick={() => changeMonth(1)}
-              className="rounded-full p-2 text-primary hover:bg-bg"
-              aria-label={tr('agenda.nextMonth')}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
-            {/* Status filter */}
-            <div ref={filterMenuRef} className="relative">
-              <button
-                onClick={() => setFilterMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-xs font-semibold text-primary shadow-card hover:bg-bg"
-              >
-                <Filter className="h-3.5 w-3.5" />
-                <span className={cn('inline-block h-2 w-2 rounded-full', currentStatusOption.dot)} />
-                {tr(currentStatusOption.labelKey)}
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              {filterMenuOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-divider bg-white py-1 shadow-elev">
-                  {STATUS_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => {
-                        setStatusFilter(opt.value);
-                        setFilterMenuOpen(false);
-                      }}
-                      className={cn(
-                        'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg',
-                        statusFilter === opt.value && 'font-bold text-primary'
-                      )}
-                    >
-                      <span className={cn('inline-block h-2 w-2 rounded-full', opt.dot)} />
-                      {tr(opt.labelKey)}
-                      {statusFilter === opt.value && <CheckCircle className="ml-auto h-4 w-4 text-primary" />}
-                    </button>
-                  ))}
-                </div>
+              type="button"
+              onClick={() => setFilterMenuOpen((v) => !v)}
+              aria-label={`${tr('agenda.filterStatus')}: ${tr(currentStatusOption.labelKey)}`}
+              aria-expanded={filterMenuOpen}
+              className={cn(
+                'relative grid h-12 w-12 place-items-center rounded-2xl border shadow-card transition',
+                statusFilter === 'todos' ? 'border-divider bg-bg-card text-primary hover:bg-bg' : 'border-primary bg-primary/10 text-primary',
               )}
-            </div>
-
-            {/* View mode toggle */}
-            <div className="concentric inline-flex border border-divider bg-white">
-              <button
-                onClick={() => setViewMode('list')}
-                className={cn(
-                  'px-2 py-1.5 text-primary',
-                  viewMode === 'list' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
-                )}
-                title={tr('agenda.viewList')}
-              >
-                <ListIcon className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setViewMode('grid')}
-                className={cn(
-                  'px-2 py-1.5 text-primary',
-                  viewMode === 'grid' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
-                )}
-                title={tr('agenda.viewGrid')}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setViewMode('monthly')}
-                className={cn(
-                  'px-2 py-1.5 text-primary',
-                  viewMode === 'monthly' ? 'bg-primary text-white' : 'opacity-50 hover:opacity-100'
-                )}
-                title={tr('agenda.viewMonth')}
-              >
-                <CalendarRange className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Day selector (apenas em list/grid) */}
-        {viewMode !== 'monthly' && (
-          <div className="mt-4">
-            <DayStrip
-              value={selectedDate}
-              onChange={setSelectedDate}
-              isUnavailable={(d) => isDayUnavailable(d).isUnavailable}
-            />
-
-            <button
-              onClick={() => setIsCalendarExpanded((v) => !v)}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              {isCalendarExpanded ? <ChevronDown className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
-              {isCalendarExpanded ? tr('agenda.closeCalendar') : tr('agenda.openCalendar')}
+              <Filter className="h-5 w-5" />
+              {statusFilter !== 'todos' && (
+                <span className={cn('absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-bg-card', currentStatusOption.dot)} />
+              )}
             </button>
-
-            {isCalendarExpanded && (
-              <div className="mt-3 grid grid-cols-7 gap-1">
-                {weekdayShortLabels.map((d, di) => (
-                  <p key={di} className="text-center text-xs font-semibold text-ink-muted">
-                    {d}
-                  </p>
+            {filterMenuOpen && (
+              <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
+                {STATUS_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(opt.value);
+                      setFilterMenuOpen(false);
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg',
+                      statusFilter === opt.value && 'font-bold text-primary'
+                    )}
+                  >
+                    <span className={cn('inline-block h-2 w-2 rounded-full', opt.dot)} />
+                    {tr(opt.labelKey)}
+                    {statusFilter === opt.value && <CheckCircle className="ml-auto h-4 w-4 text-primary" />}
+                  </button>
                 ))}
-                {calendarCells.map((d, i) => {
-                  if (!d) return <div key={i} />;
-                  const isSel =
-                    d.getDate() === selectedDate.getDate() &&
-                    d.getMonth() === selectedDate.getMonth();
-                  const { isUnavailable } = isDayUnavailable(d);
-                  return (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        setSelectedDate(d);
-                        setIsCalendarExpanded(false);
-                      }}
-                      className={cn(
-                        'flex aspect-square items-center justify-center rounded-full text-sm transition',
-                        isSel
-                          ? isUnavailable
-                            ? 'bg-status-error font-bold text-white'
-                            : 'bg-primary font-bold text-white'
-                          : isUnavailable
-                            ? 'bg-status-error-light text-status-error'
-                            : 'text-ink hover:bg-bg'
-                      )}
-                    >
-                      {d.getDate()}
-                    </button>
-                  );
-                })}
               </div>
             )}
           </div>
+        </div>
+
+        {/* Mês centralizado com setas + faixa de dias */}
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" onClick={() => changeMonth(-1)} className="icon-btn" aria-label={tr('agenda.prevMonth')}>
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h2
+            key={`${selectedDate.getFullYear()}-${selectedDate.getMonth()}`}
+            className="anim-swap min-w-0 text-center font-display text-xl font-bold text-primary md:text-2xl"
+          >
+            {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
+          </h2>
+          <button type="button" onClick={() => changeMonth(1)} className="icon-btn" aria-label={tr('agenda.nextMonth')}>
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+        {viewMode !== 'monthly' && (
+          <DayStrip
+            value={selectedDate}
+            onChange={setSelectedDate}
+            isUnavailable={(d) => isDayUnavailable(d).isUnavailable}
+          />
         )}
-      </Card>
+      </div>
+
+      {/* Título da lista: dia da semana + quantos atendimentos, e a data em Playfair */}
+      {!loading && !error && (
+        <div key={viewMode === 'monthly' ? 'mes' : selectedDate.toDateString()} className="anim-swap mb-4">
+          {viewMode === 'monthly' ? (
+            <>
+              <p className="eyebrow">{tr('agenda.wholeMonth')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">
+                {tr(appointments.length === 1 ? 'agenda.countOne' : 'agenda.countMany', { n: appointments.length })}
+              </h2>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">
+                {capitalize(selectedDate.toLocaleDateString(lang, { weekday: 'long' }))}
+                {' · '}
+                {tr(appointments.length === 1 ? 'agenda.countOne' : 'agenda.countMany', { n: appointments.length })}
+              </p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">
+                {selectedDate.toLocaleDateString(lang, { day: 'numeric', month: 'long' })}
+              </h2>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Content */}
       {loading ? (
