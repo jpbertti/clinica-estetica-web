@@ -195,7 +195,9 @@ function Header() {
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
         <Link to="/" className="flex items-center gap-2">
           <img
-            src="/vellora_escrito.png"
+            src="/vellora_escrito.webp"
+            width={384}
+            height={109}
             alt="Vellora"
             className={cn('h-7 w-auto transition md:h-8', scrolled && 'brightness-0 invert')}
           />
@@ -337,8 +339,7 @@ function Hero() {
       <div
         ref={bgRef}
         aria-hidden
-        className="absolute inset-0 bg-cover bg-center will-change-transform"
-        style={{ backgroundImage: "url('/landing/hero.png')" }}
+        className="lp-hero-bg absolute inset-0 bg-cover bg-center will-change-transform"
       />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg via-bg/75 to-bg/5" />
 

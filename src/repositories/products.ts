@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProductModel } from '@/types/models';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 const mapProduct = (row: any): ProductModel => ({
   id: row.id,
@@ -136,7 +137,8 @@ export const productsRepo = {
     return data;
   },
 
-  async uploadProductImage(file: File): Promise<string> {
+  async uploadProductImage(original: File): Promise<string> {
+    const file = await otimizarImagem(original, 1200);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const fileName = `prod_${Date.now()}.${ext}`;
     const { error } = await supabase.storage

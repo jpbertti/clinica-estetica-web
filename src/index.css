@@ -437,3 +437,9 @@ select:focus-visible {
 .skip-link:focus {
   top: 8px;
 }
+
+/* Foto do hero da landing: AVIF (38 KB), WebP de reserva (54 KB), no lugar do PNG de 1,7 MB. */
+.lp-hero-bg {
+  background-image: url('/landing/hero.webp');
+  background-image: image-set(url('/landing/hero.avif') type('image/avif'), url('/landing/hero.webp') type('image/webp'));
+}

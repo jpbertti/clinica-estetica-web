@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -93,7 +94,8 @@ export const promotionsRepo = {
     if (error) throw error;
   },
 
-  async uploadImage(file: File): Promise<string> {
+  async uploadImage(original: File): Promise<string> {
+    const file = await otimizarImagem(original, 1200);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const fileName = `promo_${Date.now()}.${ext}`;
     const { error } = await supabase.storage

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -173,7 +174,8 @@ export const servicesRepo = {
   },
 
   /** Upload de imagem do serviço — usa o bucket `servicos`. */
-  async uploadServiceImage(file: File): Promise<string> {
+  async uploadServiceImage(original: File): Promise<string> {
+    const file = await otimizarImagem(original, 1200);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const path = `procedimentos/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage

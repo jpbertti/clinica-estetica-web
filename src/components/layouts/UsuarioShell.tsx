@@ -61,7 +61,7 @@ export function UsuarioShell() {
     <AppShell
       menu={ITENS}
       abas={ITENS}
-      titulo={<img src="/vellora_escrito.png" alt="Vellora" className="h-7 w-auto" />}
+      titulo={<img src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />}
       acoes={
         isAuthenticated ? (
           <NotificationCenter />

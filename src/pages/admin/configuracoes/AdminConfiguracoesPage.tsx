@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cepMask, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 export default function AdminConfiguracoesPage() {
   const navigate = useNavigate();
@@ -136,11 +137,12 @@ export default function AdminConfiguracoesPage() {
     try {
       let logoUrl: string | null = config.logoUrl;
       if (logoFile) {
-        const ext = logoFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const logo = await otimizarImagem(logoFile, 512);
+        const ext = logo.name.split('.').pop()?.toLowerCase() || 'png';
         const fileName = `logo_clinica_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('perfis')
-          .upload(fileName, logoFile, { cacheControl: '3600', upsert: true });
+          .upload(fileName, logo, { cacheControl: '3600', upsert: true });
         if (upErr) throw upErr;
         const { data: pub } = supabase.storage.from('perfis').getPublicUrl(fileName);
         logoUrl = pub.publicUrl;

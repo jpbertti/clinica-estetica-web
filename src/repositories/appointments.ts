@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 import type {
   AppointmentModel,
   AppointmentStatus,
@@ -400,7 +401,8 @@ export const appointmentsRepo = {
 
   async uploadEvaluationPhotos(files: File[]): Promise<string[]> {
     const urls: string[] = [];
-    for (const file of files) {
+    for (const original of files) {
+      const file = await otimizarImagem(original, 1600);
       const fileName = `${Date.now()}_${file.name.replace(/\s/g, '_')}`;
       const path = `public/${fileName}`;
       const { error } = await supabase.storage.from('avaliacoes').upload(path, file, {

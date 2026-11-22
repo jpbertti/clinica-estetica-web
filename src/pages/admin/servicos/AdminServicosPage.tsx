@@ -36,7 +36,8 @@ import {
   CategoryIcon,
   isHttpUrl,
 } from '@/lib/categoryIcon';
-import { Tabs } from '@/components/ui/Tabs';
+import { Tabs } from '@/components/ui/Tabs';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -506,8 +507,9 @@ function CategoriaFormModal({
     reader.readAsDataURL(file);
   };
 
-  const uploadImage = async (file: File): Promise<string | null> => {
+  const uploadImage = async (original: File): Promise<string | null> => {
     try {
+      const file = await otimizarImagem(original, 1200);
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const path = `categorias/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage
