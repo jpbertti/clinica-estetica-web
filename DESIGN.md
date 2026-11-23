@@ -65,7 +65,7 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 | Rótulo de campo | "Nome completo" | `.label` | tinta |
 | Cancelar | qualquer "Cancelar" que fecha sem salvar | `<Button variant="cancel">` | dourado |
 
-- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção e no sobretítulo.
+- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção, no sobretítulo, no nome da lista de atalhos e nas abas da clínica.
 - Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
 - **Sem travessão (—) em texto visível.** Troque por palavras ou pela pontuação certa: vírgula, ponto, dois-pontos ou parênteses. Valor que falta vira palavra ("Não informado", "Sem dados", "Sem descrição"), nunca um traço sozinho. Vale para telas, impressões, mensagens do WhatsApp, cobranças e textos gravados pelo banco. Comentários no código podem usar. Guarda: `src/theme/travessao.test.ts`.
 
@@ -326,11 +326,11 @@ Linha com ícone, nome, descrição e seta que abre outra tela: perfil da client
 - **Só `MenuList` + `MenuItem`** (`components/ui/MenuList.tsx`). Nunca montar essa linha à mão nem criar `ActionItem`, `ActionCard` ou `ShortcutCard`.
 - **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos nem grade de cartões.
 - **Ícone** num círculo verde claro de 40px. Em lista de registros com foto (Minhas fotos), a foto entra no círculo.
-- **Nome** em Inter verde `text-base font-semibold`, **descrição** em cinza `text-sm`. Nunca Playfair na linha.
+- **Nome** em Playfair verde `font-display text-base font-bold`, **descrição** em Inter cinza `text-sm`.
 - **Seta dourada** (`text-accent`) em todo item. Só o item de perigo (sair, excluir conta) fica todo vermelho: ícone, nome e seta.
 - **Nome do grupo** no sobretítulo dourado (`grupo`, que vira `.eyebrow`) acima do cartão. Título da seção é sobretítulo + h2, nunca ícone em quadrado ao lado do título.
 - Sair fica num `MenuList` separado no fim, ou no último grupo ("Conta e privacidade").
-- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses seguem o padrão de texto (nome em Inter) e também levam a seta dourada.
+- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses também têm o nome em Playfair (`font-display text-base font-bold`) e a seta dourada.
 
 Guarda: `src/theme/lista-atalhos.test.ts`.
 

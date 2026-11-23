@@ -504,8 +504,8 @@ function TabItem({ label, active, onClick }: { label: string; active: boolean; o
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'shrink-0 whitespace-nowrap border-b-2 py-4 text-sm transition-colors duration-fast',
-        active ? 'border-primary font-semibold text-primary' : 'border-transparent font-medium text-ink-muted hover:text-primary',
+        'shrink-0 whitespace-nowrap border-b-2 py-4 font-display text-base transition-colors duration-fast',
+        active ? 'border-primary font-bold text-primary' : 'border-transparent font-semibold text-ink-muted hover:text-primary',
       )}
     >
       {label}
