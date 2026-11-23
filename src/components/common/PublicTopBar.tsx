@@ -13,7 +13,7 @@ export function PublicTopBar({ className }: { className?: string }) {
   const t = useT();
   return (
     <div className={cn('flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card', className)}>
-      <img src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto md:h-8" />
+      <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto md:h-8" />
 
       <div className="flex items-center gap-2 text-sm">
         <Link

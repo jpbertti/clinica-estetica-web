@@ -358,7 +358,7 @@ export default function DetalhesAgendamentoPage() {
               {/* Image */}
               <div className="relative lg:h-full">
                 {heroImage ? (
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={heroImage}
                     alt={appointment.servicoNome ?? ''}
                     className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[560px]"

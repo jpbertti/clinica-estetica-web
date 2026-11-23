@@ -253,7 +253,7 @@ export default function ClinicasListPage() {
                   >
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-divider bg-soft-green">
                       {c.capaUrl || c.logoUrl ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={(c.capaUrl ?? c.logoUrl) as string}
                           alt=""
                           className="h-full w-full object-cover"
@@ -377,7 +377,7 @@ function ClinicaCard({
       <div className="flex w-full items-center gap-3 p-3 md:hidden">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-divider bg-soft-green">
           {fotoUrl ? (
-            <img src={fotoUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={fotoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="font-display text-2xl font-bold text-primary">
               {clinica.nomeComercial.charAt(0).toUpperCase()}
@@ -417,14 +417,14 @@ function ClinicaCard({
       <div className="hidden md:flex md:flex-1 md:flex-col">
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-soft-green">
           {clinica.capaUrl ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={clinica.capaUrl}
               alt=""
               className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
             />
           ) : clinica.logoUrl ? (
             <div className="flex h-full w-full items-center justify-center">
-              <img src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
+              <img loading="lazy" decoding="async" src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
             </div>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-primary">

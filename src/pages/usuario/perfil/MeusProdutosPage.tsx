@@ -110,7 +110,7 @@ function PurchaseCard({
           className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[12px] overflow-hidden bg-primary/5"
         >
           {purchase.produtos?.imagem_url ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={purchase.produtos.imagem_url}
               alt=""
               className="h-full w-full object-cover"

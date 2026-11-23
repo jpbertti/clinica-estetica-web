@@ -77,7 +77,7 @@ export default function SuperClinicasPage() {
               <div className="flex items-start gap-3">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
                   {c.logoUrl ? (
-                    <img src={c.logoUrl} alt="" className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={c.logoUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <Building2 className="h-7 w-7 text-primary" />
                   )}

@@ -78,7 +78,7 @@ export function AdminShell() {
       mais={MAIS}
       marca={{
         logo: logoUrl ? (
-          <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+          <img loading="eager" src={logoUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <Building2 className="h-5 w-5 text-primary" />
         ),

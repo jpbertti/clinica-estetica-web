@@ -140,7 +140,7 @@ export default function AdminVincularServicosPage() {
                     />
                     <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                       {s.imagemUrl ? (
-                        <img src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
+                        <img loading="lazy" decoding="async" src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-primary">
                           <Sparkles className="h-4 w-4" />

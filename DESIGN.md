@@ -223,6 +223,7 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 - Foto de serviço, de profissional, de pacote ou da clínica vem **só da própria clínica**. Imagem de banco (Unsplash e afins) no lugar dela engana o cliente, que pensa que é da clínica.
 - Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
 - Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Vellora. O teste `src/theme/imagens.test.ts` cobra.
+- Toda `<img>` diz quando carregar: `loading="lazy" decoding="async"` por padrão; `loading="eager"` só no que aparece na abertura (logo do topo, capa no alto da tela de detalhe, carregamento Vellora). Folhas de impressão ficam de fora: imagem lazy fora da tela não sai no papel. O mesmo teste cobra.
 
 ## Fluxo de reserva
 

@@ -45,7 +45,7 @@ export default function MinhasFotosPage() {
                 return (
                   <MenuItem
                     key={s.id}
-                    icone={capa ? <img src={capa} alt="" /> : <Images />}
+                    icone={capa ? <img loading="lazy" decoding="async" src={capa} alt="" /> : <Images />}
                     titulo={s.titulo}
                     descricao={[s.regiao, dateBR(s.dataSessao ?? s.criadoEm)].filter(Boolean).join(' · ')}
                     onClick={() => navigate(`/minha-foto/${s.id}`)}

@@ -503,7 +503,7 @@ function ProductsList({ products, onOpenDetail }: { products: any[]; onOpenDetai
             >
               <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                 {p.produtos?.imagem_url ? (
-                  <img src={p.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={p.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <ShoppingBag className="h-5 w-5" />

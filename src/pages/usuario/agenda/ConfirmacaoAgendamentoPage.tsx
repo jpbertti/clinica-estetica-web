@@ -283,7 +283,7 @@ export default function ConfirmacaoAgendamentoPage() {
         <section className="overflow-hidden rounded-2xl bg-white shadow-card">
           <div className="flex items-center gap-4 p-5">
             {serviceImage ? (
-              <img src={serviceImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+              <img loading="lazy" decoding="async" src={serviceImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             ) : (
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-accent/10">
                 <Sparkles className="h-6 w-6 text-accent-bright" />

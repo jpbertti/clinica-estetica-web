@@ -624,7 +624,7 @@ export default function AdminAssinaturaPage() {
 
                 {pix && (
                   <div className="pix-box">
-                    {pix.qrBase64 && <img className="qr-img" src={`data:image/png;base64,${pix.qrBase64}`} alt="QR PIX" />}
+                    {pix.qrBase64 && <img loading="lazy" decoding="async" className="qr-img" src={`data:image/png;base64,${pix.qrBase64}`} alt="QR PIX" />}
                     {pix.payload && (
                       <>
                         <div className="pix-code">{pix.payload}</div>

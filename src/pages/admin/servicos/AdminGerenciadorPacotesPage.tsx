@@ -112,7 +112,7 @@ export default function AdminGerenciadorPacotesPage() {
                 <div className="flex items-start gap-3">
                   <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
                     {p.imagemUrl ? (
-                      <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-accent">
                         <Layers className="h-5 w-5" />

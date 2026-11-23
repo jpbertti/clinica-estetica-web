@@ -226,7 +226,7 @@ export default function AdminConfiguracoesPage() {
             <div className="relative">
               <div className="h-24 w-24 overflow-hidden rounded-2xl border-4 border-white shadow-elev">
                 {logoPreview ? (
-                  <img src={logoPreview} alt="Logo" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={logoPreview} alt="Logo" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-soft-green">
                     <Building2 className="h-10 w-10 text-primary" />

@@ -236,7 +236,7 @@ export default function AdminAddEditPacotePage() {
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-gold">
               {temFoto ? (
-                <img src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
                 <Layers className="h-8 w-8 text-accent" />
               )}

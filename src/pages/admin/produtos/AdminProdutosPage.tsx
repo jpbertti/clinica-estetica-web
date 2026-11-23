@@ -231,7 +231,7 @@ export default function AdminProdutosPage() {
                     <div className="flex items-start gap-3">
                       <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                         {p.imagemUrl ? (
-                          <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                          <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-primary">
                             <ShoppingBag className="h-5 w-5" />
@@ -327,7 +327,7 @@ export default function AdminProdutosPage() {
                 >
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green">
                     {p.imagemUrl ? (
-                      <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <Package className="h-5 w-5 text-primary" />
                     )}
@@ -411,7 +411,7 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
                 <li key={m.id} className="flex items-center gap-3 px-5 py-3">
                   <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                     {m.produtos?.imagem_url ? (
-                      <img src={m.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={m.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <ShoppingBag className="h-5 w-5 m-2 text-primary" />
                     )}

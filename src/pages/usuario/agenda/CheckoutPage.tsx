@@ -380,7 +380,7 @@ export default function CheckoutPage() {
                 <div
                   className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white border border-accent/30"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={`data:image/png;base64,${pixData.qrBase64}`}
                     alt="QR Code PIX"
                     className="h-full w-full object-contain"

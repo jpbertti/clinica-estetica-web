@@ -54,7 +54,7 @@ export default function PacoteDetalhesPage() {
               {/* Image */}
               <div className="lg:h-full">
                 {pacote.imagemUrl ? (
-                  <img
+                  <img loading="eager"
                     src={pacote.imagemUrl}
                     alt={pacote.titulo}
                     className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[500px]"

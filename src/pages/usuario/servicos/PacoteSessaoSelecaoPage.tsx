@@ -167,7 +167,7 @@ export default function PacoteSessaoSelecaoPage() {
                 {/* Header info do pacote */}
                 <div className="flex items-center gap-4">
                   {pacoteImg ? (
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={pacoteImg}
                       alt={pacote.titulo}
                       className="h-12 w-12 shrink-0 rounded-[15px] object-cover"

@@ -543,7 +543,7 @@ const ServiceCard = ({
       )}
     >
       {service.imagemUrl ? (
-        <img src={service.imagemUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+        <img loading="lazy" decoding="async" src={service.imagemUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
       ) : (
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-accent/10">
           <Sparkles className="h-6 w-6 text-accent-bright" />
@@ -611,7 +611,7 @@ function PackageCard({
     >
       <div className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[12px]">
         {pacote.imagemUrl ? (
-          <img src={pacote.imagemUrl} alt={pacote.titulo} className="h-full w-full object-cover" />
+          <img loading="lazy" decoding="async" src={pacote.imagemUrl} alt={pacote.titulo} className="h-full w-full object-cover" />
         ) : (
           <div
             className="flex h-full w-full items-center justify-center bg-accent/5"
@@ -978,7 +978,7 @@ function ProfissionaisTab({
                   style={{ border: `2px solid ${COLOR_ACCENT}` }}
                 >
                   {p.avatarUrl ? (
-                    <img src={p.avatarUrl} alt={p.nomeCompleto} className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={p.avatarUrl} alt={p.nomeCompleto} className="h-full w-full object-cover" />
                   ) : (
                     <div
                       className="flex h-full w-full items-center justify-center bg-primary/10"
@@ -1068,7 +1068,7 @@ function AvaliacoesTab({
               <div className="flex items-start gap-3">
                 <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full">
                   {a.clientAvatarUrl ? (
-                    <img src={a.clientAvatarUrl} alt="" className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={a.clientAvatarUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div
                       className="flex h-full w-full items-center justify-center bg-primary/10"
@@ -1176,7 +1176,7 @@ function SearchResults({
                 className="flex w-full items-center gap-3 px-1 py-3 text-left"
               >
                 {s.imagemUrl ? (
-                  <img src={s.imagemUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                  <img loading="lazy" decoding="async" src={s.imagemUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                 ) : (
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                     <Sparkles className="h-4 w-4 text-accent-bright" />

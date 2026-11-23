@@ -52,7 +52,7 @@ export default function ServicoDetalhesPage() {
               {/* Image */}
               <div className="lg:h-full">
                 {service.imagemUrl ? (
-                  <img
+                  <img loading="eager"
                     src={service.imagemUrl}
                     alt={service.nome}
                     className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[500px]"

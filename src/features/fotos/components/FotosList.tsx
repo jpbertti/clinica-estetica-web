@@ -73,7 +73,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
                 <button onClick={() => onOpen(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green">
                     {capa ? (
-                      <img src={capa} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={capa} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <Images className="h-6 w-6 text-primary" />
                     )}

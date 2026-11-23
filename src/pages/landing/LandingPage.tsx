@@ -199,7 +199,7 @@ function Header() {
     >
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
         <Link to="/" className="flex items-center gap-2">
-          <img
+          <img loading="eager"
             src="/vellora_escrito.webp"
             width={384}
             height={109}
@@ -1299,7 +1299,7 @@ function PwaStepImage({ src, step }: { src: string; step: number }) {
           <span className="text-[10px] leading-tight text-ink/30">passo {step}</span>
         </div>
       ) : (
-        <img
+        <img loading="lazy" decoding="async"
           src={src}
           alt={`Passo ${step}`}
           className="h-full w-full object-cover object-top"
@@ -1438,7 +1438,7 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
-            <img src="/vellora_escrito.png" alt="Vellora" className="h-8 w-auto brightness-0 invert" />
+            <img loading="lazy" decoding="async" src="/vellora_escrito.webp" width={384} height={109} alt="Vellora" className="h-8 w-auto brightness-0 invert" />
             <p className="mt-3 text-sm text-white/70">{t('lp.footer.tagline')}</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

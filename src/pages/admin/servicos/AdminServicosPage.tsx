@@ -340,7 +340,7 @@ function ProcedimentosList({
             <div className="flex items-start gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                 {s.imagemUrl ? (
-                  <img src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <Sparkles className="h-5 w-5" />
@@ -412,7 +412,7 @@ function PacotesList({
             <div className="flex items-start gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
                 {p.imagemUrl ? (
-                  <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-accent">
                     <Layers className="h-5 w-5" />
@@ -595,7 +595,7 @@ function CategoriaFormModal({
         <div className="flex justify-center">
           <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-soft-green bg-white text-primary shadow-card">
             {previewLocal ? (
-              <img src={previewLocal} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={previewLocal} alt="" className="h-full w-full object-cover" />
             ) : (
               <CategoryIcon iconeUrl={iconeUrl} className="h-9 w-9" fallback={<ImagePlus className="h-9 w-9 text-divider" />} />
             )}

@@ -138,7 +138,7 @@ export default function AdminAddEditProdutoPage() {
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-green">
               {temFoto ? (
-                <img src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
                 <ShoppingBag className="h-8 w-8 text-primary" />
               )}

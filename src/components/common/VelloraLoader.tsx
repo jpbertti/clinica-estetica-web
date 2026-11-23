@@ -46,7 +46,7 @@ export function VelloraLoader({
         role="status"
         aria-label={label}
       >
-        <img src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="vl-word h-9 w-auto" />
+        <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="vl-word h-9 w-auto" />
         {marca}
       </div>
     );

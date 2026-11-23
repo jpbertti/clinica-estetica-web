@@ -345,7 +345,7 @@ export default function AvaliarAtendimentoPage() {
             <div className="flex flex-wrap gap-3">
               {previews.map((url, i) => (
                 <div key={i} className="relative">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={url}
                     className="h-24 w-24 rounded-[16px] object-cover"
                     alt=""

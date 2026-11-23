@@ -93,7 +93,7 @@ export default function CancelarAgendamentoPage() {
             className="flex items-center gap-4 rounded-[20px] bg-white p-4 border border-accent/5" style={{ boxShadow: `0 5px 15px ${COLOR_PRIMARY}0D` }}
           >
             {appointment.servicoImagem ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={appointment.servicoImagem}
                 alt=""
                 className="h-[60px] w-[60px] shrink-0 rounded-[12px] object-cover"
