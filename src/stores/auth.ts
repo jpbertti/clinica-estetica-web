@@ -141,7 +141,10 @@ export const useAuth = create<AuthState>((set, get) => ({
               if (!ok) return;
               await get().refreshClinicas();
             }
-            set({ isAuthenticated: true, recoveryMode: false });
+            // No refresh do token (a cada hora) nada muda: sem set, ninguém redesenha (item 26).
+            if (!get().isAuthenticated || get().recoveryMode) {
+              set({ isAuthenticated: true, recoveryMode: false });
+            }
           })();
         }, 0);
       }
