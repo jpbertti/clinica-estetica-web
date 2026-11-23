@@ -550,7 +550,7 @@ export default function AgendamentoPage() {
                       key={p.id}
                       onClick={() => handleSelectProfessional(p)}
                       aria-pressed={isSel}
-                      className="press flex w-24 shrink-0 flex-col items-center gap-2"
+                      className="press flex min-w-24 shrink-0 flex-col items-center gap-2"
                     >
                       <span className="relative">
                         <span
@@ -570,13 +570,13 @@ export default function AgendamentoPage() {
                       <span className="flex flex-col items-center">
                         <span
                           className={cn(
-                            'line-clamp-2 text-center font-display text-base leading-tight text-primary',
+                            'whitespace-nowrap text-center font-display text-base leading-tight text-primary',
                             isSel ? 'font-bold' : 'font-semibold',
                           )}
                         >
                           {p.nomeCompleto}
                         </span>
-                        <span className="eyebrow-sm text-center">{p.cargo ?? t('bk.specialist')}</span>
+                        <span className="eyebrow-sm whitespace-nowrap text-center">{p.cargo ?? t('bk.specialist')}</span>
                       </span>
                     </button>
                   );
