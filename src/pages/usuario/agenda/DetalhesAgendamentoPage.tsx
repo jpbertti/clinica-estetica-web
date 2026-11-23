@@ -41,7 +41,6 @@ import { Download, Printer, Receipt } from 'lucide-react';
 import { RescheduleSheet } from './_RescheduleSheet';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
-import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_PRIMARY } from '@/theme/tokens';
@@ -606,12 +605,11 @@ export default function DetalhesAgendamentoPage() {
       </div>
 
       {hasActions && (
-        <StickyActionBar mobileOnly stack>
-          {renderActions('mobile')}
-        </StickyActionBar>
+        // No fim da página, sem grudar na tela: reagendar e cancelar não concluem a tela.
+        <div className="mt-6 border-t border-divider px-4 pt-3 md:px-6 lg:hidden">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3">{renderActions('mobile')}</div>
+        </div>
       )}
-
-      <div className="h-8 lg:h-12" />
 
       {showReschedule && (
         <RescheduleSheet
