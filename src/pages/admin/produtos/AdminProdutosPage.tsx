@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -41,6 +41,7 @@ type Tab = 'estoque' | 'historico';
 
 const EMPTY_PRODUCTS: ProductModel[] = [];
 const EMPTY_MOVEMENTS: any[] = [];
+const LIMITE_HIST = 50;
 
 export default function AdminProdutosPage() {
   const navigate = useNavigate();
@@ -59,21 +60,21 @@ export default function AdminProdutosPage() {
   const [pickProductOpen, setPickProductOpen] = useState(false);
   const [pickSearch, setPickSearch] = useState('');
 
-  const { data, isLoading: loading, refetch } = useQuery({
+  const { data: products = EMPTY_PRODUCTS, isLoading: loading, refetch } = useQuery({
     queryKey: ['admin', 'produtos', clinicaAtivaId],
     enabled: !!clinicaAtivaId,
-    queryFn: async () => {
-      const cId = clinicaAtivaId as string;
-      const [p, m] = await Promise.all([
-        productsRepo.list(cId, false),
-        productsRepo.listMovements(cId, { tipo: 'todos' }),
-      ]);
-      return { products: p, movements: m };
-    },
+    queryFn: () => productsRepo.list(clinicaAtivaId as string, false),
   });
-  const products = data?.products ?? EMPTY_PRODUCTS;
-  const movements = data?.movements ?? EMPTY_MOVEMENTS;
-  const load = async () => { await refetch(); };
+  // Histórico em páginas de 50: a lista de vendas só cresce (item 23).
+  const [limiteHist, setLimiteHist] = useState(LIMITE_HIST);
+  const hist = useQuery({
+    queryKey: ['admin', 'produtos', 'vendas', clinicaAtivaId, limiteHist],
+    enabled: !!clinicaAtivaId && tab === 'historico',
+    queryFn: () => productsRepo.listMovements(clinicaAtivaId as string, { tipo: 'todos', limite: limiteHist }),
+    placeholderData: keepPreviousData,
+  });
+  const movements = hist.data ?? EMPTY_MOVEMENTS;
+  const load = async () => { await Promise.all([refetch(), hist.refetch()]); };
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -295,7 +296,13 @@ export default function AdminProdutosPage() {
       )}
 
       {tab === 'historico' && (
-        <HistoryView movements={movements} loading={loading} />
+        <HistoryView
+          movements={movements}
+          loading={hist.isLoading}
+          temMais={movements.length >= limiteHist}
+          carregandoMais={hist.isFetching && !hist.isLoading}
+          onMais={() => setLimiteHist((n) => n + LIMITE_HIST)}
+        />
       )}
 
       {/* Seletor de produto para a venda global */}
@@ -381,7 +388,19 @@ export default function AdminProdutosPage() {
   );
 }
 
-function HistoryView({ movements, loading }: { movements: any[]; loading: boolean }) {
+function HistoryView({
+  movements,
+  loading,
+  temMais,
+  carregandoMais,
+  onMais,
+}: {
+  movements: any[];
+  loading: boolean;
+  temMais: boolean;
+  carregandoMais: boolean;
+  onMais: () => void;
+}) {
   const t = useT();
   const grouped = useMemo(() => {
     const map = new Map<string, any[]>();
@@ -436,6 +455,13 @@ function HistoryView({ movements, loading }: { movements: any[]; loading: boolea
           </Card>
         </div>
       ))}
+      {temMais && (
+        <div className="flex justify-center">
+          <Button variant="outline" loading={carregandoMais} onClick={onMais}>
+            {t('common.showMore')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

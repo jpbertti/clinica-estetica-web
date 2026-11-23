@@ -78,14 +78,16 @@ export const productsRepo = {
   },
 
   /** Histórico de vendas (entradas/saídas de estoque). Filtra por tipo. */
-  async listMovements(clinicaId: string, filter?: { tipo?: 'todos' | 'entrada' | 'saida' }) {
+  /** As `limite` vendas mais recentes (a tela pede mais com "Mostrar mais"). */
+  async listMovements(clinicaId: string, filter?: { tipo?: 'todos' | 'entrada' | 'saida'; limite?: number }) {
     const { data, error } = await supabase
       .from('vendas_produtos')
       .select(
         'id, produto_id, quantidade, valor_total, valor_unitario, forma_pagamento, criado_em, cliente_id, profissional_id, produtos ( id, nome, imagem_url ), cliente:perfis!vendas_produtos_cliente_id_fkey ( id, nome_completo ), profissional:perfis!vendas_produtos_profissional_id_fkey ( id, nome_completo )'
       )
       .eq('clinica_id', clinicaId)
-      .order('criado_em', { ascending: false });
+      .order('criado_em', { ascending: false })
+      .limit(filter?.limite ?? 50);
     if (error) throw error;
     let rows = data ?? [];
     if (filter?.tipo === 'saida') rows = rows.filter((r: any) => Number(r.quantidade) > 0);
