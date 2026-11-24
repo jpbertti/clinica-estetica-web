@@ -12,6 +12,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { clientsRepo, generateTempPassword } from '@/repositories/clients';
+import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,7 @@ import { useT } from '@/i18n';
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
   const t = useT();
+  const clinicaAtivaId = useAuth((st) => st.clinicaAtivaId);
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -80,10 +82,11 @@ export default function AdminAddClientePage() {
       setErrors(newErrors);
       return;
     }
-    if (saving) return;
+    if (saving || !clinicaAtivaId) return;
     setSaving(true);
     try {
       await clientsRepo.createWithAuth({
+        clinicaId: clinicaAtivaId,
         nomeCompleto: nome.trim(),
         email: email.trim(),
         telefone: telefone.trim(),

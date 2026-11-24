@@ -39,8 +39,6 @@ interface AuthState {
     email: string;
     telefone?: string;
     password: string;
-    tipo?: UserType;
-    cargo?: string;
   }) => Promise<void>;
   requestPasswordRecovery: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
@@ -342,7 +340,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async ({ nome, email, telefone, password, tipo = 'cliente', cargo }) => {
+  register: async ({ nome, email, telefone, password }) => {
+    // O tipo não vai no cadastro: o banco cria toda conta nova como cliente.
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -350,8 +349,6 @@ export const useAuth = create<AuthState>((set, get) => ({
         data: {
           nome_completo: nome,
           telefone,
-          tipo,
-          cargo,
         },
       },
     });
