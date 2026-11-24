@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   AppointmentModel,
   AppointmentStatus,
@@ -411,7 +411,7 @@ export const appointmentsRepo = {
       const fileName = `${Date.now()}_${file.name.replace(/\s/g, '_')}`;
       const path = `public/${fileName}`;
       const { error } = await supabase.storage.from('avaliacoes').upload(path, file, {
-        cacheControl: '3600',
+        cacheControl: CACHE_UPLOAD,
         upsert: false,
       });
       if (error) throw error;

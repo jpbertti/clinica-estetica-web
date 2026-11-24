@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfileModel } from '@/types/models';
 import { PERFIL_COLS } from '@/repositories/professionals';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 export interface ClientWithStats extends ProfileModel {
   ativo: boolean;
@@ -108,7 +108,7 @@ export const clientsRepo = {
         const fileName = `avatar_${input.email.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('perfis')
-          .upload(fileName, avatar, { cacheControl: '3600', upsert: false });
+          .upload(fileName, avatar, { cacheControl: CACHE_UPLOAD, upsert: false });
         if (!upErr) {
           const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
           avatarUrl = data.publicUrl;

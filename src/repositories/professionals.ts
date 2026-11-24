@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfessionalModel } from '@/types/models';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 const mapProfessional = (row: any): ProfessionalModel => ({
   id: row.id,
@@ -539,7 +539,7 @@ export const professionalsRepo = {
         const fileName = `avatar_${input.email.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('perfis')
-          .upload(fileName, avatar, { cacheControl: '3600', upsert: false });
+          .upload(fileName, avatar, { cacheControl: CACHE_UPLOAD, upsert: false });
         if (!upErr) {
           const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
           avatarUrl = data.publicUrl;
@@ -574,7 +574,7 @@ export const professionalsRepo = {
     const fileName = `avatar_${profId}_${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from('perfis')
-      .upload(fileName, file, { cacheControl: '3600', upsert: true });
+      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: true });
     if (upErr) throw upErr;
     const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
     return data.publicUrl;

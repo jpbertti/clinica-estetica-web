@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProductModel } from '@/types/models';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 const mapProduct = (row: any): ProductModel => ({
   id: row.id,
@@ -145,9 +145,9 @@ export const productsRepo = {
     const fileName = `prod_${Date.now()}.${ext}`;
     const { error } = await supabase.storage
       .from('produtos')
-      .upload(fileName, file, { cacheControl: '3600', upsert: false });
+      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
     if (error) {
-      const r2 = await supabase.storage.from('servicos').upload(fileName, file, { cacheControl: '3600', upsert: false });
+      const r2 = await supabase.storage.from('servicos').upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
       if (r2.error) throw r2.error;
       const { data } = supabase.storage.from('servicos').getPublicUrl(fileName);
       return data.publicUrl;

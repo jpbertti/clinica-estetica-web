@@ -3,6 +3,12 @@
  * Reduz o lado maior para `maxDim` px e exporta WebP com `quality` (JPEG se o navegador
  * não souber gerar WebP). Fotos de celular têm vários MB; aqui caem para poucas centenas de KB.
  */
+/**
+ * Cache dos uploads no Storage: 1 ano. Todo arquivo enviado ganha nome novo
+ * (data e hora no nome), então trocar a foto nunca reaproveita um nome em cache.
+ */
+export const CACHE_UPLOAD = '31536000';
+
 export async function compressImage(file: File, maxDim = 1600, quality = 0.82): Promise<Blob> {
   const dataUrl = await readAsDataURL(file);
   const img = await loadImage(dataUrl);

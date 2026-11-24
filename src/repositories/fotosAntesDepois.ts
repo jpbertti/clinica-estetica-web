@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { compressImage } from '@/features/fotos/utils/compressImage';
+import { compressImage, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   FotoArquivoModel,
   FotoMomento,
@@ -140,7 +140,7 @@ export const fotosAntesDepoisRepo = {
     const path = `${sessao.clinicaId}/${sessao.clienteId}/${sessao.id}/${filename}`;
 
     const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, {
-      cacheControl: '3600',
+      cacheControl: CACHE_UPLOAD,
       contentType: blob.type,
       upsert: false,
     });

@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -100,9 +100,9 @@ export const promotionsRepo = {
     const fileName = `promo_${Date.now()}.${ext}`;
     const { error } = await supabase.storage
       .from('promocoes')
-      .upload(fileName, file, { cacheControl: '3600', upsert: false });
+      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
     if (error) {
-      const r2 = await supabase.storage.from('perfis').upload(fileName, file, { cacheControl: '3600', upsert: false });
+      const r2 = await supabase.storage.from('perfis').upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
       if (r2.error) throw r2.error;
       const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
       return data.publicUrl;
