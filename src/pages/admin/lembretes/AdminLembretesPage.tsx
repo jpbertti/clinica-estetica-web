@@ -369,7 +369,7 @@ function WhatsAppPreview({
       <div className="flex items-center gap-3 bg-[#075E54] px-3 py-3 text-white">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20">
           {logoUrl ? (
-            <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={logoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="font-display text-sm font-bold">
               {clinicName.charAt(0).toUpperCase()}

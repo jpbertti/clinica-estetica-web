@@ -2,11 +2,11 @@ import { create } from 'zustand';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clinicasRepo } from '@/repositories/clinicas';
-import { professionalsRepo } from '@/repositories/professionals';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -141,7 +141,10 @@ export const useAuth = create<AuthState>((set, get) => ({
               if (!ok) return;
               await get().refreshClinicas();
             }
-            set({ isAuthenticated: true, recoveryMode: false });
+            // No refresh do token (a cada hora) nada muda: sem set, ninguém redesenha (item 26).
+            if (!get().isAuthenticated || get().recoveryMode) {
+              set({ isAuthenticated: true, recoveryMode: false });
+            }
           })();
         }, 0);
       }
@@ -249,6 +252,8 @@ export const useAuth = create<AuthState>((set, get) => ({
       return;
     }
     try {
+      // Import dinâmico: o repositório de profissionais só baixa para quem é profissional.
+      const { professionalsRepo } = await import('@/repositories/professionals');
       const p = await professionalsRepo.getPermissoes(uid, clinicaId);
       set({ permissoesAtivas: p ?? {} });
     } catch {
@@ -295,9 +300,10 @@ export const useAuth = create<AuthState>((set, get) => ({
     await get().refreshProfile();
   },
 
-  uploadAvatar: async (file) => {
+  uploadAvatar: async (original) => {
     const userId = get().userId;
     if (!userId) throw new Error('Usuário não autenticado.');
+    const file = await otimizarImagem(original, 512);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     // Usa o bucket `perfis` — o mesmo de profissionais/clientes (os antigos
     // `avatares`/`avatars` não existem no projeto → "Bucket not found").

@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { cepMask, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 export default function AdminConfiguracoesPage() {
   const navigate = useNavigate();
@@ -91,7 +92,9 @@ export default function AdminConfiguracoesPage() {
   const buscarCep = async (cepDigits: string) => {
     setBuscandoCep(true);
     try {
-      const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`);
+      const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`, {
+        signal: AbortSignal.timeout(8_000),
+      });
       const data = await res.json();
       if (data?.erro) {
         toast.error(t('cfg.cepNotFound'));
@@ -136,11 +139,12 @@ export default function AdminConfiguracoesPage() {
     try {
       let logoUrl: string | null = config.logoUrl;
       if (logoFile) {
-        const ext = logoFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const logo = await otimizarImagem(logoFile, 512);
+        const ext = logo.name.split('.').pop()?.toLowerCase() || 'png';
         const fileName = `logo_clinica_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('perfis')
-          .upload(fileName, logoFile, { cacheControl: '3600', upsert: true });
+          .upload(fileName, logo, { cacheControl: '3600', upsert: true });
         if (upErr) throw upErr;
         const { data: pub } = supabase.storage.from('perfis').getPublicUrl(fileName);
         logoUrl = pub.publicUrl;
@@ -222,7 +226,7 @@ export default function AdminConfiguracoesPage() {
             <div className="relative">
               <div className="h-24 w-24 overflow-hidden rounded-2xl border-4 border-white shadow-elev">
                 {logoPreview ? (
-                  <img src={logoPreview} alt="Logo" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={logoPreview} alt="Logo" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-soft-green">
                     <Building2 className="h-10 w-10 text-primary" />

@@ -94,7 +94,7 @@ export default function AdminEditProfissionalPage() {
     r.readAsDataURL(file);
   };
 
-  if (!initial || !values) return <Loading />;
+  if (!initial || !values) return <Loading variant="formulario" linhas={4} />;
 
   const isSelf = userId === initial.id;
   const wasAdmin = initial.tipo === 'admin' || initial.tipo === 'administrador';

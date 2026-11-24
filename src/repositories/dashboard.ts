@@ -329,6 +329,8 @@ export const dashboardRepo = {
       userId?: string;
       tipo?: string;
       newestFirst?: boolean;
+      /** Quantas trazer (a tela pede mais com "Mostrar mais"). */
+      limite?: number;
     },
   ): Promise<DashboardAtividade[]> {
     let q = supabase
@@ -339,9 +341,9 @@ export const dashboardRepo = {
     if (filters?.end) q = q.lte('criado_em', filters.end.toISOString());
     if (filters?.userId) q = q.eq('user_id', filters.userId);
     if (filters?.tipo) q = q.eq('tipo', filters.tipo);
-    const { data, error } = await q.order('criado_em', {
-      ascending: !(filters?.newestFirst ?? true),
-    });
+    const { data, error } = await q
+      .order('criado_em', { ascending: !(filters?.newestFirst ?? true) })
+      .limit(filters?.limite ?? 100);
     if (error) throw error;
     return (data ?? []).map(mapActivity);
   },

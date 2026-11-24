@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { compressImage } from '@/features/fotos/utils/compressImage';
+import { compressImage, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   FotoArquivoModel,
   FotoMomento,
@@ -136,12 +136,12 @@ export const fotosAntesDepoisRepo = {
   }): Promise<FotoArquivoModel> {
     const { sessao, file, momento } = args;
     const blob = await compressImage(file);
-    const filename = `${momento}-${crypto.randomUUID()}.jpg`;
+    const filename = `${momento}-${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
     const path = `${sessao.clinicaId}/${sessao.clienteId}/${sessao.id}/${filename}`;
 
     const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, {
-      cacheControl: '3600',
-      contentType: 'image/jpeg',
+      cacheControl: CACHE_UPLOAD,
+      contentType: blob.type,
       upsert: false,
     });
     if (upErr) throw upErr;

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { t } from '@/i18n';
 import type {
   FidelidadeConfigModel,
   FidelidadeRecompensaModel,
@@ -85,6 +86,22 @@ export const fidelidadeRepo = {
       .order('ordem');
     if (error) throw error;
     return (data ?? []).map(mapReward);
+  },
+
+  /** Recompensas ativas de várias clínicas numa consulta só, agrupadas por clínica. */
+  async listActiveRewardsByClinicas(clinicaIds: string[]): Promise<Record<string, FidelidadeRecompensaModel[]>> {
+    const out: Record<string, FidelidadeRecompensaModel[]> = {};
+    clinicaIds.forEach((id) => (out[id] = []));
+    if (clinicaIds.length === 0) return out;
+    const { data, error } = await supabase
+      .from('fidelidade_recompensas')
+      .select('*')
+      .in('clinica_id', clinicaIds)
+      .eq('ativo', true)
+      .order('ordem');
+    if (error) throw error;
+    for (const row of data ?? []) (out[row.clinica_id] ??= []).push(mapReward(row));
+    return out;
   },
 
   async upsertReward(clinicaId: string, input: Partial<FidelidadeRecompensaModel>): Promise<void> {
@@ -191,7 +208,7 @@ export const fidelidadeRepo = {
     return rows
       .map((r: any) => ({
         clinicaId: r.clinica_id,
-        clinicaNome: nameById.get(r.clinica_id) ?? '—',
+        clinicaNome: nameById.get(r.clinica_id) ?? t('common.clinica'),
         saldo: Number(r.saldo ?? 0),
       }))
       .sort((a, b) => b.saldo - a.saldo);

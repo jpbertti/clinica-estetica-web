@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -321,7 +322,7 @@ export default function CheckoutPage() {
                 <option value="">{t('pay.rewardNone')}</option>
                 {rewards.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.titulo} — {r.pontosCusto} {t('cli.fid.pts')}
+                    {r.titulo} ({r.pontosCusto} {t('cli.fid.pts')})
                   </option>
                 ))}
               </select>
@@ -357,7 +358,7 @@ export default function CheckoutPage() {
               <MetodoBtn
                 active={metodo === 'pix'}
                 onClick={() => { setMetodo('pix'); setPixData(null); }}
-                icon={<i className="fa-brands fa-pix text-lg" aria-hidden />}
+                icon={<PixIcon className="h-5 w-5" />}
                 label={t('forma.pix')}
               />
             )}
@@ -379,7 +380,7 @@ export default function CheckoutPage() {
                 <div
                   className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white border border-accent/30"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={`data:image/png;base64,${pixData.qrBase64}`}
                     alt="QR Code PIX"
                     className="h-full w-full object-contain"

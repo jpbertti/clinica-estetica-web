@@ -181,7 +181,7 @@ function formatMetaValue(k: string, v: unknown, tr: (key: string) => string): st
     return v
       .map((c: any) => {
         const campo = metaKeyLabel(String(c?.field ?? 'campo'), tr);
-        return `${campo}: ${c?.old != null ? humanizeValue(String(c.old)) : '—'} → ${c?.new != null ? humanizeValue(String(c.new)) : '—'}`;
+        return `${campo}: ${c?.old != null ? humanizeValue(String(c.old)) : tr('common.vazio')} → ${c?.new != null ? humanizeValue(String(c.new)) : tr('common.vazio')}`;
       })
       .join(' · ');
   }

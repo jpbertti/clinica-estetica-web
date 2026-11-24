@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Plus, Search, UserPlus } from 'lucide-react';
@@ -25,6 +25,7 @@ const FILTERS: { key: FilterKey; labelKey: string }[] = [
   { key: 'novos', labelKey: 'cli.newest' },
 ];
 
+const POR_PAGINA = 50;
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 const EMPTY_CLIENTS: ClientWithStats[] = [];
 
@@ -36,6 +37,9 @@ export default function AdminClientesPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterKey>('todos');
+  // Renderiza a lista aos poucos: 50 por vez (clínicas grandes têm milhares).
+  const [visiveis, setVisiveis] = useState(POR_PAGINA);
+  useEffect(() => setVisiveis(POR_PAGINA), [search, filter, clinicaAtivaId]);
 
   const { data = EMPTY_CLIENTS, isLoading: loading } = useQuery({
     queryKey: ['admin', 'clientes', clinicaAtivaId],
@@ -141,7 +145,7 @@ export default function AdminClientesPage() {
             {filtered.length === 1 ? t('cli.countOne') : t('cli.countMany', { n: filtered.length })}
           </h2>
           <ul className="anim-stagger divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-            {filtered.map((c) => (
+            {filtered.slice(0, visiveis).map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
@@ -170,6 +174,13 @@ export default function AdminClientesPage() {
               </li>
             ))}
           </ul>
+          {filtered.length > visiveis && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="outline" onClick={() => setVisiveis((v) => v + POR_PAGINA)}>
+                {t('common.showMore')}
+              </Button>
+            </div>
+          )}
         </section>
       )}
     </div>

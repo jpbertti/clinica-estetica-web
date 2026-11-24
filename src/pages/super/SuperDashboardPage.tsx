@@ -1,14 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { GraficoBarras } from '@/components/charts/Graficos';
 import { Building2, CreditCard, Users, UserCog, Wallet, AlertTriangle } from 'lucide-react';
 import { superAdminRepo } from '@/repositories/superAdmin';
 import type { AssinaturaStatus } from '@/types/models';
@@ -19,7 +11,7 @@ import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
-import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
+import { COLOR_ACCENT } from '@/theme/tokens';
 
 type Period = '30' | '90' | '365' | 'all';
 
@@ -152,29 +144,26 @@ export default function SuperDashboardPage() {
             <Card>
               <p className="mb-3 text-sm font-bold text-primary">{t('sad.chart.faturamento')}</p>
               <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
-                    <YAxis tick={{ fontSize: 11 }} width={48} />
-                    <Tooltip formatter={(v: number) => currency(v)} labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="faturamento" fill={COLOR_PRIMARY} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <GraficoBarras
+                  dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.faturamento }))}
+                  formatar={currency}
+                  rotuloEixo={(m) => m.slice(5)}
+                  altura={256}
+                  titulo={t('sad.chart.faturamento')}
+                />
               </div>
             </Card>
             <Card>
               <p className="mb-3 text-sm font-bold text-primary">{t('sad.chart.novasClinicas')}</p>
               <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.serie} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} tickFormatter={(m: string) => m.slice(5)} />
-                    <YAxis tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
-                    <Tooltip labelFormatter={(m) => String(m)} />
-                    <Bar dataKey="novasClinicas" fill={COLOR_ACCENT} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <GraficoBarras
+                  dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.novasClinicas }))}
+                  inteiros
+                  cor={COLOR_ACCENT}
+                  rotuloEixo={(m) => m.slice(5)}
+                  altura={256}
+                  titulo={t('sad.chart.novasClinicas')}
+                />
               </div>
             </Card>
           </div>
@@ -210,13 +199,13 @@ export default function SuperDashboardPage() {
                         )}
                       >
                         <td className="px-4 py-3 font-semibold text-ink">{c.nome}</td>
-                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? '—'}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.plano ?? t('common.semPlano')}</td>
                         <td className="px-4 py-3">
                           <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold', STATUS_TONE[c.status ?? ''] ?? 'bg-ink-muted/10 text-ink-muted')}>
                             {statusLabel(c.status)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : '—'}</td>
+                        <td className="px-4 py-3 text-ink-muted">{c.proximoVencimento ? dateBR(c.proximoVencimento) : t('common.semData')}</td>
                         <td className="px-4 py-3 text-right text-ink">{currency(c.valorMensal)}</td>
                         <td className="px-4 py-3 text-right font-semibold text-ink">{currency(c.faturamento)}</td>
                         <td className="px-4 py-3 text-right text-ink-muted">{c.profissionais}</td>

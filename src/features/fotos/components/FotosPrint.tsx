@@ -16,7 +16,7 @@ interface Props {
 }
 
 function formatData(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return 'Sem data';
   // dataSessao vem como 'YYYY-MM-DD'; trata sem fuso para não voltar um dia
   const d = iso.length === 10 ? new Date(`${iso}T00:00:00`) : new Date(iso);
   return d.toLocaleDateString('pt-BR');

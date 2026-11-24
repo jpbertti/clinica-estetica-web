@@ -213,7 +213,7 @@ export default function AdminDetalhesClientePage() {
     } catch {/* ignora */}
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="detalhe" linhas={4} />;
   if (!client) return <EmptyState title={t('clidet.notFound')} />;
 
   return (
@@ -232,7 +232,7 @@ export default function AdminDetalhesClientePage() {
               {t('clidet.clientSince')} <span className="num">{dateBR(client.criadoEm)}</span>
             </p>
           )}
-          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email ?? '—')}</p>
+          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email ?? t('common.semContato'))}</p>
           {client.ativo === false && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
         </div>
       </div>
@@ -261,8 +261,8 @@ export default function AdminDetalhesClientePage() {
             <p className="eyebrow">{t('clidet.contact')}</p>
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.contactData')}</h2>
             <div className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
-              <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? phoneMask(client.telefone) : '—'} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
-              <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email ?? '—'} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
+              <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? phoneMask(client.telefone) : t('common.naoInformado')} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
+              <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email ?? t('common.naoInformado')} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
               <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
             </div>
           </section>
@@ -395,6 +395,7 @@ function InfoRow({
   onCopy?: () => void;
   copyTitle: string;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-3 py-3">
       <span className="rounded-full bg-bg p-2 text-primary">{icon}</span>
@@ -402,7 +403,7 @@ function InfoRow({
         <p className="meta-label">{label}</p>
         <p className={cn('truncate text-base text-ink', num && 'num')}>{value}</p>
       </div>
-      {onCopy && value !== '—' && (
+      {onCopy && value !== t('common.naoInformado') && (
         <button type="button" onClick={onCopy} className="icon-btn" title={copyTitle} aria-label={`${copyTitle} ${label}`}>
           <Copy className="h-4 w-4" />
         </button>
@@ -502,7 +503,7 @@ function ProductsList({ products, onOpenDetail }: { products: any[]; onOpenDetai
             >
               <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                 {p.produtos?.imagem_url ? (
-                  <img src={p.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={p.produtos.imagem_url} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <ShoppingBag className="h-5 w-5" />
@@ -565,7 +566,7 @@ function PackagesList({
               {pkg.pago || pkg.caixaId ? (
                 <span className="text-status-success">{t('clidet.paidBadge')}</span>
               ) : pkg.status === 'cancelado' ? (
-                <span className="text-ink-muted">—</span>
+                <span className="text-ink-muted">{t('status.cancelado')}</span>
               ) : (
                 <span className="text-status-error">{t('clidet.unpaidBadge')}</span>
               )}
@@ -662,8 +663,8 @@ function EvaluationDetailModal({
             ))}
           </div>
           <div className="space-y-1">
-            <p><strong className="text-ink-muted">{t('common.servico')}:</strong> {evaluation.serviceName ?? '—'}</p>
-            <p><strong className="text-ink-muted">{t('common.profissional')}:</strong> {evaluation.professionalName ?? '—'}</p>
+            <p><strong className="text-ink-muted">{t('common.servico')}:</strong> {evaluation.serviceName ?? t('common.naoInformado')}</p>
+            <p><strong className="text-ink-muted">{t('common.profissional')}:</strong> {evaluation.professionalName ?? t('common.naoInformado')}</p>
             {evaluation.appointmentDate && (
               <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dateBR(evaluation.appointmentDate)}</p>
             )}
@@ -696,9 +697,9 @@ function ProductDetailModal({ product, onClose }: { product: any | null; onClose
       {product && (
         <div className="space-y-3 text-sm">
           <div className="space-y-1">
-            <p><strong className="text-ink-muted">{t('common.produto')}:</strong> {product.produtos?.nome ?? '—'}</p>
+            <p><strong className="text-ink-muted">{t('common.produto')}:</strong> {product.produtos?.nome ?? t('common.naoInformado')}</p>
             <p><strong className="text-ink-muted">{t('common.quantidade')}:</strong> {product.quantidade ?? 1}</p>
-            <p><strong className="text-ink-muted">{t('clidet.paymentMethod')}:</strong> {product.forma_pagamento ? (FORMA_KEY[product.forma_pagamento] ? t(FORMA_KEY[product.forma_pagamento]) : product.forma_pagamento) : '—'}</p>
+            <p><strong className="text-ink-muted">{t('clidet.paymentMethod')}:</strong> {product.forma_pagamento ? (FORMA_KEY[product.forma_pagamento] ? t(FORMA_KEY[product.forma_pagamento]) : product.forma_pagamento) : t('common.naoInformado')}</p>
             <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dateTimeBR(product.criado_em)}</p>
           </div>
           <div className="rounded-lg bg-soft-green px-4 py-3">

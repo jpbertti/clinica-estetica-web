@@ -65,8 +65,9 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 | Rótulo de campo | "Nome completo" | `.label` | tinta |
 | Cancelar | qualquer "Cancelar" que fecha sem salvar | `<Button variant="cancel">` | dourado |
 
-- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção e no sobretítulo.
+- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção, no sobretítulo, no nome da lista de atalhos e nas abas da clínica.
 - Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
+- **Sem travessão (—) em texto visível.** Troque por palavras ou pela pontuação certa: vírgula, ponto, dois-pontos ou parênteses. Valor que falta vira palavra ("Não informado", "Sem dados", "Sem descrição"), nunca um traço sozinho. Vale para telas, impressões, mensagens do WhatsApp, cobranças e textos gravados pelo banco. Comentários no código podem usar. Guarda: `src/theme/travessao.test.ts`.
 
 ### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`; em OKLCH, ver Ajustes finos)
 
@@ -83,7 +84,7 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 | Sombra | `shadow-card`, `shadow-elev`, `shadow-nav` | `SHADOW_CARD`, `SHADOW_ELEV` |
 
 - **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
-- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
+- Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Gráficos: `GraficoBarras` e `GraficoRosca` de `@/components/charts/Graficos` (SVG leve, sem biblioteca); evolução no tempo também em barras. Cores por profissional na agenda: `PROF_PALETTE`.
 - **Indicadores** (cartões de número do painel): número em tinta, como todo dado (ver Texto: cor e estilo). Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.
@@ -222,6 +223,7 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 - Foto de serviço, de profissional, de pacote ou da clínica vem **só da própria clínica**. Imagem de banco (Unsplash e afins) no lugar dela engana o cliente, que pensa que é da clínica.
 - Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
 - Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Vellora. O teste `src/theme/imagens.test.ts` cobra.
+- Toda `<img>` diz quando carregar: `loading="lazy" decoding="async"` por padrão; `loading="eager"` só no que aparece na abertura (logo do topo, capa no alto da tela de detalhe, carregamento Vellora). Folhas de impressão ficam de fora: imagem lazy fora da tela não sai no papel. O mesmo teste cobra.
 
 ## Fluxo de reserva
 
@@ -324,11 +326,11 @@ Linha com ícone, nome, descrição e seta que abre outra tela: perfil da client
 - **Só `MenuList` + `MenuItem`** (`components/ui/MenuList.tsx`). Nunca montar essa linha à mão nem criar `ActionItem`, `ActionCard` ou `ShortcutCard`.
 - **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos nem grade de cartões.
 - **Ícone** num círculo verde claro de 40px. Em lista de registros com foto (Minhas fotos), a foto entra no círculo.
-- **Nome** em Inter verde `text-base font-semibold`, **descrição** em cinza `text-sm`. Nunca Playfair na linha.
+- **Nome** em Playfair verde `font-display text-base font-bold`, **descrição** em Inter cinza `text-sm`.
 - **Seta dourada** (`text-accent`) em todo item. Só o item de perigo (sair, excluir conta) fica todo vermelho: ícone, nome e seta.
 - **Nome do grupo** no sobretítulo dourado (`grupo`, que vira `.eyebrow`) acima do cartão. Título da seção é sobretítulo + h2, nunca ícone em quadrado ao lado do título.
 - Sair fica num `MenuList` separado no fim, ou no último grupo ("Conta e privacidade").
-- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses seguem o padrão de texto (nome em Inter) e também levam a seta dourada.
+- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses também têm o nome em Playfair (`font-display text-base font-bold`) e a seta dourada.
 
 Guarda: `src/theme/lista-atalhos.test.ts`.
 
@@ -431,9 +433,23 @@ Não use outras durações (`duration-300`, `duration-500`…) nem `linear` em m
 | Situação | O que mostrar |
 |---|---|
 | Tela ou lista carregando | **esqueleto** com brilho: `<Loading />` (cards) ou `<Skeleton className="h-4 w-1/2" />` para formas próprias |
+| Troca de tela (código da tela ainda baixando) e abertura do app | `<VelloraLoader />` e `<VelloraLoader variant="app" />`: a estrela dourada da logo respira e o traço se desenha (ciclo de 1,8s). Já ligados no `PageLoader` e no `main.tsx`; não use em outro lugar |
 | Ação em botão (salvar, pagar) | `<Button loading>` (spinner pequeno dentro do botão; o botão fica desabilitado) |
 | Ação pontual fora de botão | `<Spinner size="sm|md|lg" />` |
 
+- O esqueleto tem **o formato do que vai chegar**, para a tela não pular quando os dados aparecem:
+
+  | Tela | Esqueleto |
+  |---|---|
+  | Listas (padrão) | `<Loading />` |
+  | Painel, Início da profissional | `<Loading variant="painel" />` (cartão escuro + grade de indicadores) |
+  | Só o cartão escuro carrega (resumo de relatórios, Caixa) | `<Loading variant="destaque" />` |
+  | Detalhe de relatório | `<Loading variant="relatorio" />` (cartão escuro + gráfico + linhas) |
+  | Telas de editar (serviço, pacote, produto, profissional, modelos, configurações) | `<Loading variant="formulario" />` |
+  | Detalhe de cliente | `<Loading variant="detalhe" />` (avatar, abas, dados) |
+  | Profissionais e horários no agendamento | `<Skeleton>` no formato do avatar e dos botões de horário |
+
+  Sobre o cartão escuro use `skeleton-dark`. Quando a tela tem título, mostre o `PageHeader` já no carregamento.
 - O carregamento só aparece se demorar **mais de 300ms** (`loading-delay`), para não piscar.
 - Nada de spinner feito à mão (`animate-spin rounded-full …`); o teste `src/theme/motion.test.ts` cobra isso, as folhas de baixo e as durações fora da paleta.
 

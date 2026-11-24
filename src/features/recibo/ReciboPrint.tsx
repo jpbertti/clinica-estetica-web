@@ -81,7 +81,7 @@ export function ReciboPrint({
           </tr>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Forma de pagamento</td>
-            <td style={{ padding: '6px 0', textAlign: 'right' }}>{formaPagamento ? FORMA_LABEL[formaPagamento] ?? formaPagamento : '—'}</td>
+            <td style={{ padding: '6px 0', textAlign: 'right' }}>{formaPagamento ? FORMA_LABEL[formaPagamento] ?? formaPagamento : 'Não informada'}</td>
           </tr>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Data</td>

@@ -3,11 +3,34 @@
  *
  * Liga só se `VITE_SENTRY_DSN` estiver definido — em dev/local sem DSN tudo
  * vira no-op, então nada vaza para o Sentry durante desenvolvimento.
+ *
+ * O SDK é baixado depois que a página termina de carregar (import dinâmico),
+ * para não pesar na abertura. Até lá, erros e o usuário ficam numa fila curta
+ * e são enviados assim que ele chega.
  */
-import * as Sentry from '@sentry/react';
 import { env } from '@/lib/env';
 
-let enabled = false;
+type SentryMod = typeof import('@sentry/react');
+
+let sentry: SentryMod | null = null;
+let ligado = false;
+// Fila até o SDK chegar (limitada: um laço de erros não enche a memória).
+const fila: ((s: SentryMod) => void)[] = [];
+const MAX_FILA = 30;
+
+function quandoPronto(fn: (s: SentryMod) => void): void {
+  if (!ligado) return;
+  if (sentry) fn(sentry);
+  else if (fila.length < MAX_FILA) fila.push(fn);
+}
+
+/** Roda depois do `load` e num momento ocioso, para não competir com a abertura. */
+export function depoisDaCarga(fn: () => void): void {
+  const ocioso = () =>
+    'requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1);
+  if (document.readyState === 'complete') ocioso();
+  else window.addEventListener('load', ocioso, { once: true });
+}
 
 export function initMonitoring(): void {
   if (!env.sentryDsn) {
@@ -16,26 +39,46 @@ export function initMonitoring(): void {
     }
     return;
   }
+  ligado = true;
 
-  Sentry.init({
-    dsn: env.sentryDsn,
-    environment: env.appEnv,
-    release: env.appVersion,
-    integrations: [Sentry.browserTracingIntegration()],
-    // Amostragem conservadora de performance em produção.
-    tracesSampleRate: env.isProd ? 0.1 : 1.0,
-    // Não enviar erros enquanto roda em localhost.
-    enabled: env.isProd || env.appEnv === 'staging',
+  // Erros que acontecem antes do SDK chegar também entram na fila.
+  const onErro = (e: ErrorEvent) => captureError(e.error ?? e.message);
+  const onRejeicao = (e: PromiseRejectionEvent) => captureError(e.reason);
+  window.addEventListener('error', onErro);
+  window.addEventListener('unhandledrejection', onRejeicao);
+
+  depoisDaCarga(() => {
+    import('@sentry/react')
+      .then((S) => {
+        S.init({
+          dsn: env.sentryDsn,
+          environment: env.appEnv,
+          release: env.appVersion,
+          integrations: [S.browserTracingIntegration()],
+          // Amostragem conservadora de performance em produção.
+          tracesSampleRate: env.isProd ? 0.1 : 1.0,
+          // Não enviar erros enquanto roda em localhost.
+          enabled: env.isProd || env.appEnv === 'staging',
+        });
+        // Daqui em diante o próprio Sentry captura os erros globais.
+        window.removeEventListener('error', onErro);
+        window.removeEventListener('unhandledrejection', onRejeicao);
+        sentry = S;
+        fila.splice(0).forEach((fn) => fn(S));
+      })
+      .catch(() => {
+        // Sem rede/bloqueador: segue sem monitoramento.
+        ligado = false;
+        fila.length = 0;
+        window.removeEventListener('error', onErro);
+        window.removeEventListener('unhandledrejection', onRejeicao);
+      });
   });
-
-  enabled = true;
 }
 
 /** Associa o usuário logado aos eventos (chamado no login). */
 export function setMonitoringUser(user: { id: string; email?: string | null } | null): void {
-  if (!enabled) return;
-  if (user) Sentry.setUser({ id: user.id, email: user.email ?? undefined });
-  else Sentry.setUser(null);
+  quandoPronto((S) => S.setUser(user ? { id: user.id, email: user.email ?? undefined } : null));
 }
 
 /** Captura manual de exceção (use em catches que você quer rastrear). */
@@ -43,8 +86,5 @@ export function captureError(error: unknown, context?: Record<string, unknown>):
   if (env.isDev) {
     console.error('[captureError]', error, context);
   }
-  if (!enabled) return;
-  Sentry.captureException(error, context ? { extra: context } : undefined);
+  quandoPronto((S) => S.captureException(error, context ? { extra: context } : undefined));
 }
-
-export { Sentry };

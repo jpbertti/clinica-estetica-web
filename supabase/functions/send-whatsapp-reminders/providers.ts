@@ -42,6 +42,9 @@ class SimulatedProvider implements WhatsAppProvider {
 // EVOLUTION API (não-oficial, via QR code). Barato/rápido, risco de ban.
 // Envs: EVOLUTION_URL, EVOLUTION_API_KEY, EVOLUTION_INSTANCE
 // ----------------------------------------------------------------------------
+/** Um envio travado não pode segurar o lote inteiro de lembretes. */
+const SEND_TIMEOUT_MS = 15_000;
+
 class EvolutionProvider implements WhatsAppProvider {
   readonly name = 'evolution';
   async send(to: string, message: string): Promise<SendResult> {
@@ -53,6 +56,7 @@ class EvolutionProvider implements WhatsAppProvider {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: apiKey },
         body: JSON.stringify({ number: to, text: message }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       if (!res.ok) {
         return { ok: false, error: `Evolution HTTP ${res.status}: ${await res.text()}` };
@@ -81,6 +85,7 @@ class MetaCloudProvider implements WhatsAppProvider {
       const phoneId = requireEnv('META_PHONE_ID');
       const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
         method: 'POST',
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,

@@ -1,17 +1,23 @@
 import { supabase } from '@/lib/supabase';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   AppointmentModel,
   AppointmentStatus,
   EvaluationModel,
 } from '@/types/models';
 
+// Só as colunas que o mapRow lê (item 24). Fica de fora o acao_token, o token do
+// link de confirmação do WhatsApp, que não precisa ir para o navegador.
 const APPT_SELECT = `
-  *,
-  clinica:clinica_id (id, nome_comercial, slug),
+  id, clinica_id, cliente_id, profissional_id, servico_id, data_hora, status, observacoes, criado_em,
+  valor_total, valor_original, desconto_valor, desconto_motivo, desconto_tipo, desconto_aplicado_por,
+  desconto_aplicado_em, pago, valor_pago, pagamento_tipo, forma_pagamento, parcelas, convenio_nome,
+  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, pacote_contratado_id, sessao_numero,
+  clinica:clinica_id (nome_comercial),
   servicos:servico_id (nome, imagem_url, duracao_minutos, preco),
-  cliente:cliente_id (id, nome_completo, avatar_url),
-  profissional:profissional_id (id, nome_completo, avatar_url, cargo),
-  evaluation:avaliacoes!agendamento_id (*),
+  cliente:cliente_id (nome_completo, avatar_url),
+  profissional:profissional_id (nome_completo, avatar_url, cargo),
+  evaluation:avaliacoes!agendamento_id (id, agendamento_id, cliente_id, profissional_id, nota, comentario, tags, fotos, criado_em),
   pacote_contratado:pacote_contratado_id ( pacotes_templates!template_id ( titulo ) )
 `;
 
@@ -400,11 +406,12 @@ export const appointmentsRepo = {
 
   async uploadEvaluationPhotos(files: File[]): Promise<string[]> {
     const urls: string[] = [];
-    for (const file of files) {
+    for (const original of files) {
+      const file = await otimizarImagem(original, 1600);
       const fileName = `${Date.now()}_${file.name.replace(/\s/g, '_')}`;
       const path = `public/${fileName}`;
       const { error } = await supabase.storage.from('avaliacoes').upload(path, file, {
-        cacheControl: '3600',
+        cacheControl: CACHE_UPLOAD,
         upsert: false,
       });
       if (error) throw error;

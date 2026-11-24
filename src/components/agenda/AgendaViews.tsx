@@ -302,7 +302,7 @@ export function AppointmentRow({
         <p className="truncate text-base font-semibold text-primary">
           {appt.servicoNome ?? t('common.servico')}
         </p>
-        <p className="truncate text-sm text-ink">{appt.clienteNome ?? '—'}</p>
+        <p className="truncate text-sm text-ink">{appt.clienteNome ?? t('common.cliente')}</p>
         {showProfessional && appt.profissionalNome && (
           <p className="truncate text-sm text-ink-muted">
             {t('av.with')} {appt.profissionalNome}
@@ -432,7 +432,7 @@ function GridCard({
       {!hideClient && (
         <div className="mt-auto flex items-center gap-2 pt-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
+            <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('common.cliente')}</p>
             {showProfessional && appt.profissionalNome && (
               <p className="truncate text-xs text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
             )}

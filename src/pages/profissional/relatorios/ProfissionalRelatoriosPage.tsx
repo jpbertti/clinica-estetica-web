@@ -118,7 +118,7 @@ export default function ProfissionalRelatoriosPage() {
       <div className="flex flex-col gap-8">
         {/* Comissão do período num cartão escuro; atendimentos e média embaixo */}
         {loading ? (
-          <Loading label={t('prof.rel.loading')} />
+          <Loading variant="destaque" label={t('prof.rel.loading')} />
         ) : (
           <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
             <button

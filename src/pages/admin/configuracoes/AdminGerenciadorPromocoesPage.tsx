@@ -367,7 +367,7 @@ function PromoEditor({
         <div className="md:col-span-1">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-divider bg-soft-green">
             {promo.imagemUrl ? (
-              <img src={promo.imagemUrl} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={promo.imagemUrl} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-primary">
                 <ImageIcon className="h-10 w-10" />

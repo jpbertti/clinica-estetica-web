@@ -27,6 +27,7 @@ import {
   type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { useT, useI18n } from '@/i18n';
+import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_PRIMARY } from '@/theme/tokens';
 import { cn } from '@/lib/cn';
@@ -196,6 +197,8 @@ export function AtividadesScreen({
   const [activities, setActivities] = useState<DashboardAtividade[]>([]);
   const [loading, setLoading] = useState(true);
   const [newestFirst, setNewestFirst] = useState(true);
+  const [limite, setLimite] = useState(100);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [start, setStart] = useState<Date | null>(null);
   const [end, setEnd] = useState<Date | null>(null);
   const [showDate, setShowDate] = useState(false);
@@ -203,7 +206,7 @@ export function AtividadesScreen({
   const [userId, setUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DashboardAtividade | null>(null);
 
-  const load = () => {
+  const load = (lim = limite) => {
     setLoading(true);
     dashboardRepo
       .getAllActivities(clinicaId, {
@@ -211,10 +214,29 @@ export function AtividadesScreen({
         end: end ?? undefined,
         userId: userId ?? undefined,
         newestFirst,
+        limite: lim,
       })
       .then(setActivities)
       .catch(() => setActivities([]))
       .finally(() => setLoading(false));
+  };
+
+  /** Traz mais 100 sem trocar a lista pelo carregamento. */
+  const mostrarMais = () => {
+    const lim = limite + 100;
+    setLimite(lim);
+    setCarregandoMais(true);
+    dashboardRepo
+      .getAllActivities(clinicaId, {
+        start: start ?? undefined,
+        end: end ?? undefined,
+        userId: userId ?? undefined,
+        newestFirst,
+        limite: lim,
+      })
+      .then(setActivities)
+      .catch(() => {})
+      .finally(() => setCarregandoMais(false));
   };
 
   useEffect(() => {
@@ -223,7 +245,8 @@ export function AtividadesScreen({
   }, [clinicaId]);
 
   useEffect(() => {
-    load();
+    setLimite(100);
+    load(100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, end, userId, newestFirst]);
 
@@ -421,6 +444,13 @@ export function AtividadesScreen({
                     </div>
                   </div>
                 ))}
+              {activities.length >= limite && (
+                <div className="mt-6 flex justify-center">
+                  <Button variant="outline" loading={carregandoMais} onClick={mostrarMais}>
+                    {t('common.showMore')}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -536,7 +566,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
 
             <InfoRow label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
             <div className="h-4" />
-            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || '—'} />
+            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || t('common.naoInformado')} />
             <div className="h-4" />
             <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
 

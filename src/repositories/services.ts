@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -173,15 +174,16 @@ export const servicesRepo = {
   },
 
   /** Upload de imagem do serviço — usa o bucket `servicos`. */
-  async uploadServiceImage(file: File): Promise<string> {
+  async uploadServiceImage(original: File): Promise<string> {
+    const file = await otimizarImagem(original, 1200);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const path = `procedimentos/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage
       .from('servicos')
-      .upload(path, file, { cacheControl: '3600', upsert: false });
+      .upload(path, file, { cacheControl: CACHE_UPLOAD, upsert: false });
     if (error) {
       // fallback bucket name
-      const r2 = await supabase.storage.from('perfis').upload(path, file, { cacheControl: '3600', upsert: false });
+      const r2 = await supabase.storage.from('perfis').upload(path, file, { cacheControl: CACHE_UPLOAD, upsert: false });
       if (r2.error) throw r2.error;
       const { data } = supabase.storage.from('perfis').getPublicUrl(path);
       return data.publicUrl;

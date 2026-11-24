@@ -93,7 +93,7 @@ export function ProcedimentoForm({
         >
           <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
             {temFoto ? (
-              <img src={imagePreview ?? values.imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={imagePreview ?? values.imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
             ) : (
               <Sparkles className="h-8 w-8 text-primary" />
             )}

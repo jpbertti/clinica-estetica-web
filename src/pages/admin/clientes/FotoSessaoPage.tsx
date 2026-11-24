@@ -415,7 +415,7 @@ function ColunaEditavel({
           {fotos.map((f) => (
             <div key={f.id} className="group relative overflow-hidden rounded-xl bg-soft-green">
               {f.url ? (
-                <img src={f.url} alt={titulo} className="aspect-square w-full object-cover" />
+                <img loading="lazy" decoding="async" src={f.url} alt={titulo} className="aspect-square w-full object-cover" />
               ) : (
                 <div className="flex aspect-square w-full items-center justify-center text-primary">
                   <Loader2 className="h-5 w-5 animate-spin" />

@@ -43,7 +43,7 @@ export function TableField({ field, value, onChange, readOnly }: Props) {
                     <td key={c.key} className="px-2 py-1.5">
                       {isReadonly ? (
                         <span className={cn('text-ink', (c.readonly || fixed != null) && 'text-ink-muted')}>
-                          {cellValue || '—'}
+                          {cellValue || 'Não informado'}
                         </span>
                       ) : (
                         <input

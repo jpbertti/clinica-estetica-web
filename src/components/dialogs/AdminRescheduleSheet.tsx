@@ -65,17 +65,17 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
       setSlots([]);
       try {
         const profId = appointment.profissionalId;
-        const isBlocked = await professionalsRepo.isDateBlocked(profId, selectedDate);
-        if (isBlocked) return;
         const dow = selectedDate.getDay();
         const ch = clinicMap[dow];
         if (!ch || ch.fechado) return;
 
-        const allOccupied: OccupiedTime[] = await professionalsRepo.getAnyOccupiedTimes(
-          selectedDate,
-          appointment.id
-        );
-        const profData = await professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate);
+        // As três consultas saem juntas (antes, uma depois da outra).
+        const [isBlocked, allOccupied, profData] = await Promise.all([
+          professionalsRepo.isDateBlocked(profId, selectedDate),
+          professionalsRepo.getAnyOccupiedTimes(selectedDate, appointment.id) as Promise<OccupiedTime[]>,
+          professionalsRepo.getProfessionalBlocksAndLunch(appointment.clinicaId!, profId, selectedDate),
+        ]);
+        if (isBlocked) return;
         (profData.blocks as any[]).forEach((b) => {
           if (b.dia_todo) return;
           if (b.hora_inicio && b.hora_fim) {

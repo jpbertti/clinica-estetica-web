@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
 
 const SRC = path.resolve(__dirname, '..');
 
@@ -32,5 +33,25 @@ describe('imagens', () => {
         });
     }
     expect(erros, `Imagem de banco no lugar da foto da clínica (use ✦ ou <Avatar>):\n${erros.join('\n')}`).toEqual([]);
+  });
+
+  it('toda <img> diz quando carregar (lazy fora da primeira tela)', () => {
+    // Impressões carregam tudo na hora (imagem lazy fora da tela não sai no papel).
+    const erros: string[] = [];
+    for (const f of arquivos(SRC).filter((x) => x.endsWith('.tsx') && !/Print\.tsx$/.test(x))) {
+      const src = readFileSync(f, 'utf-8');
+      if (!src.includes('<img')) continue;
+      const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const visitar = (n: ts.Node) => {
+        if ((ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) && n.tagName.getText(sf) === 'img') {
+          const temLoading = n.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'loading');
+          if (!temLoading) erros.push(`${path.relative(SRC, f)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}`);
+        }
+        ts.forEachChild(n, visitar);
+      };
+      visitar(sf);
+    }
+    const dica = 'use loading="lazy" decoding="async"; "eager" só no que aparece na abertura';
+    expect(erros, `<img> sem loading (${dica}):\n${erros.join('\n')}`).toEqual([]);
   });
 });

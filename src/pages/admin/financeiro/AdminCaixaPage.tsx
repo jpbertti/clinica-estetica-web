@@ -32,6 +32,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { currency, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'forma.dinheiro',
@@ -44,10 +45,10 @@ const FORMA_KEY: Record<string, string> = {
 };
 const formaLabel = (t: (k: string) => string, f: string) => (FORMA_KEY[f] ? t(FORMA_KEY[f]) : f);
 
-/** Ícone visual por forma de pagamento. O Pix usa o glyph oficial via FontAwesome. */
+/** Ícone visual por forma de pagamento. O Pix usa o logo oficial (SVG). */
 function FormaIcon({ forma, className = 'h-4 w-4' }: { forma: string; className?: string }) {
   if (forma === 'pix') {
-    return <i className={cn('fa-brands fa-pix', className === 'h-4 w-4' ? 'text-base' : className)} aria-hidden />;
+    return <PixIcon className={className} />;
   }
   if (forma === 'dinheiro') return <Banknote className={className} />;
   if (forma === 'cartao_credito' || forma === 'cartao_debito') return <CreditCard className={className} />;
@@ -127,7 +128,7 @@ export default function AdminCaixaPage() {
       />
 
       {loading ? (
-        <Loading />
+        <Loading variant="destaque" />
       ) : !caixa ? (
         <ClosedState onOpen={() => setOpenModal('open')} onHistory={goHistory} />
       ) : (
@@ -437,7 +438,7 @@ function DetailModal({
                   <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
                 <p className="text-sm text-ink-muted">
-                  {r.meio ? formaLabel(t, r.meio) : '—'}
+                  {r.meio ? formaLabel(t, r.meio) : t('common.naoInformado')}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
               </div>

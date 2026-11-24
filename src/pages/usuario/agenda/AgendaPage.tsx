@@ -786,7 +786,7 @@ function EvaluationSummary({
             </p>
             <div className="no-scrollbar fade-x mt-3 flex gap-2 overflow-x-auto">
               {evaluation.fotos.map((url, i) => (
-                <img
+                <img loading="lazy" decoding="async"
                   key={i}
                   src={url}
                   alt=""

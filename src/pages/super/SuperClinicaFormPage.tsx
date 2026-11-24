@@ -121,7 +121,7 @@ export default function SuperClinicaFormPage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
     <div>
@@ -225,7 +225,7 @@ export default function SuperClinicaFormPage() {
             <div className="flex flex-col items-center text-center">
               <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
                 {logoUrl ? (
-                  <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={logoUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <Building2 className="h-8 w-8 text-primary" />
                 )}

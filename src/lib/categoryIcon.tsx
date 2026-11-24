@@ -52,7 +52,7 @@ export function CategoryIcon({
 }) {
   if (iconeUrl) {
     if (isHttpUrl(iconeUrl)) {
-      return <img src={iconeUrl} alt="" className="h-full w-full object-cover" />;
+      return <img loading="lazy" decoding="async" src={iconeUrl} alt="" className="h-full w-full object-cover" />;
     }
     const key = iconeUrl.replace(/^icon:/, '').trim();
     const Cmp = CATEGORY_ICONS[key];

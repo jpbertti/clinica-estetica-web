@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfessionalModel } from '@/types/models';
+import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 const mapProfessional = (row: any): ProfessionalModel => ({
   id: row.id,
@@ -281,6 +282,49 @@ export const professionalsRepo = {
     };
   },
 
+  /**
+   * Mesmo que `getProfessionalBlocksAndLunch`, para vários profissionais de uma vez:
+   * 3 consultas no total (antes eram 3 por profissional). Devolve um mapa por id.
+   */
+  async getBlocksAndLunchForProfessionals(clinicaId: string, profIds: string[], date: Date) {
+    const out: Record<string, { blocks: any[]; work: any | null; lunch: any | null }> = {};
+    if (profIds.length === 0) return out;
+    const dateStr = isoDate(date);
+    const dow = date.getDay();
+    const lista = profIds.join(',');
+    const [blocksRes, workRes, lunchRes] = await Promise.all([
+      supabase
+        .from('bloqueios_agenda')
+        .select('*')
+        .eq('clinica_id', clinicaId)
+        .or(`profissional_id.in.(${lista}),profissional_id.is.null`)
+        .eq('data', dateStr),
+      supabase
+        .from('horarios_trabalho_profissional')
+        .select('*')
+        .in('profissional_id', profIds)
+        .eq('clinica_id', clinicaId)
+        .eq('dia_semana', dow),
+      supabase
+        .from('horarios_almoco_profissional')
+        .select('*')
+        .in('profissional_id', profIds)
+        .eq('clinica_id', clinicaId)
+        .eq('dia_semana', dow)
+        .eq('ativo', true),
+    ]);
+    const blocks = blocksRes.data ?? [];
+    for (const id of profIds) {
+      out[id] = {
+        // Bloqueio sem profissional vale para todos (igual à consulta individual).
+        blocks: blocks.filter((b: any) => b.profissional_id === id || b.profissional_id == null),
+        work: (workRes.data ?? []).find((w: any) => w.profissional_id === id) ?? null,
+        lunch: (lunchRes.data ?? []).find((l: any) => l.profissional_id === id) ?? null,
+      };
+    }
+    return out;
+  },
+
   async isDateBlocked(profId: string, date: Date): Promise<boolean> {
     const { data, error } = await supabase
       .from('bloqueios_agenda')
@@ -490,11 +534,12 @@ export const professionalsRepo = {
     let avatarUrl: string | null = null;
     if (input.avatarFile) {
       try {
-        const ext = input.avatarFile.name.split('.').pop()?.toLowerCase() || 'png';
+        const avatar = await otimizarImagem(input.avatarFile, 512);
+        const ext = avatar.name.split('.').pop()?.toLowerCase() || 'png';
         const fileName = `avatar_${input.email.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('perfis')
-          .upload(fileName, input.avatarFile, { cacheControl: '3600', upsert: false });
+          .upload(fileName, avatar, { cacheControl: CACHE_UPLOAD, upsert: false });
         if (!upErr) {
           const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
           avatarUrl = data.publicUrl;
@@ -523,56 +568,55 @@ export const professionalsRepo = {
   },
 
   /** Upload de avatar isolado — usado pelo Edit pra atualizar avatar sem auth. */
-  async uploadAvatar(profId: string, file: File): Promise<string> {
+  async uploadAvatar(profId: string, original: File): Promise<string> {
+    const file = await otimizarImagem(original, 512);
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const fileName = `avatar_${profId}_${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from('perfis')
-      .upload(fileName, file, { cacheControl: '3600', upsert: true });
+      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: true });
     if (upErr) throw upErr;
     const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
     return data.publicUrl;
   },
 
-  async upsertWorkingHour(
+  /** Salva a semana inteira de uma vez (1 requisição em vez de 7). */
+  async upsertWorkingHours(
     profId: string,
     clinicaId: string,
-    dia: number,
-    horaInicio: string,
-    horaFim: string,
-    fechado: boolean,
+    rows: Array<{ diaSemana: number; horaInicio: string; horaFim: string; fechado: boolean }>,
   ) {
+    if (rows.length === 0) return;
     const { error } = await supabase.from('horarios_trabalho_profissional').upsert(
-      {
+      rows.map((r) => ({
         profissional_id: profId,
         clinica_id: clinicaId,
-        dia_semana: dia,
-        hora_inicio: horaInicio,
-        hora_fim: horaFim,
-        fechado,
-      },
+        dia_semana: r.diaSemana,
+        hora_inicio: r.horaInicio,
+        hora_fim: r.horaFim,
+        fechado: r.fechado,
+      })),
       { onConflict: 'profissional_id,clinica_id,dia_semana' },
     );
     if (error) throw error;
   },
 
-  async upsertLunchHour(
+  /** Salva o almoço da semana inteira de uma vez (1 requisição em vez de 7). */
+  async upsertLunchHours(
     profId: string,
     clinicaId: string,
-    dia: number,
-    horaInicio: string,
-    horaFim: string,
-    ativo = true,
+    rows: Array<{ diaSemana: number; horaInicio: string; horaFim: string; ativo: boolean }>,
   ) {
+    if (rows.length === 0) return;
     const { error } = await supabase.from('horarios_almoco_profissional').upsert(
-      {
+      rows.map((r) => ({
         profissional_id: profId,
         clinica_id: clinicaId,
-        dia_semana: dia,
-        hora_inicio: horaInicio,
-        hora_fim: horaFim,
-        ativo,
-      },
+        dia_semana: r.diaSemana,
+        hora_inicio: r.horaInicio,
+        hora_fim: r.horaFim,
+        ativo: r.ativo,
+      })),
       { onConflict: 'profissional_id,clinica_id,dia_semana' },
     );
     if (error) throw error;

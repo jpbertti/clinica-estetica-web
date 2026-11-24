@@ -36,7 +36,8 @@ import {
   CategoryIcon,
   isHttpUrl,
 } from '@/lib/categoryIcon';
-import { Tabs } from '@/components/ui/Tabs';
+import { Tabs } from '@/components/ui/Tabs';
+import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -328,7 +329,7 @@ function ProcedimentosList({
   const t = useT();
   if (items.length === 0)
     return <EmptyState icon={<Sparkles className="h-10 w-10" />} title={t('srv.noProcedures')} />;
-  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? '—';
+  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('common.semCategoria');
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((s) => {
@@ -339,7 +340,7 @@ function ProcedimentosList({
             <div className="flex items-start gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
                 {s.imagemUrl ? (
-                  <img src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <Sparkles className="h-5 w-5" />
@@ -411,7 +412,7 @@ function PacotesList({
             <div className="flex items-start gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
                 {p.imagemUrl ? (
-                  <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-accent">
                     <Layers className="h-5 w-5" />
@@ -420,7 +421,7 @@ function PacotesList({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
-                <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? '—'}</p>
+                <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? t('common.semDescricao')}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   {promo ? (
                     <>
@@ -506,8 +507,9 @@ function CategoriaFormModal({
     reader.readAsDataURL(file);
   };
 
-  const uploadImage = async (file: File): Promise<string | null> => {
+  const uploadImage = async (original: File): Promise<string | null> => {
     try {
+      const file = await otimizarImagem(original, 1200);
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const path = `categorias/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage
@@ -593,7 +595,7 @@ function CategoriaFormModal({
         <div className="flex justify-center">
           <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-soft-green bg-white text-primary shadow-card">
             {previewLocal ? (
-              <img src={previewLocal} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={previewLocal} alt="" className="h-full w-full object-cover" />
             ) : (
               <CategoryIcon iconeUrl={iconeUrl} className="h-9 w-9" fallback={<ImagePlus className="h-9 w-9 text-divider" />} />
             )}

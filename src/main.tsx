@@ -11,8 +11,10 @@ import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
+import { iniciarVitais } from '@/lib/vitais';
+import { idiomaPronto } from '@/i18n';
 import './index.css';
-import { Spinner } from '@/components/ui/Spinner';
+import { VelloraLoader } from '@/components/common/VelloraLoader';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -21,6 +23,8 @@ declare const __BUILD_ID__: string;
 // (VITE_SENTRY_DSN / VITE_POSTHOG_KEY) não estiverem definidas.
 initMonitoring();
 initAnalytics();
+// Core Web Vitals reais (só saem com o consentimento de cookies, pelo track).
+iniciarVitais();
 
 // PWA / Service Worker.
 if ('serviceWorker' in navigator) {
@@ -67,6 +71,8 @@ function Boot() {
       }
     };
     (async () => {
+      // Dicionário do idioma salvo (inglês é baixado à parte) junto da sessão.
+      const idioma = idiomaPronto();
       try {
         await useAuth.getState().initialize();
         // Em modo multi-clínica, NÃO carregamos config aqui — ela depende de
@@ -83,6 +89,7 @@ function Boot() {
       } catch {
         /* mesmo se a inicialização falhar, renderiza (guard manda p/ login) */
       } finally {
+        await idioma;
         finish();
       }
     })();
@@ -93,9 +100,7 @@ function Boot() {
 
   if (!ready) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center bg-bg">
-        <Spinner size="lg" className="text-primary" />
-      </div>
+      <VelloraLoader variant="app" />
     );
   }
 

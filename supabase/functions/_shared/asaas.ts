@@ -13,6 +13,8 @@ export function asaasBase(ambiente: AsaasAmbiente): string {
     : 'https://sandbox.asaas.com/api/v3';
 }
 
+const ASAAS_TIMEOUT_MS = 15_000;
+
 async function asaasFetch(
   ambiente: AsaasAmbiente,
   apiKey: string,
@@ -21,6 +23,8 @@ async function asaasFetch(
 ): Promise<any> {
   const res = await fetch(asaasBase(ambiente) + path, {
     ...init,
+    // Asaas fora do ar não pode travar a função: desiste em 15s.
+    signal: init?.signal ?? AbortSignal.timeout(ASAAS_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       access_token: apiKey,
@@ -402,6 +406,7 @@ export function isRefundStatus(status: string): boolean {
 export async function validateApiKey(ambiente: AsaasAmbiente, apiKey: string): Promise<boolean> {
   const res = await fetch(asaasBase(ambiente) + '/customers?limit=1', {
     headers: { access_token: apiKey },
+    signal: AbortSignal.timeout(ASAAS_TIMEOUT_MS),
   });
   return res.ok;
 }

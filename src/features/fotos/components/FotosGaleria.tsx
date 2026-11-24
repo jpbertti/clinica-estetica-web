@@ -16,7 +16,7 @@ function Coluna({ titulo, fotos }: { titulo: string; fotos: FotoArquivoModel[] }
             <figure key={f.id} className="overflow-hidden rounded-xl bg-soft-green">
               {f.url ? (
                 <a href={f.url} target="_blank" rel="noreferrer">
-                  <img src={f.url} alt={f.legenda ?? titulo} className="aspect-square w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={f.url} alt={f.legenda ?? titulo} className="aspect-square w-full object-cover" />
                 </a>
               ) : (
                 <div className="flex aspect-square w-full items-center justify-center text-primary">

@@ -114,7 +114,7 @@ export default function AdminAddEditProdutoPage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   const temFoto = !!(imagePreview || imagemUrl);
   // Novo produto começa com estoque 0: o aviso só aparece depois que há estoque digitado.
@@ -138,7 +138,7 @@ export default function AdminAddEditProdutoPage() {
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-green">
               {temFoto ? (
-                <img src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
                 <ShoppingBag className="h-8 w-8 text-primary" />
               )}

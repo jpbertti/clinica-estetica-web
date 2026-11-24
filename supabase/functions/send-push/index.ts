@@ -107,6 +107,8 @@ Deno.serve(async (req: Request) => {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         message,
+        // Serviço de push lento não segura os outros envios.
+        { timeout: 10_000 },
       );
       summary.enviados++;
     } catch (e) {

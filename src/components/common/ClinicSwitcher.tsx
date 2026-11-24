@@ -49,7 +49,7 @@ export function ClinicSwitcher({ compact }: Props) {
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-green">
           {ativa.logoUrl ? (
-            <img src={ativa.logoUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="eager" src={ativa.logoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <Building2 className="h-3.5 w-3.5 text-primary" />
           )}
@@ -86,7 +86,7 @@ export function ClinicSwitcher({ compact }: Props) {
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-green">
                   {c.logoUrl ? (
-                    <img src={c.logoUrl} alt="" className="h-full w-full object-cover" />
+                    <img loading="eager" src={c.logoUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <Building2 className="h-3.5 w-3.5 text-primary" />
                   )}

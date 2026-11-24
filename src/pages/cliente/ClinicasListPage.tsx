@@ -37,18 +37,40 @@ function haversineKm(a: Coord, b: Coord): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** Geocodifica um endereço via Nominatim (OpenStreetMap). Sem chave de API. */
+const GEO_CACHE = 'vellora:geo:v1';
+
+function lerGeoCache(): Record<string, Coord | null> {
+  try {
+    return JSON.parse(localStorage.getItem(GEO_CACHE) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Geocodifica um endereço via Nominatim (OpenStreetMap). Sem chave de API.
+ * Endereço de clínica quase não muda: guarda o resultado no navegador para não
+ * perguntar de novo (o Nominatim pede no máximo 1 consulta por segundo) e
+ * desiste em 8s se o serviço não responder.
+ */
 async function geocodeAddress(query: string): Promise<Coord | null> {
+  const cache = lerGeoCache();
+  if (query in cache) return cache[query];
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
       query
     )}`;
-    const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+    const res = await fetch(url, {
+      headers: { 'Accept-Language': 'pt-BR' },
+      signal: AbortSignal.timeout(8_000),
+    });
     const data = await res.json();
-    if (Array.isArray(data) && data[0]) {
-      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-    }
-    return null;
+    const coord =
+      Array.isArray(data) && data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
+    try {
+      localStorage.setItem(GEO_CACHE, JSON.stringify({ ...lerGeoCache(), [query]: coord }));
+    } catch {/* sem armazenamento: só não guarda */}
+    return coord;
   } catch {
     return null;
   }
@@ -231,7 +253,7 @@ export default function ClinicasListPage() {
                   >
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-divider bg-soft-green">
                       {c.capaUrl || c.logoUrl ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={(c.capaUrl ?? c.logoUrl) as string}
                           alt=""
                           className="h-full w-full object-cover"
@@ -355,7 +377,7 @@ function ClinicaCard({
       <div className="flex w-full items-center gap-3 p-3 md:hidden">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-divider bg-soft-green">
           {fotoUrl ? (
-            <img src={fotoUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={fotoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="font-display text-2xl font-bold text-primary">
               {clinica.nomeComercial.charAt(0).toUpperCase()}
@@ -395,14 +417,14 @@ function ClinicaCard({
       <div className="hidden md:flex md:flex-1 md:flex-col">
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-soft-green">
           {clinica.capaUrl ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={clinica.capaUrl}
               alt=""
               className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
             />
           ) : clinica.logoUrl ? (
             <div className="flex h-full w-full items-center justify-center">
-              <img src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
+              <img loading="lazy" decoding="async" src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
             </div>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-primary">

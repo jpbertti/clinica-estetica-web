@@ -2,18 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Printer } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { GraficoBarras, GraficoRosca } from '@/components/charts/Graficos';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
@@ -37,7 +26,7 @@ import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { useT, useI18n } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
-import { CHART_PALETTE, COLOR_ACCENT, COLOR_DIVIDER, COLOR_INK_MUTED, COLOR_PRIMARY } from '@/theme/tokens';
+import { CHART_PALETTE, COLOR_ACCENT, COLOR_PRIMARY } from '@/theme/tokens';
 
 const CATEGORY_TITLE_KEYS: Record<string, string> = {
   financeiro: 'report.financeiro.title',
@@ -284,7 +273,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
       </div>
 
       {loading ? (
-        <Loading />
+        <Loading variant="relatorio" />
       ) : errorMsg ? (
         <EmptyState
           title={tr('reldet.errorTitle')}
@@ -332,7 +321,7 @@ function ticketMedio(r: ProfessionalFinancialReport) {
 
 function FinancialView({ report }: { report: ProfessionalFinancialReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const porForma = relabelFormasPagamento(report.grossByPaymentMethod);
   return (
     <div className="flex flex-col gap-8">
@@ -351,15 +340,11 @@ function FinancialView({ report }: { report: ProfessionalFinancialReport | null 
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={report.grossByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={40} />
-                <Tooltip formatter={(v: number) => currency(v)} cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
-                <Bar dataKey="value" fill={COLOR_PRIMARY} radius={[6, 6, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
+            <GraficoBarras
+              dados={report.grossByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
+              formatar={currency}
+              titulo={tr('reldet.fin.evolution')}
+            />
           </Grafico>
         )}
       </Secao>
@@ -372,22 +357,11 @@ function FinancialView({ report }: { report: ProfessionalFinancialReport | null 
         {/* Com uma forma só, o anel repete a lista: mostra só a lista. */}
         {Object.keys(porForma).length > 1 && (
           <Grafico className="mb-3">
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie
-                  dataKey="value"
-                  data={Object.entries(porForma).map(([name, value]) => ({ name, value }))}
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={2}
-                >
-                  {Object.keys(porForma).map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v: number) => currency(v)} />
-              </PieChart>
-            </ResponsiveContainer>
+            <GraficoRosca
+              dados={Object.entries(porForma).map(([nome, valor]) => ({ nome, valor }))}
+              formatar={currency}
+              titulo={tr('reldet.byPayment')}
+            />
           </Grafico>
         )}
         <Breakdown data={porForma} format="currency" />
@@ -405,7 +379,7 @@ function FinancialView({ report }: { report: ProfessionalFinancialReport | null 
 // ====== Comissões (o que ela ganha) ==============================
 function CommissionView({ report }: { report: ProfessionalCommissionReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const temProdutos = Object.keys(report.porProduto).length > 0;
   return (
     <div className="flex flex-col gap-8">
@@ -443,15 +417,11 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={report.porDia.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={40} />
-                <Tooltip formatter={(v: number) => currency(v)} cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
-                <Bar dataKey="value" fill={COLOR_PRIMARY} radius={[6, 6, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
+            <GraficoBarras
+              dados={report.porDia.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
+              formatar={currency}
+              titulo={tr('reldet.com.byDayTitle')}
+            />
           </Grafico>
         )}
       </Secao>
@@ -485,7 +455,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 // ====== Operacional ==============================================
 function OperationalView({ report }: { report: OperationalReport | null }) {
   const tr = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const total = report.totalAgendamentos;
   return (
     <div className="flex flex-col gap-8">
@@ -525,15 +495,12 @@ function OperationalView({ report }: { report: OperationalReport | null }) {
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={report.appointmentsByDay.map((d) => ({ ...d, label: shortDate(d.date) }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
-                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
-                <Bar dataKey="value" name={tr('reldet.appointments')} fill={COLOR_PRIMARY} radius={[6, 6, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
+            <GraficoBarras
+              dados={report.appointmentsByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
+              nome={tr('reldet.appointments')}
+              inteiros
+              titulo={tr('reldet.op.apptsByDay')}
+            />
           </Grafico>
         )}
       </Secao>
@@ -572,7 +539,7 @@ function diaPorExtenso(weekday: number, lang: string) {
 function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; diasSemana: string[] }) {
   const tr = useT();
   const lang = useI18n((st) => st.lang);
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
   const hourly = report.hourlyData.filter((h) => h.count > 0);
   const total = hourly.reduce((acc, h) => acc + h.count, 0);
   const maxHora = Math.max(0, ...hourly.map((h) => h.count));
@@ -584,11 +551,11 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
   const destacaDia = diasPico.length < report.dailyData.filter((d) => d.count > 0).length;
   const fmtHora = (h: number) => `${String(h).padStart(2, '0')}h`;
   const valorHora =
-    horasPico.length === 0 ? '—'
+    horasPico.length === 0 ? tr('common.semDados')
       : horasPico.length === 1 ? fmtHora(horasPico[0].hour)
         : tr('reldet.peak.tiedHours', { n: horasPico.length });
   const valorDia =
-    diasPico.length === 0 ? '—'
+    diasPico.length === 0 ? tr('common.semDados')
       : diasPico.length <= 3
         ? new Intl.ListFormat(lang, { type: 'conjunction' }).format(
             diasPico.map((d, i) => (i === 0 ? diaPorExtenso(d.weekday, lang) : diaPorExtenso(d.weekday, lang).toLowerCase())),
@@ -610,19 +577,16 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={hourly.map((h) => ({ label: `${String(h.hour).padStart(2, '0')}h`, count: h.count }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
-                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
-                <Bar dataKey="count" name={tr('reldet.appointments')} radius={[6, 6, 0, 0]} maxBarSize={36}>
-                  {hourly.map((h) => (
-                    <Cell key={h.hour} fill={destacaHora && h.count === maxHora ? COLOR_ACCENT : COLOR_PRIMARY} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <GraficoBarras
+              dados={hourly.map((h) => ({
+                rotulo: fmtHora(h.hour),
+                valor: h.count,
+                cor: destacaHora && h.count === maxHora ? COLOR_ACCENT : COLOR_PRIMARY,
+              }))}
+              nome={tr('reldet.appointments')}
+              inteiros
+              titulo={tr('reldet.peak.byHour')}
+            />
             <p className="mt-2 text-sm text-ink-muted">{tr(destacaHora ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
           </Grafico>
         )}
@@ -633,19 +597,16 @@ function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; d
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={report.dailyData.map((d) => ({ label: diasSemana[d.weekday], count: d.count }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR_DIVIDER} vertical={false} />
-                <XAxis dataKey="label" stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} />
-                <YAxis stroke={COLOR_INK_MUTED} tick={{ fontSize: 11 }} width={32} allowDecimals={false} />
-                <Tooltip cursor={{ fill: COLOR_DIVIDER, opacity: 0.4 }} />
-                <Bar dataKey="count" name={tr('reldet.appointments')} radius={[6, 6, 0, 0]} maxBarSize={36}>
-                  {report.dailyData.map((d) => (
-                    <Cell key={d.weekday} fill={destacaDia && d.count === maxDia ? COLOR_ACCENT : COLOR_PRIMARY} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <GraficoBarras
+              dados={report.dailyData.map((d) => ({
+                rotulo: diasSemana[d.weekday],
+                valor: d.count,
+                cor: destacaDia && d.count === maxDia ? COLOR_ACCENT : COLOR_PRIMARY,
+              }))}
+              nome={tr('reldet.appointments')}
+              inteiros
+              titulo={tr('reldet.peak.byWeekday')}
+            />
             <p className="mt-2 text-sm text-ink-muted">{tr(destacaDia ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
           </Grafico>
         )}

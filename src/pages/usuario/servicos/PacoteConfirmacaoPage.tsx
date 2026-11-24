@@ -112,7 +112,7 @@ export default function PacoteConfirmacaoPage() {
               {/* Image */}
               <div className="lg:h-full">
                 {pacote.imagemUrl ? (
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={pacote.imagemUrl}
                     alt={pacote.titulo}
                     className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[600px]"
@@ -316,7 +316,7 @@ function SelectableProfessional({
         className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-divider"
       >
         {prof.avatarUrl ? (
-          <img src={prof.avatarUrl} alt="" className="h-full w-full object-cover" />
+          <img loading="lazy" decoding="async" src={prof.avatarUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <User className="h-5 w-5 text-black/40" />
         )}

@@ -293,7 +293,7 @@ function Miniatura({ url, icone, dourado }: { url?: string | null; icone: ReactN
         dourado ? 'bg-soft-gold' : 'bg-soft-green',
       )}
     >
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : icone}
+      {url ? <img loading="lazy" decoding="async" src={url} alt="" className="h-full w-full object-cover" /> : icone}
     </span>
   );
 }

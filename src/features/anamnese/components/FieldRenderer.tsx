@@ -116,7 +116,7 @@ export function FieldRenderer({ field, value, detailValue, readOnly, onChange, o
             disabled={readOnly}
             onChange={(e) => onChange(e.target.value || null)}
           >
-            <option value="">—</option>
+            <option value="">Selecione</option>
             {(field.options ?? []).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}

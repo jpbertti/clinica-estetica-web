@@ -164,7 +164,7 @@ export default function TermoAssinarPage() {
         <Card className="space-y-6">
           <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{termo.conteudoSnapshot}</div>
           <div className="border-t border-divider pt-4">
-            <img src={termo.assinaturaImagem} alt={tr('termo.signature')} className="h-24 object-contain" />
+            <img loading="lazy" decoding="async" src={termo.assinaturaImagem} alt={tr('termo.signature')} className="h-24 object-contain" />
             <p className="mt-1 border-t border-ink/40 pt-1 text-sm text-ink" style={{ maxWidth: 280 }}>
               {termo.assinanteNome}
             </p>

@@ -92,7 +92,7 @@ export default function AdminNfsePage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -189,13 +189,13 @@ export default function AdminNfsePage() {
                 {notas.map((n) => (
                   <tr key={n.id} className="border-b border-divider last:border-b-0">
                     <td className="px-4 py-3">{dateBR(n.criadoEm)}</td>
-                    <td className="px-4 py-3">{n.clienteNome ?? '—'}</td>
+                    <td className="px-4 py-3">{n.clienteNome ?? t('common.naoInformado')}</td>
                     <td className="px-4 py-3 text-right">{currency(n.valor)}</td>
                     <td className="px-4 py-3">{STATUS_KEY[n.status] ? t(STATUS_KEY[n.status]) : n.status}</td>
                     <td className="px-4 py-3">
                       {n.urlPdf ? (
                         <a href={n.urlPdf} target="_blank" rel="noreferrer" className="text-primary underline">{n.numero ?? 'PDF'}</a>
-                      ) : (n.numero ?? '—')}
+                      ) : (n.numero ?? t('common.naoInformado'))}
                     </td>
                   </tr>
                 ))}

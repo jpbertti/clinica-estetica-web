@@ -76,7 +76,7 @@ export function ComissaoPrint({
             <td style={td}>{totalQtd}</td>
             <td style={td}>{currency(totalFat)}</td>
             <td style={td}>{currency(totalCom)}</td>
-            <td style={td}>{totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '—'}</td>
+            <td style={td}>{totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '0%'}</td>
           </tr>
         </tbody>
       </table>

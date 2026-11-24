@@ -39,9 +39,9 @@ describe('lista de atalhos', () => {
     expect(/<ChevronRight[^>]*perigo \? 'text-status-error' : 'text-accent'/.test(s), 'Seta dourada no MenuItem').toBe(true);
   });
 
-  it('nome em Inter verde, ícone em círculo, um cartão só', () => {
+  it('nome em Playfair verde, ícone em círculo, um cartão só', () => {
     const s = readFileSync(path.join(SRC, COMPONENTE), 'utf-8');
-    expect(/font-display/.test(s), 'Sem Playfair no nome').toBe(false);
+    expect(/font-display text-base font-bold/.test(s), 'Nome em Playfair').toBe(true);
     expect(/rounded-full/.test(s), 'Ícone em círculo').toBe(true);
     expect(/divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card/.test(s), 'Cartão único dividido').toBe(true);
   });
@@ -56,15 +56,16 @@ describe('lista de atalhos', () => {
 
   it('ninguém monta a linha antiga (ícone + Playfair + seta) à mão', () => {
     const com = arquivos(SRC)
-      .filter((p) => rel(p) !== COMPONENTE)
+      // Opções de pagamento são cartões de escolha (fora da regra, ver DESIGN.md).
+      .filter((p) => rel(p) !== COMPONENTE && !rel(p).endsWith('OpcoesPagamentoPage.tsx'))
       .filter((p) => LINHA_ANTIGA.test(readFileSync(p, 'utf-8')))
       .map(rel);
     expect(com, `Lista de atalhos fora do MenuList: ${com.join(', ')}`).toEqual([]);
   });
 
-  it('cartões de escolha (Opções de pagamento) com nome em Inter e seta dourada', () => {
+  it('cartões de escolha (Opções de pagamento) com nome em Playfair e seta dourada', () => {
     const s = readFileSync(path.join(SRC, 'pages/usuario/agenda/OpcoesPagamentoPage.tsx'), 'utf-8');
-    expect(/font-display text-base font-bold/.test(s), 'Sem Playfair no nome da opção').toBe(false);
+    expect(/font-display text-base font-bold/.test(s), 'Nome da opção em Playfair').toBe(true);
     expect(/<ChevronRight[^>]*text-accent-bright/.test(s), 'Seta dourada (text-accent)').toBe(false);
   });
 });

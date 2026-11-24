@@ -38,7 +38,7 @@ export function Avatar({
   }
 
   return (
-    <img
+    <img loading="lazy" decoding="async"
       src={src}
       alt={name ?? 'Avatar'}
       className={cn('rounded-full object-cover', className)}

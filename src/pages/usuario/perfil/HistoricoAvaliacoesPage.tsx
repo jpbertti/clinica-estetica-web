@@ -132,7 +132,7 @@ function EvaluationCard({
 
       <div className="mt-4 flex items-start gap-3">
         {avaliacao.fotos && avaliacao.fotos.length > 0 && (
-          <img
+          <img loading="lazy" decoding="async"
             src={avaliacao.fotos[0]}
             alt=""
             className="h-20 w-20 shrink-0 rounded-[12px] object-cover border border-accent/20"

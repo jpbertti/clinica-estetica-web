@@ -54,7 +54,7 @@ export function MenuItem({
           {icone}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block text-base font-semibold', perigo ? 'text-status-error' : 'text-primary')}>{titulo}</span>
+          <span className={cn('block font-display text-base font-bold', perigo ? 'text-status-error' : 'text-primary')}>{titulo}</span>
           {descricao && <span className="block text-sm text-ink-muted">{descricao}</span>}
         </span>
         <ChevronRight className={cn('h-4 w-4 shrink-0', perigo ? 'text-status-error' : 'text-accent')} />

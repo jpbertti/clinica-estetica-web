@@ -112,7 +112,7 @@ export default function AdminGerenciadorPacotesPage() {
                 <div className="flex items-start gap-3">
                   <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
                     {p.imagemUrl ? (
-                      <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-accent">
                         <Layers className="h-5 w-5" />
@@ -121,7 +121,7 @@ export default function AdminGerenciadorPacotesPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
-                    <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? '—'}</p>
+                    <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? t('common.semDescricao')}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {promo ? (
                         <>

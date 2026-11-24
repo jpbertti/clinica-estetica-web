@@ -212,7 +212,7 @@ export default function AdminAddEditPacotePage() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   const temFoto = !!(imagePreview || imagemUrl);
   const temPromo = precoPromocional != null && precoPromocional > 0;
@@ -236,7 +236,7 @@ export default function AdminAddEditPacotePage() {
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-gold">
               {temFoto ? (
-                <img src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
                 <Layers className="h-8 w-8 text-accent" />
               )}

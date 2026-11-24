@@ -147,7 +147,7 @@ export default function AdminVincularPacotesPage() {
                     />
                     <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
                       {p.imagemUrl ? (
-                        <img src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
+                        <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-accent">
                           <Layers className="h-4 w-4" />

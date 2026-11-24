@@ -114,7 +114,7 @@ export default function OpcoesPagamentoPage() {
                 <CreditCard className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-primary">
+                <span className="block font-display text-base font-bold text-primary">
                   {t('opt.payOnlineTitle')}
                 </span>
                 <span className="block text-sm text-ink-light">
@@ -134,7 +134,7 @@ export default function OpcoesPagamentoPage() {
                 <Building2 className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-primary">
+                <span className="block font-display text-base font-bold text-primary">
                   {t('opt.payClinicTitle')}
                 </span>
                 <span className="block text-sm text-ink-light">

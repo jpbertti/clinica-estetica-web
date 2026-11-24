@@ -139,9 +139,9 @@ export default function AdminEscolherPlanoPage() {
                 <div className="pcheck"><Check /></div>
               </div>
               <div className="pdesc">{p.descricao ?? ''}</div>
-              <div className="pprice"><span className="cur">R$</span><span className="amt">{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '—'}</span><span className="per">/mês</span></div>
+              <div className="pprice"><span className="cur">R$</span><span className="amt">{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : 'sob consulta'}</span><span className="per">/mês</span></div>
               <div className="pannual">
-                {ciclo === 'mensal' ? 'Cobrado mensalmente' : <><b>{total != null ? currency(total) : '—'}</b> {ciclo === 'anual' ? 'ao ano · economize 2 meses' : 'no semestre'}</>}
+                {ciclo === 'mensal' ? 'Cobrado mensalmente' : <><b>{total != null ? currency(total) : 'Sob consulta'}</b> {ciclo === 'anual' ? 'ao ano · economize 2 meses' : 'no semestre'}</>}
               </div>
               <button className="select-btn" onClick={(e) => { e.stopPropagation(); selecionarEir(p.id); }}>{sel ? 'Plano selecionado' : 'Selecionar plano'}</button>
               <ul>
@@ -202,7 +202,7 @@ export default function AdminEscolherPlanoPage() {
       <div className="cta-bar" ref={ctaRef}>
         <div className="info">
           <div className="lbl">Plano selecionado</div>
-          <div className="val">{selPlano?.nome ?? '—'} {cycleName(ciclo)} {selPreco != null && <span>· {currency(selPreco)}/mês</span>}</div>
+          <div className="val">{selPlano?.nome ?? 'Nenhum plano'} {cycleName(ciclo)} {selPreco != null && <span>· {currency(selPreco)}/mês</span>}</div>
           <div className="note">{ciclo !== 'mensal' && selTotal != null ? `${currency(selTotal)} no ${ciclo === 'anual' ? 'ano' : 'semestre'} · ` : ''}{trialDias != null ? `${trialDias} dias grátis antes da 1ª cobrança` : 'renovação automática'}</div>
         </div>
         <button className="btn" onClick={continuar} disabled={!selected}>Continuar para pagamento <ArrowRight /></button>

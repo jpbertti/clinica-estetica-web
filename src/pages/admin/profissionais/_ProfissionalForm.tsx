@@ -86,7 +86,7 @@ export function ProfissionalForm({
         >
           <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
             {avatarPreview ? (
-              <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={avatarPreview} alt="" className="h-full w-full object-cover" />
             ) : (
               <UserIcon className="h-8 w-8 text-primary" />
             )}

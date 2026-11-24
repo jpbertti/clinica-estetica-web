@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { gsap } from 'gsap';
@@ -30,7 +30,12 @@ import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { useSmoothScroll } from '@/lib/useSmoothScroll';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { ThreeHeroBackground } from '@/components/landing/ThreeHeroBackground';
+import { HeroParticles } from '@/components/landing/HeroParticles';
+import { CaixaRegistradoraIcon } from '@/components/icons/MarcaIcons';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+
+/** Ícone dos blocos da landing: Lucide ou SVG próprio. */
+type IconeLanding = ComponentType<{ className?: string }>;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -42,7 +47,7 @@ const ID_SECTIONS = ['recursos', 'como-funciona', 'planos', 'faq'] as const;
 export default function LandingPage() {
   useSmoothScroll();
   useEffect(() => {
-    document.title = 'Vellora — Sistema para clínicas de estética';
+    document.title = 'Vellora - Sistema para clínicas de estética';
   }, []);
 
   // Recalcula as posições do ScrollTrigger quando tudo (fontes/imagens) carregar.
@@ -138,7 +143,7 @@ export default function LandingPage() {
           100% { transform: translateY(300%); opacity: 0; }
         }
 
-        /* Granulado de filme (SVG turbulence) — dá textura ao creme liso */
+        /* Granulado de filme (SVG turbulence): dá textura ao creme liso */
         .lp-grain {
           opacity: 0.05;
           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -194,8 +199,10 @@ function Header() {
     >
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
         <Link to="/" className="flex items-center gap-2">
-          <img
-            src="/vellora_escrito.png"
+          <img loading="eager"
+            src="/vellora_escrito.webp"
+            width={384}
+            height={109}
             alt="Vellora"
             className={cn('h-7 w-auto transition md:h-8', scrolled && 'brightness-0 invert')}
           />
@@ -337,13 +344,12 @@ function Hero() {
       <div
         ref={bgRef}
         aria-hidden
-        className="absolute inset-0 bg-cover bg-center will-change-transform"
-        style={{ backgroundImage: "url('/landing/hero.png')" }}
+        className="lp-hero-bg absolute inset-0 bg-cover bg-center will-change-transform"
       />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg via-bg/75 to-bg/5" />
 
-      {/* Partículas 3D (three.js) por cima da foto, atrás do conteúdo */}
-      <ThreeHeroBackground className="absolute inset-0 z-[1]" />
+      {/* Poeira dourada em profundidade (canvas 2D) por cima da foto, atrás do conteúdo */}
+      <HeroParticles className="absolute inset-0 z-[1]" />
 
       <div ref={contentRef} className="relative z-10 mx-auto w-full max-w-6xl px-4 py-12 md:px-6">
         <div className="max-w-3xl">
@@ -419,12 +425,12 @@ function Hero() {
 function Pains() {
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
-  const items: { k: string; icon?: LucideIcon; fa?: string }[] = [
+  const items: { k: string; icon: IconeLanding }[] = [
     { k: 'p1', icon: CalendarX2 },
-    { k: 'p2', fa: 'fa-brands fa-whatsapp' },
+    { k: 'p2', icon: WhatsAppIcon },
     { k: 'p3', icon: CalendarDays },
     { k: 'p4', icon: ClipboardList },
-    { k: 'p5', fa: 'fa-solid fa-cash-register' },
+    { k: 'p5', icon: CaixaRegistradoraIcon },
     { k: 'p6', icon: BarChart3 },
   ];
 
@@ -486,7 +492,7 @@ function Pains() {
                 )}
               >
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary ring-1 ring-primary/10 transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
-                  {Icon ? <Icon className="h-5 w-5" /> : <i className={cn('fa-fw text-[18px] leading-none', it.fa)} aria-hidden="true" />}
+                  <Icon className="h-5 w-5" />
                 </span>
                 <p className="text-sm leading-relaxed text-ink">{t(`lp.pain.${it.k}`)}</p>
               </li>
@@ -520,12 +526,12 @@ function Features() {
   const barRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
-  const feats: { k: string; icon?: LucideIcon; fa?: string }[] = [
+  const feats: { k: string; icon: IconeLanding }[] = [
     { k: 'agenda', icon: CalendarDays },
-    { k: 'whatsapp', fa: 'fa-brands fa-whatsapp' },
+    { k: 'whatsapp', icon: WhatsAppIcon },
     { k: 'prontuario', icon: ClipboardList },
     { k: 'fotos', icon: Camera },
-    { k: 'caixa', fa: 'fa-solid fa-cash-register' },
+    { k: 'caixa', icon: CaixaRegistradoraIcon },
     { k: 'relatorios', icon: BarChart3 },
     { k: 'pagamento', icon: CreditCard },
     { k: 'pacotes', icon: Package },
@@ -646,7 +652,7 @@ function Features() {
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="relative inline-flex w-fit rounded-2xl bg-soft-green p-3.5 text-primary transition-colors duration-500 group-hover:bg-white/10 group-hover:text-accent-bright">
-                  {Icon ? <Icon className="h-7 w-7" /> : <i className={cn('fa-fw text-[28px] leading-none', f.fa)} aria-hidden="true" />}
+                  <Icon className="h-7 w-7" />
                 </span>
                 <div className="relative">
                   <h3 className="font-display text-2xl font-bold text-primary transition-colors duration-500 group-hover:text-white">
@@ -1293,7 +1299,7 @@ function PwaStepImage({ src, step }: { src: string; step: number }) {
           <span className="text-[10px] leading-tight text-ink/30">passo {step}</span>
         </div>
       ) : (
-        <img
+        <img loading="lazy" decoding="async"
           src={src}
           alt={`Passo ${step}`}
           className="h-full w-full object-cover object-top"
@@ -1417,7 +1423,7 @@ function FloatingControls() {
         title={t('lp.wa.aria')}
         className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elev transition hover:scale-105"
       >
-        <i className="fa-brands fa-whatsapp text-[30px] leading-none" aria-hidden="true" />
+        <WhatsAppIcon className="h-8 w-8" />
       </a>
     </div>
   );
@@ -1432,7 +1438,7 @@ function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
-            <img src="/vellora_escrito.png" alt="Vellora" className="h-8 w-auto brightness-0 invert" />
+            <img loading="lazy" decoding="async" src="/vellora_escrito.webp" width={384} height={109} alt="Vellora" className="h-8 w-auto brightness-0 invert" />
             <p className="mt-3 text-sm text-white/70">{t('lp.footer.tagline')}</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

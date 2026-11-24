@@ -64,7 +64,7 @@ export default function AdminEditProcedimentoPage() {
     r.readAsDataURL(file);
   };
 
-  if (!values) return <Loading />;
+  if (!values) return <Loading variant="formulario" linhas={4} />;
 
   const handleSave = async () => {
     const fieldErrors = validateProcedimentoFields(values, t);
