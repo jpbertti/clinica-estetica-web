@@ -15,6 +15,7 @@ import type {
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -284,13 +285,17 @@ export default function AdminFidelidadePage() {
                   className="mt-3"
                   label={r.tipo === 'desconto_percentual' ? t('fid.valuePercent') : t('fid.valueReais')}
                 >
-                  <input
-                    type="number"
-                    min={0}
-                    value={r.valor ?? 0}
-                    onChange={(e) => patchReward(r._key, { valor: Number(e.target.value) })}
-                    className="input-field !py-2"
-                  />
+                  {r.tipo === 'desconto_percentual' ? (
+                    <input
+                      type="number"
+                      min={0}
+                      value={r.valor ?? 0}
+                      onChange={(e) => patchReward(r._key, { valor: Number(e.target.value) })}
+                      className="input-field num !py-2"
+                    />
+                  ) : (
+                    <MoneyInput value={r.valor} onChange={(v) => patchReward(r._key, { valor: v ?? 0 })} />
+                  )}
                 </Field>
               )}
 

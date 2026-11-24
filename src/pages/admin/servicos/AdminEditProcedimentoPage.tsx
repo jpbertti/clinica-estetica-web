@@ -104,8 +104,8 @@ export default function AdminEditProcedimentoPage() {
   };
 
   return (
-    <div>
-      <PageHeader title={t('procf.editTitle')} subtitle={values.nome} />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/servicos')} title={t('procf.editTitle')} subtitle={values.nome} />
 
       <ProcedimentoForm
         values={values}
@@ -117,16 +117,14 @@ export default function AdminEditProcedimentoPage() {
         clearError={(field) => setErrors((p) => ({ ...p, [field]: undefined }))}
       />
 
-      <div className="mt-6 flex justify-end gap-3">
-        <Button
-          variant="text"
+      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="cancel"
           onClick={() => navigate('/admin/servicos')}
           disabled={saving}
-          className="text-accent hover:bg-accent/10"
         >
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
           {t('common.saveChanges')}
         </Button>
       </div>

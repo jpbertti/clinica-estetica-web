@@ -21,7 +21,7 @@ export function Tabs<T extends string | number>({
   return (
     <div
       role="tablist"
-      className={cn('concentric no-scrollbar fade-x flex gap-1 overflow-x-auto border border-divider bg-white shadow-card', className)}
+      className={cn('concentric no-scrollbar fade-x flex gap-1 overflow-x-auto border border-divider bg-bg-card shadow-card', className)}
     >
       {items.map((tb) => {
         const ativo = tb.id === value;

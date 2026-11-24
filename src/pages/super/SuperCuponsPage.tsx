@@ -5,6 +5,7 @@ import { couponsRepo, type CupomInput } from '@/repositories/coupons';
 import type { CupomModel, CupomTipo } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
@@ -145,7 +146,11 @@ export default function SuperCuponsPage() {
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.value')}</span>
-              <input className="input-field" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder={form.tipo === 'percentual' ? '10' : '20,00'} inputMode="decimal" />
+              {form.tipo === 'reais' ? (
+                <MoneyInput value={Number(form.valor) || null} onChange={(v) => setForm({ ...form, valor: v == null ? '' : v.toFixed(2) })} />
+              ) : (
+                <input className="input-field num" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder="10" inputMode="decimal" />
+              )}
             </label>
             <label className="block sm:col-span-2 lg:col-span-1">
               <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.desc')}</span>
@@ -166,7 +171,7 @@ export default function SuperCuponsPage() {
           </label>
           <div className="mt-4 flex gap-2">
             <Button onClick={save} disabled={saving}>{saving ? t('common.saving') : t('scp.save')}</Button>
-            <Button variant="outline" onClick={() => setForm(null)}>{t('scp.cancel')}</Button>
+            <Button variant="cancel" onClick={() => setForm(null)}>{t('scp.cancel')}</Button>
           </div>
         </Card>
       )}

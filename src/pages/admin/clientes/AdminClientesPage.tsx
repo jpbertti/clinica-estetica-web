@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, RotateCcw, Search, UserPlus } from 'lucide-react';
+import { ChevronRight, Plus, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/common/Avatar';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
@@ -38,12 +37,11 @@ export default function AdminClientesPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterKey>('todos');
 
-  const { data = EMPTY_CLIENTS, isLoading: loading, refetch } = useQuery({
+  const { data = EMPTY_CLIENTS, isLoading: loading } = useQuery({
     queryKey: ['admin', 'clientes', clinicaAtivaId],
     enabled: !!clinicaAtivaId,
     queryFn: () => clientsRepo.listWithStats(clinicaAtivaId as string),
   });
-  const load = () => { refetch(); };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -71,54 +69,55 @@ export default function AdminClientesPage() {
     return Date.now() - criado < THIRTY_DAYS && !c.temConcluido;
   };
 
+  const novo = () => navigate(`${base}/clientes/novo`);
+  const filtroLabel = t(FILTERS.find((f) => f.key === filter)!.labelKey);
+
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={profBack}
         title={t('nav.clientes')}
-        subtitle={`${data.length} ${data.length === 1 ? t('cli.registered1') : t('cli.registeredN')}`}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
-            {t('cli.new')}
-          </Button>
+          <>
+            {/* Celular: só ícone */}
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('cli.new')}>
+              <span className="sr-only">{t('cli.new')}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+              {t('cli.new')}
+            </Button>
+          </>
         }
       />
 
-      <Card className="mb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex-1 min-w-[220px]">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
-              placeholder={t('cli.searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={load}
-            className="rounded-lg border border-divider bg-white p-3 text-primary hover:bg-bg"
-            title={t('common.recarregar')}
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+      {/* Busca + filtros, sem moldura */}
+      <div className="mb-8 flex flex-col gap-4">
+        <Input
+          leftIcon={<Search className="h-4 w-4" />}
+          placeholder={t('cli.searchPlaceholder')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label={t('cli.searchPlaceholder')}
+        />
+        <div className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
           {FILTERS.map((f) => (
             <button
               key={f.key}
+              type="button"
               onClick={() => setFilter(f.key)}
+              aria-pressed={filter === f.key}
               className={cn(
-                'rounded-full px-4 py-1.5 text-xs font-semibold transition-colors',
+                'press h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors',
                 filter === f.key
-                  ? 'bg-primary text-white shadow-card'
-                  : 'bg-bg text-ink hover:bg-soft-green'
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-divider bg-bg-card text-ink hover:border-primary/40'
               )}
             >
               {t(f.labelKey)}
             </button>
           ))}
         </div>
-      </Card>
+      </div>
 
       {loading ? (
         <Loading />
@@ -129,39 +128,49 @@ export default function AdminClientesPage() {
           description={search ? t('cli.tryOtherSearch') : t('cli.registerFirst')}
           action={
             !search ? (
-              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/clientes/novo`)}>
+              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
                 {t('cli.register')}
               </Button>
             ) : undefined
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => navigate(`${base}/clientes/${c.id}`)}
-              className="flex items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card transition hover:bg-bg"
-            >
-              <Avatar src={c.avatarUrl} name={c.nomeCompleto} size={56} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-display text-base font-bold text-primary">
-                    {c.nomeCompleto}
-                  </p>
-                  {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
-                  {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
-                </div>
-                <p className="truncate text-xs text-ink-muted">{c.email ?? '—'}</p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {c.ultimoAgendamento
-                    ? `${t('cli.lastService')} ${dateBR(c.ultimoAgendamento)}`
-                    : t('cli.noAppointments')}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
+        <section>
+          <p className="eyebrow">{filtroLabel}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {filtered.length === 1 ? t('cli.countOne') : t('cli.countMany', { n: filtered.length })}
+          </h2>
+          <ul className="anim-stagger divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            {filtered.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`${base}/clientes/${c.id}`)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+                >
+                  <Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-base font-semibold text-primary">{c.nomeCompleto}</p>
+                      {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
+                      {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
+                    </div>
+                    <p className="truncate text-sm text-ink-muted">
+                      {c.ultimoAgendamento ? (
+                        <>
+                          {t('cli.lastShort')} <span className="num">{dateBR(c.ultimoAgendamento)}</span>
+                        </>
+                      ) : (
+                        t('cli.noAppointments')
+                      )}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

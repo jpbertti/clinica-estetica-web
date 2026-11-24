@@ -308,7 +308,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     });
     if (upErr) throw upErr;
     const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
-    await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
+    const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
+    if (perfilErr) throw perfilErr;
     await get().refreshProfile();
   },
 

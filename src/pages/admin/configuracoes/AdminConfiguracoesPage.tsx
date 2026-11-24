@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import {
   Building2,
   Camera,
-  ChevronRight,
   Clock,
   CreditCard,
   DollarSign,
@@ -25,6 +24,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -249,75 +249,74 @@ export default function AdminConfiguracoesPage() {
           </Card>
 
           <div>
-            <h2 className="mb-4 font-display text-base font-bold text-primary">{t('cfg.shortcuts')}</h2>
-            <div className="space-y-3">
-              <ShortcutCard
-                icon={<Info className="h-5 w-5" />}
-                title={t('cfg.scDetails')}
-                subtitle={t('cfg.scDetailsSub')}
+            <MenuList grupo={t('cfg.shortcuts')}>
+              <MenuItem
+                icone={<Info />}
+                titulo={t('cfg.scDetails')}
+                descricao={t('cfg.scDetailsSub')}
                 onClick={() => navigate('/admin/configuracoes/detalhes')}
               />
-              <ShortcutCard
-                icon={<Clock className="h-5 w-5" />}
-                title={t('cfg.scHours')}
-                subtitle={t('cfg.scHoursSub')}
+              <MenuItem
+                icone={<Clock />}
+                titulo={t('cfg.scHours')}
+                descricao={t('cfg.scHoursSub')}
                 onClick={() => navigate('/admin/horarios')}
               />
-              <ShortcutCard
-                icon={<DollarSign className="h-5 w-5" />}
-                title={t('cfg.scFees')}
-                subtitle={t('cfg.scFeesSub')}
+              <MenuItem
+                icone={<DollarSign />}
+                titulo={t('cfg.scFees')}
+                descricao={t('cfg.scFeesSub')}
                 onClick={() => navigate('/admin/configuracoes/taxas')}
               />
-              <ShortcutCard
-                icon={<CreditCard className="h-5 w-5" />}
-                title={t('cfg.scPayments')}
-                subtitle={t('cfg.scPaymentsSub')}
+              <MenuItem
+                icone={<CreditCard />}
+                titulo={t('cfg.scPayments')}
+                descricao={t('cfg.scPaymentsSub')}
                 onClick={() => navigate('/admin/configuracoes/pagamentos')}
               />
-              <ShortcutCard
-                icon={<FileCheck2 className="h-5 w-5" />}
-                title={t('cfg.scNfse')}
-                subtitle={t('cfg.scNfseSub')}
+              <MenuItem
+                icone={<FileCheck2 />}
+                titulo={t('cfg.scNfse')}
+                descricao={t('cfg.scNfseSub')}
                 onClick={() => navigate('/admin/configuracoes/nfse')}
               />
-              <ShortcutCard
-                icon={<Tag className="h-5 w-5" />}
-                title={t('promo.title')}
-                subtitle={t('cfg.scPromosSub')}
+              <MenuItem
+                icone={<Tag />}
+                titulo={t('promo.title')}
+                descricao={t('cfg.scPromosSub')}
                 onClick={() => navigate('/admin/promocoes')}
               />
-              <ShortcutCard
-                icon={<Gift className="h-5 w-5" />}
-                title={t('nav.fidelidade')}
-                subtitle={t('cfg.scFidelidadeSub')}
+              <MenuItem
+                icone={<Gift />}
+                titulo={t('nav.fidelidade')}
+                descricao={t('cfg.scFidelidadeSub')}
                 onClick={() => navigate('/admin/fidelidade')}
               />
-              <ShortcutCard
-                icon={<FileText className="h-5 w-5" />}
-                title={t('cfg.scFichas')}
-                subtitle={t('cfg.scFichasSub')}
+              <MenuItem
+                icone={<FileText />}
+                titulo={t('cfg.scFichas')}
+                descricao={t('cfg.scFichasSub')}
                 onClick={() => navigate('/admin/modelos-ficha')}
               />
-              <ShortcutCard
-                icon={<FileSignature className="h-5 w-5" />}
-                title={t('cfg.scTermos')}
-                subtitle={t('cfg.scTermosSub')}
+              <MenuItem
+                icone={<FileSignature />}
+                titulo={t('cfg.scTermos')}
+                descricao={t('cfg.scTermosSub')}
                 onClick={() => navigate('/admin/modelos-termo')}
               />
-              <ShortcutCard
-                icon={<Images className="h-5 w-5" />}
-                title={t('cfg.scFotos')}
-                subtitle={t('cfg.scFotosSub')}
+              <MenuItem
+                icone={<Images />}
+                titulo={t('cfg.scFotos')}
+                descricao={t('cfg.scFotosSub')}
                 onClick={() => navigate('/admin/clientes')}
               />
-              <ShortcutCard
-                icon={<KeyRound className="h-5 w-5" />}
-                title={t('prof.perfil.changePassword')}
-                subtitle={t('cfg.scPasswordSub')}
+              <MenuItem
+                icone={<KeyRound />}
+                titulo={t('prof.perfil.changePassword')}
+                descricao={t('cfg.scPasswordSub')}
                 onClick={() => navigate('/alterar-senha')}
               />
-            </div>
+            </MenuList>
           </div>
         </div>
 
@@ -435,31 +434,5 @@ export default function AdminConfiguracoesPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-function ShortcutCard({
-  icon,
-  title,
-  subtitle,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-card transition-colors hover:bg-bg"
-    >
-      <span className="shrink-0 rounded-md bg-primary/10 p-2 text-primary">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-sm font-bold text-primary">{title}</p>
-        <p className="truncate text-xs text-ink-muted">{subtitle}</p>
-      </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-accent" />
-    </button>
   );
 }

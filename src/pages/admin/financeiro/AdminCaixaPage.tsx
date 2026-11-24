@@ -6,6 +6,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   Banknote,
+  ChevronRight,
   Building,
   CreditCard,
   HandCoins,
@@ -24,10 +25,11 @@ import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency, currencyInputToCents, currencyMaskFromCents, dateTimeBR } from '@/utils/format';
+import { currency, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -104,27 +106,30 @@ export default function AdminCaixaPage() {
     (stats?.totalEntradas ?? 0) -
     (stats?.totalSaidas ?? 0);
 
+  const goHistory = () => navigate(`${base}/caixa/historico`);
+
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={profBack}
         title={t('nav.caixa')}
-        subtitle={caixa ? t('caixa.openSubtitle') : t('caixa.noneSubtitle')}
         actions={
-          <Button
-            variant="text"
-            leftIcon={<History className="h-4 w-4" />}
-            onClick={() => navigate(`${base}/caixa/historico`)}
-          >
-            {t('caixa.history')}
-          </Button>
+          <>
+            {/* Celular: só ícone */}
+            <button type="button" onClick={goHistory} className="icon-btn sm:hidden" aria-label={t('caixa.history')} title={t('caixa.history')}>
+              <History className="h-5 w-5" />
+            </button>
+            <Button variant="outline" leftIcon={<History className="h-4 w-4" />} onClick={goHistory} className="hidden sm:inline-flex">
+              {t('caixa.history')}
+            </Button>
+          </>
         }
       />
 
       {loading ? (
         <Loading />
       ) : !caixa ? (
-        <ClosedState onOpen={() => setOpenModal('open')} onHistory={() => navigate(`${base}/caixa/historico`)} />
+        <ClosedState onOpen={() => setOpenModal('open')} onHistory={goHistory} />
       ) : (
         <OpenState
           caixa={caixa}
@@ -197,23 +202,21 @@ export default function AdminCaixaPage() {
 function ClosedState({ onOpen, onHistory }: { onOpen: () => void; onHistory: () => void }) {
   const t = useT();
   return (
-    <Card className="flex flex-col items-center py-12 text-center">
-      <div className="rounded-full bg-bg p-4">
-        <Lock className="h-10 w-10 text-ink-muted" />
-      </div>
-      <h2 className="mt-4 font-display text-2xl font-bold text-primary">{t('caixa.closedTitle')}</h2>
-      <p className="mt-2 max-w-sm text-sm text-ink-muted">
-        {t('caixa.closedDesc')}
-      </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
-        <Button leftIcon={<LockOpen className="h-4 w-4" />} onClick={onOpen}>
-          {t('caixa.openToday')}
-        </Button>
-        <Button variant="outline" leftIcon={<History className="h-4 w-4" />} onClick={onHistory}>
-          {t('caixa.accessPrevious')}
-        </Button>
-      </div>
-    </Card>
+    <EmptyState
+      icon={<Lock className="h-7 w-7" />}
+      title={t('caixa.closedTitle')}
+      description={t('caixa.closedDesc')}
+      action={
+        <div className="flex flex-col items-center gap-2">
+          <Button leftIcon={<LockOpen className="h-4 w-4" />} onClick={onOpen}>
+            {t('caixa.openToday')}
+          </Button>
+          <Button variant="text" leftIcon={<History className="h-4 w-4" />} onClick={onHistory}>
+            {t('caixa.accessPrevious')}
+          </Button>
+        </div>
+      }
+    />
   );
 }
 
@@ -282,95 +285,97 @@ function OpenState({
     }[detail.kind];
   })();
 
-  return (
-    <div className="space-y-6">
-      <Card className="surface-dark">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-accent-bright">{t('caixa.expectedBalance')}</p>
-            <p className="num text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
-            <p className="mt-1 text-xs text-white/70">
-              {t('caixa.openedAt')} {dateTimeBR(caixa.abertoEm)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-medium text-accent-bright">{t('caixa.initialBalance')}</p>
-            <p className="num text-xl font-bold text-white">{currency(caixa.saldoInicial)}</p>
-          </div>
-        </div>
-      </Card>
+  const formas = stats ? Object.entries(stats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0 || v.transacoes.length > 0) : [];
+  const nMov = stats?.numMovimentacoes ?? 0;
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MetricCard
-          label={t('caixa.entradas')}
-          value={currency(stats?.totalEntradas ?? 0)}
-          icon={<ArrowDownCircle className="h-5 w-5" />}
-          tone="success"
-          onClick={() => setDetail({ kind: 'entradas' })}
-        />
-        <MetricCard
-          label={t('caixa.saidas')}
-          value={currency(stats?.totalApenasSaidas ?? 0)}
-          icon={<ArrowUpCircle className="h-5 w-5" />}
-          tone="error"
-          onClick={() => setDetail({ kind: 'saidas' })}
-        />
-        <MetricCard
-          label={t('caixa.sangrias')}
-          value={currency(stats?.totalSangrias ?? 0)}
-          icon={<TrendingDown className="h-5 w-5" />}
-          tone="warning"
-          onClick={() => setDetail({ kind: 'sangrias' })}
-        />
-        <MetricCard
-          label={t('caixa.movimentacoes')}
-          value={String(stats?.numMovimentacoes ?? 0)}
-          icon={<Wallet className="h-5 w-5" />}
-          onClick={() => setDetail({ kind: 'movimentacoes' })}
-        />
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Saldo + ações do caixa, tudo na primeira tela */}
+      <div className="flex flex-col gap-3">
+        <div className="surface-dark concentric p-5 shadow-card">
+          <p className="text-sm font-medium text-accent-bright">{t('caixa.expectedBalance')}</p>
+          <p className="num text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
+          <p className="mt-2 text-sm text-white/75">
+            {t('caixa.initialBalance')} <span className="num">{currency(caixa.saldoInicial)}</span>
+            {' · '}
+            {t('caixa.openedAtShort')} <span className="num">{timeBR(caixa.abertoEm)}</span>
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" leftIcon={<TrendingDown className="h-4 w-4" />} onClick={onSangria}>
+            {t('caixa.sangriaShort')}
+          </Button>
+          <Button variant="danger" leftIcon={<Lock className="h-4 w-4" />} onClick={onClose}>
+            {t('caixa.closeCash')}
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.byPayment')}</h3>
-        {stats && Object.entries(stats.porMeioPagamento).some(([, v]) => v.valorTotal > 0) ? (
-          <ul className="divide-y divide-divider">
-            {Object.entries(stats.porMeioPagamento).map(([forma, info]) => {
-              if (info.valorTotal === 0 && info.transacoes.length === 0) return null;
-              return (
-                <li key={forma}>
-                  <button
-                    type="button"
-                    onClick={() => setDetail({ kind: 'forma', forma })}
-                    className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-bg/60"
-                  >
-                    <span className="rounded-md bg-soft-green p-2 text-primary">
-                      <FormaIcon forma={forma} />
-                    </span>
-                    <div className="flex-1">
-                      <p className="font-semibold text-primary">{formaLabel(t, forma)}</p>
-                      <p className="text-xs text-ink-muted">
-                        {info.transacoes.length} {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')} · {t('caixa.seeDetails')}
-                      </p>
-                    </div>
-                    <p className="num text-base font-bold text-primary">{currency(info.valorTotal)}</p>
-                  </button>
-                </li>
-              );
-            })}
+      <section>
+        <p className="eyebrow">{nMov === 0 ? t('caixa.movNone') : nMov === 1 ? t('caixa.movOne') : t('caixa.movMany', { n: nMov })}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('caixa.flowTitle')}</h2>
+        <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+          <FlowRow
+            label={t('caixa.entradas')}
+            value={currency(stats?.totalEntradas ?? 0)}
+            icon={<ArrowDownCircle className="h-5 w-5" />}
+            tone="success"
+            onClick={() => setDetail({ kind: 'entradas' })}
+          />
+          <FlowRow
+            label={t('caixa.saidas')}
+            value={`− ${currency(stats?.totalApenasSaidas ?? 0)}`}
+            icon={<ArrowUpCircle className="h-5 w-5" />}
+            tone="error"
+            onClick={() => setDetail({ kind: 'saidas' })}
+          />
+          <FlowRow
+            label={t('caixa.sangrias')}
+            value={`− ${currency(stats?.totalSangrias ?? 0)}`}
+            icon={<TrendingDown className="h-5 w-5" />}
+            tone="warning"
+            onClick={() => setDetail({ kind: 'sangrias' })}
+          />
+        </ul>
+        {nMov > 0 && (
+          <Button variant="text" className="mt-2" onClick={() => setDetail({ kind: 'movimentacoes' })}>
+            {t('caixa.allTransactions')}
+          </Button>
+        )}
+      </section>
+
+      <section>
+        <p className="eyebrow">{t('caixa.received')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('reldet.byPayment')}</h2>
+        {formas.length > 0 ? (
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            {formas.map(([forma, info]) => (
+              <li key={forma}>
+                <button
+                  type="button"
+                  onClick={() => setDetail({ kind: 'forma', forma })}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+                >
+                  <span className="rounded-full bg-soft-green p-2 text-primary">
+                    <FormaIcon forma={forma} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-semibold text-primary">{formaLabel(t, forma)}</p>
+                    <p className="text-sm text-ink-muted">
+                      <span className="num">{info.transacoes.length}</span>{' '}
+                      {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')}
+                    </p>
+                  </div>
+                  <p className="num text-base font-semibold text-ink">{currency(info.valorTotal)}</p>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
+                </button>
+              </li>
+            ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">{t('caixa.noTransactions')}</p>
+          <EmptyState variant="compact" icon={<Wallet className="h-6 w-6" />} title={t('caixa.noTransactions')} />
         )}
-      </Card>
-
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="outline" leftIcon={<TrendingDown className="h-4 w-4" />} onClick={onSangria}>
-          {t('caixa.registerSangria')}
-        </Button>
-        <Button variant="danger" leftIcon={<Lock className="h-4 w-4" />} onClick={onClose}>
-          {t('caixa.closeCash')}
-        </Button>
-      </div>
+      </section>
 
       <DetailModal
         open={!!detail}
@@ -408,7 +413,7 @@ function DetailModal({
           <p className="text-xs text-ink-muted">
             {rows.length} {rows.length === 1 ? t('caixa.item1') : t('caixa.itemN')}
           </p>
-          <p className="num text-lg font-bold text-primary">{currency(total)}</p>
+          <p className="num text-lg font-bold text-ink">{currency(total)}</p>
         </div>
       }
     >
@@ -427,19 +432,19 @@ function DetailModal({
                 <FormaIcon forma={r.meio ?? 'outro'} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-primary">{r.titulo}</p>
+                <p className="truncate text-base font-semibold text-primary">{r.titulo}</p>
                 {r.subtitulo && (
-                  <p className="truncate text-xs text-ink-muted">{r.subtitulo}</p>
+                  <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
-                <p className="text-xs text-ink-muted">
+                <p className="text-sm text-ink-muted">
                   {r.meio ? formaLabel(t, r.meio) : '—'}
                   {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
                 </p>
               </div>
               <p
                 className={cn(
-                  'whitespace-nowrap font-display text-base font-bold',
-                  r.saida ? 'text-status-error' : 'text-primary'
+                  'num whitespace-nowrap text-base font-semibold',
+                  r.saida ? 'text-status-error' : 'text-ink'
                 )}
               >
                 {r.saida ? '-' : ''}
@@ -453,7 +458,7 @@ function DetailModal({
   );
 }
 
-function MetricCard({
+function FlowRow({
   label,
   value,
   icon,
@@ -463,37 +468,28 @@ function MetricCard({
   label: string;
   value: string;
   icon: React.ReactNode;
-  tone?: 'success' | 'error' | 'warning';
-  onClick?: () => void;
+  tone: 'success' | 'error' | 'warning';
+  onClick: () => void;
 }) {
-  const TONE: Record<string, string> = {
-    success: 'text-status-success',
-    error: 'text-status-error',
-    warning: 'text-status-warning',
-  };
-  const inner = (
-    <>
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-semibold text-ink-muted">{label}</p>
-        <span className={tone ? TONE[tone] : 'text-accent'}>{icon}</span>
-      </div>
-      <p className={cn('num text-xl font-bold', tone ? TONE[tone] : 'text-primary')}>
-        {value}
-      </p>
-    </>
-  );
-  if (onClick) {
-    return (
+  const TONE = {
+    success: 'bg-status-success-light text-status-success',
+    error: 'bg-status-error-light text-status-error',
+    warning: 'bg-status-warning-light text-status-warning',
+  } as const;
+  return (
+    <li>
       <button
         type="button"
         onClick={onClick}
-        className="rounded-lg bg-bg-card p-5 text-left shadow-card transition hover:shadow-elev focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
       >
-        {inner}
+        <span className={cn('rounded-full p-2', TONE[tone])}>{icon}</span>
+        <p className="flex-1 text-base font-semibold text-primary">{label}</p>
+        <p className="num text-base font-semibold text-ink">{value}</p>
+        <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
       </button>
-    );
-  }
-  return <Card>{inner}</Card>;
+    </li>
+  );
 }
 
 function OpenCaixaModal({
@@ -524,11 +520,9 @@ function OpenCaixaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button
-            variant="text"
+          <Button variant="cancel"
             onClick={onClose}
             disabled={saving}
-            className="text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </Button>
@@ -545,11 +539,10 @@ function OpenCaixaModal({
         </div>
       }
     >
-      <Input
+      <MoneyInput
         label={t('caixa.initialCash')}
-        inputMode="numeric"
-        value={currencyMaskFromCents(saldoCents)}
-        onChange={(e) => setSaldoCents(currencyInputToCents(e.target.value))}
+        value={saldoCents / 100}
+        onChange={(v) => setSaldoCents(Math.round((v ?? 0) * 100))}
         hint={t('caixa.initialCashHint')}
       />
     </Modal>
@@ -589,7 +582,7 @@ function SangriaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="text" onClick={onClose} disabled={saving}>
+          <Button variant="cancel" onClick={onClose} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button
@@ -608,11 +601,10 @@ function SangriaModal({
       }
     >
       <div className="space-y-3">
-        <Input
+        <MoneyInput
           label={t('common.valor')}
-          inputMode="numeric"
-          value={currencyMaskFromCents(valorCents)}
-          onChange={(e) => setValorCents(currencyInputToCents(e.target.value))}
+          value={valorCents / 100}
+          onChange={(v) => setValorCents(Math.round((v ?? 0) * 100))}
         />
         <Input
           label={t('caixa.reason')}
@@ -668,7 +660,7 @@ function CloseCaixaModal({
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="text" onClick={onClose} disabled={saving}>
+          <Button variant="cancel" onClick={onClose} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button
@@ -690,11 +682,10 @@ function CloseCaixaModal({
           <p className="text-xs text-primary/70">{t('caixa.expectedBalance')}</p>
           <p className="num text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
         </div>
-        <Input
+        <MoneyInput
           label={t('caixa.countedFinal')}
-          inputMode="numeric"
-          value={currencyMaskFromCents(saldoRealCents)}
-          onChange={(e) => setSaldoRealCents(currencyInputToCents(e.target.value))}
+          value={saldoRealCents / 100}
+          onChange={(v) => setSaldoRealCents(Math.round((v ?? 0) * 100))}
         />
         {Math.abs(diff) > 0.01 && (
           <p

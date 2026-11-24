@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Spinner } from './Spinner';
 
-type Variant = 'primary' | 'outline' | 'text' | 'danger';
+type Variant = 'primary' | 'outline' | 'text' | 'danger' | 'cancel';
 type Size = 'sm' | 'md' | 'lg';
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -18,6 +18,8 @@ const VARIANT: Record<Variant, string> = {
   outline: 'border border-primary text-primary hover:bg-primary-50',
   text: 'text-primary hover:bg-primary-50',
   danger: 'bg-status-error text-white hover:opacity-90',
+  // Cancelar / fechar sem salvar: sempre dourado (DESIGN.md › Texto). Cancelar que destrói algo usa danger.
+  cancel: 'text-accent hover:bg-accent/10',
 };
 
 // Alturas fixas (DESIGN.md › Botões): lg 48 (ação principal da tela), md 44, sm 36.

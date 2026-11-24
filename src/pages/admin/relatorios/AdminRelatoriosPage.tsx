@@ -5,7 +5,6 @@ import {
   Activity,
   BarChart3,
   CalendarDays,
-  ChevronRight,
   Clock,
   DollarSign,
   PiggyBank,
@@ -18,6 +17,7 @@ import {
 import { reportsRepo } from '@/repositories/reports';
 import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
@@ -176,27 +176,20 @@ export default function AdminRelatoriosPage() {
       <div className="space-y-6">
         {Object.entries(grouped).map(([sectionKey, items]) => {
           const grid = (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <MenuList>
               {items.map((r) => {
                 const Icon = r.icon;
                 return (
-                  <button
+                  <MenuItem
                     key={r.id}
+                    icone={<Icon />}
+                    titulo={t(r.titleKey)}
+                    descricao={t(r.descKey)}
                     onClick={() => goDetails(r.id)}
-                    className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg"
-                  >
-                    <span className="rounded-lg bg-primary/10 p-3 text-primary">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-display text-base font-bold text-primary">{t(r.titleKey)}</p>
-                      <p className="text-xs text-ink-muted">{t(r.descKey)}</p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-accent" />
-                  </button>
+                  />
                 );
               })}
-            </div>
+            </MenuList>
           );
           return (
             <div key={sectionKey}>

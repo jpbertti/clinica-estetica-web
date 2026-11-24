@@ -379,7 +379,7 @@ function AddMemberModal({
                 </select>
               </div>
               <div className="mt-4 flex justify-end gap-2">
-                <Button variant="text" onClick={onClose} disabled={saving}>
+                <Button variant="cancel" onClick={onClose} disabled={saving}>
                   {t('common.cancelar')}
                 </Button>
                 <Button onClick={linkExisting} loading={saving}>
@@ -437,7 +437,7 @@ function AddMemberModal({
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="text" onClick={onClose} disabled={saving}>
+            <Button variant="cancel" onClick={onClose} disabled={saving}>
               {t('common.cancelar')}
             </Button>
             <Button onClick={createNew} loading={saving}>

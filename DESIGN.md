@@ -49,6 +49,25 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 - **Escala de fonte**: só `text-xs` (12), `sm` (14), `base` (16), `lg` (18), `xl` (20), `2xl` (24), `3xl` (30), `4xl` (36) e `5xl`. Nada de `text-[13px]`. Selo e legenda usam `text-xs font-semibold`, nunca menos de 12px.
 - **Ações em texto** ("Editar", "Ver todas") em verde com sublinhado dourado (`.link-action`).
 
+### Texto: cor e estilo
+
+Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto, quando e como falar; cinza explica.**
+
+| Papel | Exemplo | Fonte | Cor |
+|---|---|---|---|
+| Título da tela | "Clientes", "Novo cliente" | Playfair bold (`PageHeader`) | verde |
+| Título de seção | "Dados de contato", "Histórico" | Playfair `text-xl font-bold` | verde |
+| Sobretítulo | "Contato", "4 atendimentos" | Playfair itálico (`.eyebrow`) | dourado |
+| Título do item | nome da cliente, serviço, forma de pagamento, atividade, data do caixa | Inter `text-base font-semibold` | verde (`text-primary`) |
+| Dado e valor | R$, horário, data, telefone, e-mail, número de indicador, texto digitado | Inter (`.num` para números) | tinta (`text-ink`) |
+| Apoio | "com Ana Souza", "Último atendimento", descrição | Inter `text-sm` | cinza (`text-ink-muted`) |
+| Rótulo de dado | "Telefone", "Saldo inicial" | `.meta-label` | tinta 70% |
+| Rótulo de campo | "Nome completo" | `.label` | tinta |
+| Cancelar | qualquer "Cancelar" que fecha sem salvar | `<Button variant="cancel">` | dourado |
+
+- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção e no sobretítulo.
+- Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
+
 ### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`; em OKLCH, ver Ajustes finos)
 
 | Papel | Classe | Constante |
@@ -65,7 +84,7 @@ Todo espaçamento segue uma **grade de 4px**. Os passos permitidos do Tailwind s
 
 - **Nenhuma cor escrita direto na tela.** Nada de `#hex`, `rgba(…)`, `text-[#…]`, `text-gray-500`, `text-red-500` nem `const COLOR_X = '#…'` local. Transparência é pelo modificador da classe (`bg-primary/10`, `text-ink/60`).
 - Onde classe não serve (gráfico, canvas, estilo que muda com o estado), use as constantes de `@/theme/tokens`. Séries de gráfico: `CHART_PALETTE`. Cores por profissional na agenda: `PROF_PALETTE`.
-- **Indicadores** (cartões de número do painel): ícone e número sempre em verde. Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
+- **Indicadores** (cartões de número do painel): número em tinta, como todo dado (ver Texto: cor e estilo). Só ficam em âmbar (`bg-status-warning-light` + `text-status-warning`) quando há algo a fazer, como agendamentos pendentes ou lembretes não enviados. Cancelados e faltas não são alerta.
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.
 
@@ -155,6 +174,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - **Cantos de 12px** (`rounded-xl`) em todos os botões retangulares.
 - **Altura fixa** (`h-12`/`h-11`/`h-9`), nunca `py-*` para dar altura a botão.
 - Em par lado a lado, a ação principal fica à direita e a secundária à esquerda, em texto ou contorno.
+- **Cancelar é sempre dourado** (`<Button variant="cancel">`), em tela, modal e confirmação. Só o cancelar que destrói algo (cancelar agendamento, cancelar contrato de pacote) fica vermelho, porque é uma ação e não um "fechar sem salvar".
 - Sobre fundo escuro (cartão verde), a ação principal é branca com texto verde e a secundária é contorno claro. Botão dourado cheio não é usado.
 - O texto do botão nunca quebra de linha (`whitespace-nowrap` já vem no `Button`); se não couber, encurte o texto.
 - O teste `src/theme/components.test.ts` cobra o título centralizado, o "Voltar" em texto e o botão em caixa alta.
@@ -167,6 +187,16 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - Filtro compacto em barra de ferramentas: `input-field input-sm` (40px).
 - Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
 - Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.
+
+### Campos de dinheiro
+
+- **Todo valor em reais que se digita usa `<MoneyInput>`** (`components/ui/MoneyInput`): preço, promoção, custo, valor do pacote, abertura, sangria e fechamento de caixa, desconto em R$, crédito da fidelidade, cupom em reais.
+- Vazio, mostra **`0,00`** em cinza, com **`R$` fixo à esquerda**. Nunca `R$` dentro do valor, nunca placeholder de exemplo ("20,00").
+- **A digitação vai da direita para a esquerda**: cada dígito entra nos centavos (1 → 0,01 → 0,12 → 1,23 → 12,34). Teclado numérico (`inputMode="numeric"`), cursor sempre no fim e número com `.num`.
+- O valor fica em reais (`number | null`); apagar tudo devolve `null`. Campo obrigatório converte com `v ?? 0`; opcional guarda o `null`.
+- Nunca `type="number"` para dinheiro (aceita "e", ponto e vírgula trocados, e as setinhas somam de 1 em 1). Porcentagem e quantidade não são dinheiro e seguem com o campo comum.
+- Quando o campo é opcional e fica lado a lado com outro, o "· Opcional" vai no rótulo, na mesma linha. No celular o rótulo encurta se for preciso (ex.: "Promoção · Opcional"), e abaixo de 360px os dois campos empilham.
+- Guarda: `src/theme/campos-dinheiro.test.ts`.
 
 ## Interruptor e abas
 
@@ -211,6 +241,96 @@ O caminho do cliente: página da clínica → detalhes do serviço → **Horári
 - **Botão de avançar:** sempre na `StickyActionBar`, preso embaixo. Acima dele vai o resumo do que foi escolhido ("Sáb, 21 de nov · 10:00 · R$ 150,00") ou o que falta escolher.
 - **Detalhes do serviço:** preço e duração em cartões empilhados, um por linha.
 - **Confirmação:** um cartão de resumo em lista (serviço com foto pequena, data, horário, profissional) com o **total** no rodapé do cartão. O aviso da política de cancelamento fica logo acima do botão de confirmar.
+
+## Admin e profissional no celular
+
+Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/theme/admin-celular.test.ts` cobra.
+
+- **Fontes das seções:** a mesma regra do fluxo de reserva: sobretítulo `.eyebrow` + título Playfair (`font-display text-xl font-bold`, `md:text-2xl`).
+- **Fundo dos cartões:** `bg-bg-card`, nunca `bg-white` (some no modo escuro).
+- **Painel (`/admin`):**
+  - Título **Painel**, o mesmo nome da barra de baixo, em `PageHeader`; o filtro de período fica nas ações.
+  - Faturamento num cartão escuro só: total em cima e Serviços · Produtos embaixo, cada parte abrindo o detalhe.
+  - Agendamentos pendentes como aviso âmbar em linha (`PendingAppointmentsCard variant="row"`), logo abaixo do faturamento; só aparece quando há pendentes.
+  - Indicadores em grade de 3 colunas: número em cima, rótulo curto embaixo ("Faltas", não "No-show"). Âmbar só quando há algo a fazer.
+  - Ações rápidas em grade de 3 colunas (ícone + nome), com "Novo agendamento" primeiro.
+  - Atividades recentes: as 3 últimas num cartão só, separadas por fios, com "Ver todas".
+- **Início da profissional (`/profissional/inicio`):** o molde do Painel.
+  - Título **Início**, o nome da barra de baixo; sem saudação nem subtítulo.
+  - Cartão escuro com a comissão do mês; embaixo Hoje, Próximos (abrem a lista) e Avaliação.
+  - Pendentes em linha (`PendingAppointmentsCard variant="row"`), depois "Próximos atendimentos" (3, em cartão único, com "Ver agenda").
+  - Ações rápidas em grade de 3 colunas; as que dependem de permissão só aparecem com ela.
+- **Relatórios da profissional (`/profissional/relatorios`):** o molde do Painel.
+  - Título **Relatórios**, o nome da barra de baixo; período em pílula nas ações (mesmo filtro dos relatórios detalhados).
+  - Cartão escuro com a comissão do período (e a variação, quando houver); embaixo atendimentos concluídos e comissão média.
+  - Relatórios em listas de cartão único, um grupo por área com o nome no `.eyebrow` dourado.
+- **Relatório detalhado da profissional (`/profissional/relatorios/detalhes/:categoria`):**
+  - Título curto ("Financeiro", não "Relatório Financeiro"), sem subtítulo. O nome longo fica só no PDF.
+  - Uma linha só embaixo do título: período em pílula, datas curtas (`num`) e exportar como ícones (planilha e PDF).
+  - Destaque no cartão escuro do Painel (`Destaque`): número principal em cima e as partes embaixo.
+  - Cada bloco é uma `Secao`: sobretítulo dourado + título ("Dia a dia · Evolução no período").
+  - Divisões (por serviço, por forma de pagamento) em lista de cartão único: nome em verde, valor com `num`, barra de proporção embaixo. Sem dados, `EmptyState compact`.
+  - Dia a dia em barras, nunca em linha (com um dia só a linha vira um ponto; entre dias ela inventa valores). Anel de forma de pagamento só com 2 formas ou mais.
+  - **Financeiro** = o que ela gerou (valor bruto, ticket médio, descontos). **Comissões** = o que ela ganha: atendimentos e produtos separados, os percentuais dela e o que falta receber de atendimentos marcados e não pagos. Os dois nunca mostram o mesmo número.
+  - **Operacional:** cartão escuro com os atendimentos do período e Concluídos · Cancelados · Faltas ("Faltas", nunca "No-show"). Taxas numa lista de cartão único: nome, "n de total" em cinza, porcentagem no formato do idioma ("12,5%") e barra na cor do status (vermelho cancelamento, âmbar falta).
+  - **Horário de pico:** cartão escuro com o horário mais cheio, o dia mais cheio e o total. Barras com eixo de inteiros; o pico em dourado só quando algo se destaca. Empate não escolhe um ao acaso: diz "6 empatados" ou lista os dias ("Terça, quarta e sexta"), e a nota embaixo do gráfico explica.
+  - **Vendas (produtos e serviços):** o número grande do cartão escuro é a **comissão** (o que ela ganha); embaixo, a quantidade e o total vendido. Itens em `ListaVendas` (cartão único), ordenados pela comissão: nome em verde, **comissão à direita**, "3 un. · R$ 195,00 vendidos" em cinza e barra de proporção da comissão. Nunca tabela de colunas no celular: ela vaza da tela.
+- **Perfil da profissional (`/profissional/perfil`):** o molde do perfil da cliente.
+  - Título **Perfil** em `PageHeader`; foto, nome e cargo soltos, sem cartão.
+  - "Seus dados · Dados pessoais" (sobretítulo + h2) e os campos num cartão só, com "Editar" sublinhado (sem lápis).
+  - "Sua conta · Configurações" com os atalhos em grupos `MenuList`: Sua agenda, Seus modelos, Conta (Alterar senha e Sair, em vermelho).
+  - Nomes sem iniciais maiúsculas ("Horário de trabalho").
+- **Agenda (`/admin/agendamentos` e `/profissional/agenda`):** a da profissional segue o mesmo desenho, sem a fila de profissionais.
+  - Título **Agenda** em `PageHeader`, sem subtítulo; os botões de novo ficam nas ações.
+  - Controles numa coluna sem moldura: pílulas de profissional (40px, foto ou inicial), abas `Tabs` **Lista · Grade · Mês** com o filtro de status num botão de 48px ao lado (verde com ponto quando ligado), mês no centro entre setas e `DayStrip` embaixo.
+  - Sem o calendário "Abrir calendário": as setas do mês e da faixa levam a qualquer dia.
+  - Título do dia: sobretítulo "Sexta-feira · 1 atendimento" + Playfair "27 de novembro". Na vista Mês: "No mês todo · N" e rótulo curto por dia ("Qui, 26 de nov · N").
+  - Celular abre na **Lista**; a partir de 768px, na Grade.
+  - Horários em `.num` (Inter), nunca Playfair.
+  - Linha e cartão do atendimento sem foto da cliente: quase nenhuma tem foto, e a inicial só repetia o nome ao lado.
+- **Clientes (`/admin/clientes`):**
+  - Título **Clientes** sem subtítulo; "Novo cliente" vira **+** no celular.
+  - Busca e filtros soltos, sem cartão em volta; filtros em pílulas de 40px que rolam (`fade-x`). Sem botão de recarregar: a lista se atualiza ao voltar para a tela.
+  - Lista com sobretítulo do filtro + Playfair com a contagem ("Todos · 1 cliente"); clientes num cartão só, separadas por fios, com nome em Inter, último atendimento e seta.
+- **Ficha da cliente (`/admin/clientes/:id`):**
+  - Nome só no título; embaixo, foto ou inicial, "Cliente desde" e telefone formatado (`phoneMask`).
+  - Informações: "Contato · Dados de contato" e "Anotações da clínica · Observações"; números em `.num`, copiar em `.icon-btn`.
+  - Agendamentos: "N atendimentos · Histórico"; cada um em três linhas: serviço, data · hora · profissional, selos de status e pagamento com o valor à direita.
+- **Caixa (`/admin/caixa`):**
+  - Título **Caixa** sem subtítulo; Histórico como `.icon-btn` no celular.
+  - Aberto: saldo esperado no cartão escuro com "Saldo inicial · Aberto às" numa linha; **Sangria** e **Fechar caixa** logo abaixo, nunca no fim da tela.
+  - "Entradas e saídas" em lista (Entradas, Saídas, Sangrias) com sinal de menos nas saídas; a contagem de movimentações vai no sobretítulo.
+  - "Recebido · Por forma de pagamento" em lista; vazio em `EmptyState compact`.
+  - Fechado: `EmptyState` com Abrir caixa hoje.
+- **Histórico de caixas:** filtro de data sem cartão; "Mais recentes primeiro · N caixas"; linha com data em `.num` e só a hora.
+- **Formulários do admin (molde: Novo cliente; já seguem: cliente, serviço, profissional, produto, pacote, novo agendamento):**
+  - `PageHeader` com voltar e título em caixa normal ("Novo cliente"), sem subtítulo; largura `max-w-2xl`.
+  - Foto opcional numa linha: círculo de 80px + "Escolher foto · Opcional". Nunca um cartão só para a foto.
+  - Seções na ordem de preenchimento (obrigatórios primeiro, opcionais por último), cada uma com `.eyebrow` + h2 Playfair e os campos num cartão `rounded-2xl bg-bg-card p-4 shadow-card`.
+  - Campos com `type`/`inputMode`/`autoComplete` certos (tel, email, name). Valor em reais sempre com `<MoneyInput>` (ver Campos de dinheiro).
+  - Seleção múltipla em lista (serviços do pacote): linha com marcador redondo de 20px (`role="checkbox"`); o detalhe do item marcado abre na própria linha, recuado `pl-12` para alinhar com o nome.
+  - Ações no fim: principal com largura total no celular (`w-full sm:w-auto`), Cancelar dourado embaixo dela.
+- **Novo agendamento (admin e profissional):** um componente só, `components/agenda/NovoAgendamentoForm`; cada página guarda só os dados.
+  - Título fixo "Novo agendamento"; o passo vai no `.eyebrow` ("Passo 1 de 2") com dois traços de progresso, nunca bolinhas numeradas.
+  - Passo 1 "O que vai ser feito": serviços e pacotes em listas de cartão único (`role="radiogroup"`), linha com miniatura de 48px, nome em até 2 linhas (`line-clamp-2`), apoio em `.num` cinza e marcador redondo de 20px. Pacote com fundo `bg-soft-gold`. Busca só com mais de 6 opções.
+  - Passo 2 "Para quem": cartão com o procedimento escolhido e "Trocar", depois busca e lista de clientes (avatar, nome, telefone).
+  - Botão diz o próximo passo ("Escolher cliente", "Escolher horário"), nunca "Agendar" antes do horário. Cancelar dourado no passo 1, Voltar no passo 2.
+- **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
+
+## Lista de atalhos
+
+Linha com ícone, nome, descrição e seta que abre outra tela: perfil da cliente e da profissional, relatórios, configurações, meus termos, minhas fotos. Vale para admin, profissional e cliente.
+
+- **Só `MenuList` + `MenuItem`** (`components/ui/MenuList.tsx`). Nunca montar essa linha à mão nem criar `ActionItem`, `ActionCard` ou `ShortcutCard`.
+- **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos nem grade de cartões.
+- **Ícone** num círculo verde claro de 40px. Em lista de registros com foto (Minhas fotos), a foto entra no círculo.
+- **Nome** em Inter verde `text-base font-semibold`, **descrição** em cinza `text-sm`. Nunca Playfair na linha.
+- **Seta dourada** (`text-accent`) em todo item. Só o item de perigo (sair, excluir conta) fica todo vermelho: ícone, nome e seta.
+- **Nome do grupo** no sobretítulo dourado (`grupo`, que vira `.eyebrow`) acima do cartão. Título da seção é sobretítulo + h2, nunca ícone em quadrado ao lado do título.
+- Sair fica num `MenuList` separado no fim, ou no último grupo ("Conta e privacidade").
+- Fora da regra: cartões de escolha com poucas opções grandes (Opções de pagamento). Esses seguem o padrão de texto (nome em Inter) e também levam a seta dourada.
+
+Guarda: `src/theme/lista-atalhos.test.ts`.
 
 ## Estado vazio
 

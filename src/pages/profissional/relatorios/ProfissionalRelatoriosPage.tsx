@@ -4,10 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
-  CalendarDays,
-  ChevronRight,
   Clock,
-  DollarSign,
   PiggyBank,
   ShoppingBag,
   TrendingDown,
@@ -16,11 +13,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { reportsRepo } from '@/repositories/reports';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
-import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
 
@@ -113,115 +109,77 @@ export default function ProfissionalRelatoriosPage() {
     return acc;
   }, {});
 
+  const temCrescimento = Number.isFinite(growth) && growth !== 0;
+
   return (
-    <div>
-      <PageHeader
-        title={t('prof.rel.title')}
-        subtitle={t('prof.rel.subtitle')}
-        actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />}
-      />
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title={t('nav.relatorios')} actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />} />
 
-      {/* Summary cards */}
-      {loading ? (
-        <Loading label={t('prof.rel.loading')} />
-      ) : (
-        <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <SummaryCard
-            title={t('prof.rel.commissionReceived')}
-            value={currency(revenue)}
-            icon={<DollarSign className="h-5 w-5" />}
-            trendLabel={t('prof.rel.inPeriod')}
-            growth={growth}
-          />
-          <SummaryCard
-            title={t('prof.rel.appointments')}
-            value={String(appointments)}
-            icon={<CalendarDays className="h-5 w-5" />}
-            trendLabel={t('prof.rel.completed')}
-          />
-          <SummaryCard
-            title={t('prof.rel.avgCommission')}
-            value={currency(averageTicket)}
-            icon={<Wallet className="h-5 w-5" />}
-            trendLabel={t('prof.rel.perAppointment')}
-          />
-        </div>
-      )}
-
-      <div className="mb-2">
-        <h2 className="font-display text-2xl font-bold text-primary">{t('prof.rel.detailedReports')}</h2>
-        <p className="text-sm text-ink-muted">{t('prof.rel.detailedReportsDesc')}</p>
-      </div>
-
-      <div className="space-y-6">
-        {Object.entries(grouped).map(([sectionKey, items]) => (
-          <div key={sectionKey}>
-            <p className="eyebrow mb-2">
-              {t(sectionKey)}
-            </p>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {items.map((r) => {
-                const Icon = r.icon;
-                return (
-                  <button
-                    key={r.id}
-                    onClick={() => goDetails(r.id)}
-                    className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg"
-                  >
-                    <span className="rounded-lg bg-primary/10 p-3 text-primary">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-display text-base font-bold text-primary">{t(r.titleKey)}</p>
-                      <p className="text-xs text-ink-muted">{t(r.descKey)}</p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-accent" />
-                  </button>
-                );
-              })}
+      <div className="flex flex-col gap-8">
+        {/* Comissão do período num cartão escuro; atendimentos e média embaixo */}
+        {loading ? (
+          <Loading label={t('prof.rel.loading')} />
+        ) : (
+          <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
+            <button
+              type="button"
+              onClick={() => goDetails('comissoes')}
+              className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
+            >
+              <span className="text-xs font-medium text-accent-bright">{t('prof.rel.commissionReceived')}</span>
+              <span key={revenue} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
+                {currency(revenue)}
+              </span>
+              {temCrescimento && (
+                <span className="mt-1 inline-flex items-center gap-1 text-xs text-white/70">
+                  {growth > 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+                  <span className="num font-semibold text-white">
+                    {growth > 0 ? '+' : ''}
+                    {growth.toFixed(1).replace('.', ',')}%
+                  </span>
+                  {t('prof.rel.vsPrevious')}
+                </span>
+              )}
+            </button>
+            <div className="grid grid-cols-2 border-t border-white/10 pt-1">
+              <Parte label={t('prof.rel.completedAppts')} value={String(appointments)} onClick={() => goDetails('operacional')} />
+              <Parte label={t('prof.rel.avgCommission')} value={currency(averageTicket)} onClick={() => goDetails('comissoes')} />
             </div>
           </div>
-        ))}
+        )}
+
+        <section>
+          <p className="eyebrow">{t('prof.rel.byArea')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prof.rel.detailedReports')}</h2>
+          <div className="flex flex-col gap-6">
+            {Object.entries(grouped).map(([sectionKey, items]) => (
+              <MenuList key={sectionKey} grupo={t(sectionKey)}>
+                {items.map((r) => {
+                  const Icon = r.icon;
+                  return (
+                    <MenuItem
+                      key={r.id}
+                      icone={<Icon />}
+                      titulo={t(r.titleKey)}
+                      descricao={t(r.descKey)}
+                      onClick={() => goDetails(r.id)}
+                    />
+                  );
+                })}
+              </MenuList>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
 }
 
-function SummaryCard({
-  title,
-  value,
-  icon,
-  trendLabel,
-  growth,
-}: {
-  title: string;
-  value: string;
-  icon: React.ReactNode;
-  trendLabel: string;
-  growth?: number;
-}) {
-  const hasGrowth = typeof growth === 'number' && Number.isFinite(growth) && growth !== 0;
-  const isPositive = (growth ?? 0) >= 0;
+function Parte({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
-    <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-xs font-semibold text-ink-muted">{title}</p>
-        <span className="text-accent">{icon}</span>
-      </div>
-      <p className="num text-2xl font-bold text-primary">{value}</p>
-      {hasGrowth ? (
-        <p
-          className={cn(
-            'mt-1 inline-flex items-center gap-1 text-xs font-bold',
-            isPositive ? 'text-status-success' : 'text-status-error'
-          )}
-        >
-          {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-          {growth!.toFixed(1)}% {trendLabel}
-        </p>
-      ) : (
-        <p className="mt-1 text-xs font-semibold text-ink-muted">{trendLabel}</p>
-      )}
-    </Card>
+    <button type="button" onClick={onClick} className="rounded-xl px-3 py-2 text-left transition hover:bg-white/5">
+      <span className="block text-xs text-white/70">{label}</span>
+      <span key={value} className="anim-swap num block text-base font-semibold text-white">{value}</span>
+    </button>
   );
 }

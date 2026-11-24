@@ -4,6 +4,7 @@ import { DollarSign, Gift, Percent, Receipt } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
@@ -227,9 +228,7 @@ export function PaymentDialog({
             </p>
           </div>
           <div className="flex gap-2">
-            <Button
-              variant="text"
-              className="bg-transparent text-accent hover:bg-accent/10"
+            <Button variant="cancel"
               onClick={onClose}
               disabled={saving}
             >
@@ -366,21 +365,38 @@ export function PaymentDialog({
               <Percent className="h-3 w-3" /> %
             </button>
           </div>
-          <Input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            value={descontoInput}
-            onChange={(e) => setDescontoInput(e.target.value)}
-            placeholder={descontoTipo === 'percentual' ? '0,00%' : 'R$ 0,00'}
-            hint={
-              descontoMaximoPercentual < 100
-                ? `${t('pay.maxAllowed')}${descontoMaximoPercentual.toFixed(2)}%`
-                : undefined
-            }
-            error={descontoExcedido ? t('pay.discountAboveMax') : undefined}
-          />
+          {descontoTipo === 'reais' ? (
+            <MoneyInput
+              aria-label={t('pay.discount')}
+              value={Number(descontoInput) || null}
+              onChange={(v) => setDescontoInput(v == null ? '' : v.toFixed(2))}
+              hint={
+                descontoMaximoPercentual < 100
+                  ? `${t('pay.maxAllowed')}${descontoMaximoPercentual.toFixed(2)}%`
+                  : undefined
+              }
+              error={descontoExcedido ? t('pay.discountAboveMax') : undefined}
+            />
+          ) : (
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              aria-label={t('pay.discount')}
+              value={descontoInput}
+              onChange={(e) => setDescontoInput(e.target.value)}
+              placeholder="0,00"
+              rightIcon={<Percent className="h-3.5 w-3.5" />}
+              className="num"
+              hint={
+                descontoMaximoPercentual < 100
+                  ? `${t('pay.maxAllowed')}${descontoMaximoPercentual.toFixed(2)}%`
+                  : undefined
+              }
+              error={descontoExcedido ? t('pay.discountAboveMax') : undefined}
+            />
+          )}
           {descontoEmReais > 0 && (
             <div className="mt-3">
               <Input

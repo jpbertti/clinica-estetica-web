@@ -1,12 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronRight, Images } from 'lucide-react';
+import { Images } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fotosAntesDepoisRepo } from '@/repositories';
 import type { FotoSessaoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -38,36 +39,20 @@ export default function MinhasFotosPage() {
           ) : items.length === 0 ? (
             <EmptyState icon={<Images />} title={t('cli.fotos.emptyTitle')} description={t('cli.fotos.emptyDesc')} />
           ) : (
-            <div className="space-y-3">
+            <MenuList>
               {items.map((s) => {
                 const capa = (s.arquivos ?? []).find((a) => a.url)?.url ?? null;
                 return (
-                  <button
+                  <MenuItem
                     key={s.id}
+                    icone={capa ? <img src={capa} alt="" /> : <Images />}
+                    titulo={s.titulo}
+                    descricao={[s.regiao, dateBR(s.dataSessao ?? s.criadoEm)].filter(Boolean).join(' · ')}
                     onClick={() => navigate(`/minha-foto/${s.id}`)}
-                    className="flex w-full items-center gap-4 rounded-[20px] bg-white p-4 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
-                  >
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-primary/10 text-primary">
-                      {capa ? (
-                        <img src={capa} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <Images className="h-6 w-6" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display text-lg font-bold text-primary">{s.titulo}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-primary/60">
-                        {s.regiao && <span>{s.regiao}</span>}
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarDays className="h-3 w-3" />{dateBR(s.dataSessao ?? s.criadoEm)}
-                        </span>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />
-                  </button>
+                  />
                 );
               })}
-            </div>
+            </MenuList>
           )}
         </div>
       </div>

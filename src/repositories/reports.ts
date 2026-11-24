@@ -24,6 +24,27 @@ export interface ProfessionalFinancialReport {
   revenueByService: Record<string, number>;
   revenueByPaymentMethod: Record<string, number>;
   revenueByConvenio: Record<string, number>;
+  /** Mesmas divisões em valor bruto (o que a profissional gerou), para o Financeiro. */
+  grossByDay: TimeSeriesPoint[];
+  grossByService: Record<string, number>;
+  grossByPaymentMethod: Record<string, number>;
+  grossByConvenio: Record<string, number>;
+}
+
+/** Comissões da profissional: atendimentos x produtos, percentuais e o que falta receber. */
+export interface ProfessionalCommissionReport {
+  total: number;
+  atendimentos: number;
+  produtos: number;
+  atendimentosPagos: number;
+  pctAtendimentos: number;
+  pctProdutos: number;
+  porDia: TimeSeriesPoint[];
+  porServico: Record<string, number>;
+  porProduto: Record<string, number>;
+  /** Previsto: atendimentos marcados e ainda não pagos × percentual atual. */
+  aReceber: number;
+  aReceberQtd: number;
 }
 
 export interface OperationalReport {
@@ -187,6 +208,10 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
   const byService: Record<string, number> = {};
   const byMethod: Record<string, number> = {};
   const byConvenio: Record<string, number> = {};
+  const grossDay = new Map<string, number>();
+  const grossService: Record<string, number> = {};
+  const grossMethod: Record<string, number> = {};
+  const grossConvenio: Record<string, number> = {};
 
   for (const row of data ?? []) {
     const r: any = row;
@@ -198,15 +223,23 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
     if (r.data_pagamento) {
       const key = isoDay(new Date(r.data_pagamento));
       byDay.set(key, (byDay.get(key) ?? 0) + comissao);
+      grossDay.set(key, (grossDay.get(key) ?? 0) + valor);
     }
     const servicoNome = r.servico?.nome ?? 'Outros';
     byService[servicoNome] = (byService[servicoNome] ?? 0) + comissao;
+    grossService[servicoNome] = (grossService[servicoNome] ?? 0) + valor;
     const metodo = r.forma_pagamento ?? 'outros';
     byMethod[metodo] = (byMethod[metodo] ?? 0) + comissao;
+    grossMethod[metodo] = (grossMethod[metodo] ?? 0) + valor;
     if (r.forma_pagamento === 'convenio' && r.convenio_nome) {
       byConvenio[r.convenio_nome] = (byConvenio[r.convenio_nome] ?? 0) + comissao;
+      grossConvenio[r.convenio_nome] = (grossConvenio[r.convenio_nome] ?? 0) + valor;
     }
   }
+  const serie = (m: Map<string, number>) =>
+    Array.from(m.entries())
+      .map(([date, value]) => ({ date, value }))
+      .sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     totalRevenue,
@@ -219,6 +252,10 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
     revenueByService: byService,
     revenueByPaymentMethod: byMethod,
     revenueByConvenio: byConvenio,
+    grossByDay: serie(grossDay),
+    grossByService: grossService,
+    grossByPaymentMethod: grossMethod,
+    grossByConvenio: grossConvenio,
   };
 }
 
@@ -337,6 +374,57 @@ export const reportsRepo = {
       averageTicket,
       previousPeriodRevenue: previous.totalRevenue,
       revenueGrowth,
+    };
+  },
+
+  async getProfessionalCommissions(
+    clinicaId: string,
+    profId: string,
+    range: DateRange,
+  ): Promise<ProfessionalCommissionReport> {
+    const [servicos, produtos, internos, pendentes] = await Promise.all([
+      aggregateProfessionalRevenue(profId, clinicaId, range),
+      reportsRepo.getProfessionalProductSales(clinicaId, profId, range),
+      supabase.rpc('perfis_dados_internos', { p_ids: [profId] }),
+      supabase
+        .from('agendamentos')
+        .select('valor_total')
+        .eq('clinica_id', clinicaId)
+        .eq('profissional_id', profId)
+        .eq('pago', false)
+        .in('status', ['pendente', 'confirmado', 'concluido'])
+        .gte('data_hora', range.start.toISOString()),
+    ]);
+    if (internos.error) throw internos.error;
+    if (pendentes.error) throw pendentes.error;
+    const dados: any = (internos.data ?? [])[0] ?? {};
+    const pctAtendimentos = Number(dados.comissao_agendamentos_percentual ?? 0);
+    const pctProdutos = Number(dados.comissao_produtos_percentual ?? 0);
+
+    const porProduto: Record<string, number> = {};
+    let produtosTotal = 0;
+    for (const p of produtos) {
+      porProduto[p.produtoNome] = (porProduto[p.produtoNome] ?? 0) + p.totalCommission;
+      produtosTotal += p.totalCommission;
+    }
+    // Produtos vendidos não trazem o dia agrupado: o dia a dia mostra a comissão de atendimentos.
+    const aReceberQtd = (pendentes.data ?? []).length;
+    const aReceber = (pendentes.data ?? []).reduce(
+      (acc: number, r: any) => acc + (Number(r.valor_total ?? 0) * pctAtendimentos) / 100,
+      0,
+    );
+    return {
+      total: servicos.totalRevenue + produtosTotal,
+      atendimentos: servicos.totalRevenue,
+      produtos: produtosTotal,
+      atendimentosPagos: servicos.totalAppointments,
+      pctAtendimentos,
+      pctProdutos,
+      porDia: servicos.revenueByDay,
+      porServico: servicos.revenueByService,
+      porProduto,
+      aReceber,
+      aReceberQtd,
     };
   },
 

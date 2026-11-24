@@ -1,0 +1,299 @@
+import type { ReactNode } from 'react';
+import { CalendarDays, Layers, Search, Sparkles, User, Users } from 'lucide-react';
+import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
+import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Avatar } from '@/components/common/Avatar';
+import { Loading } from '@/components/common/Loading';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { currency, phoneMask } from '@/utils/format';
+import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
+
+export type NovoAgendamentoStep = 'procedure' | 'client';
+
+/** Busca aparece quando a lista passa disso (mesma regra do pacote). */
+const BUSCA_A_PARTIR = 6;
+
+/**
+ * Novo agendamento (admin e profissional), em dois passos: o que vai ser feito
+ * e para quem. Só a apresentação; os dados e o "Escolher horário" ficam em cada página.
+ * Regra no DESIGN.md › Admin e profissional no celular › Novo agendamento.
+ */
+export function NovoAgendamentoForm(props: {
+  step: NovoAgendamentoStep;
+  onStepChange: (s: NovoAgendamentoStep) => void;
+  onCancel: () => void;
+  onNext: () => void;
+  // passo 1
+  loadingProcedures: boolean;
+  totalProcedures: number;
+  procedureSearch: string;
+  onProcedureSearch: (v: string) => void;
+  services: ServiceModel[];
+  packages: PacoteTemplateModel[];
+  selectedService: ServiceModel | null;
+  selectedPackage: PacoteTemplateModel | null;
+  onPickService: (s: ServiceModel) => void;
+  onPickPackage: (p: PacoteTemplateModel) => void;
+  emptyProceduresText: string;
+  // passo 2
+  loadingClients: boolean;
+  clientSearch: string;
+  onClientSearch: (v: string) => void;
+  clients: ProfileModel[];
+  selectedClient: ProfileModel | null;
+  onPickClient: (c: ProfileModel) => void;
+}) {
+  const t = useT();
+  const { step } = props;
+  const n = step === 'procedure' ? 1 : 2;
+  const podeAvancar = step === 'procedure' ? !!(props.selectedService || props.selectedPackage) : !!props.selectedClient;
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader
+        back={step === 'client' ? () => props.onStepChange('procedure') : props.onCancel}
+        title={t('prof.novoAgendamento')}
+      />
+
+      {/* Progresso: dois traços, o do passo atual em verde */}
+      <div className="mb-6 flex gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={2} aria-valuenow={n}
+        aria-label={t('novoag.stepOf', { n })}>
+        <span className="h-1 flex-1 rounded-full bg-primary" />
+        <span className={cn('h-1 flex-1 rounded-full transition-colors', n === 2 ? 'bg-primary' : 'bg-divider')} />
+      </div>
+
+      <div key={step} className="anim-swap">
+        {step === 'procedure' ? <PassoProcedimento {...props} /> : <PassoCliente {...props} />}
+      </div>
+
+      <StickyActionBar bleed stack>
+        <Button
+          onClick={props.onNext}
+          disabled={!podeAvancar}
+          leftIcon={step === 'procedure' ? <User className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
+          className="w-full"
+        >
+          {step === 'procedure' ? t('novoag.nextClient') : t('novoag.nextTime')}
+        </Button>
+        {step === 'procedure' ? (
+          <Button variant="cancel" onClick={props.onCancel}>
+            {t('common.cancelar')}
+          </Button>
+        ) : (
+          <Button variant="text" onClick={() => props.onStepChange('procedure')}>
+            {t('common.voltar')}
+          </Button>
+        )}
+      </StickyActionBar>
+    </div>
+  );
+}
+
+type Props = Parameters<typeof NovoAgendamentoForm>[0];
+
+const sessoes = (t: ReturnType<typeof useT>, n: number) =>
+  n === 1 ? t('novoag.sessionsOne') : t('novoag.sessionsN', { n });
+
+function PassoProcedimento(p: Props) {
+  const t = useT();
+  const vazio = p.services.length === 0 && p.packages.length === 0;
+  return (
+    <section>
+      <p className="eyebrow">{t('novoag.stepOf', { n: 1 })}</p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoag.whatTitle')}</h2>
+
+      {p.totalProcedures > BUSCA_A_PARTIR && (
+        <div className="mb-4">
+          <Input
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder={t('prof.novoag.searchProc')}
+            aria-label={t('prof.novoag.searchProc')}
+            value={p.procedureSearch}
+            onChange={(e) => p.onProcedureSearch(e.target.value)}
+          />
+        </div>
+      )}
+
+      {p.loadingProcedures ? (
+        <Loading label={t('prof.novoag.loadingProc')} />
+      ) : vazio ? (
+        <EmptyState variant="compact" icon={<Sparkles />} title={p.emptyProceduresText} />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {p.services.length > 0 && (
+            <Grupo titulo={t('nav.servicos')}>
+              {p.services.map((s) => (
+                <Opcao
+                  key={s.id}
+                  selecionado={p.selectedService?.id === s.id}
+                  onClick={() => p.onPickService(s)}
+                  midia={<Miniatura url={s.imagemUrl} icone={<Sparkles className="h-5 w-5 text-primary" />} />}
+                  titulo={s.nome}
+                  apoio={`${currency(s.preco)} · ${s.duracaoMinutos} min`}
+                />
+              ))}
+            </Grupo>
+          )}
+          {p.packages.length > 0 && (
+            <Grupo titulo={t('prof.novoag.packages')}>
+              {p.packages.map((pk) => (
+                <Opcao
+                  key={pk.id}
+                  selecionado={p.selectedPackage?.id === pk.id}
+                  onClick={() => p.onPickPackage(pk)}
+                  midia={<Miniatura url={pk.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />}
+                  titulo={pk.titulo}
+                  apoio={`${sessoes(t, pk.quantidadeSessoes)} · ${currency(pk.valorTotal)}`}
+                />
+              ))}
+            </Grupo>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PassoCliente(p: Props) {
+  const t = useT();
+  const svc = p.selectedService;
+  const pk = p.selectedPackage;
+  return (
+    <div className="flex flex-col gap-6">
+      {/* O que já foi escolhido, com atalho para trocar */}
+      {(svc || pk) && (
+        <div className="flex items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+          {svc ? (
+            <Miniatura url={svc.imagemUrl} icone={<Sparkles className="h-5 w-5 text-primary" />} />
+          ) : (
+            <Miniatura url={pk?.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="meta-label">{t('prof.novoag.stepProcedure')}</p>
+            <p className="truncate text-base font-semibold text-primary">{svc?.nome ?? pk?.titulo}</p>
+            <p className="num text-sm text-ink-muted">
+              {svc
+                ? `${currency(svc.preco)} · ${svc.duracaoMinutos} min`
+                : `${sessoes(t, pk!.quantidadeSessoes)} · ${currency(pk!.valorTotal)}`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => p.onStepChange('procedure')}
+            className="min-h-10 shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {t('novoag.change')}
+          </button>
+        </div>
+      )}
+
+      <section>
+        <p className="eyebrow">{t('novoag.stepOf', { n: 2 })}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoag.clientTitle')}</h2>
+        <div className="mb-4">
+          <Input
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder={t('prof.novoag.searchClient')}
+            aria-label={t('prof.novoag.searchClient')}
+            value={p.clientSearch}
+            onChange={(e) => p.onClientSearch(e.target.value)}
+          />
+        </div>
+        {p.loadingClients && p.clients.length === 0 ? (
+          <Loading label={t('prof.novoag.loadingClients')} />
+        ) : p.clients.length === 0 ? (
+          <EmptyState variant="compact" icon={<Users />} title={t('prof.novoag.noClients')} />
+        ) : (
+          <Lista rotulo={t('novoag.clientTitle')}>
+            {p.clients.map((c) => (
+              <Opcao
+                key={c.id}
+                selecionado={p.selectedClient?.id === c.id}
+                onClick={() => p.onPickClient(c)}
+                midia={<Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />}
+                titulo={c.nomeCompleto}
+                apoio={c.telefone ? phoneMask(c.telefone) : c.email}
+              />
+            ))}
+          </Lista>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="meta-label mb-2">{titulo}</p>
+      <Lista rotulo={titulo}>{children}</Lista>
+    </div>
+  );
+}
+
+function Lista({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <ul role="radiogroup" aria-label={rotulo} className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+      {children}
+    </ul>
+  );
+}
+
+/** Linha escolhível: mídia, título verde, apoio em cinza e marcador redondo à direita. */
+function Opcao({
+  selecionado,
+  onClick,
+  midia,
+  titulo,
+  apoio,
+}: {
+  selecionado: boolean;
+  onClick: () => void;
+  midia: ReactNode;
+  titulo: string;
+  apoio?: string | null;
+}) {
+  return (
+    <li className={cn('transition-colors', selecionado && 'bg-primary/5')}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selecionado}
+        onClick={onClick}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+      >
+        {midia}
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-base font-semibold text-primary">{titulo}</span>
+          {apoio && <span className="num block truncate text-sm text-ink-muted">{apoio}</span>}
+        </span>
+        <span
+          aria-hidden
+          className={cn(
+            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+            selecionado ? 'border-primary' : 'border-divider',
+          )}
+        >
+          {selecionado && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Miniatura({ url, icone, dourado }: { url?: string | null; icone: ReactNode; dourado?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl',
+        dourado ? 'bg-soft-gold' : 'bg-soft-green',
+      )}
+    >
+      {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : icone}
+    </span>
+  );
+}

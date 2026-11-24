@@ -380,9 +380,7 @@ export default function AdminListaEsperaPage() {
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button
-              variant="text"
-              className="text-accent hover:bg-accent/10"
+            <Button variant="cancel"
               onClick={() => { setAddOpen(false); resetForm(); }}
             >
               {t('common.cancelar')}
@@ -452,7 +450,7 @@ export default function AdminListaEsperaPage() {
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => setToRemove(null)}>{t('common.cancelar')}</Button>
+            <Button variant="cancel" onClick={() => setToRemove(null)}>{t('common.cancelar')}</Button>
             <Button variant="danger" loading={busy} onClick={confirmRemove}>{t('common.remover')}</Button>
           </div>
         }

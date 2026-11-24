@@ -3,20 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
-  CalendarCheck,
-  CalendarDays,
   CalendarPlus,
-  CalendarX,
-  CheckCircle2,
   ChevronDown,
-  ChevronRight,
-  MessageCircle,
   Settings,
   ShoppingBag,
-  Star,
   UserPlus,
-  Users,
-  UserX,
   Wallet,
 } from 'lucide-react';
 import {
@@ -25,7 +16,8 @@ import {
   type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
-import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
@@ -165,153 +157,167 @@ export default function AdminDashboardPage() {
       { state: { dashPeriod: period, dashCS: customStart, dashCE: customEnd } },
     );
 
-  return (
-    <div>
-      {/* Onboarding guiado — some quando a clínica está configurada */}
-      {clinicaAtivaId && <OnboardingChecklist clinicaId={clinicaAtivaId} />}
-
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold text-primary">{t('nav.dashboard')}</h1>
-        <div ref={periodRef} className="relative">
-          <button
-            onClick={() => setPeriodOpen((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full border border-divider bg-white px-4 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
-          >
-            {periodLabel}
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          {periodOpen && (
-            <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
-              {PERIODS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => {
-                    setPeriod(p);
-                    if (p !== 'Personalizado') setPeriodOpen(false);
-                  }}
-                  className={cn(
-                    'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
-                    p === period && 'font-bold text-primary'
-                  )}
-                >
-                  {t(PERIOD_KEY[p])}
-                </button>
-              ))}
-              {period === 'Personalizado' && (
-                <div className="border-t border-divider px-3 py-2">
-                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
-                  <input
-                    type="date"
-                    value={customStart}
-                    max={customEnd || undefined}
-                    onChange={(e) => setCustomStart(e.target.value)}
-                    className="input-field mb-2"
-                  />
-                  <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
-                  <input
-                    type="date"
-                    value={customEnd}
-                    min={customStart || undefined}
-                    onChange={(e) => setCustomEnd(e.target.value)}
-                    className="input-field"
-                  />
-                </div>
+  const periodPicker = (
+    <div ref={periodRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setPeriodOpen((v) => !v)}
+        aria-expanded={periodOpen}
+        className="inline-flex h-9 items-center gap-2 rounded-full border border-divider bg-bg-card px-4 text-sm font-semibold text-primary shadow-card hover:bg-bg"
+      >
+        {periodLabel}
+        <ChevronDown className="h-4 w-4" />
+      </button>
+      {periodOpen && (
+        <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
+          {PERIODS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => {
+                setPeriod(p);
+                if (p !== 'Personalizado') setPeriodOpen(false);
+              }}
+              className={cn(
+                'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
+                p === period && 'font-bold text-primary'
               )}
+            >
+              {t(PERIOD_KEY[p])}
+            </button>
+          ))}
+          {period === 'Personalizado' && (
+            <div className="border-t border-divider px-3 py-2">
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
+              <input
+                type="date"
+                value={customStart}
+                max={customEnd || undefined}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="input-field mb-2"
+              />
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
+              <input
+                type="date"
+                value={customEnd}
+                min={customStart || undefined}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="input-field"
+              />
             </div>
           )}
         </div>
-      </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      {/* Onboarding guiado — some quando a clínica está configurada */}
+      {clinicaAtivaId && <OnboardingChecklist clinicaId={clinicaAtivaId} />}
+
+      <PageHeader title={t('nav.painel')} actions={periodPicker} />
 
       {loading ? (
         <Loading />
       ) : (
-        <>
-          <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <MetricCard label={t('dash.revenueTotal')} value={currency(stats?.faturamento ?? 0)} highlighted onClick={() => goDetail('fat_total')} />
-            <MetricCard label={t('dash.revenueProc')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
-            <MetricCard label={t('dash.revenueProd')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
-          </div>
-
-          <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {/* Agendamentos pendentes — clicar abre a lista com troca de status */}
-            <PendingAppointmentsCard />
-            <StatCard icon={<CalendarDays className="h-5 w-5" />} label={t('dash.apptsInPeriod')} value={String(stats?.totalAtendimentos ?? 0)} onClick={() => goDetail('atendimentos')} />
-            <StatCard icon={<CheckCircle2 className="h-5 w-5" />} label={t('dash.completedProc')} value={String(stats?.totalProcedimentos ?? 0)} onClick={() => goDetail('concluidos')} />
-            <StatCard icon={<CalendarCheck className="h-5 w-5" />} label={t('dash.confirmed')} value={String(stats?.confirmados ?? 0)} onClick={() => goDetail('confirmados')} />
-            <StatCard icon={<CalendarX className="h-5 w-5" />} label={t('dash.canceled')} value={String(stats?.cancelados ?? 0)} onClick={() => goDetail('cancelados')} />
-            <StatCard icon={<UserX className="h-5 w-5" />} label={t('dash.noShow')} value={String(stats?.noShow ?? 0)} onClick={() => goDetail('no_show')} />
-            <StatCard icon={<Users className="h-5 w-5" />} label={t('dash.clientsBase')} value={String(stats?.totalClientes ?? 0)} onClick={() => goDetail('clientes')} />
-            <StatCard icon={<Star className="h-5 w-5" />} label={t('dash.reviews')} value={String(stats?.totalAvaliacoes ?? 0)} onClick={() => goDetail('avaliacoes')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersSent')} value={String(stats?.lembretesEnviados ?? 0)} onClick={() => goDetail('lembretes_enviados')} />
-            <StatCard icon={<MessageCircle className="h-5 w-5" />} label={t('dash.remindersNotSent')} value={String(stats?.lembretesNaoEnviados ?? 0)} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
-          </div>
-
-          <h2 className="mb-3 font-display text-xl font-bold text-primary">{t('dash.quickActions')}</h2>
-          <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <ActionCard icon={<UserPlus className="h-5 w-5" />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
-            <ActionCard icon={<ShoppingBag className="h-5 w-5" />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
-            <ActionCard icon={<CalendarPlus className="h-5 w-5" />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
-            <ActionCard icon={<Wallet className="h-5 w-5" />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
-            <ActionCard icon={<BarChart3 className="h-5 w-5" />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
-            <ActionCard icon={<Settings className="h-5 w-5" />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
-          </div>
-
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-primary">{t('dash.recentActivities')}</h2>
-            <button
-              onClick={() => navigate('/admin/atividades')}
-              className="link-action text-sm"
-            >
-              {t('dash.viewAll')}
-            </button>
-          </div>
-          {activities.length === 0 ? (
-            <Card className="text-center text-sm text-ink-muted">{t('dash.noActivity')}</Card>
-          ) : (
-            <div className="space-y-3">
-              {activities.map((a) => (
-                <ActivityRow key={a.id} a={a} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
-              ))}
+        <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-3">
+            {/* Faturamento: um cartão só, total em cima e as duas partes embaixo */}
+            <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
+              <button
+                type="button"
+                onClick={() => goDetail('fat_total')}
+                className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
+              >
+                <span className="text-xs font-medium text-accent-bright">{t('dash.revenue')}</span>
+                <span key={stats?.faturamento} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
+                  {currency(stats?.faturamento ?? 0)}
+                </span>
+              </button>
+              <div className="grid grid-cols-2 border-t border-white/10 pt-1">
+                <RevenuePart label={t('nav.servicos')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+                <RevenuePart label={t('dash.products')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+              </div>
             </div>
-          )}
-        </>
+
+            {/* Só aparece quando há o que fazer */}
+            <PendingAppointmentsCard variant="row" />
+          </div>
+
+          <section>
+            <p className="eyebrow">{t('dash.inPeriod')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.indicators')}</h2>
+            <div className="anim-stagger grid grid-cols-3 gap-3">
+              <StatTile label={t('dash.appts')} value={stats?.totalAtendimentos} onClick={() => goDetail('atendimentos')} />
+              <StatTile label={t('dash.confirmed')} value={stats?.confirmados} onClick={() => goDetail('confirmados')} />
+              <StatTile label={t('dash.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
+              <StatTile label={t('dash.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
+              <StatTile label={t('dash.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
+              <StatTile label={t('dash.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
+              <StatTile label={t('dash.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
+              <StatTile label={t('dash.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
+              <StatTile label={t('dash.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
+            </div>
+          </section>
+
+          <section>
+            <p className="eyebrow">{t('dash.shortcuts')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
+            <div className="grid grid-cols-3 gap-3">
+              <ActionTile icon={<CalendarPlus />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+              <ActionTile icon={<ShoppingBag />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+              <ActionTile icon={<UserPlus />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+              <ActionTile icon={<Wallet />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
+              <ActionTile icon={<BarChart3 />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+              <ActionTile icon={<Settings />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow">{t('dash.latest')}</p>
+                <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('dash.recentActivities')}</h2>
+              </div>
+              <button type="button" onClick={() => navigate('/admin/atividades')} className="link-action text-sm">
+                {t('dash.viewAll')}
+              </button>
+            </div>
+            {activities.length === 0 ? (
+              <EmptyState variant="compact" title={t('dash.noActivity')} />
+            ) : (
+              <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {activities.slice(0, 3).map((a) => (
+                  <ActivityRow key={a.id} a={a} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );
 }
 
-function MetricCard({ label, value, highlighted, onClick }: { label: string; value: string; highlighted?: boolean; onClick?: () => void }) {
+function RevenuePart({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'rounded-2xl p-5 text-left shadow-card transition',
-        highlighted ? 'surface-dark hover:brightness-110' : 'bg-white hover:bg-bg'
-      )}
-    >
-      <p className={cn('text-xs font-medium', highlighted ? 'text-accent-bright' : 'text-ink/70')}>
-        {label}
-      </p>
-      <p key={value} className={cn('anim-swap mt-2 num text-2xl font-bold leading-tight', highlighted ? 'text-white' : 'text-primary')}>
-        {value}
-      </p>
+    <button type="button" onClick={onClick} className="rounded-xl px-3 py-2 text-left transition hover:bg-white/5">
+      <span className="block text-xs text-white/70">{label}</span>
+      <span key={value} className="anim-swap num block text-base font-semibold text-white">{value}</span>
     </button>
   );
 }
 
-/** Indicador (DESIGN.md › Cores): ícone e número sempre em verde; âmbar só quando há algo a fazer. */
-function StatCard({
-  icon,
+/** Indicador (DESIGN.md › Painel): número em cima, rótulo embaixo; âmbar só quando há algo a fazer. */
+function StatTile({
   label,
   value,
   alert,
   onClick,
 }: {
-  icon: React.ReactNode;
   label: string;
-  value: string;
+  value?: number;
   alert?: boolean;
   onClick?: () => void;
 }) {
@@ -320,25 +326,27 @@ function StatCard({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-2xl p-4 text-left shadow-card transition',
-        alert ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]' : 'bg-white hover:bg-bg',
+        'flex min-h-24 flex-col justify-between rounded-2xl p-3 text-left shadow-card transition',
+        alert ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]' : 'bg-bg-card hover:bg-bg',
       )}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span className={cn('text-xs font-semibold', alert ? 'text-status-warning' : 'text-ink-muted')}>{label}</span>
-        <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>{icon}</span>
-      </div>
-      <p key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-primary')}>{value}</p>
+      <span key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-ink')}>
+        {value ?? 0}
+      </span>
+      <span className={cn('mt-1 text-xs leading-snug', alert ? 'font-semibold text-status-warning' : 'text-ink-muted')}>{label}</span>
     </button>
   );
 }
 
-function ActionCard({ icon, title, onClick }: { icon: React.ReactNode; title: string; onClick: () => void }) {
+function ActionTile({ icon, title, onClick }: { icon: React.ReactNode; title: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg">
-      <span className="rounded-md bg-primary/10 p-2 text-primary">{icon}</span>
-      <span className="flex-1 text-sm font-bold text-primary">{title}</span>
-      <ChevronRight className="h-4 w-4 text-accent" />
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-bg-card p-3 text-center shadow-card transition hover:bg-bg"
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
+      <span className="text-xs font-semibold leading-snug text-primary">{title}</span>
     </button>
   );
 }
@@ -348,15 +356,21 @@ function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => voi
   const description = useMemo(() => activityDisplayDescription(a), [a]);
   const timeStr = relativeTime(new Date(a.criadoEm), t);
   return (
-    <button onClick={onClick} className="flex w-full items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg">
-      <span className="rounded-full bg-primary/10 p-2 text-primary">
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-start gap-3 border-b border-divider/60 p-4 text-left transition last:border-b-0 hover:bg-bg"
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
         <ActivityTypeIcon tipo={a.tipo} className="h-4 w-4" />
       </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-primary">{a.titulo}</p>
-        <p className="line-clamp-2 text-xs text-ink-muted">{description}</p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-base font-semibold text-primary">{a.titulo}</p>
+          <span className="num shrink-0 text-xs text-ink-muted">{timeStr}</span>
+        </div>
+        <p className="line-clamp-2 text-sm text-ink-muted">{description}</p>
       </div>
-      <span className="shrink-0 text-xs font-semibold text-ink-muted">{timeStr}</span>
     </button>
   );
 }

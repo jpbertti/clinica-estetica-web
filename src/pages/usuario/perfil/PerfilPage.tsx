@@ -6,7 +6,6 @@ import {
   BellOff,
   Camera,
   CalendarClock,
-  ChevronRight,
   ClipboardList,
   Coins,
   Download,
@@ -17,12 +16,10 @@ import {
   Lock,
   Megaphone,
   Package,
-  Settings,
   ShieldCheck,
   ShoppingBag,
   Star,
   Trash2,
-  User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
@@ -31,6 +28,7 @@ import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import toast from 'react-hot-toast';
@@ -233,21 +231,11 @@ export default function PerfilPage() {
 
           {/* Direita: título FORA do card (com ícone) + card com os dados */}
           <div>
-            <div className="flex items-center gap-3">
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
-              >
-                <UserIcon className="h-5 w-5 text-primary" />
-              </div>
-              <h3
-                className="font-display text-xl font-bold md:text-2xl text-primary"
-              >
-                {t('cli.perfil.personalInfo')}
-              </h3>
-            </div>
+            <p className="eyebrow">{t('cli.perfil.eyebrowData')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.perfil.personalInfo')}</h2>
 
             <div
-              className="mt-4 rounded-[20px] bg-white p-5 border border-accent/10 shadow-card"
+              className="mt-4 rounded-2xl bg-bg-card p-4 shadow-card"
             >
               <div className="grid grid-cols-1 gap-5 pl-1">
                 <InfoRow
@@ -271,139 +259,55 @@ export default function PerfilPage() {
         </div>
 
         <section className="mt-8 px-4 md:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary/10"
-            >
-              <Settings className="h-5 w-5 text-primary" />
-            </div>
-            <h3
-              className="font-display text-xl font-bold md:text-2xl text-primary"
-            >
-              {t('nav.configuracoes')}
-            </h3>
-          </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <ActionItem
-              icon={<ShoppingBag className="h-5 w-5" />}
-              title={t('cli.prod.title')}
-              subtitle={t('cli.perfil.subProducts')}
-              onClick={() => navigate('/meus-produtos')}
-            />
-            <ActionItem
-              icon={<Package className="h-5 w-5" />}
-              title={t('cli.pkg.title')}
-              subtitle={t('cli.perfil.subPackages')}
-              onClick={() => navigate('/meus-pacotes')}
-            />
-            <ActionItem
-              icon={<Coins className="h-5 w-5" />}
-              title={t('cli.fid.title')}
-              subtitle={t('cli.fid.subtitle')}
-              onClick={() => navigate('/fidelidade')}
-            />
-            <ActionItem
-              icon={<ClipboardList className="h-5 w-5" />}
-              title={t('cli.fichas.title')}
-              subtitle={t('cli.perfil.subForms')}
-              onClick={() => navigate('/minhas-fichas')}
-            />
-            <ActionItem
-              icon={<FileSignature className="h-5 w-5" />}
-              title={t('cli.termos.title')}
-              subtitle={t('cli.perfil.subTerms')}
-              onClick={() => navigate('/meus-termos')}
-            />
-            <ActionItem
-              icon={<Images className="h-5 w-5" />}
-              title={t('cli.fotos.title')}
-              subtitle={t('cli.perfil.subPhotos')}
-              onClick={() => navigate('/minhas-fotos')}
-            />
-            {canInstall && (
-              <ActionItem
-                icon={<Download className="h-5 w-5" />}
-                title={t('cli.perfil.installTitle')}
-                subtitle={t('cli.perfil.installSub')}
-                onClick={promptInstall}
-              />
-            )}
-            {push.available && (
-              <ActionItem
-                icon={
-                  push.enabled ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />
-                }
-                title={push.enabled ? t('cli.perfil.pushOff') : t('cli.perfil.pushOn')}
-                subtitle={
-                  push.busy
-                    ? t('cli.perfil.processing')
-                    : push.enabled
-                      ? t('cli.perfil.pushOnSub')
-                      : t('cli.perfil.pushOffSub')
-                }
-                onClick={push.toggle}
-              />
-            )}
-            {isProfVal && (
-              <ActionItem
-                icon={<CalendarClock className="h-5 w-5" />}
-                title={t('cli.perfil.manageAgenda')}
-                subtitle={t('cli.perfil.manageAgendaSub')}
-                onClick={() => navigate('/profissional/gerenciar-agenda')}
-              />
-            )}
-            {isAdminVal && (
-              <>
-                <ActionItem
-                  icon={<Megaphone className="h-5 w-5" />}
-                  title={t('cli.perfil.promoManager')}
-                  subtitle={t('cli.perfil.promoManagerSub')}
-                  onClick={() => navigate('/admin/promocoes')}
+          <p className="eyebrow">{t('cli.perfil.eyebrowSettings')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('nav.configuracoes')}</h2>
+          <div className="flex flex-col gap-6">
+            <MenuList grupo={t('cli.perfil.grpHistory')}>
+              <MenuItem icone={<ShoppingBag />} titulo={t('cli.prod.title')} descricao={t('cli.perfil.subProducts')} onClick={() => navigate('/meus-produtos')} />
+              <MenuItem icone={<Package />} titulo={t('cli.pkg.title')} descricao={t('cli.perfil.subPackages')} onClick={() => navigate('/meus-pacotes')} />
+              <MenuItem icone={<Coins />} titulo={t('cli.fid.title')} descricao={t('cli.fid.subtitle')} onClick={() => navigate('/fidelidade')} />
+              <MenuItem icone={<ClipboardList />} titulo={t('cli.fichas.title')} descricao={t('cli.perfil.subForms')} onClick={() => navigate('/minhas-fichas')} />
+              <MenuItem icone={<FileSignature />} titulo={t('cli.termos.title')} descricao={t('cli.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
+              <MenuItem icone={<Images />} titulo={t('cli.fotos.title')} descricao={t('cli.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
+              <MenuItem icone={<Star />} titulo={t('cli.perfil.reviewHistory')} descricao={t('cli.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
+            </MenuList>
+
+            <MenuList grupo={t('cli.perfil.grpApp')}>
+              {canInstall && (
+                <MenuItem icone={<Download />} titulo={t('cli.perfil.installTitle')} descricao={t('cli.perfil.installSub')} onClick={promptInstall} />
+              )}
+              {push.available && (
+                <MenuItem
+                  icone={push.enabled ? <BellOff /> : <Bell />}
+                  titulo={push.enabled ? t('cli.perfil.pushOff') : t('cli.perfil.pushOn')}
+                  descricao={
+                    push.busy
+                      ? t('cli.perfil.processing')
+                      : push.enabled
+                        ? t('cli.perfil.pushOnSub')
+                        : t('cli.perfil.pushOffSub')
+                  }
+                  onClick={push.toggle}
                 />
-                <ActionItem
-                  icon={<ShieldCheck className="h-5 w-5" />}
-                  title={t('cli.perfil.backPanel')}
-                  subtitle={t('cli.perfil.backPanelSub')}
-                  onClick={() => navigate('/admin')}
-                />
-              </>
-            )}
-            <ActionItem
-              icon={<Lock className="h-5 w-5" />}
-              title={t('pwd.changeTitle')}
-              subtitle={t('cli.perfil.changePwdSub')}
-              onClick={() => navigate('/alterar-senha')}
-            />
-            <ActionItem
-              icon={<Star className="h-5 w-5" />}
-              title={t('cli.perfil.reviewHistory')}
-              subtitle={t('cli.perfil.reviewHistorySub')}
-              onClick={() => navigate('/historico-avaliacoes')}
-            />
-            <ActionItem
-              icon={<HelpCircle className="h-5 w-5" />}
-              title={t('cli.help.title')}
-              subtitle={t('cli.perfil.helpSub')}
-              onClick={() => navigate('/ajuda-suporte')}
-            />
-            <ActionItem
-              icon={<Download className="h-5 w-5" />}
-              title={t('cli.perfil.downloadData')}
-              subtitle={t('cli.perfil.downloadDataSub')}
-              onClick={handleBaixarDados}
-            />
-            <ActionItem
-              icon={<Trash2 className="h-5 w-5" />}
-              title={t('cli.perfil.deleteAccount')}
-              subtitle={t('cli.perfil.deleteAccountSub')}
-              onClick={abrirExclusao}
-            />
-            <ActionItem
-              icon={<LogOut className="h-5 w-5" />}
-              title={t('clogout.confirm')}
-              subtitle={t('cli.perfil.logoutSub')}
-              onClick={() => navigate('/confirmacao-logout')}
-            />
+              )}
+              {isProfVal && (
+                <MenuItem icone={<CalendarClock />} titulo={t('cli.perfil.manageAgenda')} descricao={t('cli.perfil.manageAgendaSub')} onClick={() => navigate('/profissional/gerenciar-agenda')} />
+              )}
+              {isAdminVal && (
+                <>
+                  <MenuItem icone={<Megaphone />} titulo={t('cli.perfil.promoManager')} descricao={t('cli.perfil.promoManagerSub')} onClick={() => navigate('/admin/promocoes')} />
+                  <MenuItem icone={<ShieldCheck />} titulo={t('cli.perfil.backPanel')} descricao={t('cli.perfil.backPanelSub')} onClick={() => navigate('/admin')} />
+                </>
+              )}
+              <MenuItem icone={<HelpCircle />} titulo={t('cli.help.title')} descricao={t('cli.perfil.helpSub')} onClick={() => navigate('/ajuda-suporte')} />
+            </MenuList>
+
+            <MenuList grupo={t('cli.perfil.grpAccount')}>
+              <MenuItem icone={<Lock />} titulo={t('pwd.changeTitle')} descricao={t('cli.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
+              <MenuItem icone={<Download />} titulo={t('cli.perfil.downloadData')} descricao={t('cli.perfil.downloadDataSub')} onClick={handleBaixarDados} />
+              <MenuItem perigo icone={<Trash2 />} titulo={t('cli.perfil.deleteAccount')} descricao={t('cli.perfil.deleteAccountSub')} onClick={abrirExclusao} />
+              <MenuItem perigo icone={<LogOut />} titulo={t('clogout.confirm')} descricao={t('cli.perfil.logoutSub')} onClick={() => navigate('/confirmacao-logout')} />
+            </MenuList>
           </div>
         </section>
       </div>
@@ -481,44 +385,6 @@ function InfoRow({
   );
 }
 
-function ActionItem({
-  icon,
-  title,
-  subtitle,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
-    >
-      <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary"
-      >
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p
-          className="font-display text-lg font-bold text-primary"
-        >
-          {title}
-        </p>
-        {subtitle && (
-          <p className="mt-0.5 text-sm text-ink-muted">
-            {subtitle}
-          </p>
-        )}
-      </div>
-      <ChevronRight className="h-5 w-5 text-accent-bright" />
-    </button>
-  );
-}
-
 function EditDialog({
   field,
   value,
@@ -575,7 +441,7 @@ function EditDialog({
           <button
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-primary border border-primary/10"
+            className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </button>

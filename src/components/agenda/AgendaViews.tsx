@@ -40,7 +40,7 @@ export type { LunchTime, AgendaBlock } from '@/components/agenda/gridLayout';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
-import { currency } from '@/utils/format';
+import { capitalize, currency } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 
@@ -284,12 +284,11 @@ export function AppointmentRow({
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
   return (
-    <div className={cn('flex items-center gap-2 md:gap-4', compact && 'gap-2')}>
+    <div className={cn('flex items-center gap-3 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
-        <span className="font-display text-base font-bold text-primary md:text-lg">{fmt(date)}</span>
-        <span className="text-xs text-ink-muted">{fmt(endDate)}</span>
+        <span className="num text-base font-semibold text-ink md:text-lg">{fmt(date)}</span>
+        <span className="num text-xs text-ink-muted">{fmt(endDate)}</span>
       </div>
-      <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={compact ? 32 : 40} />
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <StatusBadge appt={appt} />
@@ -300,17 +299,17 @@ export function AppointmentRow({
             </span>
           )}
         </div>
-        <p className="truncate font-display text-sm font-bold text-primary">
+        <p className="truncate text-base font-semibold text-primary">
           {appt.servicoNome ?? t('common.servico')}
         </p>
-        <p className="truncate text-xs text-ink">{appt.clienteNome ?? '—'}</p>
+        <p className="truncate text-sm text-ink">{appt.clienteNome ?? '—'}</p>
         {showProfessional && appt.profissionalNome && (
-          <p className="truncate text-xs text-ink-muted">
-            {t('av.with')} <span className="font-semibold">{appt.profissionalNome}</span>
+          <p className="truncate text-sm text-ink-muted">
+            {t('av.with')} {appt.profissionalNome}
           </p>
         )}
         {!compact && appt.valorTotal != null && (
-          <p className="mt-1 text-xs text-ink-muted">{currency(appt.valorTotal)}</p>
+          <p className="num mt-1 text-sm text-ink">{currency(appt.valorTotal)}</p>
         )}
       </div>
       <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
@@ -335,16 +334,16 @@ export function MonthlyView({
       {grouped.map(([key, list]) => {
         const [y, m, d] = key.split('-').map((n) => parseInt(n, 10));
         const date = new Date(y, m - 1, d);
-        const header = new Intl.DateTimeFormat(lang, {
-          weekday: 'long',
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        }).format(date);
+        // "Qui, 26 de nov": o mês e o ano já estão no topo da tela.
+        const header = capitalize(
+          new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+            .format(date)
+            .replace(/\./g, ''),
+        );
         return (
           <div key={key}>
-            <p className="mb-2 font-display text-sm font-bold text-primary">
-              {header}
+            <p className="mb-2 text-sm font-semibold text-ink-muted">
+              {header} <span className="num font-normal">· {list.length}</span>
             </p>
             <Card className="!p-0">
               <ul className="divide-y divide-divider">
@@ -419,7 +418,7 @@ function GridCard({
         </div>
       </div>
       <p
-        className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-tight text-primary"
+        className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight text-primary"
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('common.servico')}
@@ -432,7 +431,6 @@ function GridCard({
       )}
       {!hideClient && (
         <div className="mt-auto flex items-center gap-2 pt-2">
-          <Avatar src={appt.clienteAvatar} name={appt.clienteNome} size={22} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? '—'}</p>
             {showProfessional && appt.profissionalNome && (
