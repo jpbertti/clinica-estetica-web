@@ -65,7 +65,7 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 | Rótulo de campo | "Nome completo" | `.label` | tinta |
 | Cancelar | qualquer "Cancelar" que fecha sem salvar | `<Button variant="cancel">` | dourado |
 
-- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção, no sobretítulo, no nome da lista de atalhos e nas abas da clínica.
+- **Playfair nunca dentro de linha de lista ou cartão de item**: só no título da tela, no título de seção, no sobretítulo, no nome da lista de atalhos, nas abas da clínica e nos títulos dos blocos da revisão do cadastro da clínica ("Seus dados", "Sua clínica", "Plano").
 - Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
 - **Sem travessão (—) em texto visível.** Troque por palavras ou pela pontuação certa: vírgula, ponto, dois-pontos ou parênteses. Valor que falta vira palavra ("Não informado", "Sem dados", "Sem descrição"), nunca um traço sozinho. Vale para telas, impressões, mensagens do WhatsApp, cobranças e textos gravados pelo banco. Comentários no código podem usar. Guarda: `src/theme/travessao.test.ts`.
 
