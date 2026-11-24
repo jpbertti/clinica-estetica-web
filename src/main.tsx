@@ -11,6 +11,7 @@ import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
 import { initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
+import { iniciarVitais } from '@/lib/vitais';
 import { idiomaPronto } from '@/i18n';
 import './index.css';
 import { VelloraLoader } from '@/components/common/VelloraLoader';
@@ -22,6 +23,8 @@ declare const __BUILD_ID__: string;
 // (VITE_SENTRY_DSN / VITE_POSTHOG_KEY) não estiverem definidas.
 initMonitoring();
 initAnalytics();
+// Core Web Vitals reais (só saem com o consentimento de cookies, pelo track).
+iniciarVitais();
 
 // PWA / Service Worker.
 if ('serviceWorker' in navigator) {

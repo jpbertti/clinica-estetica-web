@@ -29,3 +29,6 @@ backups/
 
 # Credenciais locais do Supabase (nunca commitar)
 .env.supabase
+
+# Logs da ferramenta de testes de navegador
+.playwright-mcp/
