@@ -128,7 +128,7 @@ export function PendingAppointmentsCard({
           'rounded-2xl p-4 text-left shadow-card transition',
           alert
             ? 'bg-status-warning-light ring-1 ring-status-warning/30 hover:brightness-[.98]'
-            : 'bg-white hover:bg-bg'
+            : 'bg-bg-card hover:bg-bg'
         )}
       >
         <div className="mb-2 flex items-center justify-between">
@@ -210,7 +210,7 @@ export function PendingAppointmentsCard({
         <>
           <div role="presentation" className="fixed inset-0 z-[55]" onClick={() => setMenu(null)} />
           <div
-            className="fixed z-[60] w-52 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev"
+            className="fixed z-[60] w-52 overflow-hidden rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
             style={{
               left: menu.left,
               top: menu.top,

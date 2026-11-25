@@ -176,7 +176,7 @@ export function ActionMenu({
         <div
           ref={menuRef}
           style={{ top: pos.top, bottom: pos.bottom, right: pos.right }}
-          className="fixed z-50 max-h-[80dvh] w-56 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
+          className="fixed z-50 max-h-[80dvh] w-56 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
         >
           {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
           <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
@@ -394,7 +394,7 @@ function GridCard({
     <div
       className={cn(
         'flex h-full flex-col overflow-hidden rounded-xl px-3 py-3 shadow-card',
-        !tone && 'border border-primary/10 bg-white'
+        !tone && 'border border-primary/10 bg-bg-card'
       )}
       style={
         tone
@@ -643,7 +643,7 @@ export function MultiProfGridView({
       <div className="table-scroll overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
         <div className="flex">
           {/* Coluna de horário — fixa à esquerda no swipe */}
-          <div className="sticky left-0 z-20 w-12 flex-shrink-0 border-r border-divider bg-white md:w-16">
+          <div className="sticky left-0 z-20 w-12 flex-shrink-0 border-r border-divider bg-bg-card md:w-16">
             <div className="h-14 border-b border-divider" />
             {Array.from({ length: totalHours + 1 }, (_, i) => (
               <div

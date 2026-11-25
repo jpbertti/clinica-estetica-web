@@ -45,7 +45,7 @@ export function PlanoCard({
           aria-hidden
           className={cn(
             'mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-fast',
-            selected ? 'border-primary bg-primary text-white' : 'border-divider bg-white',
+            selected ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card',
           )}
         >
           {selected && <Check className="h-3 w-3" />}

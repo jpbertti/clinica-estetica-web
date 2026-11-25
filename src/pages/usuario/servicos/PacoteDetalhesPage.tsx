@@ -48,7 +48,7 @@ export default function PacoteDetalhesPage() {
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
+            className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
           >
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
@@ -142,7 +142,7 @@ export default function PacoteDetalhesPage() {
                       {pacote.servicos.map((s) => (
                         <li key={s.servicoId}>
                           <div
-                            className="flex items-center gap-3 rounded-[12px] bg-white p-3 border border-divider"
+                            className="flex items-center gap-3 rounded-[12px] bg-bg-card p-3 border border-divider"
                           >
                             <CheckCircle2
                               className="h-5 w-5 shrink-0 text-accent-bright"

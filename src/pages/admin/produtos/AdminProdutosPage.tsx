@@ -560,7 +560,7 @@ function SellProductModal({
         <div className="flex items-center gap-3">
           <button type="button"
             onClick={() => setQty((v) => Math.max(1, v - 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-white text-primary hover:bg-bg"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-bg-card text-primary hover:bg-bg"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -574,7 +574,7 @@ function SellProductModal({
           />
           <button type="button"
             onClick={() => setQty((v) => Math.min(product.estoqueAtual, v + 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-white text-primary hover:bg-bg"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-bg-card text-primary hover:bg-bg"
           >
             <Plus className="h-4 w-4" />
           </button>

@@ -393,7 +393,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                             'rounded-xl border px-3 py-2 text-left transition',
                             isSel
                               ? 'border-accent bg-accent text-white'
-                              : 'border-divider bg-white text-primary hover:bg-bg'
+                              : 'border-divider bg-bg-card text-primary hover:bg-bg'
                           )}
                         >
                           <p className="text-sm font-bold">

@@ -282,7 +282,7 @@ export default function CheckoutPage() {
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Total */}
-          <div className="rounded-[20px] bg-white p-5 shadow-elev">
+          <div className="rounded-[20px] bg-bg-card p-5 shadow-elev">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-ink">
                 {t('chk.totalToPay')}
@@ -310,7 +310,7 @@ export default function CheckoutPage() {
 
           {/* Recompensa de fidelidade */}
           {rewards.length > 0 && (
-            <div className="mt-5 rounded-[20px] bg-white p-5 shadow-elev">
+            <div className="mt-5 rounded-[20px] bg-bg-card p-5 shadow-elev">
               <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
                 <Gift className="h-4 w-4 text-accent-bright" /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
               </p>
@@ -374,11 +374,11 @@ export default function CheckoutPage() {
 
           {/* Conteúdo do método */}
           {(metodo === 'cartao_credito' || pixData) && (
-          <div className="mt-5 rounded-[20px] bg-white p-5 shadow-elev">
+          <div className="mt-5 rounded-[20px] bg-bg-card p-5 shadow-elev">
             {metodo === 'pix' && pixData ? (
               <div className="flex flex-col items-center text-center">
                 <div
-                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-white border border-accent/30"
+                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-bg-card border border-accent/30"
                 >
                   <img loading="lazy" decoding="async"
                     src={`data:image/png;base64,${pixData.qrBase64}`}

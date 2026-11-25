@@ -71,7 +71,7 @@ export default function ProfissionalConfirmacaoLogoutPage() {
               dismiss();
             }}
             disabled={loading}
-            className="inline-flex items-center justify-center w-full rounded-xl border border-primary/10 bg-white h-12 text-base font-semibold text-primary disabled:opacity-50"
+            className="inline-flex items-center justify-center w-full rounded-xl border border-primary/10 bg-bg-card h-12 text-base font-semibold text-primary disabled:opacity-50"
           >
             {t('prof.logout.stay')}
           </button>

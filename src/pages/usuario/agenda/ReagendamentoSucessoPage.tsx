@@ -51,7 +51,7 @@ export default function ReagendamentoSucessoPage() {
       }
     >
       {appointment && (
-        <div className="rounded-2xl bg-white p-5 shadow-card">
+        <div className="rounded-2xl bg-bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
             <span className="meta-label">{t('succ.resch.newTime')}</span>
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">

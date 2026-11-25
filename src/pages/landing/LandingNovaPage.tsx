@@ -511,7 +511,7 @@ function PorDentro() {
         )}
       >
         {PAINEIS.map((p, i) => (
-          <article key={p.k} className="flex w-[82vw] max-w-[540px] shrink-0 snap-center gap-6 rounded-[28px] bg-white p-5 shadow-card sm:w-[520px] md:p-7">
+          <article key={p.k} className="flex w-[82vw] max-w-[540px] shrink-0 snap-center gap-6 rounded-[28px] bg-bg-card p-5 shadow-card sm:w-[520px] md:p-7">
             <div className="w-[42%] shrink-0">
               <Celular>
                 {p.video ? (
@@ -679,7 +679,7 @@ function Planos() {
           <div
             role="radiogroup"
             aria-label={t('lp2.planos.cycle')}
-            className="grid w-full grid-cols-3 gap-1 rounded-full border border-divider bg-white p-1 sm:inline-flex sm:w-auto"
+            className="grid w-full grid-cols-3 gap-1 rounded-full border border-divider bg-bg-card p-1 sm:inline-flex sm:w-auto"
           >
             {ciclos.map((c) => (
               <button
@@ -721,7 +721,7 @@ function Planos() {
                   key={p.id}
                   className={cn(
                     'relative flex flex-col rounded-[24px] border p-7',
-                    forte ? 'border-transparent bg-[#1f3f30] text-white shadow-elev' : 'border-divider bg-white',
+                    forte ? 'border-transparent bg-[#1f3f30] text-white shadow-elev' : 'border-divider bg-bg-card',
                   )}
                 >
                   {forte && <span className="absolute right-6 top-6 font-display text-sm italic text-accent-bright">{t('lp.plans.popular')}</span>}
@@ -822,7 +822,7 @@ function NoBolso() {
           </h2>
           <p className="mt-4 max-w-[46ch] text-lg text-ink/75">{t('lp.pwa.subtitle')}</p>
 
-          <div role="tablist" aria-label={t('lp.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-white p-1">
+          <div role="tablist" aria-label={t('lp.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-bg-card p-1">
             {sistemas.map((s) => (
               <button
                 key={s.key}
@@ -933,7 +933,7 @@ function Duvidas() {
                     <ChevronDown className={cn('h-5 w-5 shrink-0 text-accent transition-transform duration-300', on && 'rotate-180')} />
                   </button>
                 </h3>
-                <div id={`faq-${q}`} className={cn('grid transition-all duration-300', on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
+                <div id={`faq-${q}`} className={cn('grid transition-[grid-template-rows,opacity] duration-300', on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
                   <div className="overflow-hidden">
                     <p className="max-w-[60ch] pb-6 text-[15px] leading-relaxed text-ink/75">{t(`lp2.faq.${q}.a`)}</p>
                   </div>

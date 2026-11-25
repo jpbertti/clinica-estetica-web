@@ -48,7 +48,7 @@ export function SideNav({
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         className={cn(
-          'fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-divider bg-white transition-[width] duration-base md:flex',
+          'fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-divider bg-bg-card transition-[width] duration-base md:flex',
           aberto ? 'w-64' : 'w-20',
           aberto && !fixado && 'shadow-elev',
         )}

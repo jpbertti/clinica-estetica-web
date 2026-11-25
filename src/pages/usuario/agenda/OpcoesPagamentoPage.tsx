@@ -81,7 +81,7 @@ export default function OpcoesPagamentoPage() {
 
         <div className="px-4 py-6 md:px-6 lg:px-8">
           {/* Resumo */}
-          <div className="rounded-[20px] bg-white p-5 shadow-elev">
+          <div className="rounded-[20px] bg-bg-card p-5 shadow-elev">
             <p className="text-center text-sm font-semibold text-primary/80">
               {t('opt.confirmedFor')}
             </p>
@@ -106,7 +106,7 @@ export default function OpcoesPagamentoPage() {
           <div className="mt-4 space-y-3">
             <button type="button"
               onClick={pagarOnline}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev" style={{ border: `2px solid ${COLOR_PRIMARY}` }}
+              className="flex w-full items-center gap-4 rounded-[18px] bg-bg-card p-5 text-left transition active:scale-[.99] shadow-elev" style={{ border: `2px solid ${COLOR_PRIMARY}` }}
             >
               <span
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-primary"
@@ -126,7 +126,7 @@ export default function OpcoesPagamentoPage() {
 
             <button type="button"
               onClick={pagarNaClinica}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev border border-divider"
+              className="flex w-full items-center gap-4 rounded-[18px] bg-bg-card p-5 text-left transition active:scale-[.99] shadow-elev border border-divider"
             >
               <span
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-accent/10 text-accent"

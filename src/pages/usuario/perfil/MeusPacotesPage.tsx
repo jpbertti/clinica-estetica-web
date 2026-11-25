@@ -151,7 +151,7 @@ function PackageCard({
 
   return (
     <div
-      className="overflow-hidden rounded-[24px] bg-white shadow-elev"
+      className="overflow-hidden rounded-[24px] bg-bg-card shadow-elev"
     >
       {/* Header gradient */}
       <div
@@ -206,7 +206,7 @@ function PackageCard({
 
         <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-divider">
           <div
-            className="h-full rounded-full transition-all bg-accent" style={{ width: `${progresso * 100}%`, boxShadow: `0 2px 4px ${COLOR_ACCENT}4D` }}
+            className="h-full rounded-full transition-[width] bg-accent" style={{ width: `${progresso * 100}%`, boxShadow: `0 2px 4px ${COLOR_ACCENT}4D` }}
           />
         </div>
 

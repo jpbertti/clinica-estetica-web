@@ -230,7 +230,7 @@ function ContactItem({
   return (
     <button type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[16px] bg-white p-4 text-left transition hover:shadow-elev border border-primary/5"
+      className="flex w-full items-center gap-4 rounded-[16px] bg-bg-card p-4 text-left transition hover:shadow-elev border border-primary/5"
     >
       <div
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary"
@@ -286,7 +286,7 @@ function FAQSheet({
           {questions.map((q, i) => (
             <div
               key={i}
-              className="rounded-[16px] bg-white p-4 border border-primary/5"
+              className="rounded-[16px] bg-bg-card p-4 border border-primary/5"
             >
               <p
                 className="font-display text-sm font-bold text-primary"

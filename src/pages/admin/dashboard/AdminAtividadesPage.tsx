@@ -163,7 +163,7 @@ export default function AdminAtividadesPage() {
           <div className="flex items-end gap-2">
             <button type="button"
               onClick={() => setNewestFirst((v) => !v)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-divider bg-white px-3 h-11 text-sm font-semibold text-primary hover:bg-bg"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-divider bg-bg-card px-3 h-11 text-sm font-semibold text-primary hover:bg-bg"
               title={t('admin.act.invertOrder')}
             >
               <ArrowUpDown className="h-4 w-4" />
@@ -172,7 +172,7 @@ export default function AdminAtividadesPage() {
             {hasFilters && (
               <button type="button"
                 onClick={clearFilters}
-                className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
+                className="rounded-lg border border-divider bg-bg-card p-3 text-ink-muted hover:text-status-error"
                 title={t('admin.act.clearFilters')}
               >
                 <X className="h-4 w-4" />
@@ -271,7 +271,7 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
     <button type="button"
       onClick={onClick}
       className={cn(
-        'relative flex w-full items-start gap-3 overflow-hidden rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg',
+        'relative flex w-full items-start gap-3 overflow-hidden rounded-2xl bg-bg-card p-4 text-left shadow-card hover:bg-bg',
         !a.isLida && 'border-l-4 border-l-accent'
       )}
     >

@@ -46,7 +46,7 @@ function Seg({
         'min-w-[72px] rounded-lg border px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed',
         active && tone === 'sim' && 'border-primary bg-primary text-white',
         active && tone === 'nao' && 'border-accent bg-accent text-white',
-        !active && 'border-divider bg-white text-ink-muted hover:bg-bg'
+        !active && 'border-divider bg-bg-card text-ink-muted hover:bg-bg'
       )}
     >
       {children}

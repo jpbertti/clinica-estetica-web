@@ -7,7 +7,7 @@ export default function PoliticaPrivacidadePage() {
   const t = useT();
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="border-b border-divider bg-white">
+      <header className="border-b border-divider bg-bg-card">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
           <Link to="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             <ChevronLeft className="h-4 w-4" /> {t('common.voltar')}

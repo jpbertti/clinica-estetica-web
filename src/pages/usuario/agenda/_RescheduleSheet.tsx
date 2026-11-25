@@ -400,7 +400,7 @@ function Picker({
                       onClick={() => setSelectedStartTime(s.start)}
                       className={cn(
                         'rounded-xl border px-3 py-2 text-left transition',
-                        isSel ? 'border-accent bg-accent text-white' : 'border-primary/10 bg-white text-primary'
+                        isSel ? 'border-accent bg-accent text-white' : 'border-primary/10 bg-bg-card text-primary'
                       )}
                     >
                       <p className="text-sm font-bold">{s.start} - {s.end}</p>

@@ -226,7 +226,7 @@ export default function AvaliarAtendimentoPage() {
         <div className="space-y-10 py-8 md:py-10 lg:py-12 px-4 md:px-6 lg:px-8">
           {/* Context card */}
           <div
-            className="flex items-center gap-4 rounded-[16px] bg-white p-4 border border-primary/5" style={{ boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D` }}
+            className="flex items-center gap-4 rounded-[16px] bg-bg-card p-4 border border-primary/5" style={{ boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D` }}
           >
             <div
               className="h-16 w-16 shrink-0 overflow-hidden rounded-full"
@@ -362,7 +362,7 @@ export default function AvaliarAtendimentoPage() {
               {images.length < 3 && (
                 <button type="button"
                   onClick={pickImage}
-                  className="flex h-24 w-24 flex-col items-center justify-center rounded-[16px] bg-white"
+                  className="flex h-24 w-24 flex-col items-center justify-center rounded-[16px] bg-bg-card"
                   style={{
                     border: `2px solid ${COLOR_ACCENT}4D`,
                   }}

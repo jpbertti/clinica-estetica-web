@@ -161,7 +161,7 @@ export default function PacoteSessaoSelecaoPage() {
         ) : (
           <div className="px-4 pb-10 md:px-6 lg:px-8">
             <div
-              className="overflow-hidden rounded-[30px] bg-white shadow-elev"
+              className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
             >
               <div className="p-5 md:p-8">
                 {/* Header info do pacote */}

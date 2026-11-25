@@ -90,7 +90,7 @@ export default function CancelarAgendamentoPage() {
 
           {/* Compact appointment card */}
           <div
-            className="flex items-center gap-4 rounded-[20px] bg-white p-4 border border-accent/5" style={{ boxShadow: `0 5px 15px ${COLOR_PRIMARY}0D` }}
+            className="flex items-center gap-4 rounded-[20px] bg-bg-card p-4 border border-accent/5" style={{ boxShadow: `0 5px 15px ${COLOR_PRIMARY}0D` }}
           >
             {appointment.servicoImagem ? (
               <img loading="lazy" decoding="async"
@@ -208,7 +208,7 @@ export default function CancelarAgendamentoPage() {
             <button type="button"
               disabled={!reason || loading}
               onClick={handleCancel}
-              className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 text-primary bg-white border border-primary/10"
+              className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 text-primary bg-bg-card border border-primary/10"
             >
               {loading ? (
                 <Spinner className="text-primary" size="sm" />

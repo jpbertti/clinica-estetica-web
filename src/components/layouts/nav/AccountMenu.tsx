@@ -50,7 +50,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
       </button>
 
       {aberto && (
-        <div role="menu" className="anim-fade absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-divider bg-white py-1 shadow-elev">
+        <div role="menu" className="anim-fade absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
           <div className="border-b border-divider px-4 py-3">
             <div className="truncate text-sm font-semibold text-ink">{userNome}</div>
             {userEmail && <div className="truncate text-xs text-ink-muted">{userEmail}</div>}

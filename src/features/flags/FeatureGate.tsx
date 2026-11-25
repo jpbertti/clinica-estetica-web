@@ -30,7 +30,7 @@ export function FeatureGate({ feature, children, fallback, loadingFallback = nul
 export function LockedCard() {
   const t = useT();
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-divider bg-white p-5 shadow-card">
+    <div className="flex items-start gap-3 rounded-2xl border border-divider bg-bg-card p-5 shadow-card">
       <span className="rounded-full bg-bg p-2 text-ink-muted">
         <Lock className="h-4 w-4" />
       </span>

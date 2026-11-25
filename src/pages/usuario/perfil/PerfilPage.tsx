@@ -191,7 +191,7 @@ export default function PerfilPage() {
           <div className="flex flex-col items-center text-center">
             <div className="relative">
               <div
-                className="overflow-hidden rounded-full bg-white shadow-elev" style={{ width: 140, height: 140, border: `4px solid ${COLOR_WHITE}` }}
+                className="overflow-hidden rounded-full bg-bg-card shadow-elev" style={{ width: 140, height: 140, border: `4px solid ${COLOR_WHITE}` }}
               >
                 <Avatar
                   src={userAvatarUrl}

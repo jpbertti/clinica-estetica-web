@@ -413,7 +413,7 @@ function PromoEditor({
             <button
               type="button"
               onClick={onLink}
-              className="flex w-full items-center gap-3 rounded-lg border border-divider bg-white px-4 py-3 text-left hover:bg-bg"
+              className="flex w-full items-center gap-3 rounded-lg border border-divider bg-bg-card px-4 py-3 text-left hover:bg-bg"
             >
               <span className="rounded-md bg-primary/10 p-2 text-primary">
                 {promo.pacoteId ? <Layers className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
@@ -495,7 +495,7 @@ function LinkModal({
           <p className="eyebrow mb-2">
             <Sparkles className="mr-1 inline h-3 w-3" /> {t('nav.servicos')}
           </p>
-          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
+          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-bg-card">
             {filteredServices.map((s) => (
               <li key={s.id}>
                 <button type="button"
@@ -518,7 +518,7 @@ function LinkModal({
           <p className="eyebrow mb-2">
             <Layers className="mr-1 inline h-3 w-3" /> {t('prof.novoag.packages')}
           </p>
-          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
+          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-bg-card">
             {filteredPacotes.map((p) => (
               <li key={p.id}>
                 <button type="button"

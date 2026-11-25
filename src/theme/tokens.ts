@@ -17,7 +17,8 @@ export const COLOR_ACCENT_LIGHT = '#F0E6D2';
 export const COLOR_ACCENT_INK = '#8A6A3B';
 
 export const COLOR_BG = '#F6F4EF';
-export const COLOR_BG_CARD = '#FAF9F6';
+/** Cartão: branco em todo o app (cliente, profissional, admin e super). */
+export const COLOR_BG_CARD = '#FFFFFF';
 
 export const COLOR_INK = '#2B2B2B';
 export const COLOR_INK_MUTED = '#6E8F7B';

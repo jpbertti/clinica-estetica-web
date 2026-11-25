@@ -89,6 +89,13 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 - Exceções: bandeiras do seletor de idioma, prévia do WhatsApp nos lembretes, folhas de impressão e a landing (etapa 5).
 - O teste `src/theme/cores.test.ts` cobra.
 
+## Cartões e raios
+
+- **Cartão é branco em todo o app** (cliente, profissional, admin e super), sobre o fundo creme da página (`bg-bg`). A cor vem de um lugar só: `bg-bg-card` no Tailwind e `COLOR_BG_CARD` no `tokens.ts`, os dois `#FFFFFF`.
+- **`bg-white` não é usado em cartão**, pílula, menu nem painel: use `bg-bg-card`. `bg-white` sólido fica só para o branco que não é superfície do app: sobre foto (pontos e setas de carrossel, selo sobre imagem) e a bolinha do interruptor. Campo (`.input`) continua branco pelo próprio estilo.
+- **Raio da escala:** `rounded-xl` (12px) em botão e campo, `rounded-2xl` (16px) em cartão, `rounded-full` em pílula, avatar e ícone redondo. Raio avulso (`rounded-[15px]`, `rounded-[30px]`) não entra em tela nova.
+- O teste `src/theme/cartoes.test.ts` cobra as três regras. As telas antigas que ainda têm raio avulso estão numa lista que só encolhe: ao refazer a tela, tire os raios avulsos e apague a linha dela.
+
 ## Ajustes finos
 
 Nove detalhes que valem em toda tela nova. O teste `src/theme/refinos.test.ts` cobra os que dá para checar no código.
@@ -249,7 +256,7 @@ O caminho do cliente: página da clínica → detalhes do serviço → **Horári
 Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/theme/admin-celular.test.ts` cobra.
 
 - **Fontes das seções:** a mesma regra do fluxo de reserva: sobretítulo `.eyebrow` + título Playfair (`font-display text-xl font-bold`, `md:text-2xl`).
-- **Fundo dos cartões:** `bg-bg-card`, nunca `bg-white` (some no modo escuro).
+- **Fundo dos cartões:** `bg-bg-card`, como no resto do app (ver Cartões e raios).
 - **Painel (`/admin`):**
   - Título **Painel**, o mesmo nome da barra de baixo, em `PageHeader`; o filtro de período fica nas ações.
   - Faturamento num cartão escuro só: total em cima e Serviços · Produtos embaixo, cada parte abrindo o detalhe.
@@ -415,6 +422,8 @@ Personalidade **elegante e contida**: movimentos curtos e suaves, sem quique. O 
 | Lento `--dur-slow` / `duration-slow` | 400ms | troca de tela, selo de sucesso |
 
 Não use outras durações (`duration-300`, `duration-500`…) nem `linear` em movimento (só no giro do spinner e no brilho do esqueleto).
+
+Nunca `transition-all`: ele anima também o que não devia (altura, padding) e pesa. Diga o que anima: `transition` (cor, sombra, opacidade e transform), `transition-colors` ou `transition-[width]`.
 
 ### Onde cada animação entra
 

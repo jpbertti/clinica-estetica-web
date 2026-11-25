@@ -330,7 +330,7 @@ export function AtividadesScreen({
         <div className="px-6 pt-3">
           <button type="button"
             onClick={() => setShowDate((v) => !v)}
-            className="flex w-full items-center gap-3 rounded-[15px] border bg-white px-4 py-3 border-divider"
+            className="flex w-full items-center gap-3 rounded-[15px] border bg-bg-card px-4 py-3 border-divider"
           >
             <CalendarDays className="h-[18px] w-[18px] text-accent-bright" />
             <span className="text-sm font-bold text-primary">
@@ -353,7 +353,7 @@ export function AtividadesScreen({
             </span>
           </button>
           {showDate && (
-            <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-white p-3 border-divider">
+            <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-bg-card p-3 border-divider">
               <label className="flex flex-col text-xs font-bold text-ink-light">
                 {t('nb.from')}
                 <input
@@ -484,7 +484,7 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
   return (
     <button type="button"
       onClick={onTap}
-      className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
+      className="relative block w-full rounded-[20px] bg-bg-card p-4 text-left shadow-card transition-shadow hover:shadow-elev"
       style={{
         borderLeft: !act.isLida ? `4px solid ${COLOR_ACCENT}` : undefined,
         border: act.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined,
@@ -547,7 +547,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {/* Card principal */}
-          <div className="rounded-[24px] bg-white p-6 shadow-elev">
+          <div className="rounded-[24px] bg-bg-card p-6 shadow-elev">
             <div className="flex items-start gap-4">
               <span
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
@@ -586,7 +586,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
               </p>
               <div className="space-y-3">
                 {changes.map((c, i) => (
-                  <div key={i} className="rounded-[20px] border bg-white p-5 border-divider">
+                  <div key={i} className="rounded-[20px] border bg-bg-card p-5 border-divider">
                     <p className="text-sm font-bold text-primary">
                       {fieldLabel(c.field, t)}
                     </p>

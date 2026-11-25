@@ -63,7 +63,7 @@ export function AppShell({
       <SideNav items={menu} marca={marca} onSair={onSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-divider bg-white">
+        <header className="sticky top-0 z-20 border-b border-divider bg-bg-card">
           <div className="flex h-16 items-center gap-3 px-4 md:px-6 lg:px-8">
             <div className="min-w-0 flex-1 md:hidden">
               {typeof titulo === 'string' ? <FitText className="font-display text-primary">{titulo}</FitText> : titulo}

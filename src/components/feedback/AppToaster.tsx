@@ -20,7 +20,7 @@ function ToastCard({ t }: { t: Toast }) {
     <div
       {...t.ariaProps}
       className={cn(
-        'pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-divider bg-white py-3 pl-4 pr-2 shadow-elev transition-all duration-base',
+        'pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-divider bg-bg-card py-3 pl-4 pr-2 shadow-elev transition-[opacity,transform,filter] duration-base',
         t.visible ? 'translate-y-0 opacity-100 blur-0' : '-translate-y-2 opacity-0 blur-[4px]',
       )}
     >

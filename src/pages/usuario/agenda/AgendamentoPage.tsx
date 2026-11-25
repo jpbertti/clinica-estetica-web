@@ -659,7 +659,7 @@ export default function AgendamentoPage() {
                               'press num h-11 rounded-xl border text-sm font-semibold transition-colors duration-fast',
                               isSel
                                 ? 'border-primary bg-primary text-white shadow-card'
-                                : 'border-divider bg-white text-primary hover:border-primary/40',
+                                : 'border-divider bg-bg-card text-primary hover:border-primary/40',
                             )}
                           >
                             {slot.start}

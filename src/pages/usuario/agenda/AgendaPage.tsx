@@ -254,7 +254,7 @@ function TabItem({
         {label}
       </span>
       <div
-        className="mt-2 h-[3px] w-20 rounded-full transition-all duration-base"
+        className="mt-2 h-[3px] w-20 rounded-full transition-colors duration-base"
         style={{ backgroundColor: selected ? COLOR_ACCENT : 'transparent' }}
       />
     </button>
@@ -354,7 +354,7 @@ function AppointmentCard({
           onTap();
         }
       }}
-      className="cursor-pointer overflow-hidden rounded-[24px] bg-white p-5 transition hover:shadow-elev shadow-elev"
+      className="cursor-pointer overflow-hidden rounded-[24px] bg-bg-card p-5 transition hover:shadow-elev shadow-elev"
     >
       {/* Status badges */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -673,7 +673,7 @@ function PromoCarousel({
     <div className="relative">
       <button type="button"
         onClick={() => onSelect(item)}
-        className="relative block h-[200px] w-full overflow-hidden rounded-[30px] shadow-card transition-all hover:shadow-elev active:scale-[.99] md:h-[260px]"
+        className="relative block h-[200px] w-full overflow-hidden rounded-[30px] shadow-card transition hover:shadow-elev active:scale-[.99] md:h-[260px]"
         style={{
           backgroundImage: `linear-gradient(in oklch, ${COLOR_INK}59, ${COLOR_INK}59), url('${item.imagemUrl ?? ''}')`,
           backgroundSize: 'cover',
@@ -718,7 +718,7 @@ function PromoCarousel({
                 onClick={() => onChange(i)}
                 aria-label={`${t('cli.agenda.slide')} ${i + 1}`}
                 className={cn(
-                  'h-1.5 rounded-full transition-all',
+                  'h-1.5 rounded-full transition-[width,background-color]',
                   i === current ? 'w-6 bg-white' : 'w-1.5 bg-white/60'
                 )}
               />
@@ -777,7 +777,7 @@ function EvaluationSummary({
           {t('cli.agenda.comment')}
         </p>
         <div
-          className="mt-2 rounded-[15px] bg-white p-4 border border-accent/10"
+          className="mt-2 rounded-[15px] bg-bg-card p-4 border border-accent/10"
         >
           <p
             className="text-sm italic leading-relaxed text-primary/80"

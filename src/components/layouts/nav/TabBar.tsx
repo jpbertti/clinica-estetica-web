@@ -28,7 +28,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
       <nav
         ref={navRef}
         aria-label={t('nav.principal')}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-white pb-[env(safe-area-inset-bottom)] shadow-nav md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-bg-card pb-[env(safe-area-inset-bottom)] shadow-nav md:hidden"
       >
         <div className="mx-auto flex max-w-md items-stretch">
           {items.map((it) => (
@@ -57,7 +57,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
                   end={it.end}
                   className={cn(
                     'press flex flex-col items-start gap-2 rounded-xl border p-4 text-sm font-semibold transition-colors',
-                    ativo ? 'border-primary/30 bg-primary-50 text-primary' : 'border-divider bg-white text-ink hover:bg-bg',
+                    ativo ? 'border-primary/30 bg-primary-50 text-primary' : 'border-divider bg-bg-card text-ink hover:bg-bg',
                   )}
                 >
                   <Icon className={cn('h-5 w-5', ativo ? 'text-primary' : 'text-ink-muted')} />

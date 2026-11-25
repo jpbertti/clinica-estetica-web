@@ -233,7 +233,7 @@ export default function ClinicasListPage() {
           />
 
           {searchOpen && !loading && clinicas.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-divider bg-white py-1 shadow-elev">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
               <p className="px-4 pb-1 pt-2 text-xs font-semibold text-ink-muted">
                 {search.trim() ? t('home.results') : t('home.allClinics')}
               </p>
@@ -287,7 +287,7 @@ export default function ClinicasListPage() {
             'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold shadow-card transition disabled:opacity-60',
             ordenarProximidade
               ? 'border-primary bg-primary text-white hover:bg-primary-600'
-              : 'border-divider bg-white text-primary hover:border-primary/40'
+              : 'border-divider bg-bg-card text-primary hover:border-primary/40'
           )}
         >
           {localizando ? (
@@ -341,7 +341,7 @@ export default function ClinicasListPage() {
 
 function CardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-card">
+    <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
       <div className="skeleton aspect-[16/9] w-full rounded-none" />
       <div className="space-y-2 p-4">
         <div className="skeleton h-5 w-2/3" />
@@ -371,7 +371,7 @@ function ClinicaCard({
   return (
     <button type="button"
       onClick={onPick}
-      className="clinic-card group flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-card transition-all hover:shadow-elev active:scale-[.99]"
+      className="clinic-card group flex flex-col overflow-hidden rounded-2xl bg-bg-card text-left shadow-card transition hover:shadow-elev active:scale-[.99]"
     >
       {/* ===== MOBILE: foto redonda + nome/descrição/endereço + seta ===== */}
       <div className="flex w-full items-center gap-3 p-3 md:hidden">
@@ -408,7 +408,7 @@ function ClinicaCard({
           )}
         </div>
 
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition-all group-hover:bg-soft-green group-hover:translate-x-0.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition group-hover:bg-soft-green group-hover:translate-x-0.5">
           <ChevronRight className="h-5 w-5" />
         </span>
       </div>
@@ -459,7 +459,7 @@ function ClinicaCard({
               <p className="mt-1.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
             )}
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition-all group-hover:bg-soft-green group-hover:translate-x-0.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition group-hover:bg-soft-green group-hover:translate-x-0.5">
             <ChevronRight className="h-5 w-5" />
           </span>
         </div>
