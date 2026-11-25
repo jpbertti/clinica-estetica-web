@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   Building2,
@@ -20,6 +20,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { TrialBanner } from '@/components/common/TrialBanner';
+import { GuiaPainel } from '@/components/admin/GuiaPainel';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
@@ -62,6 +63,16 @@ export function AdminShell() {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const userId = useAuth((s) => s.userId);
+  const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  // Guia do painel: abre com ?guia=1 (tela de boas-vindas ou "Ver o guia" nos primeiros passos).
+  const guiaAberto = params.get('guia') === '1' && !!userId;
+  const fecharGuia = () => {
+    const p = new URLSearchParams(params);
+    p.delete('guia');
+    setParams(p, { replace: true });
+  };
   const { nomeComercial, logoUrl, loadConfig } = useAppConfig();
 
   // Sincroniza configurações da clínica ativa sempre que ela muda.
@@ -72,6 +83,7 @@ export function AdminShell() {
   const sair = () => navigate('/admin/confirmacao-logout');
 
   return (
+    <>
     <AppShell
       menu={MENU}
       abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}
@@ -94,8 +106,11 @@ export function AdminShell() {
       }
       conta={<AccountMenu items={[CONFIG]} onSair={sair} />}
       onSair={sair}
-      faixa={clinicaAtivaId ? <TrialBanner clinicaId={clinicaAtivaId} /> : undefined}
-      semBarraEm={[/^\/admin\/confirmacao-logout/]}
+      // Na boas-vindas e na assinatura a faixa do teste não aparece: as próprias telas já falam do teste e da cobrança.
+      faixa={clinicaAtivaId && !/^\/admin\/(boas-vindas|assinatura)/.test(pathname) ? <TrialBanner clinicaId={clinicaAtivaId} /> : undefined}
+      semBarraEm={[/^\/admin\/confirmacao-logout/, /^\/admin\/boas-vindas/]}
     />
+    {guiaAberto && <GuiaPainel userId={userId as string} onFim={fecharGuia} />}
+    </>
   );
 }

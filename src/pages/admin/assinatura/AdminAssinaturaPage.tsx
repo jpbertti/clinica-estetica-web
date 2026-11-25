@@ -1,743 +1,563 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  ArrowRight,
+  AlertTriangle,
   Ban,
-  Calendar,
-  CheckCircle2,
   Clock,
-  Copy,
   CreditCard,
   FileText,
   Lock,
   MoreVertical,
+  Plus,
+  QrCode,
+  Sparkles,
   Star,
   Trash2,
-  TrendingUp,
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
-import { couponsRepo } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
-import { currency, phoneMask } from '@/utils/format';
-import { useT } from '@/i18n';
-import type {
-  AssinaturaFaturaModel,
-  AssinaturaModel,
-  CicloCobranca,
-  FormaAssinatura,
-  FormaPagamentoModel,
-  PlanoModel,
-  PlanoPrecoCicloModel,
-} from '@/types/models';
-import { ASSINATURA_CSS } from './assinaturaStyles';
+import { currency } from '@/utils/format';
+import { cn } from '@/lib/cn';
+import { useI18n, useT } from '@/i18n';
+import type { AssinaturaFaturaModel, FormaPagamentoModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
+import { ItemDado } from '@/components/common/ItemCard';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/dialogs/Modal';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
-import { COLOR_WARNING, COLOR_WARNING_LIGHT } from '@/theme/tokens';
+import { CartaoCampos, PagarFaturaModal } from './CartaoCampos';
+import {
+  CARTAO_VAZIO,
+  bandeira,
+  cartaoParaApi,
+  cartaoValido,
+  cpfCnpjValido,
+  diasAte,
+  faturaEmAberto,
+  fmtData,
+  onlyDigits,
+  precoDe,
+  totalCiclo,
+  useAssinatura,
+  type CartaoDigitado,
+} from './assinaturaDados';
 
-const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
-const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
-const cycleName = (c: CicloCobranca) => ({ mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' }[c]);
-
-const onlyDigits = (s: string) => s.replace(/\D/g, '');
-const cpfCnpjMask = (v: string) => {
-  const d = onlyDigits(v).slice(0, 14);
-  return d.length <= 11
-    ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4').replace(/[.-]$/, '')
-    : d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, '$1.$2.$3/$4-$5').replace(/[./-]$/, '');
-};
-const maskCard = (v: string) => onlyDigits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-const maskExpiry = (v: string) => {
-  const d = onlyDigits(v).slice(0, 4);
-  return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
-};
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Sem data');
-const BRANDS: Record<string, string> = { VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'Amex', AMERICAN_EXPRESS: 'Amex', DINERS: 'Diners', HIPERCARD: 'Hipercard', DISCOVER: 'Discover', JCB: 'JCB' };
-const brandLabel = (b: string | null) => {
-  if (!b || b.toUpperCase() === 'UNKNOWN') return 'Cartão';
-  return BRANDS[b.toUpperCase()] ?? b.charAt(0).toUpperCase() + b.slice(1).toLowerCase();
-};
-
-const KEBAB_ITEM: CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '12px 16px',
-  background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13.5, fontWeight: 600,
-  color: 'var(--ink)', textAlign: 'left',
+const TOM_FATURA: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
+  pago: 'success',
+  pendente: 'warning',
+  vencido: 'error',
+  cancelado: 'neutral',
+  estornado: 'neutral',
 };
 
+/**
+ * Assinatura (resumo): aviso do que precisa de ação, o plano, a forma de pagamento,
+ * as cobranças e o cancelamento. Trocar de plano é um fluxo próprio, em passos
+ * (/admin/assinatura/planos).
+ */
 export default function AdminAssinaturaPage() {
   const t = useT();
+  const lang = useI18n((st) => st.lang);
   const navigate = useNavigate();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
-  const preset = (useLocation().state as { planoId?: string; ciclo?: CicloCobranca } | null) ?? null;
-
-  const [loading, setLoading] = useState(true);
-  const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
-  const [planos, setPlanos] = useState<PlanoModel[]>([]);
-  const [precos, setPrecos] = useState<PlanoPrecoCicloModel[]>([]);
-  const [faturas, setFaturas] = useState<AssinaturaFaturaModel[]>([]);
-  const [formas, setFormas] = useState<FormaPagamentoModel[]>([]);
+  const { data, isLoading, refetch } = useAssinatura(clinicaId);
   const [menuId, setMenuId] = useState<string | null>(null);
+  const [addCartao, setAddCartao] = useState(false);
+  const [pagar, setPagar] = useState<AssinaturaFaturaModel | null>(null);
 
-  // Form (alterar plano + forma de pagamento)
-  const [planoId, setPlanoId] = useState(preset?.planoId ?? '');
-  const [ciclo, setCiclo] = useState<CicloCobranca>(preset?.ciclo ?? 'anual');
-  const [forma, setForma] = useState<FormaAssinatura>('cartao');
-  const [cpfCnpj, setCpfCnpj] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const [cardPhone, setCardPhone] = useState('');
-  const [parcelas, setParcelas] = useState(1);
-  const [trocarForma, setTrocarForma] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [pix, setPix] = useState<{ payload: string | null; qrBase64?: string; url: string | null } | null>(null);
-  const [cupomCodigo, setCupomCodigo] = useState('');
-  const [cupomInfo, setCupomInfo] = useState<{ ok: boolean; tipo?: string; valor?: number; motivo?: string } | null>(null);
+  if (!clinicaId) return null;
+  if (isLoading || !data) return <Loading />;
 
-  const reload = () => {
-    if (!clinicaId) return;
-    setLoading(true);
-    Promise.all([
-      subscriptionsRepo.getByClinica(clinicaId),
-      subscriptionsRepo.listAtivos(),
-      subscriptionsRepo.listPrecosCiclo(),
-      subscriptionsRepo.listFaturas(clinicaId).catch(() => []),
-      paymentMethodsRepo.list(clinicaId).catch(() => [] as FormaPagamentoModel[]),
-    ])
-      .then(([a, ps, pc, fs, fp]) => {
-        setAssinatura(a);
-        setPlanos(ps);
-        setPrecos(pc);
-        setFaturas(fs);
-        setFormas(fp);
-        setPlanoId((prev) => prev || a?.planoId || ps[0]?.id || '');
-        if (!preset?.ciclo && a?.ciclo) setCiclo(a.ciclo);
-        if (a?.formaPagamento) setForma(a.formaPagamento);
-      })
-      .catch((e) => toast.error(e?.message ?? t('common.loadError')))
-      .finally(() => setLoading(false));
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(reload, [clinicaId]);
+  const { assinatura, planos, precos, faturas, formas } = data;
+  const data_ = (iso: string | null) => fmtData(iso, lang);
+  const ciclo = assinatura?.ciclo ?? 'mensal';
+  const plano = planos.find((p) => p.id === assinatura?.planoId);
+  const planoNome = plano?.nome ?? assinatura?.planoNome ?? '';
+  const preco = assinatura ? precoDe(precos, assinatura.planoId, ciclo) : null;
+  const total = preco ? totalCiclo(preco.precoMensal, ciclo) : null;
+  const aberta = faturaEmAberto(faturas);
+  const irTrocar = (inicio?: 'pagamento') => navigate('/admin/assinatura/planos', inicio ? { state: { inicio } } : undefined);
 
-  const precoDe = (pid: string, c: CicloCobranca) => precos.find((p) => p.planoId === pid && p.ciclo === c)?.precoMensal ?? null;
-  // Plano atual pode estar desativado (fora de `planos`); nesse caso o nome vem da própria assinatura.
-  const planoNome = (pid: string) =>
-    planos.find((p) => p.id === pid)?.nome ??
-    (pid === assinatura?.planoId ? assinatura?.planoNome : undefined) ??
-    'atual';
+  const formaTexto = assinatura?.cardLast4
+    ? `${bandeira(assinatura.cardBrand, t('as.card'))} •••• ${assinatura.cardLast4}`
+    : assinatura?.formaPagamento
+      ? t(`sub.forma.${assinatura.formaPagamento}`)
+      : t('as.noMethod');
 
-  const precoMensal = precoDe(planoId, ciclo);
-  const total = precoMensal != null ? Math.round(precoMensal * MESES[ciclo] * 100) / 100 : null;
-
-  // Preview do cupom (desconto na 1ª cobrança).
-  const descontoPreview =
-    cupomInfo?.ok && total != null
-      ? cupomInfo.tipo === 'percentual'
-        ? Math.round(total * (Number(cupomInfo.valor) / 100) * 100) / 100
-        : Math.min(Number(cupomInfo.valor), total)
-      : 0;
-  const totalComDesconto = total != null ? Math.round((total - descontoPreview) * 100) / 100 : null;
-
-  // Parcelamento: só cartão em ciclo semestral/anual (até o nº de meses do ciclo).
-  const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' ? MESES[ciclo] : 1;
-  const parcelasSel = Math.min(parcelas, maxParcelas);
-
-  // Já existe forma de pagamento cadastrada? Então mostra a lista + botão de
-  // adicionar; só exibe o formulário ao clicar em "Cadastrar nova forma".
-  const temForma = formas.length > 0 || !!assinatura?.cardLast4 || !!assinatura?.formaPagamento;
-  const mostrarForm = !temForma || trocarForma;
-
-  // Dados do plano atual (hero)
-  const curCiclo = assinatura?.ciclo ?? 'mensal';
-  const curPreco = assinatura ? precoDe(assinatura.planoId, curCiclo) : null;
-  const curTotal = curPreco != null ? Math.round(curPreco * MESES[curCiclo] * 100) / 100 : null;
-
-  const changed = useMemo(
-    () => !(assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo && forma === assinatura.formaPagamento),
-    [assinatura, planoId, ciclo, forma],
-  );
-  // Troca de plano (assinatura ativa): só plano/ciclo mudam, sem mexer no cartão.
-  const planoCicloChanged = !!assinatura && (planoId !== assinatura.planoId || ciclo !== assinatura.ciclo);
-
-  const cartaoValido =
-    onlyDigits(cardNumber).length >= 13 &&
-    cardName.trim().length >= 3 &&
-    onlyDigits(cardExpiry).length === 4 &&
-    onlyDigits(cardCvv).length >= 3 &&
-    onlyDigits(cardPhone).length >= 10;
-  const cpfValido = onlyDigits(cpfCnpj).length === 11 || onlyDigits(cpfCnpj).length === 14;
-  const podeAtualizar = !!planoId && (changed || trocarForma) && cpfValido && (forma !== 'cartao' || cartaoValido);
-
-  const atualizar = async () => {
-    if (!clinicaId || !podeAtualizar) return;
-    setSaving(true);
-    setPix(null);
-    try {
-      const res = await subscriptionsRepo.createSubscription({
-        clinicaId,
-        planoId,
-        ciclo,
-        forma,
-        cpfCnpj: onlyDigits(cpfCnpj),
-        holderPhone: onlyDigits(cardPhone) || undefined,
-        parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
-        cupom: cupomInfo?.ok ? cupomCodigo.trim() : undefined,
-        card:
-          forma === 'cartao'
-            ? { holderName: cardName.trim(), number: onlyDigits(cardNumber), expiryMonth: onlyDigits(cardExpiry).slice(0, 2), expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4), ccv: cardCvv }
-            : undefined,
+  // ---------- ações ----------
+  const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel | null) => {
+    setMenuId(null);
+    if (action === 'remove') {
+      const ok = await confirmar({
+        variant: 'danger',
+        title: t('as.removeCardTitle'),
+        message: t('as.removeCardMsg'),
+        confirmLabel: t('common.remover'),
       });
-      if (!res.ok) {
-        toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
-        return;
-      }
-      if (forma === 'cartao') toast.success(t('sub.cardActive'));
-      else if (res.fatura) {
-        setPix({ payload: res.fatura.pixPayload, qrBase64: res.fatura.qrBase64, url: res.fatura.url });
-        toast.success(t('sub.invoiceGenerated'));
-      } else toast.success(t('sub.created'));
-      setTrocarForma(false);
-      reload();
-    } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
-    } finally {
-      setSaving(false);
+      if (!ok) return;
     }
+    const res = !f
+      ? await paymentMethodsRepo.clearCurrent(clinicaId)
+      : action === 'setDefault'
+        ? await paymentMethodsRepo.setDefault(clinicaId, f.id)
+        : action === 'deactivate'
+          ? await paymentMethodsRepo.deactivate(clinicaId, f.id)
+          : await paymentMethodsRepo.remove(clinicaId, f.id);
+    if (!res.ok) {
+      toast.error(res.message ?? t('sub.error'));
+      return;
+    }
+    toast.success(action === 'setDefault' ? t('as.cardDefaultOk') : action === 'deactivate' ? t('as.cardDeactivatedOk') : t('as.cardRemovedOk'));
+    refetch();
   };
 
-  // Troca de plano SEM proração — vale a partir do próximo vencimento (assinatura ativa).
-  const trocarPlano = async () => {
-    if (!clinicaId || !planoCicloChanged) return;
-    setSaving(true);
-    try {
-      const res = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
-      if (!res.ok) {
-        toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
-        return;
-      }
-      toast.success('Plano alterado. A troca vale a partir do próximo vencimento.');
-      reload();
-    } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Cancela a assinatura — acesso mantido até o fim do período pago.
   const cancelar = async () => {
-    if (!clinicaId) return;
     const ok = await confirmar({
       variant: 'danger',
-      title: 'Cancelar a assinatura?',
-      message: 'Você mantém o acesso até o fim do período já pago.',
-      cancelLabel: 'Manter',
-      confirmLabel: 'Cancelar assinatura',
+      title: t('as.cancelTitle'),
+      message: t('as.cancelMsg', { data: data_(assinatura?.proximoVencimento ?? assinatura?.trialAte ?? null) }),
+      cancelLabel: t('as.keep'),
+      confirmLabel: t('as.cancelConfirm'),
     });
     if (!ok) return;
-    try {
-      const res = await subscriptionsRepo.cancel(clinicaId);
-      if (!res.ok) {
-        toast.error(res.message ?? t('sub.error'));
-        return;
-      }
-      toast.success(res.acessoAte ? `Assinatura cancelada. Acesso até ${fmtDate(res.acessoAte)}.` : 'Assinatura cancelada.');
-      reload();
-    } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
+    const res = await subscriptionsRepo.cancel(clinicaId);
+    if (!res.ok) {
+      toast.error(res.message ?? t('sub.error'));
+      return;
     }
+    toast.success(res.acessoAte ? t('as.cancelledUntil', { data: data_(res.acessoAte) }) : t('as.cancelled'));
+    refetch();
   };
 
-  // Valida o cupom (preview) — o desconto real é aplicado no servidor ao assinar.
-  const aplicarCupom = async () => {
-    const code = cupomCodigo.trim();
-    if (!code) { setCupomInfo(null); return; }
-    const r = await couponsRepo.validar(code);
-    setCupomInfo(r as any);
-    if (r.ok) toast.success('Cupom aplicado'); else toast.error('Cupom inválido ou expirado');
-  };
-
-  const copiarPix = async () => {
-    if (!pix?.payload) return;
-    try {
-      await navigator.clipboard.writeText(pix.payload);
-      toast.success(t('chk.pixCopied'));
-    } catch {
-      toast.error(t('chk.copyError'));
+  // ---------- aviso do topo: o que precisa de ação ----------
+  let aviso: ReactNode = null;
+  if (assinatura) {
+    const atrasada = assinatura.status === 'inadimplente' || aberta?.status === 'vencido';
+    if (atrasada) {
+      aviso = (
+        <Aviso
+          tom="erro"
+          icone={<AlertTriangle />}
+          titulo={t('as.lateTitle')}
+          texto={
+            <>
+              {aberta ? t('as.lateBody', { valor: currency(aberta.valor), data: data_(aberta.vencimento) }) : t('as.lateBodyNoInvoice')}
+              {assinatura.bloqueioEm && <> {t('as.blockOn', { data: data_(assinatura.bloqueioEm) })}</>}
+            </>
+          }
+          acao={
+            aberta && (aberta.pixPayload || aberta.urlFatura) ? (
+              <Button onClick={() => setPagar(aberta)}>{t('as.payNow')}</Button>
+            ) : (
+              <Button onClick={() => irTrocar('pagamento')}>{t('as.updatePayment')}</Button>
+            )
+          }
+        />
+      );
+    } else if (aberta) {
+      aviso = (
+        <Aviso
+          tom="alerta"
+          icone={<Clock />}
+          titulo={t('as.openTitle')}
+          texto={t('as.openBody', { valor: currency(aberta.valor), data: data_(aberta.vencimento) })}
+          acao={(aberta.pixPayload || aberta.urlFatura) && <Button onClick={() => setPagar(aberta)}>{t('as.payNow')}</Button>}
+        />
+      );
+    } else if (assinatura.status === 'trial') {
+      const dias = diasAte(assinatura.trialAte);
+      aviso = (
+        <Aviso
+          tom="info"
+          icone={<Sparkles />}
+          titulo={t('as.trialTitle', { data: data_(assinatura.trialAte) })}
+          texto={dias === 1 ? t('as.trialBodyOne') : t('as.trialBody', { n: dias })}
+          acao={<Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>}
+        />
+      );
+    } else if (assinatura.status === 'cancelada') {
+      aviso = (
+        <Aviso
+          tom="alerta"
+          icone={<Ban />}
+          titulo={t('as.cancelledTitle')}
+          texto={t('as.cancelledBody', { data: data_(assinatura.proximoVencimento ?? assinatura.trialAte) })}
+          acao={<Button onClick={() => irTrocar()}>{t('as.reactivate')}</Button>}
+        />
+      );
+    } else if (assinatura.status === 'expirada') {
+      aviso = (
+        <Aviso
+          tom="erro"
+          icone={<AlertTriangle />}
+          titulo={t('as.expiredTitle')}
+          texto={t('as.expiredBody')}
+          acao={<Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>}
+        />
+      );
     }
+  }
+
+  const statusTom =
+    assinatura?.status === 'ativa' ? 'success' : assinatura?.status === 'trial' ? 'info' : assinatura?.status === 'cancelada' ? 'warning' : 'error';
+
+  return (
+    <div>
+      <PageHeader title={t('sub.title')} />
+
+      {aviso && <div className="mb-8">{aviso}</div>}
+
+      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-8">
+          {/* ---------- Plano ---------- */}
+          <section>
+            <p className="eyebrow">{t('as.yourPlan')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+              {assinatura ? t('as.planName', { nome: planoNome }) : t('as.noPlan')}
+            </h2>
+            <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+              {assinatura ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={statusTom}>{t(`sub.status.${assinatura.status}`)}</Badge>
+                    <span className="text-sm text-ink-muted">{t(`sub.cycle.${ciclo}`)}</span>
+                  </div>
+                  {preco && (
+                    <p className="mt-3 text-ink">
+                      <span className="num text-3xl font-bold">{currency(preco.precoMensal)}</span>
+                      <span className="text-sm text-ink-muted">{t('sub.perMonth')}</span>
+                    </p>
+                  )}
+                  {ciclo !== 'mensal' && total != null && (
+                    <p className="text-sm text-ink-muted">
+                      {t(ciclo === 'anual' ? 'as.billedYear' : 'as.billedSemester', { valor: currency(total) })}
+                    </p>
+                  )}
+                  <div className="mt-4 grid grid-cols-2 gap-4 border-t border-divider pt-4">
+                    <ItemDado
+                      rotulo={assinatura.status === 'trial' ? t('as.firstCharge') : assinatura.status === 'cancelada' ? t('as.accessUntil') : t('as.nextCharge')}
+                      valor={data_(assinatura.status === 'trial' ? assinatura.trialAte : assinatura.proximoVencimento) || t('as.noDate')}
+                    />
+                    <ItemDado rotulo={t('as.payMethod')} valor={formaTexto} />
+                  </div>
+                  {/* Teste, cancelada e atrasada já têm o botão no aviso do topo. */}
+                  {assinatura.status === 'ativa' && (
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <Button onClick={() => irTrocar()}>{t('as.changePlan')}</Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-col items-start gap-3">
+                  <p className="text-sm text-ink-muted">{t('as.noPlanBody')}</p>
+                  <Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ---------- Forma de pagamento ---------- */}
+          <section>
+            <p className="eyebrow">{t('as.howYouPay')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('as.payMethod')}</h2>
+            <ul className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
+              {formas.map((f) => (
+                <LinhaForma
+                  key={f.id}
+                  icone={<CreditCard />}
+                  titulo={`${bandeira(f.brand, t('as.card'))} •••• ${f.last4}`}
+                  apoio={[f.exp ? t('as.expires', { data: f.exp }) : null, f.principal ? t('as.default') : null].filter(Boolean).join(' · ')}
+                  menuAberto={menuId === f.id}
+                  onMenu={() => setMenuId(menuId === f.id ? null : f.id)}
+                  onFecharMenu={() => setMenuId(null)}
+                  itens={[
+                    ...(!f.principal ? [{ icone: <Star />, rotulo: t('as.makeDefault'), onClick: () => acaoForma('setDefault', f) }] : []),
+                    { icone: <Ban />, rotulo: t('as.deactivate'), onClick: () => acaoForma('deactivate', f) },
+                    { icone: <Trash2 />, rotulo: t('common.remover'), onClick: () => acaoForma('remove', f), perigo: true },
+                  ]}
+                />
+              ))}
+              {formas.length === 0 && assinatura?.cardLast4 && (
+                <LinhaForma
+                  icone={<CreditCard />}
+                  titulo={formaTexto}
+                  apoio={assinatura.cardExp ? t('as.expires', { data: assinatura.cardExp }) : ''}
+                  menuAberto={menuId === 'legado'}
+                  onMenu={() => setMenuId(menuId === 'legado' ? null : 'legado')}
+                  onFecharMenu={() => setMenuId(null)}
+                  itens={[{ icone: <Trash2 />, rotulo: t('common.remover'), onClick: () => acaoForma('remove', null), perigo: true }]}
+                />
+              )}
+              {formas.length === 0 && !assinatura?.cardLast4 && (
+                <li className="flex items-center gap-3 px-4 py-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+                    {assinatura?.formaPagamento === 'pix' ? <QrCode /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-primary">{formaTexto}</p>
+                    <p className="text-sm text-ink-muted">
+                      {assinatura?.formaPagamento ? t('as.manualBody') : t('as.noMethodBody')}
+                    </p>
+                  </div>
+                </li>
+              )}
+            </ul>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              {assinatura?.formaPagamento === 'cartao' || formas.length > 0 ? (
+                <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddCartao(true)}>
+                  {t('as.addCard')}
+                </Button>
+              ) : null}
+              {assinatura?.formaPagamento && (
+                <button type="button" className="link-action text-sm" onClick={() => irTrocar('pagamento')}>
+                  {t('as.changeMethod')}
+                </button>
+              )}
+            </div>
+            <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
+              <Lock className="h-4 w-4 shrink-0" /> {t('sub.secureNote')}
+            </p>
+          </section>
+        </div>
+
+        <div className="flex flex-col gap-8">
+          {/* ---------- Cobranças ---------- */}
+          <section>
+            <p className="eyebrow">{t('as.history')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('as.charges')}</h2>
+            {faturas.length === 0 ? (
+              <div className="rounded-2xl bg-bg-card p-4 text-sm text-ink-muted shadow-card">{t('as.noCharges')}</div>
+            ) : (
+              <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {faturas.map((f) => {
+                  const podePagar = (f.status === 'pendente' || f.status === 'vencido') && !!(f.pixPayload || f.urlFatura);
+                  return (
+                    <li key={f.id} className="flex items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-primary">{f.descricao ?? t('as.invoice')}</p>
+                        <p className="truncate text-sm text-ink-muted">
+                          <span className="num">{data_(f.vencimento ?? f.criadoEm)}</span>
+                          {f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="num font-semibold text-ink">{currency(f.valor)}</span>
+                        {podePagar ? (
+                          <button type="button" className="link-action text-sm" onClick={() => setPagar(f)}>
+                            {t('as.pay')}
+                          </button>
+                        ) : (
+                          <Badge tone={TOM_FATURA[f.status] ?? 'neutral'}>{t(`sub.fatura.${f.status}`)}</Badge>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* ---------- Cancelar ---------- */}
+          {assinatura && ['ativa', 'trial', 'inadimplente'].includes(assinatura.status) && (
+            <section className="rounded-2xl border border-divider p-4">
+              <p className="font-semibold text-primary">{t('as.pauseTitle')}</p>
+              <p className="mt-1 text-sm text-ink-muted">{t('as.pauseBody')}</p>
+              <button type="button" className="mt-3 text-sm font-semibold text-status-error hover:underline" onClick={cancelar}>
+                {t('as.cancelConfirm')}
+              </button>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <NovoCartaoModal
+        open={addCartao}
+        clinicaId={clinicaId}
+        onClose={() => setAddCartao(false)}
+        onSalvo={() => {
+          setAddCartao(false);
+          refetch();
+        }}
+      />
+      <PagarFaturaModal fatura={pagar} onClose={() => setPagar(null)} />
+    </div>
+  );
+}
+
+/** Aviso do topo: cor pelo tom, texto e o botão que resolve. */
+function Aviso({
+  tom,
+  icone,
+  titulo,
+  texto,
+  acao,
+}: {
+  tom: 'info' | 'alerta' | 'erro';
+  icone: ReactNode;
+  titulo: ReactNode;
+  texto: ReactNode;
+  acao?: ReactNode;
+}) {
+  return (
+    <div
+      role={tom === 'erro' ? 'alert' : 'status'}
+      className={cn(
+        'flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center',
+        tom === 'erro' && 'border-status-error/30 bg-status-error-light',
+        tom === 'alerta' && 'border-status-warning/30 bg-status-warning-light',
+        tom === 'info' && 'border-accent/30 bg-accent/10',
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span
+          className={cn(
+            'mt-0.5 shrink-0 [&>svg]:h-5 [&>svg]:w-5',
+            tom === 'erro' ? 'text-status-error' : tom === 'alerta' ? 'text-status-warning' : 'text-accent-ink',
+          )}
+        >
+          {icone}
+        </span>
+        <div className="min-w-0">
+          <p className={cn('font-semibold', tom === 'erro' ? 'text-status-error' : tom === 'alerta' ? 'text-status-warning' : 'text-primary')}>
+            {titulo}
+          </p>
+          <p className="text-sm text-ink">{texto}</p>
+        </div>
+      </div>
+      {acao && <div className="shrink-0">{acao}</div>}
+    </div>
+  );
+}
+
+/** Linha de um meio de pagamento salvo, com menu ⋮. */
+function LinhaForma({
+  icone,
+  titulo,
+  apoio,
+  menuAberto,
+  onMenu,
+  onFecharMenu,
+  itens,
+}: {
+  icone: ReactNode;
+  titulo: string;
+  apoio: string;
+  menuAberto: boolean;
+  onMenu: () => void;
+  onFecharMenu: () => void;
+  itens: { icone: ReactNode; rotulo: string; onClick: () => void; perigo?: boolean }[];
+}) {
+  const t = useT();
+  return (
+    <li className={cn('relative flex items-center gap-3 px-4 py-3', menuAberto && 'z-30')}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">{icone}</span>
+      <div className="min-w-0 flex-1">
+        <p className="num truncate font-semibold text-primary">{titulo}</p>
+        {apoio && <p className="truncate text-sm text-ink-muted">{apoio}</p>}
+      </div>
+      <button type="button" className="icon-btn -mr-2" aria-label={t('common.acoes')} aria-expanded={menuAberto} onClick={onMenu}>
+        <MoreVertical className="h-5 w-5" />
+      </button>
+      {menuAberto && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={onFecharMenu} />
+          <div className="absolute right-4 top-full z-50 -mt-2 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
+            {itens.map((it) => (
+              <button
+                key={it.rotulo}
+                type="button"
+                onClick={it.onClick}
+                className={cn(
+                  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg [&>svg]:h-4 [&>svg]:w-4',
+                  it.perigo ? 'text-status-error' : 'text-ink',
+                )}
+              >
+                {it.icone}
+                {it.rotulo}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+/** Cadastrar um cartão novo (vira o principal), sem mexer no plano. */
+function NovoCartaoModal({
+  open,
+  clinicaId,
+  onClose,
+  onSalvo,
+}: {
+  open: boolean;
+  clinicaId: string;
+  onClose: () => void;
+  onSalvo: () => void;
+}) {
+  const t = useT();
+  const [cpfCnpj, setCpfCnpj] = useState('');
+  const [cartao, setCartao] = useState<CartaoDigitado>(CARTAO_VAZIO);
+  const [salvando, setSalvando] = useState(false);
+  const valido = cpfCnpjValido(cpfCnpj) && cartaoValido(cartao);
+
+  const fechar = () => {
+    setCartao(CARTAO_VAZIO);
+    onClose();
   };
 
-  // Cadastra um NOVO cartão (tokeniza no Asaas) sem recriar a assinatura.
-  const salvarForma = async () => {
-    if (!clinicaId || !cartaoValido) return;
-    setSaving(true);
+  const salvar = async () => {
+    if (!valido) return;
+    setSalvando(true);
     try {
       const res = await paymentMethodsRepo.add({
         clinicaId,
-        card: { holderName: cardName.trim(), number: onlyDigits(cardNumber), expiryMonth: onlyDigits(cardExpiry).slice(0, 2), expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4), ccv: cardCvv },
+        card: cartaoParaApi(cartao),
         cpfCnpj: onlyDigits(cpfCnpj),
-        holderPhone: onlyDigits(cardPhone) || undefined,
+        holderPhone: onlyDigits(cartao.telefone) || undefined,
         principal: true,
       });
       if (!res.ok) {
         toast.error(
-          res.code === 'card_exists'
-            ? 'Cartão já cadastrado. Inative ou exclua o meio de pagamento atual para cadastrar um novo.'
-            : res.code === 'platform_not_configured'
-              ? t('sub.notConfigured')
-              : res.message ?? t('sub.error'),
+          res.code === 'card_exists' ? t('as.cardExists') : res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'),
         );
         return;
       }
-      toast.success('Cartão cadastrado');
-      setTrocarForma(false);
-      setCardNumber(''); setCardName(''); setCardExpiry(''); setCardCvv(''); setCardPhone('');
-      reload();
+      toast.success(t('as.cardSavedOk'));
+      setCartao(CARTAO_VAZIO);
+      onSalvo();
     } catch (e: any) {
       toast.error(e?.message ?? t('sub.error'));
     } finally {
-      setSaving(false);
+      setSalvando(false);
     }
   };
-
-  // Ações do menu de um cartão salvo (tornar principal / inativar / excluir).
-  const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel) => {
-    if (!clinicaId) return;
-    setMenuId(null);
-    if (
-      action === 'remove' &&
-      !(await confirmar({
-        variant: 'danger',
-        title: 'Excluir este cartão?',
-        message: 'Ele deixa de ser usado nas próximas cobranças.',
-        confirmLabel: 'Excluir',
-      }))
-    )
-      return;
-    const fn =
-      action === 'setDefault' ? paymentMethodsRepo.setDefault : action === 'deactivate' ? paymentMethodsRepo.deactivate : paymentMethodsRepo.remove;
-    const res = await fn(clinicaId, f.id);
-    if (!res.ok) {
-      toast.error(res.message ?? t('sub.error'));
-      return;
-    }
-    toast.success(action === 'setDefault' ? 'Cartão principal atualizado' : action === 'deactivate' ? 'Cartão inativado' : 'Cartão excluído');
-    reload();
-  };
-
-  // Remove o cartão "legado" (salvo antes da lista de formas).
-  const acaoLegacy = async () => {
-    if (!clinicaId) return;
-    setMenuId(null);
-    const ok = await confirmar({
-      variant: 'danger',
-      title: 'Excluir o cartão atual?',
-      message: 'Ele deixa de ser usado nas próximas cobranças.',
-      confirmLabel: 'Excluir',
-    });
-    if (!ok) return;
-    const res = await paymentMethodsRepo.clearCurrent(clinicaId);
-    if (!res.ok) {
-      toast.error(res.message ?? t('sub.error'));
-      return;
-    }
-    toast.success('Cartão removido');
-    reload();
-  };
-
-  if (!clinicaId) return null;
-
-  const statusOk = assinatura?.status === 'ativa';
 
   return (
-    <div className="vas">
-      <style>{ASSINATURA_CSS}</style>
-
-      <PageHeader title="Assinatura" subtitle="Gerencie o plano, os pagamentos e a mensalidade da sua clínica." />
-
-      {loading ? (
-        <Loading />
-      ) : (
-        <>
-          {/* STATUS HERO */}
-          {assinatura && (
-            <section className="hero-sub">
-              <div className="hero-grid">
-                <div className="hero-l">
-                  <span className="tag"><span className="dot" />{t(`sub.status.${assinatura.status}`)}</span>
-                  <div className="pname">{t('sub.planLabel')} {planoNome(planoId)} · <span>{cycleName(ciclo)}</span></div>
-                  <p className="pdesc">{planos.find((p) => p.id === planoId)?.descricao ?? ''}</p>
-                  {precoMensal != null && (
-                    <div className="hero-price">
-                      <span className="cur">R$</span>
-                      <span className="amt">{precoMensal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      <span className="per">/mês</span>
-                      {ciclo !== 'mensal' && total != null && (
-                        <span className="yr">{currency(total)} {ciclo === 'anual' ? 'ao ano' : 'no semestre'}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="hero-r">
-                  <div className="fact">
-                    <div className="k"><Calendar /> Próxima cobrança</div>
-                    <div className="v">{fmtDate(assinatura.proximoVencimento)}</div>
-                    {total != null && <div className="s">{currency(total)}</div>}
-                  </div>
-                  <div className="fact">
-                    <div className="k"><CreditCard /> Forma de pagamento</div>
-                    <div className="v">{assinatura.cardLast4 ? `${brandLabel(assinatura.cardBrand)} •••• ${assinatura.cardLast4}` : assinatura.formaPagamento ? t(`sub.forma.${assinatura.formaPagamento}`) : 'Não definida'}</div>
-                    <div className="s">{assinatura.cardExp ? `Expira ${assinatura.cardExp}` : statusOk ? 'Renova automaticamente' : 'Defina abaixo'}</div>
-                  </div>
-                  <div className="fact">
-                    <div className="k"><Clock /> Ciclo</div>
-                    <div className="v">{cycleName(ciclo)}</div>
-                    <div className="s">{assinatura.status === 'trial' ? `Trial até ${fmtDate(assinatura.trialAte)}` : 'Renovação automática'}</div>
-                  </div>
-                  <div className="fact">
-                    <div className="k"><CheckCircle2 /> Cliente desde</div>
-                    <div className="v">{fmtDate(assinatura.dataInicio)}</div>
-                    <div className="s">{statusOk ? 'Assinatura ativa' : t(`sub.status.${assinatura.status}`)}</div>
-                  </div>
-                  <div className="hero-actions">
-                    <button className="btn btn-gold" onClick={() => navigate('/admin/assinatura/planos')}>
-                      {assinatura.status === 'ativa' ? 'Alterar plano' : 'Escolher plano'} <ArrowRight />
-                    </button>
-                    <a className="btn btn-light" href="#forma">Gerenciar pagamento</a>
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* TWO COLUMNS */}
-          <div className="cols">
-            {/* ALTERAR / TROCAR PLANO (ativa: troca sem proração, vale no próximo vencimento) */}
-            <section className="card" id="alterar">
-              <div className="card-head">
-                <div className="ico-t">
-                  <span className="ic"><TrendingUp /></span>
-                  <div>
-                    <h2>{statusOk ? 'Trocar de plano' : 'Alterar plano'}</h2>
-                    <div className="sub">{statusOk ? 'A troca vale a partir do próximo vencimento, sem cobrança extra agora.' : 'Faça upgrade ou downgrade quando quiser.'}</div>
-                  </div>
-                </div>
-                <div className="seg">
-                  {CICLOS.map((c) => (
-                    <button key={c} className={ciclo === c ? 'on' : ''} onClick={() => { setCiclo(c); setPix(null); }}>
-                      {cycleName(c)}{c === 'anual' && <span className="save">−2 meses</span>}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="plans">
-                {planos.map((p) => {
-                  const pm = precoDe(p.id, ciclo);
-                  const sel = planoId === p.id;
-                  const atual = assinatura?.planoId === p.id;
-                  return (
-                    <div key={p.id} className={`plan${sel ? ' sel' : ''}`} onClick={() => { setPlanoId(p.id); setPix(null); }}>
-                      <div className="radio"><span /></div>
-                      <div>
-                        <div className="pn">{p.nome}{atual && <span className="tag-current">Plano atual</span>}</div>
-                        <div className="pc">{p.descricao ?? ''}</div>
-                      </div>
-                      <div className="pr"><div className="amt">R$ <span>{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : 'sob consulta'}</span></div><div className="per">/mês</div></div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="change-foot">
-                {statusOk ? (
-                  <>
-                    <div className="summ">
-                      {!planoCicloChanged ? (
-                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b>, sem nenhuma alteração.</>
-                      ) : (
-                        <>Trocar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> por {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}. Vale no próximo vencimento.</>
-                      )}
-                    </div>
-                    <button className="btn btn-primary" disabled={!planoCicloChanged || saving} onClick={trocarPlano}>
-                      {saving ? t('common.saving') : 'Trocar plano'}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="summ">
-                      {!changed ? (
-                        <>Você está no <b>{planoNome(planoId)} {cycleName(ciclo)}</b>, sem nenhuma alteração.</>
-                      ) : (
-                        <>Alterar para <b className="new">{planoNome(planoId)} {cycleName(ciclo)}</b>{total != null && <> por {currency(total)}{ciclo !== 'mensal' ? ` no ${ciclo === 'anual' ? 'ano' : 'semestre'}` : '/mês'}</>}.</>
-                      )}
-                    </div>
-                    <button className="btn btn-primary" disabled={!podeAtualizar || saving} onClick={atualizar}>
-                      {saving ? t('common.saving') : 'Atualizar plano'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </section>
-
-            {/* FORMA DE PAGAMENTO */}
-            <section className="card" id="forma">
-              <div className="card-head">
-                <div className="ico-t">
-                  <span className="ic"><CreditCard /></span>
-                  <div><h2>Forma de pagamento</h2><div className="sub">Como a mensalidade será cobrada.</div></div>
-                </div>
-              </div>
-
-              {/* Cartões cadastrados (com menu de 3 pontos) */}
-              {formas.map((f) => (
-                <div className="pay-current" key={f.id} style={{ position: 'relative' }}>
-                  <span className="brand-card" />
-                  <div className="pi">
-                    <div className="t">
-                      {brandLabel(f.brand)} •••• {f.last4}
-                      {f.principal && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: 'var(--green)' }}>• Principal</span>}
-                    </div>
-                    <div className="s">**** **** **** {f.last4}{f.exp ? ` · expira ${f.exp}` : ''}</div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Opções do cartão"
-                    onClick={() => setMenuId(menuId === f.id ? null : f.id)}
-                    style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-light)', padding: 6, borderRadius: 8, lineHeight: 0 }}
-                  >
-                    <MoreVertical />
-                  </button>
-                  {menuId === f.id && (
-                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
-                      {!f.principal && (
-                        <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('setDefault', f)}>
-                          <Star size={15} /> Tornar principal
-                        </button>
-                      )}
-                      <button type="button" style={KEBAB_ITEM} onClick={() => acaoForma('deactivate', f)}>
-                        <Ban size={15} /> Inativar
-                      </button>
-                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={() => acaoForma('remove', f)}>
-                        <Trash2 size={15} /> Excluir
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {/* Cartão salvo antes da lista de formas — agora gerenciável (excluir) */}
-              {formas.length === 0 && assinatura?.cardLast4 && (
-                <div className="pay-current" style={{ position: 'relative' }}>
-                  <span className="brand-card" />
-                  <div className="pi">
-                    <div className="t">{brandLabel(assinatura.cardBrand)} •••• {assinatura.cardLast4}</div>
-                    <div className="s">**** **** **** {assinatura.cardLast4}{assinatura.cardExp ? ` · expira ${assinatura.cardExp}` : ''}</div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Opções do cartão"
-                    onClick={() => setMenuId(menuId === 'legacy' ? null : 'legacy')}
-                    style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-light)', padding: 6, borderRadius: 8, lineHeight: 0 }}
-                  >
-                    <MoreVertical />
-                  </button>
-                  {menuId === 'legacy' && (
-                    <div className="bg-white" style={{ position: 'absolute', top: 'calc(100% - 4px)', right: 8, zIndex: 20, border: '1px solid var(--divider)', borderRadius: 12, boxShadow: 'var(--sh-md)', minWidth: 190, overflow: 'hidden' }}>
-                      <button className="text-status-error" type="button" style={{ ...KEBAB_ITEM }} onClick={acaoLegacy}>
-                        <Trash2 size={15} /> Excluir
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Fecha o menu de 3 pontos ao clicar fora */}
-              {menuId && <div onClick={() => setMenuId(null)} style={{ position: 'fixed', inset: 0, zIndex: 15 }} />}
-              {assinatura?.proximoVencimento && (assinatura.cardLast4 || assinatura.formaPagamento) && (
-                <div className="pay-next">
-                  {assinatura.formaPagamento === 'cartao' ? 'Próximo débito' : 'Próximo vencimento'} em <b>{fmtDate(assinatura.proximoVencimento)}</b>
-                  {curTotal != null && <> · {currency(curTotal)}</>}
-                </div>
-              )}
-
-              {!mostrarForm && (
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%', justifyContent: 'center', marginTop: 16, marginBottom: 16 }}
-                  onClick={() => { setTrocarForma(true); setPix(null); }}
-                >
-                  <CreditCard /> Cadastrar nova forma de pagamento
-                </button>
-              )}
-
-              {mostrarForm && (
-              <>
-              <div className="pay-methods">
-                {(['cartao', 'pix', 'boleto'] as FormaAssinatura[]).map((f) => (
-                  <button key={f} className={`pm${forma === f ? ' on' : ''}`} onClick={() => { setForma(f); setPix(null); }}>
-                    <CreditCard />{t(`sub.forma.${f}`)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pay-body">
-                <div className="field">
-                  <label className="lbl">CPF/CNPJ da clínica</label>
-                  <input className="inp" value={cpfCnpj} onChange={(e) => setCpfCnpj(cpfCnpjMask(e.target.value))} placeholder="00.000.000/0000-00" inputMode="numeric" />
-                </div>
-
-                {forma === 'cartao' && (
-                  <>
-                    <div className="field"><label className="lbl">Número do cartão</label><input className="inp" value={cardNumber} onChange={(e) => setCardNumber(maskCard(e.target.value))} placeholder="0000 0000 0000 0000" inputMode="numeric" /></div>
-                    <div className="field"><label className="lbl">Nome impresso no cartão</label><input className="inp" value={cardName} onChange={(e) => setCardName(e.target.value.toUpperCase())} placeholder="Nome como no cartão" /></div>
-                    <div className="field"><label className="lbl">Telefone do titular (com DDD)</label><input className="inp" value={cardPhone} onChange={(e) => setCardPhone(phoneMask(e.target.value))} placeholder="(11) 99999-9999" inputMode="numeric" /></div>
-                    <div className="field-row">
-                      <div className="field"><label className="lbl">Validade</label><input className="inp" value={cardExpiry} onChange={(e) => setCardExpiry(maskExpiry(e.target.value))} placeholder="MM/AA" inputMode="numeric" /></div>
-                      <div className="field"><label className="lbl">CVV</label><input className="inp" value={cardCvv} onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))} placeholder="123" inputMode="numeric" /></div>
-                    </div>
-                    {ciclo !== 'mensal' && total != null && (
-                      <div className="field">
-                        <label className="lbl">Parcelamento</label>
-                        <select className="inp" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>
-                          {Array.from({ length: maxParcelas }, (_, i) => i + 1).map((n) => (
-                            <option key={n} value={n}>
-                              {n}x de {currency(Math.round((total / n) * 100) / 100)}{n === 1 ? ' (à vista)' : ' sem juros'}
-                            </option>
-                          ))}
-                        </select>
-                        <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-light)' }}>
-                          Total {currency(total)}
-                          {parcelasSel > 1 ? ' · parcelado sem juros' : ''}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {/* PIX: o QR code só aparece DEPOIS de gerar (bloco {pix && ...} abaixo). */}
-                {forma === 'boleto' && !pix && <div className="boleto-box"><div className="ic"><FileText /></div><p>Ao confirmar, geramos um boleto com vencimento em alguns dias úteis.</p></div>}
-
-                {pix && (
-                  <div className="pix-box">
-                    {pix.qrBase64 && <img loading="lazy" decoding="async" className="qr-img" src={`data:image/png;base64,${pix.qrBase64}`} alt="QR PIX" />}
-                    {pix.payload && (
-                      <>
-                        <div className="pix-code">{pix.payload}</div>
-                        <button className="btn btn-ghost btn-sm" onClick={copiarPix}><Copy /> {t('chk.copyPix')}</button>
-                      </>
-                    )}
-                    {pix.url && <a className="btn btn-ghost btn-sm" href={pix.url} target="_blank" rel="noreferrer">{t('sub.openInvoice')}</a>}
-                  </div>
-                )}
-
-                {!(temForma && forma === 'cartao') && (
-                  <div className="field">
-                    <label className="lbl">Cupom de desconto (1ª cobrança)</label>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <input
-                        className="inp"
-                        style={{ flex: 1 }}
-                        value={cupomCodigo}
-                        onChange={(e) => { setCupomCodigo(e.target.value.toUpperCase()); setCupomInfo(null); }}
-                        placeholder="BEMVINDO10"
-                      />
-                      <button type="button" className="btn btn-ghost" onClick={aplicarCupom}>Aplicar</button>
-                    </div>
-                    {cupomInfo?.ok && totalComDesconto != null && (
-                      <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--green)', fontWeight: 600 }}>
-                        Cupom aplicado: −{currency(descontoPreview)} · Total {currency(totalComDesconto)}
-                      </div>
-                    )}
-                    {cupomInfo && !cupomInfo.ok && (
-                      <div className="text-status-error" style={{ marginTop: 6, fontSize: 12.5 }}>Cupom inválido ou expirado.</div>
-                    )}
-                  </div>
-                )}
-
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                  disabled={!podeAtualizar || saving}
-                  onClick={temForma && forma === 'cartao' ? salvarForma : atualizar}
-                >
-                  {saving
-                    ? t('common.saving')
-                    : temForma && forma === 'cartao'
-                      ? 'Salvar cartão'
-                      : forma === 'cartao'
-                        ? 'Salvar cartão e assinar'
-                        : forma === 'pix'
-                          ? `Gerar PIX para pagar${(totalComDesconto ?? total) != null ? ` · ${currency(totalComDesconto ?? total)}` : ''}`
-                          : 'Gerar boleto'}
-                </button>
-                {!podeAtualizar && !saving && (
-                  <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--ink-light)', textAlign: 'center' }}>
-                    {!cpfValido
-                      ? 'Informe um CPF/CNPJ válido para continuar.'
-                      : forma === 'cartao' && !cartaoValido
-                        ? 'Preencha os dados do cartão para assinar.'
-                        : !changed
-                          ? 'Você já está usando essa forma de pagamento.'
-                          : 'Selecione um plano para continuar.'}
-                  </div>
-                )}
-
-                <div className="secure"><Lock /> {t('sub.secureNote')}</div>
-              </div>
-              </>
-              )}
-            </section>
-          </div>
-
-          {/* HISTÓRICO */}
-          <section className="card">
-            <div className="card-head" style={{ paddingBottom: 16 }}>
-              <div className="ico-t">
-                <span className="ic"><FileText /></span>
-                <div><h2>Histórico de cobranças</h2><div className="sub">Faturas e recibos da sua clínica.</div></div>
-              </div>
-            </div>
-            {faturas.length === 0 ? (
-              <p style={{ color: 'var(--ink-light)', padding: '4px 24px 24px', fontSize: 14 }}>Nenhuma cobrança ainda.</p>
-            ) : (
-              <table className="tbl">
-                <thead><tr><th>Data</th><th>Descrição</th><th>Status</th><th className="right">Valor</th></tr></thead>
-                <tbody>
-                  {faturas.map((f) => (
-                    <tr key={f.id}>
-                      <td>{fmtDate(f.vencimento ?? f.criadoEm)}</td>
-                      <td className="desc">{f.descricao ?? 'Fatura'}{f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}{f.formaPagamento === 'cartao' && assinatura?.cardLast4 ? ` •••• ${assinatura.cardLast4}` : ''}</td>
-                      <td><span className={`status ${f.status === 'pago' ? 'paid' : 'open'}`}><span className="d" />{t(`sub.fatura.${f.status}`)}</span></td>
-                      <td className="right" style={{ fontWeight: 600 }}>{currency(f.valor)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-
-          {/* CANCELAR / REATIVAR */}
-          {assinatura?.status === 'cancelada' ? (
-            <div className="foot-note" style={{ background: COLOR_WARNING_LIGHT, borderColor: COLOR_WARNING }}>
-              <div className="t">
-                <b>Assinatura cancelada.</b> Você mantém o acesso até{' '}
-                <b>{fmtDate(assinatura.proximoVencimento ?? assinatura.trialAte)}</b>. Para voltar, escolha um plano novamente.
-              </div>
-              <a className="link-muted" onClick={() => navigate('/admin/assinatura/planos')}>Reativar assinatura</a>
-            </div>
-          ) : assinatura && ['ativa', 'trial', 'inadimplente'].includes(assinatura.status) ? (
-            <div className="foot-note">
-              <div className="t"><b>Precisa pausar?</b> Você pode trocar de plano ou cancelar quando quiser, sem multa. O acesso continua até o fim do período pago.</div>
-              <a className="link-muted" onClick={cancelar}>Cancelar assinatura</a>
-            </div>
-          ) : null}
-        </>
-      )}
-    </div>
+    <Modal
+      open={open}
+      onClose={fechar}
+      title={t('as.addCard')}
+      subtitle={t('as.addCardSub')}
+      icon={<CreditCard className="h-5 w-5" />}
+      size="md"
+      disableBackdropClose
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="cancel" onClick={fechar} disabled={salvando}>
+            {t('common.cancelar')}
+          </Button>
+          <Button onClick={salvar} loading={salvando} disabled={!valido}>
+            {t('as.saveCard')}
+          </Button>
+        </div>
+      }
+    >
+      <CartaoCampos cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} cartao={cartao} onCartao={setCartao} />
+    </Modal>
   );
 }

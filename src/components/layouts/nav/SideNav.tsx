@@ -88,6 +88,7 @@ export function SideNav({
                 to={it.to}
                 end={it.end}
                 title={aberto ? undefined : t(it.label)}
+                data-guia={it.to}
                 className={({ isActive }) =>
                   cn(
                     'relative mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors',

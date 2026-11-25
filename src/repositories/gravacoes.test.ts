@@ -16,7 +16,7 @@ const TENTA_E_SEGUE = new Set([
   'repositories/fotosAntesDepois.ts', // limpeza de arquivo no storage
   'repositories/subscriptions.ts', // sincroniza endereço na lista de clínicas
   'features/lgpd/consent.ts', // registro de consentimento no cadastro
-  'pages/admin/configuracoes/AdminConfiguracoesPage.tsx', // sincroniza endereço na lista de clínicas
+  'pages/admin/configuracoes/AdminDadosClinicaPage.tsx', // sincroniza endereço na lista de clínicas
 ]);
 
 function arquivos(dir: string): string[] {

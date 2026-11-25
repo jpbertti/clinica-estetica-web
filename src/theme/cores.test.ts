@@ -4,8 +4,7 @@
  * ou, onde classe não serve (gráfico, canvas, estilo condicional), as constantes de `src/theme/tokens.ts`.
  *
  * Exceções: a própria pasta theme/, a landing (etapa 5), folhas de impressão, as bandeiras do
- * seletor de idioma, a prévia do WhatsApp nos lembretes e as folhas de estilo da assinatura
- * (que montam as variáveis a partir dos tokens).
+ * seletor de idioma e a prévia do WhatsApp nos lembretes.
  */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -19,8 +18,6 @@ const IGNORAR = [
   /\.test\.tsx?$/,
   /LanguageSwitcher\.tsx$/,
   /AdminLembretesPage\.tsx$/,
-  /assinaturaStyles\.ts$/,
-  /escolherPlanoStyles\.ts$/,
 ];
 
 const PALETA_TAILWIND =

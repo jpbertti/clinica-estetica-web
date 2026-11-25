@@ -32,12 +32,12 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
       >
         <div className="mx-auto flex max-w-md items-stretch">
           {items.map((it) => (
-            <NavLink key={it.to} to={it.to} end={it.end} className="flex-1">
+            <NavLink key={it.to} to={it.to} end={it.end} className="flex-1" data-guia={it.to}>
               {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive} />}
             </NavLink>
           ))}
           {mais && (
-            <button type="button" onClick={() => setMaisAberto(true)} className="flex-1" aria-haspopup="dialog">
+            <button type="button" onClick={() => setMaisAberto(true)} className="flex-1" aria-haspopup="dialog" data-guia="mais">
               <Aba icon={MoreHorizontal} rotulo={t('nav.mais')} ativo={maisAtivo} />
             </button>
           )}

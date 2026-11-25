@@ -137,6 +137,7 @@ export const router = createBrowserRouter([
     element: <RouteGuard><AdminShell /></RouteGuard>,
     children: [
       { path: '/admin', element: lazyPage(() => import('@/pages/admin/dashboard/AdminDashboardPage')) },
+      { path: '/admin/boas-vindas', element: lazyPage(() => import('@/pages/admin/BoasVindasPage')) },
       { path: '/admin/dashboard/detalhes/:metric', element: lazyPage(() => import('@/pages/admin/dashboard/AdminDashboardDetalhePage')) },
       { path: '/admin/atividades', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadesPage')) },
       { path: '/admin/atividades/:id', element: lazyPage(() => import('@/pages/admin/dashboard/AdminAtividadeDetalhesPage')) },
@@ -173,6 +174,7 @@ export const router = createBrowserRouter([
       { path: '/admin/caixa', element: lazyPage(() => import('@/pages/admin/financeiro/AdminCaixaPage')) },
       { path: '/admin/caixa/historico', element: lazyPage(() => import('@/pages/admin/financeiro/AdminCaixaHistoryPage')) },
       { path: '/admin/configuracoes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminConfiguracoesPage')) },
+      { path: '/admin/configuracoes/dados', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminDadosClinicaPage')) },
       { path: '/admin/configuracoes/detalhes', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminDetalhesPage')) },
       { path: '/admin/configuracoes/taxas', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminTaxasFinanceirasPage')) },
       { path: '/admin/configuracoes/nfse', element: lazyPage(() => import('@/pages/admin/configuracoes/AdminNfsePage')) },

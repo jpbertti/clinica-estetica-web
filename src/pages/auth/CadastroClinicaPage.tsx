@@ -1,21 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  ArrowLeft,
-  ArrowRight,
   Building2,
-  Check,
-  CheckCircle2,
   Eye,
   EyeOff,
   Gift,
-  Key,
-  Loader2,
+  Lock,
+  Link as LinkIcon,
   Mail,
   MapPin,
   Phone,
-  Sparkles,
   User as UserIcon,
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
@@ -24,13 +19,18 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import type { CicloCobranca, PlanoModel, PlanoPrecoCicloModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { Textarea } from '@/components/ui/Textarea';
+import { Tabs } from '@/components/ui/Tabs';
+import { Spinner } from '@/components/ui/Spinner';
 import { Loading } from '@/components/common/Loading';
+import { FlowSteps } from '@/components/common/FlowSteps';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { cepMask, currency, phoneMask } from '@/utils/format';
-import { cn } from '@/lib/cn';
+import { PlanoCard } from '@/components/assinatura/PlanoCard';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 function slugify(s: string) {
   return s
@@ -43,6 +43,8 @@ function slugify(s: string) {
 }
 
 type Step = 1 | 2 | 3 | 4;
+
+const PASSOS = ['conta', 'clinica', 'plano', 'revisao'] as const;
 
 const MESES_CICLO: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
 
@@ -219,23 +221,23 @@ export default function CadastroClinicaPage() {
     const errs = validateStep(step);
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
-      toast.error(t('reg.fillRequired'));
+      // O erro já aparece embaixo de cada campo: leva o foco ao primeiro, sem aviso por cima.
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
       return;
     }
     setStep((step + 1) as Step);
   };
 
+  // Cada passo começa do topo.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
   const handleBack = () => {
     setErrors({});
     setStep((step - 1) as Step);
-  };
-
-  // Step 3: escolher um plano vai direto pra revisão (trial padrão de 14 dias).
-  const handleChoosePlan = (id: string) => {
-    setPlanoId(id);
-    setPlanSkipped(false);
-    setErrors({});
-    setStep(4);
   };
 
   // Step 3: pular a escolha → 30 dias testando a MELHOR versão (plano Empresarial).
@@ -299,47 +301,46 @@ export default function CadastroClinicaPage() {
       }
       // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
       await setFromSlug(clinicaSlug.trim());
-      toast.success(t('reg.success'));
-      navigate('/admin', { replace: true });
+      // Primeira tela: boas-vindas, com a pergunta do guia do painel.
+      navigate('/admin/boas-vindas', { replace: true });
     } catch (e: any) {
       const msg = e?.message ?? t('reg.submitError');
       toast.error(msg);
       // Se o erro é de e-mail ou slug duplicado, volta pra o step relevante
-      if (msg.includes('E-mail')) setStep(1);
-      else if (msg.includes('Slug')) setStep(2);
+      // E o erro fica marcado no próprio campo.
+      if (msg.includes('E-mail')) {
+        setErrors({ ownerEmail: msg });
+        setStep(1);
+      } else if (msg.includes('Slug')) {
+        setErrors({ clinicaSlug: msg });
+        setStep(2);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="min-h-dvh bg-bg">
-      <main className="mx-auto max-w-5xl px-4 py-6 md:px-6">
-        <div className="mx-auto max-w-3xl">
-          <PageHeader
-            back="/"
-            title={t('reg.title')}
-            actions={
-              <Link to="/login" className="link-action text-sm">
-                {t('reg.haveAccount')}
-              </Link>
-            }
-          />
-        </div>
-        <div className="mx-auto max-w-3xl">
-          <StepIndicator step={step} />
-        </div>
+  const cicloLabel = (c: CicloCobranca) =>
+    c === 'mensal' ? t('lp.plans.monthly') : c === 'semestral' ? t('lp.plans.semestral') : t('lp.plans.annual');
 
-        <div className="mt-6">
+  return (
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <div className="gutter flex-1 pt-6">
+        <div className="mx-auto w-full max-w-xl">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Link to="/" aria-label="Vellora">
+            <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
+          </Link>
+          <LanguageSwitcher />
+        </div>
+        <FlowSteps passos={PASSOS} atual={PASSOS[step - 1]} />
+        <PageHeader back={step > 1 ? handleBack : '/'} fit title={t('reg.title')} />
+
+        <div key={step} className="anim-page">
           {step === 1 && (
-            <Card className="mx-auto max-w-2xl">
-              <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                {t('reg.step1Title')}
-              </h2>
-              <p className="mb-5 text-sm text-ink-muted">
-                {t('reg.step1Sub')}
-              </p>
-              <div className="space-y-3">
+            <section>
+              <SectionTitle eyebrow={t('reg.eyebrow1')} title={t('reg.step1Title')} sub={t('reg.step1Sub')} />
+              <div className="space-y-4">
                 <Input
                   label={t('sup.fullName')}
                   value={ownerNome}
@@ -349,11 +350,14 @@ export default function CadastroClinicaPage() {
                   }}
                   leftIcon={<UserIcon className="h-4 w-4" />}
                   placeholder={t('reg.namePlaceholder')}
+                  autoComplete="name"
                   error={errors.ownerNome}
                 />
                 <Input
                   label={t('sup.email')}
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   value={ownerEmail}
                   onChange={(e) => {
                     setOwnerEmail(e.target.value);
@@ -366,26 +370,31 @@ export default function CadastroClinicaPage() {
                 <Input
                   label={t('reg.pwdLabel')}
                   type={showPwd ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={ownerPassword}
                   onChange={(e) => {
                     setOwnerPassword(e.target.value);
                     clearError('ownerPassword');
                   }}
-                  leftIcon={<Key className="h-4 w-4" />}
-                  placeholder={t('reg.pwdPlaceholder')}
+                  leftIcon={<Lock className="h-4 w-4" />}
                   rightIcon={
                     <button
                       type="button"
                       onClick={() => setShowPwd((v) => !v)}
+                      aria-label={showPwd ? t('proff.hidePwd') : t('proff.showPwd')}
                       className="pointer-events-auto text-ink-muted"
                     >
                       {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   }
+                  hint={t('reg.pwdHint')}
                   error={errors.ownerPassword}
                 />
                 <Input
                   label={t('reg.phoneLabel')}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={ownerTelefone}
                   onChange={(e) => {
                     setOwnerTelefone(phoneMask(e.target.value));
@@ -396,328 +405,280 @@ export default function CadastroClinicaPage() {
                   error={errors.ownerTelefone}
                 />
               </div>
-            </Card>
+            </section>
           )}
 
           {step === 2 && (
-            <Card className="mx-auto max-w-2xl">
-              <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                {t('reg.step2Title')}
-              </h2>
-              <p className="mb-5 text-sm text-ink-muted">
-                {t('reg.step2Sub')}
-              </p>
-              <div className="space-y-3">
-                <Input
-                  label={t('sup.commercialName')}
-                  value={clinicaNome}
-                  onChange={(e) => {
-                    setClinicaNome(e.target.value);
-                    clearError('clinicaNome');
-                  }}
-                  leftIcon={<Building2 className="h-4 w-4" />}
-                  placeholder={t('reg.clinicNamePlaceholder')}
-                  error={errors.clinicaNome}
-                />
-                <Input
-                  label={t('reg.slugLabel')}
-                  value={clinicaSlug}
-                  onChange={(e) => {
-                    setSlugManuallyEdited(true);
-                    setClinicaSlug(slugify(e.target.value));
-                    clearError('clinicaSlug');
-                  }}
-                  hint={`${t('reg.slugHintPrefix')}/c/${clinicaSlug || t('reg.slugFallback')}`}
-                  error={errors.clinicaSlug}
-                />
-                <Input
-                  label="CEP"
-                  value={clinicaCep}
-                  onChange={(e) => handleCepChange(e.target.value)}
-                  leftIcon={<MapPin className="h-4 w-4" />}
-                  rightIcon={
-                    buscandoCep ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                    ) : undefined
-                  }
-                  placeholder="00000-000"
-                  inputMode="numeric"
-                  hint={t('reg.cepHint')}
-                />
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <Input
-                      label={t('reg.street')}
-                      value={clinicaRua}
-                      onChange={(e) => setClinicaRua(e.target.value)}
-                      leftIcon={<MapPin className="h-4 w-4" />}
-                      placeholder={t('reg.streetPlaceholder')}
-                    />
-                  </div>
+            <>
+              <section>
+                <SectionTitle eyebrow={t('reg.eyebrow2')} title={t('reg.step2Title')} sub={t('reg.step2Sub')} />
+                <div className="space-y-4">
                   <Input
-                    label={t('reg.number')}
-                    value={clinicaNumero}
-                    onChange={(e) => setClinicaNumero(e.target.value)}
-                    placeholder="Nº"
-                    inputMode="numeric"
-                  />
-                </div>
-                <Input
-                  label={t('reg.district')}
-                  value={clinicaBairro}
-                  onChange={(e) => setClinicaBairro(e.target.value)}
-                  leftIcon={<MapPin className="h-4 w-4" />}
-                  placeholder={t('reg.districtPlaceholder')}
-                />
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <Input
-                      label={t('sup.city')}
-                      value={clinicaCidade}
-                      onChange={(e) => {
-                        setClinicaCidade(e.target.value);
-                        clearError('clinicaCidade');
-                      }}
-                      leftIcon={<MapPin className="h-4 w-4" />}
-                      error={errors.clinicaCidade}
-                    />
-                  </div>
-                  <Input
-                    label="UF"
-                    maxLength={2}
-                    value={clinicaUf}
+                    label={t('sup.commercialName')}
+                    value={clinicaNome}
                     onChange={(e) => {
-                      setClinicaUf(e.target.value.toUpperCase().slice(0, 2));
-                      clearError('clinicaUf');
+                      setClinicaNome(e.target.value);
+                      clearError('clinicaNome');
                     }}
-                    error={errors.clinicaUf}
+                    leftIcon={<Building2 className="h-4 w-4" />}
+                    placeholder={t('reg.clinicNamePlaceholder')}
+                    error={errors.clinicaNome}
                   />
-                </div>
-                <div>
-                  <label className="label">{t('mod.descLabel')}</label>
-                  <textarea
-                    rows={3}
-                    className="input-field resize-none"
+                  <Input
+                    label={t('reg.slugLabel')}
+                    value={clinicaSlug}
+                    onChange={(e) => {
+                      setSlugManuallyEdited(true);
+                      setClinicaSlug(slugify(e.target.value));
+                      clearError('clinicaSlug');
+                    }}
+                    leftIcon={<LinkIcon className="h-4 w-4" />}
+                    autoCapitalize="none"
+                    hint={`${t('reg.slugHintPrefix')}${window.location.host}/c/${clinicaSlug || t('reg.slugFallback')}`}
+                    error={errors.clinicaSlug}
+                  />
+                  <Textarea
+                    label={t('mod.descLabel')}
                     value={clinicaDescricao}
                     onChange={(e) => setClinicaDescricao(e.target.value)}
                     placeholder={t('reg.descPlaceholder')}
                   />
                 </div>
-              </div>
-            </Card>
+              </section>
+
+              <section className="mt-8">
+                <SectionTitle eyebrow={t('reg.eyebrowEndereco')} title={t('reg.addressTitle')} />
+                <div className="space-y-4">
+                  <Input
+                    label="CEP"
+                    value={clinicaCep}
+                    onChange={(e) => handleCepChange(e.target.value)}
+                    leftIcon={<MapPin className="h-4 w-4" />}
+                    rightIcon={buscandoCep ? <Spinner className="h-4 w-4" /> : undefined}
+                    placeholder="00000-000"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    hint={t('reg.cepHint')}
+                  />
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <Input
+                        label={t('reg.street')}
+                        value={clinicaRua}
+                        onChange={(e) => setClinicaRua(e.target.value)}
+                        placeholder={t('reg.streetPlaceholder')}
+                      />
+                    </div>
+                    <Input
+                      label={t('reg.number')}
+                      value={clinicaNumero}
+                      onChange={(e) => setClinicaNumero(e.target.value)}
+                      placeholder="Nº"
+                      inputMode="numeric"
+                    />
+                  </div>
+                  <Input
+                    label={t('reg.district')}
+                    value={clinicaBairro}
+                    onChange={(e) => setClinicaBairro(e.target.value)}
+                    placeholder={t('reg.districtPlaceholder')}
+                  />
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <Input
+                        label={t('sup.city')}
+                        value={clinicaCidade}
+                        onChange={(e) => {
+                          setClinicaCidade(e.target.value);
+                          clearError('clinicaCidade');
+                        }}
+                        error={errors.clinicaCidade}
+                      />
+                    </div>
+                    <Input
+                      label="UF"
+                      maxLength={2}
+                      autoCapitalize="characters"
+                      value={clinicaUf}
+                      onChange={(e) => {
+                        setClinicaUf(e.target.value.toUpperCase().slice(0, 2));
+                        clearError('clinicaUf');
+                      }}
+                      error={errors.clinicaUf}
+                    />
+                  </div>
+                </div>
+              </section>
+            </>
           )}
 
           {step === 3 && (
-            <div>
-              <h2 className="mb-1 text-center font-display text-2xl font-bold text-primary">
-                {t('reg.step3Title')}
-              </h2>
-              <p className="text-center text-sm text-ink-muted">
-                {t('reg.step3Sub')}
-              </p>
-              <p className="mb-6 text-center text-xs font-semibold text-accent">
-                {t('reg.skipHintTrial')}
-              </p>
-
-              {/* Ciclo: mensal / semestral / anual */}
-              {!loadingPlanos && (
-                <div className="mb-8 flex justify-center">
-                  <div className="inline-flex items-center gap-1 rounded-full border border-divider bg-white p-1 shadow-card">
-                    {(
-                      [
-                        { key: 'mensal', label: t('lp.plans.monthly') },
-                        { key: 'semestral', label: t('lp.plans.semestral') },
-                        { key: 'anual', label: t('lp.plans.annual'), badge: t('lp.plans.annualBadge') },
-                      ] as { key: CicloCobranca; label: string; badge?: string }[]
-                    ).map((c) => {
-                      const on = cycle === c.key;
-                      return (
-                        <button
-                          key={c.key}
-                          type="button"
-                          onClick={() => setCycle(c.key)}
-                          className={cn(
-                            'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition',
-                            on ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:text-primary'
-                          )}
-                        >
-                          {c.label}
-                          {c.badge && (
-                            <span
-                              className={cn(
-                                'rounded-full px-1.5 py-0.5 text-xs font-bold',
-                                on ? 'bg-white/20 text-white' : 'bg-soft-gold text-accent'
-                              )}
-                            >
-                              {c.badge}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+            <section>
+              <SectionTitle eyebrow={t('reg.eyebrow3')} title={t('reg.step3Title')} sub={t('reg.step3Sub')} />
 
               {loadingPlanos ? (
                 <Loading />
               ) : (
-                <div className="grid items-stretch gap-5 md:grid-cols-3">
-                  {planos.map((p) => (
-                    <PlanoCard
-                      key={p.id}
-                      plano={p}
-                      cycle={cycle}
-                      price={precoDoPlano(p, cycle)}
-                      selected={planoId === p.id && !planSkipped}
-                      onSelect={() => {
-                        setPlanoId(p.id);
-                        setPlanSkipped(false);
-                      }}
-                      onChoose={() => handleChoosePlan(p.id)}
-                    />
-                  ))}
-                </div>
-              )}
-              {errors.plano && (
-                <p className="mt-3 text-center text-sm font-semibold text-status-error">
-                  {errors.plano}
-                </p>
-              )}
+                <>
+                  <Tabs
+                    items={(['mensal', 'semestral', 'anual'] as CicloCobranca[]).map((c) => ({ id: c, label: cicloLabel(c) }))}
+                    value={cycle}
+                    onChange={setCycle}
+                  />
+                  <p className="mt-2 text-xs text-ink-muted">{t('reg.annualHint')}</p>
 
-              {/* Card: pular a escolha do plano (ganha 30 dias grátis) */}
-              <button
-                type="button"
-                onClick={() => setSkipModalOpen(true)}
-                className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-divider bg-white px-6 py-5 text-left shadow-card transition-all duration-base hover:-translate-y-0.5 hover:border-accent hover:shadow-elev"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent transition group-hover:scale-110">
-                    <Gift className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block font-display text-base font-bold text-primary group-hover:text-accent">
-                      {t('reg.skipStep')}
+                  <div role="radiogroup" aria-label={t('reg.step3Title')} className="anim-stagger mt-4 space-y-3">
+                    {planos.map((p) => (
+                      <PlanoCard
+                        key={p.id}
+                        plano={p}
+                        cycle={cycle}
+                        price={precoDoPlano(p, cycle)}
+                        selected={planoId === p.id && !planSkipped}
+                        onSelect={() => {
+                          setPlanoId(p.id);
+                          setPlanSkipped(false);
+                          clearError('plano');
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {errors.plano && (
+                    <p className="mt-3 text-sm font-semibold text-status-error">{errors.plano}</p>
+                  )}
+
+                  {/* Pular a escolha: 30 dias na versão mais completa */}
+                  <div className="mt-6 flex items-start gap-3 rounded-2xl bg-soft-gold/50 p-4">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+                      <Gift className="h-5 w-5" />
                     </span>
-                    <span className="block text-xs text-ink-muted">{t('reg.skipHint')}</span>
-                  </span>
-                </span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-accent transition group-hover:translate-x-1" />
-              </button>
-            </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-primary">{t('reg.skipTitle')}</p>
+                      <p className="text-xs text-ink-muted">{t('reg.skipHint')}</p>
+                      <button type="button" onClick={() => setSkipModalOpen(true)} className="link-action mt-2 text-sm">
+                        {t('reg.skipAction')}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
           )}
 
           {step === 4 && planoSelecionado && (
-            <Card className="mx-auto max-w-2xl">
-              <h2 className="mb-1 font-display text-xl font-bold text-primary">
-                {t('reg.step4Title')}
-              </h2>
-              <p className="mb-5 text-sm text-ink-muted">
-                {t('reg.step4SubA')}<b>{t('reg.trial30')}</b>{t('reg.step4SubB')}<b>{planoSelecionado.nome}</b>{t('reg.step4SubC')}
-              </p>
+            <section>
+              <SectionTitle
+                eyebrow={t('reg.eyebrow4')}
+                title={t('reg.step4Title')}
+                sub={
+                  <>
+                    {t('reg.step4SubA')}
+                    <b className="font-semibold text-ink">{t('reg.trial30')}</b>
+                    {t('reg.step4SubB')}
+                    <b className="font-semibold text-ink">{planoSelecionado.nome}</b>
+                    {t('reg.step4SubC')}
+                  </>
+                }
+              />
 
-              <div className="space-y-4">
+              <div className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider bg-bg-card shadow-card">
                 <SummarySection
                   title={t('reg.step1Title')}
+                  onEdit={() => setStep(1)}
                   items={[
                     [t('reg.name'), ownerNome],
                     [t('sup.email'), ownerEmail],
                     [t('cli.perfil.fieldPhone'), ownerTelefone],
                   ]}
-                  onEdit={() => setStep(1)}
                 />
                 <SummarySection
                   title={t('reg.step2Title')}
+                  onEdit={() => setStep(2)}
                   items={[
                     [t('reg.name'), clinicaNome],
-                    [t('reg.publicUrl'), `/c/${clinicaSlug}`],
+                    [t('reg.slugLabel'), `${window.location.host}/c/${clinicaSlug}`],
                     [t('cli.svcs.address'), montarEndereco() || t('common.naoInformado')],
-                    [t('sup.city'), `${clinicaCidade}, ${clinicaUf}`],
                     [t('sup.description'), clinicaDescricao || t('common.naoInformado')],
                   ]}
-                  onEdit={() => setStep(2)}
                 />
-                <SummarySection
-                  title={t('reg.plan')}
-                  items={(() => {
-                    const pr = precoDoPlano(planoSelecionado, cycle);
-                    const totalSel = pr.mensal * MESES_CICLO[cycle];
-                    const cicloLabel =
-                      cycle === 'mensal'
-                        ? t('lp.plans.monthly')
-                        : cycle === 'semestral'
-                          ? t('lp.plans.semestral')
-                          : t('lp.plans.annual');
-                    const rows: Array<[string, string]> = [
-                      [t('reg.plan'), planoSelecionado.nome],
-                      [t('reg.cycle'), cicloLabel],
-                      [t('reg.priceAfterTrial'), `${currency(pr.mensal)}${t('reg.perMonth')}`],
-                    ];
-                    if (cycle !== 'mensal') rows.push([t('reg.totalPeriod'), currency(totalSel)]);
-                    rows.push([t('reg.freeTrial'), t('reg.days30')]);
-                    return rows;
-                  })()}
-                  onEdit={() => setStep(3)}
-                />
-
-                <label className="flex items-start gap-2 text-sm text-ink-muted">
-                  <input
-                    type="checkbox"
-                    checked={aceito}
-                    onChange={(e) => setAceito(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-primary"
-                  />
-                  <span>
-                    {t('reg.acceptA')}
-                    <Link to="/privacidade" target="_blank" className="font-semibold text-primary hover:underline">
-                      {t('legal.privacyTitle')}
-                    </Link>
-                    {t('reg.acceptMid')}
-                    <Link to="/termos" target="_blank" className="font-semibold text-primary hover:underline">
-                      {t('legal.termsTitle')}
-                    </Link>
-                    {t('reg.acceptB')}
-                  </span>
-                </label>
+                {(() => {
+                  const pr = precoDoPlano(planoSelecionado, cycle);
+                  const totalSel = pr.mensal * MESES_CICLO[cycle];
+                  return (
+                    <SummarySection
+                      title={t('reg.plan')}
+                      onEdit={() => setStep(3)}
+                      items={[
+                        [t('reg.plan'), t('reg.planLine', { plano: planoSelecionado.nome, ciclo: cicloLabel(cycle) })],
+                        [t('reg.freeTrial'), t('reg.days30')],
+                        [
+                          t('reg.priceAfterTrial'),
+                          `${currency(pr.mensal)}${t('reg.perMonth')}` +
+                            (cycle !== 'mensal'
+                              ? ` (${cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')} ${currency(totalSel)})`
+                              : ''),
+                        ],
+                      ]}
+                    />
+                  );
+                })()}
               </div>
-            </Card>
+            </section>
           )}
         </div>
+        </div>
+      </div>
 
-        {/* Navegação */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          {step > 1 ? (
-            <Button
-              variant="text"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={handleBack}
-              disabled={submitting}
-            >
-              {t('common.voltar')}
-            </Button>
-          ) : (
-            <span />
+      <StickyActionBar>
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+          {step === 3 && planoSelecionado && !loadingPlanos && (
+            <p key={`${planoId}-${cycle}`} className="anim-swap text-center text-sm font-semibold text-primary">
+              {t('reg.selectedPlan', {
+                plano: planoSelecionado.nome,
+                preco: currency(precoDoPlano(planoSelecionado, cycle).mensal),
+              })}
+            </p>
           )}
-          {step < 3 ? (
-            <Button
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={handleNext}
-            >
+          {step === 4 && (
+            <label className="flex cursor-pointer items-start gap-3 text-sm text-ink-muted">
+              <input
+                type="checkbox"
+                checked={aceito}
+                onChange={(e) => setAceito(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+              />
+              <span>
+                {t('reg.acceptA')}
+                <Link to="/privacidade" target="_blank" className="link-action">
+                  {t('legal.privacyTitle')}
+                </Link>
+                {t('reg.acceptMid')}
+                <Link to="/termos" target="_blank" className="link-action">
+                  {t('legal.termsTitle')}
+                </Link>
+                {t('reg.acceptB')}
+              </span>
+            </label>
+          )}
+          {step < 4 ? (
+            <Button size="lg" className="w-full" onClick={handleNext} disabled={step === 3 && loadingPlanos}>
               {t('reg.continue')}
             </Button>
-          ) : step === 4 ? (
-            <Button
-              leftIcon={<CheckCircle2 className="h-4 w-4" />}
-              onClick={handleSubmit}
-              loading={submitting}
-            >
+          ) : (
+            <Button size="lg" className="w-full" onClick={handleSubmit} loading={submitting} disabled={!aceito}>
               {t('reg.createAccount')}
             </Button>
-          ) : (
-            <span />
+          )}
+          {step === 1 && (
+            <p className="text-center text-sm text-ink-muted">
+              {t('reg.haveAccountQ')}{' '}
+              <Link to="/login" className="link-action">
+                {t('reg.signIn')}
+              </Link>
+            </p>
           )}
         </div>
-      </main>
+      </StickyActionBar>
 
       <SkipTrialModal
         open={skipModalOpen}
@@ -731,147 +692,13 @@ export default function CadastroClinicaPage() {
 
 /* ============== Sub-components ============== */
 
-function StepIndicator({ step }: { step: Step }) {
-  const t = useT();
-  const steps = [t('reg.stepAccount'), t('reg.stepClinic'), t('reg.stepPlan'), t('reg.stepReview')];
+/** Sobretítulo em itálico dourado + título em Playfair + apoio (DESIGN.md › Fluxo de reserva). */
+function SectionTitle({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: ReactNode }) {
   return (
-    <ol className="flex items-center justify-between gap-2">
-      {steps.map((label, i) => {
-        const n = (i + 1) as Step;
-        const active = n === step;
-        const done = n < step;
-        return (
-          <li key={label} className="flex flex-1 items-center gap-2">
-            <div
-              className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                done && 'bg-primary text-white',
-                active && 'bg-accent text-white',
-                !done && !active && 'bg-divider/40 text-ink-muted'
-              )}
-            >
-              {done ? <Check className="h-4 w-4" /> : n}
-            </div>
-            <span
-              className={cn(
-                'truncate text-xs font-semibold',
-                active ? 'text-primary' : 'text-ink-muted'
-              )}
-            >
-              {label}
-            </span>
-            {n < steps.length && (
-              <div className="ml-1 hidden h-px flex-1 bg-divider md:block" />
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function PlanoCard({
-  plano,
-  cycle,
-  price,
-  selected,
-  onSelect,
-  onChoose,
-}: {
-  plano: PlanoModel;
-  cycle: CicloCobranca;
-  price: { mensal: number; original: number | null };
-  selected: boolean;
-  onSelect: () => void;
-  onChoose: () => void;
-}) {
-  const t = useT();
-  const hasPromo = price.original != null && price.original > price.mensal;
-  const total = price.mensal * MESES_CICLO[cycle];
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      className={cn(
-        'relative flex h-full cursor-pointer flex-col rounded-3xl bg-white p-8 text-left shadow-card transition-all duration-base',
-        'ring-offset-2 ring-offset-bg',
-        selected
-          ? '-translate-y-1 ring-2 ring-accent shadow-elev'
-          : 'ring-1 ring-transparent hover:-translate-y-1 hover:shadow-elev hover:ring-2 hover:ring-accent/40'
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-display text-2xl font-bold text-primary">{plano.nome}</h3>
-        <span
-          className={cn(
-            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-base',
-            selected ? 'scale-100 bg-accent text-white shadow-card' : 'scale-90 bg-soft-gold text-accent'
-          )}
-        >
-          <Check className="h-4 w-4" />
-        </span>
-      </div>
-      {plano.descricao && (
-        <p className="mt-1 min-h-[2.75rem] text-sm text-ink-muted">{plano.descricao}</p>
-      )}
-
-      {/* Preço: promoção em destaque, valor cheio riscado embaixo */}
-      <div className="mt-5">
-        <div className="flex items-end gap-1.5">
-          <span className="num text-4xl font-bold text-primary">
-            {currency(price.mensal)}
-          </span>
-          <span className="mb-1.5 text-sm text-ink-muted">{t('reg.perMonth')}</span>
-        </div>
-        {hasPromo && (
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-sm font-semibold text-ink-muted line-through">
-              {t('reg.priceFrom')} {currency(price.original!)}
-            </span>
-            <span className="rounded-full bg-soft-gold px-2 py-0.5 text-xs font-semibold text-accent">
-              {t('reg.promo')}
-            </span>
-          </div>
-        )}
-        {cycle !== 'mensal' && (
-          <p className="mt-1.5 text-xs text-ink-muted">
-            {cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
-            {currency(total)}
-          </p>
-        )}
-      </div>
-
-      <ul className="mt-5 flex-1 space-y-2">
-        {plano.recursos.map((r, i) => (
-          <li key={i} className="flex items-start gap-2 text-sm text-ink">
-            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-            <span className="leading-snug">{r}</span>
-          </li>
-        ))}
-      </ul>
-
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onChoose();
-        }}
-        className={cn(
-          'mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 h-12 text-base font-semibold transition',
-          selected
-            ? 'bg-accent text-white shadow-card hover:opacity-90'
-            : 'border border-primary/20 text-primary hover:bg-primary/5'
-        )}
-      >
-        {t('reg.choose')} <ArrowRight className="h-4 w-4" />
-      </button>
+    <div className="mb-4">
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{title}</h2>
+      {sub && <p className="mt-1 text-sm text-ink-muted">{sub}</p>}
     </div>
   );
 }
@@ -894,54 +721,39 @@ function SkipTrialModal({
   const end = new Date();
   end.setDate(end.getDate() + 30);
   const fmt = (d: Date) =>
-    d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
   return (
-    <div
-      className="modal-overlay"
-      onClick={onClose}
-    >
-      <div
-        className="modal-panel max-w-md overflow-y-auto p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-panel max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
           <Gift className="h-7 w-7" />
         </div>
-        <h3 className="mt-4 text-center font-display text-xl font-bold text-primary">
-          {t('reg.skipModalTitle')}
-        </h3>
+        <h3 className="mt-4 text-center font-display text-xl font-bold text-primary">{t('reg.skipModalTitle')}</h3>
         <p className="mt-2 text-center text-sm text-ink-muted">{t('reg.skipModalDesc')}</p>
 
-        <div className="mt-5 rounded-2xl border border-accent/30 bg-soft-gold/40 p-4">
-          <p className="eyebrow justify-center before:h-px before:w-7 before:bg-accent before:content-['']">
-            {t('reg.trial30')}
-            {planoNome ? ` · ${t('reg.plan')} ${planoNome}` : ''}
+        <div className="mt-5 rounded-2xl bg-soft-gold/50 p-4">
+          <p className="text-center text-sm font-semibold text-primary">
+            {planoNome ? t('reg.trialOn', { plano: planoNome }) : t('reg.trial30')}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-center">
             <div>
-              <p className="text-xs text-ink-muted">
-                {t('reg.trialStartsAt')}
-              </p>
-              <p className="mt-1 text-sm font-bold text-primary">{fmt(start)}</p>
+              <p className="meta-label">{t('reg.trialStartsAt')}</p>
+              <p className="num mt-1 text-sm font-semibold text-ink">{fmt(start)}</p>
             </div>
             <div>
-              <p className="text-xs text-ink-muted">
-                {t('reg.trialEndsAt')}
-              </p>
-              <p className="mt-1 text-sm font-bold text-primary">{fmt(end)}</p>
+              <p className="meta-label">{t('reg.trialEndsAt')}</p>
+              <p className="num mt-1 text-sm font-semibold text-ink">{fmt(end)}</p>
             </div>
           </div>
         </div>
 
-        <p className="mt-4 rounded-xl bg-bg px-3 py-2 text-center text-xs text-ink-muted">
-          {t('reg.skipModalWarn')}
-        </p>
+        <p className="mt-4 text-center text-xs text-ink-muted">{t('reg.skipModalWarn')}</p>
 
         <div className="mt-5 flex flex-col gap-2">
-          <Button leftIcon={<Gift className="h-4 w-4" />} onClick={onConfirm}>
+          <Button size="lg" onClick={onConfirm}>
             {t('reg.skipConfirm')}
           </Button>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="cancel" onClick={onClose}>
             {t('reg.skipCancel')}
           </Button>
         </div>
@@ -950,6 +762,7 @@ function SkipTrialModal({
   );
 }
 
+/** Bloco da revisão: título do bloco + Editar; cada dado com o rótulo em cima e o valor inteiro embaixo. */
 function SummarySection({
   title,
   items,
@@ -961,22 +774,18 @@ function SummarySection({
 }) {
   const t = useT();
   return (
-    <div className="rounded-xl border border-divider bg-bg p-4">
-      <div className="mb-2 flex items-center justify-between">
-        <p className="eyebrow">{title}</p>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="text-xs font-semibold text-primary hover:underline"
-        >
+    <div className="p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="font-display text-lg font-bold text-primary">{title}</p>
+        <button type="button" onClick={onEdit} className="link-action text-sm">
           {t('ana.edit')}
         </button>
       </div>
-      <dl className="grid grid-cols-1 gap-1 text-sm md:grid-cols-2">
+      <dl className="space-y-3">
         {items.map(([k, v]) => (
-          <div key={k} className="flex items-baseline gap-2">
-            <dt className="shrink-0 text-ink-muted">{k}:</dt>
-            <dd className="font-semibold text-ink truncate">{v || t('common.naoInformado')}</dd>
+          <div key={k}>
+            <dt className="meta-label">{k}</dt>
+            <dd className="mt-0.5 break-words text-sm text-ink">{v || t('common.naoInformado')}</dd>
           </div>
         ))}
       </dl>

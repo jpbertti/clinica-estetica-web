@@ -1,212 +1,488 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowRight, Check, Clock, CreditCard, FileText, Lock, QrCode, ShieldCheck } from 'lucide-react';
+import { Check, CreditCard, FileText, Lock, PartyPopper, QrCode, Receipt } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
+import { paymentMethodsRepo } from '@/repositories/paymentMethods';
+import { couponsRepo } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
 import { currency } from '@/utils/format';
-import { useT } from '@/i18n';
+import { cn } from '@/lib/cn';
+import { useI18n, useT } from '@/i18n';
+import type { CicloCobranca, FormaAssinatura } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import type { AssinaturaModel, CicloCobranca, PlanoModel, PlanoPrecoCicloModel } from '@/types/models';
-import { ESCOLHER_PLANO_CSS } from './escolherPlanoStyles';
+import { FlowSteps } from '@/components/common/FlowSteps';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { ResultScreen } from '@/components/common/ResultScreen';
+import { Loading } from '@/components/common/Loading';
+import { PlanoCard } from '@/components/assinatura/PlanoCard';
+import { Tabs } from '@/components/ui/Tabs';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { CartaoCampos, PagarFaturaModal } from './CartaoCampos';
+import {
+  CARTAO_VAZIO,
+  CICLOS,
+  MESES,
+  cartaoParaApi,
+  cartaoValido,
+  cpfCnpjValido,
+  fmtData,
+  onlyDigits,
+  precoDe,
+  totalCiclo,
+  useAssinatura,
+  type CartaoDigitado,
+} from './assinaturaDados';
 
-const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
-const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
-const cycleName = (c: CicloCobranca) => ({ mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' }[c]);
+type Passo = 'plano' | 'pagamento' | 'revisao';
 
-const PAY_CARDS = [
-  {
-    icon: <CreditCard />, title: 'Cartão de crédito', badge: 'Recomendado', gold: false,
-    desc: 'Renovação automática, sem se preocupar com vencimentos. Aceitamos as principais bandeiras.',
-    items: ['Cobrança automática a cada ciclo', 'Visa, Mastercard, Elo e Amex', 'Acesso liberado na hora'],
-  },
-  {
-    icon: <QrCode />, title: 'PIX', badge: 'Confirmação na hora', gold: false,
-    desc: 'Pague com o QR Code ou copia e cola. Ideal para quem prefere não usar cartão.',
-    items: ['Aprovação imediata', 'QR Code ou copia e cola', 'Aviso de renovação por WhatsApp'],
-  },
-  {
-    icon: <FileText />, title: 'Boleto bancário', badge: 'Vence em 3 dias', gold: true,
-    desc: 'Gere um boleto e pague em qualquer banco ou app. Recebido por e-mail e no painel.',
-    items: ['Sem precisar de cartão', 'Compensação em até 2 dias úteis', 'Lembrete antes do vencimento'],
-  },
-];
+type Feito = {
+  tipo: 'troca' | 'cartao' | 'fatura';
+  fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
+};
 
-const STEPS = [
-  { n: 1, h: 'Escolha o plano', p: 'Selecione o plano e o ciclo que combinam com a sua clínica.' },
-  { n: 2, h: 'Informe os dados', p: 'Preencha o CPF/CNPJ da clínica e escolha como prefere pagar.' },
-  { n: 3, h: 'Confirme o pagamento', p: 'Pague por cartão, PIX ou boleto com segurança em poucos segundos.' },
-  { n: 4, h: 'Pronto!', p: 'Acesso liberado na hora. Gerencie tudo na tela de assinatura quando quiser.' },
-];
-
+/**
+ * Trocar ou escolher o plano, em passos (igual ao cadastro):
+ *  - Plano: ciclo e plano.
+ *  - Pagamento: só quando precisa (teste, cancelada, atrasada ou ao mudar a forma).
+ *    Quem já paga e só troca de plano pula este passo.
+ *  - Revisão: o que muda, quanto e quando. Depois, a tela de pronto.
+ */
 export default function AdminEscolherPlanoPage() {
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
+  const estado = (useLocation().state as { inicio?: 'pagamento' } | null) ?? null;
+  const { data, isLoading } = useAssinatura(clinicaId);
 
-  const [planos, setPlanos] = useState<PlanoModel[]>([]);
-  const [precos, setPrecos] = useState<PlanoPrecoCicloModel[]>([]);
-  const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
+  const assinatura = data?.assinatura ?? null;
+  // Já paga (ativa com forma definida) e só troca de plano: sem passo de pagamento.
+  const pagaHoje = assinatura?.status === 'ativa' && !!assinatura.formaPagamento;
+  const mudarForma = estado?.inicio === 'pagamento';
+  const soTroca = pagaHoje && !mudarForma;
+  const passos: Passo[] = soTroca ? ['plano', 'revisao'] : ['plano', 'pagamento', 'revisao'];
+
+  const [passo, setPasso] = useState<Passo>(mudarForma ? 'pagamento' : 'plano');
   const [ciclo, setCiclo] = useState<CicloCobranca>('anual');
-  const [selected, setSelected] = useState('');
-  const ctaRef = useRef<HTMLDivElement>(null);
+  const [planoId, setPlanoId] = useState('');
+  const [forma, setForma] = useState<FormaAssinatura>('cartao');
+  const [cpfCnpj, setCpfCnpj] = useState('');
+  const [cartao, setCartao] = useState<CartaoDigitado>(CARTAO_VAZIO);
+  const [parcelas, setParcelas] = useState(1);
+  const [cupom, setCupom] = useState('');
+  const [cupomInfo, setCupomInfo] = useState<{ ok: boolean; tipo?: string; valor?: number } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [feito, setFeito] = useState<Feito | null>(null);
+  const [verPix, setVerPix] = useState(false);
 
-  /** Seleciona o plano e leva o usuário direto para a barra de pagamento. */
-  const selecionarEir = (pid: string) => {
-    setSelected(pid);
-    requestAnimationFrame(() => ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-  };
+  // Começa no plano e no ciclo atuais (ou no do meio, para quem ainda não escolheu).
+  useEffect(() => {
+    if (!data || planoId) return;
+    const a = data.assinatura;
+    setPlanoId(a?.planoId || data.planos[Math.min(1, data.planos.length - 1)]?.id || '');
+    if (a?.ciclo) setCiclo(a.ciclo);
+    if (a?.formaPagamento) setForma(a.formaPagamento);
+  }, [data, planoId]);
 
   useEffect(() => {
-    if (!clinicaId) return;
-    Promise.all([
-      subscriptionsRepo.listAtivos(),
-      subscriptionsRepo.listPrecosCiclo(),
-      subscriptionsRepo.getByClinica(clinicaId).catch(() => null),
-    ])
-      .then(([ps, pc, a]) => {
-        setPlanos(ps);
-        setPrecos(pc);
-        setAssinatura(a);
-        // pré-seleciona o plano do meio (popular) ou o atual
-        setSelected(a?.planoId || ps[Math.min(1, ps.length - 1)]?.id || ps[0]?.id || '');
-      })
-      .catch((e) => toast.error(e?.message ?? t('common.loadError')));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId]);
+    window.scrollTo({ top: 0 });
+  }, [passo]);
 
-  const precoDe = (pid: string, c: CicloCobranca) => precos.find((p) => p.planoId === pid && p.ciclo === c)?.precoMensal ?? null;
-
-  const trialDias = useMemo(() => {
-    if (assinatura?.status !== 'trial' || !assinatura.trialAte) return null;
-    return Math.max(0, Math.ceil((new Date(assinatura.trialAte).getTime() - Date.now()) / 86400000));
-  }, [assinatura]);
-
-  const selPlano = planos.find((p) => p.id === selected);
-  const selPreco = precoDe(selected, ciclo);
-  const selTotal = selPreco != null ? Math.round(selPreco * MESES[ciclo] * 100) / 100 : null;
-
-  const continuar = () => navigate('/admin/assinatura', { state: { planoId: selected, ciclo } });
+  const planos = useMemo(() => data?.planos ?? [], [data]);
+  const precos = data?.precos ?? [];
+  const plano = planos.find((p) => p.id === planoId);
+  const preco = precoDe(precos, planoId, ciclo);
+  const total = preco ? totalCiclo(preco.precoMensal, ciclo) : null;
+  const desconto =
+    cupomInfo?.ok && total != null
+      ? cupomInfo.tipo === 'percentual'
+        ? Math.round(total * (Number(cupomInfo.valor) / 100) * 100) / 100
+        : Math.min(Number(cupomInfo.valor), total)
+      : 0;
+  const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' ? MESES[ciclo] : 1;
+  const parcelasSel = Math.min(parcelas, maxParcelas);
+  const mesmoPlano = !!assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo;
+  const data_ = (iso: string | null) => fmtData(iso, lang);
+  const cicloNome = (c: CicloCobranca) => t(`sub.cycle.${c}`);
 
   if (!clinicaId) return null;
+  if (isLoading || !data) return <Loading />;
+
+  // ---------- quando vale e quando cobra ----------
+  const trialFuturo = assinatura?.status === 'trial' && !!assinatura.trialAte && new Date(assinatura.trialAte).getTime() > Date.now();
+  const quando: string = soTroca
+    ? t('as.whenChange', { data: data_(assinatura!.proximoVencimento) })
+    : forma === 'cartao'
+      ? trialFuturo
+        ? t('as.whenTrialCard', { data: data_(assinatura!.trialAte) })
+        : t('as.whenCardNow')
+      : t('as.whenInvoice');
+
+  // ---------- navegação ----------
+  const idx = passos.indexOf(passo);
+  const voltar = () => {
+    setErro(null);
+    if (idx <= 0 || (mudarForma && passo === 'pagamento')) navigate('/admin/assinatura');
+    else setPasso(passos[idx - 1]);
+  };
+  const continuar = () => {
+    setErro(null);
+    if (passo === 'plano') {
+      if (!planoId) return setErro(t('as.errPickPlan'));
+      if (soTroca && mesmoPlano) return setErro(t('as.errSamePlan'));
+    }
+    if (passo === 'pagamento') {
+      if (!cpfCnpjValido(cpfCnpj)) return setErro(t('as.errCpf'));
+      if (forma === 'cartao' && !cartaoValido(cartao)) return setErro(t('as.errCard'));
+    }
+    setPasso(passos[idx + 1]);
+  };
+
+  const aplicarCupom = async () => {
+    const code = cupom.trim();
+    if (!code) return setCupomInfo(null);
+    const r = await couponsRepo.validar(code);
+    setCupomInfo(r as any);
+    if (r.ok) toast.success(t('as.couponOk'));
+  };
+
+  const erroDoServidor = (res: { code?: string; message?: string }) =>
+    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
+
+  const confirmar = async () => {
+    setEnviando(true);
+    try {
+      if (soTroca) {
+        const res = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
+        if (!res.ok) return erroDoServidor(res);
+        setFeito({ tipo: 'troca' });
+      } else if (pagaHoje && mudarForma && forma === 'cartao') {
+        // Já paga e passa a usar cartão: cadastra o cartão (vira o principal) e troca o plano se mudou.
+        const res = await paymentMethodsRepo.add({
+          clinicaId,
+          card: cartaoParaApi(cartao),
+          cpfCnpj: onlyDigits(cpfCnpj),
+          holderPhone: onlyDigits(cartao.telefone) || undefined,
+          principal: true,
+        });
+        if (!res.ok) return res.code === 'card_exists' ? toast.error(t('as.cardExists')) : erroDoServidor(res);
+        if (!mesmoPlano) {
+          const r2 = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
+          if (!r2.ok) return erroDoServidor(r2);
+        }
+        setFeito({ tipo: 'cartao' });
+      } else {
+        const res = await subscriptionsRepo.createSubscription({
+          clinicaId,
+          planoId,
+          ciclo,
+          forma,
+          cpfCnpj: onlyDigits(cpfCnpj),
+          holderPhone: onlyDigits(cartao.telefone) || undefined,
+          parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
+          cupom: cupomInfo?.ok ? cupom.trim() : undefined,
+          card: forma === 'cartao' ? cartaoParaApi(cartao) : undefined,
+        });
+        if (!res.ok) return erroDoServidor(res);
+        setFeito(forma === 'cartao' ? { tipo: 'cartao' } : { tipo: 'fatura', fatura: res.fatura ?? null });
+      }
+      queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
+    } catch (e: any) {
+      toast.error(e?.message ?? t('sub.error'));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // ---------- pronto ----------
+  if (feito) {
+    const nomeCompleto = `${plano?.nome ?? ''} ${cicloNome(ciclo)}`;
+    const sair = () => navigate('/admin/assinatura');
+    return (
+      <>
+        <ResultScreen
+          icon={feito.tipo === 'fatura' ? <Receipt className="h-8 w-8" /> : <PartyPopper className="h-8 w-8" />}
+          title={feito.tipo === 'troca' ? t('as.doneChange') : feito.tipo === 'cartao' ? t('as.doneCard') : t('as.doneInvoice')}
+          badge={nomeCompleto}
+          description={
+            feito.tipo === 'troca'
+              ? t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? currency(total) : '' })
+              : feito.tipo === 'cartao'
+                ? quando
+                : t('as.doneInvoiceBody')
+          }
+          primary={
+            feito.tipo === 'fatura' && feito.fatura && (feito.fatura.pixPayload || feito.fatura.url) ? (
+              <Button size="lg" className="w-full" onClick={() => setVerPix(true)}>
+                {t('as.payNow')}
+              </Button>
+            ) : (
+              <Button size="lg" className="w-full" onClick={sair}>
+                {t('as.backToSub')}
+              </Button>
+            )
+          }
+          secondary={
+            feito.tipo === 'fatura' ? (
+              <Button variant="text" size="lg" className="w-full" onClick={sair}>
+                {t('as.payLater')}
+              </Button>
+            ) : undefined
+          }
+          onClose={sair}
+        />
+        <PagarFaturaModal
+          fatura={
+            verPix && feito.fatura
+              ? { valor: feito.fatura.valor, vencimento: feito.fatura.vencimento, pixPayload: feito.fatura.pixPayload, urlFatura: feito.fatura.url }
+              : null
+          }
+          qrBase64={feito.fatura?.qrBase64}
+          onClose={() => setVerPix(false)}
+        />
+      </>
+    );
+  }
+
+  const titulo = soTroca || mudarForma ? t('as.flowTitleChange') : t('as.flowTitleChoose');
 
   return (
-    <div className="vep">
-      <style>{ESCOLHER_PLANO_CSS}</style>
-      <PageHeader
-        back="/admin/assinatura"
-        eyebrow="Planos e pagamento"
-        title="Escolha o plano ideal para a sua clínica"
-        subtitle="Comece pequeno e cresça sem trocar de sistema. Preços por clínica, sem fidelidade e sem taxa de adesão."
-      />
+    <div className="flex min-h-full flex-col">
+      <div className="mx-auto w-full max-w-xl flex-1">
+        <FlowSteps passos={passos} atual={passo} />
+        <PageHeader back={voltar} fit title={titulo} />
 
-      {trialDias != null && (
-        <div className="trial">
-          <div className="ic"><Clock /></div>
-          <div className="t">
-            <b>Seu teste grátis está ativo.</b>
-            <div className="s">Escolha um plano para continuar com a Vellora sem interrupções. Sem cobrança durante o período de teste.</div>
-          </div>
-          <div className="days">{trialDias}<small>dias restantes</small></div>
+        {/* ---------- Plano ---------- */}
+        {passo === 'plano' && (
+          <section className="anim-page">
+            <Titulo eyebrow={t('as.stepPlanEyebrow')} title={t('as.stepPlanTitle')} sub={soTroca ? t('as.stepPlanSubChange') : t('as.stepPlanSub')} />
+            <Tabs items={CICLOS.map((c) => ({ id: c, label: cicloNome(c) }))} value={ciclo} onChange={setCiclo} />
+            <p className="mt-2 text-xs text-ink-muted">{t('reg.annualHint')}</p>
+            <div role="radiogroup" aria-label={t('as.stepPlanTitle')} className="anim-stagger mt-4 space-y-3">
+              {planos.map((p) => {
+                const pr = precoDe(precos, p.id, ciclo);
+                return (
+                  <PlanoCard
+                    key={p.id}
+                    plano={p}
+                    cycle={ciclo}
+                    price={{ mensal: pr?.precoMensal ?? p.precoMensal, original: pr?.precoMensalOriginal ?? null }}
+                    selected={planoId === p.id}
+                    atual={assinatura?.planoId === p.id && assinatura.status !== 'trial'}
+                    onSelect={() => {
+                      setPlanoId(p.id);
+                      setErro(null);
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ---------- Pagamento ---------- */}
+        {passo === 'pagamento' && (
+          <section className="anim-page flex flex-col gap-8">
+            <div>
+              <Titulo eyebrow={t('as.stepPayEyebrow')} title={t('as.stepPayTitle')} sub={t('as.stepPaySub')} />
+              <div role="radiogroup" aria-label={t('as.stepPayTitle')} className="grid gap-3">
+                <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<CreditCard />} titulo={t('sub.forma.cartao')} texto={t('as.cardDesc')} selo={t('as.recommended')} />
+                <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<QrCode />} titulo={t('sub.forma.pix')} texto={t('as.pixDesc')} />
+                <OpcaoForma ativo={forma === 'boleto'} onClick={() => setForma('boleto')} icone={<FileText />} titulo={t('sub.forma.boleto')} texto={t('as.boletoDesc')} />
+              </div>
+            </div>
+
+            <div>
+              <Titulo eyebrow={t('as.stepDataEyebrow')} title={forma === 'cartao' ? t('as.cardDataTitle') : t('as.payerTitle')} />
+              <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+                <CartaoCampos cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} cartao={cartao} onCartao={setCartao} semCartao={forma !== 'cartao'} />
+                {forma === 'cartao' && ciclo !== 'mensal' && total != null && (
+                  <div className="mt-4">
+                    <label className="label" htmlFor="parcelas">{t('as.installments')}</label>
+                    <select id="parcelas" className="input-field" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>
+                      {Array.from({ length: maxParcelas }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {n === 1
+                            ? t('as.installmentOne', { valor: currency(total) })
+                            : t('as.installmentN', { n, valor: currency(Math.round((total / n) * 100) / 100) })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
+                <Lock className="h-4 w-4 shrink-0" /> {t('sub.secureNote')}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* ---------- Revisão ---------- */}
+        {passo === 'revisao' && (
+          <section className="anim-page flex flex-col gap-8">
+            <div>
+              <Titulo eyebrow={t('as.stepReviewEyebrow')} title={t('as.stepReviewTitle')} />
+              <dl className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {soTroca && assinatura && (
+                  <Linha rotulo={t('as.from')} valor={`${data.planos.find((p) => p.id === assinatura.planoId)?.nome ?? assinatura.planoNome ?? ''} ${assinatura.ciclo ? cicloNome(assinatura.ciclo) : ''}`} />
+                )}
+                <Linha rotulo={soTroca ? t('as.to') : t('sub.plan')} valor={`${plano?.nome ?? ''} ${cicloNome(ciclo)}`} destaque />
+                {preco && <Linha rotulo={t('as.monthly')} valor={`${currency(preco.precoMensal)}${t('sub.perMonth')}`} />}
+                {ciclo !== 'mensal' && total != null && (
+                  <Linha rotulo={ciclo === 'anual' ? t('as.perYear') : t('as.perSemester')} valor={currency(total)} />
+                )}
+                {!soTroca && (
+                  <Linha
+                    rotulo={t('as.payMethod')}
+                    valor={
+                      forma === 'cartao'
+                        ? `${t('sub.forma.cartao')} •••• ${onlyDigits(cartao.numero).slice(-4)}${parcelasSel > 1 ? ` · ${parcelasSel}x` : ''}`
+                        : t(`sub.forma.${forma}`)
+                    }
+                  />
+                )}
+                {desconto > 0 && total != null && (
+                  <Linha rotulo={t('as.couponLine', { codigo: cupom.trim() })} valor={`−${currency(desconto)}`} />
+                )}
+              </dl>
+            </div>
+
+            <div className="flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4">
+              <Check className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" />
+              <div className="min-w-0">
+                <p className="font-semibold text-primary">{t('as.whenTitle')}</p>
+                <p className="text-sm text-ink">{quando}</p>
+                <p className="mt-1 text-sm text-ink-muted">{t('as.noLockIn')}</p>
+              </div>
+            </div>
+
+            {!soTroca && !(pagaHoje && mudarForma) && (
+              <div>
+                <div className="flex items-end gap-3">
+                  <Input
+                    className="flex-1"
+                    label={t('as.coupon')}
+                    value={cupom}
+                    onChange={(e) => {
+                      setCupom(e.target.value.toUpperCase());
+                      setCupomInfo(null);
+                    }}
+                    placeholder="BEMVINDO10"
+                    error={cupomInfo && !cupomInfo.ok ? t('as.couponBad') : undefined}
+                  />
+                  <Button variant="outline" onClick={aplicarCupom} className={cn(cupomInfo && !cupomInfo.ok && 'mb-6')}>
+                    {t('as.apply')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <StickyActionBar>
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+          {erro && (
+            <p role="alert" className="text-center text-sm font-semibold text-status-error">
+              {erro}
+            </p>
+          )}
+          {passo === 'plano' && plano && preco && !erro && (
+            <p key={`${planoId}-${ciclo}`} className="anim-swap text-center text-sm font-semibold text-primary">
+              {t('as.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: currency(preco.precoMensal) })}
+            </p>
+          )}
+          {passo === 'revisao' ? (
+            <Button size="lg" className="w-full" onClick={confirmar} loading={enviando}>
+              {soTroca
+                ? t('as.confirmChange')
+                : forma === 'cartao'
+                  ? pagaHoje
+                    ? t('as.confirmCard')
+                    : t('as.confirmSubscribe')
+                  : forma === 'pix'
+                    ? t('as.confirmPix')
+                    : t('as.confirmBoleto')}
+            </Button>
+          ) : (
+            <Button size="lg" className="w-full" onClick={continuar}>
+              {t('reg.continue')}
+            </Button>
+          )}
         </div>
+      </StickyActionBar>
+    </div>
+  );
+}
+
+function Titulo({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: ReactNode }) {
+  return (
+    <div className="mb-4">
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{title}</h2>
+      {sub && <p className="mt-1 text-sm text-ink-muted">{sub}</p>}
+    </div>
+  );
+}
+
+function OpcaoForma({
+  ativo,
+  onClick,
+  icone,
+  titulo,
+  texto,
+  selo,
+}: {
+  ativo: boolean;
+  onClick: () => void;
+  icone: ReactNode;
+  titulo: string;
+  texto: string;
+  selo?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={ativo}
+      onClick={onClick}
+      className={cn(
+        'press flex w-full items-start gap-3 rounded-2xl border bg-bg-card p-4 text-left shadow-card transition-colors duration-fast',
+        ativo ? 'border-primary ring-[3px] ring-primary/15' : 'border-divider hover:border-primary/40',
       )}
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">{icone}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-primary">{titulo}</span>
+          {selo && <span className="badge bg-accent/15 text-accent-ink">{selo}</span>}
+        </span>
+        <span className="block text-sm text-ink-muted">{texto}</span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          'mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
+          ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-white',
+        )}
+      >
+        {ativo && <Check className="h-3 w-3" />}
+      </span>
+    </button>
+  );
+}
 
-
-      {/* ciclo */}
-      <div className="price-toggle">
-        <div className="seg">
-          {CICLOS.map((c) => (
-            <button key={c} className={ciclo === c ? 'on' : ''} onClick={() => setCiclo(c)}>
-              {cycleName(c)}{c === 'anual' && <span className="save">2 meses grátis</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* planos */}
-      <div className="price-grid">
-        {planos.map((p, i) => {
-          const featured = i === 1;
-          const sel = selected === p.id;
-          const pm = precoDe(p.id, ciclo);
-          const total = pm != null ? Math.round(pm * MESES[ciclo] * 100) / 100 : null;
-          return (
-            <div key={p.id} className={`plan${featured ? ' featured' : ''}${sel ? ' sel' : ''}`} onClick={() => setSelected(p.id)}>
-              {/* clique no card seleciona; o botão abaixo seleciona e rola até o pagamento */}
-              {featured && <div className="plan-badge">Mais popular</div>}
-              <div className="ptop">
-                <div className="pname">{p.nome}</div>
-                <div className="pcheck"><Check /></div>
-              </div>
-              <div className="pdesc">{p.descricao ?? ''}</div>
-              <div className="pprice"><span className="cur">R$</span><span className="amt">{pm != null ? pm.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : 'sob consulta'}</span><span className="per">/mês</span></div>
-              <div className="pannual">
-                {ciclo === 'mensal' ? 'Cobrado mensalmente' : <><b>{total != null ? currency(total) : 'Sob consulta'}</b> {ciclo === 'anual' ? 'ao ano · economize 2 meses' : 'no semestre'}</>}
-              </div>
-              <button className="select-btn" onClick={(e) => { e.stopPropagation(); selecionarEir(p.id); }}>{sel ? 'Plano selecionado' : 'Selecionar plano'}</button>
-              <ul>
-                {p.recursos.map((r, j) => (
-                  <li key={j}><span className="tk"><Check /></span>{r}</li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-      <p className="price-note">Todos os planos incluem teste grátis. Você pode trocar de plano ou cancelar quando quiser.</p>
-
-      {/* como vai pagar */}
-      <section className="sec">
-        <div className="sec-head">
-          <span className="eyebrow">Pagamento</span>
-          <h2>Como você vai pagar</h2>
-          <p>Escolha a forma de pagamento na próxima etapa. Aceitamos as três opções, com renovação automática.</p>
-        </div>
-
-        <div className="pay-grid">
-          {PAY_CARDS.map((c) => (
-            <div key={c.title} className="pay-card">
-              <div className="ph">
-                <span className="ic">{c.icon}</span>
-                <div><h3>{c.title}</h3><span className={`badge-fast${c.gold ? ' gold' : ''}`}>{c.badge}</span></div>
-              </div>
-              <p>{c.desc}</p>
-              <ul>{c.items.map((it) => <li key={it}><Check />{it}</li>)}</ul>
-            </div>
-          ))}
-        </div>
-
-        <div className="steps">
-          {STEPS.map((s) => (
-            <div key={s.n} className="step">
-              <div className="num">{s.n}</div>
-              <h4>{s.h}</h4>
-              <p>{s.p}</p>
-              {s.n < 4 && <div className="arrow"><ArrowRight /></div>}
-            </div>
-          ))}
-        </div>
-
-        <div className="secure-strip">
-          <div className="item"><Lock /> Pagamento criptografado</div>
-          <div className="div" />
-          <div className="item"><ShieldCheck /> Conforme a LGPD</div>
-          <div className="div" />
-          <div className="item"><CreditCard /> Sem fidelidade · cancele quando quiser</div>
-          <div className="div" />
-          <div className="item"><Clock /> Processado pelo Asaas</div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <div className="cta-bar" ref={ctaRef}>
-        <div className="info">
-          <div className="lbl">Plano selecionado</div>
-          <div className="val">{selPlano?.nome ?? 'Nenhum plano'} {cycleName(ciclo)} {selPreco != null && <span>· {currency(selPreco)}/mês</span>}</div>
-          <div className="note">{ciclo !== 'mensal' && selTotal != null ? `${currency(selTotal)} no ${ciclo === 'anual' ? 'ano' : 'semestre'} · ` : ''}{trialDias != null ? `${trialDias} dias grátis antes da 1ª cobrança` : 'renovação automática'}</div>
-        </div>
-        <button className="btn" onClick={continuar} disabled={!selected}>Continuar para pagamento <ArrowRight /></button>
-      </div>
+function Linha({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+      <dt className="meta-label">{rotulo}</dt>
+      <dd className={cn('num text-right', destaque ? 'font-display text-lg font-bold text-primary' : 'font-semibold text-ink')}>{valor}</dd>
     </div>
   );
 }

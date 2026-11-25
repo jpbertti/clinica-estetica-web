@@ -9,13 +9,14 @@ export type PassoReserva = 'horario' | 'confirmacao' | 'pagamento';
  * "Passo 2 de 3 · Confirmação". Fica acima do cabeçalho da tela.
  * Os passos vêm de `usePassosReserva` (o pagamento só entra quando a clínica cobra online).
  */
-export function FlowSteps({
+export function FlowSteps<P extends string = PassoReserva>({
   passos,
   atual,
   className,
 }: {
-  passos: PassoReserva[];
-  atual: PassoReserva;
+  /** Passos da reserva ou de outro fluxo (o cadastro da clínica usa conta · clinica · plano · revisao). */
+  passos: readonly P[];
+  atual: P;
   className?: string;
 }) {
   const t = useT();
