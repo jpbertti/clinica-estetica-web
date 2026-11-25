@@ -76,7 +76,7 @@ export default function LembreteAcaoPage() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg px-4 py-8">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-elev">
+      <div className="w-full max-w-md overflow-hidden rounded-3xl bg-bg-card shadow-elev">
         {/* Cabeçalho */}
         <div
           className="surface-dark px-6 py-5 text-center"

@@ -45,7 +45,7 @@ export default function ServicoDetalhesPage() {
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
+            className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
           >
             {/* Layout: mobile = stack, desktop (lg+) = 2 columns */}
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">

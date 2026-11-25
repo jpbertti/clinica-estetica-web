@@ -351,7 +351,7 @@ export default function DetalhesAgendamentoPage() {
         {/* Main card */}
         <div className="px-4 py-4 md:px-6 lg:px-8">
           <div
-            className="overflow-hidden rounded-[30px] bg-white shadow-elev"
+            className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
           >
             <div className="lg:grid lg:grid-cols-2 lg:gap-0">
               {/* Image */}
@@ -536,7 +536,7 @@ export default function DetalhesAgendamentoPage() {
                 <button type="button"
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
+                  className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-elev"
                 >
                   <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <FileText className="h-5 w-5" />
@@ -562,7 +562,7 @@ export default function DetalhesAgendamentoPage() {
                 <button type="button"
                   key={t.id}
                   onClick={() => navigate(`/meu-termo/${t.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
+                  className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-elev"
                 >
                   <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <FileSignature className="h-5 w-5" />
@@ -588,7 +588,7 @@ export default function DetalhesAgendamentoPage() {
                 <button type="button"
                   key={s.id}
                   onClick={() => navigate(`/minha-foto/${s.id}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
+                  className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-elev"
                 >
                   <span className="rounded-full p-2 bg-primary/10 text-primary">
                     <Images className="h-5 w-5" />

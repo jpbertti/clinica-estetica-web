@@ -186,7 +186,7 @@ export default function AdminLembretesPage() {
                   aria-expanded={antecOpen}
                   title={t('lem.leadTime')}
                   onClick={() => setAntecOpen((v) => !v)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-divider bg-bg-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <Clock className="h-4 w-4 shrink-0 text-accent" />
@@ -203,7 +203,7 @@ export default function AdminLembretesPage() {
                 {antecOpen && (
                   <div
                     role="listbox"
-                    className="absolute right-0 top-full z-20 mt-1 max-h-64 w-48 overflow-y-auto rounded-lg border border-divider bg-white py-1 shadow-elev"
+                    className="absolute right-0 top-full z-20 mt-1 max-h-64 w-48 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
                   >
                     {ANTECEDENCIA_OPCOES.map((opt) => {
                       const active = config.antecedenciaHoras === opt.horas;
@@ -341,7 +341,7 @@ function ComoFunciona() {
         {t('lem.howItWorks')}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-divider bg-white p-4 text-sm shadow-elev">
+        <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-divider bg-bg-card p-4 text-sm shadow-elev">
           <p className="leading-relaxed text-ink-muted">
             {t('lem.howA')}
             <span className="font-semibold text-accent">{'{{link}}'}</span>{t('lem.howB')}

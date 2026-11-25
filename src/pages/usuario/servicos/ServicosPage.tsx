@@ -336,7 +336,7 @@ export default function ServicosPage() {
               <div className="relative flex-1" ref={categoryMenuRef}>
                 <button type="button"
                   onClick={() => setShowCategoryMenu((v) => !v)}
-                  className="flex h-12 w-full items-center justify-between rounded-[12px] bg-white px-4 text-left border border-primary/10 shadow-card"
+                  className="flex h-12 w-full items-center justify-between rounded-[12px] bg-bg-card px-4 text-left border border-primary/10 shadow-card"
                 >
                   <span
                     className="text-sm font-semibold"
@@ -348,7 +348,7 @@ export default function ServicosPage() {
                 </button>
                 {showCategoryMenu && (
                   <div
-                    className="absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-[12px] bg-white py-2 shadow-elev"
+                    className="absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-[12px] bg-bg-card py-2 shadow-elev"
                   >
                     <button type="button"
                       onClick={() => {
@@ -538,7 +538,7 @@ const ServiceCard = ({
       type="button"
       onClick={onClick}
       className={cn(
-        'concentric press flex w-full items-center gap-4 rounded-2xl border bg-white p-3 text-left shadow-card transition-shadow duration-fast hover:shadow-elev',
+        'concentric press flex w-full items-center gap-4 rounded-2xl border bg-bg-card p-3 text-left shadow-card transition-shadow duration-fast hover:shadow-elev',
         highlighted ? 'border-accent ring-2 ring-accent/40' : 'border-transparent',
       )}
     >
@@ -616,7 +616,7 @@ function PackageCard({
           onClick();
         }
       }}
-      className="flex cursor-pointer gap-4 rounded-[15px] bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99] shadow-card border border-accent/10"
+      className="flex cursor-pointer gap-4 rounded-[15px] bg-bg-card p-4 transition hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99] shadow-card border border-accent/10"
     >
       <div className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[12px]">
         {pacote.imagemUrl ? (
@@ -795,7 +795,7 @@ function DetalhesTab({
               return (
                 <div key={k} className="flex w-20 flex-col items-center gap-2 text-center">
                   <span
-                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-card text-primary border border-accent/20"
+                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-bg-card shadow-card text-primary border border-accent/20"
                   >
                     <Icon className="h-6 w-6" />
                     {estacionamentoPago && (
@@ -825,7 +825,7 @@ function DetalhesTab({
       {/* Horários de atendimento */}
       <section>
         <DetalhesSectionTitle>{t('cli.svcs.hours')}</DetalhesSectionTitle>
-        <div className="overflow-hidden rounded-[16px] bg-white shadow-card">
+        <div className="overflow-hidden rounded-[16px] bg-bg-card shadow-card">
           {DIAS_ORDEM.map((dia) => {
             const row = clinicHours?.[dia];
             const aberto = row && !row.fechado;
@@ -882,7 +882,7 @@ function DetalhesTab({
               return (
                 <span
                   key={k}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card text-primary border border-accent/20"
+                  className="inline-flex items-center gap-2 rounded-full bg-bg-card px-4 py-2 shadow-card text-primary border border-accent/20"
                 >
                   <Icon className="h-4 w-4 text-accent-bright" />
                   <span className="text-sm font-semibold">{t(meta.labelKey)}</span>
@@ -907,7 +907,7 @@ function DetalhesTab({
                   href={meta.url(r.handle)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-card transition hover:shadow-elev text-primary border border-accent/20"
+                  className="inline-flex items-center gap-2 rounded-full bg-bg-card px-4 py-2 shadow-card transition hover:shadow-elev text-primary border border-accent/20"
                 >
                   <Icon className="h-4 w-4 text-accent-bright" />
                   <span className="text-sm font-semibold">@{r.handle}</span>
@@ -980,7 +980,7 @@ function ProfissionaisTab({
             {profissionais.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center gap-4 rounded-[16px] bg-white p-4 shadow-card"
+                className="flex items-center gap-4 rounded-[16px] bg-bg-card p-4 shadow-card"
               >
                 <div
                   className="h-20 w-20 shrink-0 overflow-hidden rounded-full"
@@ -1073,7 +1073,7 @@ function AvaliacoesTab({
           </p>
         ) : (
           avaliacoes.map((a) => (
-            <div key={a.id} className="rounded-[16px] bg-white p-4 shadow-card">
+            <div key={a.id} className="rounded-[16px] bg-bg-card p-4 shadow-card">
               <div className="flex items-start gap-3">
                 <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full">
                   {a.clientAvatarUrl ? (
@@ -1131,7 +1131,7 @@ function ContactItem({
 }) {
   return (
     <div
-      className="flex items-center gap-3 rounded-[15px] bg-white p-4 border border-black/5"
+      className="flex items-center gap-3 rounded-[15px] bg-bg-card p-4 border border-black/5"
     >
       <div className="h-6 w-6">{icon}</div>
       <div className="flex-1">
@@ -1173,7 +1173,7 @@ function SearchResults({
   }
   return (
     <div
-      className="rounded-[15px] bg-white p-3 shadow-elev"
+      className="rounded-[15px] bg-bg-card p-3 shadow-elev"
     >
       <ul className="divide-y divide-divider/40">
         {results.map((s) => {

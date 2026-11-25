@@ -35,7 +35,8 @@ const config: Config = {
         },
         bg: {
           DEFAULT: 'oklch(96.7% var(--cream-c) var(--cream-h) / <alpha-value>)',
-          card: 'oklch(98.2% calc(var(--cream-c) * 0.6) var(--cream-h) / <alpha-value>)',
+          // Cartão branco em todo o app, sobre o fundo creme da página (DESIGN.md › Fundo dos cartões).
+          card: 'oklch(100% 0 0 / <alpha-value>)',
         },
         ink: {
           DEFAULT: 'oklch(28.9% 0 0 / <alpha-value>)',

@@ -42,7 +42,7 @@ export function ClinicSwitcher({ compact }: Props) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'inline-flex max-w-[220px] items-center gap-2 rounded-full border border-divider bg-white px-3 py-1.5 text-sm shadow-card transition',
+          'inline-flex max-w-[220px] items-center gap-2 rounded-full border border-divider bg-bg-card px-3 py-1.5 text-sm shadow-card transition',
           'cursor-pointer hover:bg-bg'
         )}
         title={ativa.nome}
@@ -66,7 +66,7 @@ export function ClinicSwitcher({ compact }: Props) {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev">
+        <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-lg border border-divider bg-bg-card py-1 shadow-elev">
           <p className="px-3 py-2 text-xs font-semibold text-ink-muted">
             {t('cs.switch')}
           </p>

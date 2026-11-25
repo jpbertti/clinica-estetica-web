@@ -549,7 +549,7 @@ export default function CadastroClinicaPage() {
 
                   {/* Pular a escolha: 30 dias na versão mais completa */}
                   <div className="mt-6 flex items-start gap-3 rounded-2xl bg-soft-gold/50 p-4">
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg-card text-accent">
                       <Gift className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">

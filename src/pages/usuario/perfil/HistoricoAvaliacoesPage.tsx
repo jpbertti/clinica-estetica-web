@@ -101,7 +101,7 @@ function EvaluationCard({
   const t = useT();
   return (
     <div
-      className="rounded-[20px] bg-white p-5 border border-accent/10 shadow-card"
+      className="rounded-[20px] bg-bg-card p-5 border border-accent/10 shadow-card"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">

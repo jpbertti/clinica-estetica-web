@@ -118,14 +118,14 @@ export function GuiaPainel({ userId, onFim }: { userId: string; onFim: () => voi
       {rect ? (
         <div
           aria-hidden
-          className="guia-foco pointer-events-none fixed rounded-xl transition-all duration-base"
+          className="guia-foco pointer-events-none fixed rounded-xl transition-[left,top,width,height] duration-base"
           style={{ left: rect.left - P, top: rect.top - P, width: rect.width + P * 2, height: rect.height + P * 2 }}
         />
       ) : (
         <div aria-hidden className="guia-fundo fixed inset-0" />
       )}
 
-      <div key={passo.id} className="anim-swap fixed rounded-2xl bg-white p-5 shadow-elev" style={pos}>
+      <div key={passo.id} className="anim-swap fixed rounded-2xl bg-bg-card p-5 shadow-elev" style={pos}>
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-semibold text-ink-muted">
             {t('guia.contador', { n: i + 1, total: passos.length })}

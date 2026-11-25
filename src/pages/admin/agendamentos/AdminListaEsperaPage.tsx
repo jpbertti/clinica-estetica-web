@@ -58,7 +58,7 @@ function DayChips({
               size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3 py-1.5 text-xs',
               active
                 ? 'border-primary bg-primary text-white'
-                : 'border-divider bg-white text-ink hover:bg-bg'
+                : 'border-divider bg-bg-card text-ink hover:bg-bg'
             )}
           >
             {t(diaKey(d))}

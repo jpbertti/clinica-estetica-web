@@ -59,7 +59,7 @@ export default function SuperDashboardPage() {
         title={t('sad.title')}
         subtitle={t('sad.subtitle')}
         actions={
-          <div className="concentric [--p:2px] inline-flex border border-divider bg-white">
+          <div className="concentric [--p:2px] inline-flex border border-divider bg-bg-card">
             {periods.map((p) => (
               <button
                 key={p.key}

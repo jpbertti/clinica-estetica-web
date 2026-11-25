@@ -121,7 +121,7 @@ export function DayStrip({
                     : 'border-accent bg-primary text-white shadow-card'
                   : off
                     ? 'border-status-error/30 bg-status-error-light text-status-error'
-                    : 'border-divider bg-white text-primary hover:bg-bg',
+                    : 'border-divider bg-bg-card text-primary hover:bg-bg',
               )}
             >
               <span className="text-xs font-semibold">

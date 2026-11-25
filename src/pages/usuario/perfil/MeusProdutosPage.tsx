@@ -103,7 +103,7 @@ function PurchaseCard({
   return (
     <button type="button"
       onClick={onClick}
-      className="w-full rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev shadow-card"
+      className="w-full rounded-[20px] bg-bg-card p-5 text-left transition hover:shadow-elev shadow-card"
     >
       <div className="flex items-start gap-4">
         <div
@@ -187,7 +187,7 @@ function PurchaseDetailDialog({
         <div
           className="px-6 py-8 text-center bg-primary/5"
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white shadow">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-bg-card shadow">
             <ShoppingBag className="h-7 w-7 text-accent-bright" />
           </div>
           <h3

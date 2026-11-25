@@ -314,7 +314,7 @@ function AddMemberModal({
             onClick={() => setMode(m)}
             className={cn(
               'flex-1 px-3 py-2 text-sm font-semibold transition',
-              mode === m ? 'bg-white text-primary shadow-card' : 'text-ink-muted'
+              mode === m ? 'bg-bg-card text-primary shadow-card' : 'text-ink-muted'
             )}
           >
             {m === 'existing' ? t('sup.linkExisting') : t('sup.createNew')}

@@ -194,7 +194,7 @@ export default function AdminDetalhesPage() {
                       className={`flex-1 rounded-lg border-2 px-3 py-2 text-sm font-semibold transition ${
                         !comodidades.estacionamento_pago
                           ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-divider bg-white text-ink-muted hover:border-primary/40'
+                          : 'border-divider bg-bg-card text-ink-muted hover:border-primary/40'
                       }`}
                     >
                       {t('det.free')}
@@ -205,7 +205,7 @@ export default function AdminDetalhesPage() {
                       className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-semibold transition ${
                         comodidades.estacionamento_pago
                           ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-divider bg-white text-ink-muted hover:border-primary/40'
+                          : 'border-divider bg-bg-card text-ink-muted hover:border-primary/40'
                       }`}
                     >
                       <Banknote className="h-4 w-4" />
@@ -294,13 +294,13 @@ export default function AdminDetalhesPage() {
           <div className="flex flex-wrap gap-3">
             <button type="button"
               onClick={() => navigate('/admin/horarios')}
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
+              className="inline-flex items-center gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >
               <Clock className="h-4 w-4" /> {t('det.serviceHours')}
             </button>
             <button type="button"
               onClick={() => navigate('/admin/configuracoes')}
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
+              className="inline-flex items-center gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >
               <MapPin className="h-4 w-4" /> {t('det.addressContact')}
             </button>
@@ -328,7 +328,7 @@ function ToggleRow({
       onClick={onToggle}
       role="switch"
       aria-checked={checked}
-      className="press flex w-full items-center gap-3 rounded-xl border border-divider bg-white p-3 text-left transition hover:bg-bg"
+      className="press flex w-full items-center gap-3 rounded-xl border border-divider bg-bg-card p-3 text-left transition hover:bg-bg"
     >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${

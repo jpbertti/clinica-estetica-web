@@ -280,7 +280,7 @@ export default function ConfirmacaoAgendamentoPage() {
         )}
 
         {/* Resumo: uma lista só, do que foi escolhido ao total */}
-        <section className="overflow-hidden rounded-2xl bg-white shadow-card">
+        <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
           <div className="flex items-center gap-4 p-5">
             {serviceImage ? (
               <img loading="lazy" decoding="async" src={serviceImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />

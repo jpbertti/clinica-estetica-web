@@ -31,7 +31,7 @@ export default function AvaliacaoSucessoPage() {
       }
     >
       {appointment && (
-        <div className="rounded-2xl bg-white p-5 shadow-card">
+        <div className="rounded-2xl bg-bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
             <span className="meta-label">{t('succ.review.summary')}</span>
             <div className="flex" aria-label={`${nota}/5`}>

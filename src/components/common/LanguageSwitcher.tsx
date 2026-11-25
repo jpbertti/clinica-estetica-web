@@ -63,7 +63,7 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
           title={t('common.idioma')}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-divider bg-white shadow-elev transition hover:scale-105"
+          className="inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-divider bg-bg-card shadow-elev transition hover:scale-105"
         >
           <FlagIcon lang={lang} cover className="h-full w-full" />
         </button>
@@ -85,7 +85,7 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
                   setOpen(false);
                 }}
                 className={cn(
-                  'inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border bg-white shadow-elev transition hover:scale-105',
+                  'inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border bg-bg-card shadow-elev transition hover:scale-105',
                   l.value === lang ? 'border-primary ring-2 ring-primary' : 'border-divider',
                 )}
               >
@@ -108,7 +108,7 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg border border-divider bg-white font-semibold text-primary transition hover:bg-bg',
+          'inline-flex items-center gap-1.5 rounded-lg border border-divider bg-bg-card font-semibold text-primary transition hover:bg-bg',
           compact ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm',
         )}
       >
@@ -120,7 +120,7 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 top-full z-40 mt-1 min-w-[100px] overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev"
+          className="absolute right-0 top-full z-40 mt-1 min-w-[100px] overflow-hidden rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
         >
           {LANGS.map((l) => (
             <button

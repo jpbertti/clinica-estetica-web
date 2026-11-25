@@ -593,7 +593,7 @@ function CategoriaFormModal({
       <div className="space-y-4">
         {/* Preview */}
         <div className="flex justify-center">
-          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-soft-green bg-white text-primary shadow-card">
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-soft-green bg-bg-card text-primary shadow-card">
             {previewLocal ? (
               <img loading="lazy" decoding="async" src={previewLocal} alt="" className="h-full w-full object-cover" />
             ) : (
@@ -618,7 +618,7 @@ function CategoriaFormModal({
                 'flex aspect-square items-center justify-center rounded-lg border-2 transition',
                 usingImage
                   ? 'border-accent bg-primary text-white shadow-card'
-                  : 'border-divider bg-white text-primary hover:bg-bg'
+                  : 'border-divider bg-bg-card text-primary hover:bg-bg'
               )}
               title={t('srv.sendImage')}
             >
@@ -649,7 +649,7 @@ function CategoriaFormModal({
                     'flex aspect-square items-center justify-center rounded-lg border-2 transition',
                     selected
                       ? 'border-accent bg-primary text-white shadow-card'
-                      : 'border-divider bg-white text-primary/60 hover:bg-bg hover:text-primary'
+                      : 'border-divider bg-bg-card text-primary/60 hover:bg-bg hover:text-primary'
                   )}
                   title={key}
                 >

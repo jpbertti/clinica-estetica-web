@@ -492,7 +492,7 @@ function OpcaoForma({
         aria-hidden
         className={cn(
           'mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
-          ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-white',
+          ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card',
         )}
       >
         {ativo && <Check className="h-3 w-3" />}

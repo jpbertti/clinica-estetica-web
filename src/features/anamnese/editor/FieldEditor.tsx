@@ -17,7 +17,7 @@ interface Props {
 export function FieldEditor({ field, index, count, onChange, onRemove, onMove }: Props) {
   const showOptions = hasOptions(field.type);
   return (
-    <div className="rounded-lg border border-divider bg-white p-3">
+    <div className="rounded-lg border border-divider bg-bg-card p-3">
       <div className="flex items-start gap-2">
         <div className="grid flex-1 gap-3 md:grid-cols-2">
           <Input

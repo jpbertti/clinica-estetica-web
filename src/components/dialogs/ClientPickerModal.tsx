@@ -63,7 +63,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
           <button type="button"
             onClick={() => { onSelect(null); onClose(); }}
             className={cn(
-              'flex w-full items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition',
+              'flex w-full items-center gap-3 rounded-2xl border bg-bg-card px-4 py-3 text-left transition',
               !selectedId ? 'border-accent bg-accent/5' : 'border-transparent hover:bg-bg'
             )}
           >
@@ -86,7 +86,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
                 key={c.id}
                 onClick={() => { onSelect(c); onClose(); }}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition',
+                  'flex w-full items-center gap-3 rounded-2xl border bg-bg-card px-4 py-3 text-left transition',
                   selectedId === c.id ? 'border-accent bg-accent/5' : 'border-transparent hover:bg-bg'
                 )}
               >

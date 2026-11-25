@@ -91,7 +91,7 @@ export default function ClienteFidelidadePage() {
                                 key={r.id}
                                 className={cn(
                                   'flex items-center justify-between gap-3 rounded-xl border border-divider p-3',
-                                  ok ? 'bg-white' : 'opacity-60'
+                                  ok ? 'bg-bg-card' : 'opacity-60'
                                 )}
                               >
                                 <div className="min-w-0">

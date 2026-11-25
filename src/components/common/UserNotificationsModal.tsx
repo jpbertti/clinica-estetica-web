@@ -246,7 +246,7 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   return (
     <button type="button"
       onClick={onTap}
-      className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
+      className="relative block w-full rounded-[20px] bg-bg-card p-4 text-left shadow-card transition-shadow hover:shadow-elev"
       style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined }}
     >
       {!n.isLida && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent" />}
@@ -313,7 +313,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          <div className="rounded-[24px] bg-white p-6 shadow-elev">
+          <div className="rounded-[24px] bg-bg-card p-6 shadow-elev">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 {iconFor(n.tipo, 'h-6 w-6')}

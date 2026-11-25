@@ -20,7 +20,7 @@ const BANNER: Record<HealthState, string> = {
   ok: 'border-status-success/30 bg-soft-green text-primary',
   degraded: 'border-status-warning/30 bg-status-warning-light text-status-warning',
   down: 'border-status-error/30 bg-status-error-light text-status-error',
-  unknown: 'border-divider bg-white text-ink-muted',
+  unknown: 'border-divider bg-bg-card text-ink-muted',
 };
 
 export default function StatusPage() {
@@ -54,7 +54,7 @@ export default function StatusPage() {
 
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="border-b border-divider bg-white">
+      <header className="border-b border-divider bg-bg-card">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
           <Link
             to="/login"
@@ -104,7 +104,7 @@ export default function StatusPage() {
           {items.map((it) => (
             <li
               key={it.key}
-              className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-card"
+              className="flex items-center gap-3 rounded-2xl bg-bg-card px-5 py-4 shadow-card"
             >
               <span className={`h-3 w-3 shrink-0 rounded-full ${DOT[it.result.state]}`} />
               <div className="min-w-0 flex-1">

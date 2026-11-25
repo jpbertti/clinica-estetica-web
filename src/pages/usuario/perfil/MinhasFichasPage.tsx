@@ -43,7 +43,7 @@ export default function MinhasFichasPage() {
                 <button type="button"
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
-                  className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
+                  className="flex w-full items-center gap-4 rounded-[20px] bg-bg-card p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"
                 >
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary/10 text-primary">
                     <ClipboardList className="h-5 w-5" />

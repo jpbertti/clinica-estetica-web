@@ -76,7 +76,7 @@ export default function EscolherClinicaPage() {
                 <button type="button"
                   onClick={() => handlePick(c.clinicaId)}
                   className={cn(
-                    'flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card transition hover:shadow-elev',
+                    'flex w-full items-center gap-4 rounded-2xl bg-bg-card p-4 text-left shadow-card transition hover:shadow-elev',
                   )}
                 >
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">

@@ -279,7 +279,7 @@ export function PaymentDialog({
                   'rounded-lg border px-3 py-2 text-sm font-semibold transition',
                   formaPagamento === f.value
                     ? 'border-primary bg-primary text-white shadow-card'
-                    : 'border-divider bg-white text-ink hover:bg-bg'
+                    : 'border-divider bg-bg-card text-ink hover:bg-bg'
                 )}
               >
                 {t(f.labelKey)}
@@ -343,7 +343,7 @@ export function PaymentDialog({
 
         <div>
           <label className="label">{t('pay.discount')}</label>
-          <div className="concentric mb-2 inline-flex border border-divider bg-white">
+          <div className="concentric mb-2 inline-flex border border-divider bg-bg-card">
             <button
               type="button"
               onClick={() => setDescontoTipo('reais')}
