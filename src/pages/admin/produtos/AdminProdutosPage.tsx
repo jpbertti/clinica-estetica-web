@@ -10,7 +10,6 @@ import {
   Lock,
   Minus,
   Package,
-  Pencil,
   Plus,
   Search,
   ShoppingBag,
@@ -25,6 +24,8 @@ import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/mode
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
+import { Tabs } from '@/components/ui/Tabs';
+import { FiltroChips, ItemCard, ItemDado, ItemGrid, ItemMiniatura } from '@/components/common/ItemCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -128,81 +129,73 @@ export default function AdminProdutosPage() {
     }
   };
 
+  const novo = () => navigate('/admin/produtos/novo');
+  const filtros: { key: typeof activeFilter; label: string }[] = [
+    { key: 'todos', label: t('common.todos') },
+    { key: 'ativo', label: t('cli.active') },
+    { key: 'inativo', label: t('cli.inactive') },
+    { key: 'vencimento', label: t('prod.expiringSoon') },
+  ];
+
   return (
     <div>
       <PageHeader
         back={profBack}
         title={t('nav.produtos')}
-        subtitle={t('prod.subtitle')}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
               {t('prod.registerSale')}
             </Button>
             {!isProf && (
-              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
-                {t('prod.new')}
-              </Button>
+              <>
+                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('prod.new')}>
+                  <span className="sr-only">{t('prod.new')}</span>
+                </Button>
+                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+                  {t('prod.new')}
+                </Button>
+              </>
             )}
           </div>
         }
       />
 
-      <div className="concentric mb-4 flex gap-2 border border-divider bg-white shadow-card">
-        {(
-          [
-            { id: 'estoque', label: t('prod.tabStock'), icon: <Package className="h-4 w-4" /> },
-            { id: 'historico', label: t('prod.tabHistory'), icon: <History className="h-4 w-4" /> },
-          ] as { id: Tab; label: string; icon: React.ReactNode }[]
-        ).map((tb) => (
-          <button
-            key={tb.id}
-            onClick={() => setTab(tb.id)}
-            className={cn(
-              'inline-flex flex-1 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold transition',
-              tab === tb.id ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg'
-            )}
-          >
-            {tb.icon}
-            {tb.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        className="mb-8 md:max-w-md"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'estoque', label: t('prod.tabStock'), icon: <Package className="h-4 w-4" /> },
+          { id: 'historico', label: t('prod.tabHistory'), icon: <History className="h-4 w-4" /> },
+        ]}
+      />
 
       {tab === 'estoque' && (
         <>
-          <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <Card>
-              <p className="text-xs font-semibold text-ink-muted">{t('prod.itemsInStock')}</p>
-              <p className="num mt-1 text-3xl font-semibold text-primary">{stats.totalItens}</p>
-            </Card>
-            <Card>
-              <p className="text-xs font-semibold text-ink-muted">{t('prod.totalValueLabel')}</p>
-              <p className="mt-1 num text-3xl font-bold text-primary">{currency(stats.totalValor)}</p>
-            </Card>
+          {/* Resumo do estoque: um cartão, dois valores */}
+          <div className="mb-8 grid grid-cols-2 divide-x divide-divider rounded-2xl bg-bg-card shadow-card md:max-w-md">
+            <div className="p-4">
+              <p className="meta-label">{t('prod.itemsInStock')}</p>
+              <p className="num mt-1 text-2xl font-bold text-ink">{stats.totalItens}</p>
+            </div>
+            <div className="p-4">
+              <p className="meta-label">{t('prod.totalValueLabel')}</p>
+              <p className="num mt-1 text-2xl font-bold text-ink">{currency(stats.totalValor)}</p>
+            </div>
           </div>
 
-          <Card className="mb-3">
-            <div className="flex flex-col gap-2 md:flex-row md:items-center">
-              <Input
-                leftIcon={<Search className="h-4 w-4" />}
-                placeholder={t('prod.searchProduct')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="md:flex-1"
-              />
-              <select
-                value={activeFilter}
-                onChange={(e) => setActiveFilter(e.target.value as any)}
-                className="input-field md:w-48"
-              >
-                <option value="todos">{t('prod.allStatus')}</option>
-                <option value="ativo">{t('cli.active')}</option>
-                <option value="inativo">{t('cli.inactive')}</option>
-                <option value="vencimento">{t('prod.expiringSoon')}</option>
-              </select>
-            </div>
-          </Card>
+          <div className="mb-8 flex flex-col gap-4">
+            <Input
+              leftIcon={<Search className="h-4 w-4" />}
+              placeholder={t('prod.searchProduct')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label={t('prod.searchProduct')}
+              className="md:max-w-md"
+            />
+            <FiltroChips opcoes={filtros} valor={activeFilter} onChange={setActiveFilter} />
+          </div>
 
           {loading ? (
             <Loading />
@@ -212,85 +205,86 @@ export default function AdminProdutosPage() {
               title={t('prod.none')}
               action={
                 isProf ? undefined : (
-                  <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/produtos/novo')}>
+                  <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
                     {t('cli.register')}
                   </Button>
                 )
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {filteredProducts.map((p) => {
-                const lowStock = p.estoqueAtual <= p.estoqueMinimo && p.estoqueAtual > 0;
-                const empty = p.estoqueAtual === 0;
-                const venc = p.dataVencimento
-                  ? new Date(p.dataVencimento).getTime() - Date.now()
-                  : null;
-                const proxVenc = venc !== null && venc < 30 * 24 * 60 * 60 * 1000;
-                return (
-                  <Card key={p.id} className={cn(!p.ativo && 'opacity-60')}>
-                    <div className="flex items-start gap-3">
-                      <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
-                        {p.imagemUrl ? (
-                          <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-primary">
-                            <ShoppingBag className="h-5 w-5" />
+            <section>
+              <p className="eyebrow">{filtros.find((f) => f.key === activeFilter)!.label}</p>
+              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+                {filteredProducts.length === 1 ? t('prod.countOne') : t('prod.countMany', { n: filteredProducts.length })}
+              </h2>
+              <ItemGrid>
+                {filteredProducts.map((p) => {
+                  const lowStock = p.estoqueAtual <= p.estoqueMinimo && p.estoqueAtual > 0;
+                  const empty = p.estoqueAtual === 0;
+                  const venc = p.dataVencimento ? new Date(p.dataVencimento).getTime() - Date.now() : null;
+                  const proxVenc = venc !== null && venc < 30 * 24 * 60 * 60 * 1000;
+                  return (
+                    <ItemCard
+                      key={p.id}
+                      onAbrir={isProf ? undefined : () => navigate('/admin/produtos/editar', { state: { product: p } })}
+                      apagado={!p.ativo}
+                      midia={<ItemMiniatura src={p.imagemUrl} icone={<ShoppingBag />} />}
+                      titulo={p.nome}
+                      selos={!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                      menu={
+                        !isProf && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(p)}
+                            className="icon-btn hover:!bg-status-error-light hover:text-status-error"
+                            aria-label={t('common.remover')}
+                            title={t('common.remover')}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )
+                      }
+                      rodape={
+                        <>
+                          <div className="flex min-w-0 gap-6">
+                            <ItemDado rotulo={t('prod.price')} valor={currency(p.precoVenda)} />
+                            <ItemDado
+                              rotulo={t('prod.stock')}
+                              valor={t('prod.units', { n: p.estoqueAtual })}
+                              tom={empty ? 'erro' : lowStock ? 'alerta' : undefined}
+                            />
                           </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate font-display text-base font-bold text-primary">{p.nome}</p>
-                        <p className="text-sm font-bold text-accent">{currency(p.precoVenda)}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <Badge tone={empty ? 'error' : lowStock ? 'warning' : 'success'}>
-                            {p.estoqueAtual} {t('prod.inStock')}
-                          </Badge>
-                          {!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
-                          {proxVenc && (
-                            <Badge tone="warning">
-                              <AlertTriangle className="mr-1 inline h-3 w-3" />
-                              {t('prod.expires')} {dateBR(p.dataVencimento)}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        leftIcon={<ShoppingBag className="h-4 w-4" />}
-                        disabled={empty || !p.ativo}
-                        onClick={() => onSellRequest(p)}
-                      >
-                        {t('prod.sell')}
-                      </Button>
-                      <div className="flex gap-1">
-                        {!isProf && (
-                          <>
-                        <button
-                          onClick={() =>
-                            navigate('/admin/produtos/editar', { state: { product: p } })
-                          }
-                          className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(p)}
-                          className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
+                          <div className="relative z-10">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              leftIcon={<ShoppingBag className="h-4 w-4" />}
+                              disabled={empty || !p.ativo}
+                              onClick={() => onSellRequest(p)}
+                            >
+                              {t('prod.sell')}
+                            </Button>
+                          </div>
+                        </>
+                      }
+                    >
+                      {proxVenc ? (
+                        <p className="inline-flex items-center gap-1 font-semibold text-status-warning">
+                          <AlertTriangle className="h-4 w-4" />
+                          {t('prod.expires')} <span className="num">{dateBR(p.dataVencimento)}</span>
+                        </p>
+                      ) : p.dataVencimento ? (
+                        <p>
+                          {t('prod.expiresOn')} <span className="num">{dateBR(p.dataVencimento)}</span>
+                        </p>
+                      ) : (
+                        <p>{t('prod.noExpiry')}</p>
+                      )}
+                    </ItemCard>
+                  );
+                })}
+              </ItemGrid>
+            </section>
           )}
         </>
       )}

@@ -3,11 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Building2,
-  Check,
   Eye,
   EyeOff,
   Gift,
-  Key,
+  Lock,
   Link as LinkIcon,
   Mail,
   MapPin,
@@ -27,10 +26,11 @@ import { Loading } from '@/components/common/Loading';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { cepMask, currency, phoneMask } from '@/utils/format';
-import { cn } from '@/lib/cn';
+import { PlanoCard } from '@/components/assinatura/PlanoCard';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 function slugify(s: string) {
   return s
@@ -301,14 +301,20 @@ export default function CadastroClinicaPage() {
       }
       // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
       await setFromSlug(clinicaSlug.trim());
-      toast.success(t('reg.success'));
-      navigate('/admin', { replace: true });
+      // Primeira tela: boas-vindas, com a pergunta do guia do painel.
+      navigate('/admin/boas-vindas', { replace: true });
     } catch (e: any) {
       const msg = e?.message ?? t('reg.submitError');
       toast.error(msg);
       // Se o erro é de e-mail ou slug duplicado, volta pra o step relevante
-      if (msg.includes('E-mail')) setStep(1);
-      else if (msg.includes('Slug')) setStep(2);
+      // E o erro fica marcado no próprio campo.
+      if (msg.includes('E-mail')) {
+        setErrors({ ownerEmail: msg });
+        setStep(1);
+      } else if (msg.includes('Slug')) {
+        setErrors({ clinicaSlug: msg });
+        setStep(2);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -319,7 +325,14 @@ export default function CadastroClinicaPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <div className="gutter mx-auto w-full max-w-xl flex-1 pt-6">
+      <div className="gutter flex-1 pt-6">
+        <div className="mx-auto w-full max-w-xl">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Link to="/" aria-label="Vellora">
+            <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
+          </Link>
+          <LanguageSwitcher />
+        </div>
         <FlowSteps passos={PASSOS} atual={PASSOS[step - 1]} />
         <PageHeader back={step > 1 ? handleBack : '/'} fit title={t('reg.title')} />
 
@@ -363,7 +376,7 @@ export default function CadastroClinicaPage() {
                     setOwnerPassword(e.target.value);
                     clearError('ownerPassword');
                   }}
-                  leftIcon={<Key className="h-4 w-4" />}
+                  leftIcon={<Lock className="h-4 w-4" />}
                   rightIcon={
                     <button
                       type="button"
@@ -613,6 +626,7 @@ export default function CadastroClinicaPage() {
             </section>
           )}
         </div>
+        </div>
       </div>
 
       <StickyActionBar>
@@ -686,80 +700,6 @@ function SectionTitle({ eyebrow, title, sub }: { eyebrow: string; title: string;
       <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{title}</h2>
       {sub && <p className="mt-1 text-sm text-ink-muted">{sub}</p>}
     </div>
-  );
-}
-
-/** Cartão de plano: o cartão inteiro escolhe (rádio); preço em tinta, recursos com ✓. */
-function PlanoCard({
-  plano,
-  cycle,
-  price,
-  selected,
-  onSelect,
-}: {
-  plano: PlanoModel;
-  cycle: CicloCobranca;
-  price: { mensal: number; original: number | null };
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const t = useT();
-  const hasPromo = price.original != null && price.original > price.mensal;
-  const total = price.mensal * MESES_CICLO[cycle];
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={cn(
-        'press block w-full rounded-2xl border bg-bg-card p-5 text-left shadow-card transition-colors duration-fast',
-        selected ? 'border-primary ring-[3px] ring-primary/15' : 'border-divider hover:border-primary/40',
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            'mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-fast',
-            selected ? 'border-primary bg-primary text-white' : 'border-divider bg-white',
-          )}
-        >
-          {selected && <Check className="h-3 w-3" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-lg font-semibold text-primary">{plano.nome}</p>
-            <p className="shrink-0 text-ink">
-              <span className="num text-xl font-bold">{currency(price.mensal)}</span>
-              <span className="text-sm text-ink-muted">{t('reg.perMonth')}</span>
-            </p>
-          </div>
-          <div className="flex items-baseline justify-between gap-3">
-            {plano.descricao ? <p className="text-sm text-ink-muted">{plano.descricao}</p> : <span />}
-            {hasPromo && (
-              <p className="num shrink-0 text-xs text-ink-muted line-through">{currency(price.original!)}</p>
-            )}
-          </div>
-          {cycle !== 'mensal' && (
-            <p className="mt-1 text-xs text-ink-muted">
-              {cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
-              <span className="num">{currency(total)}</span>
-            </p>
-          )}
-          {plano.recursos.length > 0 && (
-            <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-divider pt-3 sm:grid-cols-2">
-              {plano.recursos.map((r, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-ink">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span className="leading-snug">{r}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </button>
   );
 }
 

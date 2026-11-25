@@ -212,88 +212,101 @@ export default function AdminDashboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
-      {/* Onboarding guiado — some quando a clínica está configurada */}
-      {clinicaAtivaId && <OnboardingChecklist clinicaId={clinicaAtivaId} />}
-
+    <div>
       <PageHeader title={t('nav.painel')} actions={periodPicker} />
 
       {loading ? (
         <Loading variant="painel" />
       ) : (
-        <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-3">
-            {/* Faturamento: um cartão só, total em cima e as duas partes embaixo */}
-            <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
-              <button
-                type="button"
-                onClick={() => goDetail('fat_total')}
-                className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
-              >
-                <span className="text-xs font-medium text-accent-bright">{t('dash.revenue')}</span>
-                <span key={stats?.faturamento} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
-                  {currency(stats?.faturamento ?? 0)}
-                </span>
-              </button>
-              <div className="grid grid-cols-2 border-t border-white/10 pt-1">
-                <RevenuePart label={t('nav.servicos')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
-                <RevenuePart label={t('dash.products')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+        /*
+         * Celular: uma coluna, na ordem dos `order-*`.
+         * Computador: largura toda, em duas colunas: números e atividades à esquerda;
+         * primeiros passos e ações rápidas à direita.
+         */
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="contents lg:flex lg:flex-col lg:gap-8">
+            <div className="order-2 flex flex-col gap-3">
+              {/* Faturamento: um cartão só, total em cima e as duas partes embaixo */}
+              <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
+                <button
+                  type="button"
+                  onClick={() => goDetail('fat_total')}
+                  className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
+                >
+                  <span className="text-xs font-medium text-accent-bright">{t('dash.revenue')}</span>
+                  <span key={stats?.faturamento} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white lg:text-4xl">
+                    {currency(stats?.faturamento ?? 0)}
+                  </span>
+                </button>
+                <div className="grid grid-cols-2 border-t border-white/10 pt-1">
+                  <RevenuePart label={t('nav.servicos')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+                  <RevenuePart label={t('dash.products')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+                </div>
               </div>
+
+              {/* Só aparece quando há o que fazer */}
+              <PendingAppointmentsCard variant="row" />
             </div>
 
-            {/* Só aparece quando há o que fazer */}
-            <PendingAppointmentsCard variant="row" />
+            <section className="order-3">
+              <p className="eyebrow">{t('dash.inPeriod')}</p>
+              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.indicators')}</h2>
+              <div className="anim-stagger grid grid-cols-3 gap-3">
+                <StatTile label={t('dash.appts')} value={stats?.totalAtendimentos} onClick={() => goDetail('atendimentos')} />
+                <StatTile label={t('dash.confirmed')} value={stats?.confirmados} onClick={() => goDetail('confirmados')} />
+                <StatTile label={t('dash.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
+                <StatTile label={t('dash.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
+                <StatTile label={t('dash.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
+                <StatTile label={t('dash.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
+                <StatTile label={t('dash.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
+                <StatTile label={t('dash.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
+                <StatTile label={t('dash.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
+              </div>
+            </section>
+
+            <section className="order-5">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="eyebrow">{t('dash.latest')}</p>
+                  <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('dash.recentActivities')}</h2>
+                </div>
+                <button type="button" onClick={() => navigate('/admin/atividades')} className="link-action text-sm">
+                  {t('dash.viewAll')}
+                </button>
+              </div>
+              {activities.length === 0 ? (
+                <EmptyState variant="compact" title={t('dash.noActivity')} />
+              ) : (
+                <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                  {activities.slice(0, 3).map((a) => (
+                    <ActivityRow key={a.id} a={a} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
 
-          <section>
-            <p className="eyebrow">{t('dash.inPeriod')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.indicators')}</h2>
-            <div className="anim-stagger grid grid-cols-3 gap-3">
-              <StatTile label={t('dash.appts')} value={stats?.totalAtendimentos} onClick={() => goDetail('atendimentos')} />
-              <StatTile label={t('dash.confirmed')} value={stats?.confirmados} onClick={() => goDetail('confirmados')} />
-              <StatTile label={t('dash.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
-              <StatTile label={t('dash.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
-              <StatTile label={t('dash.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
-              <StatTile label={t('dash.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
-              <StatTile label={t('dash.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
-              <StatTile label={t('dash.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
-              <StatTile label={t('dash.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
-            </div>
-          </section>
-
-          <section>
-            <p className="eyebrow">{t('dash.shortcuts')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
-            <div className="grid grid-cols-3 gap-3">
-              <ActionTile icon={<CalendarPlus />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
-              <ActionTile icon={<ShoppingBag />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
-              <ActionTile icon={<UserPlus />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
-              <ActionTile icon={<Wallet />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
-              <ActionTile icon={<BarChart3 />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
-              <ActionTile icon={<Settings />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
-            </div>
-          </section>
-
-          <section>
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <p className="eyebrow">{t('dash.latest')}</p>
-                <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('dash.recentActivities')}</h2>
-              </div>
-              <button type="button" onClick={() => navigate('/admin/atividades')} className="link-action text-sm">
-                {t('dash.viewAll')}
-              </button>
-            </div>
-            {activities.length === 0 ? (
-              <EmptyState variant="compact" title={t('dash.noActivity')} />
-            ) : (
-              <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
-                {activities.slice(0, 3).map((a) => (
-                  <ActivityRow key={a.id} a={a} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
-                ))}
+          <aside className="contents lg:flex lg:flex-col lg:gap-8">
+            {/* Primeiros passos (opcionais): some quando tudo está pronto ou quando é fechada. */}
+            {clinicaAtivaId && (
+              <div className="order-1 empty:hidden">
+                <OnboardingChecklist clinicaId={clinicaAtivaId} />
               </div>
             )}
-          </section>
+
+            <section className="order-4">
+              <p className="eyebrow">{t('dash.shortcuts')}</p>
+              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
+              <div className="grid grid-cols-3 gap-3">
+                <ActionTile icon={<CalendarPlus />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+                <ActionTile icon={<ShoppingBag />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+                <ActionTile icon={<UserPlus />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+                <ActionTile icon={<Wallet />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
+                <ActionTile icon={<BarChart3 />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+                <ActionTile icon={<Settings />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
+              </div>
+            </section>
+          </aside>
         </div>
       )}
     </div>

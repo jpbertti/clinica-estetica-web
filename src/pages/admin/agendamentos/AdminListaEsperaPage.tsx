@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
+import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -12,7 +12,8 @@ const EMPTY_SERVICES: ServiceModel[] = [];
 const EMPTY_PROFS: ProfessionalModel[] = [];
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
-import { Card } from '@/components/ui/Card';
+import { Avatar } from '@/components/common/Avatar';
+import { ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -20,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
-import { dateBR } from '@/utils/format';
+import { dateBR, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -247,58 +248,53 @@ export default function AdminListaEsperaPage() {
 
   if (loading) return <Loading />;
 
+  const adicionar = () => setAddOpen(true);
+
   return (
     <div className="w-full">
       <PageHeader
         back={profBack}
         title={t('wl.title')}
-        subtitle={t('wl.subtitle')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>
-            {t('common.adicionar')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar} className="sm:hidden" aria-label={t('common.adicionar')}>
+              <span className="sr-only">{t('common.adicionar')}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar} className="hidden sm:inline-flex">
+              {t('common.adicionar')}
+            </Button>
+          </>
         }
       />
 
-      {/* Busca + ordenação */}
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          className="flex-1"
-          leftIcon={<Search className="h-4 w-4" />}
-          placeholder={t('wl.searchPlaceholder')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          className="input-field sm:w-56"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as SortBy)}
-        >
-          <option value="entrada">{t('wl.sortEntrada')}</option>
-          <option value="dia">{t('wl.sortDia')}</option>
-          <option value="cliente">{t('wl.sortCliente')}</option>
-        </select>
-      </div>
-
-      {/* Filtros por dia e horário */}
-      <Card className="mb-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-ink-muted">{t('wl.filter')}</p>
-          {filtrosAtivos && (
-            <button
-              onClick={() => { setFilterDays([]); setFilterTime(''); }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-status-error hover:underline"
-            >
-              <X className="h-3 w-3" /> {t('wl.clearFilters')}
-            </button>
-          )}
+      {/* Busca, ordem e filtros por dia e horário, sem moldura */}
+      <div className="mb-8 flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Input
+            className="sm:flex-1 md:w-96 md:flex-none"
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder={t('wl.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t('wl.searchPlaceholder')}
+          />
+          <select
+            className="input-field sm:w-56"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            aria-label={t('wl.sortLabel')}
+          >
+            <option value="entrada">{t('wl.sortEntrada')}</option>
+            <option value="dia">{t('wl.sortDia')}</option>
+            <option value="cliente">{t('wl.sortCliente')}</option>
+          </select>
         </div>
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-6">
-          <div className="md:flex-1">
-            <label className="label">{t('wl.weekDays')}</label>
-            <DayChips value={filterDays} onChange={setFilterDays} size="sm" />
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+          <div className="min-w-0">
+            <p className="label">{t('wl.weekDays')}</p>
+            <DayChips value={filterDays} onChange={setFilterDays} />
           </div>
-          <div className="w-full md:w-48 md:shrink-0">
+          <div className="w-full sm:w-48 md:shrink-0">
             <Input
               type="time"
               label={t('wl.availableAt')}
@@ -306,69 +302,92 @@ export default function AdminListaEsperaPage() {
               onChange={(e) => setFilterTime(e.target.value)}
             />
           </div>
+          {filtrosAtivos && (
+            <button
+              type="button"
+              onClick={() => { setFilterDays([]); setFilterTime(''); }}
+              className="link-action self-start text-sm md:mb-3 md:self-end"
+            >
+              {t('wl.clearFilters')}
+            </button>
+          )}
         </div>
-      </Card>
+      </div>
 
       {visiveis.length === 0 ? (
         <EmptyState
           icon={<Clock className="h-10 w-10" />}
           title={itens.length === 0 ? t('wl.empty') : t('wl.noResults')}
-          description={
-            itens.length === 0
-              ? t('wl.emptyDesc')
-              : t('wl.noResultsDesc')
+          description={itens.length === 0 ? t('wl.emptyDesc') : t('wl.noResultsDesc')}
+          action={
+            itens.length === 0 ? (
+              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar}>
+                {t('common.adicionar')}
+              </Button>
+            ) : undefined
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {visiveis.map((i) => (
-            <Card key={i.id} className="flex flex-col gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-primary">{i.clienteNome ?? t('common.cliente')}</p>
-                <div className="mt-1 space-y-1 text-xs text-ink-muted">
-                  {i.clienteTelefone && <p>{i.clienteTelefone}</p>}
-                  <p>
+        <section>
+          <p className="eyebrow">{t('wl.subtitle')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {visiveis.length === 1 ? t('wl.countOne') : t('wl.countMany', { n: visiveis.length })}
+          </h2>
+          <ItemGrid>
+            {visiveis.map((i) => {
+              const dias = [...(i.diasSemana ?? [])].sort((a, b) => a - b);
+              return (
+                <ItemCard
+                  key={i.id}
+                  midia={<Avatar name={i.clienteNome ?? t('common.cliente')} size={56} />}
+                  titulo={i.clienteNome ?? t('common.cliente')}
+                  menu={
+                    <button
+                      type="button"
+                      onClick={() => setToRemove(i)}
+                      className="icon-btn hover:!bg-status-error-light hover:text-status-error"
+                      aria-label={t('common.remover')}
+                      title={t('common.remover')}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  }
+                  rodape={
+                    <>
+                      <ItemDado rotulo={t('wl.inQueueSince')} valor={dateBR(i.criadoEm)} />
+                      <Button size="sm" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
+                        {t('wl.fit')}
+                      </Button>
+                    </>
+                  }
+                >
+                  {i.clienteTelefone && <p className="num truncate">{phoneMask(i.clienteTelefone)}</p>}
+                  <p className="line-clamp-2 text-ink">
                     {i.servicoNome ?? t('wl.anyService')}
-                    {i.profissionalNome ? ` · ${t('wl.withProf')} ${i.profissionalNome}` : ''}
+                    {i.profissionalNome ? ` ${t('wl.withProf')} ${i.profissionalNome}` : ''}
                   </p>
-                  {(i.diasSemana && i.diasSemana.length > 0) || i.horaInicio ? (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {[...(i.diasSemana ?? [])].sort((a, b) => a - b).map((d) => (
-                        <span
-                          key={d}
-                          className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary"
-                        >
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                    {dias.length > 0 ? (
+                      dias.map((d) => (
+                        <span key={d} className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary">
                           {t(diaKey(d))}
                         </span>
-                      ))}
-                      {i.horaInicio && i.horaFim && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
-                          <Clock className="h-3 w-3" />
-                          {i.horaInicio}–{i.horaFim}
-                        </span>
-                      )}
-                    </div>
-                  ) : null}
-                  {i.preferencia && <p>{t('wl.preference')}: {i.preferencia}</p>}
-                  {i.observacoes && <p>{t('wl.obs')}: {i.observacoes}</p>}
-                  <p>{t('wl.inQueueSince')} {dateBR(i.criadoEm)}</p>
-                </div>
-              </div>
-              <div className="mt-auto flex items-center gap-2 border-t border-divider pt-3">
-                <Button size="sm" className="flex-1" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
-                  {t('wl.fit')}
-                </Button>
-                <button
-                  onClick={() => setToRemove(i)}
-                  className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
-                  title={t('common.remover')}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </Card>
-          ))}
-        </div>
+                      ))
+                    ) : (
+                      <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary">{t('wl.anyDay')}</span>
+                    )}
+                    <span className="num inline-flex items-center gap-1 rounded-full bg-divider/40 px-2 py-0.5 text-xs font-bold text-ink">
+                      <Clock className="h-3 w-3" />
+                      {i.horaInicio && i.horaFim ? t('wl.timeRange', { de: i.horaInicio.slice(0, 5), ate: i.horaFim.slice(0, 5) }) : t('wl.anyTime')}
+                    </span>
+                  </div>
+                  {i.preferencia && <p className="line-clamp-2">{t('wl.preference')}: {i.preferencia}</p>}
+                  {i.observacoes && <p className="line-clamp-2">{t('wl.obs')}: {i.observacoes}</p>}
+                </ItemCard>
+              );
+            })}
+          </ItemGrid>
+        </section>
       )}
 
       {/* Adicionar à lista */}

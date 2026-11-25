@@ -1,0 +1,78 @@
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Compass, Sparkles } from 'lucide-react';
+import { ResultScreen } from '@/components/common/ResultScreen';
+import { Button } from '@/components/ui/Button';
+import { guiaKey } from '@/lib/guia';
+import { subscriptionsRepo } from '@/repositories/subscriptions';
+import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
+import { useT } from '@/i18n';
+
+/**
+ * Primeira tela depois do cadastro da clínica: dá as boas-vindas, mostra até quando
+ * vai o teste grátis e pergunta se a dona quer o guia do painel (pode pular).
+ */
+export default function BoasVindasPage() {
+  const t = useT();
+  const navigate = useNavigate();
+  const userId = useAuth((s) => s.userId);
+  const userNome = useAuth((s) => s.userNome);
+  const clinicaId = useAuth((s) => s.clinicaAtivaId);
+  const nomeComercial = useAppConfig((s) => s.nomeComercial);
+
+  const { data: assinatura } = useQuery({
+    queryKey: ['assinatura', clinicaId],
+    enabled: !!clinicaId,
+    queryFn: () => subscriptionsRepo.getByClinica(clinicaId as string),
+  });
+
+  const primeiroNome = (userNome ?? '').trim().split(/\s+/)[0];
+  const trialAte = assinatura?.trialAte
+    ? new Date(assinatura.trialAte)
+        .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
+        .replace(/\./g, '')
+        .replace(/ de /g, ' ')
+    : null;
+
+  const pular = () => {
+    try {
+      if (userId) window.localStorage.setItem(guiaKey(userId), 'pulado');
+    } catch {
+      /* sem armazenamento: só não lembra */
+    }
+    navigate('/admin', { replace: true });
+  };
+
+  return (
+    <ResultScreen
+      icon={<Sparkles />}
+      title={primeiroNome ? t('bv.titulo', { nome: primeiroNome }) : t('bv.tituloSemNome')}
+      badge={
+        trialAte ? (
+          <span className="inline-flex h-8 items-center rounded-full bg-soft-gold/60 px-4 text-xs font-semibold text-primary">
+            {t('bv.trialAte', { data: trialAte })}
+          </span>
+        ) : undefined
+      }
+      description={t('bv.descricao', { clinica: nomeComercial || t('bv.suaClinica') })}
+      onClose={pular}
+      primary={
+        <Button size="lg" className="w-full" leftIcon={<Compass className="h-5 w-5" />} onClick={() => navigate('/admin?guia=1', { replace: true })}>
+          {t('bv.fazerGuia')}
+        </Button>
+      }
+      secondary={
+        <Button variant="cancel" size="lg" className="w-full" onClick={pular}>
+          {t('bv.pularGuia')}
+        </Button>
+      }
+    >
+      <div className="rounded-2xl bg-bg-card p-5 shadow-card">
+        <p className="eyebrow">{t('bv.guiaEyebrow')}</p>
+        <h2 className="font-display text-xl font-bold text-primary">{t('bv.guiaPergunta')}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t('bv.guiaTexto')}</p>
+      </div>
+    </ResultScreen>
+  );
+}

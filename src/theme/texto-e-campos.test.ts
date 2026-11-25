@@ -6,8 +6,7 @@
  * - Campo de formulário usa `.input-field`, ou fica dentro de `.input-shell`,
  *   ou é o <Input>/<Textarea> de components/ui.
  *
- * Exceções: a landing (etapa 5), as folhas de impressão e a Assinatura
- * (CSS próprio, `.vas .inp`, já com a mesma medida do `.input-field`).
+ * Exceções: a landing (etapa 5) e as folhas de impressão.
  */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -35,7 +34,7 @@ const LINHA: { nome: string; re: RegExp; exceto?: RegExp }[] = [
 
 const CAMPO = /<(input|select|textarea)\b/g;
 const TIPO_LIVRE = /type=["'{]*(checkbox|radio|file|hidden|range|color)/;
-const CAMPO_LIVRE = [/components[\\/]ui[\\/](Input|Textarea)\.tsx$/, /[\\/]assinatura[\\/]/];
+const CAMPO_LIVRE = [/components[\\/]ui[\\/](Input|Textarea)\.tsx$/];
 
 function arquivos(dir: string): string[] {
   return readdirSync(dir).flatMap((nome) => {

@@ -138,12 +138,28 @@ describe('admin e profissional no celular', () => {
     expect(/clienteAvatar/.test(ler(AGENDA_VIEWS)), 'Atendimento sem foto da cliente').toBe(false);
   });
 
-  it('Clientes: sem subtítulo, sem recarregar, lista em cartão único', () => {
+  it('Clientes: sem subtítulo, sem recarregar, contagem no título', () => {
     const s = ler(CLIENTES);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Clientes sem subtítulo').toBe(false);
     expect(/RotateCcw/.test(s), 'Sem botão de recarregar').toBe(false);
-    expect(/fade-x/.test(s), 'Filtros rolam com fade-x').toBe(true);
     expect(/cli\.countMany/.test(s), 'Título da lista com a contagem').toBe(true);
+  });
+
+  it('Listas em cartões: Clientes, Profissionais, Produtos e Lista de espera iguais', () => {
+    const LISTAS = [
+      CLIENTES,
+      'pages/admin/profissionais/AdminProfissionaisPage.tsx',
+      'pages/admin/produtos/AdminProdutosPage.tsx',
+      'pages/admin/agendamentos/AdminListaEsperaPage.tsx',
+    ];
+    for (const f of LISTAS) {
+      const s = ler(f);
+      expect(/<ItemCard\b/.test(s) && /<ItemGrid>/.test(s), `${f}: usa ItemCard + ItemGrid`).toBe(true);
+      expect(/mx-auto max-w-3xl/.test(s), `${f}: ocupa a largura toda`).toBe(false);
+      expect(/<PageHeader\b[^>]*subtitle=/.test(s), `${f}: sem subtítulo`).toBe(false);
+      expect(/<select[^>]*>\s*<option value="todos"/.test(s), `${f}: filtro em chips, não em select`).toBe(false);
+    }
+    expect(/fade-x/.test(ler('components/common/ItemCard.tsx')), 'Chips rolam com fade-x').toBe(true);
   });
 
   it('Ficha da cliente: nome só no título, telefone formatado, histórico', () => {

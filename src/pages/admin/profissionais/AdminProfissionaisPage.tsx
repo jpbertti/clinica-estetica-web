@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import {
   CalendarClock,
   Check,
+  ChevronRight,
   Layers,
   MoreVertical,
   Pencil,
@@ -19,7 +20,6 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -27,20 +27,19 @@ import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
+import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
-type TipoFilter = 'todos' | 'profissional' | 'admin';
-type StatusFilter = 'todos' | 'ativo' | 'inativo';
+type Filtro = 'todos' | 'ativos' | 'inativos' | 'admins';
 
 export default function AdminProfissionaisPage() {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [search, setSearch] = useState('');
-  const [tipo, setTipo] = useState<TipoFilter>('todos');
-  const [status, setStatus] = useState<StatusFilter>('todos');
+  const [filtro, setFiltro] = useState<Filtro>('todos');
 
   const { data: list = EMPTY_PROFS, isLoading: loading, refetch } = useQuery({
     queryKey: ['admin', 'profissionais', clinicaAtivaId],
@@ -56,59 +55,49 @@ export default function AdminProfissionaisPage() {
       if (q && !p.nomeCompleto.toLowerCase().includes(q) && !(p.email ?? '').toLowerCase().includes(q)) {
         return false;
       }
-      if (tipo === 'profissional' && p.tipo !== 'profissional') return false;
-      if (tipo === 'admin' && p.tipo !== 'admin' && p.tipo !== 'administrador') return false;
       const ativo = p.ativo !== false;
-      if (status === 'ativo' && !ativo) return false;
-      if (status === 'inativo' && ativo) return false;
+      if (filtro === 'ativos' && !ativo) return false;
+      if (filtro === 'inativos' && ativo) return false;
+      if (filtro === 'admins' && p.tipo !== 'admin' && p.tipo !== 'administrador') return false;
       return true;
     });
-  }, [list, search, tipo, status]);
+  }, [list, search, filtro]);
+
+  const novo = () => navigate('/admin/profissionais/novo');
+  const filtros: { key: Filtro; label: string }[] = [
+    { key: 'todos', label: t('common.todos') },
+    { key: 'ativos', label: t('cli.active') },
+    { key: 'inativos', label: t('cli.inactive') },
+    { key: 'admins', label: t('profm.admins') },
+  ];
 
   return (
     <div>
       <PageHeader
         title={t('nav.profissionais')}
-        subtitle={`${list.length} ${list.length === 1 ? t('cli.registered1') : t('cli.registeredN')}`}
         actions={
-          <Button
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => navigate('/admin/profissionais/novo')}
-          >
-            {t('profm.new')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('profm.new')}>
+              <span className="sr-only">{t('profm.new')}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+              {t('profm.new')}
+            </Button>
+          </>
         }
       />
 
-      <Card className="mb-3">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
-            placeholder={t('cli.searchPlaceholder')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="md:flex-1"
-          />
-          <select
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoFilter)}
-            className="input-field md:w-44"
-          >
-            <option value="todos">{t('profm.allTypes')}</option>
-            <option value="profissional">{t('common.profissional')}</option>
-            <option value="admin">{t('papel.admin')}</option>
-          </select>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as StatusFilter)}
-            className="input-field md:w-36"
-          >
-            <option value="todos">{t('prod.allStatus')}</option>
-            <option value="ativo">{t('cli.active')}</option>
-            <option value="inativo">{t('cli.inactive')}</option>
-          </select>
-        </div>
-      </Card>
+      <div className="mb-8 flex flex-col gap-4">
+        <Input
+          leftIcon={<Search className="h-4 w-4" />}
+          placeholder={t('cli.searchPlaceholder')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label={t('cli.searchPlaceholder')}
+          className="md:max-w-md"
+        />
+        <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
+      </div>
 
       {loading ? (
         <Loading />
@@ -117,17 +106,23 @@ export default function AdminProfissionaisPage() {
           icon={<UserCog className="h-10 w-10" />}
           title={t('profm.none')}
           action={
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/profissionais/novo')}>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
               {t('cli.register')}
             </Button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((p) => (
-            <ProfessionalCard key={p.id} prof={p} onChanged={load} />
-          ))}
-        </div>
+        <section>
+          <p className="eyebrow">{filtros.find((f) => f.key === filtro)!.label}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {filtered.length === 1 ? t('profm.countOne') : t('profm.countMany', { n: filtered.length })}
+          </h2>
+          <ItemGrid>
+            {filtered.map((p) => (
+              <ProfessionalCard key={p.id} prof={p} onChanged={load} />
+            ))}
+          </ItemGrid>
+        </section>
       )}
     </div>
   );
@@ -154,45 +149,36 @@ function ProfessionalCard({
     return false;
   };
 
+  const editar = () => navigate('/admin/profissionais/editar', { state: { professional: prof } });
+
   return (
-    <div
-      className={cn(
-        'relative rounded-2xl bg-white p-4 shadow-card',
-        menuOpen && 'z-30'
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <Avatar src={prof.avatarUrl} name={prof.nomeCompleto} size={56} />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate font-display text-base font-bold text-primary">
-              {prof.nomeCompleto}
-            </p>
-            {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
-            {!isActive && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
-          </div>
-          <p className="truncate text-xs text-ink-muted">{prof.cargo ?? t('common.semCargo')}</p>
-          <p className="truncate text-xs text-ink-muted">{prof.email}</p>
-        </div>
-        <div className="relative">
+    <ItemCard
+      onAbrir={editar}
+      apagado={!isActive}
+      midia={<Avatar src={prof.avatarUrl} name={prof.nomeCompleto} size={56} />}
+      titulo={prof.nomeCompleto}
+      selos={
+        <>
+          {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
+          {!isActive && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
+        </>
+      }
+      menu={
+        <div className={cn('relative', menuOpen && 'z-30')}>
           <button
+            type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
+            className="icon-btn"
             aria-label={t('common.acoes')}
+            aria-expanded={menuOpen}
           >
-            <MoreVertical className="h-4 w-4" />
+            <MoreVertical className="h-5 w-5" />
           </button>
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 z-50 mt-1 w-56 rounded-lg border border-divider bg-white py-1 shadow-elev">
-                <MenuItem
-                  icon={<Pencil className="h-4 w-4" />}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate('/admin/profissionais/editar', { state: { professional: prof } });
-                  }}
-                >
+              <div className="absolute right-0 z-50 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
+                <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => { setMenuOpen(false); editar(); }}>
                   {t('profm.editData')}
                 </MenuItem>
                 <MenuItem
@@ -210,40 +196,26 @@ function ProfessionalCard({
                   onClick={() => {
                     setMenuOpen(false);
                     if (blockIfInactive()) return;
-                    navigate(`/admin/profissionais/vincular-pacotes/${prof.id}`, {
-                      state: { professional: prof },
-                    });
+                    navigate(`/admin/profissionais/vincular-pacotes/${prof.id}`, { state: { professional: prof } });
                   }}
                 >
                   {t('profm.linkPackages')}
                 </MenuItem>
                 <MenuItem
                   icon={<CalendarClock className="h-4 w-4" />}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate(`/admin/profissionais/horarios-trabalho/${prof.id}`);
-                  }}
+                  onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/horarios-trabalho/${prof.id}`); }}
                 >
                   {t('profm.workingHours')}
                 </MenuItem>
                 <MenuItem
                   icon={<Utensils className="h-4 w-4" />}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate(`/admin/profissionais/almoco/${prof.id}`);
-                  }}
+                  onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/almoco/${prof.id}`); }}
                 >
                   {t('profm.lunchTime')}
                 </MenuItem>
                 <div className="my-1 border-t border-divider" />
                 <MenuItem
-                  icon={
-                    isActive ? (
-                      <X className="h-4 w-4 text-status-error" />
-                    ) : (
-                      <Check className="h-4 w-4 text-status-success" />
-                    )
-                  }
+                  icon={isActive ? <X className="h-4 w-4 text-status-error" /> : <Check className="h-4 w-4 text-status-success" />}
                   onClick={async () => {
                     setMenuOpen(false);
                     try {
@@ -261,11 +233,20 @@ function ProfessionalCard({
             </>
           )}
         </div>
-      </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
-        <span>{t('common.comissao')}: {prof.comissaoAgendamentosPercentual ?? 0}% / {prof.comissaoProdutosPercentual ?? 0}%</span>
-      </div>
-    </div>
+      }
+      rodape={
+        <>
+          <div className="flex min-w-0 gap-6">
+            <ItemDado rotulo={t('profm.commServices')} valor={`${prof.comissaoAgendamentosPercentual ?? 0}%`} />
+            <ItemDado rotulo={t('profm.commProducts')} valor={`${prof.comissaoProdutosPercentual ?? 0}%`} />
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+        </>
+      }
+    >
+      <p className="truncate">{prof.cargo || t('common.semCargo')}</p>
+      {prof.email && <p className="truncate">{prof.email}</p>}
+    </ItemCard>
   );
 }
 
@@ -281,6 +262,7 @@ function MenuItem({
   return (
     <button
       onClick={onClick}
+      type="button"
       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-bg"
     >
       {icon}
