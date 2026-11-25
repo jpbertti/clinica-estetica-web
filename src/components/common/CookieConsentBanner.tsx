@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cookie } from 'lucide-react';
 import { getCookieConsent, enableAnalytics, disableAnalytics } from '@/lib/analytics';
+import { useT } from '@/i18n';
 
 /**
  * Banner de consentimento de cookies (LGPD). Aparece enquanto não houver decisão.
@@ -8,6 +9,7 @@ import { getCookieConsent, enableAnalytics, disableAnalytics } from '@/lib/analy
  * criado antes disso.
  */
 export function CookieConsentBanner() {
+  const t = useT();
   const [decided, setDecided] = useState<boolean>(() => getCookieConsent() !== null);
 
   if (decided) return null;
@@ -28,10 +30,9 @@ export function CookieConsentBanner() {
           <Cookie className="h-5 w-5" />
         </span>
         <p className="flex-1 text-sm text-ink">
-          Usamos cookies para melhorar sua experiência e entender o uso do app. Você pode aceitar
-          ou recusar os cookies de análise. Saiba mais na{' '}
+          {t('cookie.text')}{' '}
           <a href="/privacidade" className="font-semibold text-primary hover:underline">
-            Política de Privacidade
+            {t('cookie.policy')}
           </a>
           .
         </p>
@@ -40,13 +41,13 @@ export function CookieConsentBanner() {
             onClick={recusar}
             className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10"
           >
-            Recusar
+            {t('cookie.decline')}
           </button>
           <button
             onClick={aceitar}
             className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
           >
-            Aceitar
+            {t('cookie.accept')}
           </button>
         </div>
       </div>

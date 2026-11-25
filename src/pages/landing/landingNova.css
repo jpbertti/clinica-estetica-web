@@ -1,0 +1,483 @@
+/* Landing nova (etapa 5). Cenas separadas, cada uma com um movimento próprio.
+   Cores vêm dos tokens do app (verde, dourado, creme); aqui só o que é da landing. */
+
+.lpn {
+  --lpn-ease: cubic-bezier(0.2, 0, 0, 1);
+  --lpn-green: #2f5e46;
+  --lpn-green-deep: #1f3f30;
+  --lpn-gold: #c7a36b;
+  --lpn-gold-ink: #8a6a3b;
+  --lpn-cream: #f6f4ef;
+  --lpn-line: #e3dfd6;
+  --lpn-shadow: 0 1px 2px rgb(30 40 35 / 0.06), 0 12px 32px rgb(30 40 35 / 0.1);
+  background: var(--lpn-cream);
+}
+
+/* Sobretítulo editorial: itálico dourado com fio. */
+.lpn-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--lpn-gold-ink);
+}
+.lpn-kicker::after {
+  content: '';
+  width: 40px;
+  height: 1px;
+  background: var(--lpn-gold);
+}
+.lpn-kicker-dark {
+  color: var(--lpn-gold);
+}
+
+.lpn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--lpn-green);
+  color: #fff;
+  font-weight: 600;
+  transition:
+    transform 150ms var(--lpn-ease),
+    background-color 150ms var(--lpn-ease);
+}
+.lpn-btn:hover {
+  background: var(--lpn-green-deep);
+}
+.lpn-btn:active {
+  transform: scale(0.98);
+}
+.lpn-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: var(--lpn-gold);
+  color: #1f2a24;
+  font-weight: 600;
+  transition:
+    transform 150ms var(--lpn-ease),
+    opacity 150ms var(--lpn-ease);
+}
+.lpn-btn-gold:active {
+  transform: scale(0.98);
+}
+.lpn :focus-visible {
+  outline: 2px solid var(--lpn-gold);
+  outline-offset: 3px;
+}
+
+/* ───────────── Capa em camadas ───────────── */
+.lpn-hero {
+  position: relative;
+  min-height: max(640px, 100svh);
+  overflow: hidden;
+  isolation: isolate;
+}
+.lpn-plane {
+  position: absolute;
+  will-change: transform;
+}
+.lpn-plane-bg {
+  inset: -6% 0 -6% 0;
+}
+.lpn-plane-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 50%;
+}
+/* Véu: garante leitura do título sobre a parede creme. */
+.lpn-hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(246 244 239 / 0.94) 0%, rgb(246 244 239 / 0.9) 48%, rgb(246 244 239 / 0.4) 64%, rgb(246 244 239 / 0) 76%);
+}
+@media (min-width: 1024px) {
+  .lpn-hero-veil {
+    background: linear-gradient(90deg, rgb(246 244 239 / 0.7) 0%, rgb(246 244 239 / 0.25) 38%, rgb(246 244 239 / 0) 55%);
+  }
+}
+.lpn-phone {
+  position: relative;
+  width: 100%;
+  border-radius: 13% / 6%;
+  padding: 3.2%;
+  background: #18211c;
+  box-shadow:
+    0 2px 0 rgb(255 255 255 / 0.06) inset,
+    0 30px 60px -20px rgb(20 32 26 / 0.55),
+    0 12px 24px -12px rgb(20 32 26 / 0.4);
+}
+.lpn-phone-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 390 / 844;
+  overflow: hidden;
+  border-radius: 10.5% / 4.9%;
+  background: var(--lpn-cream);
+}
+.lpn-phone-screen img,
+.lpn-phone-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.lpn-leaf {
+  filter: drop-shadow(0 20px 30px rgb(20 32 26 / 0.25));
+}
+
+/* ───────────── A manhã ───────────── */
+.lpn-bubble {
+  max-width: 88%;
+  padding: 12px 14px 8px;
+  border-radius: 16px 16px 16px 4px;
+  background: #fff;
+  box-shadow: var(--lpn-shadow);
+}
+.lpn-bubble small {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-size: 0.72rem;
+  color: #7b857f;
+}
+
+/* ───────────── A virada (demonstração) ───────────── */
+.lpn-agenda {
+  position: relative;
+  padding: 20px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--lpn-shadow);
+}
+.lpn-zone {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  pointer-events: none;
+  transition: box-shadow 150ms var(--lpn-ease);
+}
+.lpn-zone.hot {
+  box-shadow: inset 0 0 0 2px rgb(154 91 19 / 0.4);
+}
+.lpn-row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  min-height: 66px;
+  border-top: 1px solid var(--lpn-line);
+}
+.lpn-row time {
+  padding-top: 9px;
+  font-size: 0.8rem;
+  color: #66746c;
+  font-variant-numeric: tabular-nums;
+}
+.lpn-slot {
+  position: relative;
+  padding: 6px 0;
+}
+.lpn-appt {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #e4eee8;
+  color: #1e2823;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 400ms var(--lpn-ease),
+    opacity 250ms var(--lpn-ease),
+    box-shadow 250ms var(--lpn-ease);
+}
+.lpn-appt .n {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.lpn-appt .s {
+  font-size: 0.8rem;
+  color: #66746c;
+}
+.lpn-risk {
+  background: #fbeedc;
+  cursor: grab;
+  box-shadow: inset 0 0 0 1.5px rgb(154 91 19 / 0.45);
+}
+.lpn-risk::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  border: 1.5px dashed rgb(154 91 19 / 0.55);
+  pointer-events: none;
+  animation: lpn-breathe 2.4s var(--lpn-ease) infinite;
+}
+@keyframes lpn-breathe {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.lpn-risk.dragging {
+  z-index: 5;
+  cursor: grabbing;
+  transition: none;
+  box-shadow: var(--lpn-shadow);
+}
+.lpn-risk.gone {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(110%) rotate(6deg);
+}
+.lpn-badge,
+.lpn-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.lpn-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #9a5b13;
+}
+.lpn-tag {
+  color: var(--lpn-gold-ink);
+}
+.lpn-free {
+  position: absolute;
+  inset: 6px 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--lpn-line);
+  font-size: 0.85rem;
+  color: #66746c;
+  opacity: 0;
+  transition: opacity 250ms var(--lpn-ease);
+}
+.lpn-free.on {
+  opacity: 1;
+}
+.lpn-fill {
+  position: absolute;
+  inset: 6px 0;
+  background: #f4ecdd;
+  box-shadow: inset 0 0 0 1.5px var(--lpn-gold);
+  opacity: 0;
+  transform: scale(0.96);
+}
+.lpn-fill.on {
+  opacity: 1;
+  transform: none;
+}
+.lpn-wa {
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--lpn-shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 400ms var(--lpn-ease),
+    transform 400ms var(--lpn-ease);
+}
+.lpn-wa.on {
+  opacity: 1;
+  transform: none;
+}
+.lpn-wa .top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lpn-line);
+}
+.lpn-wa .top b {
+  display: block;
+  font-size: 0.9rem;
+  color: #1e2823;
+}
+.lpn-wa .top span span {
+  font-size: 0.75rem;
+  color: #66746c;
+}
+.lpn-wa .av {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #f4ecdd;
+  color: var(--lpn-gold-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lpn-wa .chat {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 132px;
+  padding: 12px;
+  background: #e7f6e9;
+}
+.lpn-wa .msg {
+  max-width: 88%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1e2823;
+  font-size: 0.85rem;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 250ms var(--lpn-ease),
+    transform 250ms var(--lpn-ease);
+}
+.lpn-wa .msg.me {
+  justify-self: end;
+  background: #d9fdd3;
+}
+.lpn-wa .msg.on {
+  opacity: 1;
+  transform: none;
+}
+.lpn-wa .msg small {
+  display: block;
+  text-align: right;
+  font-size: 0.7rem;
+  color: #66746c;
+}
+.lpn-wa .typing {
+  justify-self: end;
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #d9fdd3;
+}
+.lpn-wa .typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: #66746c;
+  animation: lpn-typing 1s infinite;
+}
+.lpn-wa .typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.lpn-wa .typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes lpn-typing {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.lpn-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--lpn-shadow);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 400ms var(--lpn-ease),
+    transform 400ms var(--lpn-ease);
+}
+.lpn-result.on {
+  opacity: 1;
+  transform: none;
+}
+@media (min-width: 1024px) {
+  .lpn-wa {
+    position: absolute;
+    right: -28px;
+    bottom: -56px;
+    width: 300px;
+    margin: 0;
+  }
+  .lpn-result {
+    max-width: 58%;
+  }
+}
+
+/* ───────────── Por dentro (trilho) ───────────── */
+.lpn-rail {
+  scrollbar-width: none;
+}
+.lpn-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────────── Fecho ───────────── */
+.lpn-close-veil {
+  background: linear-gradient(90deg, rgb(15 26 20 / 0.86) 0%, rgb(15 26 20 / 0.6) 45%, rgb(15 26 20 / 0.15) 100%);
+}
+
+/* ───────────── WhatsApp flutuante ───────────── */
+.lpn-wa-fab {
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.lpn-wa-fab::before,
+.lpn-wa-fab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #25d366;
+  opacity: 0.45;
+  animation: lpn-pulso 2.4s cubic-bezier(0.2, 0, 0.4, 1) infinite;
+}
+.lpn-wa-fab::after {
+  animation-delay: 1.2s;
+}
+@keyframes lpn-pulso {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpn *,
+  .lpn *::before,
+  .lpn *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

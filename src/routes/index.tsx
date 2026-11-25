@@ -78,8 +78,10 @@ export const router = createBrowserRouter([
   { path: '/termos', element: lazyPage(() => import('@/pages/legal/TermosUsoPage')) },
   { path: '/status', element: lazyPage(() => import('@/pages/status/StatusPage')) },
 
-  // Landing page de marketing (pública, sem guard — raiz do site)
-  { path: '/', element: lazyPage(() => import('@/pages/landing/LandingPage')) },
+  // Landing page de marketing (pública, sem guard — raiz do site). A versão anterior
+  // (pages/landing/LandingPage.tsx) fica guardada fora do ar, sem rota.
+  { path: '/', element: lazyPage(() => import('@/pages/landing/LandingNovaPage')) },
+  { path: '/nova', element: <Navigate to="/" replace /> },
 
   // Seletor de clínica (admin/prof multi-clínica)
   { path: '/escolher-clinica', element: guardedLazy(() => import('@/pages/EscolherClinicaPage')) },
