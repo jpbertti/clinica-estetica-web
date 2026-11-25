@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
+import { Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { PublicTopBar } from '@/components/common/PublicTopBar';
 import { phoneMask } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
+import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
+import { CampoSenha } from '@/components/auth/CampoSenha';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
-import { Spinner } from '@/components/ui/Spinner';
+type Campo = 'nome' | 'telefone' | 'email' | 'senha' | 'aceite';
+type Erros = Partial<Record<Campo, string>>;
 
 export default function CadastroPage() {
   const navigate = useNavigate();
@@ -18,28 +23,27 @@ export default function CadastroPage() {
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [aceito, setAceito] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [erros, setErros] = useState<Erros>({});
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [criada, setCriada] = useState(false);
+
+  const limpar = (c: Campo) => setErros((x) => ({ ...x, [c]: undefined }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
-
-    if (!nome.trim() || !telefone.trim() || !email.trim() || !password) {
-      setError(t('auth.register.fillRequired'));
-      return;
-    }
     const unmasked = telefone.replace(/\D/g, '');
-    if (unmasked.length < 10) {
-      setError(t('auth.register.invalidPhone'));
-      return;
-    }
-    if (!aceito) {
-      setError(t('auth.register.mustAccept'));
+    const novos: Erros = {};
+    if (!nome.trim()) novos.nome = t('auth.register.errName');
+    if (unmasked.length < 10) novos.telefone = t('auth.register.invalidPhone');
+    if (!email.trim() || !email.includes('@')) novos.email = t('pwd.invalidEmail');
+    if (password.length < 6) novos.senha = t('pwd.min6Simple');
+    if (!aceito) novos.aceite = t('auth.register.mustAccept');
+    setErros(novos);
+    if (Object.keys(novos).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
 
@@ -47,8 +51,7 @@ export default function CadastroPage() {
     try {
       await register({ nome, email: email.trim(), telefone: unmasked, password });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
-      setSuccess(t('auth.register.success'));
-      setTimeout(() => navigate('/login'), 1500);
+      setCriada(true);
     } catch (err: any) {
       setError((err?.message ?? '').replace('Exception: ', '') || t('auth.register.fail'));
     } finally {
@@ -56,155 +59,142 @@ export default function CadastroPage() {
     }
   };
 
+  if (criada) {
+    return (
+      <AuthLayout>
+        <AuthSucesso
+          title={t('auth.register.doneTitle')}
+          acoes={
+            <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true })}>
+              {t('auth.login.submit')}
+            </Button>
+          }
+        >
+          {t('auth.register.doneBody', { email: email.trim() })}
+        </AuthSucesso>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-dvh pb-8 bg-bg">
-      {/* Cabeçalho na largura da home (landing) */}
-      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
-        <PublicTopBar />
-      </div>
+    <AuthLayout
+      eyebrow={t('auth.register.eyebrow')}
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <Input
+          label={t('auth.fullName')}
+          autoComplete="name"
+          value={nome}
+          onChange={(e) => {
+            setNome(e.target.value);
+            limpar('nome');
+          }}
+          placeholder={t('auth.register.namePlaceholder')}
+          leftIcon={<User className="h-4 w-4" />}
+          error={erros.nome}
+        />
+        <Input
+          label={t('auth.phone')}
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          value={telefone}
+          onChange={(e) => {
+            setTelefone(phoneMask(e.target.value));
+            limpar('telefone');
+          }}
+          placeholder="(11) 99999-9999"
+          leftIcon={<Phone className="h-4 w-4" />}
+          error={erros.telefone}
+          className="num"
+        />
+        <Input
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            limpar('email');
+          }}
+          placeholder={t('auth.login.emailPlaceholder')}
+          leftIcon={<Mail className="h-4 w-4" />}
+          error={erros.email}
+        />
+        <CampoSenha
+          label={t('auth.password')}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            limpar('senha');
+          }}
+          placeholder={t('auth.register.passwordPlaceholder')}
+          hint={t('auth.register.passwordHint')}
+          error={erros.senha}
+        />
 
-      <div className="mx-auto flex w-full max-w-xl flex-col px-4 pb-6 md:px-6">
-        <div className="mt-6">
-          <h1
-            className="font-display text-4xl font-bold leading-tight text-primary"
+        <div>
+          <label
+            className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-xl border bg-bg-card p-4 text-sm text-ink-muted transition-colors',
+              erros.aceite ? 'border-status-error' : 'border-divider',
+            )}
           >
-            {t('auth.register.title')}
-          </h1>
-          <p
-            className="mt-2 text-sm font-light text-ink-muted"
-          >
-            {t('auth.register.subtitle')}
-          </p>
-        </div>
-
-        <form onSubmit={submit} className="mt-8 space-y-4">
-          <Field
-            label={t('auth.fullName')}
-            icon={<User className="h-5 w-5 text-primary" />}
-            placeholder={t('auth.register.namePlaceholder')}
-            value={nome}
-            onChange={setNome}
-          />
-
-          <Field
-            label={t('auth.phone')}
-            icon={<Phone className="h-5 w-5 text-primary" />}
-            placeholder="(00) 00000-0000"
-            value={telefone}
-            onChange={(v) => setTelefone(phoneMask(v))}
-            inputMode="tel"
-          />
-
-          <Field
-            label={t('auth.email')}
-            icon={<Mail className="h-5 w-5 text-primary" />}
-            placeholder="seuemail@exemplo.com"
-            value={email}
-            onChange={setEmail}
-            type="email"
-          />
-
-          <Field
-            label={t('auth.password')}
-            icon={<Lock className="h-5 w-5 text-primary" />}
-            placeholder={t('auth.register.passwordPlaceholder')}
-            value={password}
-            onChange={setPassword}
-            type={showPassword ? 'text' : 'password'}
-            right={
-              <button type="button" tabIndex={-1} onClick={() => setShowPassword((v) => !v)}>
-                {showPassword ? (
-                  <Eye className="h-5 w-5 text-primary" />
-                ) : (
-                  <EyeOff className="h-5 w-5 text-primary" />
-                )}
-              </button>
-            }
-          />
-
-          <label className="flex items-start gap-2 text-sm text-ink-light">
             <input
               type="checkbox"
               checked={aceito}
-              onChange={(e) => setAceito(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+              onChange={(e) => {
+                setAceito(e.target.checked);
+                limpar('aceite');
+              }}
+              aria-invalid={erros.aceite ? true : undefined}
+              aria-describedby={erros.aceite ? 'aceite-err' : undefined}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
             />
             <span>
               {t('auth.register.accept1')}{' '}
-              <Link to="/privacidade" target="_blank" className="font-bold hover:underline text-primary">
+              <Link to="/privacidade" target="_blank" className="link-action">
                 {t('legal.privacy')}
               </Link>{' '}
               {t('auth.register.accept2')}{' '}
-              <Link to="/termos" target="_blank" className="font-bold hover:underline text-primary">
+              <Link to="/termos" target="_blank" className="link-action">
                 {t('legal.terms')}
-              </Link>.
+              </Link>
+              .
             </span>
           </label>
-
-          {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
-          {success && (
-            <p className="rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white">
-              {success}
+          {erros.aceite && (
+            <p id="aceite-err" className="mt-1 text-xs text-status-error">
+              {erros.aceite}
             </p>
           )}
+        </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-2 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
-          >
-            {loading ? (
-              <Spinner size="sm" className="text-white" />
-            ) : (
-              t('auth.register.submit')
-            )}
-          </button>
+        {error && <AuthAviso>{error}</AuthAviso>}
 
-          <div className="pt-6 text-center text-sm text-ink-light">
-            {t('auth.register.haveAccount')}{' '}
-            <Link to="/login" className="font-bold hover:underline text-primary">
-              {t('auth.register.login')}
-            </Link>
-          </div>
-        </form>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          {t('auth.register.submit')}
+        </Button>
+      </form>
+
+      <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
+        <p>
+          {t('auth.register.haveAccount')}{' '}
+          <Link to="/login" className="link-action">
+            {t('auth.register.login')}
+          </Link>
+        </p>
+        <p>
+          {t('auth.login.ownerQuestion')}{' '}
+          <Link to="/cadastro-clinica" className="link-action">
+            {t('auth.login.tryFree')}
+          </Link>
+        </p>
       </div>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  icon,
-  placeholder,
-  value,
-  onChange,
-  type = 'text',
-  right,
-  inputMode,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  right?: React.ReactNode;
-  inputMode?: 'text' | 'tel' | 'email' | 'numeric' | 'decimal';
-}) {
-  return (
-    <label className="block">
-      <span className="label">{label}</span>
-      <div className="input-shell">
-        {icon}
-        <input
-          type={type}
-          inputMode={inputMode}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-        />
-        {right}
-      </div>
-    </label>
+    </AuthLayout>
   );
 }

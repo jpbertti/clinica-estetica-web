@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: ass } = await svc
     .from('assinaturas_clinicas')
-    .select('gateway_subscription_id, status, ciclo, plano_id, proximo_vencimento, trial_ate, metadata')
+    .select('gateway_subscription_id, status, ciclo, plano_id, proximo_vencimento, trial_ate, metadata, cupom_id')
     .eq('clinica_id', clinicaId)
     .maybeSingle();
   if (!ass) return fail('no_subscription');
@@ -98,9 +98,25 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      // Cupom restrito a outros planos/ciclos deixa de valer na troca.
+      let perdeCupom = false;
+      if (ass.cupom_id) {
+        const { data: cup } = await svc.from('cupons').select('planos_ids, ciclos').eq('id', ass.cupom_id).maybeSingle();
+        perdeCupom =
+          (!!cup?.planos_ids?.length && !cup.planos_ids.includes(planoId)) ||
+          (!!cup?.ciclos?.length && !cup.ciclos.includes(ciclo));
+      }
+
       await svc
         .from('assinaturas_clinicas')
-        .update({ plano_id: planoId, ciclo, atualizado_em: new Date().toISOString() })
+        .update({
+          plano_id: planoId,
+          ciclo,
+          ...(perdeCupom
+            ? { cupom_id: null, cupom_codigo: null, cupom_tipo: null, cupom_valor: null, cupom_cobrancas_restantes: null }
+            : {}),
+          atualizado_em: new Date().toISOString(),
+        })
         .eq('clinica_id', clinicaId);
 
       await notifyClinicAdmins(svc, clinicaId, {

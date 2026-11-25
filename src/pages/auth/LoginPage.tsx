@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { PublicTopBar } from '@/components/common/PublicTopBar';
-import { cn } from '@/lib/cn';
+import { AuthAviso, AuthLayout } from '@/components/auth/AuthLayout';
+import { CampoSenha } from '@/components/auth/CampoSenha';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
 
-import { Spinner } from '@/components/ui/Spinner';
-import { COLOR_INK_LIGHT } from '@/theme/tokens';
+type Erros = Partial<Record<'email' | 'senha', string>>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -24,14 +25,23 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [erros, setErros] = useState<Erros>({});
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+    const novos: Erros = {};
+    if (!email.trim() || !email.includes('@')) novos.email = t('pwd.invalidEmail');
+    if (!password) novos.senha = t('auth.error.passwordRequired');
+    setErros(novos);
+    if (Object.keys(novos).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
+
+    setLoading(true);
     try {
       await login(email.trim(), password);
       // Decide a home pelo papel + vínculos. Se `perfis.tipo` ainda for 'cliente'
@@ -72,120 +82,76 @@ export default function LoginPage() {
     }
   };
 
+  // E-mail ou senha errados: os dois campos ficam com a borda vermelha e apontam para o aviso.
+  const bordaErro = error
+    ? {
+        'aria-invalid': true,
+        'aria-describedby': 'login-erro',
+        className: 'border-status-error focus:border-status-error focus:ring-status-error/20',
+      }
+    : {};
+
   return (
-    <div className="flex min-h-dvh flex-col pb-8 bg-bg">
-      {/* Cabeçalho na largura da home (landing) */}
-      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6">
-        <PublicTopBar />
-      </div>
-
-      {/* Conteúdo centralizado verticalmente no espaço restante */}
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center">
-        {/* Form */}
-        <div className="py-6 px-4 md:px-6 lg:px-8">
-          <h1
-            className="font-display text-3xl font-bold leading-tight text-primary"
-          >
-            {t('auth.login.title')}
-          </h1>
-          <p className="mt-2 text-sm text-ink-light">
-            {t('auth.login.subtitle')}
-          </p>
-
-          <form onSubmit={submit} className="mt-8">
-            {/* EMAIL */}
-            <p
-              className="label"
-            >
-              {t('auth.email')}
-            </p>
-            <div className="input-shell">
-              <Mail className="h-5 w-5 shrink-0 text-primary" />
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('auth.login.emailPlaceholder')}
-              />
-            </div>
-
-            {/* SENHA */}
-            <p
-              className="label mt-4"
-            >
-              {t('auth.password')}
-            </p>
-            <div className="input-shell">
-              <Lock className="h-5 w-5 shrink-0 text-primary" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                tabIndex={-1}
-                onClick={() => setShowPassword((v) => !v)}
-                className="shrink-0"
-              >
-                {showPassword ? (
-                  <Eye className="h-5 w-5 text-primary" />
-                ) : (
-                  <EyeOff className="h-5 w-5 text-primary" />
-                )}
-              </button>
-            </div>
-
-            {error && <p className="mt-3 text-sm font-semibold text-status-error">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
-            >
-              {loading ? (
-                <Spinner size="sm" className="text-white" />
-              ) : (
-                <>
-                  <span>{t('auth.login.submit')}</span>
-                  <LogIn className="h-[18px] w-[18px]" />
-                </>
-              )}
-            </button>
-
-            <div className="mt-8 text-center text-sm text-ink-light">
-              {t('auth.login.noAccount')}{' '}
-              <Link
-                to="/cadastro"
-                className="font-bold hover:underline text-primary" style={{ letterSpacing: '0.5px' }}
-              >
-                {t('auth.login.register')}
-              </Link>
-            </div>
-            <div className="mb-4 mt-3 text-center text-sm text-ink-light">
-              {t('auth.login.ownerQuestion')}{' '}
-              <Link
-                to="/cadastro-clinica"
-                className="link-action"
-              >
-                {t('auth.login.registerClinic')}
-              </Link>
-            </div>
-            <div className="mb-8 text-center text-xs" style={{ color: COLOR_INK_LIGHT }}>
-              <Link to="/privacidade" className="hover:underline">{t('legal.privacy')}</Link>
-              {' · '}
-              <Link to="/termos" className="hover:underline">{t('legal.terms')}</Link>
-              {' · '}
-              <Link to="/status" className="hover:underline">{t('status.title')}</Link>
-            </div>
-          </form>
+    <AuthLayout eyebrow={t('auth.login.eyebrow')} title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <Input
+          label={t('auth.email')}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErros((x) => ({ ...x, email: undefined }));
+            setError(null);
+          }}
+          placeholder={t('auth.login.emailPlaceholder')}
+          leftIcon={<Mail className="h-4 w-4" />}
+          error={erros.email}
+          {...bordaErro}
+        />
+        <div>
+          <CampoSenha
+            label={t('auth.password')}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setErros((x) => ({ ...x, senha: undefined }));
+              setError(null);
+            }}
+            placeholder={t('auth.login.passwordPlaceholder')}
+            error={erros.senha}
+            {...bordaErro}
+          />
+          <div className="mt-2 flex justify-end">
+            <Link to="/esqueci-senha" className="link-action text-sm">
+              {t('auth.login.forgot')}
+            </Link>
+          </div>
         </div>
+
+        {error && <AuthAviso id="login-erro">{error}</AuthAviso>}
+
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          {t('auth.login.submit')}
+        </Button>
+      </form>
+
+      <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
+        <p>
+          {t('auth.login.noAccount')}{' '}
+          <Link to="/cadastro" className="link-action">
+            {t('auth.login.register')}
+          </Link>
+        </p>
+        <p>
+          {t('auth.login.ownerQuestion')}{' '}
+          <Link to="/cadastro-clinica" className="link-action">
+            {t('auth.login.tryFree')}
+          </Link>
+        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

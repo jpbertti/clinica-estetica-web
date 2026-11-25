@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, LogIn, Mail } from 'lucide-react';
+import { Mail, MailCheck } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
-
-import { Spinner } from '@/components/ui/Spinner';
-
-const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&q=80&w=800';
 
 export default function EsqueciSenhaPage() {
   const navigate = useNavigate();
@@ -16,121 +14,84 @@ export default function EsqueciSenhaPage() {
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [erroCampo, setErroCampo] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const enviar = async () => {
     setError(null);
-    setSuccess(null);
-
     if (!email.trim() || !email.includes('@')) {
-      setError(t('pwd.invalidEmail'));
+      setErroCampo(t('pwd.invalidEmail'));
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-
     setLoading(true);
     try {
       await requestPasswordRecovery(email.trim());
-      setSuccess(t('pwd.recoverySent'));
-      setTimeout(() => navigate('/login'), 2500);
+      setEnviado(true);
     } catch (err: any) {
-      setError(
-        t('pwd.sendLinkError') + (err?.message ?? '').replace('Exception: ', '')
-      );
+      setError(t('pwd.sendLinkError') + (err?.message ?? '').replace('Exception: ', ''));
     } finally {
       setLoading(false);
     }
   };
 
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    enviar();
+  };
+
+  if (enviado) {
+    return (
+      <AuthLayout>
+        <AuthSucesso
+          icon={<MailCheck />}
+          title={t('pwd.sentTitle')}
+          acoes={
+            <>
+              <Button size="lg" className="w-full" onClick={() => navigate('/login')}>
+                {t('pwd.backToLogin')}
+              </Button>
+              <Button variant="text" className="w-full" loading={loading} onClick={enviar}>
+                {t('pwd.sendAgain')}
+              </Button>
+            </>
+          }
+        >
+          <p>{t('pwd.sentBody', { email: email.trim() })}</p>
+          <p className="mt-2 text-sm">{t('pwd.sentSpam')}</p>
+        </AuthSucesso>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-bg">
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
-        {/* Header with Back Button */}
-        <div className="p-6">
-          <button
-            onClick={() => navigate('/login')}
-            className="rounded-full p-2 transition hover:bg-black/5"
-            aria-label={t('common.voltar')}
-          >
-            <ArrowLeft className="h-5 w-5 text-primary" />
-          </button>
-        </div>
-
-        {/* Hero image (380px, rounded 30) */}
-        <div className="px-4 md:px-6 lg:px-8">
-          <div
-            className="h-[380px] overflow-hidden rounded-[30px] bg-cover bg-center"
-            style={{ backgroundImage: `url('${HERO_IMAGE}')` }}
-          />
-        </div>
-
-        {/* Title + subtitle (centered) */}
-        <div className="mt-12 px-10 text-center">
-          <h1
-            className="font-display text-3xl font-bold leading-tight text-primary"
-          >
-            {t('pwd.forgotTitle')}
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink-light">
-            {t('pwd.forgotSub')}
-          </p>
-        </div>
-
-        {/* Form */}
-        <div className="mt-10 px-4 md:px-6 lg:px-8">
-          <form onSubmit={submit}>
-            <p
-              className="label"
-            >
-              {t('pwd.emailLabel')}
-            </p>
-            <div className="input-shell">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('pwd.emailPlaceholder')}
-              />
-              <Mail className="h-5 w-5 shrink-0 text-divider" />
-            </div>
-
-            {error && (
-              <p className="mt-3 text-sm font-semibold text-status-error">{error}</p>
-            )}
-            {success && (
-              <p
-                className="mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
-              >
-                {success}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-10 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
-            >
-              {loading ? (
-                <Spinner size="sm" className="text-white" />
-              ) : (
-                t('pwd.sendLink')
-              )}
-            </button>
-          </form>
-        </div>
-
-        {/* Footer link */}
-        <div className="mt-12 mb-8 flex justify-center">
-          <button
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink"
-          >
-            <LogIn className="h-[18px] w-[18px]" />
-            {t('pwd.backToLogin')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      voltar={{ to: '/login', label: t('pwd.backToLogin') }}
+      eyebrow={t('pwd.eyebrow')}
+      title={t('pwd.forgotTitle')}
+      subtitle={t('pwd.forgotSub')}
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <Input
+          label={t('pwd.emailLabel')}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErroCampo(undefined);
+          }}
+          placeholder={t('auth.login.emailPlaceholder')}
+          leftIcon={<Mail className="h-4 w-4" />}
+          error={erroCampo}
+        />
+        {error && <AuthAviso>{error}</AuthAviso>}
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          {t('pwd.sendLink')}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

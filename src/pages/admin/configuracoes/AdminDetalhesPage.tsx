@@ -14,12 +14,12 @@ import {
   MapPin,
   Music2,
   Plus,
-  QrCode,
   Save,
   Trash2,
   Wifi,
   Youtube,
 } from 'lucide-react';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import { supabase } from '@/lib/supabase';
 import {
   useAppConfig,
@@ -44,7 +44,7 @@ const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }
 ];
 
 const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: any }> = [
-  { key: 'pix', labelKey: 'PIX', icon: QrCode },
+  { key: 'pix', labelKey: 'PIX', icon: PixIcon },
   { key: 'debito', labelKey: 'forma.cartao_debito', icon: CreditCard },
   { key: 'credito', labelKey: 'forma.cartao_credito', icon: CreditCard },
   { key: 'dinheiro', labelKey: 'forma.dinheiro', icon: Banknote },
