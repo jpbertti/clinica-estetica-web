@@ -101,7 +101,7 @@ function PurchaseCard({
   const date = new Date(purchase.criado_em);
   const formatted = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="w-full rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev shadow-card"
     >
@@ -173,11 +173,13 @@ function PurchaseDetailDialog({
   const t = useT();
   const date = new Date(purchase.criado_em);
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-md overflow-y-auto"
       >
@@ -196,7 +198,7 @@ function PurchaseDetailDialog({
           <p className="mt-2 text-xs font-bold text-ink-light">
             {t('cli.prod.transactionId')}: #{purchase.id.slice(0, 8).toUpperCase()}
           </p>
-          <button
+          <button type="button"
             onClick={onClose}
             className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-black/5"
             aria-label={t('common.fechar')}
@@ -248,7 +250,7 @@ function PurchaseDetailDialog({
         </div>
         {/* Footer */}
         <div className="bg-bg-card p-5">
-          <button
+          <button type="button"
             onClick={onClose}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-ink-light"
             style={{ border: `1px solid ${COLOR_DIVIDER}` }}

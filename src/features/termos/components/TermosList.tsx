@@ -75,7 +75,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
               <span className="rounded-full bg-primary/10 p-2 text-primary">
                 <FileSignature className="h-5 w-5" />
               </span>
-              <button onClick={() => onOpen(t.id)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => onOpen(t.id)} className="min-w-0 flex-1 text-left">
                 <p className="font-semibold text-primary">{t.titulo}</p>
                 <p className="text-xs text-ink-muted">
                   Assinado por {t.assinanteNome} · {dateBR(t.assinadoEm)}
@@ -83,7 +83,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
                 </p>
               </button>
               {canDelete && (
-                <button
+                <button type="button"
                   onClick={() => setToDelete(t)}
                   className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
                   title="Excluir"
@@ -107,7 +107,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
         ) : (
           <div className="space-y-2">
             {modelos.map((m) => (
-              <button
+              <button type="button"
                 key={m.id}
                 onClick={() => { setNovaOpen(false); onNew(m.id); }}
                 className="flex w-full items-center gap-3 rounded-xl border border-divider p-3 text-left transition-colors hover:border-primary hover:bg-primary-50"

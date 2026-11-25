@@ -200,7 +200,7 @@ export default function PerfilPage() {
                   className="h-full w-full text-5xl"
                 />
               </div>
-              <button
+              <button type="button"
                 onClick={onAvatarClick}
                 disabled={updating}
                 className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 bg-accent shadow-card" style={{ border: `3px solid ${COLOR_WHITE}` }}
@@ -375,7 +375,7 @@ function InfoRow({
           {value}
         </p>
       </div>
-      <button
+      <button type="button"
         onClick={onEdit}
         className="link-action text-sm"
       >
@@ -411,10 +411,13 @@ function EditDialog({
   };
   return (
     <div
+      role="presentation"
       className="modal-overlay"
       onClick={onCancel}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-md overflow-y-auto p-6"
       >
@@ -438,14 +441,14 @@ function EditDialog({
           <p className="mt-2 text-sm font-semibold text-status-error">{error}</p>
         )}
         <div className="mt-6 flex gap-3">
-          <button
+          <button type="button"
             onClick={onCancel}
             disabled={saving}
             className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-accent hover:bg-accent/10"
           >
             {t('common.cancelar')}
           </button>
-          <button
+          <button type="button"
             onClick={onSave}
             disabled={saving}
             className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-60 bg-primary"

@@ -176,7 +176,7 @@ function ProfessionalCard({
           </button>
           {menuOpen && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+              <div role="presentation" className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 z-50 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
                 <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => { setMenuOpen(false); editar(); }}>
                   {t('profm.editData')}

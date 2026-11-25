@@ -164,7 +164,7 @@ export function ActionMenu({
 
   return (
     <>
-      <button
+      <button type="button"
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}
         className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
@@ -252,7 +252,7 @@ function MenuItem({
   onClick: () => void;
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-bg"
     >

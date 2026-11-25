@@ -104,7 +104,7 @@ export default function OpcoesPagamentoPage() {
 
           {/* Opções */}
           <div className="mt-4 space-y-3">
-            <button
+            <button type="button"
               onClick={pagarOnline}
               className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev" style={{ border: `2px solid ${COLOR_PRIMARY}` }}
             >
@@ -124,7 +124,7 @@ export default function OpcoesPagamentoPage() {
               <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
             </button>
 
-            <button
+            <button type="button"
               onClick={pagarNaClinica}
               className="flex w-full items-center gap-4 rounded-[18px] bg-white p-5 text-left transition active:scale-[.99] shadow-elev border border-divider"
             >

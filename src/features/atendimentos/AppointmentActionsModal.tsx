@@ -238,7 +238,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             {statusOpen && (
               <div className="concentric [--p:8px] mt-2 space-y-1 border border-divider">
                 {STATUS_OPCOES.filter((o) => o.value !== appointment.status).map((o) => (
-                  <button
+                  <button type="button"
                     key={o.value}
                     disabled={busy}
                     onClick={() => changeStatus(o.value)}
@@ -362,7 +362,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function ActionBtn({ icon, label, onClick, disabled }: { icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       disabled={disabled}
       className="flex items-center gap-2 rounded-xl border border-divider px-3 py-3 text-sm font-semibold text-primary transition-colors hover:bg-bg disabled:opacity-50"
@@ -375,7 +375,7 @@ function ActionBtn({ icon, label, onClick, disabled }: { icon: React.ReactNode; 
 
 function DocRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-bg">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-bg">
       <span className="text-primary">{icon}</span>
       <span className="flex-1 truncate">{label}</span>
     </button>
@@ -384,7 +384,7 @@ function DocRow({ icon, label, onClick }: { icon: React.ReactNode; label: string
 
 function LinkBtn({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-accent hover:underline">
+    <button type="button" onClick={onClick} className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-accent hover:underline">
       + {label}
     </button>
   );

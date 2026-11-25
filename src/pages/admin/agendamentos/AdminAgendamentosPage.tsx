@@ -788,7 +788,7 @@ export default function AdminAgendamentosPage() {
           title={tr('common.errorLoading')}
           description={error}
           action={
-            <button onClick={loadAppointments} className="text-sm font-bold text-primary underline">
+            <button type="button" onClick={loadAppointments} className="text-sm font-bold text-primary underline">
               {tr('common.tryAgain')}
             </button>
           }
@@ -936,7 +936,7 @@ export default function AdminAgendamentosPage() {
               const Icon = o.icon;
               return (
                 <li key={o.value}>
-                  <button
+                  <button type="button"
                     onClick={() => {
                       const a = statusSubMenu;
                       setStatusSubMenu(null);

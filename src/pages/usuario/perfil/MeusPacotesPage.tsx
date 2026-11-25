@@ -217,7 +217,7 @@ function PackageCard({
           </span>
         </div>
 
-        <button
+        <button type="button"
           onClick={onOpen}
           className="inline-flex items-center justify-center mt-5 w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
         >
@@ -225,7 +225,7 @@ function PackageCard({
         </button>
 
         {realizadas === 0 && pacote.status !== 'cancelado' && (
-          <button
+          <button type="button"
             onClick={onCancel}
             className="mt-3 w-full py-2 text-sm font-bold text-status-error"
           >

@@ -321,7 +321,7 @@ export default function AdminProdutosPage() {
               .filter((p) => p.ativo && p.estoqueAtual > 0)
               .filter((p) => p.nome.toLowerCase().includes(pickSearch.trim().toLowerCase()))
               .map((p) => (
-                <button
+                <button type="button"
                   key={p.id}
                   onClick={() => { setPickProductOpen(false); setPickSearch(''); onSellRequest(p); }}
                   className="flex w-full items-center gap-3 rounded-xl border border-divider p-3 text-left transition-colors hover:border-primary hover:bg-primary-50"
@@ -558,7 +558,7 @@ function SellProductModal({
     >
       <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <button
+          <button type="button"
             onClick={() => setQty((v) => Math.max(1, v - 1))}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-white text-primary hover:bg-bg"
           >
@@ -572,7 +572,7 @@ function SellProductModal({
             onChange={(e) => setQty(Math.max(1, Math.min(product.estoqueAtual, Number(e.target.value) || 1)))}
             className="input-field !w-20 text-center"
           />
-          <button
+          <button type="button"
             onClick={() => setQty((v) => Math.min(product.estoqueAtual, v + 1))}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-white text-primary hover:bg-bg"
           >

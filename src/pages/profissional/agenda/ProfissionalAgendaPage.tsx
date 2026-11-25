@@ -593,7 +593,7 @@ export default function ProfissionalAgendaPage() {
           title={tr('common.errorLoading')}
           description={error}
           action={
-            <button onClick={loadAppointments} className="text-sm font-bold text-primary underline">
+            <button type="button" onClick={loadAppointments} className="text-sm font-bold text-primary underline">
               {tr('common.tryAgain')}
             </button>
           }
@@ -694,7 +694,7 @@ export default function ProfissionalAgendaPage() {
         size="sm"
         footer={
           <div className="flex justify-end">
-            <button
+            <button type="button"
               onClick={() => setClosedCaixaOpen(false)}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white"
             >
@@ -719,7 +719,7 @@ export default function ProfissionalAgendaPage() {
               const Icon = o.icon;
               return (
                 <li key={o.value}>
-                  <button
+                  <button type="button"
                     onClick={() => {
                       const a = statusSubMenu;
                       setStatusSubMenu(null);

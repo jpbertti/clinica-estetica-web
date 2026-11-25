@@ -36,7 +36,7 @@ export function ResultScreen({
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-80px)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter flex justify-end pt-4">
-        <button onClick={onClose} className="icon-btn press -mr-2 text-primary" aria-label={t('common.fechar')}>
+        <button type="button" onClick={onClose} className="icon-btn press -mr-2 text-primary" aria-label={t('common.fechar')}>
           <X className="h-6 w-6" />
         </button>
       </div>

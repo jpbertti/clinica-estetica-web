@@ -71,7 +71,7 @@ export default function PacoteSessaoSelecaoPage() {
     return (
       <div className="p-6">
         <p>{t('cli.sess.missing')}</p>
-        <button
+        <button type="button"
           onClick={() => navigate('/meus-pacotes')}
           className="mt-3 text-primary underline"
         >
@@ -139,7 +139,7 @@ export default function PacoteSessaoSelecaoPage() {
             className="mb-0"
             actions={
               canCancelContract && (
-                <button
+                <button type="button"
                   onClick={() => setShowCancelDialog(true)}
                   className="press text-sm font-semibold text-status-error"
                 >
@@ -408,7 +408,7 @@ function SessionCard({
   const disabled = isPast || isLocked;
 
   return (
-    <button
+    <button type="button"
       onClick={disabled ? undefined : onTap}
       disabled={disabled}
       className={cn('bg-bg-card', 

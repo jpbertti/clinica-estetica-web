@@ -70,7 +70,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
             const nDepois = arquivos.filter((a) => a.momento === 'depois').length;
             return (
               <Card key={s.id} className="flex items-center gap-3">
-                <button onClick={() => onOpen(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <button type="button" onClick={() => onOpen(s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green">
                     {capa ? (
                       <img loading="lazy" decoding="async" src={capa} alt="" className="h-full w-full object-cover" />
@@ -88,7 +88,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
                   </span>
                 </button>
                 {canDelete && (
-                  <button
+                  <button type="button"
                     onClick={() => setToDelete(s)}
                     className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
                     title="Excluir"

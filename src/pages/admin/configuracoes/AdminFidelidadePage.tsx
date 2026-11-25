@@ -239,7 +239,7 @@ export default function AdminFidelidadePage() {
                   placeholder={t('fid.rewardTitlePh')}
                   className="input-field !py-2 flex-1 font-bold"
                 />
-                <button
+                <button type="button"
                   onClick={() => deleteReward(r._key)}
                   className="rounded-md p-2 text-status-error hover:bg-status-error-light"
                   aria-label={t('common.excluir')}

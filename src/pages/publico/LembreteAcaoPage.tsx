@@ -157,7 +157,7 @@ function Pronto({
       <Detalhes appt={appt} />
 
       <div className="space-y-2">
-        <button
+        <button type="button"
           onClick={() => onAgir('confirmar')}
           disabled={!!enviando}
           className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60 bg-primary"
@@ -178,7 +178,7 @@ function Pronto({
           </a>
         )}
 
-        <button
+        <button type="button"
           onClick={() => onAgir('cancelar')}
           disabled={!!enviando}
           className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60 text-accent"

@@ -403,7 +403,7 @@ function ColunaEditavel({
         />
       </div>
       {fotos.length === 0 ? (
-        <button
+        <button type="button"
           onClick={onPick}
           className="flex h-40 w-full flex-col items-center justify-center rounded-xl border border-dashed border-divider text-ink-muted transition hover:border-primary hover:text-primary"
         >
@@ -421,7 +421,7 @@ function ColunaEditavel({
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </div>
               )}
-              <button
+              <button type="button"
                 onClick={() => onRemove(f)}
                 className="absolute right-1 top-1 rounded-full bg-black/55 p-1.5 text-white opacity-0 transition group-hover:opacity-100"
                 title={t('common.remover')}

@@ -127,7 +127,7 @@ export default function ModelosTermoPage() {
                 <FileSignature className="h-5 w-5" />
               </span>
               {editavel ? (
-                <button onClick={() => navigate(`${base}/${m.id}`)} className="min-w-0 flex-1 text-left">
+                <button type="button" onClick={() => navigate(`${base}/${m.id}`)} className="min-w-0 flex-1 text-left">
                   <p className="font-semibold text-primary">{m.nome}</p>
                   {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
                 </button>
@@ -137,12 +137,12 @@ export default function ModelosTermoPage() {
                   {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
                 </div>
               )}
-              <button onClick={() => duplicar(m)} disabled={busy}
+              <button type="button" onClick={() => duplicar(m)} disabled={busy}
                 className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={t('mod.copyToMine')}>
                 <Copy className="h-4 w-4" />
               </button>
               {editavel && (
-                <button onClick={() => inativar(m)} disabled={busy}
+                <button type="button" onClick={() => inativar(m)} disabled={busy}
                   className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title={t('mod.inactivate')}>
                   <Trash2 className="h-4 w-4" />
                 </button>

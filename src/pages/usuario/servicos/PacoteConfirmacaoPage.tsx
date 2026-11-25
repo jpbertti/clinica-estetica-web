@@ -51,7 +51,7 @@ export default function PacoteConfirmacaoPage() {
     return (
       <div className="p-6">
         <p className="text-sm text-ink-muted">{t('cli.pkgd.notFound')}</p>
-        <button onClick={() => navigate(`${prefix}/servicos`)} className="mt-3 text-primary underline">
+        <button type="button" onClick={() => navigate(`${prefix}/servicos`)} className="mt-3 text-primary underline">
           {t('common.voltar')}
         </button>
       </div>
@@ -205,7 +205,7 @@ export default function PacoteConfirmacaoPage() {
                 </div>
 
                 {/* Desktop CTA inline */}
-                <button
+                <button type="button"
                   disabled={!selectedProf || saving}
                   onClick={confirmar}
                   className="inline-flex items-center justify-center mt-2 hidden w-full rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex bg-primary"
@@ -233,7 +233,7 @@ export default function PacoteConfirmacaoPage() {
         </div>
 
         <StickyActionBar mobileOnly stack>
-          <button
+          <button type="button"
             disabled={!selectedProf || saving}
             onClick={confirmar}
             className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 bg-primary"
@@ -306,7 +306,7 @@ function SelectableProfessional({
 }) {
   const t = useT();
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className={cn('bg-bg-card', 
         'flex w-full items-center gap-4 rounded-[15px] p-4 transition'

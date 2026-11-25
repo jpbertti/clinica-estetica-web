@@ -54,7 +54,7 @@ export function SideNav({
         )}
       >
         <div className={cn('flex px-3 pt-3', !aberto && 'justify-center')}>
-          <button
+          <button type="button"
             onClick={() => setFixado((v) => !v)}
             className="icon-btn text-primary hover:bg-bg"
             title={fixado ? t('admin.shell.collapseMenu') : t('admin.shell.expandMenu')}
@@ -112,7 +112,7 @@ export function SideNav({
 
         {onSair && (
         <div className="border-t border-divider p-2">
-          <button
+          <button type="button"
             onClick={onSair}
             title={aberto ? undefined : t('common.sair')}
             className={cn(

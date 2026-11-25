@@ -546,7 +546,7 @@ export default function AgendamentoPage() {
                 {professionals.map((p) => {
                   const isSel = selectedProf?.id === p.id;
                   return (
-                    <button
+                    <button type="button"
                       key={p.id}
                       onClick={() => handleSelectProfessional(p)}
                       aria-pressed={isSel}
@@ -651,7 +651,7 @@ export default function AgendamentoPage() {
                       {g.slots.map((slot) => {
                         const isSel = selectedTime === slot.start;
                         return (
-                          <button
+                          <button type="button"
                             key={slot.start}
                             onClick={() => setSelectedTime(slot.start)}
                             aria-pressed={isSel}

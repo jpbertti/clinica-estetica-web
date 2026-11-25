@@ -243,7 +243,7 @@ function TabItem({
   onClick: () => void;
 }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center">
+    <button type="button" onClick={onClick} className="flex flex-col items-center">
       <span
         className="font-display text-lg font-extrabold md:text-xl"
         style={{
@@ -344,7 +344,16 @@ function AppointmentCard({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onTap}
+      onKeyDown={(e) => {
+        // Só quando o foco está no próprio cartão (não nos botões de dentro).
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onTap();
+        }
+      }}
       className="cursor-pointer overflow-hidden rounded-[24px] bg-white p-5 transition hover:shadow-elev shadow-elev"
     >
       {/* Status badges */}
@@ -484,7 +493,7 @@ function ActionArea({
       <>
         <div className="mt-4 border-t border-primary/5" />
         <div className="mt-3 flex gap-3">
-          <button
+          <button type="button"
             disabled={updating}
             onClick={(e) => {
               e.stopPropagation();
@@ -494,7 +503,7 @@ function ActionArea({
           >
             {t('cli.agenda.attended')}
           </button>
-          <button
+          <button type="button"
             disabled={updating}
             onClick={(e) => {
               e.stopPropagation();
@@ -515,7 +524,7 @@ function ActionArea({
     return (
       <>
         <div className="mt-4 border-t border-primary/5" />
-        <button
+        <button type="button"
           onClick={(e) => {
             e.stopPropagation();
             onAgendarNovamente();
@@ -540,7 +549,7 @@ function ActionArea({
     return (
       <>
         <div className="mt-4 border-t border-primary/5" />
-        <button
+        <button type="button"
           onClick={(e) => {
             e.stopPropagation();
             if (isEvaluated && a.evaluation) {
@@ -662,7 +671,7 @@ function PromoCarousel({
   if (!item) return null;
   return (
     <div className="relative">
-      <button
+      <button type="button"
         onClick={() => onSelect(item)}
         className="relative block h-[200px] w-full overflow-hidden rounded-[30px] shadow-card transition-all hover:shadow-elev active:scale-[.99] md:h-[260px]"
         style={{
@@ -688,14 +697,14 @@ function PromoCarousel({
 
       {promos.length > 1 && (
         <>
-          <button
+          <button type="button"
             onClick={() => onChange((current - 1 + promos.length) % promos.length)}
             className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
             aria-label={t('cli.agenda.prev')}
           >
             <ChevronLeft className="h-5 w-5 text-primary" />
           </button>
-          <button
+          <button type="button"
             onClick={() => onChange((current + 1) % promos.length)}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
             aria-label={t('cli.agenda.next')}
@@ -704,7 +713,7 @@ function PromoCarousel({
           </button>
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
             {promos.map((_, i) => (
-              <button
+              <button type="button"
                 key={i}
                 onClick={() => onChange(i)}
                 aria-label={`${t('cli.agenda.slide')} ${i + 1}`}
@@ -730,11 +739,11 @@ function EvaluationSummary({
 }) {
   const t = useT();
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={onClose}
     >
-      <div
+      <div role="presentation"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-lg overflow-y-auto p-6 bg-bg"
       >
@@ -744,7 +753,7 @@ function EvaluationSummary({
           >
             {t('cli.agenda.yourReview')}
           </h2>
-          <button onClick={onClose}>
+          <button type="button" onClick={onClose}>
             <X className="h-5 w-5 text-primary" />
           </button>
         </div>
@@ -797,7 +806,7 @@ function EvaluationSummary({
           </>
         )}
 
-        <button
+        <button type="button"
           onClick={onClose}
           className="inline-flex items-center justify-center mt-8 w-full rounded-xl h-12 font-semibold text-white text-base bg-primary"
         >

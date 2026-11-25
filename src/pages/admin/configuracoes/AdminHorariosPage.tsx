@@ -262,7 +262,7 @@ export default function AdminHorariosPage() {
                         {b.motivo ? ` · ${b.motivo}` : ''}
                       </p>
                     </div>
-                    <button
+                    <button type="button"
                       onClick={() => setDeleteBlockId(b.id)}
                       className="rounded-md p-2 text-status-error hover:bg-status-error-light"
                       title={t('common.remover')}

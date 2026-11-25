@@ -47,8 +47,8 @@ export function CpfModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
+    <div role="presentation" className="modal-overlay" onClick={onClose}>
+      <div role="presentation"
         className="modal-panel max-w-sm overflow-y-auto p-6 shadow-elev"
         onClick={(e) => e.stopPropagation()}
       >
@@ -81,7 +81,7 @@ export function CpfModal({
         </label>
 
         <div className="mt-6 flex flex-col gap-2">
-          <button
+          <button type="button"
             disabled={saving || !valido}
             onClick={proximo}
             className="flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60 bg-primary"
@@ -92,7 +92,7 @@ export function CpfModal({
               t('cpf.next')
             )}
           </button>
-          <button
+          <button type="button"
             onClick={onClose}
             disabled={saving}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold transition active:scale-[.99] disabled:opacity-60 text-primary" style={{ backgroundColor: 'transparent' }}

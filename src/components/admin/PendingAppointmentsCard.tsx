@@ -208,7 +208,7 @@ export function PendingAppointmentsCard({
       {/* Menu de ações — portal acima do modal (z-[60]) e nunca cortado pelo scroll */}
       {menu && createPortal(
         <>
-          <div className="fixed inset-0 z-[55]" onClick={() => setMenu(null)} />
+          <div role="presentation" className="fixed inset-0 z-[55]" onClick={() => setMenu(null)} />
           <div
             className="fixed z-[60] w-52 overflow-hidden rounded-lg border border-divider bg-white py-1 shadow-elev"
             style={{
@@ -254,7 +254,7 @@ function MenuItem({
   onClick: () => void;
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-bg"
     >

@@ -140,7 +140,7 @@ export default function CancelarAgendamentoPage() {
                 const isSel = reason === r;
                 return (
                   <li key={r}>
-                    <button
+                    <button type="button"
                       onClick={() => setReason(r)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-[16px] px-4 py-3 transition'
@@ -198,14 +198,14 @@ export default function CancelarAgendamentoPage() {
 
           {/* Actions */}
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-            <button
+            <button type="button"
               onClick={() => navigate('/sucesso-manter-agendamento')}
               disabled={loading}
               className="inline-flex flex-1 rounded-xl h-11 text-sm font-semibold text-white disabled:opacity-50 items-center justify-center bg-primary"
             >
               {t('cancelAppt.keepBtn')}
             </button>
-            <button
+            <button type="button"
               disabled={!reason || loading}
               onClick={handleCancel}
               className="flex flex-1 items-center justify-center rounded-xl h-11 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 text-primary bg-white border border-primary/10"

@@ -272,7 +272,7 @@ export default function AvaliarAtendimentoPage() {
             </p>
             <div className="mt-8 flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button
+                <button type="button"
                   key={n}
                   onClick={() => setRating(n)}
                   className="px-1"
@@ -301,7 +301,7 @@ export default function AvaliarAtendimentoPage() {
               {TAGS.map((tag) => {
                 const isSel = selectedTags.has(tag);
                 return (
-                  <button
+                  <button type="button"
                     key={tag}
                     onClick={() => toggleTag(tag)}
                     className="rounded-full px-4 py-2 text-xs font-bold transition"
@@ -350,7 +350,7 @@ export default function AvaliarAtendimentoPage() {
                     className="h-24 w-24 rounded-[16px] object-cover"
                     alt=""
                   />
-                  <button
+                  <button type="button"
                     onClick={() => removeImage(i)}
                     className="absolute -right-2 -top-2 rounded-full bg-status-error p-1 text-white"
                     aria-label={t('cli.eval.removePhoto')}
@@ -360,7 +360,7 @@ export default function AvaliarAtendimentoPage() {
                 </div>
               ))}
               {images.length < 3 && (
-                <button
+                <button type="button"
                   onClick={pickImage}
                   className="flex h-24 w-24 flex-col items-center justify-center rounded-[16px] bg-white"
                   style={{
@@ -397,7 +397,7 @@ export default function AvaliarAtendimentoPage() {
           )}
 
           {/* Submit */}
-          <button
+          <button type="button"
             disabled={!canSubmit || submitting}
             onClick={submit}
             className="inline-flex w-full items-center justify-center gap-3 rounded-xl h-12 text-base font-semibold transition disabled:cursor-not-allowed text-white" style={{ backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D` }}

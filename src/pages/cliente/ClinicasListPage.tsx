@@ -243,7 +243,7 @@ export default function ClinicasListPage() {
                 </p>
               ) : (
                 filtered.slice(0, 8).map((c) => (
-                  <button
+                  <button type="button"
                     key={c.id}
                     onClick={() => {
                       setSearchOpen(false);
@@ -280,7 +280,7 @@ export default function ClinicasListPage() {
             </div>
           )}
         </div>
-        <button
+        <button type="button"
           onClick={buscarPorProximidade}
           disabled={localizando || loading}
           className={cn(
@@ -303,7 +303,7 @@ export default function ClinicasListPage() {
         <div className="mb-4 flex items-center gap-2 text-xs text-ink-muted">
           <Navigation className="h-3 w-3 text-primary" />
           <span>{t('home.sortedNearby')}</span>
-          <button
+          <button type="button"
             onClick={() => setOrdenarProximidade(false)}
             className="font-semibold text-primary hover:underline"
           >
@@ -369,7 +369,7 @@ function ClinicaCard({
   const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
 
   return (
-    <button
+    <button type="button"
       onClick={onPick}
       className="clinic-card group flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-card transition-all hover:shadow-elev active:scale-[.99]"
     >

@@ -297,7 +297,7 @@ export function AtividadesScreen({
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button
+            <button type="button"
               onClick={onClose}
               className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
               aria-label={t('common.fechar')}
@@ -307,7 +307,7 @@ export function AtividadesScreen({
             <h2 className="font-display text-2xl font-bold text-primary">
               {t('nb.activities')}
             </h2>
-            <button
+            <button type="button"
               onClick={() => setNewestFirst((v) => !v)}
               className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
               title={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
@@ -317,7 +317,7 @@ export function AtividadesScreen({
           </div>
           {tabs && <div className="mt-3">{tabs}</div>}
           <div className="mt-3 flex justify-center">
-            <button
+            <button type="button"
               onClick={marcarTodas}
               className="link-action text-xs"
             >
@@ -328,7 +328,7 @@ export function AtividadesScreen({
 
         {/* Filtro: período */}
         <div className="px-6 pt-3">
-          <button
+          <button type="button"
             onClick={() => setShowDate((v) => !v)}
             className="flex w-full items-center gap-3 rounded-[15px] border bg-white px-4 py-3 border-divider"
           >
@@ -482,7 +482,7 @@ function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => vo
   const nome = actorNome(act);
   const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.systemUpper');
   return (
-    <button
+    <button type="button"
       onClick={onTap}
       className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
       style={{
@@ -529,14 +529,14 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
   const lang = useI18n((s) => s.lang);
   const changes = extractChanges(atividade.metadata);
   return (
-    <div className="modal-overlay z-[60]" onClick={onClose}>
-      <div
+    <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
+      <div role="presentation"
         className="modal-panel max-w-lg bg-bg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-4">
-          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h3 className="font-display text-base font-bold text-primary">

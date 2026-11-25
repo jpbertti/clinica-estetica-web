@@ -284,7 +284,7 @@ export default function DetalhesAgendamentoPage() {
       if (hasEvaluation) {
         if (canEditEvaluation) {
           return (
-            <button
+            <button type="button"
               onClick={() =>
                 navigate(`/avaliar-atendimento?id=${appointment.id}`, {
                   state: { appointment, initialEvaluation: appointment.evaluation },
@@ -307,7 +307,7 @@ export default function DetalhesAgendamentoPage() {
         );
       }
       return (
-        <button
+        <button type="button"
           onClick={() =>
             navigate(`/avaliar-atendimento?id=${appointment.id}`, { state: { appointment } })
           }
@@ -321,13 +321,13 @@ export default function DetalhesAgendamentoPage() {
     if (isCancelado) return null;
     return (
       <>
-        <button
+        <button type="button"
           onClick={() => setShowReschedule(true)}
           className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] bg-primary"
         >
           {t('apd.reschedule')}
         </button>
-        <button
+        <button type="button"
           onClick={handleCancel}
           className="block w-full text-center text-sm font-bold hover:underline text-status-error"
         >
@@ -496,7 +496,7 @@ export default function DetalhesAgendamentoPage() {
                     )}
 
                     {canPayOnline && (
-                      <button
+                      <button type="button"
                         onClick={goCheckout}
                         className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white transition active:scale-[.99] hover:opacity-90 bg-primary"
                       >
@@ -508,7 +508,7 @@ export default function DetalhesAgendamentoPage() {
 
                 {/* Recibo (quando pago) */}
                 {appointment.pago && appointment.valorTotal != null && (
-                  <button
+                  <button type="button"
                     onClick={() => setReciboOpen(true)}
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border h-12 text-base font-semibold transition-colors hover:bg-black/5 border-accent/40 text-primary"
                   >
@@ -533,7 +533,7 @@ export default function DetalhesAgendamentoPage() {
             </h3>
             <div className="space-y-2">
               {fichas.map((f) => (
-                <button
+                <button type="button"
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
                   className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
@@ -559,7 +559,7 @@ export default function DetalhesAgendamentoPage() {
             </h3>
             <div className="space-y-2">
               {termos.map((t) => (
-                <button
+                <button type="button"
                   key={t.id}
                   onClick={() => navigate(`/meu-termo/${t.id}`)}
                   className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
@@ -585,7 +585,7 @@ export default function DetalhesAgendamentoPage() {
             </h3>
             <div className="space-y-2">
               {fotos.map((s) => (
-                <button
+                <button type="button"
                   key={s.id}
                   onClick={() => navigate(`/minha-foto/${s.id}`)}
                   className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-elev"
@@ -628,13 +628,13 @@ export default function DetalhesAgendamentoPage() {
         size="md"
         footer={
           <div className="flex flex-wrap justify-end gap-2">
-            <button
+            <button type="button"
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 rounded-lg border border-divider px-4 py-3 text-sm font-bold text-primary hover:bg-bg"
             >
               <Printer className="h-4 w-4" /> {t('apd.print')}
             </button>
-            <button
+            <button type="button"
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-white shadow-card hover:opacity-90 bg-primary"
             >

@@ -237,11 +237,11 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
     : null;
 
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={onClose}
     >
-      <div
+      <div role="presentation"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-2xl overflow-y-auto p-6"
       >
@@ -262,13 +262,13 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               <DateBlock label={t('resch.new')} date={newPreviewDate} />
             </div>
             <div className="mt-8 flex gap-3">
-              <button
+              <button type="button"
                 onClick={() => setConfirming(false)}
                 className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-ink-muted"
               >
                 {t('common.voltar')}
               </button>
-              <button
+              <button type="button"
                 onClick={handleConfirm}
                 disabled={updating}
                 className="inline-flex flex-[2] rounded-xl bg-primary h-11 text-sm font-semibold text-white disabled:opacity-60 items-center justify-center"
@@ -282,7 +282,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
             <div className="flex items-center">
               <div className="flex-1" />
                             <div className="flex flex-1 justify-end">
-                <button onClick={onClose} className="text-ink-muted">
+                <button type="button" onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -297,7 +297,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <div className="flex items-center justify-between">
-                  <button
+                  <button type="button"
                     onClick={() =>
                       setSelectedDate(
                         new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1)
@@ -310,7 +310,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                   <p className="font-bold text-primary capitalize">
                     {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
                   </p>
-                  <button
+                  <button type="button"
                     onClick={() =>
                       setSelectedDate(
                         new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1)
@@ -345,7 +345,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                     const isUnavailable = isPast || isClosed || isBlocked;
                     const isRed = isClosed || isBlocked;
                     return (
-                      <button
+                      <button type="button"
                         key={i}
                         disabled={isUnavailable}
                         onClick={() => setSelectedDate(d)}
@@ -386,7 +386,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
                     {slots.map((s) => {
                       const isSel = selectedStartTime === s.start;
                       return (
-                        <button
+                        <button type="button"
                           key={s.start}
                           onClick={() => setSelectedStartTime(s.start)}
                           className={cn(
@@ -415,7 +415,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
               </div>
             </div>
 
-            <button
+            <button type="button"
               disabled={!selectedStartTime}
               onClick={() => setConfirming(true)}
               className={cn(
