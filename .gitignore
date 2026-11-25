@@ -32,3 +32,6 @@ backups/
 
 # Logs da ferramenta de testes de navegador
 .playwright-mcp/
+
+# Planejamento e assets brutos da landing (scroll-craft)
+scrollcraft/
