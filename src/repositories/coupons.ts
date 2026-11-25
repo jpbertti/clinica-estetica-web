@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { CupomModel, CupomTipo } from '@/types/models';
+import type { CicloCobranca, CupomModel, CupomTipo } from '@/types/models';
 
 const map = (row: any): CupomModel => ({
   id: row.id,
@@ -11,6 +11,9 @@ const map = (row: any): CupomModel => ({
   validade: row.validade ?? null,
   maxUsos: row.max_usos ?? null,
   usos: row.usos ?? 0,
+  duracaoCobrancas: row.duracao_cobrancas === undefined ? 1 : row.duracao_cobrancas,
+  planosIds: row.planos_ids?.length ? row.planos_ids : null,
+  ciclos: row.ciclos?.length ? row.ciclos : null,
   criadoEm: row.criado_em,
 });
 
@@ -22,11 +25,16 @@ export type CupomInput = {
   ativo?: boolean;
   validade?: string | null;
   maxUsos?: number | null;
+  duracaoCobrancas?: number | null;
+  planosIds?: string[] | null;
+  ciclos?: CicloCobranca[] | null;
 };
 
 export type CupomValidacao =
-  | { ok: true; codigo: string; tipo: CupomTipo; valor: number }
-  | { ok: false; motivo: string };
+  | { ok: true; codigo: string; tipo: CupomTipo; valor: number; duracao: number | null }
+  | { ok: false; motivo: 'nao_encontrado' | 'inativo' | 'expirado' | 'esgotado' | 'plano' | 'ciclo' | 'erro' };
+
+const lista = <T,>(v: T[] | null | undefined) => (v && v.length ? v : null);
 
 export const couponsRepo = {
   /** Lista todos os cupons (super admin). */
@@ -45,6 +53,9 @@ export const couponsRepo = {
       ativo: input.ativo ?? true,
       validade: input.validade || null,
       max_usos: input.maxUsos ?? null,
+      duracao_cobrancas: input.duracaoCobrancas === undefined ? 1 : input.duracaoCobrancas,
+      planos_ids: lista(input.planosIds),
+      ciclos: lista(input.ciclos),
     });
     if (error) throw error;
   },
@@ -58,6 +69,9 @@ export const couponsRepo = {
     if (patch.ativo !== undefined) row.ativo = patch.ativo;
     if (patch.validade !== undefined) row.validade = patch.validade || null;
     if (patch.maxUsos !== undefined) row.max_usos = patch.maxUsos ?? null;
+    if (patch.duracaoCobrancas !== undefined) row.duracao_cobrancas = patch.duracaoCobrancas;
+    if (patch.planosIds !== undefined) row.planos_ids = lista(patch.planosIds);
+    if (patch.ciclos !== undefined) row.ciclos = lista(patch.ciclos);
     const { error } = await supabase.from('cupons').update(row).eq('id', id);
     if (error) throw error;
   },
@@ -67,9 +81,13 @@ export const couponsRepo = {
     if (error) throw error;
   },
 
-  /** Valida um cupom (preview) via RPC pública. */
-  async validar(codigo: string): Promise<CupomValidacao> {
-    const { data, error } = await supabase.rpc('validar_cupom', { p_codigo: codigo });
+  /** Valida um cupom (preview) via RPC pública, para o plano e o ciclo escolhidos. */
+  async validar(codigo: string, planoId?: string, ciclo?: CicloCobranca): Promise<CupomValidacao> {
+    const { data, error } = await supabase.rpc('validar_cupom', {
+      p_codigo: codigo,
+      p_plano_id: planoId ?? null,
+      p_ciclo: ciclo ?? null,
+    });
     if (error) return { ok: false, motivo: 'erro' };
     return data as CupomValidacao;
   },

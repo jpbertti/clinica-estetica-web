@@ -10,11 +10,11 @@ import {
   Lock,
   MoreVertical,
   Plus,
-  QrCode,
   Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { useAuth } from '@/stores/auth';
@@ -295,7 +295,7 @@ export default function AdminAssinaturaPage() {
               {formas.length === 0 && !assinatura?.cardLast4 && (
                 <li className="flex items-center gap-3 px-4 py-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
-                    {assinatura?.formaPagamento === 'pix' ? <QrCode /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
+                    {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-primary">{formaTexto}</p>

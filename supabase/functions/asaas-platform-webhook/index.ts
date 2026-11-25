@@ -17,6 +17,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
 import { getPayment, isPaidStatus, isRefundStatus, safeEqual, type AsaasAmbiente } from '../_shared/asaas.ts';
+import { aplicarCupomNaCobranca } from '../_shared/cupom.ts';
 
 const GRACE_DAYS = 7;
 const CYCLE_MONTHS: Record<string, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -90,6 +91,24 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
   if (!clinicaId) return json({ ok: true, skipped: 'clinic_not_found' });
 
   const faturaStatus = isPaid ? 'pago' : isOverdue ? 'vencido' : isRefund ? 'estornado' : 'pendente';
+
+  // Cobrança nova da recorrência: aplica o cupom da clínica, se ainda houver
+  // cobranças com desconto (a reserva em cupons_aplicacoes evita descontar duas vezes).
+  if (st === 'PENDING' && p.subscription) {
+    const { data: assSub } = await svc
+      .from('assinaturas_clinicas')
+      .select('gateway_subscription_id')
+      .eq('clinica_id', clinicaId)
+      .maybeSingle();
+    if (assSub?.gateway_subscription_id === p.subscription) {
+      const novo = await aplicarCupomNaCobranca(svc, ambiente, apiKey, {
+        clinicaId,
+        paymentId: p.id,
+        valorAtual: Number(p.value ?? 0),
+      });
+      if (novo != null) p.value = novo;
+    }
+  }
 
   // Espelha a fatura.
   await svc.from('assinaturas_faturas').upsert(

@@ -28,12 +28,12 @@ import {
   isPaidStatus,
   listSubscriptionPayments,
   tokenizeCard,
-  updatePaymentValue,
   type AsaasAmbiente,
   type Ciclo,
   type FormaAssinatura,
 } from '../_shared/asaas.ts';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
+import { aplicarCupomNaCobranca, calcularDesconto, cupomValido, type CupomRow } from '../_shared/cupom.ts';
 
 const CICLO_PT: Record<string, string> = { mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' };
 const FORMA_PT: Record<string, string> = { cartao: 'cartão', pix: 'PIX', boleto: 'boleto' };
@@ -110,28 +110,34 @@ Deno.serve(async (req: Request) => {
   const { data: planoRow } = await svc.from('planos_assinatura').select('nome').eq('id', planoId).maybeSingle();
   const planoNome = planoRow?.nome ?? 'Plano';
 
-  // Cupom de desconto — aplicado SÓ na 1ª cobrança. Validação no servidor.
+  // Cupom de desconto. Validação no servidor (ativo, validade, usos, plano e ciclo).
+  // Vale nas N primeiras cobranças (cupons.duracao_cobrancas; NULL = todas).
   const cupomCodigo = (body?.cupom as string | undefined)?.trim();
-  let cupomRow: any = null;
-  let desconto = 0;
+  let cupomRow: CupomRow | null = null;
   if (cupomCodigo) {
     const { data: c } = await svc.from('cupons').select('*').ilike('codigo', cupomCodigo).maybeSingle();
-    const valido =
-      c && c.ativo &&
-      (!c.validade || String(c.validade).slice(0, 10) >= today()) &&
-      (c.max_usos == null || c.usos < c.max_usos);
-    if (valido) {
-      cupomRow = c;
-      desconto = c.tipo === 'percentual' ? (valor * Number(c.valor)) / 100 : Math.min(Number(c.valor), valor);
-      desconto = Math.round(desconto * 100) / 100;
-    }
+    if (cupomValido(c, planoId, ciclo)) cupomRow = c;
   }
+  const desconto = cupomRow ? calcularDesconto(cupomRow.tipo, Number(cupomRow.valor), valor) : 0;
   const valorComDesconto = Math.max(0, Math.round((valor - desconto) * 100) / 100);
+  // Cópia do cupom na assinatura (as próximas cobranças usam esta cópia).
+  const cupomNaAssinatura = (jaUsadas: number) =>
+    cupomRow
+      ? {
+          cupom_id: cupomRow.id,
+          cupom_codigo: cupomRow.codigo,
+          cupom_tipo: cupomRow.tipo,
+          cupom_valor: Number(cupomRow.valor),
+          cupom_cobrancas_restantes: cupomRow.duracao_cobrancas == null ? null : Math.max(0, cupomRow.duracao_cobrancas - jaUsadas),
+        }
+      : {};
   const consumirCupom = async () => {
     if (cupomRow && desconto > 0) {
       await svc.from('cupons').update({ usos: (cupomRow.usos ?? 0) + 1, atualizado_em: new Date().toISOString() }).eq('id', cupomRow.id);
     }
   };
+  const duracaoTxt = (c: CupomRow) =>
+    c.duracao_cobrancas == null ? 'em todas as cobranças' : c.duracao_cobrancas === 1 ? 'na 1ª cobrança' : `nas ${c.duracao_cobrancas} primeiras cobranças`;
 
   // Dados da clínica + CPF/CNPJ (Asaas exige).
   const { data: clinica } = await svc
@@ -248,6 +254,7 @@ Deno.serve(async (req: Request) => {
           card_brand: pay.cardBrand ?? null,
           card_last4: pay.cardLast4 ?? null,
           card_exp: cardExp,
+          ...cupomNaAssinatura(1),
           ...(paid ? { status: 'ativa' } : {}),
           atualizado_em: new Date().toISOString(),
         })
@@ -267,8 +274,14 @@ Deno.serve(async (req: Request) => {
         { onConflict: 'gateway_payment_id' },
       );
       await syncPrincipalForma(pay.cardBrand ?? null, pay.cardLast4 ?? null);
+      if (cupomRow && desconto > 0) {
+        await svc.from('cupons_aplicacoes').upsert(
+          { gateway_payment_id: pay.id, clinica_id: clinicaId, cupom_id: cupomRow.id, cupom_codigo: cupomRow.codigo, valor_original: valor, desconto },
+          { onConflict: 'gateway_payment_id', ignoreDuplicates: true },
+        );
+      }
       await consumirCupom();
-      const cupomTxt = desconto > 0 ? ` (cupom ${cupomRow.codigo}: −${BRL(desconto)})` : '';
+      const cupomTxt = cupomRow && desconto > 0 ? ` (cupom ${cupomRow.codigo}: −${BRL(desconto)}, ${duracaoTxt(cupomRow)})` : '';
       await notifyClinicAdmins(svc, clinicaId, {
         titulo: 'Assinatura atualizada',
         mensagem: `Plano ${planoNome} (${CICLO_PT[ciclo]}) contratado no cartão em ${parcelas}x de ${BRL(valorComDesconto / parcelas)}, total de ${BRL(valorComDesconto)}${cupomTxt}.${paid ? ' Pagamento confirmado.' : ' Processando o pagamento.'}`,
@@ -323,6 +336,7 @@ Deno.serve(async (req: Request) => {
         card_brand: forma === 'cartao' ? sub.cardBrand ?? null : null,
         card_last4: forma === 'cartao' ? sub.cardLast4 ?? null : null,
         card_exp: cardExp,
+        ...cupomNaAssinatura(0),
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);
@@ -332,15 +346,13 @@ Deno.serve(async (req: Request) => {
     const pays = await listSubscriptionPayments(ambiente, apiKey, sub.id);
     const first = pays[0];
     if (first) {
-      // Cupom: desconta SÓ a 1ª fatura, se ainda estiver pendente (a recorrência
-      // segue com o valor cheio nos próximos ciclos).
+      // Cupom: desconta a 1ª fatura, se ainda estiver pendente. As seguintes são
+      // descontadas pelo webhook enquanto houver cobranças restantes.
       let firstValue = Number(first.value ?? valor);
-      if (desconto > 0 && !isPaidStatus(first.status)) {
-        try {
-          await updatePaymentValue(ambiente, apiKey, first.id, valorComDesconto);
-          firstValue = valorComDesconto;
-          await consumirCupom();
-        } catch { /* não aplicou o cupom — segue com valor cheio */ }
+      if (cupomRow && desconto > 0 && !isPaidStatus(first.status)) {
+        // Se o webhook já descontou esta cobrança, a reserva falha e o valor vem do Asaas.
+        const novo = await aplicarCupomNaCobranca(svc, ambiente, apiKey, { clinicaId, paymentId: first.id, valorAtual: firstValue });
+        if (novo != null) firstValue = novo;
       }
       let pixPayload: string | null = null;
       let qrBase64: string | undefined;
@@ -373,6 +385,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (forma === 'cartao') await syncPrincipalForma(sub.cardBrand ?? null, sub.cardLast4 ?? null);
+    // A clínica ganhou o cupom (gravado na assinatura): conta um uso.
+    await consumirCupom();
 
     const quando = inTrial
       ? ` A 1ª cobrança será em ${brDate(firstDue)} (fim do teste).`
@@ -381,7 +395,8 @@ Deno.serve(async (req: Request) => {
       forma === 'cartao'
         ? `Cartão cadastrado para o plano ${planoNome} (${CICLO_PT[ciclo]}).${quando}`
         : `Cobrança por ${FORMA_PT[forma]} gerada para o plano ${planoNome} (${CICLO_PT[ciclo]}), no valor de ${BRL(valor)}.${inTrial ? ` Vencimento em ${brDate(firstDue)}.` : ''}`;
-    await notifyClinicAdmins(svc, clinicaId, { titulo: 'Assinatura atualizada', mensagem: msgForma, tipo: 'assinatura' });
+    const msgCupom = cupomRow && desconto > 0 ? ` Cupom ${cupomRow.codigo} aplicado ${duracaoTxt(cupomRow)}.` : '';
+    await notifyClinicAdmins(svc, clinicaId, { titulo: 'Assinatura atualizada', mensagem: msgForma + msgCupom, tipo: 'assinatura' });
 
     return json({ ok: true, subscriptionId: sub.id, forma, valor, fatura });
   } catch (e) {

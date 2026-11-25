@@ -1,5 +1,6 @@
 import toast from 'react-hot-toast';
-import { Copy, CreditCard, ExternalLink, Phone, QrCode, User as UserIcon } from 'lucide-react';
+import { Copy, CreditCard, ExternalLink, Phone, User as UserIcon } from 'lucide-react';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import type { AssinaturaFaturaModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -113,7 +114,7 @@ export function PagarFaturaModal({
       onClose={onClose}
       title={t('as.payInvoice')}
       subtitle={fatura ? t('as.payInvoiceSub', { valor: currency(fatura.valor), data: fmtData(fatura.vencimento, lang) }) : undefined}
-      icon={<QrCode className="h-5 w-5" />}
+      icon={<PixIcon className="h-5 w-5" />}
       size="sm"
       footer={
         <div className="flex justify-end">

@@ -123,6 +123,12 @@ export interface CupomModel {
   validade: string | null;
   maxUsos: number | null;
   usos: number;
+  /** Em quantas cobranças o desconto vale. null = todas. */
+  duracaoCobrancas: number | null;
+  /** Planos em que vale. null = todos. */
+  planosIds: string[] | null;
+  /** Ciclos em que vale. null = todos. */
+  ciclos: CicloCobranca[] | null;
   criadoEm: string;
 }
 

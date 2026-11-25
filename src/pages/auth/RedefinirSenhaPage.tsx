@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { supabase } from '@/lib/supabase';
+import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
+import { CampoSenha } from '@/components/auth/CampoSenha';
+import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
 
-import { Spinner } from '@/components/ui/Spinner';
+type Erros = Partial<Record<'senha' | 'confirmacao', string>>;
 
 export default function RedefinirSenhaPage() {
   const navigate = useNavigate();
@@ -17,32 +20,25 @@ export default function RedefinirSenhaPage() {
 
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [showPw, setShowPw] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [erros, setErros] = useState<Erros>({});
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [pronto, setPronto] = useState(false);
+
+  const focarErro = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
 
     const password = pw.trim();
     const confirmPassword = confirm.trim();
-
-    if (!password || !confirmPassword) {
-      setError(t('pwd.fillAll'));
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError(t('pwd.mismatchSimple'));
-      return;
-    }
-    if (password.length < 6) {
-      setError(t('pwd.min6Simple'));
-      return;
-    }
+    const novos: Erros = {};
+    if (password.length < 6) novos.senha = t('pwd.min6Simple');
+    if (!confirmPassword) novos.confirmacao = t('pwd.confirmRequired');
+    else if (password && password !== confirmPassword) novos.confirmacao = t('pwd.mismatchSimple');
+    setErros(novos);
+    if (Object.keys(novos).length) return focarErro();
 
     setLoading(true);
     try {
@@ -54,19 +50,18 @@ export default function RedefinirSenhaPage() {
         });
         if (!loginErr) {
           // Login funcionou → senha igual
-          setError(t('pwd.mustDifferPrev'));
-          setLoading(false);
+          setErros({ senha: t('pwd.mustDifferPrev') });
+          focarErro();
           return;
         }
         // Senha diferente → prossegue
       }
 
       await updatePassword(password);
-      setSuccess(t('pwd.resetDone'));
       clearRecoveryMode();
       // Desloga para garantir que o usuário entre com a nova senha
       await logout();
-      setTimeout(() => navigate('/login', { replace: true }), 1800);
+      setPronto(true);
     } catch (err: any) {
       setError((err?.message ?? '').replace('Exception: ', '') || t('pwd.resetError'));
     } finally {
@@ -80,114 +75,67 @@ export default function RedefinirSenhaPage() {
     navigate('/login', { replace: true });
   };
 
+  if (pronto) {
+    return (
+      <AuthLayout>
+        <AuthSucesso
+          icon={<ShieldCheck />}
+          title={t('pwd.resetDoneTitle')}
+          acoes={
+            <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true })}>
+              {t('auth.login.submit')}
+            </Button>
+          }
+        >
+          {t('pwd.resetDoneBody')}
+        </AuthSucesso>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-dvh bg-bg">
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
-        <div className="mt-12 px-10 text-center">
-          <h1
-            className="font-display text-3xl font-bold leading-tight text-primary"
-          >
-            {t('pwd.resetTitle')}
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink-light">
-            {t('pwd.resetSub')}
+    <AuthLayout eyebrow={t('pwd.eyebrow')} title={t('pwd.resetTitle')} subtitle={t('pwd.resetSub')}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {userEmail && (
+          <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink-muted">
+            {t('pwd.resetFor')} <span className="font-semibold text-ink">{userEmail}</span>
           </p>
-        </div>
-
-        <form onSubmit={submit} className="mt-12 px-4 md:px-6 lg:px-8">
-          <PasswordField
-            label={t('pwd.newLabel')}
-            placeholder={t('pwd.min6Placeholder')}
-            value={pw}
-            onChange={setPw}
-            visible={showPw}
-            onToggle={() => setShowPw((v) => !v)}
-          />
-
-          <div className="mt-6">
-            <PasswordField
-              label={t('pwd.confirmNewLabel')}
-              placeholder={t('pwd.repeatPlaceholder')}
-              value={confirm}
-              onChange={setConfirm}
-              visible={showConfirm}
-              onToggle={() => setShowConfirm((v) => !v)}
-            />
-          </div>
-
-          {error && (
-            <p className="mt-4 text-sm font-semibold text-status-error">{error}</p>
-          )}
-          {success && (
-            <p
-              className="mt-4 rounded-lg px-4 py-3 text-sm font-semibold text-white bg-primary"
-            >
-              {success}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-12 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white disabled:opacity-70 bg-primary"
-          >
-            {loading ? (
-              <Spinner size="sm" className="text-white" />
-            ) : (
-              t('pwd.resetBtn')
-            )}
-          </button>
-
-          <div className="mt-8 mb-8 flex justify-center">
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="text-sm font-semibold text-accent hover:underline"
-            >
-              {t('pwd.cancelToLogin')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function PasswordField({
-  label,
-  placeholder,
-  value,
-  onChange,
-  visible,
-  onToggle,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  visible: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <div>
-      <p className="label">
-        {label}
-      </p>
-      <div className="input-shell">
-        <input
-          type={visible ? 'text' : 'password'}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
+        )}
+        <CampoSenha
+          label={t('pwd.newLabel')}
+          autoComplete="new-password"
+          value={pw}
+          onChange={(e) => {
+            setPw(e.target.value);
+            setErros((x) => ({ ...x, senha: undefined }));
+          }}
+          placeholder={t('pwd.newPlaceholder')}
+          hint={t('auth.register.passwordHint')}
+          error={erros.senha}
         />
-        <button type="button" tabIndex={-1} onClick={onToggle}>
-          {visible ? (
-            <Eye className="h-5 w-5 text-divider" />
-          ) : (
-            <EyeOff className="h-5 w-5 text-divider" />
-          )}
-        </button>
-      </div>
-    </div>
+        <CampoSenha
+          label={t('pwd.confirmNewLabel')}
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            setErros((x) => ({ ...x, confirmacao: undefined }));
+          }}
+          placeholder={t('pwd.repeatPlaceholder')}
+          error={erros.confirmacao}
+        />
+
+        {error && <AuthAviso>{error}</AuthAviso>}
+
+        <div className="space-y-3 pt-2">
+          <Button type="submit" size="lg" className="w-full" loading={loading}>
+            {t('pwd.resetBtn')}
+          </Button>
+          <Button type="button" variant="cancel" size="lg" className="w-full" onClick={handleCancel} disabled={loading}>
+            {t('common.cancelar')}
+          </Button>
+        </div>
+      </form>
+    </AuthLayout>
   );
 }

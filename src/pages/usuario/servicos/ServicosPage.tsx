@@ -20,7 +20,6 @@ import {
   Music2,
   Package,
   Phone,
-  QrCode,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -29,6 +28,7 @@ import {
   Wifi,
   X,
   Youtube, SearchX } from 'lucide-react';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import toast from 'react-hot-toast';
 import { useAppConfig } from '@/stores/appConfig';
@@ -702,7 +702,7 @@ const COMODIDADE_META: Record<string, { labelKey: string; icon: any }> = {
 };
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: any }> = {
-  pix: { labelKey: 'cli.help.payPix', icon: QrCode },
+  pix: { labelKey: 'cli.help.payPix', icon: PixIcon },
   debito: { labelKey: 'cli.svcs.payDebit', icon: CreditCard },
   credito: { labelKey: 'cli.svcs.payCredit', icon: CreditCard },
   dinheiro: { labelKey: 'forma.dinheiro', icon: Banknote },

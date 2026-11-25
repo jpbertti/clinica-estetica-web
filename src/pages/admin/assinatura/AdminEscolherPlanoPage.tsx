@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Check, CreditCard, FileText, Lock, PartyPopper, QrCode, Receipt } from 'lucide-react';
+import { Check, CreditCard, FileText, Lock, PartyPopper, Receipt } from 'lucide-react';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
-import { couponsRepo } from '@/repositories/coupons';
+import { couponsRepo, type CupomValidacao } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
@@ -74,7 +75,7 @@ export default function AdminEscolherPlanoPage() {
   const [cartao, setCartao] = useState<CartaoDigitado>(CARTAO_VAZIO);
   const [parcelas, setParcelas] = useState(1);
   const [cupom, setCupom] = useState('');
-  const [cupomInfo, setCupomInfo] = useState<{ ok: boolean; tipo?: string; valor?: number } | null>(null);
+  const [cupomInfo, setCupomInfo] = useState<CupomValidacao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [feito, setFeito] = useState<Feito | null>(null);
@@ -92,6 +93,11 @@ export default function AdminEscolherPlanoPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [passo]);
+
+  // O cupom depende do plano e do ciclo: trocou, valida de novo.
+  useEffect(() => {
+    setCupomInfo(null);
+  }, [planoId, ciclo]);
 
   const planos = useMemo(() => data?.planos ?? [], [data]);
   const precos = data?.precos ?? [];
@@ -146,8 +152,8 @@ export default function AdminEscolherPlanoPage() {
   const aplicarCupom = async () => {
     const code = cupom.trim();
     if (!code) return setCupomInfo(null);
-    const r = await couponsRepo.validar(code);
-    setCupomInfo(r as any);
+    const r = await couponsRepo.validar(code, planoId, ciclo);
+    setCupomInfo(r);
     if (r.ok) toast.success(t('as.couponOk'));
   };
 
@@ -292,7 +298,7 @@ export default function AdminEscolherPlanoPage() {
               <Titulo eyebrow={t('as.stepPayEyebrow')} title={t('as.stepPayTitle')} sub={t('as.stepPaySub')} />
               <div role="radiogroup" aria-label={t('as.stepPayTitle')} className="grid gap-3">
                 <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<CreditCard />} titulo={t('sub.forma.cartao')} texto={t('as.cardDesc')} selo={t('as.recommended')} />
-                <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<QrCode />} titulo={t('sub.forma.pix')} texto={t('as.pixDesc')} />
+                <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<PixIcon />} titulo={t('sub.forma.pix')} texto={t('as.pixDesc')} />
                 <OpcaoForma ativo={forma === 'boleto'} onClick={() => setForma('boleto')} icone={<FileText />} titulo={t('sub.forma.boleto')} texto={t('as.boletoDesc')} />
               </div>
             </div>
@@ -347,8 +353,17 @@ export default function AdminEscolherPlanoPage() {
                     }
                   />
                 )}
-                {desconto > 0 && total != null && (
-                  <Linha rotulo={t('as.couponLine', { codigo: cupom.trim() })} valor={`−${currency(desconto)}`} />
+                {desconto > 0 && total != null && cupomInfo?.ok && (
+                  <Linha
+                    rotulo={t('as.couponLine', { codigo: cupom.trim() })}
+                    valor={`−${currency(desconto)} ${
+                      cupomInfo.duracao == null
+                        ? t('as.couponAll')
+                        : cupomInfo.duracao === 1
+                          ? t('as.couponFirst')
+                          : t('as.couponFirstN', { n: cupomInfo.duracao })
+                    }`}
+                  />
                 )}
               </dl>
             </div>
@@ -374,7 +389,15 @@ export default function AdminEscolherPlanoPage() {
                       setCupomInfo(null);
                     }}
                     placeholder="BEMVINDO10"
-                    error={cupomInfo && !cupomInfo.ok ? t('as.couponBad') : undefined}
+                    error={
+                      cupomInfo && !cupomInfo.ok
+                        ? cupomInfo.motivo === 'plano'
+                          ? t('as.couponWrongPlan')
+                          : cupomInfo.motivo === 'ciclo'
+                            ? t('as.couponWrongCycle')
+                            : t('as.couponBad')
+                        : undefined
+                    }
                   />
                   <Button variant="outline" onClick={aplicarCupom} className={cn(cupomInfo && !cupomInfo.ok && 'mb-6')}>
                     {t('as.apply')}

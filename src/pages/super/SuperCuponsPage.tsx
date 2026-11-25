@@ -1,108 +1,122 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, Power, Trash2, Ticket } from 'lucide-react';
+import { Check, MoreVertical, Pencil, Plus, Power, Search, Ticket, Trash2 } from 'lucide-react';
 import { couponsRepo, type CupomInput } from '@/repositories/coupons';
-import type { CupomModel, CupomTipo } from '@/types/models';
+import { subscriptionsRepo } from '@/repositories/subscriptions';
+import type { CicloCobranca, CupomModel, CupomTipo, PlanoModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Button } from '@/components/ui/Button';
-import { MoneyInput } from '@/components/ui/MoneyInput';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { FiltroChips, ItemCard, ItemDado, ItemGrid, ItemMiniatura } from '@/components/common/ItemCard';
+import { Modal } from '@/components/dialogs/Modal';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { MoneyInput } from '@/components/ui/MoneyInput';
+import { Tabs } from '@/components/ui/Tabs';
+import { Toggle } from '@/components/ui/Toggle';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import { confirmar } from '@/components/dialogs/ConfirmDialog';
 
-type FormState = {
+type Filtro = 'todos' | 'ativos' | 'inativos';
+type Duracao = 'primeira' | 'n' | 'todas';
+
+type Form = {
   id: string | null;
   codigo: string;
+  descricao: string;
   tipo: CupomTipo;
   valor: string;
-  descricao: string;
+  duracao: Duracao;
+  cobrancas: string;
+  planosIds: string[];
+  ciclos: CicloCobranca[];
   validade: string;
   maxUsos: string;
   ativo: boolean;
 };
+type Erros = Partial<Record<'codigo' | 'valor' | 'cobrancas', string>>;
 
-const EMPTY: FormState = { id: null, codigo: '', tipo: 'percentual', valor: '', descricao: '', validade: '', maxUsos: '', ativo: true };
+const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
+const VAZIO: Form = {
+  id: null,
+  codigo: '',
+  descricao: '',
+  tipo: 'percentual',
+  valor: '',
+  duracao: 'primeira',
+  cobrancas: '3',
+  planosIds: [],
+  ciclos: [],
+  validade: '',
+  maxUsos: '',
+  ativo: true,
+};
+const SEM_CUPONS: CupomModel[] = [];
+const SEM_PLANOS: PlanoModel[] = [];
+
+const hoje = () => new Date().toISOString().slice(0, 10);
+const expirado = (c: CupomModel) => !!c.validade && c.validade.slice(0, 10) < hoje();
+const esgotado = (c: CupomModel) => c.maxUsos != null && c.usos >= c.maxUsos;
 
 export default function SuperCuponsPage() {
   const t = useT();
-  const [list, setList] = useState<CupomModel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState<FormState | null>(null);
-  const [saving, setSaving] = useState(false);
+  const qc = useQueryClient();
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [form, setForm] = useState<Form | null>(null);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      setList(await couponsRepo.list());
-    } catch (e: any) {
-      toast.error(e?.message ?? t('scp.saveError'));
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { data: lista = SEM_CUPONS, isLoading } = useQuery({ queryKey: ['super', 'cupons'], queryFn: () => couponsRepo.list() });
+  const { data: planos = SEM_PLANOS } = useQuery({ queryKey: ['super', 'planos'], queryFn: () => subscriptionsRepo.listAll() });
+  const recarregar = () => qc.invalidateQueries({ queryKey: ['super', 'cupons'] });
 
-  const openNew = () => setForm({ ...EMPTY });
-  const openEdit = (c: CupomModel) =>
+  const filtrados = useMemo(() => {
+    const q = busca.trim().toUpperCase();
+    return lista.filter((c) => {
+      if (q && !c.codigo.includes(q) && !(c.descricao ?? '').toUpperCase().includes(q)) return false;
+      if (filtro === 'ativos' && !c.ativo) return false;
+      if (filtro === 'inativos' && c.ativo) return false;
+      return true;
+    });
+  }, [lista, busca, filtro]);
+
+  const filtros: { key: Filtro; label: string }[] = [
+    { key: 'todos', label: t('common.todos') },
+    { key: 'ativos', label: t('cli.active') },
+    { key: 'inativos', label: t('cli.inactive') },
+  ];
+
+  const novo = () => setForm({ ...VAZIO });
+  const editar = (c: CupomModel) =>
     setForm({
       id: c.id,
       codigo: c.codigo,
+      descricao: c.descricao ?? '',
       tipo: c.tipo,
       valor: String(c.valor),
-      descricao: c.descricao ?? '',
+      duracao: c.duracaoCobrancas == null ? 'todas' : c.duracaoCobrancas === 1 ? 'primeira' : 'n',
+      cobrancas: c.duracaoCobrancas && c.duracaoCobrancas > 1 ? String(c.duracaoCobrancas) : '3',
+      planosIds: c.planosIds ?? [],
+      ciclos: c.ciclos ?? [],
       validade: c.validade ? c.validade.slice(0, 10) : '',
       maxUsos: c.maxUsos != null ? String(c.maxUsos) : '',
       ativo: c.ativo,
     });
 
-  const save = async () => {
-    if (!form) return;
-    const valorNum = Number(String(form.valor).replace(',', '.'));
-    if (!form.codigo.trim() || !(valorNum > 0)) {
-      toast.error(t('scp.codeRequired'));
-      return;
-    }
-    const input: CupomInput = {
-      codigo: form.codigo,
-      tipo: form.tipo,
-      valor: valorNum,
-      descricao: form.descricao || null,
-      ativo: form.ativo,
-      validade: form.validade || null,
-      maxUsos: form.maxUsos ? parseInt(form.maxUsos, 10) : null,
-    };
-    setSaving(true);
-    try {
-      if (form.id) await couponsRepo.update(form.id, input);
-      else await couponsRepo.create(input);
-      toast.success(t('scp.saved'));
-      setForm(null);
-      await load();
-    } catch (e: any) {
-      toast.error(e?.message ?? t('scp.saveError'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const toggle = async (c: CupomModel) => {
+  const alternar = async (c: CupomModel) => {
     try {
       await couponsRepo.update(c.id, { ativo: !c.ativo });
-      await load();
+      toast.success(c.ativo ? t('scp.deactivated') : t('scp.activated'));
+      recarregar();
     } catch (e: any) {
       toast.error(e?.message ?? t('scp.saveError'));
     }
   };
 
-  const remove = async (c: CupomModel) => {
+  const excluir = async (c: CupomModel) => {
     const ok = await confirmar({
       variant: 'danger',
       title: t('scp.deleteConfirm'),
@@ -113,104 +127,402 @@ export default function SuperCuponsPage() {
     try {
       await couponsRepo.remove(c.id);
       toast.success(t('scp.deleted'));
-      await load();
+      recarregar();
     } catch (e: any) {
       toast.error(e?.message ?? t('scp.saveError'));
     }
   };
 
-  const valorLabel = (c: CupomModel) => (c.tipo === 'percentual' ? `${c.valor}%` : currency(c.valor));
+  const nomePlano = (id: string) => planos.find((p) => p.id === id)?.nome ?? '';
 
+  /** "10% de desconto nas 3 primeiras cobranças" */
+  const resumo = (c: CupomModel) => {
+    const valor = c.tipo === 'percentual' ? `${c.valor}%` : currency(c.valor);
+    const quando =
+      c.duracaoCobrancas == null
+        ? t('scp.durAllShort')
+        : c.duracaoCobrancas === 1
+          ? t('scp.durFirstShort')
+          : t('scp.durNShort', { n: c.duracaoCobrancas });
+    return t('scp.summary', { valor, quando });
+  };
+
+  const onde = (c: CupomModel) => {
+    const p = c.planosIds ? c.planosIds.map(nomePlano).filter(Boolean).join(', ') : t('scp.allPlans');
+    const ci = c.ciclos ? c.ciclos.map((x) => t(`sub.cycle.${x}`)).join(', ') : t('scp.allCycles');
+    return `${p} · ${ci}`;
+  };
 
   return (
     <div>
       <PageHeader
         title={t('scp.title')}
         subtitle={t('scp.subtitle')}
-        actions={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={openNew}>{t('scp.new')}</Button>}
+        actions={
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('scp.new')}>
+              <span className="sr-only">{t('scp.new')}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+              {t('scp.new')}
+            </Button>
+          </>
+        }
       />
 
-      {form && (
-        <Card className="mb-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.code')}</span>
-              <input className="input-field" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value.toUpperCase() })} placeholder="BEMVINDO10" />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.type')}</span>
-              <select className="input-field" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as CupomTipo })}>
-                <option value="percentual">{t('scp.percent')}</option>
-                <option value="reais">{t('scp.reais')}</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.value')}</span>
-              {form.tipo === 'reais' ? (
-                <MoneyInput value={Number(form.valor) || null} onChange={(v) => setForm({ ...form, valor: v == null ? '' : v.toFixed(2) })} />
-              ) : (
-                <input className="input-field num" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder="10" inputMode="decimal" />
-              )}
-            </label>
-            <label className="block sm:col-span-2 lg:col-span-1">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.desc')}</span>
-              <input className="input-field" value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.validity')}</span>
-              <input type="date" className="input-field" value={form.validade} onChange={(e) => setForm({ ...form, validade: e.target.value })} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-muted">{t('scp.maxUses')}</span>
-              <input className="input-field" value={form.maxUsos} onChange={(e) => setForm({ ...form, maxUsos: e.target.value.replace(/\D/g, '') })} placeholder="∞" inputMode="numeric" />
-            </label>
-          </div>
-          <label className="mt-3 inline-flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-            {t('scp.active')}
-          </label>
-          <div className="mt-4 flex gap-2">
-            <Button onClick={save} disabled={saving}>{saving ? t('common.saving') : t('scp.save')}</Button>
-            <Button variant="cancel" onClick={() => setForm(null)}>{t('scp.cancel')}</Button>
-          </div>
-        </Card>
+      <div className="mb-8 flex flex-col gap-4">
+        <Input
+          leftIcon={<Search className="h-4 w-4" />}
+          placeholder={t('scp.search')}
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          aria-label={t('scp.search')}
+          className="md:max-w-md"
+        />
+        <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
+      </div>
+
+      {isLoading ? (
+        <Loading />
+      ) : filtrados.length === 0 ? (
+        <EmptyState
+          icon={<Ticket className="h-10 w-10" />}
+          title={t('scp.empty')}
+          action={
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+              {t('scp.new')}
+            </Button>
+          }
+        />
+      ) : (
+        <section>
+          <p className="eyebrow">{filtros.find((f) => f.key === filtro)!.label}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {filtrados.length === 1 ? t('scp.countOne') : t('scp.countMany', { n: filtrados.length })}
+          </h2>
+          <ItemGrid>
+            {filtrados.map((c) => (
+              <ItemCard
+                key={c.id}
+                onAbrir={() => editar(c)}
+                rotuloAbrir={t('scp.editAria', { codigo: c.codigo })}
+                apagado={!c.ativo}
+                midia={<ItemMiniatura icone={<Ticket />} />}
+                titulo={<span className="num">{c.codigo}</span>}
+                selos={
+                  <>
+                    {!c.ativo && <Badge tone="neutral">{t('scp.inactiveBadge')}</Badge>}
+                    {c.ativo && expirado(c) && <Badge tone="error">{t('scp.expiredBadge')}</Badge>}
+                    {c.ativo && !expirado(c) && esgotado(c) && <Badge tone="warning">{t('scp.soldOutBadge')}</Badge>}
+                  </>
+                }
+                menu={<MenuCupom cupom={c} onEditar={() => editar(c)} onAlternar={() => alternar(c)} onExcluir={() => excluir(c)} />}
+                rodape={
+                  <div className="flex min-w-0 gap-6">
+                    <ItemDado rotulo={t('scp.validity')} valor={c.validade ? dateBR(c.validade) : t('scp.noExpiry')} tom={expirado(c) ? 'erro' : undefined} />
+                    <ItemDado
+                      rotulo={t('scp.uses')}
+                      valor={c.maxUsos != null ? t('scp.usesOf', { n: c.usos, max: c.maxUsos }) : t('scp.usesFree', { n: c.usos })}
+                      tom={esgotado(c) ? 'alerta' : undefined}
+                    />
+                  </div>
+                }
+              >
+                <p className="font-semibold text-ink">{resumo(c)}</p>
+                <p className="line-clamp-2">{onde(c)}</p>
+                {c.descricao && <p className="truncate">{c.descricao}</p>}
+              </ItemCard>
+            ))}
+          </ItemGrid>
+        </section>
       )}
 
-      {loading ? (
-        <Loading />
-      ) : list.length === 0 ? (
-        <EmptyState icon={<Ticket className="h-10 w-10" />} title={t('scp.empty')} action={<Button onClick={openNew}>{t('scp.new')}</Button>} />
-      ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((c) => (
-            <Card key={c.id} className={cn(!c.ativo && 'opacity-60')}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="num text-lg font-bold text-primary">{c.codigo}</p>
-                  <p className="text-sm font-semibold text-accent">{valorLabel(c)} {t('scp.off')}</p>
-                  {c.descricao && <p className="mt-0.5 truncate text-xs text-ink-muted">{c.descricao}</p>}
-                </div>
-                <Badge tone={c.ativo ? 'success' : 'neutral'}>{c.ativo ? t('scp.activeBadge') : t('scp.inactiveBadge')}</Badge>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-                <span>{t('scp.validity')}: {c.validade ? dateBR(c.validade) : t('scp.noExpiry')}</span>
-                <span>{t('scp.uses')}: {c.usos}{c.maxUsos != null ? ` / ${c.maxUsos}` : ` / ${t('scp.unlimited')}`}</span>
-              </div>
-              <div className="mt-3 flex items-center justify-end gap-1">
-                <button onClick={() => openEdit(c)} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-primary hover:bg-bg">
-                  <Pencil className="h-3.5 w-3.5" /> {t('scp.edit')}
-                </button>
-                <button onClick={() => toggle(c)} className={cn('inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold hover:bg-bg', c.ativo ? 'text-status-warning' : 'text-status-success')}>
-                  <Power className="h-3.5 w-3.5" /> {c.ativo ? t('scp.deactivate') : t('scp.activate')}
-                </button>
-                <button onClick={() => remove(c)} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-status-error hover:bg-status-error-light">
-                  <Trash2 className="h-3.5 w-3.5" /> {t('scp.delete')}
-                </button>
-              </div>
-            </Card>
-          ))}
-        </div>
+      {form && <CupomModal form={form} setForm={setForm} planos={planos} onSalvo={recarregar} />}
+    </div>
+  );
+}
+
+function MenuCupom({
+  cupom,
+  onEditar,
+  onAlternar,
+  onExcluir,
+}: {
+  cupom: CupomModel;
+  onEditar: () => void;
+  onAlternar: () => void;
+  onExcluir: () => void;
+}) {
+  const t = useT();
+  const [aberto, setAberto] = useState(false);
+  const item = (icone: ReactNode, rotulo: string, acao: () => void, perigo = false) => (
+    <button
+      type="button"
+      onClick={() => {
+        setAberto(false);
+        acao();
+      }}
+      className={cn(
+        'flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold hover:bg-bg [&>svg]:h-4 [&>svg]:w-4',
+        perigo ? 'text-status-error' : 'text-ink',
+      )}
+    >
+      {icone}
+      {rotulo}
+    </button>
+  );
+  return (
+    <div className={cn('relative', aberto && 'z-30')}>
+      <button type="button" onClick={() => setAberto((v) => !v)} className="icon-btn" aria-label={t('common.acoes')} aria-expanded={aberto}>
+        <MoreVertical className="h-5 w-5" />
+      </button>
+      {aberto && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
+          <div className="absolute right-0 z-50 mt-1 w-52 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
+            {item(<Pencil />, t('scp.edit'), onEditar)}
+            {item(cupom.ativo ? <Power /> : <Check />, cupom.ativo ? t('scp.deactivate') : t('scp.activate'), onAlternar)}
+            <div className="my-1 border-t border-divider" />
+            {item(<Trash2 />, t('scp.delete'), onExcluir, true)}
+          </div>
+        </>
       )}
     </div>
+  );
+}
+
+/** Chips de escolha múltipla. Nada marcado = "todos". */
+function ChipsMultiplos<K extends string>({
+  todos,
+  opcoes,
+  valor,
+  onChange,
+}: {
+  todos: string;
+  opcoes: { key: K; label: string }[];
+  valor: K[];
+  onChange: (v: K[]) => void;
+}) {
+  const chip = (ativo: boolean) =>
+    cn(
+      'press h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors',
+      ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
+    );
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={valor.length === 0} onClick={() => onChange([])} className={chip(valor.length === 0)}>
+        {todos}
+      </button>
+      {opcoes.map((o) => {
+        const ativo = valor.includes(o.key);
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={ativo}
+            onClick={() => onChange(ativo ? valor.filter((k) => k !== o.key) : [...valor, o.key])}
+            className={chip(ativo)}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CupomModal({
+  form,
+  setForm,
+  planos,
+  onSalvo,
+}: {
+  form: Form;
+  setForm: (f: Form | null) => void;
+  planos: PlanoModel[];
+  onSalvo: () => void;
+}) {
+  const t = useT();
+  const [erros, setErros] = useState<Erros>({});
+  const [salvando, setSalvando] = useState(false);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setForm({ ...form, [k]: v });
+    if (k in erros) setErros({ ...erros, [k]: undefined });
+  };
+
+  const salvar = async () => {
+    const valorNum = Number(String(form.valor).replace(',', '.'));
+    const cobrancasNum = parseInt(form.cobrancas, 10);
+    const e: Erros = {};
+    if (!form.codigo.trim()) e.codigo = t('scp.errCode');
+    if (!(valorNum > 0)) e.valor = t('scp.errValue');
+    else if (form.tipo === 'percentual' && valorNum > 100) e.valor = t('scp.errPercent');
+    if (form.duracao === 'n' && !(cobrancasNum >= 2)) e.cobrancas = t('scp.errCharges');
+    setErros(e);
+    if (Object.keys(e).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+      return;
+    }
+
+    const input: CupomInput = {
+      codigo: form.codigo,
+      tipo: form.tipo,
+      valor: valorNum,
+      descricao: form.descricao || null,
+      ativo: form.ativo,
+      validade: form.validade || null,
+      maxUsos: form.maxUsos ? parseInt(form.maxUsos, 10) : null,
+      duracaoCobrancas: form.duracao === 'todas' ? null : form.duracao === 'primeira' ? 1 : cobrancasNum,
+      planosIds: form.planosIds,
+      ciclos: form.ciclos,
+    };
+    setSalvando(true);
+    try {
+      if (form.id) await couponsRepo.update(form.id, input);
+      else await couponsRepo.create(input);
+      toast.success(t('scp.saved'));
+      setForm(null);
+      onSalvo();
+    } catch (err: any) {
+      if (err?.code === '23505') setErros({ codigo: t('scp.errCodeTaken') });
+      else toast.error(err?.message ?? t('scp.saveError'));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const duracoes: { key: Duracao; label: string }[] = [
+    { key: 'primeira', label: t('scp.durFirst') },
+    { key: 'n', label: t('scp.durN') },
+    { key: 'todas', label: t('scp.durAll') },
+  ];
+
+  return (
+    <Modal
+      open
+      onClose={() => setForm(null)}
+      title={form.id ? t('scp.editTitle') : t('scp.newTitle')}
+      subtitle={t('scp.formSub')}
+      icon={<Ticket className="h-5 w-5" />}
+      size="lg"
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button variant="cancel" onClick={() => setForm(null)}>
+            {t('scp.cancel')}
+          </Button>
+          <Button onClick={salvar} loading={salvando}>
+            {t('scp.save')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-8">
+        <section className="space-y-4">
+          <p className="eyebrow">{t('scp.secCode')}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label={t('scp.code')}
+              value={form.codigo}
+              onChange={(e) => set('codigo', e.target.value.toUpperCase().replace(/\s/g, ''))}
+              placeholder="BEMVINDO10"
+              error={erros.codigo}
+              className="num"
+            />
+            <Input label={t('scp.desc')} value={form.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder={t('scp.descPh')} />
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <p className="eyebrow">{t('scp.secDiscount')}</p>
+          <Tabs<CupomTipo>
+            items={[
+              { id: 'percentual', label: t('scp.percent') },
+              { id: 'reais', label: t('scp.reais') },
+            ]}
+            value={form.tipo}
+            onChange={(v) => set('tipo', v)}
+          />
+          {form.tipo === 'reais' ? (
+            <div>
+              <span className="label">{t('scp.value')}</span>
+              <MoneyInput value={Number(form.valor) || null} onChange={(v) => set('valor', v == null ? '' : v.toFixed(2))} />
+              {erros.valor && <p className="mt-1 text-xs text-status-error">{erros.valor}</p>}
+            </div>
+          ) : (
+            <Input
+              label={t('scp.valuePercent')}
+              value={form.valor}
+              onChange={(e) => set('valor', e.target.value.replace(/[^\d,.]/g, ''))}
+              placeholder="10"
+              inputMode="decimal"
+              error={erros.valor}
+              className="num"
+              rightIcon={<span className="text-sm font-semibold">%</span>}
+            />
+          )}
+
+          <div>
+            <span className="label">{t('scp.duration')}</span>
+            <FiltroChips opcoes={duracoes} valor={form.duracao} onChange={(v) => set('duracao', v)} />
+          </div>
+          {form.duracao === 'n' && (
+            <Input
+              label={t('scp.howManyCharges')}
+              value={form.cobrancas}
+              onChange={(e) => set('cobrancas', e.target.value.replace(/\D/g, ''))}
+              inputMode="numeric"
+              error={erros.cobrancas}
+              hint={t('scp.howManyHint')}
+              className="num sm:max-w-48"
+            />
+          )}
+          <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink">{t('scp.durationHelp')}</p>
+        </section>
+
+        <section className="space-y-4">
+          <p className="eyebrow">{t('scp.secWhere')}</p>
+          <div>
+            <span className="label">{t('scp.plans')}</span>
+            <ChipsMultiplos
+              todos={t('scp.allPlans')}
+              opcoes={planos.map((p) => ({ key: p.id, label: p.ativo ? p.nome : `${p.nome} (${t('cli.inactive').toLowerCase()})` }))}
+              valor={form.planosIds}
+              onChange={(v) => set('planosIds', v)}
+            />
+          </div>
+          <div>
+            <span className="label">{t('scp.cycles')}</span>
+            <ChipsMultiplos<CicloCobranca>
+              todos={t('scp.allCycles')}
+              opcoes={CICLOS.map((c) => ({ key: c, label: t(`sub.cycle.${c}`) }))}
+              valor={form.ciclos}
+              onChange={(v) => set('ciclos', v)}
+            />
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <p className="eyebrow">{t('scp.secLimits')}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label={t('scp.validity')} type="date" value={form.validade} onChange={(e) => set('validade', e.target.value)} hint={t('scp.validityHint')} />
+            <Input
+              label={t('scp.maxUses')}
+              value={form.maxUsos}
+              onChange={(e) => set('maxUsos', e.target.value.replace(/\D/g, ''))}
+              inputMode="numeric"
+              hint={t('scp.maxUsesHint')}
+              className="num"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+            <div className="min-w-0">
+              <p className="font-semibold text-primary">{t('scp.active')}</p>
+              <p className="text-sm text-ink-muted">{t('scp.activeHint')}</p>
+            </div>
+            <Toggle checked={form.ativo} onChange={(v) => set('ativo', v)} label={t('scp.active')} />
+          </div>
+        </section>
+      </div>
+    </Modal>
   );
 }
