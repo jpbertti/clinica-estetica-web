@@ -73,7 +73,7 @@ export function ClinicSwitcher({ compact }: Props) {
           {clinicas.map((c) => {
             const selected = c.clinicaId === ativaId;
             return (
-              <button
+              <button type="button"
                 key={c.clinicaId}
                 onClick={() => {
                   setAtiva(c.clinicaId);

@@ -37,7 +37,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
 
   return (
     <div className="relative" ref={ref}>
-      <button
+      <button type="button"
         onClick={() => setAberto((v) => !v)}
         className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-bg"
         aria-label={t('nav.contaMenu')}
@@ -58,7 +58,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
           {items.map((it) => {
             const Icon = it.icon;
             return (
-              <button
+              <button type="button"
                 key={it.to}
                 role="menuitem"
                 onClick={() => navigate(it.to)}
@@ -70,7 +70,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
             );
           })}
           <div className="my-1 border-t border-divider" />
-          <button
+          <button type="button"
             role="menuitem"
             onClick={onSair}
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-status-error transition-colors hover:bg-status-error-light"

@@ -30,11 +30,11 @@ export default function AdminConfirmacaoLogoutPage() {
   };
 
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={dismiss}
     >
-      <div
+      <div role="presentation"
         className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >

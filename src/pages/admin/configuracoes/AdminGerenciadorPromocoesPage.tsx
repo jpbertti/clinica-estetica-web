@@ -328,7 +328,7 @@ function PromoEditor({
           {t('promo.banner')} #{index + 1}
         </p>
         <div className="flex items-center gap-1">
-          <button
+          <button type="button"
             onClick={() => onMove(-1)}
             disabled={index === 0}
             className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
@@ -336,7 +336,7 @@ function PromoEditor({
           >
             <ArrowUp className="h-4 w-4" />
           </button>
-          <button
+          <button type="button"
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
@@ -353,7 +353,7 @@ function PromoEditor({
             />
             <span className="font-semibold text-primary">{promo.ativo ? t('common.ativo') : t('common.inativo')}</span>
           </label>
-          <button
+          <button type="button"
             onClick={onRemove}
             className="ml-2 rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error"
             title={t('common.remover')}
@@ -483,7 +483,7 @@ function LinkModal({
         onChange={(e) => setSearch(e.target.value)}
       />
       {current && (current.servicoId || current.pacoteId) && (
-        <button
+        <button type="button"
           onClick={() => onPick('clear')}
           className="mt-3 inline-flex items-center gap-2 rounded-md bg-status-error-light px-3 py-2 text-xs font-bold text-status-error hover:opacity-90"
         >
@@ -498,7 +498,7 @@ function LinkModal({
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
             {filteredServices.map((s) => (
               <li key={s.id}>
-                <button
+                <button type="button"
                   onClick={() => onPick('servico', s.id, s.nome)}
                   className={cn(
                     'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
@@ -521,7 +521,7 @@ function LinkModal({
           <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-white">
             {filteredPacotes.map((p) => (
               <li key={p.id}>
-                <button
+                <button type="button"
                   onClick={() => onPick('pacote', p.id, p.titulo)}
                   className={cn(
                     'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',

@@ -56,8 +56,8 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
     `Olá! Gostaria de cancelar/reagendar o agendamento de ${appointment.servicoNome ?? 'serviço'} ` +
     `no dia ${dateBR(appointment.dataHora)} às ${timeBR(appointment.dataHora)}${prof}.`;
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
+    <div role="presentation" className="modal-overlay" onClick={onClose}>
+      <div role="presentation"
         className="modal-panel max-w-md overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -78,7 +78,7 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
             <WhatsAppIcon className="h-5 w-5" /> {t('resch.whatsapp')}
           </a>
         )}
-        <button onClick={onClose} className="mt-3 w-full py-4 text-sm font-semibold text-primary">
+        <button type="button" onClick={onClose} className="mt-3 w-full py-4 text-sm font-semibold text-primary">
           {t('common.voltar')}
         </button>
       </div>
@@ -294,10 +294,10 @@ function Picker({
               <DateBlock label={t('resch.new')} date={newPreviewDate} />
             </div>
             <div className="mt-8 flex gap-3">
-              <button onClick={() => setConfirming(false)} className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-primary/50">
+              <button type="button" onClick={() => setConfirming(false)} className="inline-flex items-center justify-center flex-1 h-11 text-sm font-semibold text-primary/50">
                 {t('common.voltar')}
               </button>
-              <button
+              <button type="button"
                 onClick={handleConfirm}
                 disabled={updating}
                 className="inline-flex flex-[2] rounded-xl bg-primary h-11 text-sm font-semibold text-white disabled:opacity-60 items-center justify-center"
@@ -311,7 +311,7 @@ function Picker({
             <div className="flex items-center">
               <div className="flex-1" />
                             <div className="flex flex-1 justify-end">
-                <button onClick={onClose} className="text-ink-muted">
+                <button type="button" onClick={onClose} className="text-ink-muted">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -320,7 +320,7 @@ function Picker({
             <p className="mt-1 text-sm text-primary/60">{t('resch.pickSub')}</p>
 
             <div className="mt-6 flex items-center justify-between">
-              <button
+              <button type="button"
                 onClick={() =>
                   setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1))
                 }
@@ -331,7 +331,7 @@ function Picker({
               <p className="font-bold text-primary">
                 {new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate)}
               </p>
-              <button
+              <button type="button"
                 onClick={() =>
                   setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1))
                 }
@@ -359,7 +359,7 @@ function Picker({
                 const isUnavailable = isPast || isClosed || isBlocked;
                 const isRed = isClosed || isBlocked;
                 return (
-                  <button
+                  <button type="button"
                     key={i}
                     disabled={isUnavailable}
                     onClick={() => setSelectedDate(d)}
@@ -395,7 +395,7 @@ function Picker({
                 {slots.map((s) => {
                   const isSel = selectedStartTime === s.start;
                   return (
-                    <button
+                    <button type="button"
                       key={s.start}
                       onClick={() => setSelectedStartTime(s.start)}
                       className={cn(
@@ -413,7 +413,7 @@ function Picker({
               </div>
             )}
 
-            <button
+            <button type="button"
               disabled={!selectedStartTime}
               onClick={() => setConfirming(true)}
               className={cn(

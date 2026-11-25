@@ -137,7 +137,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                       </option>
                     ))}
                   </select>
-                  <button
+                  <button type="button"
                     onClick={() => setToRemove(m)}
                     className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
                     title={t('sup.unlinkTitle')}
@@ -309,7 +309,7 @@ function AddMemberModal({
     >
       <div className="concentric mb-4 flex border border-divider bg-bg">
         {(['existing', 'new'] as Mode[]).map((m) => (
-          <button
+          <button type="button"
             key={m}
             onClick={() => setMode(m)}
             className={cn(

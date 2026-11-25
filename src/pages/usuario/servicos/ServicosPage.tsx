@@ -249,7 +249,7 @@ export default function ServicosPage() {
                 title={nomeComercial || t('nav.servicos')}
                 className="mb-0 flex-1 border-0 pb-0"
                 actions={
-                  <button onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
+                  <button type="button" onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
                     <Search className="h-5 w-5" />
                   </button>
                 }
@@ -263,7 +263,7 @@ export default function ServicosPage() {
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={t('cli.svcs.searchPlaceholder')}
                 />
-                <button onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
+                <button type="button" onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -334,7 +334,7 @@ export default function ServicosPage() {
             {/* Filtros */}
             <div className="flex items-center gap-3">
               <div className="relative flex-1" ref={categoryMenuRef}>
-                <button
+                <button type="button"
                   onClick={() => setShowCategoryMenu((v) => !v)}
                   className="flex h-12 w-full items-center justify-between rounded-[12px] bg-white px-4 text-left border border-primary/10 shadow-card"
                 >
@@ -350,7 +350,7 @@ export default function ServicosPage() {
                   <div
                     className="absolute left-0 right-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-[12px] bg-white py-2 shadow-elev"
                   >
-                    <button
+                    <button type="button"
                       onClick={() => {
                         setCategoriaSelecionada(null);
                         setShowCategoryMenu(false);
@@ -360,7 +360,7 @@ export default function ServicosPage() {
                       {t('cli.svcs.all')}
                     </button>
                     {categoriasDisponiveis.map((cat) => (
-                      <button
+                      <button type="button"
                         key={cat}
                         onClick={() => {
                           setCategoriaSelecionada(cat);
@@ -375,7 +375,7 @@ export default function ServicosPage() {
                 )}
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => setShowFilters(true)}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] transition"
                 style={{
@@ -500,7 +500,7 @@ export default function ServicosPage() {
 
 function TabItem({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       aria-pressed={active}
       className={cn(
@@ -606,7 +606,16 @@ function PackageCard({
   const showOferta = promo || isVinculadoPromocao;
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        // Só quando o foco está no próprio cartão (não nos botões de dentro).
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className="flex cursor-pointer gap-4 rounded-[15px] bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-elev active:scale-[.99] shadow-card border border-accent/10"
     >
       <div className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[12px]">
@@ -677,7 +686,7 @@ function PackageCard({
           </span>
         </div>
 
-        <button
+        <button type="button"
           onClick={(e) => {
             e.stopPropagation();
             onClick();
@@ -851,7 +860,7 @@ function DetalhesTab({
             </p>
           </div>
           {endereco && (
-            <button
+            <button type="button"
               onClick={onMap}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 h-12 text-base font-semibold text-white sm:w-auto sm:shrink-0 bg-primary"
             >
@@ -1129,7 +1138,7 @@ function ContactItem({
         <p className="text-xs font-semibold text-ink/40">{title}</p>
         <p className="text-sm font-semibold text-ink">{value}</p>
       </div>
-      <button
+      <button type="button"
         onClick={action.onClick}
         className="link-action inline-flex items-center gap-1 text-xs"
       >
@@ -1171,7 +1180,7 @@ function SearchResults({
           const promo = isServicePromo(s);
           return (
             <li key={s.id}>
-              <button
+              <button type="button"
                 onClick={() => onSelect(s)}
                 className="flex w-full items-center gap-3 px-1 py-3 text-left"
               >
@@ -1230,10 +1239,13 @@ function FilterModal({
   const options: SortBy[] = ['Popularidade', 'Preço: Menor', 'Preço: Maior', 'A-Z'];
   return (
     <div
+      role="presentation"
       className="modal-overlay"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-xl overflow-y-auto p-6"
       >
@@ -1243,7 +1255,7 @@ function FilterModal({
           >
             {t('cli.svcs.advFiltersTitle')}
           </h3>
-          <button onClick={onClose}>
+          <button type="button" onClick={onClose}>
             <X className="h-5 w-5 text-primary" />
           </button>
         </div>
@@ -1289,13 +1301,13 @@ function FilterModal({
           </div>
         </div>
 
-        <button
+        <button type="button"
           onClick={onClose}
           className="inline-flex items-center justify-center mt-6 w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
         >
           {t('cli.svcs.applyFilters')}
         </button>
-        <button
+        <button type="button"
           onClick={onClear}
           className="mt-3 block w-full text-center text-sm font-bold text-status-error hover:underline"
         >

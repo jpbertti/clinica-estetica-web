@@ -160,7 +160,7 @@ function EvaluationCard({
           </p>
         </div>
         {editavel && (
-          <button
+          <button type="button"
             onClick={onEdit}
             className="link-action text-xs"
           >

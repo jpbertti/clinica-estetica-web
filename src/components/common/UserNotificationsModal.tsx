@@ -182,7 +182,7 @@ export function UserNotificationsModal({
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.fechar')}>
+            <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.fechar')}>
               <X className="h-5 w-5" />
             </button>
             <h2 className="font-display text-2xl font-bold text-primary">{t('common.notificacoes')}</h2>
@@ -191,7 +191,7 @@ export function UserNotificationsModal({
           {tabs && <div className="mt-3">{tabs}</div>}
           {novas.length > 0 && (
             <div className="mt-3 flex justify-center">
-              <button onClick={marcarTodas} className="link-action text-xs">
+              <button type="button" onClick={marcarTodas} className="link-action text-xs">
                 {t('un.markAllRead')}
               </button>
             </div>
@@ -244,7 +244,7 @@ function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   const lang = useI18n((s) => s.lang);
   const { titulo, mensagem } = renderNotif(n, lang, t);
   return (
-    <button
+    <button type="button"
       onClick={onTap}
       className="relative block w-full rounded-[20px] bg-white p-4 text-left shadow-card transition-shadow hover:shadow-elev"
       style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined }}
@@ -302,10 +302,10 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
   const { titulo, mensagem } = renderNotif(n, lang, t);
 
   return (
-    <div className="modal-overlay z-[60]" onClick={onClose}>
-      <div className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
+      <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h3 className="font-display text-base font-bold text-primary">{t('un.detailTitle')}</h3>

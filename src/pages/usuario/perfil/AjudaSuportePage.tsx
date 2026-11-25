@@ -155,7 +155,7 @@ export default function AjudaSuportePage() {
         <div className="py-8 px-4 md:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4">
             {categorias.map((c) => (
-              <button
+              <button type="button"
                 key={c.title}
                 onClick={() => setActiveTitle(c.title)}
                 className="flex flex-col items-center justify-center rounded-[16px] p-5 transition hover:shadow-elev bg-bg-card border border-primary/5" style={{ aspectRatio: '1.4 / 1' }}
@@ -228,7 +228,7 @@ function ContactItem({
   onClick: () => void;
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="flex w-full items-center gap-4 rounded-[16px] bg-white p-4 text-left transition hover:shadow-elev border border-primary/5"
     >
@@ -262,11 +262,11 @@ function FAQSheet({
   onClose: () => void;
 }) {
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={onClose}
     >
-      <div
+      <div role="presentation"
         onClick={(e) => e.stopPropagation()}
         className="modal-panel max-w-2xl bg-bg"
       >
@@ -277,7 +277,7 @@ function FAQSheet({
             >
               {title}
             </h3>
-            <button onClick={onClose}>
+            <button type="button" onClick={onClose}>
               <X className="h-5 w-5 text-primary" />
             </button>
           </div>

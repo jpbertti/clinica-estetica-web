@@ -95,7 +95,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
 
   return (
     <>
-      <button
+      <button type="button"
         onClick={abrir}
         onPointerEnter={preCarregar}
         onFocus={preCarregar}

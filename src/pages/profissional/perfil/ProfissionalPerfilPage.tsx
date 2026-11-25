@@ -101,7 +101,7 @@ export default function ProfissionalPerfilPage() {
           <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white shadow-elev">
             <Avatar src={userAvatarUrl} name={userNome} size={null} className="h-full w-full text-5xl" />
           </div>
-          <button
+          <button type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-accent text-white shadow-card hover:opacity-90 disabled:opacity-50"

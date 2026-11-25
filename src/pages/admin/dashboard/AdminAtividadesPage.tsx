@@ -161,7 +161,7 @@ export default function AdminAtividadesPage() {
             </select>
           </div>
           <div className="flex items-end gap-2">
-            <button
+            <button type="button"
               onClick={() => setNewestFirst((v) => !v)}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-divider bg-white px-3 h-11 text-sm font-semibold text-primary hover:bg-bg"
               title={t('admin.act.invertOrder')}
@@ -170,7 +170,7 @@ export default function AdminAtividadesPage() {
               {newestFirst ? t('admin.act.newest') : t('admin.act.oldest')}
             </button>
             {hasFilters && (
-              <button
+              <button type="button"
                 onClick={clearFilters}
                 className="rounded-lg border border-divider bg-white p-3 text-ink-muted hover:text-status-error"
                 title={t('admin.act.clearFilters')}
@@ -268,7 +268,7 @@ function ActivityCard({ a, onClick }: { a: DashboardAtividade; onClick: () => vo
   const hh = String(date.getHours()).padStart(2, '0');
   const mi = String(date.getMinutes()).padStart(2, '0');
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className={cn(
         'relative flex w-full items-start gap-3 overflow-hidden rounded-2xl bg-white p-4 text-left shadow-card hover:bg-bg',

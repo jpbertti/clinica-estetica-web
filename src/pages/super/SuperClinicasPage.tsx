@@ -101,14 +101,14 @@ export default function SuperClinicasPage() {
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-end gap-1">
-                <button
+                <button type="button"
                   onClick={() => navigate(`/super/clinicas/${c.id}`)}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-primary hover:bg-bg"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   {t('ana.edit')}
                 </button>
-                <button
+                <button type="button"
                   onClick={() => toggleAtivo(c)}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold hover:bg-bg',

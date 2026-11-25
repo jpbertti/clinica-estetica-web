@@ -497,7 +497,7 @@ function ProductsList({ products, onOpenDetail }: { products: any[]; onOpenDetai
       <ul className="divide-y divide-divider">
         {products.map((p) => (
           <li key={p.id}>
-            <button
+            <button type="button"
               onClick={() => onOpenDetail(p)}
               className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-bg"
             >
@@ -601,7 +601,7 @@ function EvaluationsList({
       <ul className="divide-y divide-divider">
         {evaluations.map((ev) => (
           <li key={ev.id}>
-            <button
+            <button type="button"
               onClick={() => onOpenDetail(ev)}
               className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-bg"
             >

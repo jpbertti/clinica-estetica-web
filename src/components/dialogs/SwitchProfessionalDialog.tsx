@@ -123,7 +123,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         <ul className="-mx-2 divide-y divide-divider">
           {profs.map((p) => (
             <li key={p.id}>
-              <button
+              <button type="button"
                 onClick={() => handlePick(p)}
                 disabled={saving}
                 className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-bg disabled:opacity-50"

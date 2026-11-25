@@ -25,7 +25,7 @@ export default function AvaliacaoSucessoPage() {
       description={<>{t('succ.review.descA')}{nomeComercial}{t('succ.review.descB')}</>}
       primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
       secondary={
-        <button onClick={() => navigate('/historico-avaliacoes')} className="link-action w-full py-3 text-sm">
+        <button type="button" onClick={() => navigate('/historico-avaliacoes')} className="link-action w-full py-3 text-sm">
           {t('succ.review.viewMine')}
         </button>
       }

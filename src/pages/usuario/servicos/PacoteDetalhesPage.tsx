@@ -165,7 +165,7 @@ export default function PacoteDetalhesPage() {
                 )}
 
                 {/* Desktop CTA inline */}
-                <button
+                <button type="button"
                   onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
                   className="inline-flex items-center justify-center mt-8 hidden w-full rounded-xl h-12 text-base font-semibold text-white lg:inline-flex bg-primary"
                 >
@@ -177,7 +177,7 @@ export default function PacoteDetalhesPage() {
         </div>
 
         <StickyActionBar mobileOnly stack>
-          <button
+          <button type="button"
             onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
           >

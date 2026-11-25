@@ -300,10 +300,10 @@ function CategoriasList({
                 {count} {count === 1 ? t('srv.procedure1') : t('srv.procedureN')}
               </p>
             </div>
-            <button onClick={() => onEdit(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary">
+            <button type="button" onClick={() => onEdit(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary">
               <Pencil className="h-4 w-4" />
             </button>
-            <button onClick={() => onDelete(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-status-error">
+            <button type="button" onClick={() => onDelete(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-status-error">
               <Trash2 className="h-4 w-4" />
             </button>
           </Card>
@@ -375,10 +375,10 @@ function ProcedimentosList({
                 <span className="font-semibold text-primary">{s.ativo ? t('common.ativo') : t('common.inativo')}</span>
               </label>
               <div className="flex gap-1">
-                <button onClick={() => onEdit(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
+                <button type="button" onClick={() => onEdit(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button onClick={() => onDelete(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
+                <button type="button" onClick={() => onDelete(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -447,10 +447,10 @@ function PacotesList({
                 <span className="font-semibold text-primary">{p.ativo ? t('common.ativo') : t('common.inativo')}</span>
               </label>
               <div className="flex gap-1">
-                <button onClick={() => onEdit(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
+                <button type="button" onClick={() => onEdit(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button onClick={() => onDelete(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
+                <button type="button" onClick={() => onDelete(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>

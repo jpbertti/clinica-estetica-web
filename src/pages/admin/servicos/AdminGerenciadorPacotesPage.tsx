@@ -147,13 +147,13 @@ export default function AdminGerenciadorPacotesPage() {
                     <span className="font-semibold text-primary">{p.ativo ? t('common.ativo') : t('common.inativo')}</span>
                   </label>
                   <div className="flex gap-1">
-                    <button
+                    <button type="button"
                       onClick={() => navigate('/admin/servicos/pacotes/editar', { state: { pacote: p } })}
                       className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => setDeleteTarget(p)}
                       className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error"
                     >

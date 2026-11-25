@@ -74,7 +74,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
               <span className="rounded-full bg-primary/10 p-2 text-primary">
                 <FileText className="h-5 w-5" />
               </span>
-              <button onClick={() => onOpen(f.id)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => onOpen(f.id)} className="min-w-0 flex-1 text-left">
                 <p className="font-semibold text-primary">
                   Ficha {f.modeloNome ?? f.tipo}
                 </p>
@@ -85,7 +85,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
                 </p>
               </button>
               {canDelete && (
-                <button
+                <button type="button"
                   onClick={() => setToDelete(f)}
                   className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
                   title="Excluir"
@@ -145,7 +145,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
 
 function TipoCard({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="flex flex-col items-center gap-2 rounded-xl border border-divider p-5 text-primary transition-colors hover:border-primary hover:bg-primary-50"
     >

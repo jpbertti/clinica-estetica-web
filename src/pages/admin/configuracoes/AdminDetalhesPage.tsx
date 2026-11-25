@@ -273,7 +273,7 @@ export default function AdminDetalhesPage() {
                       placeholder={t('det.handlePlaceholder')}
                     />
                   </div>
-                  <button
+                  <button type="button"
                     onClick={() => removeRede(i)}
                     className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg text-status-error hover:bg-status-error/10"
                     aria-label={t('common.remover')}
@@ -292,13 +292,13 @@ export default function AdminDetalhesPage() {
             {t('det.alsoShown')}
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
+            <button type="button"
               onClick={() => navigate('/admin/horarios')}
               className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >
               <Clock className="h-4 w-4" /> {t('det.serviceHours')}
             </button>
-            <button
+            <button type="button"
               onClick={() => navigate('/admin/configuracoes')}
               className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
             >

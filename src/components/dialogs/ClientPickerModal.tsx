@@ -60,7 +60,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
         />
 
         {allowClear && (
-          <button
+          <button type="button"
             onClick={() => { onSelect(null); onClose(); }}
             className={cn(
               'flex w-full items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left transition',
@@ -82,7 +82,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
             <EmptyState variant="compact" icon={<Users />} title={t('cp.empty')} />
           ) : (
             clients.map((c) => (
-              <button
+              <button type="button"
                 key={c.id}
                 onClick={() => { onSelect(c); onClose(); }}
                 className={cn(

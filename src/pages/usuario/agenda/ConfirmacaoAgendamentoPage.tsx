@@ -54,7 +54,7 @@ export default function ConfirmacaoAgendamentoPage() {
     return (
       <div className="p-6">
         <p>{t('cfm.noData')}</p>
-        <button onClick={() => navigate(prefix || '/')} className="mt-3 text-primary underline">
+        <button type="button" onClick={() => navigate(prefix || '/')} className="mt-3 text-primary underline">
           {t('common.voltar')}
         </button>
       </div>

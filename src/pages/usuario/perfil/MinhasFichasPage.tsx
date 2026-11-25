@@ -40,7 +40,7 @@ export default function MinhasFichasPage() {
           ) : (
             <div className="space-y-3">
               {items.map((f) => (
-                <button
+                <button type="button"
                   key={f.id}
                   onClick={() => navigate(`/minha-ficha/${f.id}`)}
                   className="flex w-full items-center gap-4 rounded-[20px] bg-white p-5 text-left transition hover:shadow-elev border border-accent/10 shadow-card"

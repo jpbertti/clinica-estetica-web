@@ -105,8 +105,6 @@ clinica_estetica_web/
 │   │   ├── supabase.ts          # cliente Supabase JS (substitui supabase_flutter)
 │   │   └── cn.ts                # helper clsx + tailwind-merge
 │   ├── theme/
-│   │   ├── colors.ts            # paleta exata do app_colors.dart
-│   │   └── textStyles.ts        # tipografia do app_text_styles.dart
 │   ├── types/models.ts          # TODOS os models Dart como interfaces TS
 │   ├── stores/
 │   │   ├── auth.ts              # AuthService → Zustand (login/logout/role)

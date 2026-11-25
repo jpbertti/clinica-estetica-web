@@ -78,8 +78,7 @@ export const router = createBrowserRouter([
   { path: '/termos', element: lazyPage(() => import('@/pages/legal/TermosUsoPage')) },
   { path: '/status', element: lazyPage(() => import('@/pages/status/StatusPage')) },
 
-  // Landing page de marketing (pública, sem guard — raiz do site). A versão anterior
-  // (pages/landing/LandingPage.tsx) fica guardada fora do ar, sem rota.
+  // Landing page de marketing (pública, sem guard — raiz do site).
   { path: '/', element: lazyPage(() => import('@/pages/landing/LandingNovaPage')) },
   { path: '/nova', element: <Navigate to="/" replace /> },
 
@@ -112,7 +111,6 @@ export const router = createBrowserRouter([
       { path: '/meus-produtos', element: lazyPage(() => import('@/pages/usuario/perfil/MeusProdutosPage')) },
       { path: '/fidelidade', element: lazyPage(() => import('@/pages/usuario/perfil/ClienteFidelidadePage')) },
       { path: '/perfil', element: lazyPage(() => import('@/pages/usuario/perfil/PerfilPage')) },
-      { path: '/notificacoes', element: lazyPage(() => import('@/pages/usuario/notificacoes/NotificacoesPage')) },
       { path: '/historico-avaliacoes', element: lazyPage(() => import('@/pages/usuario/perfil/HistoricoAvaliacoesPage')) },
       { path: '/ajuda-suporte', element: lazyPage(() => import('@/pages/usuario/perfil/AjudaSuportePage')) },
       { path: '/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
@@ -209,7 +207,6 @@ export const router = createBrowserRouter([
       { path: '/profissional/relatorios', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalRelatoriosPage')) },
       { path: '/profissional/relatorios/detalhes/:category', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage')) },
       { path: '/profissional/perfil', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalPerfilPage')) },
-      { path: '/profissional/notificacoes', element: lazyPage(() => import('@/pages/profissional/notificacoes/ProfissionalNotificacoesPage')) },
       { path: '/profissional/gerenciar-agenda', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalConfigAgendaPage')) },
       { path: '/profissional/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
       { path: '/profissional/clientes/:id', element: lazyPage(() => import('@/pages/admin/clientes/AdminDetalhesClientePage')) },

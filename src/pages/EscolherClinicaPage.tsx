@@ -46,7 +46,7 @@ export default function EscolherClinicaPage() {
               {admin ? t('pick.adminHint') : ''}
             </p>
           </div>
-          <button
+          <button type="button"
             onClick={() => logout().then(() => navigate('/login', { replace: true }))}
             className="inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
           >
@@ -73,7 +73,7 @@ export default function EscolherClinicaPage() {
             const isAdminPapel = c.papel === 'admin';
             return (
               <li key={c.clinicaId}>
-                <button
+                <button type="button"
                   onClick={() => handlePick(c.clinicaId)}
                   className={cn(
                     'flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card transition hover:shadow-elev',

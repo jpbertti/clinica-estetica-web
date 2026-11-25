@@ -79,7 +79,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div
+    <div role="presentation"
       className="modal-overlay"
       onClick={() => {
         if (!disableBackdropClose) onClose();
@@ -105,7 +105,7 @@ export function Modal({
               {title && <h2 id={titleId} className="font-display text-xl font-bold text-primary">{title}</h2>}
               {subtitle && <p className="text-xs text-ink-muted">{subtitle}</p>}
             </div>
-            <button
+            <button type="button"
               onClick={onClose}
               className="rounded-full p-1 text-ink-muted hover:bg-bg hover:text-primary"
               aria-label="Fechar"

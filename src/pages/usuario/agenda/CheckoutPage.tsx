@@ -161,7 +161,7 @@ export default function CheckoutPage() {
     return (
       <div className="p-6">
         <p>{t('chk.noData')}</p>
-        <button onClick={() => navigate('/agenda', { replace: true })} className="mt-3 text-primary underline">
+        <button type="button" onClick={() => navigate('/agenda', { replace: true })} className="mt-3 text-primary underline">
           {t('chk.goAgenda')}
         </button>
       </div>
@@ -400,7 +400,7 @@ export default function CheckoutPage() {
                 >
                   {pixData.payload}
                 </div>
-                <button
+                <button type="button"
                   onClick={copiarPix}
                   className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white bg-primary"
                 >
@@ -467,7 +467,7 @@ export default function CheckoutPage() {
           </div>
 
           {!pixData && (
-            <button
+            <button type="button"
               disabled={loading || !podeConfirmar}
               onClick={confirmar}
               className="mt-4 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60 bg-primary"
@@ -499,7 +499,7 @@ function MetodoBtn({
   label: string;
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className={cn(
         'flex items-center justify-center gap-2 rounded-[15px] py-3 text-sm font-bold transition',
@@ -528,7 +528,7 @@ function ValorBtn({
   subtitle: string;
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="rounded-[15px] p-3 text-left transition"
       style={

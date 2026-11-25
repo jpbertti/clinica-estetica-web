@@ -72,14 +72,14 @@ export class ErrorBoundary extends Component<Props, State> {
           </pre>
         )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button
+          <button type="button"
             onClick={this.handleReload}
             className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-bold text-white shadow-card transition-opacity hover:opacity-90 bg-primary"
           >
             <RefreshCw className="h-4 w-4" />
             Recarregar
           </button>
-          <button
+          <button type="button"
             onClick={this.handleHome}
             className="inline-flex items-center gap-2 rounded-lg border px-5 py-3 text-sm font-bold transition-colors hover:bg-black/5 border-accent/40 text-primary"
           >

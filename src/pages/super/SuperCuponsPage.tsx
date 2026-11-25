@@ -278,7 +278,7 @@ function MenuCupom({
       </button>
       {aberto && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
+          <div role="presentation" className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
           <div className="absolute right-0 z-50 mt-1 w-52 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
             {item(<Pencil />, t('scp.edit'), onEditar)}
             {item(cupom.ativo ? <Power /> : <Check />, cupom.ativo ? t('scp.deactivate') : t('scp.activate'), onAlternar)}

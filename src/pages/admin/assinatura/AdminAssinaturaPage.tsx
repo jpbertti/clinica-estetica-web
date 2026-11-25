@@ -464,7 +464,7 @@ function LinhaForma({
       </button>
       {menuAberto && (
         <>
-          <div className="fixed inset-0 z-40" onClick={onFecharMenu} />
+          <div role="presentation" className="fixed inset-0 z-40" onClick={onFecharMenu} />
           <div className="absolute right-4 top-full z-50 -mt-2 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
             {itens.map((it) => (
               <button

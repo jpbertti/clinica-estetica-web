@@ -39,7 +39,7 @@ export default function ClienteTermoPage() {
     return (
       <div className="p-6">
         <EmptyState title={t('cli.termoView.notFound')} />
-        <button onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">{t('common.voltar')}</button>
+        <button type="button" onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">{t('common.voltar')}</button>
       </div>
     );
   }
