@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera, Sparkles, Star, X, CalendarX } from 'lucide-react';
+import { Camera, Star, X, CalendarX } from 'lucide-react';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
-import { Spinner } from '@/components/ui/Spinner';
+import { useT, useI18n } from '@/i18n';
+import { capitalize } from '@/utils/format';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
-import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
+import { Textarea } from '@/components/ui/Textarea';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   const TAGS = [
     t('cli.eval.tag1'),
     t('cli.eval.tag2'),
@@ -214,212 +216,144 @@ export default function AvaliarAtendimentoPage() {
     }
   };
 
-  return (
-    <div
-      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('apd.rate')} className="mb-0" />
-        </div>
+  const dt = new Date(appointment.dataHora);
+  const quando = capitalize(
+    new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(dt).replace(/\./g, ''),
+  );
 
-        <div className="space-y-10 py-8 md:py-10 lg:py-12 px-4 md:px-6 lg:px-8">
-          {/* Context card */}
-          <div
-            className="flex items-center gap-4 rounded-[16px] bg-bg-card p-4 border border-primary/5" style={{ boxShadow: `0 4px 10px ${COLOR_PRIMARY}0D` }}
-          >
-            <div
-              className="h-16 w-16 shrink-0 overflow-hidden rounded-full"
-              style={{ border: `2px solid ${COLOR_ACCENT}33` }}
-            >
-              <Avatar
-                src={appointment.profissionalAvatar}
-                name={appointment.profissionalNome}
-                size={null}
-                className="h-full w-full text-2xl"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p
-                className="meta-label"
-              >
-                {t('common.procedimento')}
-              </p>
-              <p
-                className="text-lg font-bold text-primary"
-              >
-                {appointment.servicoNome ?? t('common.procedimento')}
-              </p>
-              <p
-                className="text-sm font-medium text-ink-muted"
-              >
-                {appointment.profissionalNome ?? t('common.profissional')}
+  return (
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={t('apd.rate')} className="mb-0" />
+
+        <div className="space-y-8 py-6">
+          {/* Qual atendimento */}
+          <div className="flex items-center gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+            <Avatar src={appointment.profissionalAvatar} name={appointment.profissionalNome} size={56} className="text-xl" />
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold text-primary">{appointment.servicoNome ?? t('common.procedimento')}</p>
+              <p className="text-sm text-ink-muted">
+                {appointment.profissionalNome ?? t('common.profissional')} · <span className="num">{quando}</span>
               </p>
             </div>
           </div>
 
-          {/* Rating */}
-          <div className="text-center">
-            <h2
-              className="font-display text-2xl font-bold md:text-3xl text-primary"
+          {/* Nota */}
+          <section>
+            <p className="eyebrow">{t('cli.eval.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.eval.howWas')}</h2>
+            <p className="mt-1 text-sm text-ink-muted">{t('cli.eval.opinionMatters')}</p>
+            <div
+              role="radiogroup"
+              aria-label={t('cli.eval.howWas')}
+              className="mt-4 flex justify-center gap-1 rounded-2xl bg-bg-card px-4 py-5 shadow-card sm:gap-3"
             >
-              {t('cli.eval.howWas')}
-            </h2>
-            <p
-              className="mt-2 text-sm font-medium text-ink-muted"
-            >
-              {t('cli.eval.opinionMatters')}
-            </p>
-            <div className="mt-8 flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button type="button"
+                <button
+                  type="button"
                   key={n}
+                  role="radio"
+                  aria-checked={rating === n}
                   onClick={() => setRating(n)}
-                  className="px-1"
+                  className="press grid h-14 w-14 place-items-center rounded-full transition-colors hover:bg-accent/10"
                   aria-label={`${n} ${t('cli.eval.stars')}`}
                 >
                   <Star
-                    className="h-12 w-12 transition md:h-14 md:w-14"
-                    style={{
-                      color: n <= rating ? COLOR_ACCENT : `${COLOR_ACCENT}99`,
-                      fill: n <= rating ? COLOR_ACCENT : 'transparent',
-                    }}
+                    className={cn(
+                      'h-10 w-10 text-accent-bright transition-colors duration-fast',
+                      n <= rating ? 'fill-current' : 'fill-transparent opacity-60',
+                    )}
                   />
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* Tags */}
-          <div className="text-center">
-            <p
-              className="text-xs font-semibold text-primary/50"
-            >
-              {t('cli.eval.highlights')}
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {TAGS.map((tag) => {
-                const isSel = selectedTags.has(tag);
-                return (
-                  <button type="button"
-                    key={tag}
-                    onClick={() => toggleTag(tag)}
-                    className="rounded-full px-4 py-2 text-xs font-bold transition"
-                    style={{
-                      backgroundColor: isSel ? COLOR_PRIMARY : COLOR_WHITE,
-                      color: isSel ? COLOR_WHITE : COLOR_PRIMARY,
-                      border: `1px solid ${isSel ? COLOR_PRIMARY : `${COLOR_PRIMARY}1A`}`,
-                      boxShadow: isSel ? `0 4px 8px ${COLOR_PRIMARY}4D` : 'none',
-                    }}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Detalhes opcionais */}
+          <section>
+            <p className="eyebrow">{t('cli.eval.detailsEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.eval.detailsTitle')}</h2>
 
-          {/* Comment */}
-          <div>
-            <p
-              className="mb-2 ml-1 text-sm font-bold text-primary"
-            >
-              {t('cli.eval.commentLabel')}
-            </p>
-            <textarea
-              rows={4}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder={t('cli.eval.commentPlaceholder')}
-              className="input-field"
-            />
-          </div>
-
-          {/* Photos */}
-          <div>
-            <p
-              className="mb-3 ml-1 text-sm font-bold text-primary"
-            >
-              {t('cli.eval.photosLabel')}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              {previews.map((url, i) => (
-                <div key={i} className="relative">
-                  <img loading="lazy" decoding="async"
-                    src={url}
-                    className="h-24 w-24 rounded-[16px] object-cover"
-                    alt=""
-                  />
-                  <button type="button"
-                    onClick={() => removeImage(i)}
-                    className="absolute -right-2 -top-2 rounded-full bg-status-error p-1 text-white"
-                    aria-label={t('cli.eval.removePhoto')}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+            <div className="mt-4 space-y-6">
+              <div>
+                <p className="label">{t('cli.eval.highlights')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {TAGS.map((tag) => {
+                    const sel = selectedTags.has(tag);
+                    return (
+                      <button
+                        type="button"
+                        key={tag}
+                        onClick={() => toggleTag(tag)}
+                        aria-pressed={sel}
+                        className={cn(
+                          'press h-9 rounded-full border px-4 text-sm font-semibold transition-colors duration-fast',
+                          sel
+                            ? 'border-primary bg-primary text-white'
+                            : 'border-divider bg-bg-card text-primary hover:border-primary/40',
+                        )}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
-              {images.length < 3 && (
-                <button type="button"
-                  onClick={pickImage}
-                  className="flex h-24 w-24 flex-col items-center justify-center rounded-[16px] bg-bg-card"
-                  style={{
-                    border: `2px solid ${COLOR_ACCENT}4D`,
-                  }}
-                >
-                  <Camera className="h-7 w-7 text-accent-bright" />
-                  <span
-                    className="mt-1 text-xs font-extrabold text-accent"
-                  >
-                    {t('cli.eval.add')}
-                  </span>
-                </button>
-              )}
+              </div>
+
+              <Textarea
+                label={t('cli.eval.commentLabel')}
+                rows={4}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={t('cli.eval.commentPlaceholder')}
+              />
+
+              <div>
+                <p className="label">{t('cli.eval.photosLabel')}</p>
+                <div className="flex flex-wrap gap-3">
+                  {previews.map((url, i) => (
+                    <div key={url} className="relative">
+                      <img loading="lazy" decoding="async" src={url} className="h-20 w-20 rounded-xl object-cover" alt="" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(i)}
+                        className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-status-error text-white shadow-card"
+                        aria-label={t('cli.eval.removePhoto')}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {images.length < 3 && (
+                    <button
+                      type="button"
+                      onClick={pickImage}
+                      className="press flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-divider bg-bg-card text-primary transition-colors hover:bg-bg"
+                    >
+                      <Camera className="h-6 w-6 text-accent-bright" />
+                      <span className="text-xs font-semibold">{t('cli.eval.add')}</span>
+                    </button>
+                  )}
+                </div>
+                {images.length === 0 && <p className="mt-1 text-xs text-ink-muted">{t('cli.eval.photosHint')}</p>}
+                <input ref={fileRef} type="file" accept="image/*" onChange={onFileChange} className="hidden" />
+              </div>
             </div>
-            {images.length === 0 && (
-              <p
-                className="mt-2 ml-1 text-xs italic text-ink-muted"
-              >
-                {t('cli.eval.photosHint')}
-              </p>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={onFileChange}
-              className="hidden"
-            />
-          </div>
+          </section>
 
-          {error && (
-            <p className="text-sm font-semibold text-status-error">{error}</p>
-          )}
-
-          {/* Submit */}
-          <button type="button"
-            disabled={!canSubmit || submitting}
-            onClick={submit}
-            className="inline-flex w-full items-center justify-center gap-3 rounded-xl h-12 text-base font-semibold transition disabled:cursor-not-allowed text-white" style={{ backgroundColor: canSubmit ? COLOR_PRIMARY : `${COLOR_PRIMARY}4D` }}
-          >
-            {submitting ? (
-              <Spinner size="sm" className="text-white" />
-            ) : (
-              <>
-                <span>{t('cli.eval.submit')}</span>
-                <Sparkles
-                  className="h-5 w-5"
-                  style={{
-                    color: canSubmit ? COLOR_ACCENT : `${COLOR_WHITE}80`,
-                  }}
-                />
-              </>
-            )}
-          </button>
-
-          <div className="h-6" />
+          {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
         </div>
       </div>
+
+      <StickyActionBar stack>
+        {/* Mesma largura da coluna do conteúdo. */}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+          {!canSubmit && <p className="text-center text-sm text-ink-muted">{t('cli.eval.pickStars')}</p>}
+          <Button size="lg" className="w-full" disabled={!canSubmit} loading={submitting} onClick={submit}>
+            {t('cli.eval.submit')}
+          </Button>
+        </div>
+      </StickyActionBar>
     </div>
   );
 }

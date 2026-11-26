@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Eye, Pencil, Printer, Save } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CalendarDays, ClipboardList, Info, Sparkles, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { LinhaResumo } from '@/components/common/LinhaResumo';
 import { Button } from '@/components/ui/Button';
-import { Loading } from '@/components/common/Loading';
+import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { getSchema, type FichaAudience } from '@/features/anamnese/schema';
 import type { FichaSchema } from '@/features/anamnese/schema/types';
@@ -17,16 +19,17 @@ import { FichaPrint } from '@/features/anamnese/components/FichaPrint';
 import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseValues';
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
 import type { FichaAnamneseModel } from '@/types/models';
-import { dateTimeBR } from '@/utils/format';
-import { useT } from '@/i18n';
+import { dataHoraCurta } from '@/utils/format';
+import { useT, useI18n } from '@/i18n';
 
 // O cliente só edita as seções de auto-relato.
 const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
+const NENHUMA = new Set<FichaAudience>();
 
 export default function ClienteFichaPage() {
   const { fichaId = '' } = useParams<{ fichaId: string }>();
-  const navigate = useNavigate();
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { nomeComercial, logoUrl } = useAppConfig();
   const userNome = useAuth((s) => s.userNome);
 
@@ -64,11 +67,13 @@ export default function ClienteFichaPage() {
   }, [fichaId]);
 
   const handleSave = async () => {
+    if (!ficha) return;
     setSaving(true);
     try {
       // O cliente só pode gravar respostas_cliente (o banco também garante isso).
       const { cliente } = splitRespostas(schema, values);
       await anamneseRepo.update(fichaId, { respostasCliente: cliente });
+      setFicha({ ...ficha, respostasCliente: cliente });
       toast.success(t('ana.saved'));
       setEditing(false);
     } catch (e: any) {
@@ -78,84 +83,99 @@ export default function ClienteFichaPage() {
     }
   };
 
-  if (loading) return <Loading />;
-  if (!ficha) {
-    return (
-      <div className="p-6">
-        <EmptyState title={t('ana.notFound')} />
-        <button type="button" onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">{t('common.voltar')}</button>
-      </div>
-    );
-  }
+  // Desfaz o que foi digitado e volta ao modo leitura.
+  const handleCancel = () => {
+    if (ficha) reset(mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional));
+    setEditing(false);
+  };
+
+  const titulo = ficha ? `${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}` : t('cli.fichas.title');
+  const quando = ficha ? ficha.dataHora ?? ficha.criadoEm : null;
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        back={() => navigate(-1)}
-        title={`${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}`}
-        subtitle={ficha.servicoNome ?? undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              {t('apd.print')}
-            </Button>
-            {editing ? (
-              <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-                {t('common.salvar')}
-              </Button>
-            ) : (
-              <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
-                {t('cli.fichaView.fillMyData')}
-              </Button>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={titulo} className="mb-0" />
+
+        {loading ? (
+          <div className="space-y-4 py-6">
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          </div>
+        ) : !ficha ? (
+          <div className="py-6">
+            <EmptyState icon={<ClipboardList />} title={t('ana.notFound')} />
+          </div>
+        ) : (
+          <div className="space-y-8 py-6">
+            {(ficha.servicoNome || ficha.profissionalNome || quando) && (
+              <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {ficha.servicoNome && (
+                  <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={ficha.servicoNome} destaque />
+                )}
+                {ficha.profissionalNome && (
+                  <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={ficha.profissionalNome} />
+                )}
+                {quando && (
+                  <LinhaResumo icone={<CalendarDays />} label={t('cfm.dateLabel')} valor={dataHoraCurta(quando, lang)} num />
+                )}
+              </div>
             )}
-          </div>
-        }
-      />
 
-      {/* Dados do atendimento vinculado */}
-      {(ficha.servicoNome || ficha.profissionalNome || ficha.dataHora) && (
-        <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
-          {ficha.servicoNome && (
-            <div>
-              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
-              <p className="text-ink">{ficha.servicoNome}</p>
-            </div>
-          )}
-          {ficha.profissionalNome && (
-            <div>
-              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
-              <p className="text-ink">{ficha.profissionalNome}</p>
-            </div>
-          )}
-          <div>
-            <p className="text-xs font-semibold text-ink-muted">{t('cfm.dateLabel')}</p>
-            <p className="text-ink">{dateTimeBR(ficha.dataHora ?? ficha.criadoEm)}</p>
-          </div>
-        </div>
-      )}
+            <section className="space-y-4">
+              <p className="flex items-start gap-3 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" aria-hidden />
+                {editing ? t('cli.fichaView.editInfo') : t('cli.fichaView.readInfo')}
+              </p>
 
-      <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2 text-sm text-ink-muted">
-        <Eye className="h-4 w-4 text-accent" />
-        {editing
-          ? t('cli.fichaView.editInfo')
-          : t('cli.fichaView.readInfo')}
+              <AnamneseForm
+                schema={schema}
+                values={values}
+                setField={setField}
+                editableAudiences={editing ? CLIENTE_AUDIENCES : NENHUMA}
+              />
+            </section>
+          </div>
+        )}
       </div>
 
-      <AnamneseForm
-        schema={schema}
-        values={values}
-        setField={setField}
-        editableAudiences={editing ? CLIENTE_AUDIENCES : new Set()}
-      />
+      {ficha && !loading && (
+        <StickyActionBar stack>
+          {/* Mesma largura da coluna do conteúdo. */}
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+            {editing ? (
+              <>
+                <Button size="lg" className="w-full" loading={saving} onClick={handleSave}>
+                  {t('common.salvar')}
+                </Button>
+                <Button variant="cancel" size="lg" className="w-full" disabled={saving} onClick={handleCancel}>
+                  {t('common.cancelar')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button size="lg" className="w-full" onClick={() => setEditing(true)}>
+                  {t('cli.fichaView.fillMyData')}
+                </Button>
+                <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
+                  {t('apd.print')}
+                </Button>
+              </>
+            )}
+          </div>
+        </StickyActionBar>
+      )}
 
-      <FichaPrint
-        schema={schema}
-        values={values}
-        clinicaNome={nomeComercial}
-        logoUrl={logoUrl}
-        clienteNome={userNome}
-        criadoEm={ficha.criadoEm}
-      />
+      {ficha && (
+        <FichaPrint
+          schema={schema}
+          values={values}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          clienteNome={userNome}
+          criadoEm={ficha.criadoEm}
+        />
+      )}
     </div>
   );
 }

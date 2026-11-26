@@ -9,6 +9,7 @@ import {
   currencyMaskFromCents,
   currencyInputToCents,
   dateBR,
+  parseData,
 } from './format';
 
 describe('currency', () => {
@@ -71,6 +72,10 @@ describe('dateBR', () => {
   });
   it('formata uma data ISO', () => {
     expect(dateBR('2026-05-30T12:00:00')).toBe('30/05/2026');
+  });
+  it('lê data pura (coluna date) no dia certo, sem voltar um dia pelo fuso', () => {
+    expect(dateBR('2026-11-19')).toBe('19/11/2026');
+    expect(parseData('2026-11-19').getDate()).toBe(19);
   });
 });
 

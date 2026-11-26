@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Copy, CreditCard, Gift, ShieldCheck } from 'lucide-react';
+import { CalendarX, Copy, CreditCard, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { appointmentsRepo } from '@/repositories/appointments';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
 import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
-import { COLOR_DIVIDER, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { PixIcon } from '@/components/icons/MarcaIcons';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { Button } from '@/components/ui/Button';
+import { Tabs } from '@/components/ui/Tabs';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -159,12 +161,12 @@ export default function CheckoutPage() {
 
   if (!appointmentId || !data) {
     return (
-      <div className="p-6">
-        <p>{t('chk.noData')}</p>
-        <button type="button" onClick={() => navigate('/agenda', { replace: true })} className="mt-3 text-primary underline">
-          {t('chk.goAgenda')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60dvh]"
+        icon={<CalendarX />}
+        title={t('chk.noData')}
+        action={<Button onClick={() => navigate('/agenda', { replace: true })}>{t('chk.goAgenda')}</Button>}
+      />
     );
   }
 
@@ -267,57 +269,55 @@ export default function CheckoutPage() {
     }
   };
 
-  return (
-    <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
-          {/^\/c\/[^/]+\/checkout/.test(window.location.pathname) && (
-            <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
-          )}
-          <PageHeader back fit title={t('chk.header')} className="mb-0" />
-        </div>
+  const noFluxo = /^\/c\/[^/]+\/checkout/.test(window.location.pathname);
+  const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('chk.alreadyPaid') : t('chk.payNow');
 
-        <div className="px-4 py-6 md:px-6 lg:px-8">
+  return (
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
+        {noFluxo && <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />}
+        <PageHeader back fit title={t('chk.header')} className="mb-0" />
+
+        <div className="space-y-8 py-6">
           {/* Total */}
-          <div className="rounded-[20px] bg-bg-card p-5 shadow-elev">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink">
-                {t('chk.totalToPay')}
-              </span>
-              <span className="num text-2xl font-bold text-primary">
+          <section className="rounded-2xl bg-bg-card p-5 shadow-card">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-ink">{t('chk.totalToPay')}</span>
+              <span key={servicePrice} className="anim-swap num text-2xl font-bold text-primary">
                 {servicePrice}
               </span>
             </div>
-            {rewardDiscount > 0 && (
-              <p className="mt-1 text-right text-xs font-semibold text-primary">
-                {t('pay.discount')}: -{currency(rewardDiscount)} ({selectedReward?.titulo})
-              </p>
+            {(rewardDiscount > 0 || parcelaLabel || (tipo === 'sinal' && precoComDesconto > 0)) && (
+              <div className="mt-2 space-y-1 text-right text-sm text-ink-muted">
+                {rewardDiscount > 0 && (
+                  <p>
+                    {t('pay.discount')}: <span className="num">-{currency(rewardDiscount)}</span> ({selectedReward?.titulo})
+                  </p>
+                )}
+                {parcelaLabel && <p className="num">{parcelaLabel}</p>}
+                {tipo === 'sinal' && precoComDesconto > 0 && (
+                  <p>
+                    {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')}{' '}
+                    <span className="num">{currency(precoComDesconto - valorACobrar)}</span> {t('chk.atClinic')}
+                  </p>
+                )}
+              </div>
             )}
-            {parcelaLabel && (
-              <p className="mt-1 text-right text-sm text-ink-light">
-                {parcelaLabel}
-              </p>
-            )}
-            {tipo === 'sinal' && precoComDesconto > 0 && (
-              <p className="mt-1 text-right text-xs text-ink-light">
-                {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')} {currency(precoComDesconto - valorACobrar)} {t('chk.atClinic')}
-              </p>
-            )}
-          </div>
+          </section>
 
           {/* Recompensa de fidelidade */}
           {rewards.length > 0 && (
-            <div className="mt-5 rounded-[20px] bg-bg-card p-5 shadow-elev">
-              <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-primary">
-                <Gift className="h-4 w-4 text-accent-bright" /> {t('pay.rewardLabel')} · {saldo} {t('cli.fid.pts')}
+            <section>
+              <p className="eyebrow">
+                {saldo} {t('cli.fid.pts')}
               </p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('pay.rewardLabel')}</h2>
               <select
                 value={rewardId}
                 onChange={(e) => setRewardId(e.target.value)}
-                className="input-field"
+                className="input-field mt-4"
+                aria-label={t('pay.rewardLabel')}
               >
                 <option value="">{t('pay.rewardNone')}</option>
                 {rewards.map((r) => (
@@ -326,16 +326,15 @@ export default function CheckoutPage() {
                   </option>
                 ))}
               </select>
-            </div>
+            </section>
           )}
 
-          {/* Escolha do valor: sinal x total (quando a clínica permite) */}
+          {/* Sinal x total (quando a clínica permite) */}
           {permiteSinal && priceValue > 0 && (
-            <div className="mt-5">
-              <p className="mb-2 text-center text-sm font-semibold text-ink-light">
-                {t('chk.howMuchNow')}
-              </p>
-              <div className="grid grid-cols-2 gap-3">
+            <section>
+              <p className="eyebrow">{t('chk.amountEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('chk.howMuchNow')}</h2>
+              <div role="radiogroup" aria-label={t('chk.howMuchNow')} className="mt-4 grid grid-cols-2 gap-3">
                 <ValorBtn
                   active={tipo === 'total'}
                   onClick={() => setTipo('total')}
@@ -349,170 +348,136 @@ export default function CheckoutPage() {
                   subtitle={currency(Math.round(precoComDesconto * pctSinal) / 100)}
                 />
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Seletor de método */}
-          <div className={cn('mt-5 grid gap-3', aceitaPix && aceitaCartao ? 'grid-cols-2' : 'grid-cols-1')}>
-            {aceitaPix && (
-              <MetodoBtn
-                active={metodo === 'pix'}
-                onClick={() => { setMetodo('pix'); setPixData(null); }}
-                icon={<PixIcon className="h-5 w-5" />}
-                label={t('forma.pix')}
+          {/* Forma de pagamento */}
+          <section>
+            <p className="eyebrow">{t('opt.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('chk.methodTitle')}</h2>
+            {aceitaPix && aceitaCartao && (
+              <Tabs<Metodo>
+                className="mt-4"
+                value={metodo}
+                onChange={(m) => {
+                  setMetodo(m);
+                  setPixData(null);
+                }}
+                items={[
+                  { id: 'pix', label: t('forma.pix'), icon: <PixIcon className="h-4 w-4" /> },
+                  { id: 'cartao_credito', label: t('chk.card'), icon: <CreditCard className="h-4 w-4" /> },
+                ]}
               />
             )}
-            {aceitaCartao && (
-              <MetodoBtn
-                active={metodo === 'cartao_credito'}
-                onClick={() => { setMetodo('cartao_credito'); setPixData(null); }}
-                icon={<CreditCard className="h-5 w-5" />}
-                label={t('chk.card')}
-              />
-            )}
-          </div>
 
-          {/* Conteúdo do método */}
-          {(metodo === 'cartao_credito' || pixData) && (
-          <div className="mt-5 rounded-[20px] bg-bg-card p-5 shadow-elev">
-            {metodo === 'pix' && pixData ? (
-              <div className="flex flex-col items-center text-center">
-                <div
-                  className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-[18px] bg-bg-card border border-accent/30"
-                >
-                  <img loading="lazy" decoding="async"
-                    src={`data:image/png;base64,${pixData.qrBase64}`}
-                    alt="QR Code PIX"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                  <Spinner size="sm" className="text-primary" />
-                  {t('chk.pixWaiting')}
-                </p>
-
-                {/* Código copia e cola visível para o cliente conferir */}
-                <p className="meta-label mt-4 self-stretch text-left">
-                  {t('chk.pixCode')}
-                </p>
-                <div
-                  className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-[12px] p-3 text-left text-xs leading-relaxed bg-primary/5 text-ink-light"
-                >
-                  {pixData.payload}
-                </div>
-                <button type="button"
-                  onClick={copiarPix}
-                  className="mt-3 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white bg-primary"
-                >
-                  <Copy className="h-4 w-4" /> {t('chk.copyPix')}
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <Field label={t('chk.cardNumber')}>
-                  <input
-                    inputMode="numeric"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(maskCard(e.target.value))}
-                    placeholder="0000 0000 0000 0000"
-                    className="input-field"
-                  />
-                </Field>
-                <Field label={t('chk.cardName')}>
-                  <input
-                    value={cardName}
-                    onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                    placeholder={t('chk.cardNamePlaceholder')}
-                    className="input-field"
-                  />
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t('chk.expiry')}>
-                    <input
-                      inputMode="numeric"
-                      value={cardExpiry}
-                      onChange={(e) => setCardExpiry(maskExpiry(e.target.value))}
-                      placeholder="MM/AA"
-                      className="input-field"
+            <div className="mt-4 rounded-2xl bg-bg-card p-5 shadow-card">
+              {metodo === 'pix' && pixData ? (
+                <div className="flex flex-col items-center text-center">
+                  <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-2xl border border-divider bg-bg-card">
+                    <img
+                      loading="eager"
+                      decoding="async"
+                      src={`data:image/png;base64,${pixData.qrBase64}`}
+                      alt={t('chk.scanQr')}
+                      className="h-full w-full object-contain"
                     />
-                  </Field>
-                  <Field label="CVV">
-                    <input
-                      inputMode="numeric"
-                      value={cardCvv}
-                      onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))}
-                      placeholder="123"
-                      className="input-field"
-                    />
-                  </Field>
+                  </div>
+                  <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                    <Spinner size="sm" className="text-primary" />
+                    {t('chk.pixWaiting')}
+                  </p>
+
+                  {/* Código copia e cola visível para o cliente conferir */}
+                  <p className="meta-label mt-4 self-stretch text-left">{t('chk.pixCode')}</p>
+                  <div className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-xl bg-bg p-3 text-left text-xs leading-relaxed text-ink-muted">
+                    {pixData.payload}
+                  </div>
+                  <Button className="mt-3" leftIcon={<Copy className="h-4 w-4" />} onClick={copiarPix}>
+                    {t('chk.copyPix')}
+                  </Button>
                 </div>
-                <Field label={t('chk.installments')}>
-                  <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n}x{valorACobrar > 0 ? ` ${t('chk.of')} ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
-                        {n === 1 ? t('chk.cashSuffix') : ''}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-            )}
-          </div>
-          )}
-
-          <div className="mt-5 flex items-center justify-center gap-2 text-xs text-ink-light">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
-          </div>
-
-          {!pixData && (
-            <button type="button"
-              disabled={loading || !podeConfirmar}
-              onClick={confirmar}
-              className="mt-4 flex w-full items-center justify-center rounded-xl h-12 text-base font-semibold text-white transition enabled:active:scale-[.99] disabled:opacity-60 bg-primary"
-            >
-              {loading ? (
-                <Spinner size="sm" className="text-white" />
               ) : metodo === 'pix' ? (
-                gatewayAtivo ? t('chk.payNow') : t('chk.alreadyPaid')
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                    <PixIcon className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm text-ink-muted">{t('chk.pixHint')}</p>
+                </div>
               ) : (
-                t('chk.payNow')
+                <div className="space-y-4">
+                  <Field label={t('chk.cardNumber')}>
+                    <input
+                      inputMode="numeric"
+                      autoComplete="cc-number"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(maskCard(e.target.value))}
+                      placeholder="0000 0000 0000 0000"
+                      className="input-field num"
+                    />
+                  </Field>
+                  <Field label={t('chk.cardName')}>
+                    <input
+                      autoComplete="cc-name"
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                      placeholder={t('chk.cardNamePlaceholder')}
+                      className="input-field"
+                    />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label={t('chk.expiry')}>
+                      <input
+                        inputMode="numeric"
+                        autoComplete="cc-exp"
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(maskExpiry(e.target.value))}
+                        placeholder="MM/AA"
+                        className="input-field num"
+                      />
+                    </Field>
+                    <Field label="CVV">
+                      <input
+                        inputMode="numeric"
+                        autoComplete="cc-csc"
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))}
+                        placeholder="123"
+                        className="input-field num"
+                      />
+                    </Field>
+                  </div>
+                  <Field label={t('chk.installments')}>
+                    <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {n}x{valorACobrar > 0 ? ` ${t('chk.of')} ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+                          {n === 1 ? t('chk.cashSuffix') : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
               )}
-            </button>
-          )}
+            </div>
+          </section>
         </div>
       </div>
-    </div>
-  );
-}
 
-function MetodoBtn({
-  active,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button type="button"
-      onClick={onClick}
-      className={cn(
-        'flex items-center justify-center gap-2 rounded-[15px] py-3 text-sm font-bold transition',
+      {!pixData && (
+        <StickyActionBar stack>
+          {/* Mesma largura da coluna do conteúdo. */}
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+            <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-muted">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+              {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
+            </p>
+            <Button size="lg" className="w-full" disabled={!podeConfirmar} loading={loading} onClick={confirmar}>
+              {textoBotao}
+            </Button>
+          </div>
+        </StickyActionBar>
       )}
-      style={
-        active
-          ? { backgroundColor: COLOR_PRIMARY, color: COLOR_WHITE }
-          : { backgroundColor: COLOR_WHITE, color: COLOR_PRIMARY, border: `1px solid ${COLOR_DIVIDER}` }
-      }
-    >
-      {icon}
-      {label}
-    </button>
+    </div>
   );
 }
 
@@ -528,21 +493,18 @@ function ValorBtn({
   subtitle: string;
 }) {
   return (
-    <button type="button"
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
       onClick={onClick}
-      className="rounded-[15px] p-3 text-left transition"
-      style={
-        active
-          ? { backgroundColor: `${COLOR_PRIMARY}0D`, border: `2px solid ${COLOR_PRIMARY}` }
-          : { backgroundColor: COLOR_WHITE, border: `1px solid ${COLOR_DIVIDER}` }
-      }
+      className={cn(
+        'press rounded-2xl border bg-bg-card p-4 text-left shadow-card transition-colors duration-fast',
+        active ? 'border-primary ring-2 ring-primary/15' : 'border-divider hover:border-primary/40',
+      )}
     >
-      <span className="block text-sm font-bold text-primary">
-        {title}
-      </span>
-      <span className="block font-display text-lg font-bold text-primary">
-        {subtitle}
-      </span>
+      <span className="block text-sm font-semibold text-ink">{title}</span>
+      <span className="num block text-lg font-bold text-primary">{subtitle}</span>
     </button>
   );
 }
@@ -550,9 +512,7 @@ function ValorBtn({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="label">
-        {label}
-      </span>
+      <span className="label">{label}</span>
       {children}
     </label>
   );

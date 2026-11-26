@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react';
-import {
-  CalendarDays,
-  ChevronRight,
-  HelpCircle,
-  Mail,
-  MessageCircle,
-  Wallet,
-  X,
-  Stethoscope,
-} from 'lucide-react';
+import { CalendarDays, HelpCircle, Mail, MessageCircle, Stethoscope, Wallet } from 'lucide-react';
 import { useAppConfig } from '@/stores/appConfig';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Button } from '@/components/ui/Button';
+import { MenuList, MenuItem } from '@/components/ui/MenuList';
+import { Modal } from '@/components/dialogs/Modal';
 import { env } from '@/lib/env';
 
 
@@ -106,7 +100,7 @@ export default function AjudaSuportePage() {
   const categorias: { title: string; icon: React.ReactNode; questions: FAQ[] }[] = [
     {
       title: t('cli.help.cat.faq'),
-      icon: <HelpCircle className="h-7 w-7" />,
+      icon: <HelpCircle />,
       questions: [
         { p: t('cli.help.q.howApp'), r: t('cli.help.a.howApp') },
         { p: t('cli.help.q.where'), r: `${t('cli.help.a.wherePrefix')}${endereco ?? t('cli.help.awaitingConfig')}.` },
@@ -115,7 +109,7 @@ export default function AjudaSuportePage() {
     },
     {
       title: t('cli.help.cat.payments'),
-      icon: <Wallet className="h-7 w-7" />,
+      icon: <Wallet />,
       questions: [
         { p: t('cli.help.q.payMethods'), r: respostaPagamento },
         { p: t('cli.help.q.installments'), r: t('cli.help.a.installments') },
@@ -124,7 +118,7 @@ export default function AjudaSuportePage() {
     },
     {
       title: t('cli.help.cat.procedures'),
-      icon: <Stethoscope className="h-7 w-7" />,
+      icon: <Stethoscope />,
       questions: [
         { p: t('cli.help.q.chooseService'), r: t('cli.help.a.chooseService') },
         { p: t('cli.help.q.needAssessment'), r: t('cli.help.a.needAssessment') },
@@ -133,7 +127,7 @@ export default function AjudaSuportePage() {
     },
     {
       title: t('cli.help.cat.appointments'),
-      icon: <CalendarDays className="h-7 w-7" />,
+      icon: <CalendarDays />,
       questions: [
         { p: t('cli.help.q.cancel'), r: t('cli.help.a.cancel') },
         { p: t('cli.help.q.reschedule'), r: t('cli.help.a.reschedule') },
@@ -142,166 +136,84 @@ export default function AjudaSuportePage() {
     },
   ];
 
+  const aberta = activeTitle ? categorias.find((c) => c.title === activeTitle) : null;
+
   return (
-    <div
-      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl pb-10">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('cli.help.title')} className="mb-0" />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={t('cli.help.title')} className="mb-0" />
 
-        {/* Category grid */}
-        <div className="py-8 px-4 md:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4">
-            {categorias.map((c) => (
-              <button type="button"
-                key={c.title}
-                onClick={() => setActiveTitle(c.title)}
-                className="flex flex-col items-center justify-center rounded-[16px] p-5 transition hover:shadow-elev bg-bg-card border border-primary/5" style={{ aspectRatio: '1.4 / 1' }}
-              >
-                <div className="text-primary">{c.icon}</div>
-                <span
-                  className="mt-2 text-center font-display text-xs font-bold leading-tight text-primary"
-                >
-                  {c.title}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <div className="space-y-8 py-6">
+          {/* Perguntas frequentes por assunto */}
+          <section>
+            <p className="eyebrow">{t('cli.help.faqEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.help.faqTitle')}</h2>
+            <MenuList className="mt-4">
+              {categorias.map((c) => (
+                <MenuItem
+                  key={c.title}
+                  icone={c.icon}
+                  titulo={c.title}
+                  descricao={t('cli.help.nQuestions', { n: c.questions.length })}
+                  onClick={() => setActiveTitle(c.title)}
+                />
+              ))}
+            </MenuList>
+          </section>
 
-        {/* Contact channels */}
-        <div className="px-4 md:px-6 lg:px-8">
-          <h2
-            className="font-display text-lg font-bold text-primary"
-          >
-            {t('cli.help.channels')}
-          </h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <ContactItem
-              icon={<MessageCircle className="h-5 w-5" />}
-              title={t('cli.help.waTitle')}
-              subtitle={t('cli.help.waSubtitle')}
-              onClick={abrirWhatsApp}
-            />
-            <ContactItem
-              icon={<Mail className="h-5 w-5" />}
-              title={t('cli.help.emailTitle')}
-              subtitle={t('cli.help.emailSubtitle')}
-              onClick={abrirEmail}
-            />
-          </div>
-        </div>
+          {/* Canais de atendimento */}
+          <section>
+            <p className="eyebrow">{t('cli.help.contactEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.help.channels')}</h2>
+            <MenuList className="mt-4">
+              <MenuItem
+                icone={<MessageCircle />}
+                titulo={t('cli.help.waTitle')}
+                descricao={t('cli.help.waSubtitle')}
+                onClick={abrirWhatsApp}
+              />
+              <MenuItem
+                icone={<Mail />}
+                titulo={t('cli.help.emailTitle')}
+                descricao={
+                  <>
+                    {t('cli.help.emailSubtitle')}
+                    {/* Só mostra o endereço quando a clínica configurou um (o padrão é fictício). */}
+                    {emailGlobal && <span className="block select-all text-ink">{emailGlobal}</span>}
+                  </>
+                }
+                onClick={abrirEmail}
+              />
+            </MenuList>
+          </section>
 
-        <p
-          className="mt-12 text-center text-xs text-ink-muted/60"
-        >
-          Vellora{env.appVersion ? ` · ${t('cli.help.version')} ${env.appVersion}` : ''}
-        </p>
+          <p className="text-center text-xs text-ink-muted">
+            Vellora{env.appVersion ? ` · ${t('cli.help.version')} ${env.appVersion}` : ''}
+          </p>
+        </div>
       </div>
 
-      {activeTitle && (() => {
-        const cat = categorias.find((c) => c.title === activeTitle);
-        if (!cat) return null;
-        return (
-          <FAQSheet
-            title={cat.title}
-            questions={cat.questions}
-            onClose={() => setActiveTitle(null)}
-          />
-        );
-      })()}
-    </div>
-  );
-}
-
-function ContactItem({
-  icon,
-  title,
-  subtitle,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[16px] bg-bg-card p-4 text-left transition hover:shadow-elev border border-primary/5"
-    >
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-green text-primary"
+      <Modal
+        open={!!aberta}
+        onClose={() => setActiveTitle(null)}
+        title={aberta?.title ?? ''}
+        icon={aberta?.icon}
+        size="md"
+        footer={
+          <Button variant="cancel" className="w-full" onClick={() => setActiveTitle(null)}>
+            {t('common.fechar')}
+          </Button>
+        }
       >
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p
-          className="font-display text-sm font-bold text-primary"
-        >
-          {title}
-        </p>
-        <p className="text-xs text-ink-muted">
-          {subtitle}
-        </p>
-      </div>
-      <ChevronRight className="h-5 w-5 text-accent-bright" />
-    </button>
-  );
-}
-
-function FAQSheet({
-  title,
-  questions,
-  onClose,
-}: {
-  title: string;
-  questions: FAQ[];
-  onClose: () => void;
-}) {
-  return (
-    <div role="presentation"
-      className="modal-overlay"
-      onClick={onClose}
-    >
-      <div role="presentation"
-        onClick={(e) => e.stopPropagation()}
-        className="modal-panel max-w-2xl bg-bg"
-      >
-        <div className="p-6 pb-4">
-          <div className="flex items-center justify-between">
-            <h3
-              className="font-display text-2xl font-bold text-primary"
-            >
-              {title}
-            </h3>
-            <button type="button" onClick={onClose}>
-              <X className="h-5 w-5 text-primary" />
-            </button>
-          </div>
-        </div>
-        <div className="space-y-4 overflow-y-auto px-6 pb-8">
-          {questions.map((q, i) => (
-            <div
-              key={i}
-              className="rounded-[16px] bg-bg-card p-4 border border-primary/5"
-            >
-              <p
-                className="font-display text-sm font-bold text-primary"
-              >
-                {q.p}
-              </p>
-              <p
-                className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted"
-              >
-                {q.r}
-              </p>
-            </div>
+        <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+          {aberta?.questions.map((q) => (
+            <li key={q.p} className="px-4 py-4">
+              <p className="text-base font-semibold text-primary">{q.p}</p>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink-muted">{q.r}</p>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </Modal>
     </div>
   );
 }

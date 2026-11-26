@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarRange, CheckCircle2, ChevronRight, Clock, Lock, LockKeyhole, Package, X } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, CheckCircle2, ChevronRight, Lock, PackageX, Sparkles } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -11,12 +11,15 @@ import type {
   ProfileModel,
 } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { PageHeader } from '@/components/common/PageHeader';
 import { useT, useI18n } from '@/i18n';
-import { Loading } from '@/components/common/Loading';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Spinner';
+import { Avatar } from '@/components/common/Avatar';
+import { EmptyState } from '@/components/common/EmptyState';
+import { FlowSteps } from '@/components/common/FlowSteps';
+import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_INK, COLOR_INK_LIGHT, COLOR_PRIMARY, COLOR_WARNING } from '@/theme/tokens';
-
+import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 
 interface ServicoItem {
   servicoId: string;
@@ -33,6 +36,7 @@ export default function PacoteSessaoSelecaoPage() {
     pacote?: PacoteTemplateModel;
     profissional?: ProfileModel;
     contratoId?: string;
+    doFluxo?: boolean;
   };
   const pacote = state?.pacote;
   const profissional = state?.profissional;
@@ -69,15 +73,12 @@ export default function PacoteSessaoSelecaoPage() {
 
   if (!pacote || !profissional) {
     return (
-      <div className="p-6">
-        <p>{t('cli.sess.missing')}</p>
-        <button type="button"
-          onClick={() => navigate('/meus-pacotes')}
-          className="mt-3 text-primary underline"
-        >
-          {t('common.voltar')}
-        </button>
-      </div>
+      <EmptyState
+        className="min-h-[60dvh]"
+        icon={<PackageX />}
+        title={t('cli.sess.missing')}
+        action={<Button onClick={() => navigate('/meus-pacotes')}>{t('common.voltar')}</Button>}
+      />
     );
   }
 
@@ -128,84 +129,84 @@ export default function PacoteSessaoSelecaoPage() {
   const pacoteImg = contrato?.template?.imagemUrl ?? pacote.imagemUrl;
 
   return (
-    <div
-      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <PageHeader
-            back
-            title={t('cli.sess.title')}
-            className="mb-0"
-            actions={
-              canCancelContract && (
-                <button type="button"
-                  onClick={() => setShowCancelDialog(true)}
-                  className="press text-sm font-semibold text-status-error"
-                >
-                  {t('common.cancelar')}
-                </button>
-              )
-            }
-          />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        {/* Passo 2 de 2 só logo depois de contratar; vindo de "Meus pacotes" não é fluxo. */}
+        {state?.doFluxo && <FlowSteps passos={PASSOS_PACOTE} atual="sessoes" />}
+        <PageHeader back fit title={t('cli.sess.title')} className="mb-0" />
 
-        {error && (
-          <p className="mx-4 mb-2 text-sm font-semibold text-status-error md:mx-6 lg:mx-8">
-            {error}
-          </p>
-        )}
-
-        {loading ? (
-          <Loading />
-        ) : (
-          <div className="px-4 pb-10 md:px-6 lg:px-8">
-            <div
-              className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
-            >
-              <div className="p-5 md:p-8">
-                {/* Header info do pacote */}
-                <div className="flex items-center gap-4">
-                  {pacoteImg ? (
-                    <img loading="lazy" decoding="async"
-                      src={pacoteImg}
-                      alt={pacote.titulo}
-                      className="h-12 w-12 shrink-0 rounded-[15px] object-cover"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-primary/10"
-                    >
-                      <Package className="h-5 w-5 text-primary" />
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className="font-display text-lg font-bold text-primary"
-                    >
-                      {pacote.titulo}
-                    </p>
-                    <p className="text-xs font-medium text-black/40">
-                      {pacote.quantidadeSessoes} {t('cli.sess.totalSessions')}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Divider */}
-                <div className="my-6 border-t border-divider" />
-
-                {/* Sessions */}
-                <SessionGroups
-                  pacote={pacote}
-                  profissional={profissional}
-                  appointments={appointments}
-                  contractCancelled={contractCancelled}
-                  onTap={onSessionTap}
+        <div className="space-y-8 py-6">
+          {/* Resumo: o pacote e quem atende */}
+          <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <div className="flex items-center gap-4 px-5 py-4">
+              {pacoteImg ? (
+                <img
+                  loading="eager"
+                  decoding="async"
+                  src={pacoteImg}
+                  alt=""
+                  className="h-14 w-14 shrink-0 rounded-xl object-cover"
                 />
+              ) : (
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-bright">
+                  <Sparkles className="h-6 w-6" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-lg font-bold leading-snug text-primary">{pacote.titulo}</p>
+                <p className="text-sm text-ink-muted">
+                  <span className="num">{pacote.quantidadeSessoes}</span> {t('cli.sess.totalSessions')}
+                </p>
               </div>
             </div>
-          </div>
-        )}
+            <div className="flex items-center gap-3 border-t border-divider px-5 py-3">
+              <Avatar src={profissional.avatarUrl} name={profissional.nomeCompleto} size={32} />
+              <div className="min-w-0 flex-1">
+                <p className="meta-label">{t('common.profissional')}</p>
+                <p className="truncate text-sm font-semibold text-primary">{profissional.nomeCompleto}</p>
+              </div>
+            </div>
+          </section>
+
+          {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
+
+          {loading ? (
+            <section>
+              <Skeleton className="h-3 w-32 rounded-full" />
+              <Skeleton className="mt-3 h-6 w-48 rounded-full" />
+              <div className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center gap-4 px-5 py-4">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-24 rounded-full" />
+                      <Skeleton className="h-3 w-40 rounded-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <SessionGroups
+              pacote={pacote}
+              profissional={profissional}
+              appointments={appointments}
+              contractCancelled={contractCancelled}
+              onTap={onSessionTap}
+            />
+          )}
+
+          {/* Cancelar o pacote: só antes da primeira sessão realizada. */}
+          {canCancelContract && (
+            <button
+              type="button"
+              onClick={() => setShowCancelDialog(true)}
+              className="h-11 w-full rounded-xl text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
+            >
+              {t('cli.pkg.cancelTitle')}
+            </button>
+          )}
+        </div>
       </div>
 
       <ConfirmDialog
@@ -214,7 +215,7 @@ export default function PacoteSessaoSelecaoPage() {
         title={t('cli.pkg.cancelTitle')}
         message={t('cli.sess.cancelDesc')}
         cancelLabel={t('cli.pkg.no')}
-        confirmLabel={t('cancelAppt.confirmBtn')}
+        confirmLabel={t('cli.pkg.cancelTitle')}
         loading={cancelling}
         onConfirm={handleConfirmCancel}
         onCancel={() => setShowCancelDialog(false)}
@@ -223,7 +224,7 @@ export default function PacoteSessaoSelecaoPage() {
   );
 }
 
-/* ============== Sessions builder ============== */
+/* ============== Sessões ============== */
 
 function SessionGroups({
   pacote,
@@ -239,60 +240,44 @@ function SessionGroups({
   onTap: (s: ServicoItem | null, n: number, a: AppointmentModel | null) => void;
 }) {
   const t = useT();
-  const services = pacote.servicos;
-
-  if (!services || services.length === 0) {
-    return (
-      <div>
-        <SectionHeader title={t('cli.sess.packageSessions')} />
-        <div className="mt-3 space-y-3">
-          {Array.from({ length: pacote.quantidadeSessoes }).map((_, idx) => {
-            const n = idx + 1;
-            const ap = findAppointment(appointments, n, null);
-            return (
-              <SessionCard
-                key={n}
-                sessaoNumero={n}
-                appointment={ap}
-                appointments={appointments}
-                service={null}
-                profissional={profissional}
-                contractCancelled={contractCancelled}
-                onTap={() => onTap(null, n, ap)}
-              />
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
+  const services: (ServicoItem | null)[] =
+    pacote.servicos && pacote.servicos.length > 0 ? pacote.servicos : [null];
 
   return (
-    <div className="space-y-6">
-      {services.map((service) => (
-        <div key={service.servicoId}>
-          <SectionHeader title={service.nome ?? t('common.servico')} />
-          <div className="mt-3 space-y-3">
-            {Array.from({ length: service.quantidade }).map((_, idx) => {
-              const n = idx + 1;
-              const ap = findAppointment(appointments, n, service);
-              return (
-                <SessionCard
-                  key={`${service.servicoId}-${n}`}
-                  sessaoNumero={n}
-                  appointment={ap}
-                  appointments={appointments}
-                  service={service}
-                  profissional={profissional}
-                  contractCancelled={contractCancelled}
-                  onTap={() => onTap(service, n, ap)}
-                />
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </div>
+    <>
+      {services.map((service) => {
+        const total = service ? service.quantidade : pacote.quantidadeSessoes;
+        return (
+          <section key={service?.servicoId ?? 'pacote'}>
+            <p className="eyebrow">
+              {total} {t('cli.pkgd.sessions')}
+            </p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">
+              {service ? service.nome ?? t('common.servico') : t('cli.sess.packageSessions')}
+            </h2>
+            <ul className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {Array.from({ length: total }).map((_, idx) => {
+                const n = idx + 1;
+                const ap = findAppointment(appointments, n, service);
+                return (
+                  <li key={`${service?.servicoId ?? 'p'}-${n}`}>
+                    <SessionRow
+                      sessaoNumero={n}
+                      appointment={ap}
+                      appointments={appointments}
+                      service={service}
+                      profissional={profissional}
+                      contractCancelled={contractCancelled}
+                      onTap={() => onTap(service, n, ap)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </>
   );
 }
 
@@ -309,17 +294,7 @@ function findAppointment(
   return found ?? null;
 }
 
-function SectionHeader({ title }: { title: string }) {
-  return (
-    <h3
-      className="text-xl font-extrabold text-primary" style={{ letterSpacing: '0.5px' }}
-    >
-      {title}
-    </h3>
-  );
-}
-
-function SessionCard({
+function SessionRow({
   sessaoNumero,
   appointment,
   appointments,
@@ -343,7 +318,7 @@ function SessionCard({
     isScheduled &&
     (new Date(appointment!.dataHora) < new Date() || appointment!.status === 'concluido');
 
-  // Sequential rule: sessão N só está disponível se N==1 OU sessão N-1 está agendada e NÃO cancelada (mesmo serviço se houver)
+  // Regra sequencial: a sessão N só abre se N == 1 ou se a N-1 está agendada e não cancelada (mesmo serviço, se houver).
   const canSchedule =
     sessaoNumero === 1 ||
     appointments.some(
@@ -353,125 +328,86 @@ function SessionCard({
         (service == null || a.servicoId === service.servicoId)
     );
 
-  let icon: React.ReactNode;
-  let iconColor = COLOR_PRIMARY;
-  let iconBg = `${COLOR_PRIMARY}14`;
-  let titleColor = COLOR_PRIMARY;
-  let isLocked = false;
-  let subtitle: React.ReactNode = '';
+  let icone: React.ReactNode;
+  let iconeCls: string;
+  let subtitulo: React.ReactNode;
+  let selo: { texto: string; cls: string } | null = null;
+  let bloqueada = false;
 
   if (isScheduled) {
     const dt = new Date(appointment!.dataHora);
-    const dateStr = dt.toLocaleDateString(lang);
-    const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-    const profName = appointment!.profissionalNome ?? profissional.nomeCompleto;
-    const statusText = translateStatus(appointment!.status, t);
-    const statusColor = getStatusColor(appointment!.status);
-
-    icon = isPast ? <LockKeyhole className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />;
-    iconColor = isPast ? COLOR_INK_LIGHT : COLOR_ACCENT;
-    iconBg = isPast ? `${COLOR_INK}1F` : `${COLOR_ACCENT}1A`;
-    titleColor = isPast ? COLOR_INK_LIGHT : COLOR_ACCENT;
-
-    subtitle = (
+    // "Sex, 27 de nov" (sem os pontos de abreviação do pt-BR).
+    const semPonto = (x: string) => x.replace(/\./g, '');
+    const dia = semPonto(dt.toLocaleDateString(lang, { weekday: 'short' }));
+    const data = `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${semPonto(dt.toLocaleDateString(lang, { day: 'numeric', month: 'short' }))}`;
+    const hora = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+    const prof = appointment!.profissionalNome ?? profissional.nomeCompleto;
+    subtitulo = (
       <>
-        {t('cfm.dateLabel')}: {dateStr} {t('apd.to')} {timeStr}
-        <br />
-        {t('common.profissional')}: {profName}
-        <br />
-        {t('cli.sess.statusWord')}:{' '}
-        <span style={{ color: statusColor, fontWeight: 700 }}>{statusText}</span>
+        <span className="num">{data}</span> · <span className="num">{hora}</span> ·{' '}
+        {prof}
       </>
     );
-  } else if (contractCancelled) {
-    icon = <Lock className="h-5 w-5" />;
-    iconColor = COLOR_INK_LIGHT;
-    iconBg = `${COLOR_INK}0A`;
-    titleColor = COLOR_INK_LIGHT;
-    isLocked = true;
-    subtitle = t('cli.sess.pkgCancelled');
-  } else if (!canSchedule) {
-    icon = <Lock className="h-5 w-5" />;
-    iconColor = COLOR_INK_LIGHT;
-    iconBg = `${COLOR_INK}0A`;
-    titleColor = COLOR_INK_LIGHT;
-    isLocked = true;
-    subtitle = t('cli.sess.waitingPrev');
+    selo = statusSelo(appointment!.status, t);
+    icone = isPast ? <CheckCircle2 /> : <CalendarCheck />;
+    iconeCls = isPast ? 'bg-divider/60 text-ink-muted' : 'bg-accent/10 text-accent-bright';
+  } else if (contractCancelled || !canSchedule) {
+    icone = <Lock />;
+    iconeCls = 'bg-divider/60 text-ink-muted';
+    subtitulo = contractCancelled ? t('cli.sess.pkgCancelled') : t('cli.sess.waitingPrev');
+    bloqueada = true;
   } else {
-    icon = <CalendarRange className="h-5 w-5" />;
-    iconColor = `${COLOR_PRIMARY}80`;
-    iconBg = `${COLOR_PRIMARY}1A`;
-    titleColor = COLOR_PRIMARY;
-    subtitle = t('cli.sess.available');
+    icone = <CalendarPlus />;
+    iconeCls = 'bg-primary/10 text-primary';
+    subtitulo = t('cli.sess.available');
   }
 
-  const disabled = isPast || isLocked;
+  const disabled = isPast || bloqueada;
 
   return (
-    <button type="button"
+    <button
+      type="button"
       onClick={disabled ? undefined : onTap}
       disabled={disabled}
-      className={cn('bg-bg-card', 
-        'flex w-full items-center gap-3 rounded-[18px] p-4 text-left transition',
-        !disabled && 'hover:bg-black/[0.015]'
-      )} style={{ border: `1.5px solid ${
-          isScheduled && !isPast ? `${COLOR_ACCENT}66` : 'transparent'
-        }` }}
-    >
-      <div
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]"
-        style={{ backgroundColor: iconBg, color: iconColor }}
-      >
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p
-          className="text-sm font-bold"
-          style={{ color: titleColor }}
-        >
-          {t('apd.session')} {sessaoNumero}
-        </p>
-        <p
-          className="mt-1 text-xs leading-relaxed"
-          style={{ color: disabled ? `${COLOR_INK}33` : COLOR_INK_LIGHT }}
-        >
-          {subtitle}
-        </p>
-      </div>
-      {disabled ? (
-        <Lock className="h-4 w-4 shrink-0 text-black/15" />
-      ) : (
-        <ChevronRight
-          className="h-5 w-5 shrink-0"
-          style={{ color: isScheduled ? COLOR_ACCENT : `${COLOR_INK}1F` }}
-        />
+      className={cn(
+        'flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-fast',
+        disabled ? 'cursor-default' : 'hover:bg-bg',
       )}
+    >
+      <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full [&>svg]:h-5 [&>svg]:w-5', iconeCls)}>
+        {icone}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={cn('text-base font-semibold', bloqueada ? 'text-ink-muted' : 'text-primary')}>
+          {t('apd.session')} <span className="num">{sessaoNumero}</span>
+        </p>
+        <p className="text-sm text-ink-muted">{subtitulo}</p>
+      </div>
+      {selo && (
+        <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', selo.cls)}>{selo.texto}</span>
+      )}
+      {!disabled && <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />}
     </button>
   );
 }
 
-function translateStatus(s: string, t: (k: string) => string): string {
-  switch (s.toLowerCase()) {
-    case 'reservado': return t('cli.sess.statusReserved').toUpperCase();
-    case 'confirmado': return t('status.confirmado').toUpperCase();
-    case 'finalizado':
-    case 'concluido': return t('apd.statusFinished').toUpperCase();
-    case 'cancelado': return t('status.cancelado').toUpperCase();
-    case 'falta': return t('cli.sess.statusMissed').toUpperCase();
-    case 'pendente': return t('status.pendente').toUpperCase();
-    default: return s.toUpperCase();
-  }
-}
-
-function getStatusColor(s: string): string {
+/** Selo do status em caixa normal (sem maiúsculas), na cor do estado. */
+function statusSelo(s: string, t: (k: string) => string): { texto: string; cls: string } {
   switch (s.toLowerCase()) {
     case 'reservado':
-    case 'pendente': return COLOR_ACCENT;
-    case 'confirmado': return COLOR_INFO;
+      return { texto: t('cli.sess.statusReserved'), cls: 'bg-accent/10 text-accent' };
+    case 'pendente':
+      return { texto: t('status.pendente'), cls: 'bg-accent/10 text-accent' };
+    case 'confirmado':
+      return { texto: t('status.confirmado'), cls: 'bg-status-info-light text-status-info' };
     case 'finalizado':
-    case 'concluido': return COLOR_PRIMARY;
-    case 'cancelado': return COLOR_ERROR;
-    case 'falta': return COLOR_WARNING;
-    default: return COLOR_INK_LIGHT;
+    case 'concluido':
+      return { texto: t('apd.statusFinished'), cls: 'bg-primary/10 text-primary' };
+    case 'cancelado':
+      return { texto: t('status.cancelado'), cls: 'bg-status-error-light text-status-error' };
+    case 'falta':
+      return { texto: t('cli.sess.statusMissed'), cls: 'bg-status-warning-light text-status-warning' };
+    default:
+      return { texto: s, cls: 'bg-divider/60 text-ink-muted' };
   }
 }

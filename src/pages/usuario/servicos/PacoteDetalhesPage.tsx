@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarRange, CheckCircle2, Package, Repeat, Wallet, SearchX } from 'lucide-react';
+import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
 import type { PacoteTemplateModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -8,8 +8,6 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
-import { COLOR_ACCENT, COLOR_ACCENT_INK, COLOR_ERROR, COLOR_INK } from '@/theme/tokens';
-
 
 export default function PacoteDetalhesPage() {
   const navigate = useNavigate();
@@ -31,204 +29,141 @@ export default function PacoteDetalhesPage() {
     );
   }
 
-  const formatDateBR = (iso: string) => new Date(iso).toLocaleDateString(lang);
-
-  const promo =
-    pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(lang);
+  const promo = pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
+  const servicos = pacote.servicos ?? [];
 
   return (
-    <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-80px)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('cli.pkgd.title')} className="mb-0" />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={t('cli.pkgd.title')} className="mb-0" />
 
-        {/* Main card */}
-        <div className="px-4 py-4 md:px-6 lg:px-8">
-          <div
-            className="overflow-hidden rounded-[30px] bg-bg-card shadow-elev"
-          >
-            <div className="lg:grid lg:grid-cols-2 lg:gap-0">
-              {/* Image */}
-              <div className="lg:h-full">
-                {pacote.imagemUrl ? (
-                  <img loading="eager"
-                    src={pacote.imagemUrl}
-                    alt={pacote.titulo}
-                    className="h-[250px] w-full object-cover md:h-[300px] lg:h-full lg:min-h-[500px]"
-                  />
-                ) : (
-                  <div
-                    className="flex h-[250px] w-full items-center justify-center md:h-[300px] lg:h-full lg:min-h-[500px] bg-primary/10"
-                  >
-                    <Package className="h-20 w-20 text-primary" />
-                  </div>
-                )}
-              </div>
-
-              {/* Content */}
-              <div className="p-6 md:p-8">
-                {/* Single badge */}
-                <span
-                  className="inline-block rounded-full px-3 py-1.5 text-xs font-semibold"
-                  style={
-                    promo
-                      ? { backgroundColor: `${COLOR_ERROR}1A`, color: COLOR_ERROR }
-                      : { backgroundColor: `${COLOR_ACCENT}1A`, color: COLOR_ACCENT_INK }
-                  }
-                >
-                  {promo ? t('cli.svc.offer') : t('cli.pkgd.exclusive')}
-                </span>
-
-                {/* Title */}
-                <h2
-                  className="mt-4 font-display text-2xl font-bold leading-tight md:text-3xl text-primary"
-                >
-                  {pacote.titulo}
-                </h2>
-
-                {/* Detail cards */}
-                <div className="mt-6 space-y-3">
-                  <DetailCardInline
-                    icon={<Wallet className="h-5 w-5 text-primary" />}
-                    label={t('cli.pkgd.totalInvestment')}
-                    value={
-                      promo
-                        ? currency(pacote.precoPromocional!)
-                        : currency(pacote.valorTotal)
-                    }
-                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${currency(pacote.valorTotal)}` : undefined}
-                  />
-                  {promo && pacote.dataInicioPromocao && pacote.dataFimPromocao && (
-                    <DetailCardInline
-                      icon={<CalendarRange className="h-5 w-5 text-primary" />}
-                      label={t('cli.svc.promoPeriod')}
-                      value={`${formatDateBR(pacote.dataInicioPromocao)}${t('cli.svc.until')}${formatDateBR(pacote.dataFimPromocao)}`}
-                    />
-                  )}
-                  <DetailCardInline
-                    icon={<Repeat className="h-5 w-5 text-primary" />}
-                    label={t('cli.pkgd.totalSessions')}
-                    value={`${pacote.quantidadeSessoes} ${t('cli.pkgd.sessions')}`}
-                  />
+        <div className="space-y-8 py-6">
+          {/* O pacote: capa, nome e números num cartão só */}
+          <section>
+            <div className="overflow-hidden rounded-2xl shadow-card">
+              {pacote.imagemUrl ? (
+                <img
+                  loading="eager"
+                  decoding="async"
+                  src={pacote.imagemUrl}
+                  alt={pacote.titulo}
+                  className="h-48 w-full object-cover md:h-64"
+                />
+              ) : (
+                <div className="flex h-48 w-full items-center justify-center bg-accent/10 md:h-64">
+                  <Sparkles className="h-12 w-12 text-accent-bright" />
                 </div>
-
-                {/* Divider + Description */}
-                <div className="mt-8 border-t border-divider" />
-                <div className="mt-6">
-                  <h3
-                    className="font-display text-xl font-bold text-primary"
-                  >
-                    {t('cli.pkgd.about')}
-                  </h3>
-                  <p
-                    className="mt-3 text-base leading-relaxed text-ink-light"
-                  >
-                    {pacote.descricao ?? t('cli.pkgd.aboutDefault')}
-                  </p>
-                </div>
-
-                {/* Includes list */}
-                {pacote.servicos && pacote.servicos.length > 0 && (
-                  <div className="mt-8">
-                    <h3
-                      className="text-lg font-bold text-primary"
-                    >
-                      {t('cli.pkgd.included')}
-                    </h3>
-                    <ul className="mt-4 space-y-3">
-                      {pacote.servicos.map((s) => (
-                        <li key={s.servicoId}>
-                          <div
-                            className="flex items-center gap-3 rounded-[12px] bg-bg-card p-3 border border-divider"
-                          >
-                            <CheckCircle2
-                              className="h-5 w-5 shrink-0 text-accent-bright"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <p
-                                className="text-sm font-bold text-primary"
-                              >
-                                {s.nome ?? t('cli.pkgd.procedureSession')}
-                              </p>
-                              <p className="text-xs text-black/45">
-                                {s.quantidade} {t('cli.pkgd.sessions')}
-                              </p>
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Desktop CTA inline */}
-                <button type="button"
-                  onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
-                  className="inline-flex items-center justify-center mt-8 hidden w-full rounded-xl h-12 text-base font-semibold text-white lg:inline-flex bg-primary"
-                >
-                  {t('cli.pkgd.choose')}
-                </button>
-              </div>
+              )}
             </div>
-          </div>
-        </div>
 
-        <StickyActionBar mobileOnly stack>
-          <button type="button"
+            <p className="eyebrow mt-6">{promo ? t('cli.svc.offer') : t('cli.pkgd.exclusive')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{pacote.titulo}</h2>
+
+            <div className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              <Linha
+                icone={<Wallet />}
+                label={t('cli.pkgd.totalInvestment')}
+                valor={
+                  <>
+                    <span className="num text-primary">
+                      {currency(promo ? pacote.precoPromocional! : pacote.valorTotal)}
+                    </span>
+                    {promo && (
+                      <span className="num ml-2 text-sm font-normal text-ink-muted line-through">
+                        {currency(pacote.valorTotal)}
+                      </span>
+                    )}
+                  </>
+                }
+              />
+              {promo && pacote.dataInicioPromocao && pacote.dataFimPromocao && (
+                <Linha
+                  icone={<CalendarRange />}
+                  label={t('cli.svc.promoPeriod')}
+                  valor={
+                    <span className="num">
+                      {formatDate(pacote.dataInicioPromocao)}
+                      {t('cli.svc.until')}
+                      {formatDate(pacote.dataFimPromocao)}
+                    </span>
+                  }
+                />
+              )}
+              <Linha
+                icone={<Repeat />}
+                label={t('cli.pkgd.totalSessions')}
+                valor={
+                  <>
+                    <span className="num">{pacote.quantidadeSessoes}</span> {t('cli.pkgd.sessions')}
+                  </>
+                }
+              />
+            </div>
+          </section>
+
+          {/* Sobre */}
+          <section>
+            <p className="eyebrow">{t('cli.pkgd.aboutEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.pkgd.about')}</h2>
+            <p className="mt-3 max-w-prose text-base leading-relaxed text-ink-muted">
+              {pacote.descricao ?? t('cli.pkgd.aboutDefault')}
+            </p>
+          </section>
+
+          {/* O que está incluído */}
+          {servicos.length > 0 && (
+            <section>
+              <p className="eyebrow">{t('cli.pkgd.includedEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.pkgd.included')}</h2>
+              <ul className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {servicos.map((s) => (
+                  <li key={s.servicoId} className="flex items-center gap-4 px-5 py-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent-bright">
+                      <Check className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base font-semibold text-primary">
+                        {s.nome ?? t('cli.pkgd.procedureSession')}
+                      </p>
+                      <p className="text-sm text-ink-muted">
+                        <span className="num">{s.quantidade}</span> {t('cli.pkgd.sessions')}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <StickyActionBar stack>
+        {/* Mesma largura da coluna do conteúdo. */}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+          <Button
+            size="lg"
+            className="w-full"
             onClick={() => navigate(`${prefix}/pacote-confirmacao`, { state: { pacote } })}
-            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
           >
             {t('cli.pkgd.choose')}
-          </button>
-        </StickyActionBar>
-
-        <div className="h-8 lg:h-12" />
-      </div>
+          </Button>
+        </div>
+      </StickyActionBar>
     </div>
   );
 }
 
-function DetailCardInline({
-  icon,
-  label,
-  value,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  subtitle?: string;
-}) {
-  const hasSubtitle = !!subtitle;
+/** Linha do resumo: ícone redondo, rótulo e valor (tinta no dado). */
+function Linha({ icone, label, valor }: { icone: React.ReactNode; label: string; valor: React.ReactNode }) {
   return (
-    <div
-      className="flex items-center gap-4 rounded-[15px] p-4 bg-bg-card"
-    >
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10"
-      >
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p
-          className="text-xs font-semibold text-black/25"
-        >
-          {label}
-        </p>
-        <div className="flex items-baseline gap-2">
-          <p
-            className="text-sm font-bold"
-            style={{ color: hasSubtitle ? COLOR_ACCENT : COLOR_INK }}
-          >
-            {value}
-          </p>
-          {hasSubtitle && (
-            <p className="text-xs line-through text-black/30">{subtitle}</p>
-          )}
-        </div>
+    <div className="flex items-center gap-4 px-5 py-4">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+        {icone}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="meta-label">{label}</p>
+        <p className="text-base font-semibold text-ink">{valor}</p>
       </div>
     </div>
   );

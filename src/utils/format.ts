@@ -6,10 +6,29 @@ export const currency = (value: number | null | undefined) => {
   }).format(value);
 };
 
+/**
+ * Converte texto em Date. Uma data pura ("2026-11-19", coluna `date`) vira meia-noite
+ * no fuso local; `new Date()` a leria como meia-noite UTC, o dia anterior no Brasil.
+ */
+export const parseData = (input: string | Date): Date => {
+  if (input instanceof Date) return input;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(input);
+};
+
+/** "19 de nov de 2026" (sem ponto na abreviação do mês). */
+export const dataCurta = (input: string | Date, lang = 'pt-BR') =>
+  parseData(input).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+
+/** "19 de nov de 2026 · 14:12". */
+export const dataHoraCurta = (input: string | Date, lang = 'pt-BR') => {
+  const d = parseData(input);
+  return `${dataCurta(d, lang)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
 export const dateBR = (input: string | Date | null | undefined) => {
   if (!input) return '';
-  const d = typeof input === 'string' ? new Date(input) : input;
-  return d.toLocaleDateString('pt-BR');
+  return parseData(input).toLocaleDateString('pt-BR');
 };
 
 export const dateTimeBR = (input: string | Date | null | undefined) => {

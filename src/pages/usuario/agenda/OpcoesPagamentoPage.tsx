@@ -5,7 +5,6 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { CpfModal } from '@/components/dialogs/CpfModal';
-import { COLOR_PRIMARY, } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
@@ -70,84 +69,44 @@ export default function OpcoesPagamentoPage() {
   }
 
   return (
-    <div
-      className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="gutter pt-6">
-          <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
-          <PageHeader back fit title={t('opt.header')} className="mb-0" />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
+        <PageHeader back fit title={t('opt.header')} className="mb-0" />
 
-        <div className="px-4 py-6 md:px-6 lg:px-8">
-          {/* Resumo */}
-          <div className="rounded-[20px] bg-bg-card p-5 shadow-elev">
-            <p className="text-center text-sm font-semibold text-primary/80">
-              {t('opt.confirmedFor')}
-            </p>
-            <p className="mt-1 text-center font-display text-lg font-bold text-primary">
-              {serviceName}
-            </p>
-            <div className="mt-4 flex items-center justify-between border-t pt-4 border-divider">
-              <span className="text-sm font-semibold text-ink">
-                {t('opt.total')}
-              </span>
-              <span className="num text-2xl font-bold text-primary">
-                {servicePrice}
-              </span>
+        <div className="space-y-8 py-6">
+          {/* Resumo: o que foi agendado e quanto custa */}
+          <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <div className="p-5">
+              <p className="meta-label">{t('opt.confirmedFor')}</p>
+              <p className="text-base font-semibold text-primary">{serviceName}</p>
             </div>
-          </div>
+            <div className="flex items-center justify-between border-t border-divider px-5 py-4">
+              <span className="text-sm font-semibold text-ink">{t('opt.total')}</span>
+              <span className="num text-xl font-bold text-primary">{servicePrice}</span>
+            </div>
+          </section>
 
-          <p className="mt-6 text-center text-sm font-semibold text-ink-light">
-            {t('opt.howPay')}
-          </p>
-
-          {/* Opções */}
-          <div className="mt-4 space-y-3">
-            <button type="button"
-              onClick={pagarOnline}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-bg-card p-5 text-left transition active:scale-[.99] shadow-elev" style={{ border: `2px solid ${COLOR_PRIMARY}` }}
-            >
-              <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-primary"
-              >
-                <CreditCard className="h-6 w-6" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-bold text-primary">
-                  {t('opt.payOnlineTitle')}
-                </span>
-                <span className="block text-sm text-ink-light">
-                  {t('opt.payOnlineSub')}
-                </span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
-            </button>
-
-            <button type="button"
-              onClick={pagarNaClinica}
-              className="flex w-full items-center gap-4 rounded-[18px] bg-bg-card p-5 text-left transition active:scale-[.99] shadow-elev border border-divider"
-            >
-              <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-accent/10 text-accent"
-              >
-                <Building2 className="h-6 w-6" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-bold text-primary">
-                  {t('opt.payClinicTitle')}
-                </span>
-                <span className="block text-sm text-ink-light">
-                  {t('opt.payClinicSub')}
-                </span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
-            </button>
-          </div>
-
-          <p className="mt-8 text-center text-xs leading-relaxed text-ink-light">
-            {t('opt.note')}
-          </p>
+          {/* Escolha: online ou na clínica */}
+          <section>
+            <p className="eyebrow">{t('opt.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('opt.howPay')}</h2>
+            <div className="mt-4 space-y-3">
+              <Opcao
+                icone={<CreditCard />}
+                titulo={t('opt.payOnlineTitle')}
+                descricao={t('opt.payOnlineSub')}
+                onClick={pagarOnline}
+              />
+              <Opcao
+                icone={<Building2 />}
+                titulo={t('opt.payClinicTitle')}
+                descricao={t('opt.payClinicSub')}
+                onClick={pagarNaClinica}
+              />
+            </div>
+            <p className="mt-4 text-sm text-ink-muted">{t('opt.note')}</p>
+          </section>
         </div>
       </div>
 
@@ -162,5 +121,35 @@ export default function OpcoesPagamentoPage() {
         />
       )}
     </div>
+  );
+}
+
+/** Cartão de escolha (DESIGN.md › Lista de atalhos, "fora da regra"): nome em Playfair e seta dourada. */
+function Opcao({
+  icone,
+  titulo,
+  descricao,
+  onClick,
+}: {
+  icone: React.ReactNode;
+  titulo: string;
+  descricao: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="press flex w-full items-center gap-4 rounded-2xl border border-divider bg-bg-card p-4 text-left shadow-card transition-colors hover:border-primary/40"
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+        {icone}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-primary">{titulo}</span>
+        <span className="block text-sm text-ink-muted">{descricao}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
+    </button>
   );
 }

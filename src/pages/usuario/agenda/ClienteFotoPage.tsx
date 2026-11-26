@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Printer } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CalendarDays, Camera, MapPin, Sparkles, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fotosAntesDepoisRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { LinhaResumo } from '@/components/common/LinhaResumo';
 import { Button } from '@/components/ui/Button';
-import { Loading } from '@/components/common/Loading';
+import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { FotoSessaoModel } from '@/types/models';
 import { FotosGaleria } from '@/features/fotos/components/FotosGaleria';
 import { FotosPrint } from '@/features/fotos/components/FotosPrint';
-import { dateBR } from '@/utils/format';
-import { useT } from '@/i18n';
+import { dataCurta } from '@/utils/format';
+import { useT, useI18n } from '@/i18n';
 
 export default function ClienteFotoPage() {
   const { sessaoId = '' } = useParams<{ sessaoId: string }>();
-  const navigate = useNavigate();
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   const { nomeComercial, logoUrl } = useAppConfig();
   const [sessao, setSessao] = useState<FotoSessaoModel | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,76 +35,69 @@ export default function ClienteFotoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessaoId]);
 
-  if (loading) return <Loading />;
-  if (!sessao) {
-    return (
-      <div className="p-6">
-        <EmptyState title={t('cli.fotoView.notFound')} />
-        <button type="button" onClick={() => navigate('/agenda')} className="mt-3 text-primary underline">{t('common.voltar')}</button>
-      </div>
-    );
-  }
-
-  const arquivos = sessao.arquivos ?? [];
-  const antes = arquivos.filter((a) => a.momento === 'antes');
-  const depois = arquivos.filter((a) => a.momento === 'depois');
+  const arquivos = sessao?.arquivos ?? [];
+  const quando = sessao ? sessao.dataSessao ?? sessao.criadoEm : null;
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        back={() => navigate(-1)}
-        title={sessao.titulo}
-        subtitle={[sessao.regiao, sessao.servicoNome].filter(Boolean).join(' · ') || undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={sessao?.titulo ?? t('cli.fotoView.title')} className="mb-0" />
+
+        {loading ? (
+          <div className="space-y-4 py-6">
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+              <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+            </div>
+          </div>
+        ) : !sessao ? (
+          <div className="py-6">
+            <EmptyState icon={<Camera />} title={t('cli.fotoView.notFound')} />
+          </div>
+        ) : (
+          <div className="space-y-8 py-6">
+            <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {sessao.servicoNome && (
+                <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={sessao.servicoNome} destaque />
+              )}
+              {sessao.regiao && <LinhaResumo icone={<MapPin />} label={t('cli.fotoView.region')} valor={sessao.regiao} />}
+              {sessao.profissionalNome && (
+                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={sessao.profissionalNome} />
+              )}
+              {quando && <LinhaResumo icone={<CalendarDays />} label={t('apd.session')} valor={dataCurta(quando, lang)} num />}
+            </div>
+
+            <section>
+              <p className="eyebrow">{t('cli.fotoView.compareEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.fotoView.compareTitle')}</h2>
+              {sessao.descricao && (
+                <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-ink">{sessao.descricao}</p>
+              )}
+              <div className="mt-4">
+                <FotosGaleria arquivos={arquivos} />
+              </div>
+            </section>
+
+            <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
               {t('apd.print')}
             </Button>
           </div>
-        }
-      />
+        )}
+      </div>
 
-      {(sessao.servicoNome || sessao.profissionalNome || sessao.dataSessao) && (
-        <div className="mb-4 grid gap-2 rounded-lg border border-divider bg-bg-card p-4 text-sm sm:grid-cols-3">
-          {sessao.servicoNome && (
-            <div>
-              <p className="text-xs font-semibold text-ink-muted">{t('common.atendimento')}</p>
-              <p className="text-ink">{sessao.servicoNome}</p>
-            </div>
-          )}
-          {sessao.profissionalNome && (
-            <div>
-              <p className="text-xs font-semibold text-ink-muted">{t('common.profissional')}</p>
-              <p className="text-ink">{sessao.profissionalNome}</p>
-            </div>
-          )}
-          <div>
-            <p className="text-xs font-semibold text-ink-muted">{t('apd.session')}</p>
-            <p className="text-ink">{dateBR(sessao.dataSessao ?? sessao.criadoEm)}</p>
-          </div>
-        </div>
+      {sessao && (
+        <FotosPrint
+          titulo={sessao.titulo}
+          regiao={sessao.regiao}
+          dataSessao={sessao.dataSessao}
+          antes={arquivos.filter((a) => a.momento === 'antes')}
+          depois={arquivos.filter((a) => a.momento === 'depois')}
+          clinicaNome={nomeComercial}
+          logoUrl={logoUrl}
+          criadoEm={sessao.criadoEm}
+        />
       )}
-
-      {sessao.descricao && (
-        <Card className="mb-4">
-          <p className="whitespace-pre-line text-sm text-ink">{sessao.descricao}</p>
-        </Card>
-      )}
-
-      <Card>
-        <FotosGaleria arquivos={arquivos} />
-      </Card>
-
-      <FotosPrint
-        titulo={sessao.titulo}
-        regiao={sessao.regiao}
-        dataSessao={sessao.dataSessao}
-        antes={antes}
-        depois={depois}
-        clinicaNome={nomeComercial}
-        logoUrl={logoUrl}
-        criadoEm={sessao.criadoEm}
-      />
     </div>
   );
 }

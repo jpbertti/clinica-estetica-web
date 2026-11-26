@@ -114,7 +114,11 @@ function Boot() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+// No desenvolvimento o Vite pode reexecutar este arquivo (ao trocar textos do i18n, por exemplo).
+// Criar outra raiz no mesmo elemento quebra o React ("removeChild ... not a child"): reaproveita a primeira.
+const container = document.getElementById('root')! as HTMLElement & { __raiz?: ReactDOM.Root };
+const raiz = container.__raiz ?? (container.__raiz = ReactDOM.createRoot(container));
+raiz.render(
   <React.StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
