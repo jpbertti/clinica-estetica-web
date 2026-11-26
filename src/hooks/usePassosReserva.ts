@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import type { PassoReserva } from '@/components/common/FlowSteps';
 
+/** Passos da contratação de pacote: contratar e, em seguida, agendar as sessões. */
+export const PASSOS_PACOTE = ['contratar', 'sessoes'] as const;
+
 /**
  * Passos da reserva do cliente (DESIGN.md › Fluxo de reserva). O pagamento só entra
  * quando a clínica cobra online e há o que cobrar — mesma regra da ConfirmacaoAgendamentoPage.

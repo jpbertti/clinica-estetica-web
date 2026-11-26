@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -14,10 +14,11 @@ import { clinicasRepo } from '@/repositories/clinicas';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import type { ClinicaModel } from '@/types/models';
-import { Loading } from '@/components/common/Loading';
+import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
+import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
@@ -94,7 +95,7 @@ function hojeExtenso(lang: string): string {
 const primeiroNome = (nome?: string | null) => (nome ?? '').trim().split(' ')[0] || '';
 
 /**
- * Lista de clínicas — acessível pela bottom nav (tab "Clínicas") tanto pra
+ * Lista de clínicas, acessível pela bottom nav (tab "Clínicas") tanto pra
  * visitantes quanto pra clientes logados. Rotas que exigem login (Agenda,
  * Perfil) são gated pelo RouteGuard global.
  */
@@ -109,27 +110,13 @@ export default function ClinicasListPage() {
     queryKey: ['cliente', 'clinicas-ativas'],
     queryFn: () => clinicasRepo.listAtivas(),
   });
+  // A busca filtra a própria lista enquanto se digita.
   const [search, setSearch] = useState('');
-
-  // Autocomplete da busca
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setSearchOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
 
   // Proximidade
   const [distancias, setDistancias] = useState<Record<string, number>>({});
   const [ordenarProximidade, setOrdenarProximidade] = useState(false);
   const [localizando, setLocalizando] = useState(false);
-
 
   const buscarPorProximidade = () => {
     if (!('geolocation' in navigator)) {
@@ -205,265 +192,227 @@ export default function ClinicasListPage() {
     ? `${t('prof.home.hello')}, ${primeiroNome(userNome)}`
     : t('home.findClinic');
 
-  return (
-    <div>
-      <header className="mb-6">
-        <p className="eyebrow">
-          {hojeExtenso(lang)}
-        </p>
-        <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">
-          {saudacao}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {t('home.subtitle')}
-        </p>
-      </header>
+  const contagem = ordenarProximidade
+    ? t('home.sortedShort')
+    : displayed.length === 1
+      ? t('home.countOne')
+      : t('home.countMany', { n: displayed.length });
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1" ref={searchRef}>
+  // Toque em "Perto de mim" já ordenado volta para a ordem padrão.
+  const alternarProximidade = () => {
+    if (ordenarProximidade) setOrdenarProximidade(false);
+    else buscarPorProximidade();
+  };
+
+  return (
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      {/* Celular: coluna de leitura. Computador: largura para a grade de cartões com foto. */}
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 space-y-6 pb-8 pt-6 md:max-w-6xl">
+        <header>
+          <p className="eyebrow">{hojeExtenso(lang)}</p>
+          <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">{saudacao}</h1>
+          <p className="mt-1 text-base text-ink-muted">{t('home.subtitle')}</p>
+        </header>
+
+        <div className="space-y-3">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
             placeholder={t('home.searchPlaceholder')}
+            aria-label={t('home.searchPlaceholder')}
             value={search}
-            onFocus={() => setSearchOpen(true)}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setSearchOpen(true);
-            }}
+            onChange={(e) => setSearch(e.target.value)}
           />
-
-          {searchOpen && !loading && clinicas.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
-              <p className="px-4 pb-1 pt-2 text-xs font-semibold text-ink-muted">
-                {search.trim() ? t('home.results') : t('home.allClinics')}
-              </p>
-              {filtered.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-ink-muted">
-                  {t('home.noneFoundFor')} “{search.trim()}”.
-                </p>
-              ) : (
-                filtered.slice(0, 8).map((c) => (
-                  <button type="button"
-                    key={c.id}
-                    onClick={() => {
-                      setSearchOpen(false);
-                      handlePick(c);
-                    }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
-                  >
-                    <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-divider bg-soft-green">
-                      {c.capaUrl || c.logoUrl ? (
-                        <img loading="lazy" decoding="async"
-                          src={(c.capaUrl ?? c.logoUrl) as string}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-full w-full items-center justify-center font-display text-base font-bold text-primary">
-                          {c.nomeComercial.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-primary">
-                        {c.nomeComercial}
-                      </span>
-                      {(c.cidade || c.uf) && (
-                        <span className="block truncate text-xs text-ink-muted">
-                          {[c.cidade, c.uf].filter(Boolean).join(', ')}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                ))
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-ink-muted" aria-live="polite">
+              {loading ? '\u00a0' : contagem}
+            </p>
+            <button
+              type="button"
+              onClick={alternarProximidade}
+              disabled={localizando || loading}
+              aria-pressed={ordenarProximidade}
+              className={cn(
+                'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors duration-fast disabled:opacity-60',
+                ordenarProximidade
+                  ? 'bg-primary text-white hover:bg-primary-600'
+                  : 'bg-bg-card text-primary shadow-card hover:bg-primary/5',
               )}
+            >
+              {localizando ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Navigation className="h-4 w-4" aria-hidden />
+              )}
+              {localizando ? t('home.locating') : t('home.nearMe')}
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <>
+            <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card md:hidden">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-4 px-5 py-4">
+                  <Skeleton className="h-14 w-14 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-44 rounded-full" />
+                    <Skeleton className="h-3 w-28 rounded-full" />
+                  </div>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
-        <button type="button"
-          onClick={buscarPorProximidade}
-          disabled={localizando || loading}
-          className={cn(
-            'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold shadow-card transition disabled:opacity-60',
-            ordenarProximidade
-              ? 'border-primary bg-primary text-white hover:bg-primary-600'
-              : 'border-divider bg-bg-card text-primary hover:border-primary/40'
-          )}
-        >
-          {localizando ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Navigation className="h-4 w-4" />
-          )}
-          {localizando ? t('home.locating') : t('home.nearMe')}
-        </button>
-      </div>
-
-      {ordenarProximidade && !localizando && (
-        <div className="mb-4 flex items-center gap-2 text-xs text-ink-muted">
-          <Navigation className="h-3 w-3 text-primary" />
-          <span>{t('home.sortedNearby')}</span>
-          <button type="button"
-            onClick={() => setOrdenarProximidade(false)}
-            className="font-semibold text-primary hover:underline"
-          >
-            {t('home.defaultOrder')}
-          </button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <CardSkeleton key={i} />
-          ))}
-        </div>
-      ) : displayed.length === 0 ? (
-        <EmptyState
-          icon={<Building2 className="h-10 w-10" />}
-          title={search.trim() ? t('home.noneFound') : t('home.noneAvailable')}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {displayed.map((c) => (
-            <ClinicaCard
-              key={c.id}
-              clinica={c}
-              distanciaKm={distancias[c.id]}
-              onPick={() => handlePick(c)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CardSkeleton() {
-  return (
-    <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
-      <div className="skeleton aspect-[16/9] w-full rounded-none" />
-      <div className="space-y-2 p-4">
-        <div className="skeleton h-5 w-2/3" />
-        <div className="skeleton h-4 w-1/2" />
+            <div className="hidden gap-6 md:grid md:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
+                  <div className="space-y-2 p-5">
+                    <Skeleton className="h-5 w-2/3 rounded-full" />
+                    <Skeleton className="h-4 w-1/2 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : displayed.length === 0 ? (
+          <EmptyState
+            icon={<Building2 />}
+            title={search.trim() ? t('home.noneFound') : t('home.noneAvailable')}
+          />
+        ) : (
+          <>
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card md:hidden">
+              {displayed.map((c) => (
+                <li key={c.id}>
+                  <ClinicaLinha clinica={c} distanciaKm={distancias[c.id]} onPick={() => handlePick(c)} />
+                </li>
+              ))}
+            </ul>
+            <ul className="hidden gap-6 md:grid md:grid-cols-2 lg:grid-cols-3">
+              {displayed.map((c) => (
+                <li key={c.id} className="flex">
+                  <ClinicaCartao clinica={c} distanciaKm={distancias[c.id]} onPick={() => handlePick(c)} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function ClinicaCard({
+type ItemProps = { clinica: ClinicaModel; distanciaKm?: number; onPick: () => void };
+
+/**
+ * Endereço completo. No computador em duas linhas (rua, nº, bairro / cidade, UF);
+ * com `umaLinha` (celular) segue corrido e só quebra quando não cabe.
+ */
+function Endereco({
   clinica,
   distanciaKm,
-  onPick,
+  umaLinha,
 }: {
   clinica: ClinicaModel;
   distanciaKm?: number;
-  onPick: () => void;
+  umaLinha?: boolean;
 }) {
   const t = useT();
-  const localizacao =
-    clinica.endereco ||
-    [clinica.cidade, clinica.uf].filter(Boolean).join(', ') ||
-    null;
-
-  const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
-
+  const { linha1, linha2 } = enderecoEmLinhas(clinica);
   return (
-    <button type="button"
+    <span className="flex items-start gap-1.5 text-sm text-ink-muted">
+      <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <span className="min-w-0">
+        {linha1 || linha2 ? (
+          umaLinha ? (
+            <span className="block">{[linha1, linha2].filter(Boolean).join(', ')}</span>
+          ) : (
+            <>
+              {linha1 && <span className="block">{linha1}</span>}
+              {linha2 && <span className="block">{linha2}</span>}
+            </>
+          )
+        ) : (
+          <span className="block">{t('home.noAddress')}</span>
+        )}
+        {distanciaKm != null && (
+          <span className="num mt-0.5 block font-semibold text-ink">{formatDistance(distanciaKm)}</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** Celular: linha da lista com foto redonda. */
+function ClinicaLinha({ clinica, distanciaKm, onPick }: ItemProps) {
+  const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
+  return (
+    <button
+      type="button"
       onClick={onPick}
-      className="clinic-card group flex flex-col overflow-hidden rounded-2xl bg-bg-card text-left shadow-card transition hover:shadow-elev active:scale-[.99]"
+      className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-fast hover:bg-bg"
     >
-      {/* ===== MOBILE: foto redonda + nome/descrição/endereço + seta ===== */}
-      <div className="flex w-full items-center gap-3 p-3 md:hidden">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-divider bg-soft-green">
-          {fotoUrl ? (
-            <img loading="lazy" decoding="async" src={fotoUrl} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="font-display text-2xl font-bold text-primary">
-              {clinica.nomeComercial.charAt(0).toUpperCase()}
-            </span>
-          )}
+      {fotoUrl ? (
+        <img loading="lazy" decoding="async" src={fotoUrl} alt="" className="h-14 w-14 shrink-0 self-start rounded-full object-cover" />
+      ) : (
+        <span
+          className="grid h-14 w-14 shrink-0 place-items-center self-start rounded-full bg-accent/10 font-display text-2xl font-bold text-accent-bright"
+          aria-hidden
+        >
+          {clinica.nomeComercial.charAt(0).toUpperCase()}
         </span>
+      )}
 
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-lg font-bold leading-tight text-primary">
-            {clinica.nomeComercial}
-          </h2>
-          {clinica.descricao && (
-            <p className="mt-0.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
-          )}
-          {localizacao ? (
-            <p className="mt-1 flex items-start gap-1.5 text-xs text-ink-muted">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-              <span className="line-clamp-1">{localizacao}</span>
-            </p>
-          ) : (
-            <p className="mt-1 text-xs text-ink-muted/70">{t('home.noAddress')}</p>
-          )}
-          {distanciaKm != null && (
-            <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-primary">
-              <Navigation className="h-3 w-3" />
-              {formatDistance(distanciaKm)}
-            </span>
-          )}
-        </div>
+      <span className="min-w-0 flex-1 space-y-1">
+        <span className="block font-display text-lg font-bold leading-snug text-primary">{clinica.nomeComercial}</span>
+        <Endereco clinica={clinica} distanciaKm={distanciaKm} umaLinha />
+      </span>
 
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition group-hover:bg-soft-green group-hover:translate-x-0.5">
-          <ChevronRight className="h-5 w-5" />
-        </span>
-      </div>
+      <ChevronRight
+        className="h-5 w-5 shrink-0 text-accent-bright transition-transform duration-fast group-hover:translate-x-0.5"
+        aria-hidden
+      />
+    </button>
+  );
+}
 
-      {/* ===== DESKTOP: imagem com nome sobreposto + conteúdo ===== */}
-      <div className="hidden md:flex md:flex-1 md:flex-col">
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-soft-green">
-          {clinica.capaUrl ? (
-            <img loading="lazy" decoding="async"
-              src={clinica.capaUrl}
-              alt=""
-              className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
-            />
-          ) : clinica.logoUrl ? (
-            <div className="flex h-full w-full items-center justify-center">
-              <img loading="lazy" decoding="async" src={clinica.logoUrl} alt="" className="h-20 w-20 object-contain" />
-            </div>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-primary">
-              <Building2 className="h-12 w-12" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
-
-          {distanciaKm != null && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-primary shadow-sm backdrop-blur">
-              <Navigation className="h-3 w-3" />
-              {formatDistance(distanciaKm)}
-            </span>
-          )}
-
-          <h2 className="absolute inset-x-4 bottom-3 font-display text-xl font-bold leading-tight text-white drop-shadow">
-            {clinica.nomeComercial}
-          </h2>
-        </div>
-
-        <div className="flex flex-1 items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            {localizacao ? (
-              <p className="flex items-start gap-1.5 text-sm text-ink-muted">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span className="line-clamp-2">{localizacao}</span>
-              </p>
-            ) : (
-              <p className="text-sm text-ink-muted/70">{t('home.noAddress')}</p>
-            )}
-            {clinica.descricao && (
-              <p className="mt-1.5 line-clamp-1 text-xs text-ink-muted/80">{clinica.descricao}</p>
-            )}
-          </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition group-hover:bg-soft-green group-hover:translate-x-0.5">
-            <ChevronRight className="h-5 w-5" />
+/** Computador: cartão com a foto grande da clínica. */
+function ClinicaCartao({ clinica, distanciaKm, onPick }: ItemProps) {
+  const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className="group flex w-full flex-col overflow-hidden rounded-2xl bg-bg-card text-left shadow-card transition-shadow duration-base hover:shadow-elev"
+    >
+      <span className="relative block aspect-[4/3] w-full overflow-hidden bg-accent/10">
+        {fotoUrl ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={fotoUrl}
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-105"
+          />
+        ) : (
+          <span
+            className="grid h-full w-full place-items-center font-display text-7xl font-bold text-accent-bright"
+            aria-hidden
+          >
+            {clinica.nomeComercial.charAt(0).toUpperCase()}
           </span>
-        </div>
-      </div>
+        )}
+      </span>
+
+      <span className="flex flex-1 items-start gap-3 p-5">
+        <span className="min-w-0 flex-1 space-y-2">
+          <span className="block font-display text-xl font-bold leading-snug text-primary">{clinica.nomeComercial}</span>
+          <Endereco clinica={clinica} distanciaKm={distanciaKm} />
+        </span>
+        <ChevronRight
+          className="mt-1 h-5 w-5 shrink-0 text-accent-bright transition-transform duration-fast group-hover:translate-x-0.5"
+          aria-hidden
+        />
+      </span>
     </button>
   );
 }

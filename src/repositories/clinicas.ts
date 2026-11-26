@@ -46,7 +46,7 @@ export const clinicasRepo = {
   async listAtivas(): Promise<ClinicaModel[]> {
     const { data, error } = await supabase
       .from('clinicas')
-      .select('*, configuracoes_clinica(endereco, cidade, uf, logo_url)')
+      .select('*, configuracoes_clinica(endereco, rua, numero, bairro, cidade, uf, logo_url)')
       .eq('ativo', true)
       .order('nome_comercial');
     if (error) throw error;
@@ -62,6 +62,9 @@ export const clinicasRepo = {
       return {
         ...c,
         endereco: cfg?.endereco ?? c.endereco,
+        rua: cfg?.rua ?? null,
+        numero: cfg?.numero ?? null,
+        bairro: cfg?.bairro ?? null,
         cidade: cfg?.cidade ?? c.cidade,
         uf: cfg?.uf ?? c.uf,
         capaUrl: fotoAdmin ?? c.capaUrl,

@@ -1,26 +1,16 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Badge,
-  Calendar,
-  Clock,
-  CreditCard,
-  Package as PackageIcon,
-  ShoppingBag,
-  Tag,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { BadgeCheck, CalendarDays, CreditCard, Package as PackageIcon, ShoppingBag, Sparkles, Tag, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
 import { currency } from '@/utils/format';
-import { useT } from '@/i18n';
-import { Loading } from '@/components/common/Loading';
+import { useT, useI18n } from '@/i18n';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { Modal } from '@/components/dialogs/Modal';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
-import { COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
-
 
 interface Purchase {
   id: string;
@@ -37,6 +27,7 @@ const EMPTY: Purchase[] = [];
 export default function MeusProdutosPage() {
   const { userId } = useAuth();
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   const [detail, setDetail] = useState<Purchase | null>(null);
 
   const { data: purchases = EMPTY, isLoading: loading } = useQuery({
@@ -45,247 +36,154 @@ export default function MeusProdutosPage() {
     queryFn: () => productsRepo.getPurchasesByClient(userId as string) as Promise<Purchase[]>,
   });
 
-  return (
-    <div
-      className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
-    >
-      <div className="mx-auto w-full max-w-6xl pb-10">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('cli.prod.title')} className="mb-0" />
-        </div>
+  const dataCurta = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
 
-        <div className="px-4 py-4 md:px-6 lg:px-8">
+  return (
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={t('cli.prod.title')} className="mb-0" />
+
+        <div className="py-6">
           {loading ? (
-            <Loading />
-          ) : purchases.length === 0 ? (
-            <div className="flex flex-col items-center py-20 text-center">
-              <ShoppingBag
-                className="h-20 w-20 text-primary/10"
-              />
-              <p
-                className="mt-6 font-display text-xl font-bold text-primary/50"
-              >
-                {t('cli.prod.emptyTitle')}
-              </p>
-              <p className="mt-2 text-sm text-primary/40">
-                {t('cli.prod.emptyDesc')}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {purchases.map((p) => (
-                <PurchaseCard
-                  key={p.id}
-                  purchase={p}
-                  onClick={() => setDetail(p)}
-                />
+            <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-4 px-5 py-4">
+                  <Skeleton className="h-12 w-12 rounded-xl" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40 rounded-full" />
+                    <Skeleton className="h-3 w-28 rounded-full" />
+                  </div>
+                </div>
               ))}
             </div>
-          )}
-        </div>
-      </div>
-
-      {detail && <PurchaseDetailDialog purchase={detail} onClose={() => setDetail(null)} />}
-    </div>
-  );
-}
-
-function PurchaseCard({
-  purchase,
-  onClick,
-}: {
-  purchase: Purchase;
-  onClick: () => void;
-}) {
-  const t = useT();
-  const date = new Date(purchase.criado_em);
-  const formatted = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return (
-    <button type="button"
-      onClick={onClick}
-      className="w-full rounded-[20px] bg-bg-card p-5 text-left transition hover:shadow-elev shadow-card"
-    >
-      <div className="flex items-start gap-4">
-        <div
-          className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[12px] overflow-hidden bg-primary/5"
-        >
-          {purchase.produtos?.imagem_url ? (
-            <img loading="lazy" decoding="async"
-              src={purchase.produtos.imagem_url}
-              alt=""
-              className="h-full w-full object-cover"
-            />
+          ) : purchases.length === 0 ? (
+            <EmptyState icon={<ShoppingBag />} title={t('cli.prod.emptyTitle')} description={t('cli.prod.emptyDesc')} />
           ) : (
-            <PackageIcon className="h-6 w-6 text-primary" />
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {purchases.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => setDetail(p)}
+                    className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-fast hover:bg-bg"
+                  >
+                    {p.produtos?.imagem_url ? (
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={p.produtos.imagem_url}
+                        alt=""
+                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                      />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-bright">
+                        <Sparkles className="h-5 w-5" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-semibold text-primary">
+                        {p.produtos?.nome ?? t('cli.prod.product')}
+                      </span>
+                      <span className="block text-sm text-ink-muted">
+                        <span className="num">{dataCurta(p.criado_em)}</span>
+                        {p.quantidade > 1 && (
+                          <>
+                            {' · '}
+                            <span className="num whitespace-nowrap">
+                              {p.quantidade} {t('cli.prod.units')}
+                            </span>
+                          </>
+                        )}
+                        {p.forma_pagamento && ` · ${formaPagamentoLabel(p.forma_pagamento)}`}
+                      </span>
+                    </span>
+                    <span className="num shrink-0 text-base font-semibold text-ink">{currency(p.valor_total ?? 0)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        <div className="flex-1 min-w-0">
-          <p
-            className="font-display text-lg font-bold leading-tight text-primary"
-          >
-            {purchase.produtos?.nome ?? t('cli.prod.product')}
-          </p>
-          <p className="mt-1 text-sm text-ink-light">
-            {t('cli.prod.quantity')}: {purchase.quantidade}
-          </p>
-          {purchase.profissional && (
-            <p className="mt-0.5 text-sm text-ink-light">
-              {t('cli.prod.seller')}: {purchase.profissional.nome_completo}
-            </p>
-          )}
-          {purchase.forma_pagamento && (
-            <p className="mt-0.5 text-sm text-ink-light">
-              {t('cli.prod.payment')}: {formaPagamentoLabel(purchase.forma_pagamento)}
-            </p>
-          )}
-        </div>
-        <p className="num text-sm font-bold text-primary">
-          {currency(purchase.valor_total ?? 0)}
-        </p>
       </div>
-      <div className="my-4 border-t border-divider" />
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5 text-ink-light" />
-          <span className="text-xs text-ink-light">{formatted}</span>
-        </div>
-        <span
-          className="rounded-full px-3 py-0.5 text-xs font-extrabold"
-          style={{
-            backgroundColor: `${COLOR_PRIMARY}1A`,
-            color: COLOR_PRIMARY,
-          }}
-        >
-          {t('cli.prod.paidBadge')}
-        </span>
-      </div>
-    </button>
-  );
-}
 
-function PurchaseDetailDialog({
-  purchase,
-  onClose,
-}: {
-  purchase: Purchase;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const date = new Date(purchase.criado_em);
-  return (
-    <div role="presentation"
-      className="modal-overlay"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="modal-panel max-w-md overflow-y-auto"
-      >
-        {/* Header */}
-        <div
-          className="px-6 py-8 text-center bg-primary/5"
-        >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-bg-card shadow">
-            <ShoppingBag className="h-7 w-7 text-accent-bright" />
-          </div>
-          <h3
-            className="mt-5 font-display text-2xl font-bold text-primary"
-          >
-            {t('cli.prod.detailTitle')}
-          </h3>
-          <p className="mt-2 text-xs font-bold text-ink-light">
-            {t('cli.prod.transactionId')}: #{purchase.id.slice(0, 8).toUpperCase()}
-          </p>
-          <button type="button"
-            onClick={onClose}
-            className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-black/5"
-            aria-label={t('common.fechar')}
-          >
-            <X className="h-5 w-5 text-primary" />
-          </button>
-        </div>
-        {/* Body */}
-        <div className="space-y-6 p-6">
-          <Row
-            icon={<PackageIcon className="h-4 w-4" />}
-            label={t('cli.prod.product')}
-            value={purchase.produtos?.nome ?? t('cli.prod.undefined')}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <Row
-              icon={<Tag className="h-4 w-4" />}
-              label={t('cli.prod.quantity')}
-              value={`${purchase.quantidade} ${t('cli.prod.units')}`}
-            />
-            <Row
-              icon={<Wallet className="h-4 w-4" />}
-              label={t('cli.prod.totalValue')}
-              value={currency(purchase.valor_total ?? 0)}
-            />
-          </div>
-          <Row
-            icon={<Badge className="h-4 w-4" />}
-            label={t('cli.prod.seller')}
-            value={purchase.profissional?.nome_completo ?? t('cli.prod.notInformed')}
-          />
-          <Row
-            icon={<CreditCard className="h-4 w-4" />}
-            label={t('cli.prod.paymentMethod')}
-            value={purchase.forma_pagamento ? formaPagamentoLabel(purchase.forma_pagamento) : t('cli.prod.notInformedF')}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <Row
-              icon={<Calendar className="h-4 w-4" />}
-              label={t('cfm.dateLabel')}
-              value={`${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`}
-            />
-            <Row
-              icon={<Clock className="h-4 w-4" />}
-              label={t('cli.prod.time')}
-              value={`${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`}
-            />
-          </div>
-        </div>
-        {/* Footer */}
-        <div className="bg-bg-card p-5">
-          <button type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-ink-light"
-            style={{ border: `1px solid ${COLOR_DIVIDER}` }}
-          >
-            {t('common.fechar')}
-          </button>
-        </div>
-      </div>
+      {detail && <PurchaseDetail purchase={detail} onClose={() => setDetail(null)} />}
     </div>
   );
 }
 
-function Row({
-  icon,
+function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: () => void }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const d = new Date(purchase.criado_em);
+  const quando = `${d.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '')} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('cli.prod.detailTitle')}
+      subtitle={`${t('cli.prod.transactionId')}: #${purchase.id.slice(0, 8).toUpperCase()}`}
+      icon={<ShoppingBag className="h-5 w-5" />}
+      size="sm"
+      footer={
+        <Button variant="cancel" className="w-full" onClick={onClose}>
+          {t('common.fechar')}
+        </Button>
+      }
+    >
+      <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+        <Linha icone={<PackageIcon />} label={t('cli.prod.product')} valor={purchase.produtos?.nome ?? t('cli.prod.undefined')} destaque />
+        <Linha
+          icone={<Tag />}
+          label={t('cli.prod.quantity')}
+          valor={
+            <>
+              <span className="num">{purchase.quantidade}</span> {t('cli.prod.units')}
+            </>
+          }
+        />
+        <Linha icone={<Wallet />} label={t('cli.prod.totalValue')} valor={<span className="num">{currency(purchase.valor_total ?? 0)}</span>} />
+        <Linha
+          icone={<CreditCard />}
+          label={t('cli.prod.paymentMethod')}
+          valor={purchase.forma_pagamento ? formaPagamentoLabel(purchase.forma_pagamento) : t('cli.prod.notInformedF')}
+          apoio={
+            <span className="inline-flex items-center gap-1 text-primary">
+              <BadgeCheck className="h-4 w-4" /> {t('cli.prod.paidBadge')}
+            </span>
+          }
+        />
+        <Linha icone={<UserRound />} label={t('cli.prod.seller')} valor={purchase.profissional?.nome_completo ?? t('cli.prod.notInformed')} />
+        <Linha icone={<CalendarDays />} label={t('cli.prod.dateTime')} valor={<span className="num">{quando}</span>} />
+      </div>
+    </Modal>
+  );
+}
+
+/** Linha do resumo: ícone redondo, rótulo e valor. Verde no que é (produto), tinta no dado. */
+function Linha({
+  icone,
   label,
-  value,
+  valor,
+  apoio,
+  destaque,
 }: {
-  icon: React.ReactNode;
+  icone: React.ReactNode;
   label: string;
-  value: string;
+  valor: React.ReactNode;
+  apoio?: React.ReactNode;
+  destaque?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-4">
-      <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-primary/5 text-primary"
-      >
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-ink-light">{label}</p>
-        <p
-          className="text-base font-bold text-primary"
-        >
-          {value}
-        </p>
+    <div className="flex items-center gap-4 px-4 py-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+        {icone}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="meta-label">{label}</p>
+        <p className={`text-base font-semibold ${destaque ? 'text-primary' : 'text-ink'}`}>{valor}</p>
+        {apoio && <p className="text-sm">{apoio}</p>}
       </div>
     </div>
   );

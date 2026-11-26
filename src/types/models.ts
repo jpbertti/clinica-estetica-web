@@ -17,6 +17,10 @@ export interface ClinicaModel {
   nomeComercial: string;
   slug: string;
   endereco?: string | null;
+  /** Partes do endereço (configuracoes_clinica), quando o admin preencheu. */
+  rua?: string | null;
+  numero?: string | null;
+  bairro?: string | null;
   cidade?: string | null;
   uf?: string | null;
   telefone?: string | null;
