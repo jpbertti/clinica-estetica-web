@@ -78,3 +78,23 @@ jobs:
         run: bash scripts/ci/testes-banco.sh
         env:
           DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+  # database/estrutura_completa.sql precisa montar do zero o mesmo banco das
+  # migrations: roda o arquivo num banco vazio, passa os testes e compara o
+  # schema public com o das migrations. Também só no banco local do CI.
+  estrutura:
+    name: Estrutura completa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Estrutura completa num banco vazio
+        run: bash scripts/ci/estrutura-completa.sh
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
