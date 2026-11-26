@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Info, Save, Trash2 } from 'lucide-react';
+import { CheckCircle2, CreditCard, Info, Trash2, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import type { PagamentoConfigModel, PagamentoProvedor } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
+import { PixIcon } from '@/components/icons/MarcaIcons';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -135,133 +138,163 @@ export default function AdminPagamentosPage() {
 
   if (loading) return <Loading />;
 
+  const sinal = Math.min(Math.max(cfg.percentualSinal || 0, 1), 100);
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader
-        back={() => navigate('/admin/configuracoes')}
-        title={t('cfg.scPayments')}
-        subtitle={t('pag.subtitle')}
-        actions={
-          <div className="flex items-center gap-2">
-            <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              {t('common.salvar')}
-            </Button>
-          </div>
-        }
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('cfg.scPayments')} subtitle={t('pag.subtitle')} />
 
-      <Card className="mb-4 flex items-start gap-3 border border-accent/40 bg-accent/5">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-        <p className="text-sm text-ink-muted">
-          {t('pag.infoNote')}
-        </p>
-      </Card>
+      <div className="flex flex-col gap-8">
+        {/* Como funciona */}
+        <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <p className="text-sm text-ink">{t('pag.infoNote')}</p>
+        </div>
 
-      <Card className="space-y-4">
-        <label className="flex items-center gap-3">
-          <input type="checkbox" checked={cfg.ativo} onChange={(e) => set('ativo', e.target.checked)} className="h-4 w-4 accent-primary" />
-          <span className="font-semibold text-primary">{t('pag.active')}</span>
-        </label>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label">{t('pag.provider')}</label>
-            <select className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value as PagamentoProvedor)}>
-              {PROVEDORES.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.value === 'manual' ? t('pag.providerManual') : p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label">{t('pag.environment')}</label>
-            <select className="input-field" value={cfg.ambiente} onChange={(e) => set('ambiente', e.target.value as PagamentoConfigModel['ambiente'])}>
-              <option value="sandbox">{t('pag.sandbox')}</option>
-              <option value="producao">{t('pag.production')}</option>
-            </select>
-          </div>
-          <div>
-            <Input
-              label={cfg.chaveApiFinal ? t('pag.apiKeyReplace') : t('pag.apiKey')}
-              type="password"
-              value={novaChave}
-              onChange={(e) => setNovaChave(e.target.value)}
-              placeholder={cfg.chaveApiFinal ? `•••• ${cfg.chaveApiFinal}` : t('pag.apiKeyPlaceholder')}
-              autoComplete="off"
-              disabled={cfg.provedor !== 'asaas'}
+        <SecaoForm eyebrow={t('pag.eyebrowGateway')} titulo={t('pag.gatewayTitle')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <LinhaInterruptor
+              icone={<Wallet />}
+              titulo={t('pag.active')}
+              descricao={cfg.ativo ? t('pag.activeOn') : t('pag.activeOff')}
+              ligado={cfg.ativo}
+              onToggle={() => set('ativo', !cfg.ativo)}
             />
-            {cfg.provedor !== 'asaas' && cfg.provedor !== 'manual' && (
-              <p className="mt-1 text-xs text-ink-muted">{t('pag.onlyAsaas')}</p>
+            <div className="flex flex-col gap-4 border-t border-divider p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="pag-provedor">{t('pag.provider')}</label>
+                  <select
+                    id="pag-provedor"
+                    className="input-field"
+                    value={cfg.provedor}
+                    onChange={(e) => set('provedor', e.target.value as PagamentoProvedor)}
+                  >
+                    {PROVEDORES.map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.value === 'manual' ? t('pag.providerManual') : p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="pag-ambiente">{t('pag.environment')}</label>
+                  <select
+                    id="pag-ambiente"
+                    className="input-field"
+                    value={cfg.ambiente}
+                    onChange={(e) => set('ambiente', e.target.value as PagamentoConfigModel['ambiente'])}
+                  >
+                    <option value="sandbox">{t('pag.sandbox')}</option>
+                    <option value="producao">{t('pag.production')}</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Chave já guardada: só o final aparece */}
+              {cfg.chaveApiFinal && (
+                <div className="flex items-center gap-3 rounded-xl border border-divider px-4 py-3">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-status-success" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-primary">
+                      {t('pag.keySaved')} <span className="text-ink">•••• {cfg.chaveApiFinal}</span>
+                    </p>
+                    <p className="text-sm text-ink-muted">
+                      {cfg.webhookRegistradoEm
+                        ? `${t('pag.webhookOk')} ${new Date(cfg.webhookRegistradoEm).toLocaleString()}`
+                        : t('pag.webhookMissing')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveKey}
+                    disabled={removing}
+                    className="icon-btn text-status-error hover:text-status-error disabled:opacity-40"
+                    aria-label={t('pag.removeKey')}
+                    title={t('pag.removeKey')}
+                  >
+                    <Trash2 className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
+
+              <div>
+                <Input
+                  label={cfg.chaveApiFinal ? t('pag.apiKeyReplace') : t('pag.apiKey')}
+                  type="password"
+                  value={novaChave}
+                  onChange={(e) => setNovaChave(e.target.value)}
+                  placeholder={cfg.chaveApiFinal ? `•••• ${cfg.chaveApiFinal}` : t('pag.apiKeyPlaceholder')}
+                  autoComplete="off"
+                  disabled={cfg.provedor !== 'asaas'}
+                />
+                {cfg.provedor !== 'asaas' && cfg.provedor !== 'manual' && (
+                  <p className="mt-1 text-sm text-ink-muted">{t('pag.onlyAsaas')}</p>
+                )}
+              </div>
+              <Input
+                label={t('pag.publicKey')}
+                value={cfg.chavePublica ?? ''}
+                onChange={(e) => set('chavePublica', e.target.value)}
+                placeholder={t('pag.publicKeyPlaceholder')}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('pag.eyebrowMethods')} titulo={t('pag.acceptedMethods')}>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <li>
+              <LinhaInterruptor icone={<PixIcon />} titulo="PIX" ligado={cfg.aceitaPix} onToggle={() => set('aceitaPix', !cfg.aceitaPix)} />
+            </li>
+            <li>
+              <LinhaInterruptor
+                icone={<CreditCard />}
+                titulo={t('forma.cartao_credito')}
+                ligado={cfg.aceitaCartao}
+                onToggle={() => set('aceitaCartao', !cfg.aceitaCartao)}
+              />
+            </li>
+          </ul>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('pag.eyebrowSinal')} titulo={t('pag.sinalTitle')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <LinhaInterruptor
+              titulo={t('pag.allowSinal')}
+              descricao={cfg.permiteSinal ? `${t('pag.sinalHintA')} ${sinal}% ${t('pag.sinalHintB')}` : undefined}
+              ligado={cfg.permiteSinal}
+              onToggle={() => set('permiteSinal', !cfg.permiteSinal)}
+            />
+            {cfg.permiteSinal && (
+              <div className="border-t border-divider p-4">
+                <div className="w-56 max-w-full">
+                  <Input
+                    label={t('pag.sinalPercent')}
+                    type="number"
+                    min="1"
+                    max="100"
+                    step="1"
+                    inputMode="numeric"
+                    value={String(cfg.percentualSinal ?? 50)}
+                    onChange={(e) => set('percentualSinal', Number(e.target.value) || 0)}
+                  />
+                </div>
+              </div>
             )}
           </div>
-          <Input
-            label={t('pag.publicKey')}
-            value={cfg.chavePublica ?? ''}
-            onChange={(e) => set('chavePublica', e.target.value)}
-            placeholder={t('pag.publicKeyPlaceholder')}
-            autoComplete="off"
-          />
-        </div>
+        </SecaoForm>
+      </div>
 
-        {cfg.chaveApiFinal && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider p-3">
-            <div className="flex items-start gap-2 text-sm">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-success" />
-              <div>
-                <p className="font-semibold text-primary">
-                  {t('pag.keySaved')} •••• {cfg.chaveApiFinal}
-                </p>
-                <p className="text-xs text-ink-muted">
-                  {cfg.webhookRegistradoEm
-                    ? `${t('pag.webhookOk')} ${new Date(cfg.webhookRegistradoEm).toLocaleString()}`
-                    : t('pag.webhookMissing')}
-                </p>
-              </div>
-            </div>
-            <Button variant="text" leftIcon={<Trash2 className="h-4 w-4" />} loading={removing} onClick={handleRemoveKey}>
-              {t('pag.removeKey')}
-            </Button>
-          </div>
-        )}
-
-        <div>
-          <label className="label">{t('pag.acceptedMethods')}</label>
-          <div className="flex flex-wrap gap-4">
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={cfg.aceitaPix} onChange={(e) => set('aceitaPix', e.target.checked)} className="h-4 w-4 accent-primary" />
-              <span className="font-semibold text-primary">PIX</span>
-            </label>
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={cfg.aceitaCartao} onChange={(e) => set('aceitaCartao', e.target.checked)} className="h-4 w-4 accent-primary" />
-              <span className="font-semibold text-primary">{t('forma.cartao_credito')}</span>
-            </label>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-divider p-3">
-          <label className="flex items-center gap-3">
-            <input type="checkbox" checked={cfg.permiteSinal} onChange={(e) => set('permiteSinal', e.target.checked)} className="h-4 w-4 accent-primary" />
-            <span className="font-semibold text-primary">{t('pag.allowSinal')}</span>
-          </label>
-          {cfg.permiteSinal && (
-            <div className="mt-3 max-w-[220px]">
-              <Input
-                label={t('pag.sinalPercent')}
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                value={String(cfg.percentualSinal ?? 50)}
-                onChange={(e) => set('percentualSinal', Number(e.target.value) || 0)}
-              />
-              <p className="mt-1 text-xs text-ink-muted">
-                {t('pag.sinalHintA')} {Math.min(Math.max(cfg.percentualSinal || 0, 1), 100)}% {t('pag.sinalHintB')}
-              </p>
-            </div>
-          )}
-        </div>
-      </Card>
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
+          {t('common.cancelar')}
+        </Button>
+        <Button loading={saving} onClick={handleSave}>
+          {t('common.salvar')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

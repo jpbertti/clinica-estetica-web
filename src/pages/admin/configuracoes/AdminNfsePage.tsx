@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileCheck2, Info, Save } from 'lucide-react';
+import { ExternalLink, FileCheck2, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { nfseRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import type { NfseConfigModel, NfseNotaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Loading } from '@/components/common/Loading';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
-import { Loading } from '@/components/common/Loading';
+import { Badge } from '@/components/ui/Badge';
 import { currency, dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
-import { EmptyState } from '@/components/common/EmptyState';
 
 const PROVEDORES = [
   { value: 'focus_nfe', label: 'Focus NFe' },
@@ -27,9 +30,12 @@ const REGIMES = [
   { value: 'lucro_presumido', label: 'Lucro Presumido' },
   { value: 'lucro_real', label: 'Lucro Real' },
 ];
-const STATUS_KEY: Record<string, string> = {
-  pendente: 'nfse.statusPendente', processando: 'nfse.statusProcessando', emitida: 'nfse.statusEmitida',
-  erro: 'nfse.statusErro', cancelada: 'nfse.statusCancelada',
+const STATUS: Record<string, { key: string; tone: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
+  pendente: { key: 'nfse.statusPendente', tone: 'warning' },
+  processando: { key: 'nfse.statusProcessando', tone: 'info' },
+  emitida: { key: 'nfse.statusEmitida', tone: 'success' },
+  erro: { key: 'nfse.statusErro', tone: 'error' },
+  cancelada: { key: 'nfse.statusCancelada', tone: 'neutral' },
 };
 
 const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
@@ -95,115 +101,160 @@ export default function AdminNfsePage() {
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader
-        back={() => navigate('/admin/configuracoes')}
-        title={t('nfse.title')}
-        subtitle={t('nfse.subtitle')}
-        actions={
-          <div className="flex items-center gap-2">
-            <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              {t('common.salvar')}
-            </Button>
-          </div>
-        }
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('nfse.title')} subtitle={t('nfse.subtitle')} />
 
-      <Card className="mb-4 flex items-start gap-3 border border-accent/40 bg-accent/5">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-        <p className="text-sm text-ink-muted">
-          {t('nfse.infoNote')}
-        </p>
-      </Card>
-
-      <Card className="space-y-4">
-        <label className="flex items-center gap-3">
-          <input type="checkbox" checked={cfg.ativo} onChange={(e) => set('ativo', e.target.checked)} className="h-4 w-4" />
-          <span className="font-semibold text-primary">{t('nfse.active')}</span>
-        </label>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label">{t('nfse.provider')}</label>
-            <select className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value)}>
-              {PROVEDORES.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.value === 'manual' ? t('nfse.providerManual') : p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label">{t('pag.environment')}</label>
-            <select className="input-field" value={cfg.ambiente} onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}>
-              <option value="homologacao">{t('nfse.homolog')}</option>
-              <option value="producao">{t('pag.production')}</option>
-            </select>
-          </div>
-          <Input label={t('nfse.companyName')} value={cfg.razaoSocial ?? ''} onChange={(e) => set('razaoSocial', e.target.value)} />
-          <Input label="CNPJ" value={cfg.cnpj ?? ''} onChange={(e) => set('cnpj', e.target.value)} placeholder="00.000.000/0000-00" />
-          <Input label={t('nfse.municipalReg')} value={cfg.inscricaoMunicipal ?? ''} onChange={(e) => set('inscricaoMunicipal', e.target.value)} />
-          <div>
-            <label className="label">{t('nfse.taxRegime')}</label>
-            <select className="input-field" value={cfg.regimeTributario ?? ''} onChange={(e) => set('regimeTributario', e.target.value)}>
-              {REGIMES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-          </div>
-          <Input label={t('nfse.serviceCode')} value={cfg.codigoServico ?? ''} onChange={(e) => set('codigoServico', e.target.value)} placeholder={t('nfse.serviceCodePlaceholder')} />
-          <Input
-            label={t('nfse.issRate')}
-            type="number"
-            step="0.01"
-            value={String(cfg.aliquotaIss ?? 0)}
-            onChange={(e) => set('aliquotaIss', Number(e.target.value) || 0)}
-          />
+      <div className="flex flex-col gap-8">
+        <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <p className="text-sm text-ink">{t('nfse.infoNote')}</p>
         </div>
 
-        <Textarea
-          label={t('nfse.defaultDesc')}
-          value={cfg.descricaoPadrao ?? ''}
-          onChange={(e) => set('descricaoPadrao', e.target.value)}
-          placeholder={t('nfse.defaultDescPlaceholder')}
-        />
-      </Card>
+        <SecaoForm eyebrow={t('nfse.eyebrowIntegration')} titulo={t('nfse.integrationTitle')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <LinhaInterruptor
+              icone={<FileCheck2 />}
+              titulo={t('nfse.active')}
+              descricao={cfg.ativo ? t('nfse.activeOn') : t('nfse.activeOff')}
+              ligado={cfg.ativo}
+              onToggle={() => set('ativo', !cfg.ativo)}
+            />
+            <div className="grid gap-4 border-t border-divider p-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="nfse-provedor">{t('nfse.provider')}</label>
+                <select id="nfse-provedor" className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value)}>
+                  {PROVEDORES.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.value === 'manual' ? t('nfse.providerManual') : p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="nfse-ambiente">{t('pag.environment')}</label>
+                <select
+                  id="nfse-ambiente"
+                  className="input-field"
+                  value={cfg.ambiente}
+                  onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}
+                >
+                  <option value="homologacao">{t('nfse.homolog')}</option>
+                  <option value="producao">{t('pag.production')}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </SecaoForm>
 
-      <div className="mt-6">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-lg text-primary">
-          <FileCheck2 className="h-5 w-5 text-accent" /> {t('nfse.issued')}
-        </h2>
-        {notas.length === 0 ? (
-          <Card><EmptyState variant="compact" icon={<FileCheck2 />} title={t('nfse.noneIssued')} /></Card>
-        ) : (
-          <Card className="!p-0">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-divider text-left text-xs text-ink-muted">
-                  <th className="px-4 py-3">{t('common.data')}</th>
-                  <th className="px-4 py-3">{t('common.cliente')}</th>
-                  <th className="px-4 py-3 text-right">{t('common.valor')}</th>
-                  <th className="px-4 py-3">{t('common.status')}</th>
-                  <th className="px-4 py-3">{t('nfse.number')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {notas.map((n) => (
-                  <tr key={n.id} className="border-b border-divider last:border-b-0">
-                    <td className="px-4 py-3">{dateBR(n.criadoEm)}</td>
-                    <td className="px-4 py-3">{n.clienteNome ?? t('common.naoInformado')}</td>
-                    <td className="px-4 py-3 text-right">{currency(n.valor)}</td>
-                    <td className="px-4 py-3">{STATUS_KEY[n.status] ? t(STATUS_KEY[n.status]) : n.status}</td>
-                    <td className="px-4 py-3">
-                      {n.urlPdf ? (
-                        <a href={n.urlPdf} target="_blank" rel="noreferrer" className="text-primary underline">{n.numero ?? 'PDF'}</a>
-                      ) : (n.numero ?? t('common.naoInformado'))}
-                    </td>
-                  </tr>
+        <SecaoForm eyebrow={t('nfse.eyebrowCompany')} titulo={t('nfse.companyTitle')}>
+          <div className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Input label={t('nfse.companyName')} value={cfg.razaoSocial ?? ''} onChange={(e) => set('razaoSocial', e.target.value)} />
+            </div>
+            <Input
+              label="CNPJ"
+              value={cfg.cnpj ?? ''}
+              onChange={(e) => set('cnpj', e.target.value)}
+              placeholder="00.000.000/0000-00"
+              inputMode="numeric"
+            />
+            <Input label={t('nfse.municipalReg')} value={cfg.inscricaoMunicipal ?? ''} onChange={(e) => set('inscricaoMunicipal', e.target.value)} />
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="nfse-regime">{t('nfse.taxRegime')}</label>
+              <select id="nfse-regime" className="input-field" value={cfg.regimeTributario ?? ''} onChange={(e) => set('regimeTributario', e.target.value)}>
+                {REGIMES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
                 ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
+              </select>
+            </div>
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('nfse.eyebrowService')} titulo={t('nfse.serviceTitle')}>
+          <div className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
+            <Input
+              label={t('nfse.serviceCode')}
+              value={cfg.codigoServico ?? ''}
+              onChange={(e) => set('codigoServico', e.target.value)}
+              placeholder={t('nfse.serviceCodePlaceholder')}
+            />
+            <Input
+              label={t('nfse.issRate')}
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              value={String(cfg.aliquotaIss ?? 0)}
+              onChange={(e) => set('aliquotaIss', Number(e.target.value) || 0)}
+            />
+            <div className="sm:col-span-2">
+              <Textarea
+                label={t('nfse.defaultDesc')}
+                value={cfg.descricaoPadrao ?? ''}
+                onChange={(e) => set('descricaoPadrao', e.target.value)}
+                placeholder={t('nfse.defaultDescPlaceholder')}
+              />
+            </div>
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('nfse.eyebrowHistory')} titulo={t('nfse.issued')}>
+          {notas.length === 0 ? (
+            <EmptyState icon={<FileCheck2 />} title={t('nfse.noneIssued')} />
+          ) : (
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {notas.map((n) => {
+                const st = STATUS[n.status];
+                const conteudo = (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-lg font-bold text-primary">
+                        {n.clienteNome ?? t('common.naoInformado')}
+                      </p>
+                      <p className="text-sm text-ink-muted">
+                        {dateBR(n.criadoEm)}
+                        {n.numero ? ` · ${t('nfse.numberShort')} ${n.numero}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-semibold text-ink">{currency(n.valor)}</span>
+                      <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : n.status}</Badge>
+                    </div>
+                    {n.urlPdf && <ExternalLink className="h-5 w-5 shrink-0 text-accent" />}
+                  </>
+                );
+                return (
+                  <li key={n.id}>
+                    {n.urlPdf ? (
+                      <a
+                        href={n.urlPdf}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-3 px-4 py-3 transition-colors duration-fast hover:bg-bg"
+                        aria-label={`${t('nfse.openPdf')} ${n.numero ?? ''}`}
+                      >
+                        {conteudo}
+                      </a>
+                    ) : (
+                      <div className="flex items-center gap-3 px-4 py-3">{conteudo}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </SecaoForm>
       </div>
+
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
+          {t('common.cancelar')}
+        </Button>
+        <Button loading={saving} onClick={handleSave}>
+          {t('common.salvar')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

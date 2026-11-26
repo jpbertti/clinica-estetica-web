@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Eye, Pencil, Printer, Save, UserRound } from 'lucide-react';
+import { Info, Pencil, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { anamneseRepo, appointmentsRepo, clientsRepo, modelosFichaRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -18,11 +19,12 @@ import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
 import { FichaPrint } from '@/features/anamnese/components/FichaPrint';
 import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseValues';
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
-import { dateTimeBR } from '@/utils/format';
+import { dateTimeBR, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
+const NENHUMA = new Set<FichaAudience>();
 
 /**
  * Ficha "inteligente": como ela é vinculada a um cliente (e a um procedimento),
@@ -87,6 +89,8 @@ export default function AnamneseFichaPage() {
   const [modeloId, setModeloId] = useState<string | null>(null);
   const [modeloNome, setModeloNome] = useState<string>('');
   const [erro, setErro] = useState<string | null>(null);
+  // Respostas como estão salvas, para o Cancelar desfazer a edição.
+  const [salvos, setSalvos] = useState<Record<string, unknown>>({});
 
   useEffect(() => {
     let cancel = false;
@@ -136,7 +140,9 @@ export default function AnamneseFichaPage() {
           setCriadoEm(ficha.criadoEm ?? null);
           setProcServico(ficha.servicoNome ?? null);
           setProcData(ficha.dataHora ?? null);
-          reset(mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional));
+          const resp = mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional);
+          setSalvos(resp);
+          reset(resp);
         }
       } catch (e: any) {
         if (!cancel) toast.error(e?.message ?? t('ana.loadError'));
@@ -188,6 +194,7 @@ export default function AnamneseFichaPage() {
           respostasProfissional: profissional,
         });
         toast.success(t('ana.saved'));
+        setSalvos(values);
         setEditing(false);
       }
     } catch (e: any) {
@@ -214,83 +221,93 @@ export default function AnamneseFichaPage() {
   const cardServico = isNew ? selectedAppt?.servicoNome ?? null : procServico;
   const cardData = isNew ? selectedAppt?.dataHora ?? null : procData;
 
+  const cancelar = () => {
+    if (isNew) { navigate(basePath); return; }
+    reset(salvos);
+    setEditing(false);
+  };
+  const imprimir = t('foto.print');
+
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(basePath)}
         title={`${t('ana.fichaPrefix')} ${modeloNome}`}
         subtitle={clienteNome}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              {t('foto.print')}
+          <>
+            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} className="sm:hidden" aria-label={imprimir}>
+              <span className="sr-only">{imprimir}</span>
             </Button>
-            {editing ? (
-              <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-                {t('common.salvar')}
-              </Button>
-            ) : (
-              <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
+            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} className="hidden sm:inline-flex">
+              {imprimir}
+            </Button>
+            {!editing && (
+              <Button leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
                 {t('ana.edit')}
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
-      {/* Dados do cliente — puxados automaticamente do perfil (ficha inteligente) */}
-      <Card className="mb-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <UserRound className="h-4 w-4 text-accent" />
-          <h3 className="font-display text-base text-primary">{t('ana.clientData')}</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-            {t('ana.automatic')}
-          </span>
-        </div>
-        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} />
-          <InfoField label={t('prof.perfil.phone')} value={clienteTelefone || t('common.naoInformado')} />
-          <InfoField label={t('ana.email')} value={clienteEmail || t('common.naoInformado')} breakAll />
-          {(cardServico || cardData) && (
-            <InfoField
-              label={t('common.atendimento')}
-              value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || t('common.naoInformado')}
-            />
-          )}
-        </div>
-      </Card>
+      <div className="flex flex-col gap-8">
+        {/* Dados do cliente, puxados do perfil (ficha inteligente) */}
+        <SecaoForm eyebrow={t('ana.automatic')} titulo={t('ana.clientData')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <dl className="grid gap-4 p-4 sm:grid-cols-2">
+              <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} />
+              <InfoField label={t('prof.perfil.phone')} value={clienteTelefone ? phoneMask(clienteTelefone) : t('common.naoInformado')} />
+              <InfoField label={t('ana.email')} value={clienteEmail || t('common.naoInformado')} breakAll />
+              {!isNew && (cardServico || cardData) && (
+                <InfoField
+                  label={t('common.atendimento')}
+                  value={[cardServico, cardData ? dateTimeBR(cardData) : null].filter(Boolean).join(' · ') || t('common.naoInformado')}
+                />
+              )}
+            </dl>
+            {/* Vínculo a um atendimento (só ao criar) */}
+            {isNew && (
+              <div className="border-t border-divider p-4">
+                <label className="label" htmlFor="ana-ag">{t('foto.linkAppt')}</label>
+                <select id="ana-ag" className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
+                  <option value="">{t('foto.noLink')}</option>
+                  {appts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        </SecaoForm>
 
-      {/* Vínculo a um atendimento (só ao criar) */}
-      {isNew && (
-        <Card className="mb-4">
-          <span className="label">{t('foto.linkAppt')}</span>
-          <select
-            className="input-field"
-            value={agendamentoId}
-            onChange={(e) => setAgendamentoId(e.target.value)}
-          >
-            <option value="">{t('foto.noLink')}</option>
-            {appts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}
-              </option>
-            ))}
-          </select>
-        </Card>
+        {!editing && (
+          <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <p className="text-sm text-ink">{t('ana.readMode')}</p>
+          </div>
+        )}
+
+        <AnamneseForm
+          schema={schema}
+          values={values}
+          setField={setField}
+          editableAudiences={editing ? STAFF_AUDIENCES : NENHUMA}
+        />
+      </div>
+
+      {editing && (
+        <StickyActionBar>
+          <Button variant="cancel" onClick={cancelar} disabled={saving}>
+            {t('common.cancelar')}
+          </Button>
+          <Button loading={saving} onClick={handleSave}>
+            {t('common.salvar')}
+          </Button>
+        </StickyActionBar>
       )}
-
-      {!editing && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2 text-sm text-ink-muted">
-          <Eye className="h-4 w-4 text-accent" /> {t('ana.readMode')}
-        </div>
-      )}
-
-      <AnamneseForm
-        schema={schema}
-        values={values}
-        setField={setField}
-        editableAudiences={editing ? STAFF_AUDIENCES : new Set()}
-      />
 
       <FichaPrint
         schema={schema}
@@ -307,8 +324,8 @@ export default function AnamneseFichaPage() {
 function InfoField({ label, value, breakAll }: { label: string; value: string; breakAll?: boolean }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</p>
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</dd>
     </div>
   );
 }

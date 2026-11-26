@@ -72,7 +72,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
           <div className="my-1 border-t border-divider" />
           <button type="button"
             role="menuitem"
-            onClick={onSair}
+            onClick={() => { setAberto(false); onSair(); }}
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-status-error transition-colors hover:bg-status-error-light"
           >
             <LogOut className="h-4 w-4" />

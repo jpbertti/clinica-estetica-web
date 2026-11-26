@@ -57,7 +57,17 @@ const mapActivity = (row: any): DashboardAtividade => ({
  * a descrição em horário local com intervalo. Caso contrário, retorna `descricao`
  * direto. Mesma lógica do `DashboardAtividade.displayDescription` do Flutter.
  */
+/** Os gatilhos do banco gravam "R$ 89.00"; na tela o valor sai no formato brasileiro. */
+const dinheiroBR = (s: string) =>
+  s.replace(/R\$\s?(\d+(?:\.\d{1,2})?)(?![\d,]|\.\d)/g, (_, n) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(n)),
+  );
+
 export function activityDisplayDescription(a: DashboardAtividade): string {
+  return dinheiroBR(descricaoBase(a));
+}
+
+function descricaoBase(a: DashboardAtividade): string {
   if (!a.metadata) return a.descricao;
   const tipo = a.tipo;
   if (tipo !== 'agendamento' && tipo !== 'confirmacao' && tipo !== 'reagendamento') {

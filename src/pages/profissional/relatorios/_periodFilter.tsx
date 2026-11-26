@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
 const LABEL_KEY: Record<PeriodKey, string> = {
+  todos: 'period.todos',
   hoje: 'period.hoje',
   ontem: 'period.ontem',
   semana_atual: 'period.semana_atual',
@@ -15,6 +16,7 @@ const LABEL_KEY: Record<PeriodKey, string> = {
 };
 
 export type PeriodKey =
+  | 'todos'
   | 'hoje'
   | 'ontem'
   | 'semana_atual'
@@ -32,6 +34,7 @@ export interface PeriodRange {
 }
 
 const LABELS: Record<PeriodKey, string> = {
+  todos: 'Todo o período',
   hoje: 'Hoje',
   ontem: 'Ontem',
   semana_atual: 'Semana atual',
@@ -109,6 +112,7 @@ export function PeriodFilter({
   customStart,
   customEnd,
   onCustomChange,
+  comTodos = false,
 }: {
   value: PeriodKey;
   onChange: (key: PeriodKey) => void;
@@ -117,6 +121,8 @@ export function PeriodFilter({
   customEnd?: string;
   /** Habilita a opção "Personalizado" quando fornecido. */
   onCustomChange?: (start: string, end: string) => void;
+  /** Mostra "Todo o período" no topo (sem filtro de datas). */
+  comTodos?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -130,7 +136,7 @@ export function PeriodFilter({
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
-  const options = onCustomChange ? [...ORDER, 'personalizado' as PeriodKey] : ORDER;
+  const options: PeriodKey[] = [...(comTodos ? ['todos' as PeriodKey] : []), ...ORDER, ...(onCustomChange ? ['personalizado' as PeriodKey] : [])];
 
   const fmtBR = (ymd: string) => {
     const [y, m, d] = ymd.split('-');

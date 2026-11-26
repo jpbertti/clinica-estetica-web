@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Download, Printer, Users } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { GraficoBarras, GraficoRosca } from '@/components/charts/Graficos';
 import toast from 'react-hot-toast';
 import {
@@ -16,23 +16,32 @@ import {
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { ComissaoPrint } from '@/features/relatorios/ComissaoPrint';
 import { RelatorioPrint, type PrintStat, type PrintTable } from '@/features/relatorios/RelatorioPrint';
+import {
+  Breakdown,
+  Destaque,
+  Grafico,
+  ListaVendas,
+  OperationalView,
+  PeakTimeView,
+  Secao,
+} from '@/features/relatorios/RelatorioUI';
+import { shortDate, weekdayShortLabels } from '@/features/relatorios/relatorioUtils';
 import { useT, useI18n } from '@/i18n';
 import {
   PeriodFilter,
   buildRange,
   type PeriodKey,
 } from '@/pages/profissional/relatorios/_periodFilter';
-import { CHART_PALETTE, COLOR_ACCENT } from '@/theme/tokens';
+import { COLOR_ACCENT } from '@/theme/tokens';
 
+/** Título longo: vai no PDF. */
 const CATEGORY_TITLE_KEY: Record<string, string> = {
   financeiro: 'arep.fin.title',
   comissoes: 'arep.com.title',
@@ -44,14 +53,17 @@ const CATEGORY_TITLE_KEY: Record<string, string> = {
   vendas_servicos: 'arep.vserv.title',
 };
 
-const CHART_COLORS = CHART_PALETTE;
-
-/** Rótulos curtos dos dias da semana (0 = domingo), localizados e em maiúsculas. */
-function weekdayShortLabels(lang: string) {
-  return Array.from({ length: 7 }, (_, i) =>
-    new Date(2023, 0, i + 1).toLocaleDateString(lang, { weekday: 'short' }).toUpperCase(),
-  );
-}
+/** Título curto na tela: já se está dentro de Relatórios (mesmo molde da profissional). */
+const CATEGORY_SHORT_KEY: Record<string, string> = {
+  financeiro: 'reldet.short.financeiro',
+  comissoes: 'arep.com.title',
+  comissoes_produtos: 'arep.comprod.title',
+  operacional: 'reldet.short.operacional',
+  pico: 'reldet.short.pico',
+  clientes: 'arep.cli.title',
+  vendas_produtos: 'reldet.short.vendas_produtos',
+  vendas_servicos: 'reldet.short.vendas_servicos',
+};
 
 export default function AdminDetalhesRelatorioPage() {
   const navigate = useNavigate();
@@ -69,6 +81,7 @@ export default function AdminDetalhesRelatorioPage() {
   const [customEnd, setCustomEnd] = useState(searchParams.get('fim') ?? '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   const [financial, setFinancial] = useState<AdminFinancialReport | null>(null);
   const [operational, setOperational] = useState<OperationalReport | null>(null);
@@ -79,6 +92,7 @@ export default function AdminDetalhesRelatorioPage() {
   const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
   const [comissaoProf, setComissaoProf] = useState<string>('');
 
+  const isComissao = category === 'comissoes' || category === 'comissoes_produtos';
   const isComissaoProduto = category === 'comissoes_produtos';
 
   // Profissionais distintos das comissões carregadas (para o filtro).
@@ -102,7 +116,7 @@ export default function AdminDetalhesRelatorioPage() {
   const periodoLabel = `${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`;
   const slug = `${category}_${range.start.toLocaleDateString('pt-BR')}-${range.end.toLocaleDateString('pt-BR')}`.replace(/\//g, '');
 
-  // Payload do PDF (categorias não-comissão; comissões usam ComissaoPrint).
+  // Payload do PDF (categorias que não são comissão; comissões usam ComissaoPrint).
   const printData = useMemo<{ titulo: string; stats: PrintStat[]; tables: PrintTable[] } | null>(() => {
     const titulo = t(CATEGORY_TITLE_KEY[category] ?? 'reldet.fallbackTitle');
     const entries = (rec: Record<string, number>): (string | number)[][] =>
@@ -212,7 +226,7 @@ export default function AdminDetalhesRelatorioPage() {
 
   const handleExport = () => {
     try {
-      if (category === 'comissoes' || category === 'comissoes_produtos') {
+      if (isComissao) {
         if (commissionsView.length === 0) return toast.error(t('reldet.noExportData'));
         const qtdLabel = isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments');
         downloadCsv(slug, [t('common.profissional'), qtdLabel, t('common.faturamento'), t('common.comissao'), t('arepdet.percentOnRev'), t('period.label')],
@@ -279,65 +293,75 @@ export default function AdminDetalhesRelatorioPage() {
         setLoading(false);
       }
     })();
-  }, [category, range, clinicaAtivaId]);
+  }, [category, range, clinicaAtivaId, tentativa]);
+
+  const curto = (d: Date) => d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });
+  const podeImprimir = !loading && !error && (isComissao ? commissionsView.length > 0 : !!printData);
+  const quantidadeLabel = isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments');
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate('/admin/reports-admin')}
-        title={t(CATEGORY_TITLE_KEY[category] ?? 'reldet.fallbackTitle')}
-        subtitle={`${range.start.toLocaleDateString(lang)} – ${range.end.toLocaleDateString(lang)}`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <PeriodFilter
-              value={periodKey}
-              onChange={setPeriodKey}
-              customStart={customStart}
-              customEnd={customEnd}
-              onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); }}
-            />
-            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && comissaoProfs.length > 0 && (
-              <select
-                value={comissaoProf}
-                onChange={(e) => setComissaoProf(e.target.value)}
-                className="input-field !w-auto !py-2"
-                title={t('arepdet.filterByProf')}
-              >
-                <option value="">{t('arepdet.allProfessionals')}</option>
-                {comissaoProfs.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            )}
-            {!loading && !error && (
-              <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={handleExport}>
-                {t('reldet.exportCsv')}
-              </Button>
-            )}
-            {(category === 'comissoes' || category === 'comissoes_produtos') && !loading && commissionsView.length > 0 && (
-              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-                {t('arepdet.fechamentoPdf')}
-              </Button>
-            )}
-            {!loading && !error && printData && (
-              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-                {t('reldet.exportPdf')}
-              </Button>
-            )}
-          </div>
-        }
+        title={t(CATEGORY_SHORT_KEY[category] ?? 'reldet.fallbackTitle')}
       />
 
-      {(category === 'comissoes' || category === 'comissoes_produtos') && commissionsView.length > 0 && (
+      {/* Período, datas e exportar numa linha só (molde do relatório da profissional) */}
+      <div className="mb-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <PeriodFilter
+            value={periodKey}
+            onChange={setPeriodKey}
+            customStart={customStart}
+            customEnd={customEnd}
+            onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); }}
+          />
+          <span className="num min-w-0 flex-1 truncate text-sm text-ink-muted">
+            {curto(range.start)} – {curto(range.end)}
+          </span>
+          {!loading && !error && (
+            <button type="button" onClick={handleExport} className="icon-btn" aria-label={t('reldet.exportCsv')} title={t('reldet.exportCsv')}>
+              <Download className="h-5 w-5" />
+            </button>
+          )}
+          {podeImprimir && (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="icon-btn"
+              aria-label={isComissao ? t('arepdet.fechamentoPdf') : t('reldet.exportPdf')}
+              title={isComissao ? t('arepdet.fechamentoPdf') : t('reldet.exportPdf')}
+            >
+              <Printer className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {isComissao && !loading && comissaoProfs.length > 1 && (
+          <select
+            value={comissaoProf}
+            onChange={(e) => setComissaoProf(e.target.value)}
+            className="input-field"
+            aria-label={t('arepdet.filterByProf')}
+          >
+            <option value="">{t('arepdet.allProfessionals')}</option>
+            {comissaoProfs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {isComissao && commissionsView.length > 0 && (
         <ComissaoPrint
           lines={commissionsView}
           periodoLabel={periodoLabel}
           clinicaNome={nomeComercial}
           logoUrl={logoUrl}
           titulo={isComissaoProduto ? t('arepdet.comissaoTituloProd') : t('arepdet.comissaoTituloAtend')}
-          quantidadeLabel={isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments')}
+          quantidadeLabel={quantidadeLabel}
         />
       )}
 
@@ -353,13 +377,21 @@ export default function AdminDetalhesRelatorioPage() {
       )}
 
       {loading ? (
-        <Loading />
+        <Loading variant="relatorio" />
       ) : error ? (
-        <EmptyState title={t('reldet.errorTitle')} description={error === '__LOAD_ERR__' ? t('reldet.loadError') : error} />
+        <EmptyState
+          title={t('reldet.errorTitle')}
+          description={error === '__LOAD_ERR__' ? t('reldet.loadError') : error}
+          action={
+            <button type="button" className="btn-outline" onClick={() => setTentativa((n) => n + 1)}>
+              {t('common.tryAgain')}
+            </button>
+          }
+        />
       ) : category === 'financeiro' ? (
         <FinancialView report={financial} />
-      ) : category === 'comissoes' || category === 'comissoes_produtos' ? (
-        <CommissionsView rows={commissionsView} quantidadeLabel={isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments')} />
+      ) : isComissao ? (
+        <CommissionsView rows={commissionsView} produto={isComissaoProduto} quantidadeLabel={quantidadeLabel} />
       ) : category === 'operacional' ? (
         <OperationalView report={operational} />
       ) : category === 'pico' ? (
@@ -377,388 +409,246 @@ export default function AdminDetalhesRelatorioPage() {
   );
 }
 
+// ====== Financeiro (o que a clínica faturou) =====================
 function FinancialView({ report }: { report: AdminFinancialReport | null }) {
   const t = useT();
-  if (!report) return <Loading />;
+  if (!report) return <Loading variant="relatorio" />;
+  const porForma = relabelFormasPagamento(report.revenueByPaymentMethod);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <Stat label={t('common.faturamento')} value={currency(report.totalRevenue)} />
-        <Stat label={t('reldet.fin.paidAppointments')} value={String(report.totalAppointments)} />
-        <Stat label={t('arep.sum.avgTicket')} value={currency(report.averageTicket)} />
-        <Stat label={t('arepdet.discounts')} value={currency(report.totalDiscounts)} tone="warning" />
-      </div>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={t('common.faturamento')}
+        value={currency(report.totalRevenue)}
+        partes={[
+          { label: t('reldet.fin.paidAppointments'), value: String(report.totalAppointments) },
+          { label: t('arep.sum.avgTicket'), value: currency(report.averageTicket) },
+          { label: t('arepdet.discounts'), value: currency(report.totalDiscounts) },
+        ]}
+      />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat label={t('arepdet.receivedOnline')} value={currency(report.revenueByOrigin.online)} />
-        <Stat label={t('arepdet.receivedInPerson')} value={currency(report.revenueByOrigin.presencial)} />
-        <Stat label={t('arepdet.commission')} value={currency(report.totalCommission)} tone="warning" />
-      </div>
-
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.fin.evolution')}</h3>
+      <Secao eyebrow={t('reldet.inPeriod')} titulo={t('reldet.fin.evolution')}>
         {report.revenueByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t('reldet.noDataPeriod')}</p>
+          <EmptyState variant="compact" title={t('reldet.noDataPeriod')} />
         ) : (
-          <GraficoBarras
-            dados={report.revenueByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
-            formatar={currency}
-            altura={260}
-            titulo={t('reldet.fin.evolution')}
-          />
-        )}
-      </Card>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('arepdet.byProfessional')}</h3>
-          <Breakdown data={report.revenueByProfessional} format="currency" />
-        </Card>
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.byService')}</h3>
-          <Breakdown data={report.revenueByService} format="currency" />
-        </Card>
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.byPayment')}</h3>
-          {Object.keys(report.revenueByPaymentMethod).length === 0 ? (
-            <p className="text-sm text-ink-muted">{t('reldet.noData')}</p>
-          ) : (
-            <GraficoRosca
-              dados={Object.entries(relabelFormasPagamento(report.revenueByPaymentMethod)).map(([nome, valor]) => ({ nome, valor }))}
+          <Grafico>
+            <GraficoBarras
+              dados={report.revenueByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
               formatar={currency}
-              altura={220}
+              titulo={t('reldet.fin.evolution')}
+            />
+          </Grafico>
+        )}
+      </Secao>
+
+      <Secao eyebrow={t('reldet.received')} titulo={t('arepdet.byOrigin')}>
+        <Breakdown
+          data={{
+            [t('arepdet.online')]: report.revenueByOrigin.online,
+            [t('arepdet.presencial')]: report.revenueByOrigin.presencial,
+          }}
+          format="currency"
+        />
+      </Secao>
+
+      <Secao eyebrow={t('reldet.received')} titulo={t('reldet.byPayment')}>
+        {/* Com uma forma só, o anel repete a lista: mostra só a lista. */}
+        {Object.keys(porForma).length > 1 && (
+          <Grafico className="mb-3">
+            <GraficoRosca
+              dados={Object.entries(porForma).map(([nome, valor]) => ({ nome, valor }))}
+              formatar={currency}
               titulo={t('reldet.byPayment')}
             />
-          )}
-          <Breakdown data={relabelFormasPagamento(report.revenueByPaymentMethod)} format="currency" />
-        </Card>
-        <Card>
-          <h3 className="mb-3 font-display text-lg text-primary">{t('arepdet.commission')}</h3>
-          {Object.keys(report.commissionByProfessional).length === 0 ? (
-            <p className="text-sm text-ink-muted">{t('arepdet.noCommissions')}</p>
-          ) : (
-            <GraficoRosca
-              dados={Object.entries(report.commissionByProfessional).map(([nome, valor]) => ({ nome, valor }))}
-              formatar={currency}
-              altura={220}
-              titulo={t('arepdet.commission')}
-            />
-          )}
-          <Breakdown data={report.commissionByProfessional} format="currency" />
-        </Card>
-        {Object.keys(report.revenueByConvenio).length > 0 && (
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.byConvenio')}</h3>
-            <Breakdown data={report.revenueByConvenio} format="currency" />
-          </Card>
+          </Grafico>
         )}
-      </div>
+        <Breakdown data={porForma} format="currency" />
+      </Secao>
+
+      <Secao eyebrow={t('reldet.origin')} titulo={t('arepdet.byProfessional')}>
+        <Breakdown data={report.revenueByProfessional} format="currency" />
+      </Secao>
+
+      <Secao eyebrow={t('reldet.origin')} titulo={t('reldet.byService')}>
+        <Breakdown data={report.revenueByService} format="currency" />
+      </Secao>
+
+      {Object.keys(report.revenueByConvenio).length > 0 && (
+        <Secao eyebrow={t('reldet.received')} titulo={t('reldet.byConvenio')}>
+          <Breakdown data={report.revenueByConvenio} format="currency" />
+        </Secao>
+      )}
+
+      <Secao eyebrow={t('arepdet.payoutEyebrow')} titulo={t('arepdet.commission')}>
+        {Object.keys(report.commissionByProfessional).length === 0 ? (
+          <EmptyState variant="compact" title={t('arepdet.noCommissions')} />
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-bg-card px-4 py-3 shadow-card">
+              <span className="num block text-2xl font-bold text-ink">{currency(report.totalCommission)}</span>
+              <span className="block text-sm text-ink-muted">{t('arepdet.payoutSub')}</span>
+            </div>
+            <Breakdown data={report.commissionByProfessional} format="currency" />
+          </div>
+        )}
+      </Secao>
     </div>
   );
 }
 
+// ====== Comissões (fechamento por profissional) ==================
 function CommissionsView({
   rows,
+  produto,
   quantidadeLabel,
 }: {
   rows: CommissionLineRow[];
+  produto: boolean;
   quantidadeLabel: string;
 }) {
   const t = useT();
-  if (rows.length === 0)
-    return <EmptyState title={t('arepdet.noCommissionsReg')} />;
+  if (rows.length === 0) return <EmptyState title={t('arepdet.noCommissionsReg')} />;
   const totalFat = rows.reduce((acc, r) => acc + r.faturamento, 0);
   const totalCom = rows.reduce((acc, r) => acc + r.comissao, 0);
   const totalQtd = rows.reduce((acc, r) => acc + r.quantidade, 0);
-  const profSet = new Set(rows.map((r) => r.profissionalId));
-  const fmtRange = (a: string, b: string) =>
-    a === b ? shortDate(a) : `${shortDate(a)} – ${shortDate(b)}`;
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={t('arepdet.professionals')} value={String(profSet.size)} />
-        <Stat label={quantidadeLabel} value={String(totalQtd)} />
-        <Stat label={t('reldet.svc.totalCommission')} value={currency(totalCom)} />
-      </div>
-      <p className="text-xs text-ink-muted">
-        {t('arepdet.commissionNote')}
-      </p>
-      <Card className="!p-0">
-        <div className="table-scroll overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-divider text-left text-xs text-ink-muted">
-                <th className="px-4 py-3">{t('common.profissional')}</th>
-                <th className="px-4 py-3 text-right">{quantidadeLabel}</th>
-                <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
-                <th className="px-4 py-3 text-right">{t('common.comissao')}</th>
-                <th className="px-4 py-3 text-right">{t('arepdet.percentOnRev')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={`${r.profissionalId}-${r.percentual}-${i}`} className="border-b border-divider last:border-b-0">
-                  <td className="px-4 py-3 font-semibold text-primary">{r.profissionalNome}</td>
-                  <td className="px-4 py-3 text-right">{r.quantidade}</td>
-                  <td className="px-4 py-3 text-right">{currency(r.faturamento)}</td>
-                  <td className="px-4 py-3 text-right font-bold text-accent">{currency(r.comissao)}</td>
-                  <td className="px-4 py-3 text-right text-ink-muted">
-                    {r.percentual.toFixed(1)}%
-                    <span className="ml-1 text-xs text-ink-muted/80">({fmtRange(r.dataInicio, r.dataFim)})</span>
-                  </td>
-                </tr>
-              ))}
-              <tr className="bg-soft-green font-bold">
-                <td className="px-4 py-3 text-primary">{t('common.total')}</td>
-                <td className="px-4 py-3 text-right">{totalQtd}</td>
-                <td className="px-4 py-3 text-right">{currency(totalFat)}</td>
-                <td className="px-4 py-3 text-right text-accent">{currency(totalCom)}</td>
-                <td className="px-4 py-3 text-right text-ink-muted">
-                  {totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '0%'}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-}
+  const porProf = new Map<string, number>();
+  for (const r of rows) porProf.set(r.profissionalId, (porProf.get(r.profissionalId) ?? 0) + 1);
+  const fmtRange = (a: string, b: string) => (a === b ? shortDate(a) : `${shortDate(a)} – ${shortDate(b)}`);
 
-function OperationalView({ report }: { report: OperationalReport | null }) {
-  const t = useT();
-  if (!report) return <Loading />;
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={t('reldet.op.total')} value={String(report.totalAgendamentos)} />
-        <Stat label={t('reldet.op.completed')} value={String(report.concluidos)} tone="success" />
-        <Stat label={t('reldet.op.canceled')} value={String(report.cancelados)} tone="error" />
-        <Stat label={t('reldet.noShow')} value={String(report.ausentes)} tone="warning" />
-      </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Stat label={t('reldet.op.cancelRate')} value={`${report.cancelRate.toFixed(1)}%`} tone="error" />
-        <Stat label={t('reldet.op.noShowRate')} value={`${report.noShowRate.toFixed(1)}%`} tone="warning" />
-      </div>
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.op.apptsByDay')}</h3>
-        {report.appointmentsByDay.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t('reldet.noData')}</p>
-        ) : (
-          <GraficoBarras
-            dados={report.appointmentsByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
-            nome={t('reldet.appointments')}
-            inteiros
-            altura={260}
-            titulo={t('reldet.op.apptsByDay')}
-          />
-        )}
-      </Card>
-    </div>
-  );
-}
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={t('reldet.svc.totalCommission')}
+        value={currency(totalCom)}
+        partes={[
+          { label: t('arepdet.professionals'), value: String(porProf.size) },
+          { label: quantidadeLabel, value: String(totalQtd) },
+          { label: t('common.faturamento'), value: currency(totalFat) },
+        ]}
+      />
 
-function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | null; diasSemana: string[] }) {
-  const t = useT();
-  if (!report) return <Loading />;
-  const hourly = report.hourlyData.filter((h) => h.count > 0);
-  return (
-    <div className="space-y-6">
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.peak.byHour')}</h3>
-        {hourly.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t('reldet.noData')}</p>
-        ) : (
-          <GraficoBarras
-            dados={hourly.map((h) => ({ rotulo: `${String(h.hour).padStart(2, '0')}h`, valor: h.count }))}
-            nome={t('reldet.appointments')}
-            inteiros
-            cor={COLOR_ACCENT}
-            altura={260}
-            titulo={t('reldet.peak.byHour')}
-          />
-        )}
-      </Card>
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('reldet.peak.byWeekday')}</h3>
-        <GraficoBarras
-          dados={report.dailyData.map((d) => ({ rotulo: diasSemana[d.weekday], valor: d.count }))}
-          nome={t('reldet.appointments')}
-          inteiros
-          altura={260}
-          titulo={t('reldet.peak.byWeekday')}
+      <Secao eyebrow={t('arepdet.payoutEyebrow')} titulo={t('arepdet.byProfessional')}>
+        <ListaVendas
+          itens={[...rows]
+            .sort((a, b) => b.comissao - a.comissao)
+            .map((r, i) => {
+              const detalhe = t(produto ? 'arepdet.comRowProd' : 'arepdet.comRowAtend', {
+                n: r.quantidade,
+                fat: currency(r.faturamento),
+                pct: r.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 1 }),
+              });
+              // Profissional com mais de uma faixa de %: mostra o intervalo de cada uma.
+              const faixa = (porProf.get(r.profissionalId) ?? 0) > 1 ? ` · ${fmtRange(r.dataInicio, r.dataFim)}` : '';
+              return {
+                id: `${r.profissionalId}-${r.percentual}-${i}`,
+                nome: r.profissionalNome,
+                valor: r.comissao,
+                detalhe: detalhe + faixa,
+              };
+            })}
         />
-      </Card>
+        <p className="mt-3 text-sm text-ink-muted">{t('arepdet.commissionNote')}</p>
+      </Secao>
     </div>
   );
 }
 
+// ====== Clientes =================================================
 function ClientsView({ report }: { report: AdminClientReport | null }) {
   const t = useT();
-  if (!report) return <Loading />;
+  const lang = useI18n((s) => s.lang);
+  if (!report) return <Loading variant="relatorio" />;
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <Stat label={t('arepdet.totalRegistered')} value={String(report.totalPatients)} />
-        <Stat label={t('arepdet.newInPeriod')} value={String(report.newPatients)} tone="success" />
-        <Stat label={t('arepdet.recurringFull')} value={String(report.recurringCount)} />
-        <Stat label={t('arepdet.retention')} value={`${report.retentionRate.toFixed(1)}%`} />
-      </div>
-      <Card>
-        <h3 className="mb-3 font-display text-lg text-primary">{t('arepdet.newClientsByDay')}</h3>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={t('arepdet.newInPeriod')}
+        value={String(report.newPatients)}
+        partes={[
+          { label: t('arepdet.totalRegistered'), value: String(report.totalPatients) },
+          { label: t('arepdet.recurring'), value: String(report.recurringCount) },
+          { label: t('arepdet.retention'), value: `${report.retentionRate.toLocaleString(lang, { maximumFractionDigits: 1 })}%` },
+        ]}
+      />
+      <Secao eyebrow={t('reldet.inPeriod')} titulo={t('arepdet.newClientsByDay')}>
         {report.newPatientsByDay.length === 0 ? (
-          <EmptyState icon={<Users className="h-10 w-10" />} title={t('arepdet.noNewClients')} />
+          <EmptyState variant="compact" title={t('arepdet.noNewClients')} />
         ) : (
-          <GraficoBarras
-            dados={report.newPatientsByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
-            inteiros
-            cor={COLOR_ACCENT}
-            altura={260}
-            titulo={t('arepdet.newClientsByDay')}
-          />
+          <Grafico>
+            <GraficoBarras
+              dados={report.newPatientsByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
+              nome={t('arepdet.newClients')}
+              inteiros
+              cor={COLOR_ACCENT}
+              titulo={t('arepdet.newClientsByDay')}
+            />
+          </Grafico>
         )}
-      </Card>
+      </Secao>
     </div>
   );
 }
 
+// ====== Vendas de serviços =======================================
 function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
   const t = useT();
   if (rows.length === 0) return <EmptyState title={t('reldet.svc.empty')} />;
   const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
+  const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={t('reldet.appointments')} value={String(totalCount)} />
-        <Stat label={t('common.faturamento')} value={currency(totalRevenue)} />
-        <Stat label={t('arepdet.topService')} value={rows[0]?.servicoNome ?? t('common.semDados')} />
-      </div>
-      <Card className="!p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-divider text-left text-xs text-ink-muted">
-              <th className="px-4 py-3">{t('common.servico')}</th>
-              <th className="px-4 py-3 text-right">{t('reldet.appointments')}</th>
-              <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.servicoId} className="border-b border-divider last:border-b-0">
-                <td className="px-4 py-3 font-semibold text-primary">{r.servicoNome}</td>
-                <td className="px-4 py-3 text-right">{r.count}</td>
-                <td className="px-4 py-3 text-right font-bold text-accent">
-                  {currency(r.totalRevenue)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={t('common.faturamento')}
+        value={currency(totalRevenue)}
+        partes={[
+          { label: t('reldet.appointments'), value: String(totalCount) },
+          { label: t('common.comissao'), value: currency(totalCommission) },
+        ]}
+      />
+      <Secao eyebrow={t('reldet.prod.topEyebrow')} titulo={t('reldet.byService')}>
+        <ListaVendas
+          itens={[...rows]
+            .sort((a, b) => b.totalRevenue - a.totalRevenue)
+            .map((r) => ({
+              id: r.servicoId,
+              nome: r.servicoNome,
+              valor: r.totalRevenue,
+              detalhe: t('arepdet.svcRow', { n: r.count, com: currency(r.totalCommission) }),
+            }))}
+        />
+      </Secao>
     </div>
   );
 }
 
+// ====== Vendas de produtos =======================================
 function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   const t = useT();
   if (rows.length === 0) return <EmptyState title={t('reldet.prod.empty')} />;
   const totalRevenue = rows.reduce((acc, r) => acc + r.totalRevenue, 0);
+  const totalCommission = rows.reduce((acc, r) => acc + r.totalCommission, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantity, 0);
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <Stat label={t('reldet.prod.units')} value={String(totalQty)} />
-        <Stat label={t('common.faturamento')} value={currency(totalRevenue)} />
-        <Stat label={t('arepdet.topProduct')} value={rows[0]?.produtoNome ?? t('common.semDados')} />
-      </div>
-      <Card className="!p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-divider text-left text-xs text-ink-muted">
-              <th className="px-4 py-3">{t('common.produto')}</th>
-              <th className="px-4 py-3 text-right">{t('common.quantidade')}</th>
-              <th className="px-4 py-3 text-right">{t('common.faturamento')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.produtoId} className="border-b border-divider last:border-b-0">
-                <td className="px-4 py-3 font-semibold text-primary">{r.produtoNome}</td>
-                <td className="px-4 py-3 text-right">{r.quantity}</td>
-                <td className="px-4 py-3 text-right font-bold text-accent">
-                  {currency(r.totalRevenue)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <Destaque
+        label={t('common.faturamento')}
+        value={currency(totalRevenue)}
+        partes={[
+          { label: t('reldet.prod.units'), value: String(totalQty) },
+          { label: t('common.comissao'), value: currency(totalCommission) },
+        ]}
+      />
+      <Secao eyebrow={t('reldet.prod.topEyebrow')} titulo={t('reldet.com.byProduct')}>
+        <ListaVendas
+          itens={[...rows]
+            .sort((a, b) => b.totalRevenue - a.totalRevenue)
+            .map((r) => ({
+              id: r.produtoId,
+              nome: r.produtoNome,
+              valor: r.totalRevenue,
+              detalhe: t('arepdet.prodRow', { n: r.quantity, com: currency(r.totalCommission) }),
+            }))}
+        />
+      </Secao>
     </div>
   );
-}
-
-function Stat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: 'success' | 'error' | 'warning';
-}) {
-  const TONE: Record<string, string> = {
-    success: 'text-status-success',
-    error: 'text-status-error',
-    warning: 'text-status-warning',
-  };
-  return (
-    <Card>
-      <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={`mt-1 num text-2xl font-bold ${tone ? TONE[tone] : 'text-primary'}`}>
-        {value}
-      </p>
-    </Card>
-  );
-}
-
-function Breakdown({
-  data,
-  format,
-}: {
-  data: Record<string, number>;
-  format: 'currency' | 'number';
-}) {
-  const t = useT();
-  const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <p className="text-sm text-ink-muted">{t('reldet.noData')}</p>;
-  const total = entries.reduce((acc, [, v]) => acc + v, 0);
-  return (
-    <ul className="divide-y divide-divider">
-      {entries.map(([name, value], i) => (
-        <li key={name} className="flex items-center justify-between gap-2 py-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-ink">{name}</p>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-divider">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${total > 0 ? (value / total) * 100 : 0}%`,
-                  background: CHART_COLORS[i % CHART_COLORS.length],
-                }}
-              />
-            </div>
-          </div>
-          <span className="font-bold text-primary">
-            {format === 'currency' ? currency(value) : value}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function shortDate(iso: string) {
-  const [, m, d] = iso.split('-');
-  return `${d}/${m}`;
 }

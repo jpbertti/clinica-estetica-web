@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Printer, Save } from 'lucide-react';
+import { Lock, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientsRepo, notificationsRepo, termosAssinadosRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -134,6 +135,8 @@ export default function TermoAssinarPage() {
     }
   };
 
+  const imprimir = tr('foto.print');
+
   if (loading) return <Loading />;
   if (erro) {
     return (
@@ -149,27 +152,53 @@ export default function TermoAssinarPage() {
   // ----- Modo leitura (termo assinado) -----
   if (!isNew && termo) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-2xl">
         <PageHeader back={() => navigate(basePath)}
           title={termo.titulo}
-          subtitle={`${tr('termo.signedByPrefix')} ${termo.assinanteNome} · ${dateTimeBR(termo.assinadoEm)}`}
+          subtitle={`${tr('termo.signedByPrefix')} ${termo.assinanteNome}`}
           actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-                {tr('foto.print')}
+            <>
+              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} className="sm:hidden" aria-label={imprimir}>
+                <span className="sr-only">{imprimir}</span>
               </Button>
-            </div>
+              <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} className="hidden sm:inline-flex">
+                {imprimir}
+              </Button>
+            </>
           }
         />
-        <Card className="space-y-6">
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{termo.conteudoSnapshot}</div>
-          <div className="border-t border-divider pt-4">
-            <img loading="lazy" decoding="async" src={termo.assinaturaImagem} alt={tr('termo.signature')} className="h-24 object-contain" />
-            <p className="mt-1 border-t border-ink/40 pt-1 text-sm text-ink" style={{ maxWidth: 280 }}>
-              {termo.assinanteNome}
-            </p>
+
+        <div className="flex flex-col gap-8">
+          <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <p className="text-sm text-ink">{tr('termo.lockedNote')}</p>
           </div>
-        </Card>
+
+          <SecaoForm eyebrow={tr('termo.eyebrowRecord')} titulo={tr('termo.recordTitle')}>
+            <dl className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
+              <InfoField label={tr('termo.signedByPrefix')} value={termo.assinanteNome} />
+              <InfoField label={tr('termo.signedAt')} value={dateTimeBR(termo.assinadoEm)} />
+              <InfoField label={tr('termo.collectedBy')} value={termo.profissionalNome || tr('common.naoInformado')} />
+              <InfoField
+                label={tr('common.atendimento')}
+                value={[termo.servicoNome, termo.dataHora ? dateTimeBR(termo.dataHora) : null].filter(Boolean).join(' · ') || tr('foto.noLink')}
+              />
+            </dl>
+          </SecaoForm>
+
+          <SecaoForm eyebrow={tr('termo.eyebrowContent')} titulo={tr('termo.contentTitle')}>
+            <article className="rounded-2xl bg-bg-card p-4 shadow-card sm:p-6">
+              <div className="whitespace-pre-wrap leading-relaxed text-ink">{termo.conteudoSnapshot}</div>
+              <div className="mt-6 border-t border-divider pt-6">
+                <img loading="lazy" decoding="async" src={termo.assinaturaImagem} alt={tr('termo.signature')} className="h-24 object-contain" />
+                <div className="mt-1 max-w-xs border-t border-ink/40 pt-2">
+                  <p className="text-ink">{termo.assinanteNome}</p>
+                  <p className="text-sm text-ink-muted">{dateTimeBR(termo.assinadoEm)}</p>
+                </div>
+              </div>
+            </article>
+          </SecaoForm>
+        </div>
         <TermoPrint
           titulo={termo.titulo}
           conteudo={termo.conteudoSnapshot}
@@ -185,43 +214,58 @@ export default function TermoAssinarPage() {
 
   // ----- Modo criação (coletar assinatura) -----
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-2xl">
       <PageHeader back={() => navigate(basePath)}
         title={titulo}
         subtitle={tr('termo.createSubtitle')}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              {tr('termo.saveBtn')}
-            </Button>
-          </div>
-        }
       />
 
-      <Card className="mb-4">
-        <span className="label">{tr('foto.linkAppt')}</span>
-        <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
-          <option value="">{tr('foto.noLink')}</option>
-          {appts.map((a) => (
-            <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? tr('common.atendimento')}</option>
-          ))}
-        </select>
-      </Card>
+      <div className="flex flex-col gap-8">
+        <SecaoForm eyebrow={tr('termo.eyebrowRead')} titulo={tr('termo.readTitle')}>
+          <article className="whitespace-pre-wrap rounded-2xl bg-bg-card p-4 leading-relaxed text-ink shadow-card sm:p-6">
+            {conteudo}
+          </article>
+        </SecaoForm>
 
-      <Card className="mb-4">
-        <h3 className="mb-2 font-display text-lg text-primary">{titulo}</h3>
-        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg border border-divider bg-bg/40 p-4 text-sm leading-relaxed text-ink">
-          {conteudo}
-        </div>
-      </Card>
+        <SecaoForm eyebrow={tr('termo.eyebrowSign')} titulo={tr('termo.signTitle')} apoio={tr('termo.signHint')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <div className="flex flex-col gap-4 p-4">
+              <Input label={tr('termo.nameOfSigner')} value={assinanteNome} onChange={(e) => setAssinanteNome(e.target.value)} />
+              <div>
+                <span className="label">{tr('termo.signature')}</span>
+                <SignaturePad ref={sigRef} />
+              </div>
+            </div>
+            <div className="border-t border-divider p-4">
+              <label className="label" htmlFor="termo-ag">{tr('foto.linkAppt')}</label>
+              <select id="termo-ag" className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
+                <option value="">{tr('foto.noLink')}</option>
+                {appts.map((a) => (
+                  <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? tr('common.atendimento')}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </SecaoForm>
+      </div>
 
-      <Card className="space-y-4">
-        <Input label={tr('termo.nameOfSigner')} value={assinanteNome} onChange={(e) => setAssinanteNome(e.target.value)} />
-        <div>
-          <span className="label">{tr('termo.signature')}</span>
-          <SignaturePad ref={sigRef} />
-        </div>
-      </Card>
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate(basePath)} disabled={saving}>
+          {tr('common.cancelar')}
+        </Button>
+        <Button loading={saving} onClick={handleSave}>
+          {tr('termo.saveBtn')}
+        </Button>
+      </StickyActionBar>
+    </div>
+  );
+}
+
+function InfoField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="text-ink">{value}</dd>
     </div>
   );
 }

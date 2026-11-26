@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpDown,
-  Bell,
   Briefcase,
   Calendar,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   History,
   Info,
   Settings,
@@ -20,7 +19,6 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useAuth } from '@/stores/auth';
 import {
   dashboardRepo,
   activityDisplayDescription,
@@ -29,13 +27,12 @@ import {
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_ERROR, COLOR_PRIMARY } from '@/theme/tokens';
+import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 
 type TFunc = (key: string) => string;
 
-
-/* ===== ícone + cor por tipo (lista) — espelha admin_atividades_page.dart ===== */
+/* ===== ícone + cor por tipo (lista) ===== */
 function listIcon(tipo: string, className: string) {
   switch (tipo) {
     case 'agendamento':
@@ -58,33 +55,31 @@ function listIcon(tipo: string, className: string) {
       return <Info className={className} />;
   }
 }
-function listColor(tipo: string): string {
+
+/** Cor do círculo do ícone: verde (agenda), vermelho (cancelamento), dourado (o resto). */
+function listTone(tipo: string): string {
   switch (tipo) {
     case 'agendamento':
     case 'confirmacao':
-      return COLOR_PRIMARY;
+      return 'bg-soft-green text-primary';
     case 'cancelamento':
-      return COLOR_ERROR;
+      return 'bg-status-error-light text-status-error';
     default:
-      return COLOR_ACCENT; // cliente, pagamento, venda, default
+      return 'bg-soft-gold text-accent';
   }
 }
 
-/* ===== ícone (detalhe) — espelha admin_atividade_detalhes_page.dart ===== */
+/* ===== ícone (detalhe): o mesmo da lista, com alguns tipos a mais ===== */
 function detailIcon(tipo: string, className: string) {
   switch (tipo) {
-    case 'agendamento':
-      return <Calendar className={className} />;
     case 'cliente':
       return <User className={className} />;
     case 'configuracao':
       return <Settings className={className} />;
     case 'profissional':
       return <Briefcase className={className} />;
-    case 'avaliacao':
-      return <Star className={className} />;
     default:
-      return <Bell className={className} />;
+      return listIcon(tipo, className);
   }
 }
 
@@ -128,7 +123,7 @@ const fmtDataHora = (iso: string, lang: string) =>
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).format(new Date(iso));
 
-/** "HOJE" / "ONTEM" / data por extenso localizada. */
+/** "Hoje" / "Ontem" / data por extenso localizada. */
 function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const d = new Date(iso);
   const now = new Date();
@@ -143,7 +138,7 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
 const dInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fmtBR = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)}`;
 
-/** Rótulos legíveis de campos (espelha _formatFieldLabel do Flutter). */
+/** Rótulos legíveis de campos. */
 function fieldLabel(field: string, t: TFunc): string {
   const formatted = field
     .split('_')
@@ -241,7 +236,6 @@ export function AtividadesScreen({
 
   useEffect(() => {
     dashboardRepo.getClinicMembers(clinicaId).then(setUsers).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaId]);
 
   useEffect(() => {
@@ -291,112 +285,102 @@ export function AtividadesScreen({
     setDetail({ ...a, isLida: true });
   };
 
+  const temPeriodo = !!(start || end);
+
   return (
     <div className={cn('modal-overlay', instant && '!animate-none')}>
       <div className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
-        {/* Header */}
+        {/* Cabeçalho: fechar, título e ordem */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button type="button"
-              onClick={onClose}
-              className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
-              aria-label={t('common.fechar')}
-            >
+            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.fechar')} title={t('common.fechar')}>
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-2xl font-bold text-primary">
-              {t('nb.activities')}
-            </h2>
-            <button type="button"
+            <h2 className="font-display text-2xl font-bold text-primary">{t('nb.activities')}</h2>
+            <button
+              type="button"
               onClick={() => setNewestFirst((v) => !v)}
-              className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary"
+              className="icon-btn"
+              aria-label={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
               title={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
             >
               <ArrowUpDown className="h-5 w-5" />
             </button>
           </div>
           {tabs && <div className="mt-3">{tabs}</div>}
-          <div className="mt-3 flex justify-center">
-            <button type="button"
-              onClick={marcarTodas}
-              className="link-action text-xs"
-            >
-              {t('un.markAllRead')}
-            </button>
-          </div>
         </div>
 
-        {/* Filtro: período */}
-        <div className="px-6 pt-3">
-          <button type="button"
-            onClick={() => setShowDate((v) => !v)}
-            className="flex w-full items-center gap-3 rounded-[15px] border bg-bg-card px-4 py-3 border-divider"
-          >
-            <CalendarDays className="h-[18px] w-[18px] text-accent-bright" />
-            <span className="text-sm font-bold text-primary">
-              {start && end ? `${fmtBR(start)} - ${fmtBR(end)}` : t('nb.filterByPeriod')}
-            </span>
-            <span className="ml-auto">
-              {start ? (
-                <X
-                  className="h-[18px] w-[18px] text-ink-light"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setStart(null);
-                    setEnd(null);
-                    setShowDate(false);
-                  }}
-                />
-              ) : (
-                <ChevronDown className="h-[18px] w-[18px] text-ink-light" />
+        {/* Filtros: período e pessoa */}
+        <div className="flex flex-col gap-2 px-6 pt-4">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowDate((v) => !v)}
+              aria-expanded={showDate}
+              className={cn(
+                'flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-bg-card px-3 text-left text-sm font-semibold',
+                temPeriodo ? 'border-primary text-primary' : 'border-divider text-ink-muted',
               )}
-            </span>
-          </button>
+            >
+              <CalendarDays className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+              <span className="num min-w-0 flex-1 truncate">
+                {temPeriodo ? `${start ? fmtBR(start) : '…'} - ${end ? fmtBR(end) : '…'}` : t('nb.filterByPeriod')}
+              </span>
+              <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', showDate && 'rotate-180')} aria-hidden />
+            </button>
+            {temPeriodo && (
+              <button
+                type="button"
+                onClick={() => { setStart(null); setEnd(null); setShowDate(false); }}
+                className="icon-btn shrink-0"
+                aria-label={t('nb.clearPeriod')}
+                title={t('nb.clearPeriod')}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+          </div>
           {showDate && (
-            <div className="mt-2 flex flex-wrap items-end gap-3 rounded-[15px] border bg-bg-card p-3 border-divider">
-              <label className="flex flex-col text-xs font-bold text-ink-light">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-bg-card p-3 shadow-card">
+              <label className="flex flex-col text-sm text-ink-muted">
                 {t('nb.from')}
                 <input
                   type="date"
                   value={start ? dInput(start) : ''}
                   onChange={(e) => setStart(e.target.value ? new Date(e.target.value + 'T00:00:00') : null)}
-                  className="input-field input-sm mt-1"
+                  className="input-field mt-1"
                 />
               </label>
-              <label className="flex flex-col text-xs font-bold text-ink-light">
+              <label className="flex flex-col text-sm text-ink-muted">
                 {t('nb.to')}
                 <input
                   type="date"
                   value={end ? dInput(end) : ''}
                   onChange={(e) => setEnd(e.target.value ? new Date(e.target.value + 'T23:59:59') : null)}
-                  className="input-field input-sm mt-1"
+                  className="input-field mt-1"
                 />
               </label>
             </div>
           )}
-        </div>
-
-        {/* Filtro: usuário */}
-        {users.length > 0 && (
-          <div className="px-6 pt-2">
+          {users.length > 0 && (
             <select
               value={userId ?? ''}
               onChange={(e) => setUserId(e.target.value || null)}
               className="input-field"
               aria-label={t('nb.allUsers')}
             >
-                <option value="">{t('nb.allUsers')}</option>
-                {users.map((u) => {
-                  const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
-                  return (
-                    <option key={u.id} value={u.id}>
-                      {nome} ({u.tipo === 'admin' ? t('nb.admin') : t('common.profissional')})
-                    </option>
-                  );
-                })}
-              </select>
-          </div>
-        )}
+              <option value="">{t('nb.allUsers')}</option>
+              {users.map((u) => {
+                const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
+                return (
+                  <option key={u.id} value={u.id}>
+                    {nome} ({u.tipo === 'admin' ? t('nb.admin') : t('common.profissional')})
+                  </option>
+                );
+              })}
+            </select>
+          )}
+        </div>
 
         {/* Lista */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -405,53 +389,34 @@ export function AtividadesScreen({
               <Spinner size="md" />
             </div>
           ) : activities.length === 0 ? (
-            <div className="flex flex-col items-center pt-20 text-center">
-              <History className="h-16 w-16 text-accent-bright/20" />
-              <p className="mt-4 text-lg font-bold text-primary">
-                {t('nb.noActivities')}
-              </p>
-            </div>
+            <EmptyState className="pt-16" icon={<History />} title={t('nb.noActivities')} />
           ) : (
-            <>
+            <div className="flex flex-col gap-6">
               {novas.length > 0 && (
-                <>
-                  <SectionLabel>{t('nb.newActivities')}</SectionLabel>
-                  <div className="mt-4 space-y-4">
-                    {novas.map((a) => (
-                      <ActivityCard key={a.id} act={a} onTap={() => onTap(a)} />
-                    ))}
-                  </div>
-                  <div className="h-6" />
-                </>
+                <GrupoAvisos
+                  titulo={t('un.new')}
+                  acao={
+                    <button type="button" onClick={marcarTodas} className="link-action shrink-0 whitespace-nowrap text-sm">
+                      {t('un.markAllRead')}
+                    </button>
+                  }
+                >
+                  {novas.map((a) => <ActivityRow key={a.id} act={a} onTap={() => onTap(a)} />)}
+                </GrupoAvisos>
               )}
-
-              {anteriores.length > 0 &&
-                anterioresGrupos.map(([label, list], gi) => (
-                  <div key={label} className={gi === 0 && novas.length > 0 ? '' : 'mt-6'}>
-                    {gi === 0 && novas.length > 0 ? (
-                      <SectionLabel>{t('un.previous')}</SectionLabel>
-                    ) : (
-                      <p
-                        className="font-display text-sm font-bold text-primary/40"
-                      >
-                        {label}
-                      </p>
-                    )}
-                    <div className="mt-4 space-y-4">
-                      {list.map((a) => (
-                        <ActivityCard key={a.id} act={a} onTap={() => onTap(a)} />
-                      ))}
-                    </div>
-                  </div>
-                ))}
+              {anterioresGrupos.map(([label, list]) => (
+                <GrupoAvisos key={label} titulo={label}>
+                  {list.map((a) => <ActivityRow key={a.id} act={a} onTap={() => onTap(a)} />)}
+                </GrupoAvisos>
+              ))}
               {activities.length >= limite && (
-                <div className="mt-6 flex justify-center">
+                <div className="flex justify-center">
                   <Button variant="outline" loading={carregandoMais} onClick={mostrarMais}>
                     {t('common.showMore')}
                   </Button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -461,11 +426,16 @@ export function AtividadesScreen({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+/** Grupo da lista: sobretítulo (Novas, Hoje, Ontem, data) e as linhas num cartão único. */
+function GrupoAvisos({ titulo, acao, children }: { titulo: string; acao?: ReactNode; children: ReactNode }) {
   return (
-    <p className="font-display text-lg font-bold text-primary">
-      {children}
-    </p>
+    <section>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="eyebrow">{titulo.charAt(0).toLocaleUpperCase() + titulo.slice(1)}</p>
+        {acao}
+      </div>
+      <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">{children}</ul>
+    </section>
   );
 }
 
@@ -476,51 +446,32 @@ function actorOrigem(act: DashboardAtividade, t: TFunc): string {
   return (act.metadata?.origem as string) ?? (act.actorName ? '' : t('nb.system'));
 }
 
-function ActivityCard({ act, onTap }: { act: DashboardAtividade; onTap: () => void }) {
+function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => void }) {
   const t = useT();
-  const cor = listColor(act.tipo);
   const nome = actorNome(act);
-  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.systemUpper');
+  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.system');
   return (
-    <button type="button"
-      onClick={onTap}
-      className="relative block w-full rounded-[20px] bg-bg-card p-4 text-left shadow-card transition-shadow hover:shadow-elev"
-      style={{
-        borderLeft: !act.isLida ? `4px solid ${COLOR_ACCENT}` : undefined,
-        border: act.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined,
-      }}
-    >
-      {!act.isLida && (
-        <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent" />
-      )}
-      <div className="flex items-start gap-4">
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${cor}1A`, color: cor }}
-        >
+    <li>
+      <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
+        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', listTone(act.tipo))} aria-hidden>
           {listIcon(act.tipo, 'h-5 w-5')}
         </span>
-        <div className="min-w-0 flex-1">
-          <p
-            className="font-display text-base font-bold"
-            style={{ color: act.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}
-          >
-            {act.titulo}
-          </p>
-          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-ink-light">
-            {activityDisplayDescription(act)}
-          </p>
-          <div className="mt-3 flex items-center justify-between">
-            <span
-              className="text-xs font-bold text-accent-bright/80"
-            >
-              {fmtHora(act.criadoEm)} · {actor}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            {!act.isLida && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+            <span className={cn('min-w-0 text-primary', act.isLida ? 'font-semibold' : 'font-bold')}>
+              {!act.isLida && <span className="sr-only">{t('nb.unread')}: </span>}
+              {act.titulo}
             </span>
-            <ArrowRight className="h-3 w-3 text-accent-bright/50" />
-          </div>
-        </div>
-      </div>
-    </button>
+          </span>
+          <span className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{activityDisplayDescription(act)}</span>
+          <span className="mt-1 block text-sm text-ink-muted">
+            <span className="num">{fmtHora(act.criadoEm)}</span> · {actor}
+          </span>
+        </span>
+        <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-accent" aria-hidden />
+      </button>
+    </li>
   );
 }
 
@@ -530,104 +481,73 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
   const changes = extractChanges(atividade.metadata);
   return (
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
-      <div role="presentation"
-        className="modal-panel max-w-lg bg-bg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
+      <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.voltar')} title={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold text-primary">
-            {t('nb.detailTitle')}
-          </h3>
-          <span className="w-9" />
+          <h3 className="font-display text-lg font-bold text-primary">{t('nb.detailTitle')}</h3>
+          <span className="w-10" />
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          {/* Card principal */}
-          <div className="rounded-[24px] bg-bg-card p-6 shadow-elev">
-            <div className="flex items-start gap-4">
-              <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
-              >
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+          {/* Cartão principal: ícone, título, data e descrição */}
+          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+            <div className="flex items-start gap-3">
+              <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full', listTone(atividade.tipo))} aria-hidden>
                 {detailIcon(atividade.tipo, 'h-6 w-6')}
               </span>
               <div className="min-w-0 flex-1">
-                <h4 className="font-display text-xl font-bold text-primary">
-                  {atividade.titulo}
-                </h4>
-                <p className="text-xs font-medium text-ink-light">{fmtDataHora(atividade.criadoEm, lang)}</p>
+                <h4 className="font-display text-xl font-bold text-primary">{atividade.titulo}</h4>
+                <p className="num text-sm text-ink-muted">{fmtDataHora(atividade.criadoEm, lang)}</p>
               </div>
             </div>
-
-            <div className="my-6 border-t border-divider" />
-
-            <InfoRow label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
-            <div className="h-4" />
-            <InfoRow label={t('nb.origin')} value={actorOrigem(atividade, t) || t('common.naoInformado')} />
-            <div className="h-4" />
-            <InfoRow label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
-
-            <p className="meta-label mt-6">
-              {t('nb.description')}
-            </p>
-            <p className="mt-2 text-base leading-[1.5] text-primary/80">
-              {activityDisplayDescription(atividade)}
-            </p>
+            <p className="mt-4 text-base text-ink">{activityDisplayDescription(atividade)}</p>
           </div>
 
-          {/* Campos alterados */}
+          <section>
+            <p className="eyebrow mb-2">{t('nb.eyebrowRecord')}</p>
+            <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+              <InfoField label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
+              <InfoField label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
+              <InfoField label={t('nb.origin')} value={actorOrigem(atividade, t) || t('common.naoInformado')} />
+            </dl>
+          </section>
+
           {changes.length > 0 && (
-            <div className="mt-6">
-              <p className="mb-4 pl-1 text-xs font-bold text-primary/50">
-                {t('nb.changedFields')}
-              </p>
-              <div className="space-y-3">
+            <section>
+              <p className="eyebrow mb-2">{t('nb.changedFields')}</p>
+              <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {changes.map((c, i) => (
-                  <div key={i} className="rounded-[20px] border bg-bg-card p-5 border-divider">
-                    <p className="text-sm font-bold text-primary">
-                      {fieldLabel(c.field, t)}
-                    </p>
-                    <div className="mt-4 flex items-center">
-                      <div className="flex-1">
-                        <p className="text-xs font-bold text-status-error/60">
-                          {t('nb.wasBefore')}
-                        </p>
-                        <p className="mt-1 text-sm text-black/80">{c.old}</p>
+                  <li key={i} className="px-4 py-3">
+                    <p className="font-semibold text-primary">{fieldLabel(c.field, t)}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-ink-muted">{t('nb.wasBefore')}</p>
+                        <p className="break-words text-ink-muted line-through">{c.old}</p>
                       </div>
-                      <ArrowRight className="mx-2 h-4 w-4 shrink-0 text-accent-bright/30" />
-                      <div className="flex-1">
-                        <p className="text-xs font-bold text-primary/60">
-                          {t('nb.wasAfter')}
-                        </p>
-                        <p className="mt-1 text-sm font-semibold text-primary">
-                          {c.new}
-                        </p>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-ink-muted">{t('nb.wasAfter')}</p>
+                        <p className="break-words font-semibold text-ink">{c.new}</p>
                       </div>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           )}
-          <div className="h-4" />
         </div>
       </div>
     </div>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center">
-      <span className="meta-label flex-[2]">
-        {label}
-      </span>
-      <span className="flex-[3] text-sm font-semibold text-primary">
-        {value}
-      </span>
+    <div className="min-w-0">
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="break-words text-ink">{value}</dd>
     </div>
   );
 }

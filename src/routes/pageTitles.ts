@@ -64,6 +64,7 @@ const RULES: { match: RegExp; name: string }[] = [
   { match: /^\/super\/clinicas\/novo/, name: 'Nova Clínica' },
   { match: /^\/super\/clinicas\/[^/]+/, name: 'Clínica' },
   { match: /^\/super\/clinicas/, name: 'Clínicas' },
+  { match: /^\/super\/mensalidades/, name: 'Mensalidades' },
   { match: /^\/super/, name: 'Super Admin' },
 
   // ----- Cliente (sob /c/:slug) -----

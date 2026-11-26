@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { phoneMask } from '@/utils/format';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 
 type Field = 'nome' | 'cargo' | 'email' | 'telefone';
@@ -32,6 +33,7 @@ interface EditState {
 
 export default function ProfissionalPerfilPage() {
   const navigate = useNavigate();
+  const sairDaConta = useSairDaConta('equipe');
   const t = useT();
   const { userNome, userEmail, userTelefone, userCargo, userAvatarUrl, updateProfile, uploadAvatar } =
     useAuth();
@@ -204,7 +206,7 @@ export default function ProfissionalPerfilPage() {
               icone={<LogOut />}
               titulo={t('prof.perfil.logout')}
               descricao={t('prof.perfil.logoutDesc')}
-              onClick={() => navigate('/profissional/confirmacao-logout')}
+              onClick={() => { void sairDaConta(); }}
             />
           </MenuList>
         </div>

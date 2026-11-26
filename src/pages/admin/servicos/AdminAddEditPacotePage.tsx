@@ -204,7 +204,7 @@ export default function AdminAddEditPacotePage() {
         }
         toast.success(t('pacf.created'));
       }
-      navigate('/admin/servicos');
+      navigate('/admin/servicos?aba=pacotes');
     } catch (e: any) {
       toast.error(planErrorMessage(e) ?? e?.message ?? t('pacf.saveError'));
     } finally {
@@ -221,7 +221,7 @@ export default function AdminAddEditPacotePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        back={() => navigate('/admin/servicos')}
+        back={() => navigate('/admin/servicos?aba=pacotes')}
         title={isEdit ? t('pacf.editTitle') : t('pacf.newTitle')}
       />
 
@@ -457,7 +457,7 @@ export default function AdminAddEditPacotePage() {
         </button>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="cancel" onClick={() => navigate('/admin/servicos')} disabled={saving}>
+          <Button variant="cancel" onClick={() => navigate('/admin/servicos?aba=pacotes')} disabled={saving}>
             {t('common.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">

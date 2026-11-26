@@ -1,28 +1,35 @@
 import type { ReactNode } from 'react';
-import { Lock, User, Stethoscope } from 'lucide-react';
+import { Lock, Stethoscope, User } from 'lucide-react';
 import type { SectionDef } from '../schema/types';
-import { Card } from '@/components/ui/Card';
 
 interface Props {
   section: SectionDef;
-  /** A seção está em modo leitura (papel atual não pode editá-la)? */
+  /** Mostra o cadeado "só leitura" (quando a pessoa pode editar outras seções, mas não esta). */
   locked?: boolean;
   children: ReactNode;
 }
 
+/** Uma seção da ficha: quem preenche como sobretítulo, título em Playfair e as perguntas. */
 export function SectionCard({ section, locked, children }: Props) {
   const isCliente = section.audience === 'cliente';
   return (
-    <Card className="mb-4">
-      <div className="mb-4 flex items-center justify-between gap-2 border-b border-divider pb-3">
-        <h3 className="font-display text-lg text-primary">{section.title}</h3>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted">
-          {locked && <Lock className="h-3 w-3" />}
-          {isCliente ? <User className="h-3 w-3" /> : <Stethoscope className="h-3 w-3" />}
-          {isCliente ? 'Auto-relato' : 'Avaliação profissional'}
-        </span>
+    <section className="rounded-2xl bg-bg-card p-4 shadow-card sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-divider pb-3">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-1 text-sm text-accent">
+            {isCliente ? <User className="h-4 w-4" /> : <Stethoscope className="h-4 w-4" />}
+            {isCliente ? 'Cliente preenche' : 'Profissional preenche'}
+          </p>
+          <h3 className="font-display text-xl font-bold text-primary">{section.title}</h3>
+        </div>
+        {locked && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink-muted">
+            <Lock className="h-3 w-3" />
+            Só leitura
+          </span>
+        )}
       </div>
       {children}
-    </Card>
+    </section>
   );
 }

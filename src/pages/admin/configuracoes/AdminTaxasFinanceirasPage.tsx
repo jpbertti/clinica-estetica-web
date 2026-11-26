@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CalendarX, CreditCard, DollarSign, Percent, Save } from 'lucide-react';
+import { BadgePercent, CalendarX, CreditCard, Layers } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { PixIcon } from '@/components/icons/MarcaIcons';
+import { LinhaValor } from '@/components/common/LinhaValor';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
@@ -83,108 +85,75 @@ export default function AdminTaxasFinanceirasPage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
+  const lista = 'divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card';
+
   return (
-    <div>
-      <PageHeader
-        back={() => navigate('/admin/configuracoes')}
-        title={t('taxa.title')}
-        subtitle={t('taxa.subtitle')}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('taxa.title')} subtitle={t('taxa.subtitle')} />
 
-      <Card className="mb-4">
-        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-          <CreditCard className="h-5 w-5" /> {t('taxa.cardsPix')}
-        </h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Input
-            label={t('taxa.debit')}
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={taxaDebito}
-            onChange={(e) => setTaxaDebito(Number(e.target.value) || 0)}
-            rightIcon={<Percent className="h-3.5 w-3.5" />}
-            hint={t('taxa.perTransaction')}
-          />
-          <Input
-            label={t('taxa.creditCash')}
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={taxaCredito}
-            onChange={(e) => setTaxaCredito(Number(e.target.value) || 0)}
-            rightIcon={<Percent className="h-3.5 w-3.5" />}
-          />
-          <Input
-            label={t('taxa.creditInstallment')}
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={taxaCreditoParcelado}
-            onChange={(e) => setTaxaCreditoParcelado(Number(e.target.value) || 0)}
-            rightIcon={<Percent className="h-3.5 w-3.5" />}
-            hint={t('taxa.whenInstallment')}
-          />
-          <Input
-            label="PIX"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={taxaPix}
-            onChange={(e) => setTaxaPix(Number(e.target.value) || 0)}
-            rightIcon={<Percent className="h-3.5 w-3.5" />}
-          />
-        </div>
-      </Card>
+      <div className="flex flex-col gap-8">
+        <SecaoForm eyebrow={t('taxa.eyebrowFees')} titulo={t('taxa.cardsPix')} apoio={t('taxa.feesHint')}>
+          <ul className={lista}>
+            <li>
+              <LinhaValor icone={<CreditCard />} titulo={t('taxa.debit')} sufixo="%" max={100} step={0.01} value={taxaDebito} onChange={setTaxaDebito} />
+            </li>
+            <li>
+              <LinhaValor icone={<CreditCard />} titulo={t('taxa.creditCash')} sufixo="%" max={100} step={0.01} value={taxaCredito} onChange={setTaxaCredito} />
+            </li>
+            <li>
+              <LinhaValor
+                icone={<Layers />}
+                titulo={t('taxa.creditInstallment')}
+                apoio={t('taxa.whenInstallment')}
+                sufixo="%" max={100} step={0.01}
+                value={taxaCreditoParcelado}
+                onChange={setTaxaCreditoParcelado}
+              />
+            </li>
+            <li>
+              <LinhaValor icone={<PixIcon />} titulo="PIX" sufixo="%" max={100} step={0.01} value={taxaPix} onChange={setTaxaPix} />
+            </li>
+          </ul>
+        </SecaoForm>
 
-      <Card className="mb-6">
-        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-          <DollarSign className="h-5 w-5" /> {t('taxa.discountSection')}
-        </h3>
-        <Input
-          label={t('taxa.maxDiscount')}
-          type="number"
-          min="0"
-          max="100"
-          step="0.01"
-          value={descontoMaximo}
-          onChange={(e) => setDescontoMaximo(Number(e.target.value) || 0)}
-          rightIcon={<Percent className="h-3.5 w-3.5" />}
-          hint={t('taxa.maxDiscountHint')}
-        />
-      </Card>
+        <SecaoForm eyebrow={t('taxa.eyebrowDiscount')} titulo={t('taxa.discountSection')}>
+          <div className={lista}>
+            <LinhaValor
+              icone={<BadgePercent />}
+              titulo={t('taxa.maxDiscount')}
+              apoio={t('taxa.maxDiscountHint')}
+              sufixo="%" max={100} step={0.01}
+              value={descontoMaximo}
+              onChange={setDescontoMaximo}
+            />
+          </div>
+        </SecaoForm>
 
-      <Card className="mb-6">
-        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-          <CalendarX className="h-5 w-5" /> {t('taxa.cancelSection')}
-        </h3>
-        <Input
-          label={t('taxa.cancelHours')}
-          type="number"
-          min="0"
-          max="720"
-          step="1"
-          value={prazoCancelamento}
-          onChange={(e) => setPrazoCancelamento(Math.trunc(Number(e.target.value) || 0))}
-          hint={t('taxa.cancelHint')}
-        />
-      </Card>
+        <SecaoForm eyebrow={t('taxa.eyebrowCancel')} titulo={t('taxa.cancelSection')}>
+          <div className={lista}>
+            <LinhaValor
+              icone={<CalendarX />}
+              titulo={t('taxa.cancelHoursShort')}
+              apoio={t('taxa.cancelHint')}
+              sufixo="h"
+              min={0}
+              max={720}
+              step={1}
+              value={prazoCancelamento}
+              onChange={(v) => setPrazoCancelamento(Math.trunc(v))}
+            />
+          </div>
+        </SecaoForm>
+      </div>
 
-      <div className="flex justify-end gap-3">
-        <Button variant="cancel"
-          onClick={() => navigate('/admin/configuracoes')}
-          disabled={saving}
-        >
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {t('taxa.saveBtn')}
+        <Button onClick={handleSave} loading={saving}>
+          {t('common.salvar')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

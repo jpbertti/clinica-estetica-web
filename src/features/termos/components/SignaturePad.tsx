@@ -78,7 +78,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { height?: number }>(
     return (
       <div>
         <div
-          className="relative overflow-hidden rounded-lg border-2 border-dashed bg-bg-card border-primary/30" style={{ height }}
+          className="relative overflow-hidden rounded-xl border-2 border-dashed border-primary/30 bg-bg" style={{ height }}
         >
           <canvas
             ref={canvasRef}

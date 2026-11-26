@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -32,11 +33,13 @@ export default function MeusPacotesPage() {
     if (!showCancel) return;
     setCancelling(true);
     try {
-      await packagesRepo.cancelContract(showCancel.id);
+      await cancelarPacoteDaCliente(t, showCancel.id);
       setShowCancel(null);
+      setError(null);
       await refetch();
-    } catch (e: any) {
-      setError(e?.message ?? t('cli.pkg.cancelError'));
+    } catch (e) {
+      setShowCancel(null);
+      setError(erroCancelarPacote(t, e));
     } finally {
       setCancelling(false);
     }

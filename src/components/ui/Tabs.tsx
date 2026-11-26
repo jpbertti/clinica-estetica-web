@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export type TabItem<T> = { id: T; label: string; icon?: ReactNode };
@@ -18,8 +18,22 @@ export function Tabs<T extends string | number>({
   onChange: (id: T) => void;
   className?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Mantém a aba ativa visível quando a faixa rola (ex.: tela aberta direto na última aba).
+  useEffect(() => {
+    const box = ref.current;
+    const ativo = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!box || !ativo) return;
+    const esq = ativo.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    const dir = esq + ativo.offsetWidth;
+    if (esq < box.scrollLeft) box.scrollLeft = esq - 16;
+    else if (dir > box.scrollLeft + box.clientWidth) box.scrollLeft = dir - box.clientWidth + 16;
+  }, [value]);
+
   return (
     <div
+      ref={ref}
       role="tablist"
       className={cn('concentric no-scrollbar fade-x flex gap-1 overflow-x-auto border border-divider bg-bg-card shadow-card', className)}
     >

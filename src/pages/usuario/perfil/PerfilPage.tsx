@@ -26,6 +26,7 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { phoneMask } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
@@ -39,6 +40,7 @@ type EditField = 'nome' | 'email' | 'telefone';
 
 export default function PerfilPage() {
   const navigate = useNavigate();
+  const sairDaConta = useSairDaConta('cliente');
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const {
@@ -306,7 +308,7 @@ export default function PerfilPage() {
               <MenuItem icone={<Lock />} titulo={t('pwd.changeTitle')} descricao={t('cli.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
               <MenuItem icone={<Download />} titulo={t('cli.perfil.downloadData')} descricao={t('cli.perfil.downloadDataSub')} onClick={handleBaixarDados} />
               <MenuItem perigo icone={<Trash2 />} titulo={t('cli.perfil.deleteAccount')} descricao={t('cli.perfil.deleteAccountSub')} onClick={abrirExclusao} />
-              <MenuItem perigo icone={<LogOut />} titulo={t('clogout.confirm')} descricao={t('cli.perfil.logoutSub')} onClick={() => navigate('/confirmacao-logout')} />
+              <MenuItem perigo icone={<LogOut />} titulo={t('clogout.confirm')} descricao={t('cli.perfil.logoutSub')} onClick={() => { void sairDaConta(); }} />
             </MenuList>
           </div>
         </section>

@@ -1,29 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CalendarClock, Save } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
-import { cn } from '@/lib/cn';
+import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
+import { diaComHorarioInvalido, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
-import { Toggle } from '@/components/ui/Toggle';
-
-const DIA_KEYS = [
-  'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
-  'day.full.4', 'day.full.5', 'day.full.6',
-];
-
-interface WorkHour {
-  diaSemana: number;
-  horaInicio: string;
-  horaFim: string;
-  fechado: boolean;
-}
 
 export default function AdminProfessionalWorkingHoursPage() {
   const navigate = useNavigate();
@@ -31,7 +18,7 @@ export default function AdminProfessionalWorkingHoursPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { id = '' } = useParams<{ id: string }>();
   const [prof, setProf] = useState<ProfessionalModel | null>(null);
-  const [rows, setRows] = useState<WorkHour[]>([]);
+  const [rows, setRows] = useState<LinhaDia[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -40,9 +27,10 @@ export default function AdminProfessionalWorkingHoursPage() {
     (async () => {
       setLoading(true);
       try {
-        const [p, workRows] = await Promise.all([
+        const [p, workRows, clinicDays] = await Promise.all([
           professionalsRepo.getById(id),
           professionalsRepo.getWorkingHours(id, clinicaAtivaId),
+          professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
         ]);
         setProf(p);
         const map = new Map<number, any>();
@@ -52,11 +40,12 @@ export default function AdminProfessionalWorkingHoursPage() {
             const r = map.get(d);
             return {
               diaSemana: d,
-              horaInicio: trimSeconds(r?.hora_inicio ?? '09:00'),
-              horaFim: trimSeconds(r?.hora_fim ?? '18:00'),
-              fechado: r?.fechado ?? (d === 0 || d === 6),
+              inicio: trimSec(r?.hora_inicio ?? '09:00'),
+              fim: trimSec(r?.hora_fim ?? '18:00'),
+              ligado: !(r?.fechado ?? (d === 0 || d === 6)),
+              travado: clinicDays.size > 0 && !clinicDays.has(d) ? t('prof.config.clinicClosed') : null,
             };
-          })
+          }),
         );
       } catch (e: any) {
         toast.error(e?.message ?? t('pacf.loadError'));
@@ -72,15 +61,18 @@ export default function AdminProfessionalWorkingHoursPage() {
       toast.error(t('procf.selectClinic'));
       return;
     }
-    for (const r of rows) {
-      if (!r.fechado && timeToMin(r.horaFim) <= timeToMin(r.horaInicio)) {
-        toast.error(`${t('prof.config.invalidHourPrefix')} ${t(DIA_KEYS[r.diaSemana])}.`);
-        return;
-      }
+    const invalido = diaComHorarioInvalido(rows, t);
+    if (invalido) {
+      toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
+      return;
     }
     setSaving(true);
     try {
-      await professionalsRepo.upsertWorkingHours(id, clinicaAtivaId, rows);
+      await professionalsRepo.upsertWorkingHours(
+        id,
+        clinicaAtivaId,
+        rows.map((r) => ({ diaSemana: r.diaSemana, horaInicio: r.inicio, horaFim: r.fim, fechado: !r.ligado || !!r.travado })),
+      );
       toast.success(t('prof.config.hoursSaved'));
       navigate(-1);
     } catch (e: any) {
@@ -91,90 +83,32 @@ export default function AdminProfessionalWorkingHoursPage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        back={() => navigate(-1)}
-        title={t('profh.title')}
-        subtitle={prof?.nomeCompleto ?? ''}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate(-1)} title={t('profh.title')} subtitle={prof?.nomeCompleto ?? ''} />
 
       {loading ? (
         <Loading />
       ) : (
-        <Card>
-          <p className="eyebrow mb-3">
-            <CalendarClock className="h-4 w-4" /> {t('profh.hint')}
-          </p>
-          <ul className="divide-y divide-divider">
-            {rows.map((r) => (
-              <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="w-32 shrink-0">
-                  <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={r.horaInicio}
-                    disabled={r.fechado}
-                    onChange={(e) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, horaInicio: e.target.value } : x
-                        )
-                      )
-                    }
-                    className="input-field !py-2"
-                  />
-                  <span className="text-ink-muted">{t('common.to')}</span>
-                  <input
-                    type="time"
-                    value={r.horaFim}
-                    disabled={r.fechado}
-                    onChange={(e) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, horaFim: e.target.value } : x
-                        )
-                      )
-                    }
-                    className="input-field !py-2"
-                  />
-                </div>
-                <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                  <Toggle
-                    checked={!r.fechado}
-                    onChange={(v) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, fechado: !v } : x
-                        )
-                      )
-                    }
-                  />
-                  <span className={cn('font-semibold', !r.fechado ? 'text-primary' : 'text-ink-muted')}>
-                    {!r.fechado ? t('profh.attends') : t('prof.config.closed')}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex justify-end">
-            <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-              {t('prof.config.saveHours')}
-            </Button>
-          </div>
-        </Card>
+        <SecaoHorario eyebrow={t('profh.eyebrow')} titulo={t('profh.weekTitle')}>
+          <SemanaHorarios
+            linhas={rows}
+            rotuloLigado={t('profh.attends')}
+            rotuloDesligado={t('prof.config.notWork')}
+            onChange={(d, patch) => setRows((rs) => rs.map((r) => (r.diaSemana === d ? { ...r, ...patch } : r)))}
+          />
+        </SecaoHorario>
+      )}
+
+      {!loading && (
+        <StickyActionBar>
+          <Button variant="cancel" onClick={() => navigate(-1)} disabled={saving}>
+            {t('common.cancelar')}
+          </Button>
+          <Button onClick={handleSave} loading={saving}>
+            {t('prof.config.saveHours')}
+          </Button>
+        </StickyActionBar>
       )}
     </div>
   );
-}
-
-
-function trimSeconds(t: string) {
-  return (t ?? '').slice(0, 5);
-}
-function timeToMin(t: string) {
-  if (!t) return 0;
-  const [h, m] = t.split(':').map((x) => parseInt(x, 10));
-  return h * 60 + m;
 }

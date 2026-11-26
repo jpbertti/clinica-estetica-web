@@ -1,34 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  Check,
-  CheckCheck,
-  ChevronDown,
-  Clock,
-  Info,
-  PhoneOff,
-  Save,
-  XCircle, MessageCircle } from 'lucide-react';
+import { CheckCheck, Info, MessageCircle, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
-import {
-  remindersRepo,
-  TEMPLATE_PLACEHOLDERS,
-  DEFAULT_TEMPLATE,
-} from '@/repositories/reminders';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
+import { EmptyState } from '@/components/common/EmptyState';
+import { remindersRepo, TEMPLATE_PLACEHOLDERS, DEFAULT_TEMPLATE } from '@/repositories/reminders';
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
+import { phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
-import { Toggle } from '@/components/ui/Toggle';
-import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -41,6 +32,13 @@ const ANTECEDENCIA_OPCOES = [
   { horas: 72, labelKey: 'lem.ant3d' },
 ];
 
+const STATUS: Record<LembreteStatus, { key: string; tone: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
+  enviado: { key: 'lem.statusSent', tone: 'success' },
+  simulado: { key: 'lem.statusSimulated', tone: 'info' },
+  falha: { key: 'lem.statusFailed', tone: 'error' },
+  sem_telefone: { key: 'lem.statusNoPhone', tone: 'warning' },
+};
+
 export default function AdminLembretesPage() {
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -48,19 +46,9 @@ export default function AdminLembretesPage() {
   const logoUrl = useAppConfig((s) => s.logoUrl);
 
   const [config, setConfig] = useState<LembretesConfigModel | null>(null);
+  const [salvo, setSalvo] = useState<LembretesConfigModel | null>(null);
   const [saving, setSaving] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Dropdown da antecedência (abre verticalmente, mostra a opção ativa).
-  const [antecOpen, setAntecOpen] = useState(false);
-  const antecRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (antecRef.current && !antecRef.current.contains(e.target as Node)) setAntecOpen(false);
-    };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
 
   const { data: lembretesData, isLoading: loading } = useQuery({
     queryKey: ['admin', 'lembretes', clinicaAtivaId],
@@ -75,7 +63,10 @@ export default function AdminLembretesPage() {
     },
   });
   useEffect(() => {
-    if (lembretesData) setConfig(lembretesData.config);
+    if (lembretesData) {
+      setConfig(lembretesData.config);
+      setSalvo(lembretesData.config);
+    }
   }, [lembretesData]);
   const log = lembretesData?.log ?? EMPTY_LOG;
 
@@ -90,10 +81,7 @@ export default function AdminLembretesPage() {
       hora: '14:30',
       link: 'app.suaclinica.com/lembrete/…',
     };
-    return config.templateMensagem.replace(
-      /\{\{\s*(\w+)\s*\}\}/g,
-      (_m, key) => sample[key] ?? `{{${key}}}`
-    );
+    return config.templateMensagem.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, key) => sample[key] ?? `{{${key}}}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, nomeComercial]);
 
@@ -111,7 +99,7 @@ export default function AdminLembretesPage() {
     const end = el.selectionEnd ?? el.value.length;
     const next = config.templateMensagem.slice(0, start) + ph + config.templateMensagem.slice(end);
     patch({ templateMensagem: next });
-    // Reposiciona o cursor logo após o placeholder inserido.
+    // Reposiciona o cursor logo após o campo inserido.
     requestAnimationFrame(() => {
       el.focus();
       const pos = start + ph.length;
@@ -128,7 +116,10 @@ export default function AdminLembretesPage() {
     }
     setSaving(true);
     try {
-      await remindersRepo.saveConfig({ ...config, templateMensagem: text, clinicaId: clinicaAtivaId });
+      const novo = { ...config, templateMensagem: text, clinicaId: clinicaAtivaId };
+      await remindersRepo.saveConfig(novo);
+      setConfig(novo);
+      setSalvo(novo);
       track('lembretes_config_salva', {
         ativo: config.ativo,
         antecedencia_horas: config.antecedenciaHoras,
@@ -141,239 +132,161 @@ export default function AdminLembretesPage() {
     }
   }
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="formulario" linhas={4} />;
 
   if (!clinicaAtivaId || !config) {
-    return (
-      <Card className="text-center text-sm text-ink-muted">
-        {t('lem.selectClinic')}
-      </Card>
-    );
+    return <Card className="text-center text-sm text-ink-muted">{t('lem.selectClinic')}</Card>;
   }
 
-  const antecOpt = ANTECEDENCIA_OPCOES.find((o) => o.horas === config.antecedenciaHoras);
-  const antecLabel = antecOpt
-    ? t(antecOpt.labelKey)
-    : `${config.antecedenciaHoras} ${t('lem.hoursBefore')}`;
+  const alterado =
+    !!salvo &&
+    (salvo.ativo !== config.ativo ||
+      salvo.antecedenciaHoras !== config.antecedenciaHoras ||
+      salvo.templateMensagem !== config.templateMensagem);
+  const temOpcao = ANTECEDENCIA_OPCOES.some((o) => o.horas === config.antecedenciaHoras);
 
   return (
-    <div className="w-full">
-      <PageHeader
-        title={t('lem.title')}
-        subtitle={t('lem.subtitle')}
-        actions={<ComoFunciona />}
-      />
+    <div className="mx-auto max-w-5xl">
+      <PageHeader title={t('lem.title')} subtitle={t('lem.subtitle')} />
 
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-        {/* ===== Coluna esquerda: configuração ===== */}
-        <Card className="space-y-6">
-          {/* Liga/desliga + antecedência no fim da linha */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="font-semibold text-primary">{t('lem.activate')}</p>
-              <p className="text-sm text-ink-muted">
-                {t('lem.activateSub')}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Toggle checked={config.ativo} onChange={(v) => patch({ ativo: v })} />
+      <div className="flex flex-col gap-8">
+        <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <p className="text-sm text-ink">
+            {t('lem.howA')}
+            <span className="font-semibold">{'{{link}}'}</span>
+            {t('lem.howB')}
+          </p>
+        </div>
 
-              {/* Filtro de antecedência (abre verticalmente) */}
-              <div className="relative w-44" ref={antecRef}>
-                <button
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={antecOpen}
-                  title={t('lem.leadTime')}
-                  onClick={() => setAntecOpen((v) => !v)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-divider bg-bg-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-bg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <Clock className="h-4 w-4 shrink-0 text-accent" />
-                    <span className="truncate">{antecLabel}</span>
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'h-4 w-4 shrink-0 text-ink-muted transition-transform',
-                      antecOpen && 'rotate-180'
-                    )}
-                  />
-                </button>
-
-                {antecOpen && (
-                  <div
-                    role="listbox"
-                    className="absolute right-0 top-full z-20 mt-1 max-h-64 w-48 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
-                  >
+        <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-8">
+            <SecaoForm eyebrow={t('lem.eyebrowSend')} titulo={t('lem.sendTitle')}>
+              <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                <LinhaInterruptor
+                  icone={<WhatsAppIcon />}
+                  titulo={t('lem.activate')}
+                  descricao={config.ativo ? t('lem.activeOn') : t('lem.activateSub')}
+                  ligado={config.ativo}
+                  onToggle={() => patch({ ativo: !config.ativo })}
+                />
+                <div className="border-t border-divider p-4">
+                  <p className="label">{t('lem.leadTime')}</p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('lem.leadTime')}>
                     {ANTECEDENCIA_OPCOES.map((opt) => {
-                      const active = config.antecedenciaHoras === opt.horas;
+                      const ativo = config.antecedenciaHoras === opt.horas;
                       return (
                         <button
                           key={opt.horas}
                           type="button"
-                          role="option"
-                          aria-selected={active}
-                          onClick={() => {
-                            patch({ antecedenciaHoras: opt.horas });
-                            setAntecOpen(false);
-                          }}
+                          role="radio"
+                          aria-checked={ativo}
+                          onClick={() => patch({ antecedenciaHoras: opt.horas })}
                           className={cn(
-                            'flex w-full items-center justify-between px-3 py-3 text-left text-sm transition-colors hover:bg-bg',
-                            active ? 'bg-primary-50 font-semibold text-primary' : 'text-ink'
+                            'press h-9 rounded-full border px-4 text-sm font-semibold transition-colors',
+                            ativo
+                              ? 'border-primary bg-primary text-white'
+                              : 'border-divider bg-bg-card text-ink hover:border-primary/40'
                           )}
                         >
                           {t(opt.labelKey)}
-                          {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                         </button>
                       );
                     })}
+                    {!temOpcao && (
+                      <span className="inline-flex h-9 items-center rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-white">
+                        {config.antecedenciaHoras} {t('lem.hoursBefore')}
+                      </span>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
-            </div>
+            </SecaoForm>
+
+            <SecaoForm eyebrow={t('lem.eyebrowMessage')} titulo={t('lem.messageLabel')} apoio={t('lem.messageHint')}>
+              <div className="flex flex-col gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+                <div className="flex flex-wrap gap-2">
+                  {TEMPLATE_PLACEHOLDERS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => insertPlaceholder(p.key)}
+                      title={`${t('lem.insertPrefix')}${p.label}`}
+                      className="rounded-full bg-soft-gold px-3 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
+                    >
+                      {p.key}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  ref={textareaRef}
+                  value={config.templateMensagem}
+                  onChange={(e) => patch({ templateMensagem: e.target.value })}
+                  rows={8}
+                  className="input-field"
+                  aria-label={t('lem.messageLabel')}
+                  placeholder={t('lem.msgPlaceholder')}
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => patch({ templateMensagem: DEFAULT_TEMPLATE })}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    {t('lem.restoreDefault')}
+                  </button>
+                  <span className="text-sm text-ink-muted">
+                    {config.templateMensagem.length} {t('lem.chars')}
+                  </span>
+                </div>
+              </div>
+            </SecaoForm>
           </div>
 
-          <div className="border-t border-divider" />
+          <div className="min-w-0 lg:sticky lg:top-20">
+            <SecaoForm eyebrow={t('lem.eyebrowPreview')} titulo={t('lem.previewTitle')}>
+              <WhatsAppPreview text={preview} clinicName={nomeComercial || t('lem.yourClinic')} logoUrl={logoUrl} />
+            </SecaoForm>
+          </div>
+        </div>
 
-          {/* Mensagem */}
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-primary">
-              {t('lem.messageLabel')}
-            </label>
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {TEMPLATE_PLACEHOLDERS.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => insertPlaceholder(p.key)}
-                  title={`${t('lem.insertPrefix')}${p.label}`}
-                  className="rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/10"
-                >
-                  {p.key}
-                </button>
+        <SecaoForm eyebrow={t('lem.eyebrowHistory')} titulo={t('lem.history')}>
+          {log.length === 0 ? (
+            <EmptyState icon={<MessageCircle />} title={t('lem.historyEmpty')} />
+          ) : (
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {log.map((l) => (
+                <LogRow key={l.id} log={l} />
               ))}
-            </div>
-            <textarea
-              ref={textareaRef}
-              value={config.templateMensagem}
-              onChange={(e) => patch({ templateMensagem: e.target.value })}
-              rows={8}
-              className="input-field"
-              placeholder={t('lem.msgPlaceholder')}
-            />
-            <div className="mt-1 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => patch({ templateMensagem: DEFAULT_TEMPLATE })}
-                className="text-xs font-medium text-accent hover:underline"
-              >
-                {t('lem.restoreDefault')}
-              </button>
-              <span className="text-xs text-ink-muted">{config.templateMensagem.length} {t('lem.chars')}</span>
-            </div>
-          </div>
-        </Card>
-
-        {/* ===== Coluna direita (fixa): prévia + salvar ===== */}
-        <div className="space-y-4 lg:sticky lg:top-20">
-          <div>
-            <p className="mb-2 text-sm font-semibold text-primary">{t('lem.preview')}</p>
-            <WhatsAppPreview
-              text={preview}
-              clinicName={nomeComercial || t('lem.yourClinic')}
-              logoUrl={logoUrl}
-            />
-          </div>
-
-          <Button
-            onClick={handleSave}
-            loading={saving}
-            leftIcon={<Save className="h-4 w-4" />}
-            className="w-full"
-          >
-            {t('common.salvar')}
-          </Button>
-        </div>
+            </ul>
+          )}
+        </SecaoForm>
       </div>
 
-      {/* ===== Histórico de envios (largura total) ===== */}
-      <div className="mt-8">
-        <h2 className="mb-3 font-display text-lg font-bold text-primary">{t('lem.history')}</h2>
-        {log.length === 0 ? (
-          <Card><EmptyState variant="compact" icon={<MessageCircle />} title={t('lem.historyEmpty')} /></Card>
-        ) : (
-          <div className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
-            {log.map((l) => (
-              <LogRow key={l.id} log={l} />
-            ))}
-          </div>
-        )}
-      </div>
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => salvo && setConfig(salvo)} disabled={saving || !alterado}>
+          {t('common.cancelar')}
+        </Button>
+        <Button onClick={handleSave} loading={saving} disabled={!alterado}>
+          {t('common.salvar')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }
 
-/** Gatilho "Como funciona": abre a explicação por cima ao passar o mouse ou clicar. */
-function ComoFunciona() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
-  return (
-    <div
-      ref={ref}
-      className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/5 px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
-      >
-        <Info className="h-4 w-4" />
-        {t('lem.howItWorks')}
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-divider bg-bg-card p-4 text-sm shadow-elev">
-          <p className="leading-relaxed text-ink-muted">
-            {t('lem.howA')}
-            <span className="font-semibold text-accent">{'{{link}}'}</span>{t('lem.howB')}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Mock de conversa do WhatsApp para a pré-visualização do lembrete. */
-function WhatsAppPreview({
-  text,
-  clinicName,
-  logoUrl,
-}: {
-  text: string;
-  clinicName: string;
-  logoUrl?: string | null;
-}) {
+/** Conversa do WhatsApp para a prévia do lembrete. */
+function WhatsAppPreview({ text, clinicName, logoUrl }: { text: string; clinicName: string; logoUrl?: string | null }) {
   const t = useT();
   return (
-    <div className="overflow-hidden rounded-2xl border border-divider shadow-card">
-      {/* Barra de topo do chat */}
+    <div className="overflow-hidden rounded-2xl shadow-card">
       <div className="flex items-center gap-3 bg-[#075E54] px-3 py-3 text-white">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20">
           {logoUrl ? (
             <img loading="lazy" decoding="async" src={logoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="font-display text-sm font-bold">
-              {clinicName.charAt(0).toUpperCase()}
-            </span>
+            <span className="font-display text-sm font-bold">{clinicName.charAt(0).toUpperCase()}</span>
           )}
         </span>
         <div className="min-w-0 flex-1">
@@ -383,7 +296,6 @@ function WhatsAppPreview({
         <WhatsAppIcon className="h-5 w-5 text-white/90" />
       </div>
 
-      {/* Corpo do chat (papel de parede do WhatsApp) */}
       <div className="min-h-[260px] bg-[#ECE5DD] bg-[radial-gradient(rgba(0,0,0,0.035)_1px,transparent_1px)] [background-size:16px_16px] px-3 py-4">
         <div className="ml-auto max-w-[88%]">
           <div className="relative whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm">
@@ -401,48 +313,29 @@ function WhatsAppPreview({
 
 function LogRow({ log }: { log: LembreteLogModel }) {
   const t = useT();
+  const st = STATUS[log.status];
   return (
-    <div className="flex items-start gap-3 p-4">
-      <StatusBadge status={log.status} />
+    <li className="flex items-start gap-3 px-4 py-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-green text-primary">
+        <WhatsAppIcon className="h-5 w-5" />
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-ink">{log.telefone || t('lem.noPhone')}</p>
-        {log.mensagem && <p className="line-clamp-2 text-xs text-ink-muted">{log.mensagem}</p>}
-        {log.erro && <p className="mt-0.5 text-xs text-status-error">{log.erro}</p>}
+        <div className="flex items-start justify-between gap-3">
+          <p className="truncate font-semibold text-primary">
+            {log.telefone ? phoneMask(log.telefone) : t('lem.noPhone')}
+          </p>
+          <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : log.status}</Badge>
+        </div>
+        <p className="text-sm text-ink-muted">{formatDateTime(log.criadoEm)}</p>
+        {log.mensagem && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{log.mensagem}</p>}
+        {log.erro && <p className="mt-1 text-sm text-status-error">{log.erro}</p>}
       </div>
-      <span className="shrink-0 text-xs text-ink-muted">{formatDateTime(log.criadoEm)}</span>
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: LembreteStatus }) {
-  const t = useT();
-  const map: Record<LembreteStatus, { label: string; cls: string; Icon: typeof Check }> = {
-    enviado: { label: t('lem.statusSent'), cls: 'bg-primary/10 text-primary', Icon: Check },
-    simulado: { label: t('lem.statusSimulated'), cls: 'bg-accent/10 text-accent', Icon: Info },
-    falha: { label: t('lem.statusFailed'), cls: 'bg-status-error-light text-status-error', Icon: XCircle },
-    sem_telefone: { label: t('lem.statusNoPhone'), cls: 'bg-status-warning-light text-status-warning', Icon: PhoneOff },
-  };
-  const { label, cls, Icon } = map[status] ?? {
-    label: status,
-    cls: 'bg-bg text-ink-muted',
-    Icon: AlertTriangle,
-  };
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold',
-        cls
-      )}
-    >
-      <Icon className="h-3 w-3" />
-      {label}
-    </span>
+    </li>
   );
 }
 
 function formatDateTime(iso: string) {
   const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(
-    d.getHours()
-  ).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} · ${p(d.getHours())}:${p(d.getMinutes())}`;
 }

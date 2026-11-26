@@ -6,6 +6,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
@@ -32,7 +33,8 @@ export function ProfissionalShell() {
     loadConfig(clinicaAtivaId);
   }, [clinicaAtivaId, loadConfig]);
 
-  const sair = () => navigate('/profissional/confirmacao-logout');
+  const sairDaConta = useSairDaConta('equipe');
+  const sair = () => { void sairDaConta(); };
 
   return (
     <AppShell

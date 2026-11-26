@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, FileSignature, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { FileSignature, Plus, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import type { TermoModeloModel } from '@/types/models';
-import { categorizeModelos } from '@/features/modelos/categorize';
+import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
@@ -79,6 +79,13 @@ export default function ModelosTermoPage() {
   };
 
   const inativar = async (m: TermoModeloModel) => {
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('mod.inactivateTitle'),
+      message: t('mod.inactivateDesc', { nome: m.nome }),
+      confirmLabel: t('mod.inactivate'),
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await termosModeloRepo.setAtivo(m.id, false);
@@ -93,16 +100,23 @@ export default function ModelosTermoPage() {
 
   if (loading) return <Loading />;
 
+  const novo = t('mod.newModel');
+
   return (
-    <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
-        back={profBack}
+        back={profBack ?? '/admin/configuracoes'}
         title={t('mod.termo.title')}
         subtitle={t('mod.termo.subtitle')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)}>
-            {t('mod.newModel')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
+              <span className="sr-only">{novo}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
+              {novo}
+            </Button>
+          </>
         }
       />
 
@@ -110,7 +124,7 @@ export default function ModelosTermoPage() {
         <EmptyState
           title={t('mod.termo.empty.title')}
           description={t('mod.termo.empty.desc')}
-          icon={<FileSignature className="h-10 w-10" />}
+          icon={<FileSignature />}
           action={
             <Button variant="outline" leftIcon={<Sparkles className="h-4 w-4" />} loading={busy} onClick={seed}>
               {t('mod.termo.createDefault')}
@@ -118,63 +132,19 @@ export default function ModelosTermoPage() {
           }
         />
       ) : (
-        (() => {
-          const { clinica, meus, outros } = categorizeModelos(modelos, userId, adminIds);
-
-          const renderCard = (m: TermoModeloModel, editavel: boolean) => (
-            <Card key={m.id} className="flex items-center gap-3">
-              <span className="rounded-full bg-primary/10 p-2 text-primary">
-                <FileSignature className="h-5 w-5" />
-              </span>
-              {editavel ? (
-                <button type="button" onClick={() => navigate(`${base}/${m.id}`)} className="min-w-0 flex-1 text-left">
-                  <p className="font-semibold text-primary">{m.nome}</p>
-                  {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
-                </button>
-              ) : (
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-primary">{m.nome}</p>
-                  {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
-                </div>
-              )}
-              <button type="button" onClick={() => duplicar(m)} disabled={busy}
-                className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={t('mod.copyToMine')}>
-                <Copy className="h-4 w-4" />
-              </button>
-              {editavel && (
-                <button type="button" onClick={() => inativar(m)} disabled={busy}
-                  className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title={t('mod.inactivate')}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </Card>
-          );
-
-          return (
-            <div className="space-y-6">
-              {clinica.length > 0 && (
-                <section>
-                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
-                  <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
-                </section>
-              )}
-              {meus.length > 0 && (
-                <section>
-                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
-                  <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
-                </section>
-              )}
-              {outros.map((g) => (
-                <section key={g.criadorId}>
-                  <h2 className="mb-2 text-xs font-semibold text-ink-muted">
-                    {t('mod.section.outrosPrefix')}{g.criadorNome}
-                  </h2>
-                  <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
-                </section>
-              ))}
-            </div>
-          );
-        })()
+        <div className="flex flex-col gap-8">
+          <ListaModelos
+            modelos={modelos}
+            userId={userId}
+            adminIds={adminIds}
+            isAdmin={isAdmin}
+            icone={<FileSignature />}
+            busy={busy}
+            onAbrir={(m) => navigate(`${base}/${m.id}`)}
+            onCopiar={duplicar}
+            onInativar={inativar}
+          />
+        </div>
       )}
     </div>
   );

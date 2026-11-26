@@ -1,127 +1,194 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Building2, Pencil, Plus, Power } from 'lucide-react';
+import { Building2, ChevronRight, Plus, Power, Search } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Badge } from '@/components/ui/Badge';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { listarMensalidades } from '@/features/mensalidades/mensalidades';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+
+type Filtro = 'todas' | 'ativas' | 'inativas';
+type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
+
+const STATUS_TOM: Record<string, Tom> = {
+  ativa: 'success',
+  trial: 'info',
+  inadimplente: 'error',
+  cancelada: 'neutral',
+  expirada: 'warning',
+};
 
 export default function SuperClinicasPage() {
   const navigate = useNavigate();
   const t = useT();
-  const [list, setList] = useState<ClinicaModel[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState<Filtro>('todas');
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      setList(await clinicasRepo.listAll());
-    } catch (e: any) {
-      toast.error(e?.message ?? t('sup.loadError'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: list = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['super', 'clinicas'],
+    queryFn: () => clinicasRepo.listAll(),
+  });
+  // Plano e status da assinatura (mesma consulta do painel e das mensalidades).
+  const { data: mens } = useQuery({ queryKey: ['super', 'mensalidades'], queryFn: listarMensalidades, staleTime: 60 * 1000 });
+  const assinatura = useMemo(() => new Map((mens ?? []).map((m) => [m.id, m])), [mens]);
 
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const ativas = list.filter((c) => c.ativo).length;
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return list
+      .filter((c) => (filtro === 'ativas' ? c.ativo : filtro === 'inativas' ? !c.ativo : true))
+      .filter((c) => !q || [c.nomeComercial, c.slug, c.cidade, c.uf].some((v) => (v ?? '').toLowerCase().includes(q)))
+      .sort((a, b) => a.nomeComercial.localeCompare(b.nomeComercial, 'pt-BR'));
+  }, [list, busca, filtro]);
 
   const toggleAtivo = async (c: ClinicaModel) => {
+    if (c.ativo) {
+      const ok = await confirmar({
+        variant: 'danger',
+        title: t('sup.deactivateTitle'),
+        message: t('sup.deactivateDesc', { nome: c.nomeComercial }),
+        confirmLabel: t('sup.deactivate'),
+      });
+      if (!ok) return;
+    }
     try {
       await clinicasRepo.update(c.id, { ativo: !c.ativo });
       toast.success(c.ativo ? t('sup.deactivated') : t('sup.activated'));
-      await load();
+      await refetch();
     } catch (e: any) {
       toast.error(e?.message ?? t('sup.statusError'));
     }
   };
 
+  const novaClinica = () => navigate('/super/clinicas/novo');
+  const contagem: Record<Filtro, number> = { todas: list.length, ativas, inativas: list.length - ativas };
+
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         title={t('sup.title')}
         subtitle={`${list.length} ${list.length === 1 ? t('sup.registeredSingular') : t('sup.registeredPlural')}`}
         actions={
-          <Button
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => navigate('/super/clinicas/novo')}
-          >
-            {t('sup.newClinic')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="sm:hidden" aria-label={t('sup.newClinic')}>
+              <span className="sr-only">{t('sup.newClinic')}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="hidden sm:inline-flex">
+              {t('sup.newClinic')}
+            </Button>
+          </>
         }
       />
 
-      {loading ? (
-        <Loading />
+      {isLoading ? (
+        <Loading variant="lista" />
+      ) : isError ? (
+        <EmptyState
+          title={t('sup.loadError')}
+          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('common.tryAgain')}</button>}
+        />
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-10 w-10" />}
           title={t('sup.empty')}
-          action={
-            <Button onClick={() => navigate('/super/clinicas/novo')}>{t('sup.registerFirst')}</Button>
-          }
+          action={<Button onClick={novaClinica}>{t('sup.registerFirst')}</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((c) => (
-            <Card key={c.id} className={cn(!c.ativo && 'opacity-60')}>
-              <div className="flex items-start gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
-                  {c.logoUrl ? (
-                    <img loading="lazy" decoding="async" src={c.logoUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <Building2 className="h-7 w-7 text-primary" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-base font-bold text-primary">
-                    {c.nomeComercial}
-                  </p>
-                  <p className="truncate text-xs text-ink-muted">/c/{c.slug}</p>
-                  {(c.cidade || c.uf) && (
-                    <p className="truncate text-xs text-ink-muted">
-                      {c.cidade}
-                      {c.uf ? `, ${c.uf}` : ''}
-                    </p>
-                  )}
-                  {!c.ativo && (
-                    <Badge tone="error" className="mt-2">
-                      {t('sup.inactive')}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <div className="mt-3 flex items-center justify-end gap-1">
-                <button type="button"
-                  onClick={() => navigate(`/super/clinicas/${c.id}`)}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-primary hover:bg-bg"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  {t('ana.edit')}
-                </button>
-                <button type="button"
-                  onClick={() => toggleAtivo(c)}
+        <>
+          <div className="mb-6 flex flex-col gap-4">
+            <Input
+              leftIcon={<Search className="h-4 w-4" />}
+              placeholder={t('sup.searchPlaceholder')}
+              aria-label={t('sup.searchPlaceholder')}
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+            <div role="radiogroup" aria-label={t('sup.filterLabel')} className="flex flex-wrap gap-2">
+              {(['todas', 'ativas', 'inativas'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={filtro === f}
+                  onClick={() => setFiltro(f)}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold hover:bg-bg',
-                    c.ativo ? 'text-status-warning' : 'text-status-success',
+                    'press h-9 rounded-full border px-4 text-sm font-semibold',
+                    filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  <Power className="h-3.5 w-3.5" />
-                  {c.ativo ? t('sup.deactivate') : t('sup.activate')}
+                  {t(`sup.f.${f}`)} <span className="num">{contagem[f]}</span>
                 </button>
-              </div>
-            </Card>
-          ))}
-        </div>
+              ))}
+            </div>
+          </div>
+
+          {visiveis.length === 0 ? (
+            <EmptyState variant="compact" title={t('sup.noResults')} />
+          ) : (
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {visiveis.map((c) => {
+                const a = assinatura.get(c.id);
+                const local = [c.cidade, c.uf].filter(Boolean).join(', ');
+                return (
+                  <li key={c.id} className="flex items-center gap-1 pr-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/super/clinicas/${c.id}`)}
+                      className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
+                    >
+                      <span
+                        className={cn(
+                          'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-green text-primary',
+                          !c.ativo && 'opacity-60',
+                        )}
+                        aria-hidden
+                      >
+                        {c.logoUrl ? (
+                          <img loading="lazy" decoding="async" src={c.logoUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <Building2 className="h-5 w-5" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className={cn('font-display text-lg font-bold text-primary', !c.ativo && 'opacity-60')}>{c.nomeComercial}</span>
+                          {!c.ativo && <Badge tone="error">{t('sup.inactive')}</Badge>}
+                          {a?.statusAssinatura && (
+                            <Badge tone={STATUS_TOM[a.statusAssinatura] ?? 'neutral'}>{t(`sad.status.${a.statusAssinatura}`)}</Badge>
+                          )}
+                        </span>
+                        <span className="block truncate text-sm text-ink-muted">
+                          {local}
+                          <span className={cn('hidden sm:inline', !local && 'sm:inline')}>{local ? ' · ' : ''}/c/{c.slug}</span>
+                        </span>
+                        {a?.plano && <span className="block truncate text-sm text-ink-muted">{t('sup.planRow', { plano: a.plano })}</span>}
+                      </span>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleAtivo(c)}
+                      className={cn('icon-btn shrink-0', c.ativo ? 'text-status-error hover:text-status-error' : 'text-status-success hover:text-status-success')}
+                      aria-label={`${c.ativo ? t('sup.deactivate') : t('sup.activate')} ${c.nomeComercial}`}
+                      title={c.ativo ? t('sup.deactivate') : t('sup.activate')}
+                    >
+                      <Power className="h-5 w-5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,0 +1,169 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Loading } from '@/components/common/Loading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Destaque, Secao } from '@/features/relatorios/RelatorioUI';
+import {
+  linhasDoMes,
+  listarMensalidades,
+  mesAtual,
+  nomeDoMes,
+  somarMes,
+  totaisDoMes,
+  type MensalidadeClinica,
+  type Situacao,
+} from '@/features/mensalidades/mensalidades';
+import { ClinicaMensalidadeModal, LinhaMensalidade } from '@/features/mensalidades/MensalidadesUI';
+import { csvMoney, downloadCsv } from '@/utils/exportCsv';
+import { currency, dateBR, phoneMask } from '@/utils/format';
+import { cn } from '@/lib/cn';
+import { useT, useI18n } from '@/i18n';
+
+type Filtro = 'todas' | 'pagas' | 'abertas' | 'vencidas' | 'sem';
+
+const FILTRO_SITUACOES: Record<Filtro, Situacao[] | null> = {
+  todas: null,
+  pagas: ['pago'],
+  abertas: ['aberto'],
+  vencidas: ['vencido'],
+  sem: ['teste', 'sem', 'cancelado'],
+};
+
+export default function SuperMensalidadesPage() {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const [mes, setMes] = useState(mesAtual);
+  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [aberta, setAberta] = useState<MensalidadeClinica | null>(null);
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['super', 'mensalidades'],
+    queryFn: listarMensalidades,
+    staleTime: 60 * 1000,
+  });
+
+  const linhas = useMemo(() => linhasDoMes(data ?? [], mes), [data, mes]);
+  const totais = useMemo(() => totaisDoMes(linhas), [linhas]);
+  const visiveis = useMemo(() => {
+    const s = FILTRO_SITUACOES[filtro];
+    return s ? linhas.filter((l) => s.includes(l.situacao)) : linhas;
+  }, [linhas, filtro]);
+
+  const contagem: Record<Filtro, number> = {
+    todas: linhas.length,
+    pagas: totais.pagas,
+    abertas: totais.abertas,
+    vencidas: totais.vencidas,
+    sem: totais.semCobranca,
+  };
+  const nomeMes = nomeDoMes(mes, lang);
+  const ehMesAtual = mes === mesAtual();
+
+  const exportar = () => {
+    if (linhas.length === 0) { toast.error(t('reldet.noExportData')); return; }
+    downloadCsv(
+      `mensalidades_${mes}`,
+      [t('men.csv.clinica'), t('men.csv.situacao'), t('men.csv.valor'), t('men.csv.vencimento'), t('men.csv.pagoEm'), t('men.csv.forma'),
+        t('men.d.phone'), t('men.d.whatsapp'), t('men.d.email'), t('men.d.owner'), t('men.csv.respTel'), t('men.csv.respEmail')],
+      linhas.map(({ clinica: c, fatura: f, situacao }) => {
+        const r = c.responsaveis[0];
+        return [
+          c.nome,
+          t(`men.s.${situacao}`),
+          f ? csvMoney(f.valor) : '',
+          f?.vencimento ? dateBR(f.vencimento) : '',
+          f?.pagoEm ? dateBR(new Date(f.pagoEm)) : '',
+          f?.formaPagamento ? t(`men.forma.${f.formaPagamento}`) : '',
+          c.telefone ? phoneMask(c.telefone) : '',
+          c.whatsapp ? phoneMask(c.whatsapp) : '',
+          c.email ?? '',
+          r?.nome ?? '',
+          r?.telefone ? phoneMask(r.telefone) : '',
+          r?.email ?? '',
+        ];
+      }),
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title={t('men.title')} subtitle={t('men.subtitle')} />
+
+      {/* Mês, setas e exportar numa linha só (molde dos relatórios) */}
+      <div className="mb-6 flex items-center gap-2">
+        <button type="button" onClick={() => setMes((m) => somarMes(m, -1))} className="icon-btn" aria-label={t('men.prevMonth')} title={t('men.prevMonth')}>
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <span className="min-w-0 flex-1 text-center font-display text-lg font-bold text-primary">{nomeMes}</span>
+        <button
+          type="button"
+          onClick={() => setMes((m) => somarMes(m, 1))}
+          disabled={ehMesAtual}
+          className="icon-btn disabled:opacity-40"
+          aria-label={t('men.nextMonth')}
+          title={t('men.nextMonth')}
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+        <button type="button" onClick={exportar} className="icon-btn" aria-label={t('reldet.exportCsv')} title={t('reldet.exportCsv')}>
+          <Download className="h-5 w-5" />
+        </button>
+      </div>
+
+      {isLoading ? (
+        <Loading variant="relatorio" />
+      ) : isError ? (
+        <EmptyState
+          title={t('men.loadError')}
+          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('common.tryAgain')}</button>}
+        />
+      ) : (
+        <div className="flex flex-col gap-8">
+          <Destaque
+            label={t('men.received', { mes: nomeMes })}
+            value={currency(totais.recebido)}
+            partes={[
+              { label: t('men.open'), value: currency(totais.aberto) },
+              { label: t('men.overdue'), value: currency(totais.vencido) },
+              { label: t('men.expected'), value: currency(totais.recebido + totais.aberto + totais.vencido) },
+            ]}
+          />
+
+          <Secao eyebrow={t('men.eyebrowMonth')} titulo={t('men.listTitle')}>
+            <div role="radiogroup" aria-label={t('men.filterLabel')} className="mb-4 flex flex-wrap gap-2">
+              {(Object.keys(FILTRO_SITUACOES) as Filtro[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={filtro === f}
+                  onClick={() => setFiltro(f)}
+                  className={cn(
+                    'press h-9 rounded-full border px-4 text-sm font-semibold',
+                    filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
+                  )}
+                >
+                  {t(`men.f.${f}`)} <span className="num">{contagem[f]}</span>
+                </button>
+              ))}
+            </div>
+            {visiveis.length === 0 ? (
+              <EmptyState variant="compact" title={t('men.empty')} />
+            ) : (
+              <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {visiveis.map((l) => (
+                  <LinhaMensalidade key={l.clinica.id} linha={l} onAbrir={() => setAberta(l.clinica)} />
+                ))}
+              </ul>
+            )}
+          </Secao>
+        </div>
+      )}
+
+      <ClinicaMensalidadeModal clinica={aberta} onClose={() => setAberta(null)} />
+    </div>
+  );
+}

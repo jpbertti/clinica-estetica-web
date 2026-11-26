@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, Plus, Save } from 'lucide-react';
+import { Eye, Pencil, Plus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Tabs } from '@/components/ui/Tabs';
 import { Loading } from '@/components/common/Loading';
-import type { FichaSchema, SectionDef } from '@/features/anamnese/schema/types';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import type { FichaAudience, FichaSchema, SectionDef } from '@/features/anamnese/schema/types';
 import { normalizeSchema, emptySchema, emptySection, uniqueKey, collectKeys } from '@/features/anamnese/schema/validate';
 import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
 import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
 import { useT } from '@/i18n';
+
+type Aba = 'editar' | 'previa';
+
+// Na prévia dá para preencher tudo (só para testar; nada é salvo).
+const TODAS_AUDIENCIAS = new Set<FichaAudience>(['cliente', 'profissional']);
 
 export default function ModeloFichaEditorPage() {
   const { modeloId = '' } = useParams<{ modeloId: string }>();
@@ -30,7 +39,8 @@ export default function ModeloFichaEditorPage() {
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [schema, setSchema] = useState<FichaSchema>(emptySchema());
-  const [preview, setPreview] = useState(false);
+  const [aba, setAba] = useState<Aba>('editar');
+  const [previa, setPrevia] = useState<Record<string, unknown>>({});
   // Novo: admin compartilha (modelo da clínica); profissional nasce privado.
   const [compartilhado, setCompartilhado] = useState(!isProf);
 
@@ -66,8 +76,17 @@ export default function ModeloFichaEditorPage() {
       return { ...s, sections };
     });
   };
-  const removeSection = (i: number) =>
+  const removeSection = async (i: number) => {
+    const sec = schema.sections[i];
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('mod.removeSectionTitle'),
+      message: t('mod.removeSectionDesc', { nome: sec?.title || t('mod.sectionPrefix') + (i + 1), n: sec?.fields.length ?? 0 }),
+      confirmLabel: t('common.remover'),
+    });
+    if (!ok) return;
     setSchema((s) => ({ ...s, sections: s.sections.filter((_, idx) => idx !== i) }));
+  };
   const moveSection = (i: number, dir: -1 | 1) =>
     setSchema((s) => {
       const sections = s.sections.slice();
@@ -104,75 +123,87 @@ export default function ModeloFichaEditorPage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
+  const nSec = schema.sections.length;
+
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(base)}
         title={isNew ? t('mod.fichaEditor.newTitle') : t('mod.fichaEditor.editTitle')}
         subtitle={t('mod.fichaEditor.subtitle')}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              leftIcon={preview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              onClick={() => setPreview((v) => !v)}
-            >
-              {preview ? t('mod.preview.close') : t('mod.preview.open')}
-            </Button>
-            <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleSave}>
-              {t('common.salvar')}
-            </Button>
-          </div>
-        }
       />
 
-      <Card className="mb-4 space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Input label={t('mod.nameLabel')} placeholder={t('mod.fichaEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
-          <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-        </div>
-        <label className="flex items-start gap-3 rounded-lg border border-divider bg-bg p-3">
-          <input
-            type="checkbox"
-            checked={compartilhado}
-            onChange={(e) => setCompartilhado(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-primary"
-          />
-          <span className="text-sm">
-            <span className="font-semibold text-ink">{t('mod.share.title')}</span>
-            <span className="block text-xs text-ink-muted">
-              {t('mod.share.desc')}
-            </span>
-          </span>
-        </label>
-      </Card>
+      <Tabs<Aba>
+        className="mb-8"
+        value={aba}
+        onChange={setAba}
+        items={[
+          { id: 'editar', label: t('mod.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
+          { id: 'previa', label: t('mod.preview.open'), icon: <Eye className="h-4 w-4" /> },
+        ]}
+      />
 
-      {preview ? (
+      {aba === 'previa' ? (
         <AnamneseForm
           schema={{ ...schema, titulo: nome }}
-          values={{}}
-          setField={() => {}}
-          editableAudiences={new Set()}
+          values={previa}
+          setField={(k, v) => setPrevia((p) => ({ ...p, [k]: v }))}
+          editableAudiences={TODAS_AUDIENCIAS}
         />
       ) : (
-        <>
-          {schema.sections.map((section, i) => (
-            <SectionEditor
-              key={section.key + i}
-              section={section}
-              index={i}
-              count={schema.sections.length}
-              makeFieldKey={makeFieldKey}
-              onChange={(patch) => setSection(i, patch)}
-              onRemove={() => removeSection(i)}
-              onMove={(dir) => moveSection(i, dir)}
-            />
-          ))}
-          <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection}>
-            {t('mod.addSection')}
-          </Button>
-        </>
+        <div className="flex flex-col gap-8">
+          <SecaoForm eyebrow={t('mod.eyebrowModel')} titulo={t('mod.modelTitle')}>
+            <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              <div className="grid gap-4 p-4 sm:grid-cols-2">
+                <Input label={t('mod.nameLabel')} placeholder={t('mod.fichaEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
+                <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+              </div>
+              <div className="border-t border-divider">
+                <LinhaInterruptor
+                  icone={<Users />}
+                  titulo={t('mod.share.title')}
+                  descricao={compartilhado ? t('mod.share.on') : t('mod.share.off')}
+                  ligado={compartilhado}
+                  onToggle={() => setCompartilhado((v) => !v)}
+                />
+              </div>
+            </div>
+          </SecaoForm>
+
+          <SecaoForm
+            eyebrow={t('mod.eyebrowSections')}
+            titulo={t('mod.sectionsTitle')}
+            apoio={nSec === 1 ? t('mod.sectionsHintOne') : t('mod.sectionsHintMany', { n: nSec })}
+          >
+            <div className="flex flex-col gap-4">
+              {schema.sections.map((section, i) => (
+                <SectionEditor
+                  key={section.key + i}
+                  section={section}
+                  index={i}
+                  count={nSec}
+                  makeFieldKey={makeFieldKey}
+                  onChange={(patch) => setSection(i, patch)}
+                  onRemove={() => removeSection(i)}
+                  onMove={(dir) => moveSection(i, dir)}
+                />
+              ))}
+              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection} className="w-full">
+                {t('mod.addSection')}
+              </Button>
+            </div>
+          </SecaoForm>
+        </div>
       )}
+
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate(base)} disabled={saving}>
+          {t('common.cancelar')}
+        </Button>
+        <Button loading={saving} onClick={handleSave}>
+          {t('common.salvar')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

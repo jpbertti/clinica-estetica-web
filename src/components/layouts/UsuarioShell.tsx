@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Building2, CalendarDays, LogIn, User } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
@@ -33,7 +34,6 @@ const FLUXO = [
  */
 export function UsuarioShell() {
   const t = useT();
-  const navigate = useNavigate();
   const params = useParams<{ slug?: string }>();
   const isAuthenticated = useAuth((s) => s.isAuthenticated);
   const { setFromSlug, id: clinicaId } = useClinicSelection();
@@ -55,7 +55,8 @@ export function UsuarioShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaId]);
 
-  const sair = () => navigate('/confirmacao-logout');
+  const sairDaConta = useSairDaConta('cliente');
+  const sair = () => { void sairDaConta(); };
 
   return (
     <AppShell

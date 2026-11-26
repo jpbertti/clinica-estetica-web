@@ -186,7 +186,7 @@ function ProfessionalCard({
                   onClick={() => {
                     setMenuOpen(false);
                     if (blockIfInactive()) return;
-                    navigate('/admin/profissionais/vincular', { state: { professional: prof } });
+                    navigate(`/admin/profissionais/vincular/${prof.id}`, { state: { professional: prof } });
                   }}
                 >
                   {t('profm.linkServices')}

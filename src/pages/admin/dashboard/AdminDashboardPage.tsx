@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import {
   dashboardRepo,
-  activityDisplayDescription,
   type DashboardAtividade,
 } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
@@ -20,7 +19,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
-import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
+import { ActivityRow } from '@/components/common/ActivityRow';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
@@ -279,7 +278,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
                   {activities.slice(0, 3).map((a) => (
-                    <ActivityRow key={a.id} a={a} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
+                    <ActivityRow key={a.id} a={a} quando={relativeTime(new Date(a.criadoEm), t)} onClick={() => navigate(`/admin/atividades/${a.id}`)} />
                   ))}
                 </div>
               )}
@@ -360,30 +359,6 @@ function ActionTile({ icon, title, onClick }: { icon: React.ReactNode; title: st
     >
       <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
       <span className="text-xs font-semibold leading-snug text-primary">{title}</span>
-    </button>
-  );
-}
-
-function ActivityRow({ a, onClick }: { a: DashboardAtividade; onClick: () => void }) {
-  const t = useT();
-  const description = useMemo(() => activityDisplayDescription(a), [a]);
-  const timeStr = relativeTime(new Date(a.criadoEm), t);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-start gap-3 border-b border-divider/60 p-4 text-left transition last:border-b-0 hover:bg-bg"
-    >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-        <ActivityTypeIcon tipo={a.tipo} className="h-4 w-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-base font-semibold text-primary">{a.titulo}</p>
-          <span className="num shrink-0 text-xs text-ink-muted">{timeStr}</span>
-        </div>
-        <p className="line-clamp-2 text-sm text-ink-muted">{description}</p>
-      </div>
     </button>
   );
 }

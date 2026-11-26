@@ -15,7 +15,55 @@ interface Props {
   onDetailChange?: (v: string) => void;
 }
 
+const vazio = (v: unknown) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+
+/** Resposta em texto, para o modo leitura: pergunta em cinza, resposta em tinta. */
+function RespostaLeitura({ field, value, detailValue }: { field: FieldDef; value: unknown; detailValue?: unknown }) {
+  const opt = (v: string) => field.options?.find((o) => o.value === v)?.label ?? v;
+  let texto: string | null = null;
+  switch (field.type) {
+    case 'boolean':
+      texto = value === true ? 'Sim' : value === false ? 'Não' : null;
+      break;
+    case 'boolean_detail': {
+      const bd = (value as BooleanDetailValue) ?? { sim: null };
+      if (bd.sim === true) texto = vazio(detailValue) ? 'Sim' : `Sim · ${String(detailValue)}`;
+      else if (bd.sim === false) texto = 'Não';
+      break;
+    }
+    case 'select':
+      texto = vazio(value) ? null : opt(String(value));
+      break;
+    case 'multiselect':
+    case 'checklist':
+      texto = vazio(value) ? null : (value as string[]).map(opt).join(', ');
+      break;
+    case 'date': {
+      const s = (value as string) ?? '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+      texto = m ? `${m[3]}/${m[2]}/${m[1]}` : s || null;
+      break;
+    }
+    default:
+      texto = vazio(value) ? null : String(value);
+  }
+  return (
+    <div>
+      <p className="text-sm text-ink-muted">{field.label}</p>
+      {texto ? (
+        <p className="whitespace-pre-wrap break-words text-ink">{texto}</p>
+      ) : (
+        <p className="text-sm italic text-ink-muted/70">Sem resposta</p>
+      )}
+    </div>
+  );
+}
+
 export function FieldRenderer({ field, value, detailValue, readOnly, onChange, onDetailChange }: Props) {
+  // Modo leitura: resposta em texto (a tabela continua como tabela, só leitura).
+  if (readOnly && field.type !== 'table') {
+    return <RespostaLeitura field={field} value={value} detailValue={detailValue} />;
+  }
   switch (field.type) {
     case 'text':
       return (

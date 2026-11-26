@@ -1,20 +1,20 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, CalendarClock, Tag, UserRound } from 'lucide-react';
 import {
   dashboardRepo,
   activityDisplayDescription,
 } from '@/repositories/dashboard';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
-import { Card } from '@/components/ui/Card';
+import { LinhaResumo } from '@/components/common/LinhaResumo';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Button } from '@/components/ui/Button';
-import { currency, humanizeKey, humanizeValue } from '@/utils/format';
+import { Secao } from '@/features/relatorios/RelatorioUI';
+import { currency, dataHoraCurta, humanizeKey, humanizeValue } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 
 export default function AdminAtividadeDetalhesPage() {
-  const navigate = useNavigate();
   const tr = useT();
   const lang = useI18n((s) => s.lang);
   const { id = '' } = useParams<{ id: string }>();
@@ -31,62 +31,82 @@ export default function AdminAtividadeDetalhesPage() {
     },
   });
 
+  const meta = item?.metadata ?? null;
+  const changes = extractChanges(meta);
+  // "changes" vira a seção própria; ator_nome e ator_papel já estão em "Feito por".
+  const detalhes = meta ? metaEntries(meta).filter(([k]) => !['changes', 'alteracoes', 'ator_nome', 'ator_papel'].includes(k)) : [];
+  const papel = meta?.ator_papel ? papelLabel(meta.ator_papel, tr) : null;
+
   return (
-    <div>
-      <PageHeader
-        back
-        title={tr('admin.actdet.title')}
-      />
+    <div className="mx-auto max-w-3xl">
+      <PageHeader back title={tr('admin.actdet.title')} />
 
       {loading ? (
         <Loading />
       ) : !item ? (
         <EmptyState title={tr('admin.actdet.notFound')} />
       ) : (
-        <div className="space-y-4">
-          <Card>
-            <div className="flex items-start gap-4">
-              <span className="rounded-full bg-primary/10 p-4 text-primary">
-                <ActivityTypeIcon tipo={item.tipo} className="h-6 w-6" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-display text-2xl font-bold text-primary">{item.titulo}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink">
-                  {activityDisplayDescription(item)}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
-                  <span className="font-semibold">
-                    {formatFullDate(new Date(item.criadoEm), lang)}
-                  </span>
-                  {item.actorName && (
-                    <span>
-                      <strong className="text-primary">{tr('admin.actdet.by')}</strong> {item.actorName}
-                    </span>
-                  )}
-                  <span>
-                    <strong className="text-primary">{tr('admin.actdet.type')}</strong> {tipoLabel(item.tipo, tr)}
-                  </span>
-                </div>
-              </div>
+        <div className="flex flex-col gap-8">
+          {/* O que aconteceu */}
+          <div className="flex items-start gap-4 rounded-2xl bg-bg-card p-5 shadow-card">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+              <ActivityTypeIcon tipo={item.tipo} className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{item.titulo}</h2>
+              <p className="mt-1 text-base leading-relaxed text-ink">{activityDisplayDescription(item)}</p>
             </div>
-          </Card>
+          </div>
 
-          {item.metadata && metaEntries(item.metadata).length > 0 && (
-            <Card>
-              <p className="mb-3 font-display text-lg text-primary">{tr('admin.actdet.details')}</p>
-              <ul className="divide-y divide-divider">
-                {metaEntries(item.metadata).map(([k, v]) => (
-                  <li key={k} className="flex flex-wrap items-start gap-3 py-2">
-                    <span className="w-44 shrink-0 text-xs font-semibold text-ink-muted">
-                      {metaKeyLabel(k, tr)}
-                    </span>
-                    <span className="flex-1 break-words text-sm text-ink">
-                      {formatMetaValue(k, v, tr)}
-                    </span>
+          <Secao eyebrow={tr('admin.actdet.eyebrowAbout')} titulo={tr('admin.actdet.aboutTitle')}>
+            <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              <LinhaResumo icone={<CalendarClock />} label={tr('admin.actdet.when')} valor={dataHoraCurta(item.criadoEm, lang)} num />
+              <LinhaResumo
+                icone={<UserRound />}
+                label={tr('admin.actdet.by')}
+                valor={item.actorName ?? tr('nb.system')}
+                apoio={papel ?? undefined}
+              />
+              <LinhaResumo icone={<Tag />} label={tr('admin.actdet.type')} valor={tipoLabel(item.tipo, tr)} />
+            </div>
+          </Secao>
+
+          {changes.length > 0 && (
+            <Secao eyebrow={tr('admin.actdet.eyebrowChanges')} titulo={tr('nb.changedFields')}>
+              <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {changes.map((c, i) => (
+                  <li key={i} className="px-5 py-4">
+                    <p className="text-base font-semibold text-primary">{metaKeyLabel(c.field, tr)}</p>
+                    <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+                      <div className="min-w-0">
+                        <p className="meta-label">{tr('nb.wasBefore')}</p>
+                        <p className="break-words text-sm text-ink-muted line-through decoration-ink-muted/40">{c.old}</p>
+                      </div>
+                      <ArrowRight className="mt-5 h-4 w-4 text-accent-bright" aria-hidden />
+                      <div className="min-w-0">
+                        <p className="meta-label">{tr('nb.wasAfter')}</p>
+                        <p className="break-words text-sm font-semibold text-ink">{c.new}</p>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </Secao>
+          )}
+
+          {detalhes.length > 0 && (
+            <Secao eyebrow={tr('admin.actdet.eyebrowDetails')} titulo={tr('admin.actdet.details')}>
+              <dl className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {detalhes.map(([k, v]) => (
+                  <div key={k} className="flex flex-col gap-0.5 px-5 py-3 sm:flex-row sm:items-baseline sm:gap-4">
+                    <dt className="text-sm text-ink-muted sm:w-44 sm:shrink-0">{metaKeyLabel(k, tr)}</dt>
+                    <dd className={isIdKey(k) ? 'num break-all text-sm text-ink-muted' : 'break-words text-base font-semibold text-ink'}>
+                      {formatMetaValue(k, v, tr, lang)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Secao>
           )}
         </div>
       )}
@@ -154,48 +174,44 @@ function metaKeyLabel(k: string, tr: (key: string) => string): string {
   return humanizeKey(k);
 }
 
-/** Entradas de metadados a exibir (oculta o id cru do ator — já há o nome). */
+/** Identificadores técnicos: aparecem pequenos e em cinza. */
+const isIdKey = (k: string) => k === 'id' || k.endsWith('_id');
+
+/** Entradas de metadados a exibir (oculta o id cru do ator: já há o nome). */
 function metaEntries(meta: Record<string, unknown>): [string, unknown][] {
   return Object.entries(meta).filter(([k, v]) => k !== 'ator_id' && v != null && v !== '');
 }
 
-function pad(n: number) {
-  return String(n).padStart(2, '0');
+type ChangeItem = { field: string; old: string; new: string };
+function extractChanges(meta: Record<string, any> | null): ChangeItem[] {
+  if (!meta) return [];
+  const raw = (meta['changes'] ?? meta['alteracoes']) as any[];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((c) => {
+      if (!c || typeof c !== 'object') return null;
+      const oldV = c.old ?? c.antigo ?? c.de;
+      const newV = c.new ?? c.novo ?? c.para;
+      if (String(oldV) === String(newV)) return null;
+      return {
+        field: String(c.field ?? c.campo ?? ''),
+        old: oldV != null ? humanizeValue(String(oldV)) : '',
+        new: newV != null ? humanizeValue(String(newV)) : '',
+      };
+    })
+    .filter(Boolean) as ChangeItem[];
 }
 
 /** Formata um valor de metadado conforme a chave. */
-function formatMetaValue(k: string, v: unknown, tr: (key: string) => string): string {
-  if (k === 'ator_papel') return papelLabel(v, tr);
+function formatMetaValue(k: string, v: unknown, tr: (key: string) => string, lang: string): string {
   if (k === 'duracao_minutos') return `${v} ${tr('admin.actdet.minutes')}`;
   if (k === 'valor' && (typeof v === 'number' || !Number.isNaN(Number(v)))) {
     return currency(Number(v));
   }
   if (k === 'data_hora') {
     const d = new Date(String(v));
-    if (!Number.isNaN(d.getTime())) {
-      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    }
-    return String(v);
-  }
-  if (k === 'changes' && Array.isArray(v)) {
-    return v
-      .map((c: any) => {
-        const campo = metaKeyLabel(String(c?.field ?? 'campo'), tr);
-        return `${campo}: ${c?.old != null ? humanizeValue(String(c.old)) : tr('common.vazio')} → ${c?.new != null ? humanizeValue(String(c.new)) : tr('common.vazio')}`;
-      })
-      .join(' · ');
+    return Number.isNaN(d.getTime()) ? String(v) : dataHoraCurta(d, lang);
   }
   if (typeof v === 'boolean') return v ? tr('common.sim') : tr('common.nao');
   return typeof v === 'object' ? JSON.stringify(v) : humanizeValue(String(v));
-}
-
-function formatFullDate(d: Date, lang: string) {
-  return d.toLocaleString(lang, {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
