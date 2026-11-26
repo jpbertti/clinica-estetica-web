@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Accessibility,
+  AtSign,
   Baby,
   Banknote,
   Car,
@@ -14,27 +15,25 @@ import {
   MapPin,
   Music2,
   Plus,
-  Save,
   Trash2,
   Wifi,
   Youtube,
 } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { supabase } from '@/lib/supabase';
-import {
-  useAppConfig,
-  type Comodidades,
-  type FormasPagamento,
-  type RedeSocial,
-} from '@/stores/appConfig';
+import { useAppConfig, type Comodidades, type FormasPagamento, type RedeSocial } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { Loading } from '@/components/common/Loading';
+import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import { ToggleTrack } from '@/components/ui/Toggle';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -69,9 +68,7 @@ export default function AdminDetalhesPage() {
 
   const [sobre, setSobre] = useState(config.sobre ?? '');
   const [comodidades, setComodidades] = useState<Comodidades>(config.comodidades ?? {});
-  const [formasPagamento, setFormasPagamento] = useState<FormasPagamento>(
-    config.formasPagamento ?? {}
-  );
+  const [formasPagamento, setFormasPagamento] = useState<FormasPagamento>(config.formasPagamento ?? {});
   const [redes, setRedes] = useState<RedeSocial[]>(config.redesSociais ?? []);
 
   useEffect(() => {
@@ -96,10 +93,8 @@ export default function AdminDetalhesPage() {
       if (k === 'estacionamento' && !next.estacionamento) next.estacionamento_pago = false;
       return next;
     });
-  const setEstacionamentoPago = (pago: boolean) =>
-    setComodidades((c) => ({ ...c, estacionamento_pago: pago }));
-  const togglePagamento = (k: keyof FormasPagamento) =>
-    setFormasPagamento((c) => ({ ...c, [k]: !c[k] }));
+  const setEstacionamentoPago = (pago: boolean) => setComodidades((c) => ({ ...c, estacionamento_pago: pago }));
+  const togglePagamento = (k: keyof FormasPagamento) => setFormasPagamento((c) => ({ ...c, [k]: !c[k] }));
 
   const addRede = () => setRedes((r) => [...r, { rede: 'instagram', handle: '' }]);
   const updateRede = (i: number, patch: Partial<RedeSocial>) =>
@@ -128,10 +123,7 @@ export default function AdminDetalhesPage() {
           .insert({ clinica_id: clinicaAtivaId, nome_comercial: config.nomeComercial || 'Clínica', ...payload });
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from('configuracoes_clinica')
-          .update(payload)
-          .eq('id', config.id);
+        const { error } = await supabase.from('configuracoes_clinica').update(payload).eq('id', config.id);
         if (error) throw error;
       }
       await config.loadConfig(clinicaAtivaId);
@@ -145,202 +137,172 @@ export default function AdminDetalhesPage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
+  const novaRede = t('det.addSocial');
+
   return (
-    <div>
-      <PageHeader
-        title={t('cfg.scDetails')}
-        subtitle={t('det.subtitle')}
-        actions={
-          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-            {t('common.salvar')}
-          </Button>
-        }
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back="/admin/configuracoes" title={t('cfg.scDetails')} subtitle={t('det.subtitle')} />
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Sobre */}
-        <Card className="md:col-span-2">
-          <h3 className="mb-3 font-display text-lg text-primary">{t('det.about')}</h3>
-          <textarea
-            value={sobre}
-            onChange={(e) => setSobre(e.target.value)}
-            rows={4}
-            className="input-field resize-none"
-            placeholder={t('det.aboutPlaceholder')}
-          />
-        </Card>
+      <div className="flex flex-col gap-8">
+        <SecaoForm eyebrow={t('det.eyebrowAbout')} titulo={t('det.about')}>
+          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+            <Textarea
+              value={sobre}
+              onChange={(e) => setSobre(e.target.value)}
+              rows={4}
+              placeholder={t('det.aboutPlaceholder')}
+              aria-label={t('det.about')}
+            />
+          </div>
+        </SecaoForm>
 
-        {/* Comodidades */}
-        <Card>
-          <h3 className="mb-1 font-display text-lg text-primary">{t('det.amenities')}</h3>
-          <p className="mb-3 text-xs text-ink-muted">
-            {t('det.amenitiesHint')}
-          </p>
-          <div className="space-y-2">
+        <SecaoForm eyebrow={t('det.eyebrowAmenities')} titulo={t('det.amenities')} apoio={t('det.amenitiesHint')}>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {COMODIDADES.map(({ key, labelKey, icon: Icon }) => (
-              <div key={key}>
-                <ToggleRow
-                  icon={<Icon className="h-5 w-5" />}
-                  label={t(labelKey)}
-                  checked={!!comodidades[key]}
+              <li key={key}>
+                <LinhaInterruptor
+                  icone={<Icon />}
+                  titulo={t(labelKey)}
+                  ligado={!!comodidades[key]}
                   onToggle={() => toggleComodidade(key)}
                 />
-                {/* Sub-opção: estacionamento pago ou gratuito */}
+                {/* Sub-opção: estacionamento gratuito ou pago */}
                 {key === 'estacionamento' && comodidades.estacionamento && (
-                  <div className="ml-12 mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEstacionamentoPago(false)}
-                      className={`flex-1 rounded-lg border-2 px-3 py-2 text-sm font-semibold transition ${
-                        !comodidades.estacionamento_pago
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-divider bg-bg-card text-ink-muted hover:border-primary/40'
-                      }`}
-                    >
+                  <div className="flex gap-2 px-4 pb-4 pl-16">
+                    <Chip ativo={!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(false)}>
                       {t('det.free')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEstacionamentoPago(true)}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-semibold transition ${
-                        comodidades.estacionamento_pago
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-divider bg-bg-card text-ink-muted hover:border-primary/40'
-                      }`}
-                    >
-                      <Banknote className="h-4 w-4" />
+                    </Chip>
+                    <Chip ativo={!!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(true)}>
                       {t('det.paid')}
-                    </button>
+                    </Chip>
                   </div>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-        </Card>
+          </ul>
+        </SecaoForm>
 
-        {/* Formas de pagamento */}
-        <Card>
-          <h3 className="mb-1 font-display text-lg text-primary">{t('det.paymentMethods')}</h3>
-          <p className="mb-3 text-xs text-ink-muted">
-            {t('det.paymentHint')}
-          </p>
-          <div className="space-y-2">
+        <SecaoForm eyebrow={t('det.eyebrowPayment')} titulo={t('det.paymentMethods')} apoio={t('det.paymentHint')}>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {PAGAMENTOS.map(({ key, labelKey, icon: Icon }) => (
-              <ToggleRow
-                key={key}
-                icon={<Icon className="h-5 w-5" />}
-                label={t(labelKey)}
-                checked={!!formasPagamento[key]}
-                onToggle={() => togglePagamento(key)}
-              />
+              <li key={key}>
+                <LinhaInterruptor
+                  icone={<Icon />}
+                  titulo={t(labelKey)}
+                  ligado={!!formasPagamento[key]}
+                  onToggle={() => togglePagamento(key)}
+                />
+              </li>
             ))}
-          </div>
-        </Card>
+          </ul>
+        </SecaoForm>
 
-        {/* Redes sociais */}
-        <Card className="md:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-lg text-primary">{t('det.social')}</h3>
-            <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede}>
-              {t('common.adicionar')}
-            </Button>
-          </div>
+        <SecaoForm
+          eyebrow={t('det.eyebrowSocial')}
+          titulo={t('det.social')}
+          acao={
+            <>
+              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
+                <span className="sr-only">{novaRede}</span>
+              </Button>
+              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede} className="hidden sm:inline-flex">
+                {novaRede}
+              </Button>
+            </>
+          }
+        >
           {redes.length === 0 ? (
             <p className="text-sm text-ink-muted">{t('det.noSocial')}</p>
           ) : (
-            <div className="space-y-3">
-              {redes.map((r, i) => (
-                <div key={i} className="flex flex-wrap items-end gap-3">
-                  <div className="w-44">
-                    <label className="label">{t('det.network')}</label>
-                    <select
-                      value={r.rede}
-                      onChange={(e) => updateRede(i, { rede: e.target.value })}
-                      className="input-field"
+            <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {redes.map((r, i) => {
+                const Icone = REDES_OPCOES.find((o) => o.value === r.rede)?.icon ?? AtSign;
+                return (
+                  <li key={i} className="flex items-center gap-3 px-4 py-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-green text-primary">
+                      <Icone className="h-5 w-5" />
+                    </span>
+                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[10rem_1fr]">
+                      <select
+                        value={r.rede}
+                        onChange={(e) => updateRede(i, { rede: e.target.value })}
+                        className="input-field !py-2"
+                        aria-label={t('det.network')}
+                      >
+                        {REDES_OPCOES.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Input
+                        value={r.handle}
+                        onChange={(e) => updateRede(i, { handle: e.target.value })}
+                        placeholder={t('det.handlePlaceholder')}
+                        leftIcon={<AtSign className="h-4 w-4" />}
+                        aria-label={t('det.handle')}
+                        className="!py-2"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeRede(i)}
+                      className="icon-btn text-status-error hover:text-status-error"
+                      aria-label={t('common.remover')}
+                      title={t('common.remover')}
                     >
-                      {REDES_OPCOES.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="min-w-[180px] flex-1">
-                    <Input
-                      label={t('det.handle')}
-                      value={r.handle}
-                      onChange={(e) => updateRede(i, { handle: e.target.value })}
-                      placeholder={t('det.handlePlaceholder')}
-                    />
-                  </div>
-                  <button type="button"
-                    onClick={() => removeRede(i)}
-                    className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg text-status-error hover:bg-status-error/10"
-                    aria-label={t('common.remover')}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                      <Trash2 className="h-5 w-5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </Card>
+        </SecaoForm>
 
-        {/* Atalhos pra dados configurados em outras telas */}
-        <Card className="md:col-span-2 bg-bg">
-          <p className="mb-3 text-sm font-semibold text-primary">
-            {t('det.alsoShown')}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button"
+        {/* Atalhos para dados configurados em outras telas */}
+        <SecaoForm eyebrow={t('det.eyebrowOther')} titulo={t('det.alsoShownTitle')}>
+          <MenuList>
+            <MenuItem
+              icone={<Clock />}
+              titulo={t('det.serviceHours')}
+              descricao={t('det.serviceHoursDesc')}
               onClick={() => navigate('/admin/horarios')}
-              className="inline-flex items-center gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
-            >
-              <Clock className="h-4 w-4" /> {t('det.serviceHours')}
-            </button>
-            <button type="button"
-              onClick={() => navigate('/admin/configuracoes')}
-              className="inline-flex items-center gap-2 rounded-lg bg-bg-card px-3 py-2 text-sm font-semibold text-primary shadow-card hover:bg-bg"
-            >
-              <MapPin className="h-4 w-4" /> {t('det.addressContact')}
-            </button>
-          </div>
-        </Card>
+            />
+            <MenuItem
+              icone={<MapPin />}
+              titulo={t('det.addressContact')}
+              descricao={t('det.addressContactDesc')}
+              onClick={() => navigate('/admin/configuracoes/dados')}
+            />
+          </MenuList>
+        </SecaoForm>
       </div>
+
+      <StickyActionBar>
+        <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
+          {t('common.cancelar')}
+        </Button>
+        <Button onClick={handleSave} loading={saving}>
+          {t('common.salvar')}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }
 
-function ToggleRow({
-  icon,
-  label,
-  checked,
-  onToggle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  checked: boolean;
-  onToggle: () => void;
-}) {
+function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
-      onClick={onToggle}
-      role="switch"
-      aria-checked={checked}
-      className="press flex w-full items-center gap-3 rounded-xl border border-divider bg-bg-card p-3 text-left transition hover:bg-bg"
+      onClick={onClick}
+      aria-pressed={ativo}
+      className={cn(
+        'press h-9 rounded-full border px-4 text-sm font-semibold transition-colors',
+        ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
+      )}
     >
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-          checked ? 'bg-primary/10 text-primary' : 'bg-bg text-ink-muted'
-        }`}
-      >
-        {icon}
-      </span>
-      <span className={`flex-1 text-sm font-semibold ${checked ? 'text-primary' : 'text-ink-muted'}`}>
-        {label}
-      </span>
-      <ToggleTrack checked={checked} />
+      {children}
     </button>
   );
 }

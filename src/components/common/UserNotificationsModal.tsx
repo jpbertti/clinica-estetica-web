@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   Bell,
   Building2,
   CalendarCheck,
   CalendarOff,
   CheckCircle,
+  ChevronRight,
   Coins,
   Construction,
   CreditCard,
@@ -26,7 +26,6 @@ import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
-import { COLOR_ACCENT, COLOR_DIVIDER, COLOR_PRIMARY } from '@/theme/tokens';
 import { cn } from '@/lib/cn';
 
 type TFunc = (key: string, params?: TParams) => string;
@@ -182,20 +181,13 @@ export function UserNotificationsModal({
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.fechar')}>
+            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.fechar')} title={t('common.fechar')}>
               <X className="h-5 w-5" />
             </button>
             <h2 className="font-display text-2xl font-bold text-primary">{t('common.notificacoes')}</h2>
-            <span className="w-8" />
+            <span className="w-10" />
           </div>
           {tabs && <div className="mt-3">{tabs}</div>}
-          {novas.length > 0 && (
-            <div className="mt-3 flex justify-center">
-              <button type="button" onClick={marcarTodas} className="link-action text-xs">
-                {t('un.markAllRead')}
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Lista */}
@@ -207,29 +199,25 @@ export function UserNotificationsModal({
           ) : items.length === 0 ? (
             <EmptyState className="pt-16" icon={<Bell />} title={t('un.empty')} />
           ) : (
-            <>
+            <div className="flex flex-col gap-6">
               {novas.length > 0 && (
-                <>
-                  <p className="font-display text-lg font-bold text-primary">{t('un.new')}</p>
-                  <div className="mt-4 space-y-4">
-                    {novas.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
-                  </div>
-                  <div className="h-6" />
-                </>
+                <GrupoAvisos
+                  titulo={t('un.new')}
+                  acao={
+                    <button type="button" onClick={marcarTodas} className="link-action shrink-0 whitespace-nowrap text-sm">
+                      {t('un.markAllRead')}
+                    </button>
+                  }
+                >
+                  {novas.map((n) => <NotifRow key={n.id} n={n} onTap={() => onTap(n)} />)}
+                </GrupoAvisos>
               )}
-              {grupos.map(([label, list], gi) => (
-                <div key={label} className={gi === 0 && novas.length > 0 ? '' : 'mt-6'}>
-                  {gi === 0 && novas.length > 0 ? (
-                    <p className="font-display text-lg font-bold text-primary">{t('un.previous')}</p>
-                  ) : (
-                    <p className="font-display text-sm font-bold text-primary/40">{label}</p>
-                  )}
-                  <div className="mt-4 space-y-4">
-                    {list.map((n) => <NotifCard key={n.id} n={n} onTap={() => onTap(n)} />)}
-                  </div>
-                </div>
+              {grupos.map(([label, list]) => (
+                <GrupoAvisos key={label} titulo={label}>
+                  {list.map((n) => <NotifRow key={n.id} n={n} onTap={() => onTap(n)} />)}
+                </GrupoAvisos>
               ))}
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -239,33 +227,45 @@ export function UserNotificationsModal({
   );
 }
 
-function NotifCard({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
+/** Grupo da lista: sobretítulo (Novas, Hoje, Ontem, data) e as linhas num cartão único. */
+function GrupoAvisos({ titulo, acao, children }: { titulo: string; acao?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="eyebrow">{titulo.charAt(0).toLocaleUpperCase() + titulo.slice(1)}</p>
+        {acao}
+      </div>
+      <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">{children}</ul>
+    </section>
+  );
+}
+
+function NotifRow({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const { titulo, mensagem } = renderNotif(n, lang, t);
   return (
-    <button type="button"
-      onClick={onTap}
-      className="relative block w-full rounded-[20px] bg-bg-card p-4 text-left shadow-card transition-shadow hover:shadow-elev"
-      style={{ borderLeft: !n.isLida ? `4px solid ${COLOR_ACCENT}` : undefined, border: n.isLida ? `1px solid ${COLOR_DIVIDER}` : undefined }}
-    >
-      {!n.isLida && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-accent" />}
-      <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent-bright">
+    <li>
+      <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent" aria-hidden>
           {iconFor(n.tipo)}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-base font-bold" style={{ color: n.isLida ? `${COLOR_PRIMARY}99` : COLOR_PRIMARY }}>{titulo}</p>
-          <p className="mt-1 line-clamp-2 text-sm leading-[1.4] text-ink-light">{mensagem}</p>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs font-bold text-accent-bright/80">
-              {fmtHora(n.dataCriacao)} · {categoryLabel(n.tipo, t)}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            {!n.isLida && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+            <span className={cn('min-w-0 text-primary', n.isLida ? 'font-semibold' : 'font-bold')}>
+              {!n.isLida && <span className="sr-only">{t('nb.unread')}: </span>}
+              {titulo}
             </span>
-            <ArrowRight className="h-3 w-3 text-accent-bright/50" />
-          </div>
-        </div>
-      </div>
-    </button>
+          </span>
+          <span className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{mensagem}</span>
+          <span className="mt-1 block text-sm text-ink-muted">
+            <span className="num">{fmtHora(n.dataCriacao)}</span> · {categoryLabel(n.tipo, t)}
+          </span>
+        </span>
+        <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-accent" aria-hidden />
+      </button>
+    </li>
   );
 }
 
@@ -305,26 +305,26 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
       <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 transition-colors hover:bg-black/5 text-primary" aria-label={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.voltar')} title={t('common.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-base font-bold text-primary">{t('un.detailTitle')}</h3>
-          <span className="w-9" />
+          <h3 className="font-display text-lg font-bold text-primary">{t('un.detailTitle')}</h3>
+          <span className="w-10" />
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          <div className="rounded-[24px] bg-bg-card p-6 shadow-elev">
-            <div className="flex items-start gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div className="flex-1 overflow-y-auto px-6 pb-6">
+          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
+            <div className="flex items-start gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent" aria-hidden>
                 {iconFor(n.tipo, 'h-6 w-6')}
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{titulo}</h4>
-                <p className="text-xs font-medium text-ink-light">{fmtDataHora(n.dataCriacao, lang)}</p>
+                <p className="num text-sm text-ink-muted">{fmtDataHora(n.dataCriacao, lang)}</p>
               </div>
             </div>
 
-            <div className="my-6 border-t border-divider" />
+            <div className="my-4 border-t border-divider" />
 
             {/* Boas-vindas: sem detalhes — apenas a mensagem de saudação. */}
             {n.tipo !== 'boas_vindas' && (
@@ -334,7 +334,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
                 <p className="meta-label mt-6">{t('un.message')}</p>
               </>
             )}
-            <p className="mt-2 whitespace-pre-line text-base leading-[1.5] text-primary/80">{mensagem}</p>
+            <p className="mt-2 whitespace-pre-line text-base text-ink">{mensagem}</p>
 
             {/* Clínica de origem da notificação (nome, endereço, telefone). */}
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (
@@ -364,7 +364,6 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               </>
             )}
           </div>
-          <div className="h-4" />
         </div>
       </div>
     </div>

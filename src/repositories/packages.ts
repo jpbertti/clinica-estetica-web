@@ -123,6 +123,20 @@ export const packagesRepo = {
     if (error) throw error;
   },
 
+  /**
+   * Cancelamento feito pela própria cliente (RPC cliente_cancelar_pacote).
+   * O servidor confere dono, status e se nenhuma sessão foi realizada.
+   * Devolve `pago` para a tela avisar sobre o reembolso; erro vem com `code`.
+   */
+  async cancelarPeloCliente(id: string): Promise<{ pago: boolean }> {
+    const { data, error } = await supabase.rpc('cliente_cancelar_pacote', { p_contrato: id });
+    if (error) throw error;
+    const r = (data ?? {}) as { ok?: boolean; erro?: string; pago?: boolean };
+    if (!r.ok) throw Object.assign(new Error(r.erro ?? 'erro'), { code: r.erro ?? 'erro' });
+    return { pago: !!r.pago };
+  },
+
+  /** Cancelamento pelo admin da clínica (a policy de UPDATE é só de admin). */
   async cancelContract(id: string) {
     const { error: apptErr } = await supabase
       .from('agendamentos')

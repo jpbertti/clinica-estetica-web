@@ -41,16 +41,29 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
 
 /** Telas ainda no visual antigo. Só pode encolher. */
 const RAIO_AVULSO_PENDENTE: Record<string, number> = {
-  'components/common/AtividadesScreen.tsx': 5,
   'components/common/LanguageSwitcher.tsx': 2,
-  'components/common/UserNotificationsModal.tsx': 2,
   'pages/landing/LandingNovaPage.tsx': 6,
   'pages/usuario/agenda/AgendaPage.tsx': 7,
   'pages/usuario/servicos/ServicoDetalhesPage.tsx': 3,
   'pages/usuario/servicos/ServicosPage.tsx': 12,
 };
 
+/** Tabela de colunas só onde não vaza no celular: impressão A4 e o campo de tabela da ficha. */
+const TABELA_PERMITIDA: Record<string, number> = {
+  'features/anamnese/components/fields/TableField.tsx': 1, // campo "tabela" da ficha, com rolagem própria
+  'features/recibo/ReciboPrint.tsx': 1, // impressão A4
+  'features/relatorios/ComissaoPrint.tsx': 1, // impressão A4
+  'features/relatorios/RelatorioPrint.tsx': 1, // impressão A4
+};
+
 describe('cartões, raios e transições', () => {
+  it('nenhuma tabela de colunas nas telas (vaza no celular): use lista em cartão único', () => {
+    const achado = contar(/\.tsx$/, /<table\b/g);
+    expect(achado, 'Tabela nova? Troque por lista em cartão único (ul divide-y). Impressão A4? Acrescente em TABELA_PERMITIDA.').toEqual(
+      TABELA_PERMITIDA,
+    );
+  });
+
   it('cartão usa bg-bg-card; bg-white só no branco de propósito', () => {
     const achado = contar(/\.tsx$/, /\bbg-white\b(?![/\w-])/g);
     expect(achado, 'bg-white novo em cartão? Use bg-bg-card. Branco sobre foto? Acrescente em BRANCO_DE_PROPOSITO.').toEqual(

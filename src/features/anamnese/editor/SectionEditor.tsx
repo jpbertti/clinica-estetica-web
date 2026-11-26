@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronUp, Plus, Trash2, User, Stethoscope } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Stethoscope, Trash2, User } from 'lucide-react';
 import type { FichaAudience, FieldDef, SectionDef } from '../schema/types';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { FieldEditor } from './FieldEditor';
 
@@ -13,9 +14,14 @@ interface Props {
   onRemove: () => void;
   onMove: (dir: -1 | 1) => void;
   makeFieldKey: (label: string) => string;
+  /** Começa aberta? (seções novas e vazias abrem; as que já têm perguntas ficam fechadas). */
+  defaultOpen?: boolean;
 }
 
-export function SectionEditor({ section, index, count, onChange, onRemove, onMove, makeFieldKey }: Props) {
+/** Uma seção do modelo de ficha: cabeçalho que abre e fecha, título, quem preenche e as perguntas. */
+export function SectionEditor({ section, index, count, onChange, onRemove, onMove, makeFieldKey, defaultOpen }: Props) {
+  const [aberta, setAberta] = useState(defaultOpen ?? section.fields.length === 0);
+
   const setField = (i: number, patch: Partial<FieldDef>) => {
     const fields = section.fields.slice();
     fields[i] = { ...fields[i], ...patch };
@@ -35,18 +41,47 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
   };
   const setAudience = (audience: FichaAudience) => onChange({ audience });
 
+  const n = section.fields.length;
+  const quem = section.audience === 'cliente' ? 'Cliente preenche' : 'Profissional preenche';
+
   return (
-    <Card className="mb-4">
-      <div className="mb-3 flex items-start gap-2 border-b border-divider pb-3">
-        <div className="flex-1">
-          <Input
-            label="Título da seção"
-            value={section.title}
-            onChange={(e) => onChange({ title: e.target.value })}
-          />
-          <div className="mt-2">
+    <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+      <div className="flex items-center gap-1 pr-2">
+        <button
+          type="button"
+          onClick={() => setAberta((v) => !v)}
+          aria-expanded={aberta}
+          className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition-colors duration-fast hover:bg-bg focus-visible:bg-bg focus-visible:outline-none"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm text-accent">Seção {index + 1}</span>
+            <span className="block truncate font-display text-lg font-bold text-primary">{section.title || 'Sem título'}</span>
+            <span className="block text-sm text-ink-muted">
+              {n === 1 ? '1 pergunta' : `${n} perguntas`} · {quem}
+            </span>
+          </span>
+          <ChevronDown className={cn('h-5 w-5 shrink-0 text-accent transition-transform duration-fast', aberta && 'rotate-180')} />
+        </button>
+        <button type="button" disabled={index === 0} onClick={() => onMove(-1)}
+          className="icon-btn disabled:opacity-30" aria-label="Subir seção" title="Subir seção">
+          <ArrowUp className="h-5 w-5" />
+        </button>
+        <button type="button" disabled={index === count - 1} onClick={() => onMove(1)}
+          className="icon-btn disabled:opacity-30" aria-label="Descer seção" title="Descer seção">
+          <ArrowDown className="h-5 w-5" />
+        </button>
+        <button type="button" onClick={onRemove}
+          className="icon-btn text-status-error hover:text-status-error" aria-label="Remover seção" title="Remover seção">
+          <Trash2 className="h-5 w-5" />
+        </button>
+      </div>
+
+      {aberta && (
+        <div className="flex flex-col gap-4 border-t border-divider p-4">
+          <Input label="Título da seção" value={section.title} onChange={(e) => onChange({ title: e.target.value })} />
+          <div>
             <span className="label">Quem preenche</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <AudienceBtn active={section.audience === 'cliente'} onClick={() => setAudience('cliente')} icon={<User className="h-4 w-4" />}>
                 Cliente
               </AudienceBtn>
@@ -55,56 +90,43 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
               </AudienceBtn>
             </div>
           </div>
-        </div>
-        <div className="flex flex-col gap-1">
-          <button type="button" disabled={index === 0} onClick={() => onMove(-1)}
-            className="rounded p-1 text-ink-muted hover:bg-bg disabled:opacity-30" title="Subir seção">
-            <ChevronUp className="h-4 w-4" />
-          </button>
-          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)}
-            className="rounded p-1 text-ink-muted hover:bg-bg disabled:opacity-30" title="Descer seção">
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={onRemove}
-            className="rounded p-1 text-ink-muted hover:bg-status-error-light hover:text-status-error" title="Remover seção">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
 
-      <div className="space-y-3">
-        {section.fields.map((field, i) => (
-          <FieldEditor
-            key={field.key}
-            field={field}
-            index={i}
-            count={section.fields.length}
-            onChange={(patch) => setField(i, patch)}
-            onRemove={() => removeField(i)}
-            onMove={(dir) => moveField(i, dir)}
-          />
-        ))}
-      </div>
+          {n > 0 && (
+            <ul className="divide-y divide-divider overflow-hidden rounded-xl border border-divider">
+              {section.fields.map((field, i) => (
+                <FieldEditor
+                  key={field.key}
+                  field={field}
+                  index={i}
+                  count={n}
+                  onChange={(patch) => setField(i, patch)}
+                  onRemove={() => removeField(i)}
+                  onMove={(dir) => moveField(i, dir)}
+                />
+              ))}
+            </ul>
+          )}
 
-      <button
-        type="button"
-        onClick={addField}
-        className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-      >
-        <Plus className="h-4 w-4" /> Adicionar pergunta
-      </button>
-    </Card>
+          <div>
+            <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={addField}>
+              Adicionar pergunta
+            </Button>
+          </div>
+        </div>
+      )}
+    </article>
   );
 }
 
-function AudienceBtn({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
+function AudienceBtn({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: ReactNode; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
-        active ? 'border-primary bg-primary text-white' : 'border-divider text-ink-muted hover:bg-bg'
+        'press inline-flex h-9 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors',
+        active ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40'
       )}
     >
       {icon}

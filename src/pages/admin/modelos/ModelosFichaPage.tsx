@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, FileText, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, FileText, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
-import { Card } from '@/components/ui/Card';
+import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import type { ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds';
-import { categorizeModelos } from '@/features/modelos/categorize';
+import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
@@ -89,6 +90,13 @@ export default function ModelosFichaPage() {
   };
 
   const inativar = async (m: ModeloFichaModel) => {
+    const ok = await confirmar({
+      variant: 'danger',
+      title: t('mod.inactivateTitle'),
+      message: t('mod.inactivateDesc', { nome: m.nome }),
+      confirmLabel: t('mod.inactivate'),
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await modelosFichaRepo.setAtivo(m.id, false);
@@ -103,124 +111,70 @@ export default function ModelosFichaPage() {
 
   if (loading) return <Loading />;
 
+  const novo = t('mod.newModel');
+
   return (
-    <div className={isProf ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
-        back={profBack}
+        back={profBack ?? '/admin/configuracoes'}
         title={t('mod.ficha.title')}
         subtitle={t('mod.ficha.subtitle')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)}>
-            {t('mod.newModel')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
+              <span className="sr-only">{novo}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
+              {novo}
+            </Button>
+          </>
         }
       />
 
-      {(() => {
-        const { clinica, meus, outros } = categorizeModelos(modelos, userId, adminIds);
+      <div className="flex flex-col gap-8">
+        {modelos.length === 0 ? (
+          <EmptyState title={t('mod.ficha.empty.title')} description={t('mod.ficha.empty.desc')} icon={<FileText />} />
+        ) : (
+          <ListaModelos
+            modelos={modelos}
+            userId={userId}
+            adminIds={adminIds}
+            isAdmin={isAdmin}
+            icone={<FileText />}
+            busy={busy}
+            onAbrir={(m) => navigate(`${base}/${m.id}`)}
+            onCopiar={duplicar}
+            onInativar={inativar}
+          />
+        )}
 
-        const renderCard = (m: ModeloFichaModel, editavel: boolean) => (
-          <Card key={m.id} className="flex items-center gap-3">
-            <span className="rounded-full bg-primary/10 p-2 text-primary">
-              <FileText className="h-5 w-5" />
-            </span>
-            {editavel ? (
-              <button type="button" onClick={() => navigate(`${base}/${m.id}`)} className="min-w-0 flex-1 text-left">
-                <p className="font-semibold text-primary">{m.nome}</p>
-                {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
-              </button>
-            ) : (
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-primary">{m.nome}</p>
-                {m.descricao && <p className="truncate text-xs text-ink-muted">{m.descricao}</p>}
-              </div>
-            )}
-            <button type="button" onClick={() => duplicar(m)} disabled={busy}
-              className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary" title={t('mod.copyToMine')}>
-              <Copy className="h-4 w-4" />
-            </button>
-            {editavel && (
-              <button type="button" onClick={() => inativar(m)} disabled={busy}
-                className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error" title={t('mod.inactivate')}>
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
-          </Card>
-        );
-
-        if (modelos.length === 0) {
-          return (
-            <EmptyState
-              title={t('mod.ficha.empty.title')}
-              description={t('mod.ficha.empty.desc')}
-              icon={<FileText className="h-10 w-10" />}
-            />
-          );
-        }
-
-        return (
-          <div className="space-y-6">
-            {clinica.length > 0 && (
-              <section>
-                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.clinica')}</h2>
-                <div className="space-y-3">{clinica.map((m) => renderCard(m, isAdmin))}</div>
-              </section>
-            )}
-            {meus.length > 0 && (
-              <section>
-                <h2 className="mb-2 text-xs font-semibold text-ink-muted">{t('mod.section.meus')}</h2>
-                <div className="space-y-3">{meus.map((m) => renderCard(m, true))}</div>
-              </section>
-            )}
-            {outros.map((g) => (
-              <section key={g.criadorId}>
-                <h2 className="mb-2 text-xs font-semibold text-ink-muted">
-                  {t('mod.section.outrosPrefix')}{g.criadorNome}
-                </h2>
-                <div className="space-y-3">{g.modelos.map((m) => renderCard(m, false))}</div>
-              </section>
+        {/* Exemplos prontos, sempre disponíveis para copiar e editar */}
+        <SecaoForm eyebrow={t('mod.examples.eyebrow')} titulo={t('mod.examples.title')} apoio={t('mod.examples.desc')}>
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            {MODELOS_SEED.map((seed) => (
+              <li key={seed.nome} className="flex items-center gap-3 px-4 py-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-gold text-accent">
+                  <FileText className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-lg font-bold text-primary">{seed.nome}</span>
+                  <span className="block truncate text-sm text-ink-muted">{seed.descricao}</span>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  leftIcon={<Copy className="h-4 w-4" />}
+                  disabled={busy}
+                  onClick={() => copiarExemplo(seed)}
+                  aria-label={`${t('mod.examples.copyEdit')}: ${seed.nome}`}
+                >
+                  {t('mod.examples.copy')}
+                </Button>
+              </li>
             ))}
-          </div>
-        );
-      })()}
-
-      {/* Exemplos prontos — sempre disponíveis para copiar/editar */}
-      <div className="mt-8">
-        <div className="mb-1 flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-accent" />
-          <h2 className="font-display text-lg text-primary">{t('mod.examples.title')}</h2>
-        </div>
-        <p className="mb-3 text-sm text-ink-muted">
-          {t('mod.examples.desc')}
-        </p>
-        <div className="space-y-3">
-          {MODELOS_SEED.map((seed) => (
-            <Card key={seed.nome} className="flex items-center gap-3">
-              <span className="rounded-full bg-accent/10 p-2 text-accent">
-                <FileText className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-primary">
-                  {seed.nome}
-                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-                    {t('mod.examples.badge')}
-                  </span>
-                </p>
-                <p className="truncate text-xs text-ink-muted">{seed.descricao}</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-                leftIcon={<Copy className="h-4 w-4" />}
-                loading={busy}
-                onClick={() => copiarExemplo(seed)}
-              >
-                {t('mod.examples.copyEdit')}
-              </Button>
-            </Card>
-          ))}
-        </div>
+          </ul>
+        </SecaoForm>
       </div>
     </div>
   );

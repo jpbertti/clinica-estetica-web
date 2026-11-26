@@ -19,12 +19,15 @@ export function AnamneseForm({ schema, values, setField, editableAudiences }: Pr
     return Array.isArray(cur) ? cur.includes(f.showIf.equals) : cur === f.showIf.equals;
   };
 
+  // Tudo em leitura (ficha só sendo consultada)? Então o cadeado em cada seção é ruído.
+  const leituraTotal = editableAudiences.size === 0;
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       {schema.sections.map((section) => {
         const readOnly = !editableAudiences.has(section.audience);
         return (
-          <SectionCard key={section.key} section={section} locked={readOnly}>
+          <SectionCard key={section.key} section={section} locked={readOnly && !leituraTotal}>
             <div className="grid gap-4 md:grid-cols-2">
               {section.fields.filter(visible).map((field) => (
                 <div key={field.key} className={field.fullWidth ? 'md:col-span-2' : ''}>

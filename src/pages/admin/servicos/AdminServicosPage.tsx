@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -7,7 +7,6 @@ import {
   Folder,
   ImagePlus,
   Layers,
-  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -19,7 +18,8 @@ import { useAuth } from '@/stores/auth';
 import { supabase } from '@/lib/supabase';
 import type { PacoteTemplateModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { Toggle } from '@/components/ui/Toggle';
+import { FiltroChips, ItemCard, ItemDado, ItemGrid, ItemMiniatura } from '@/components/common/ItemCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -55,7 +55,10 @@ export default function AdminServicosPage() {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const [tab, setTab] = useState<Tab>('procedimentos');
+  // ?aba=pacotes ou ?aba=categorias abre direto na aba (volta do formulário de pacote).
+  const [searchParams] = useSearchParams();
+  const abaInicial = searchParams.get('aba');
+  const [tab, setTab] = useState<Tab>(abaInicial === 'pacotes' || abaInicial === 'categorias' ? abaInicial : 'procedimentos');
   const [search, setSearch] = useState('');
   const [categoriaFilter, setCategoriaFilter] = useState<string>('');
 
@@ -131,32 +134,43 @@ export default function AdminServicosPage() {
     }
   };
 
+  const novo = () =>
+    tab === 'procedimentos'
+      ? navigate('/admin/servicos/novo')
+      : tab === 'pacotes'
+        ? navigate('/admin/servicos/pacotes/novo')
+        : setNewCategoriaOpen(true);
+  const novoLabel = tab === 'procedimentos' ? t('srv.newProcedure') : tab === 'pacotes' ? t('srv.newPackage') : t('srv.newCategory');
+
+  const filtrosCategoria = [
+    { key: '', label: t('common.todos') },
+    ...categorias.map((c) => ({ key: c.id, label: c.nome })),
+  ];
+  const categoriaAtual = filtrosCategoria.find((f) => f.key === categoriaFilter)?.label ?? t('common.todos');
+
   return (
     <div>
       <PageHeader
         title={t('nav.servicos')}
-        subtitle={t('srv.subtitle')}
         actions={
-          tab === 'procedimentos' ? (
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/novo')}>
-              {t('srv.newProcedure')}
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={novoLabel}>
+              <span className="sr-only">{novoLabel}</span>
             </Button>
-          ) : tab === 'pacotes' ? (
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/admin/servicos/pacotes/novo')}>
-              {t('srv.newPackage')}
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+              {novoLabel}
             </Button>
-          ) : (
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNewCategoriaOpen(true)}>
-              {t('srv.newCategory')}
-            </Button>
-          )
+          </>
         }
       />
 
       <Tabs<Tab>
-        className="mb-4"
+        className="mb-8 md:max-w-md"
         value={tab}
-        onChange={setTab}
+        onChange={(v) => {
+          setTab(v);
+          setSearch('');
+        }}
         items={[
           { id: 'procedimentos', label: t('srv.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
           { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
@@ -165,31 +179,19 @@ export default function AdminServicosPage() {
       />
 
       {tab !== 'categorias' && (
-        <Card className="mb-3">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
-              placeholder={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="md:flex-1"
-            />
-            {tab === 'procedimentos' && (
-              <select
-                value={categoriaFilter}
-                onChange={(e) => setCategoriaFilter(e.target.value)}
-                className="input-field md:w-56"
-              >
-                <option value="">{t('srv.allCategories')}</option>
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        </Card>
+        <div className="mb-8 flex flex-col gap-4">
+          <Input
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
+            aria-label={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="md:max-w-md"
+          />
+          {tab === 'procedimentos' && categorias.length > 0 && (
+            <FiltroChips opcoes={filtrosCategoria} valor={categoriaFilter} onChange={setCategoriaFilter} />
+          )}
+        </div>
       )}
 
       {loading ? (
@@ -198,13 +200,16 @@ export default function AdminServicosPage() {
         <CategoriasList
           items={categorias}
           servicosCounts={countByCategoria(servicos)}
+          onNew={() => setNewCategoriaOpen(true)}
           onEdit={setEditCategoria}
           onDelete={(c) => setDeleteTarget({ kind: 'cat', id: c.id, name: c.nome })}
         />
       ) : tab === 'procedimentos' ? (
         <ProcedimentosList
           items={procedimentosFiltrados}
+          eyebrow={categoriaAtual}
           categorias={categorias}
+          onNew={novo}
           onEdit={(s) => navigate(`/admin/servicos/editar/${s.id}`, { state: { procedure: s } })}
           onDelete={(s) => setDeleteTarget({ kind: 'svc', id: s.id, name: s.nome })}
           onToggleActive={async (s) => {
@@ -219,6 +224,7 @@ export default function AdminServicosPage() {
       ) : (
         <PacotesList
           items={pacotesFiltrados}
+          onNew={novo}
           onEdit={(p) => navigate('/admin/servicos/pacotes/editar', { state: { pacote: p } })}
           onDelete={(p) => setDeleteTarget({ kind: 'pkg', id: p.id, name: p.titulo })}
           onToggleActive={async (p) => {
@@ -272,193 +278,224 @@ function countByCategoria(servicos: ServiceModel[]) {
   return map;
 }
 
+/** Sobretítulo + título com a contagem, como nas outras listas do admin. */
+function Cabecalho({ eyebrow, titulo }: { eyebrow: string; titulo: string }) {
+  return (
+    <>
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{titulo}</h2>
+    </>
+  );
+}
+
+function BotaoRemover({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="icon-btn hover:!bg-status-error-light hover:text-status-error"
+      aria-label={label}
+      title={label}
+    >
+      <Trash2 className="h-4 w-4" />
+    </button>
+  );
+}
+
+/** Preço com a oferta: valor da oferta em tinta e o cheio riscado em cinza. */
+function Preco({ cheio, oferta }: { cheio: number; oferta?: number | null }) {
+  const promo = oferta != null && oferta > 0 && oferta < cheio;
+  if (!promo) return <>{currency(cheio)}</>;
+  return (
+    <>
+      {currency(oferta)} <span className="text-xs font-normal text-ink-muted line-through">{currency(cheio)}</span>
+    </>
+  );
+}
+
 function CategoriasList({
   items,
   servicosCounts,
+  onNew,
   onEdit,
   onDelete,
 }: {
   items: Categoria[];
   servicosCounts: Map<string, number>;
+  onNew: () => void;
   onEdit: (c: Categoria) => void;
   onDelete: (c: Categoria) => void;
 }) {
   const t = useT();
-  if (items.length === 0) return <EmptyState icon={<Folder className="h-10 w-10" />} title={t('srv.noCategories')} />;
+  if (items.length === 0)
+    return (
+      <EmptyState
+        icon={<Folder />}
+        title={t('srv.noCategories')}
+        description={t('srv.noCategoriesDesc')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newCategory')}</Button>}
+      />
+    );
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {items.map((c) => {
-        const count = servicosCounts.get(c.id) ?? 0;
-        return (
-          <Card key={c.id} className="flex items-center gap-3">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green text-primary">
-              <CategoryIcon iconeUrl={c.iconeUrl} className="h-5 w-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="truncate font-display text-base font-bold text-primary">{c.nome}</p>
-              <p className="text-xs text-ink-muted">
-                {count} {count === 1 ? t('srv.procedure1') : t('srv.procedureN')}
-              </p>
-            </div>
-            <button type="button" onClick={() => onEdit(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-primary">
-              <Pencil className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={() => onDelete(c)} className="rounded-md p-2 text-ink-muted hover:bg-bg hover:text-status-error">
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </Card>
-        );
-      })}
-    </div>
+    <section>
+      <Cabecalho
+        eyebrow={t('srv.tabCategories')}
+        titulo={items.length === 1 ? t('srv.catCountOne') : t('srv.catCountMany', { n: items.length })}
+      />
+      <ItemGrid>
+        {items.map((c) => {
+          const count = servicosCounts.get(c.id) ?? 0;
+          return (
+            <ItemCard
+              key={c.id}
+              onAbrir={() => onEdit(c)}
+              midia={<ItemMiniatura icone={<CategoryIcon iconeUrl={c.iconeUrl} className="h-5 w-5" />} />}
+              titulo={c.nome}
+              menu={<BotaoRemover onClick={() => onDelete(c)} label={t('common.remover')} />}
+            >
+              <p className="num">{count} {count === 1 ? t('srv.procedure1') : t('srv.procedureN')}</p>
+            </ItemCard>
+          );
+        })}
+      </ItemGrid>
+    </section>
   );
 }
 
 function ProcedimentosList({
   items,
+  eyebrow,
   categorias,
+  onNew,
   onEdit,
   onDelete,
   onToggleActive,
 }: {
   items: ServiceModel[];
+  eyebrow: string;
   categorias: Categoria[];
+  onNew: () => void;
   onEdit: (s: ServiceModel) => void;
   onDelete: (s: ServiceModel) => void;
   onToggleActive: (s: ServiceModel) => void;
 }) {
   const t = useT();
   if (items.length === 0)
-    return <EmptyState icon={<Sparkles className="h-10 w-10" />} title={t('srv.noProcedures')} />;
+    return (
+      <EmptyState
+        icon={<Sparkles />}
+        title={t('srv.noProcedures')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newProcedure')}</Button>}
+      />
+    );
   const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('common.semCategoria');
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {items.map((s) => {
-        const promo =
-          s.precoPromocional != null && s.precoPromocional > 0 && s.precoPromocional < s.preco;
-        return (
-          <Card key={s.id} className={cn(!s.ativo && 'opacity-60')}>
-            <div className="flex items-start gap-3">
-              <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-green">
-                {s.imagemUrl ? (
-                  <img loading="lazy" decoding="async" src={s.imagemUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-primary">
-                    <Sparkles className="h-5 w-5" />
+    <section>
+      <Cabecalho
+        eyebrow={eyebrow}
+        titulo={items.length === 1 ? t('srv.procCountOne') : t('srv.procCountMany', { n: items.length })}
+      />
+      <ItemGrid>
+        {items.map((s) => {
+          const promo = s.precoPromocional != null && s.precoPromocional > 0 && s.precoPromocional < s.preco;
+          return (
+            <ItemCard
+              key={s.id}
+              onAbrir={() => onEdit(s)}
+              apagado={!s.ativo}
+              midia={<ItemMiniatura src={s.imagemUrl} icone={<Sparkles />} />}
+              titulo={s.nome}
+              selos={
+                <>
+                  {promo && <Badge tone="warning">{t('srv.offer')}</Badge>}
+                  {!s.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                </>
+              }
+              menu={<BotaoRemover onClick={() => onDelete(s)} label={t('common.remover')} />}
+              rodape={
+                <>
+                  <div className="flex min-w-0 gap-6">
+                    <ItemDado rotulo={t('prod.price')} valor={<Preco cheio={s.preco} oferta={s.precoPromocional} />} />
+                    <ItemDado rotulo={t('srv.duration')} valor={`${s.duracaoMinutos} min`} />
                   </div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="truncate font-display text-base font-bold text-primary">{s.nome}</p>
-                <p className="truncate text-xs text-ink-muted">{catName(s.categoriaId)}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {promo ? (
-                    <>
-                      <span className="text-sm font-bold text-accent">{currency(s.precoPromocional!)}</span>
-                      <span className="text-xs text-ink-muted line-through">{currency(s.preco)}</span>
-                      <Badge tone="warning">{t('srv.offer')}</Badge>
-                    </>
-                  ) : (
-                    <span className="text-sm font-bold text-primary">{currency(s.preco)}</span>
-                  )}
-                  <span className="text-xs text-ink-muted">· {s.duracaoMinutos} min</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <label className="inline-flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={s.ativo}
-                  onChange={() => onToggleActive(s)}
-                  className="h-4 w-4 accent-primary"
-                />
-                <span className="font-semibold text-primary">{s.ativo ? t('common.ativo') : t('common.inativo')}</span>
-              </label>
-              <div className="flex gap-1">
-                <button type="button" onClick={() => onEdit(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => onDelete(s)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </Card>
-        );
-      })}
-    </div>
+                  <div className="relative z-10">
+                    <Toggle checked={s.ativo} onChange={() => onToggleActive(s)} label={t('srv.activeToggle', { nome: s.nome })} />
+                  </div>
+                </>
+              }
+            >
+              <p>{catName(s.categoriaId)}</p>
+            </ItemCard>
+          );
+        })}
+      </ItemGrid>
+    </section>
   );
 }
 
 function PacotesList({
   items,
+  onNew,
   onEdit,
   onDelete,
   onToggleActive,
 }: {
   items: PacoteTemplateModel[];
+  onNew: () => void;
   onEdit: (p: PacoteTemplateModel) => void;
   onDelete: (p: PacoteTemplateModel) => void;
   onToggleActive: (p: PacoteTemplateModel) => void;
 }) {
   const t = useT();
-  if (items.length === 0) return <EmptyState icon={<Layers className="h-10 w-10" />} title={t('srv.noPackages')} />;
+  if (items.length === 0)
+    return (
+      <EmptyState
+        icon={<Layers />}
+        title={t('srv.noPackages')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newPackage')}</Button>}
+      />
+    );
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {items.map((p) => {
-        const promo = p.precoPromocional != null && p.precoPromocional > 0 && p.precoPromocional < p.valorTotal;
-        return (
-          <Card key={p.id} className={cn(!p.ativo && 'opacity-60')}>
-            <div className="flex items-start gap-3">
-              <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-soft-gold">
-                {p.imagemUrl ? (
-                  <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-accent">
-                    <Layers className="h-5 w-5" />
+    <section>
+      <Cabecalho
+        eyebrow={t('prof.novoag.packages')}
+        titulo={items.length === 1 ? t('srv.pkgCountOne') : t('srv.pkgCountMany', { n: items.length })}
+      />
+      <ItemGrid>
+        {items.map((p) => {
+          const promo = p.precoPromocional != null && p.precoPromocional > 0 && p.precoPromocional < p.valorTotal;
+          return (
+            <ItemCard
+              key={p.id}
+              onAbrir={() => onEdit(p)}
+              apagado={!p.ativo}
+              midia={<ItemMiniatura src={p.imagemUrl} icone={<Layers />} />}
+              titulo={p.titulo}
+              selos={
+                <>
+                  {promo && <Badge tone="warning">{t('srv.offer')}</Badge>}
+                  {!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                </>
+              }
+              menu={<BotaoRemover onClick={() => onDelete(p)} label={t('srv.deactivate')} />}
+              rodape={
+                <>
+                  <div className="flex min-w-0 gap-6">
+                    <ItemDado rotulo={t('prod.price')} valor={<Preco cheio={p.valorTotal} oferta={p.precoPromocional} />} />
+                    <ItemDado rotulo={t('srv.sessionsLabel')} valor={String(p.quantidadeSessoes)} />
                   </div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="truncate font-display text-base font-bold text-primary">{p.titulo}</p>
-                <p className="line-clamp-2 text-xs text-ink-muted">{p.descricao ?? t('common.semDescricao')}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {promo ? (
-                    <>
-                      <span className="text-sm font-bold text-accent">{currency(p.precoPromocional!)}</span>
-                      <span className="text-xs text-ink-muted line-through">{currency(p.valorTotal)}</span>
-                      <Badge tone="warning">{t('srv.offer')}</Badge>
-                    </>
-                  ) : (
-                    <span className="text-sm font-bold text-primary">{currency(p.valorTotal)}</span>
-                  )}
-                  <span className="text-xs text-ink-muted">· {p.quantidadeSessoes} {t('srv.sessions')}</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <label className="inline-flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={p.ativo}
-                  onChange={() => onToggleActive(p)}
-                  className="h-4 w-4 accent-primary"
-                />
-                <span className="font-semibold text-primary">{p.ativo ? t('common.ativo') : t('common.inativo')}</span>
-              </label>
-              <div className="flex gap-1">
-                <button type="button" onClick={() => onEdit(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary">
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => onDelete(p)} className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </Card>
-        );
-      })}
-    </div>
+                  <div className="relative z-10">
+                    <Toggle checked={p.ativo} onChange={() => onToggleActive(p)} label={t('srv.activeToggle', { nome: p.titulo })} />
+                  </div>
+                </>
+              }
+            >
+              {p.descricao && <p className="line-clamp-2">{p.descricao}</p>}
+            </ItemCard>
+          );
+        })}
+      </ItemGrid>
+    </section>
   );
 }
 
@@ -615,7 +652,7 @@ function CategoriaFormModal({
               type="button"
               onClick={() => fileRef.current?.click()}
               className={cn(
-                'flex aspect-square items-center justify-center rounded-lg border-2 transition',
+                'flex aspect-square items-center justify-center rounded-xl border-2 transition',
                 usingImage
                   ? 'border-accent bg-primary text-white shadow-card'
                   : 'border-divider bg-bg-card text-primary hover:bg-bg'
@@ -646,7 +683,7 @@ function CategoriaFormModal({
                     setUploadFile(null);
                   }}
                   className={cn(
-                    'flex aspect-square items-center justify-center rounded-lg border-2 transition',
+                    'flex aspect-square items-center justify-center rounded-xl border-2 transition',
                     selected
                       ? 'border-accent bg-primary text-white shadow-card'
                       : 'border-divider bg-bg-card text-primary/60 hover:bg-bg hover:text-primary'

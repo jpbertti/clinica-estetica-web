@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   Building2,
@@ -21,6 +21,7 @@ import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { TrialBanner } from '@/components/common/TrialBanner';
 import { GuiaPainel } from '@/components/admin/GuiaPainel';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
@@ -60,7 +61,6 @@ const MENU: NavItem[] = [
 ];
 
 export function AdminShell() {
-  const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const userId = useAuth((s) => s.userId);
@@ -80,7 +80,8 @@ export function AdminShell() {
     loadConfig(clinicaAtivaId);
   }, [clinicaAtivaId, loadConfig]);
 
-  const sair = () => navigate('/admin/confirmacao-logout');
+  const sairDaConta = useSairDaConta('equipe');
+  const sair = () => { void sairDaConta(); };
 
   return (
     <>

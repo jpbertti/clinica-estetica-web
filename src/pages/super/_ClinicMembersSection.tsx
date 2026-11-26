@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Avatar } from '@/components/common/Avatar';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { SecaoForm } from '@/components/common/SecaoForm';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -83,73 +84,68 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
 
   return (
     <>
-      <Card>
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="inline-flex items-center gap-2 font-display text-lg text-primary">
-            <Users className="h-5 w-5" /> {t('sup.members')}
-            <span className="ml-1 rounded-full bg-divider/30 px-2 py-0.5 text-xs font-bold text-ink-muted">
-              {members.length}
-            </span>
-          </h3>
-          <Button
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => setAdding(true)}
-            size="sm"
-          >
+      <SecaoForm
+        eyebrow={t('sup.eyebrowTeam')}
+        titulo={`${t('sup.members')} · ${members.length}`}
+        apoio={t('sup.membersHint')}
+        acao={
+          <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
             {t('sup.add')}
           </Button>
-        </div>
-
+        }
+      >
         {loading ? (
-          <Loading />
+          <Loading variant="lista" />
         ) : members.length === 0 ? (
           <EmptyState
+            variant="compact"
             icon={<Users className="h-10 w-10" />}
             title={t('sup.noMembers')}
             description={t('sup.noMembersDesc')}
           />
         ) : (
-          <ul className="divide-y divide-divider">
+          <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {members.map((m) => {
               const papelMeta = PAPEIS.find((p) => p.value === m.papel) ?? PAPEIS[1];
               return (
-                <li
-                  key={m.profissionalId}
-                  className="flex flex-wrap items-center gap-3 py-3"
-                >
-                  <Avatar src={m.avatarUrl} name={m.nome} size={40} />
+                <li key={m.profissionalId} className="flex items-center gap-3 px-4 py-3">
+                  <Avatar src={m.avatarUrl} name={m.nome} size={44} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-primary">{m.nome}</p>
-                    <p className="truncate text-xs text-ink-muted">{m.email}</p>
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-primary">{m.nome}</span>
+                      <Badge tone={papelMeta.tone}>{t(papelMeta.labelKey)}</Badge>
+                    </p>
+                    <p className="truncate text-sm text-ink-muted">{m.email}</p>
+                    <label className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
+                      <span className="shrink-0">{t('sup.changeRole')}</span>
+                      <select
+                        value={m.papel}
+                        onChange={(e) => handleChangeRole(m, e.target.value as ClinicaPapel)}
+                        className="input-field h-9 w-auto py-0 text-sm"
+                      >
+                        {PAPEIS.map((p) => (
+                          <option key={p.value} value={p.value}>
+                            {t(p.labelKey)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
-                  <Badge tone={papelMeta.tone}>{t(papelMeta.labelKey)}</Badge>
-                  <select
-                    value={m.papel}
-                    onChange={(e) =>
-                      handleChangeRole(m, e.target.value as ClinicaPapel)
-                    }
-                    className="input-field !w-auto !py-1.5 text-xs"
-                    title={t('sup.changeRole')}
-                  >
-                    {PAPEIS.map((p) => (
-                      <option key={p.value} value={p.value}>
-                        {t(p.labelKey)}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="button"
+                  <button
+                    type="button"
                     onClick={() => setToRemove(m)}
-                    className="rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
+                    className="icon-btn shrink-0 text-status-error hover:text-status-error"
+                    aria-label={`${t('sup.unlinkTitle')}: ${m.nome}`}
                     title={t('sup.unlinkTitle')}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-5 w-5" />
                   </button>
                 </li>
               );
             })}
           </ul>
         )}
-      </Card>
+      </SecaoForm>
 
       <AddMemberModal
         open={adding}

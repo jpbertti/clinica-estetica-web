@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, Save } from 'lucide-react';
+import { Building2, Mail, Phone, Power } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { SecaoForm } from '@/components/common/SecaoForm';
+import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { ClinicMembersSection } from './_ClinicMembersSection';
 import { useT } from '@/i18n';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
@@ -22,6 +24,8 @@ function slugify(s: string) {
     .replace(/(^-|-$)/g, '')
     .slice(0, 60);
 }
+
+const CARTAO = 'flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card';
 
 export default function SuperClinicaFormPage() {
   const navigate = useNavigate();
@@ -123,139 +127,140 @@ export default function SuperClinicaFormPage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
+  const local = [cidade.trim(), uf.trim()].filter(Boolean).join(', ');
+
   return (
-    <div>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         back={() => navigate('/super/clinicas')}
         title={isEdit ? t('sup.editClinic') : t('sup.newClinic')}
         subtitle={t('sup.formSubtitle')}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-2">
-          <Card>
-            <h3 className="mb-3 inline-flex items-center gap-2 font-display text-lg text-primary">
-              <Building2 className="h-5 w-5" /> {t('sup.identity')}
-            </h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Input
-                label={t('sup.commercialName')}
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                className="md:col-span-2"
+      <div className="flex flex-col gap-8">
+        {/* Prévia: como a clínica aparece, atualiza enquanto digita */}
+        <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+          {capaUrl.trim() && (
+            <img loading="lazy" decoding="async" src={capaUrl} alt="" className="h-28 w-full object-cover" />
+          )}
+          <div className="flex items-center gap-4 p-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-green text-primary" aria-hidden>
+              {logoUrl.trim() ? (
+                <img loading="lazy" decoding="async" src={logoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Building2 className="h-6 w-6" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="eyebrow block">{t('sup.preview')}</span>
+              <span className="block truncate font-display text-xl font-bold text-primary">
+                {nome.trim() || t('sup.clinicNamePlaceholder')}
+              </span>
+              <span className="block truncate text-sm text-ink-muted">
+                {[local || null, `/c/${slug || 'slug'}`].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <SecaoForm eyebrow={t('sup.eyebrowIdentity')} titulo={t('sup.identityTitle')}>
+          <div className={CARTAO}>
+            <Input label={t('sup.commercialName')} value={nome} onChange={(e) => setNome(e.target.value)} />
+            <Input
+              label={t('sup.slug')}
+              value={slug}
+              onChange={(e) => setSlug(slugify(e.target.value))}
+              hint={t('sup.slugHint')}
+            />
+            <div>
+              <label className="label" htmlFor="supf-desc">
+                {t('sup.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+              </label>
+              <textarea
+                id="supf-desc"
+                rows={3}
+                className="input-field resize-none"
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+                placeholder={t('sup.descPlaceholder')}
               />
-              <Input
-                label={t('sup.slug')}
-                value={slug}
-                onChange={(e) => setSlug(slugify(e.target.value))}
-                hint={t('sup.slugHint')}
-              />
-              <Input label={t('sup.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
+            </div>
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('sup.eyebrowLocation')} titulo={t('sup.locationTitle')}>
+          <div className={CARTAO}>
+            <Input label={t('cli.svcs.address')} value={endereco} onChange={(e) => setEndereco(e.target.value)} />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <Input label={t('sup.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
+              </div>
               <Input
                 label="UF"
                 value={uf}
                 onChange={(e) => setUf(e.target.value.toUpperCase().slice(0, 2))}
                 maxLength={2}
               />
-              <Input
-                label={t('cli.svcs.address')}
-                value={endereco}
-                onChange={(e) => setEndereco(e.target.value)}
-                className="md:col-span-2"
-              />
-              <div className="md:col-span-2">
-                <label className="label">{t('sup.description')}</label>
-                <textarea
-                  rows={3}
-                  className="input-field resize-none"
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                  placeholder={t('sup.descPlaceholder')}
-                />
-              </div>
-              <Input
-                label={t('sup.landline')}
-                value={telefone}
-                onChange={(e) => setTelefone(e.target.value)}
-              />
+            </div>
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('sup.eyebrowContact')} titulo={t('sup.contactTitle')} apoio={t('sup.contactHint')}>
+          <div className={CARTAO}>
+            <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 label="WhatsApp"
+                inputMode="tel"
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
+                leftIcon={<WhatsAppIcon className="h-4 w-4" />}
               />
               <Input
-                label={t('sup.contactEmail')}
-                type="email"
-                value={emailContato}
-                onChange={(e) => setEmailContato(e.target.value)}
-                className="md:col-span-2"
+                label={t('sup.landline')}
+                inputMode="tel"
+                value={telefone}
+                onChange={(e) => setTelefone(e.target.value)}
+                leftIcon={<Phone className="h-4 w-4" />}
               />
-              <Input
-                label={t('sup.logoUrl')}
-                value={logoUrl}
-                onChange={(e) => setLogoUrl(e.target.value)}
-                placeholder="https://..."
-                className="md:col-span-2"
-              />
-              <Input
-                label={t('sup.coverUrl')}
-                value={capaUrl}
-                onChange={(e) => setCapaUrl(e.target.value)}
-                placeholder="https://..."
-                className="md:col-span-2"
-              />
-              <label className="inline-flex items-center gap-2 text-sm md:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={ativo}
-                  onChange={(e) => setAtivo(e.target.checked)}
-                  className="h-5 w-5 accent-primary"
-                />
-                <span className="font-semibold text-primary">
-                  {t('sup.activeLabel')}
-                </span>
-              </label>
             </div>
-          </Card>
-        </div>
+            <Input
+              label={t('sup.contactEmail')}
+              type="email"
+              value={emailContato}
+              onChange={(e) => setEmailContato(e.target.value)}
+              leftIcon={<Mail className="h-4 w-4" />}
+            />
+          </div>
+        </SecaoForm>
 
-        <div>
-          <Card>
-            <h3 className="mb-3 font-display text-lg text-primary">{t('sup.preview')}</h3>
-            <div className="flex flex-col items-center text-center">
-              <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-divider bg-soft-green">
-                {logoUrl ? (
-                  <img loading="lazy" decoding="async" src={logoUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <Building2 className="h-8 w-8 text-primary" />
-                )}
-              </div>
-              <p className="mt-3 font-display text-base font-bold text-primary">
-                {nome || t('sup.clinicNamePlaceholder')}
-              </p>
-              <p className="text-xs text-ink-muted">/c/{slug || 'slug'}</p>
-            </div>
-          </Card>
-          {isEdit && params.id && (
-            <p className="mt-4 text-xs text-ink-muted">
-              {t('sup.membersHint')}
-            </p>
-          )}
-        </div>
+        <SecaoForm eyebrow={t('sup.eyebrowImages')} titulo={t('sup.imagesTitle')} apoio={t('sup.imagesHint')}>
+          <div className={CARTAO}>
+            <Input label={t('sup.logoUrl')} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." />
+            <Input label={t('sup.coverUrl')} value={capaUrl} onChange={(e) => setCapaUrl(e.target.value)} placeholder="https://..." />
+          </div>
+        </SecaoForm>
+
+        <SecaoForm eyebrow={t('sup.eyebrowStatus')} titulo={t('sup.statusTitle')}>
+          <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+            <LinhaInterruptor
+              icone={<Power />}
+              titulo={t('sup.activeLabel')}
+              descricao={ativo ? t('sup.activeOn') : t('sup.activeOff')}
+              ligado={ativo}
+              onToggle={() => setAtivo(!ativo)}
+            />
+          </div>
+        </SecaoForm>
+
+        {/* Membros: só na edição (precisa do ID da clínica criada) */}
+        {isEdit && params.id && <ClinicMembersSection clinicaId={params.id} />}
       </div>
 
-      {/* Aba Membros — só disponível na edição (precisa do ID da clínica criada) */}
-      {isEdit && params.id && (
-        <div className="mt-6">
-          <ClinicMembersSection clinicaId={params.id} />
-        </div>
-      )}
-
-      <StickyActionBar bleed>
+      <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/super/clinicas')} disabled={saving}>
           {t('common.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+        <Button onClick={handleSave} loading={saving}>
           {t('common.salvar')}
         </Button>
       </StickyActionBar>

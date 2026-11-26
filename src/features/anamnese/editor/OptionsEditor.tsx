@@ -20,23 +20,25 @@ export function OptionsEditor({ options, onChange }: Props) {
   const remove = (i: number) => onChange(options.filter((_, idx) => idx !== i));
 
   return (
-    <div className="rounded-lg border border-divider bg-bg/40 p-3">
+    <div className="rounded-xl bg-bg p-3">
       <span className="label">Opções de resposta</span>
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         {options.map((opt, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex items-center gap-1">
             <Input
               value={opt.label}
               placeholder={`Opção ${i + 1}`}
+              aria-label={`Opção ${i + 1}`}
               onChange={(e) => setLabel(i, e.target.value)}
             />
             <button
               type="button"
               onClick={() => remove(i)}
-              className="shrink-0 rounded-md p-2 text-ink-muted hover:bg-status-error-light hover:text-status-error"
+              className="icon-btn shrink-0 text-status-error hover:text-status-error"
+              aria-label={`Remover opção ${i + 1}`}
               title="Remover opção"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5" />
             </button>
           </div>
         ))}

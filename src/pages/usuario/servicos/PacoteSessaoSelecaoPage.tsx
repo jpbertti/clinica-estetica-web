@@ -20,6 +20,7 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
+import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
 
 interface ServicoItem {
   servicoId: string;
@@ -86,11 +87,12 @@ export default function PacoteSessaoSelecaoPage() {
     if (!contrato) return;
     setCancelling(true);
     try {
-      await packagesRepo.cancelContract(contrato.id);
+      await cancelarPacoteDaCliente(t, contrato.id);
       setShowCancelDialog(false);
       navigate(-1);
-    } catch (e: any) {
-      setError(t('cli.sess.cancelError') + (e?.message ?? ''));
+    } catch (e) {
+      setShowCancelDialog(false);
+      setError(erroCancelarPacote(t, e));
     } finally {
       setCancelling(false);
     }

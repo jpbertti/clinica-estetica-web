@@ -219,7 +219,7 @@ export default function AdminEditProfissionalPage() {
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.linksHours')}</h2>
         <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
           {[
-            { icon: <Sparkles className="h-5 w-5" />, label: t('profm.linkServices'), go: () => navigate('/admin/profissionais/vincular', { state: { professional: initial } }) },
+            { icon: <Sparkles className="h-5 w-5" />, label: t('profm.linkServices'), go: () => navigate(`/admin/profissionais/vincular/${initial.id}`, { state: { professional: initial } }) },
             { icon: <Layers className="h-5 w-5" />, label: t('profm.linkPackages'), go: () => navigate(`/admin/profissionais/vincular-pacotes/${initial.id}`, { state: { professional: initial } }) },
             { icon: <Utensils className="h-5 w-5" />, label: t('profm.lunchTime'), go: () => navigate(`/admin/profissionais/almoco/${initial.id}`) },
           ].map((l) => (

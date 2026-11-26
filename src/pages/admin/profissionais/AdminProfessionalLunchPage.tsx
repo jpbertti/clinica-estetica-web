@@ -1,29 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, Utensils } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
-import { cn } from '@/lib/cn';
+import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
+import { diaComHorarioInvalido, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
-import { Toggle } from '@/components/ui/Toggle';
-
-const DIA_KEYS = [
-  'day.full.0', 'day.full.1', 'day.full.2', 'day.full.3',
-  'day.full.4', 'day.full.5', 'day.full.6',
-];
-
-interface LunchHour {
-  diaSemana: number;
-  horaInicio: string;
-  horaFim: string;
-  ativo: boolean;
-}
 
 export default function AdminProfessionalLunchPage() {
   const navigate = useNavigate();
@@ -31,7 +18,7 @@ export default function AdminProfessionalLunchPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { id = '' } = useParams<{ id: string }>();
   const [prof, setProf] = useState<ProfessionalModel | null>(null);
-  const [rows, setRows] = useState<LunchHour[]>([]);
+  const [rows, setRows] = useState<LinhaDia[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -40,23 +27,35 @@ export default function AdminProfessionalLunchPage() {
     (async () => {
       setLoading(true);
       try {
-        const [p, lunchRows] = await Promise.all([
+        const [p, lunchRows, workRows, clinicDays] = await Promise.all([
           professionalsRepo.getById(id),
           professionalsRepo.getLunchHours(id, clinicaAtivaId),
+          professionalsRepo.getWorkingHours(id, clinicaAtivaId),
+          professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
         ]);
         setProf(p);
-        const map = new Map<number, any>();
-        (lunchRows ?? []).forEach((r: any) => map.set(r.dia_semana, r));
+        const lunchMap = new Map<number, any>();
+        (lunchRows ?? []).forEach((r: any) => lunchMap.set(r.dia_semana, r));
+        const workMap = new Map<number, any>();
+        (workRows ?? []).forEach((r: any) => workMap.set(r.dia_semana, r));
         setRows(
           Array.from({ length: 7 }, (_, d) => {
-            const r = map.get(d);
+            const r = lunchMap.get(d);
+            const w = workMap.get(d);
+            const clinicaFechada = clinicDays.size > 0 && !clinicDays.has(d);
+            const semExpediente = !!w?.fechado;
             return {
               diaSemana: d,
-              horaInicio: trimSeconds(r?.hora_inicio ?? '12:00'),
-              horaFim: trimSeconds(r?.hora_fim ?? '13:00'),
-              ativo: r?.ativo ?? d !== 0,
+              inicio: trimSec(r?.hora_inicio ?? '12:00'),
+              fim: trimSec(r?.hora_fim ?? '13:00'),
+              ligado: r?.ativo ?? d !== 0,
+              travado: clinicaFechada
+                ? t('prof.config.clinicClosed')
+                : semExpediente
+                  ? t('prof.config.noExpedient')
+                  : null,
             };
-          })
+          }),
         );
       } catch (e: any) {
         toast.error(e?.message ?? t('pacf.loadError'));
@@ -69,11 +68,10 @@ export default function AdminProfessionalLunchPage() {
 
   const handleSave = async () => {
     if (!id) return;
-    for (const r of rows) {
-      if (r.ativo && timeToMin(r.horaFim) <= timeToMin(r.horaInicio)) {
-        toast.error(`${t('prof.config.invalidHourPrefix')} ${t(DIA_KEYS[r.diaSemana])}.`);
-        return;
-      }
+    const invalido = diaComHorarioInvalido(rows, t);
+    if (invalido) {
+      toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
+      return;
     }
     if (!clinicaAtivaId) {
       toast.error(t('procf.selectClinic'));
@@ -81,7 +79,11 @@ export default function AdminProfessionalLunchPage() {
     }
     setSaving(true);
     try {
-      await professionalsRepo.upsertLunchHours(id, clinicaAtivaId, rows);
+      await professionalsRepo.upsertLunchHours(
+        id,
+        clinicaAtivaId,
+        rows.map((r) => ({ diaSemana: r.diaSemana, horaInicio: r.inicio, horaFim: r.fim, ativo: r.ligado && !r.travado })),
+      );
       toast.success(t('profl.saved'));
       navigate(-1);
     } catch (e: any) {
@@ -92,90 +94,32 @@ export default function AdminProfessionalLunchPage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        back
-        title={t('profl.title')}
-        subtitle={prof?.nomeCompleto ?? ''}
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader back={() => navigate(-1)} title={t('profl.title')} subtitle={prof?.nomeCompleto ?? ''} />
 
       {loading ? (
         <Loading />
       ) : (
-        <Card>
-          <p className="eyebrow mb-3">
-            <Utensils className="h-4 w-4" /> {t('profl.hint')}
-          </p>
-          <ul className="divide-y divide-divider">
-            {rows.map((r) => (
-              <li key={r.diaSemana} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="w-32 shrink-0">
-                  <p className="font-semibold text-primary">{t(DIA_KEYS[r.diaSemana])}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={r.horaInicio}
-                    disabled={!r.ativo}
-                    onChange={(e) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, horaInicio: e.target.value } : x
-                        )
-                      )
-                    }
-                    className="input-field !py-2"
-                  />
-                  <span className="text-ink-muted">{t('common.to')}</span>
-                  <input
-                    type="time"
-                    value={r.horaFim}
-                    disabled={!r.ativo}
-                    onChange={(e) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, horaFim: e.target.value } : x
-                        )
-                      )
-                    }
-                    className="input-field !py-2"
-                  />
-                </div>
-                <label className="ml-auto inline-flex items-center gap-2 text-sm">
-                  <Toggle
-                    checked={r.ativo}
-                    onChange={(v) =>
-                      setRows(
-                        rows.map((x) =>
-                          x.diaSemana === r.diaSemana ? { ...x, ativo: v } : x
-                        )
-                      )
-                    }
-                  />
-                  <span className={cn('font-semibold', r.ativo ? 'text-primary' : 'text-ink-muted')}>
-                    {r.ativo ? t('profl.withBreak') : t('profl.noBreak')}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex justify-end">
-            <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-              {t('profl.saveBtn')}
-            </Button>
-          </div>
-        </Card>
+        <SecaoHorario eyebrow={t('profl.eyebrow')} titulo={t('profl.weekTitle')}>
+          <SemanaHorarios
+            linhas={rows}
+            rotuloLigado={t('profl.withBreak')}
+            rotuloDesligado={t('profl.noBreak')}
+            onChange={(d, patch) => setRows((rs) => rs.map((r) => (r.diaSemana === d ? { ...r, ...patch } : r)))}
+          />
+        </SecaoHorario>
+      )}
+
+      {!loading && (
+        <StickyActionBar>
+          <Button variant="cancel" onClick={() => navigate(-1)} disabled={saving}>
+            {t('common.cancelar')}
+          </Button>
+          <Button onClick={handleSave} loading={saving}>
+            {t('profl.saveBtn')}
+          </Button>
+        </StickyActionBar>
       )}
     </div>
   );
-}
-
-
-function trimSeconds(t: string) {
-  return (t ?? '').slice(0, 5);
-}
-function timeToMin(t: string) {
-  if (!t) return 0;
-  const [h, m] = t.split(':').map((x) => parseInt(x, 10));
-  return h * 60 + m;
 }

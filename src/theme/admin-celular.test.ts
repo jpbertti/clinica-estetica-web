@@ -27,6 +27,8 @@ const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
 const RELATORIOS_PROF = 'pages/profissional/relatorios/ProfissionalRelatoriosPage.tsx';
 const RELATORIO_DET_PROF = 'pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage.tsx';
 const PERFIL_PROF = 'pages/profissional/perfil/ProfissionalPerfilPage.tsx';
+const RELATORIO_UI = 'features/relatorios/RelatorioUI.tsx';
+const RELATORIO_DET_ADMIN = 'pages/admin/relatorios/AdminDetalhesRelatorioPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
 const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
 
@@ -88,8 +90,8 @@ describe('admin e profissional no celular', () => {
     expect(/<LineChart/.test(s), 'Dia a dia em barras, não em linha').toBe(false);
   });
 
-  it('Operacional da profissional: cartão escuro, taxas em lista, "Faltas" e % no formato do idioma', () => {
-    const s = ler(RELATORIO_DET_PROF);
+  it('Operacional (profissional e admin): cartão escuro, taxas em lista, "Faltas" e % no formato do idioma', () => {
+    const s = ler(RELATORIO_UI);
     const op = s.slice(s.indexOf('function OperationalView'), s.indexOf('// ====== Pico'));
     expect(/<Destaque\b/.test(op), 'Abre com o cartão escuro').toBe(true);
     expect(/<Stat\b/.test(op), 'Sem os cartões de número soltos').toBe(false);
@@ -98,8 +100,8 @@ describe('admin e profissional no celular', () => {
   });
 
   it('Horário de pico: cartão escuro, eixo inteiro, dourado só sem empate', () => {
-    const s = ler(RELATORIO_DET_PROF);
-    const pico = s.slice(s.indexOf('function PeakTimeView'), s.indexOf('// ====== Vendas de Serviços'));
+    const s = ler(RELATORIO_UI);
+    const pico = s.slice(s.indexOf('function PeakTimeView'), s.indexOf('export function ListaVendas'));
     expect(/<Destaque\b/.test(pico), 'Abre com o cartão escuro').toBe(true);
     expect((pico.match(/<GraficoBarras(?:(?!\/>)[\s\S])*?\binteiros\b/g) ?? []).length, 'Eixo sem 1,5 atendimento').toBe(2);
     expect(/destacaHora && /.test(pico) && /destacaDia && /.test(pico), 'Dourado só quando algo se destaca').toBe(true);
@@ -116,6 +118,26 @@ describe('admin e profissional no celular', () => {
     expect(/<ListaVendas\b/.test(v), 'Itens em ListaVendas').toBe(true);
     expect(/value=\{currency\(totalCommission\)\}/.test(v), 'Número grande é a comissão').toBe(true);
     expect(/<table\b/.test(v), 'Sem tabela (vaza no celular)').toBe(false);
+  });
+
+  it('Relatório detalhado do admin: molde da profissional, sem tabelas', () => {
+    const s = ler(RELATORIO_DET_ADMIN);
+    expect(/title=\{t\(CATEGORY_SHORT_KEY\[/.test(s), 'Título curto').toBe(true);
+    expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Sem subtítulo com as datas').toBe(false);
+    expect(/<table\b/.test(s), 'Sem tabela (vaza no celular)').toBe(false);
+    expect(/<Stat\b/.test(s), 'Sem os cartões de número soltos').toBe(false);
+    expect((s.match(/<Destaque\b/g) ?? []).length, 'Cada vista abre com o cartão escuro').toBeGreaterThanOrEqual(5);
+    expect(/from '@\/features\/relatorios\/RelatorioUI'/.test(s), 'Usa as peças do relatório da profissional').toBe(true);
+  });
+
+  it('Atividades e detalhe: sem subtítulo nem cartão no filtro, seções com sobretítulo', () => {
+    const lista = ler('pages/admin/dashboard/AdminAtividadesPage.tsx');
+    const det = ler('pages/admin/dashboard/AdminAtividadeDetalhesPage.tsx');
+    expect(/<PageHeader\b[^>]*subtitle=/.test(lista), 'Atividades sem subtítulo').toBe(false);
+    expect(/<Card\b/.test(lista) || /<Card\b/.test(det), 'Sem o Card antigo').toBe(false);
+    expect(/<ActivityRow\b/.test(lista), 'Mesma linha de atividade do Painel').toBe(true);
+    expect(/<Secao\b/.test(lista) && /<Secao\b/.test(det), 'Seções com sobretítulo + título').toBe(true);
+    expect(/type="date"/.test(lista), 'Período no filtro padrão, não em campos de data soltos').toBe(false);
   });
 
   it('Perfil da profissional: título "Perfil", sem cartão na foto, sobretítulo nos dados, atalhos em grupos', () => {
@@ -151,6 +173,7 @@ describe('admin e profissional no celular', () => {
       'pages/admin/profissionais/AdminProfissionaisPage.tsx',
       'pages/admin/produtos/AdminProdutosPage.tsx',
       'pages/admin/agendamentos/AdminListaEsperaPage.tsx',
+      'pages/admin/servicos/AdminServicosPage.tsx',
     ];
     for (const f of LISTAS) {
       const s = ler(f);

@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowDown,
   ArrowUp,
   Camera,
+  Check,
   ChevronRight,
   Image as ImageIcon,
   Layers,
   Link2,
   Plus,
-  Save,
   Search,
   Sparkles,
   Tag,
@@ -23,9 +23,10 @@ import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Toggle } from '@/components/ui/Toggle';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
@@ -74,9 +75,7 @@ export default function AdminGerenciadorPromocoesPage() {
         servicesRepo.listActive(clinicaAtivaId),
         packagesRepo.listTemplates(clinicaAtivaId, true),
       ]);
-      setPromos(
-        list.map(promotionToEdit)
-      );
+      setPromos(list.map(promotionToEdit));
       setServices(svcs);
       setPacotes(pkgs);
       setPendingDeletions(new Set());
@@ -92,9 +91,7 @@ export default function AdminGerenciadorPromocoesPage() {
   }, []);
 
   const updatePromo = (idx: number, patch: Partial<EditState>) => {
-    setPromos((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, ...patch, _dirty: true } : p))
-    );
+    setPromos((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch, _dirty: true } : p)));
   };
 
   const addPromo = () => {
@@ -117,7 +114,7 @@ export default function AdminGerenciadorPromocoesPage() {
     if (target.id && !target._new) {
       setPendingDeletions((prev) => new Set(prev).add(target.id!));
     }
-    setPromos((prev) => prev.filter((_, i) => i !== idx));
+    setPromos((prev) => prev.filter((_, i) => i !== idx).map((p, i) => ({ ...p, ordem: i + 1, _dirty: p._dirty || p.ordem !== i + 1 })));
   };
 
   const move = (idx: number, dir: -1 | 1) => {
@@ -126,7 +123,6 @@ export default function AdminGerenciadorPromocoesPage() {
       const target = idx + dir;
       if (target < 0 || target >= next.length) return prev;
       [next[idx], next[target]] = [next[target], next[idx]];
-      // recalcula ordem
       return next.map((p, i) => ({ ...p, ordem: i + 1, _dirty: true }));
     });
   };
@@ -146,23 +142,12 @@ export default function AdminGerenciadorPromocoesPage() {
 
   const onLink = (kind: 'servico' | 'pacote' | 'clear', id?: string, nome?: string) => {
     if (linkingIndex === null) return;
-    const patch: Partial<EditState> = {};
-    if (kind === 'clear') {
-      patch.servicoId = null;
-      patch.pacoteId = null;
-      patch.servicoNome = null;
-      patch.pacoteNome = null;
-    } else if (kind === 'servico') {
-      patch.servicoId = id;
-      patch.servicoNome = nome;
-      patch.pacoteId = null;
-      patch.pacoteNome = null;
-    } else {
-      patch.pacoteId = id;
-      patch.pacoteNome = nome;
-      patch.servicoId = null;
-      patch.servicoNome = null;
-    }
+    const patch: Partial<EditState> =
+      kind === 'clear'
+        ? { servicoId: null, servicoNome: null, pacoteId: null, pacoteNome: null }
+        : kind === 'servico'
+          ? { servicoId: id, servicoNome: nome, pacoteId: null, pacoteNome: null }
+          : { pacoteId: id, pacoteNome: nome, servicoId: null, servicoNome: null };
     updatePromo(linkingIndex, patch);
     setLinkingIndex(null);
   };
@@ -170,11 +155,9 @@ export default function AdminGerenciadorPromocoesPage() {
   const handleSaveAll = async () => {
     setSaving(true);
     try {
-      // 1) Deletar pendentes
       for (const id of pendingDeletions) {
         await promotionsRepo.remove(id);
       }
-      // 2) Salvar/atualizar todos
       for (const p of promos) {
         if (!p._dirty && !p._new) continue;
         let imageUrl = p.imagemUrl;
@@ -204,54 +187,72 @@ export default function AdminGerenciadorPromocoesPage() {
 
   if (loading) return <Loading />;
 
+  const novoLabel = t('promo.newBanner');
+  const temAlteracao = pendingDeletions.size > 0 || promos.some((p) => p._dirty || p._new);
+
   return (
-    <div>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         back="/admin/configuracoes"
         title={t('promo.title')}
         subtitle={t('promo.subtitle')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
-            {t('promo.newBanner')}
-          </Button>
+          <>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo} className="sm:hidden" aria-label={novoLabel}>
+              <span className="sr-only">{novoLabel}</span>
+            </Button>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo} className="hidden sm:inline-flex">
+              {novoLabel}
+            </Button>
+          </>
         }
       />
 
       {promos.length === 0 ? (
         <EmptyState
-          icon={<Tag className="h-10 w-10" />}
+          icon={<Tag />}
           title={t('promo.none')}
           description={t('promo.noneDesc')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
-              {t('common.adicionar')}
+              {novoLabel}
             </Button>
           }
         />
       ) : (
-        <div className="space-y-4">
-          {promos.map((p, idx) => (
-            <PromoEditor
-              key={p.id ?? `new-${idx}`}
-              promo={p}
-              index={idx}
-              total={promos.length}
-              onChange={(patch) => updatePromo(idx, patch)}
-              onMove={(dir) => move(idx, dir)}
-              onImagePick={(file) => pickImage(idx, file)}
-              onLink={() => setLinkingIndex(idx)}
-              onRemove={() => setDeleteIndex(idx)}
-            />
-          ))}
-        </div>
+        <section>
+          <p className="eyebrow">{t('promo.eyebrowList')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+            {promos.length === 1 ? t('promo.countOne') : t('promo.countMany', { n: promos.length })}
+          </h2>
+          <div className="flex flex-col gap-6">
+            {promos.map((p, idx) => (
+              <PromoEditor
+                key={p.id ?? `new-${idx}`}
+                promo={p}
+                index={idx}
+                total={promos.length}
+                onChange={(patch) => updatePromo(idx, patch)}
+                onMove={(dir) => move(idx, dir)}
+                onImagePick={(file) => pickImage(idx, file)}
+                onLink={() => setLinkingIndex(idx)}
+                onRemove={() => setDeleteIndex(idx)}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
-      {/* Ações abaixo dos banners */}
-      <div className="mt-6 flex justify-end gap-2">
-        <Button onClick={handleSaveAll} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-          {t('common.saveChanges')}
-        </Button>
-      </div>
+      {(promos.length > 0 || pendingDeletions.size > 0) && (
+        <StickyActionBar>
+          <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
+            {t('common.cancelar')}
+          </Button>
+          <Button onClick={handleSaveAll} loading={saving} disabled={!temAlteracao}>
+            {t('common.saveChanges')}
+          </Button>
+        </StickyActionBar>
+      )}
 
       <LinkModal
         open={linkingIndex !== null}
@@ -321,125 +322,126 @@ function PromoEditor({
 }) {
   const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
+  const vinculoNome = promo.servicoNome ?? promo.pacoteNome;
+  const imagemLabel = promo.imagemUrl ? t('promo.changeImage') : t('promo.addImage');
+
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="eyebrow">
-          {t('promo.banner')} #{index + 1}
-        </p>
+    <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
+      {/* Imagem do banner, do jeito que o cliente vê */}
+      <div className="relative aspect-[16/9] w-full bg-soft-green md:aspect-[21/9]">
+        {promo.imagemUrl ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={promo.imagemUrl}
+            alt=""
+            className={cn('h-full w-full object-cover transition-opacity duration-fast', !promo.ativo && 'opacity-50')}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-primary/40">
+            <ImageIcon className="h-12 w-12" />
+          </div>
+        )}
+        {!promo.ativo && (
+          <span className="absolute left-3 top-3 rounded-full bg-bg-card px-3 py-1 text-xs font-semibold text-ink-muted shadow-card">
+            {t('promo.hidden')}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-card hover:opacity-90"
+          aria-label={imagemLabel}
+          title={imagemLabel}
+        >
+          <Camera className="h-5 w-5" />
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => onImagePick(e.target.files?.[0] ?? null)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-4 p-4">
         <div className="flex items-center gap-1">
-          <button type="button"
+          <p className="eyebrow flex-1">{t('promo.bannerN', { n: index + 1 })}</p>
+          <button
+            type="button"
             onClick={() => onMove(-1)}
             disabled={index === 0}
-            className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
+            className="icon-btn disabled:opacity-30"
+            aria-label={t('promo.moveUp')}
             title={t('promo.moveUp')}
           >
-            <ArrowUp className="h-4 w-4" />
+            <ArrowUp className="h-5 w-5" />
           </button>
-          <button type="button"
+          <button
+            type="button"
             onClick={() => onMove(1)}
             disabled={index === total - 1}
-            className="rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-primary disabled:opacity-30"
+            className="icon-btn disabled:opacity-30"
+            aria-label={t('promo.moveDown')}
             title={t('promo.moveDown')}
           >
-            <ArrowDown className="h-4 w-4" />
+            <ArrowDown className="h-5 w-5" />
           </button>
-          <label className="ml-2 inline-flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={promo.ativo}
-              onChange={(e) => onChange({ ativo: e.target.checked })}
-              className="h-4 w-4 accent-primary"
-            />
-            <span className="font-semibold text-primary">{promo.ativo ? t('common.ativo') : t('common.inativo')}</span>
-          </label>
-          <button type="button"
+          <button
+            type="button"
             onClick={onRemove}
-            className="ml-2 rounded-md p-1.5 text-ink-muted hover:bg-bg hover:text-status-error"
+            className="icon-btn text-status-error hover:text-status-error"
+            aria-label={t('common.remover')}
             title={t('common.remover')}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-5 w-5" />
           </button>
         </div>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-1">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-divider bg-soft-green">
-            {promo.imagemUrl ? (
-              <img loading="lazy" decoding="async" src={promo.imagemUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-primary">
-                <ImageIcon className="h-10 w-10" />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white shadow-card hover:opacity-90"
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => onImagePick(e.target.files?.[0] ?? null)}
-            />
-          </div>
-          <Input
-            value={promo.imagemUrl}
-            onChange={(e) => onChange({ imagemUrl: e.target.value })}
-            placeholder={t('promo.imageUrlPlaceholder')}
-            className="mt-2 !py-2 text-xs"
-          />
+        <Input label={t('promo.titleLabel')} value={promo.titulo} onChange={(e) => onChange({ titulo: e.target.value })} />
+        <Input
+          label={t('promo.subtitleLabel')}
+          value={promo.subtitulo}
+          onChange={(e) => onChange({ subtitulo: e.target.value })}
+          placeholder={t('promo.subtitlePlaceholder')}
+        />
+
+        <div>
+          <p className="label">{t('promo.link')}</p>
+          <button
+            type="button"
+            onClick={onLink}
+            className="flex w-full items-center gap-3 rounded-xl border border-divider bg-bg-card px-4 py-3 text-left transition-colors duration-fast hover:bg-bg"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft-green text-primary">
+              {promo.pacoteId ? <Layers className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              {vinculoNome ? (
+                <>
+                  <span className="block text-xs text-ink-muted">
+                    {promo.servicoNome ? t('common.servico') : t('clidet.pkgFallback')}
+                  </span>
+                  <span className="block truncate font-semibold text-ink">{vinculoNome}</span>
+                </>
+              ) : (
+                <span className="block text-sm text-ink-muted">{t('promo.clickToLink')}</span>
+              )}
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
+          </button>
         </div>
 
-        <div className="space-y-3 md:col-span-2">
-          <Input
-            label={t('promo.titleLabel')}
-            value={promo.titulo}
-            onChange={(e) => onChange({ titulo: e.target.value })}
-          />
-          <Input
-            label={t('promo.subtitleLabel')}
-            value={promo.subtitulo}
-            onChange={(e) => onChange({ subtitulo: e.target.value })}
-            placeholder={t('promo.subtitlePlaceholder')}
-          />
-          <div>
-            <label className="label">{t('promo.link')}</label>
-            <button
-              type="button"
-              onClick={onLink}
-              className="flex w-full items-center gap-3 rounded-lg border border-divider bg-bg-card px-4 py-3 text-left hover:bg-bg"
-            >
-              <span className="rounded-md bg-primary/10 p-2 text-primary">
-                {promo.pacoteId ? <Layers className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-              </span>
-              <div className="flex-1 min-w-0">
-                {promo.servicoNome ? (
-                  <>
-                    <p className="text-xs text-ink-muted">{t('common.servico')}</p>
-                    <p className="font-semibold text-primary">{promo.servicoNome}</p>
-                  </>
-                ) : promo.pacoteNome ? (
-                  <>
-                    <p className="text-xs text-ink-muted">{t('clidet.pkgFallback')}</p>
-                    <p className="font-semibold text-primary">{promo.pacoteNome}</p>
-                  </>
-                ) : (
-                  <p className="text-sm text-ink-muted">{t('promo.clickToLink')}</p>
-                )}
-              </div>
-              <Link2 className="h-4 w-4 text-accent" />
-              <ChevronRight className="h-4 w-4 text-accent" />
-            </button>
+        <div className="flex items-center gap-3 border-t border-divider pt-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-primary">{t('promo.showOnHome')}</p>
+            <p className="text-sm text-ink-muted">{t('promo.showOnHomeHint')}</p>
           </div>
+          <Toggle checked={promo.ativo} onChange={(v) => onChange({ ativo: v })} label={t('promo.showOnHome')} />
         </div>
       </div>
-    </Card>
+    </article>
   );
 }
 
@@ -483,61 +485,77 @@ function LinkModal({
         onChange={(e) => setSearch(e.target.value)}
       />
       {current && (current.servicoId || current.pacoteId) && (
-        <button type="button"
+        <button
+          type="button"
           onClick={() => onPick('clear')}
-          className="mt-3 inline-flex items-center gap-2 rounded-md bg-status-error-light px-3 py-2 text-xs font-bold text-status-error hover:opacity-90"
+          className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
         >
-          <X className="h-3 w-3" /> {t('promo.removeCurrentLink')}
+          <X className="h-4 w-4" /> {t('promo.removeCurrentLink')}
         </button>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div>
-          <p className="eyebrow mb-2">
-            <Sparkles className="mr-1 inline h-3 w-3" /> {t('nav.servicos')}
-          </p>
-          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-bg-card">
-            {filteredServices.map((s) => (
-              <li key={s.id}>
-                <button type="button"
-                  onClick={() => onPick('servico', s.id, s.nome)}
-                  className={cn(
-                    'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
-                    current?.servicoId === s.id && 'bg-primary/5 font-bold text-primary'
-                  )}
-                >
-                  {s.nome}
-                </button>
-              </li>
-            ))}
-            {filteredServices.length === 0 && (
-              <li className="px-3 py-2 text-xs text-ink-muted">{t('promo.noServiceFound')}</li>
-            )}
-          </ul>
-        </div>
-        <div>
-          <p className="eyebrow mb-2">
-            <Layers className="mr-1 inline h-3 w-3" /> {t('prof.novoag.packages')}
-          </p>
-          <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-lg border border-divider bg-bg-card">
-            {filteredPacotes.map((p) => (
-              <li key={p.id}>
-                <button type="button"
-                  onClick={() => onPick('pacote', p.id, p.titulo)}
-                  className={cn(
-                    'flex w-full items-center px-3 py-2 text-left text-sm hover:bg-bg',
-                    current?.pacoteId === p.id && 'bg-primary/5 font-bold text-primary'
-                  )}
-                >
-                  {p.titulo}
-                </button>
-              </li>
-            ))}
-            {filteredPacotes.length === 0 && (
-              <li className="px-3 py-2 text-xs text-ink-muted">{t('promo.noPackageFound')}</li>
-            )}
-          </ul>
-        </div>
+        <ListaVinculo
+          titulo={t('nav.servicos')}
+          icone={<Sparkles className="h-4 w-4" />}
+          vazio={t('promo.noServiceFound')}
+          itens={filteredServices.map((s) => ({ id: s.id, nome: s.nome }))}
+          selecionado={current?.servicoId ?? null}
+          onPick={(id, nome) => onPick('servico', id, nome)}
+        />
+        <ListaVinculo
+          titulo={t('prof.novoag.packages')}
+          icone={<Layers className="h-4 w-4" />}
+          vazio={t('promo.noPackageFound')}
+          itens={filteredPacotes.map((p) => ({ id: p.id, nome: p.titulo }))}
+          selecionado={current?.pacoteId ?? null}
+          onPick={(id, nome) => onPick('pacote', id, nome)}
+        />
       </div>
     </Modal>
+  );
+}
+
+function ListaVinculo({
+  titulo,
+  icone,
+  vazio,
+  itens,
+  selecionado,
+  onPick,
+}: {
+  titulo: string;
+  icone: ReactNode;
+  vazio: string;
+  itens: { id: string; nome: string }[];
+  selecionado: string | null;
+  onPick: (id: string, nome: string) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+        {icone} {titulo}
+      </p>
+      <ul className="max-h-72 divide-y divide-divider overflow-y-auto rounded-xl border border-divider bg-bg-card">
+        {itens.map((i) => {
+          const ativo = selecionado === i.id;
+          return (
+            <li key={i.id}>
+              <button
+                type="button"
+                onClick={() => onPick(i.id, i.nome)}
+                className={cn(
+                  'flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-ink transition-colors duration-fast hover:bg-bg',
+                  ativo && 'bg-soft-green font-semibold text-primary',
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">{i.nome}</span>
+                {ativo && <Check className="h-4 w-4 shrink-0 text-accent" />}
+              </button>
+            </li>
+          );
+        })}
+        {itens.length === 0 && <li className="px-4 py-3 text-sm text-ink-muted">{vazio}</li>}
+      </ul>
+    </div>
   );
 }
