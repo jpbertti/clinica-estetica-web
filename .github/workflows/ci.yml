@@ -22,15 +22,15 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Mesma versão do ambiente de desenvolvimento (npm 11). O npm 10 do
+          # Node 20 rejeita o lock atual (esbuild aninhado do vite do vitest).
+          node-version: 24
           cache: npm
 
-      # Usamos `npm install` (e não `npm ci`) porque o package-lock.json é
-      # gerado no Windows; o `npm ci` no Linux do runner pode rejeitar o lock
-      # por diferenças nas dependências opcionais por plataforma (rollup/esbuild).
-      # `npm install` respeita o lock e tolera essas diferenças.
+      # `npm ci` instala exatamente o que está no package-lock.json (e falha se o
+      # lock estiver desatualizado), para o CI testar as mesmas versões de sempre.
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Type-check
         run: npm run typecheck
@@ -50,3 +50,31 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
           VITE_APP_ENV: production
           VITE_APP_VERSION: ${{ github.sha }}
+
+  # Regras de segurança do banco (RLS, RPCs, travas de dinheiro): monta um banco
+  # do zero só com as migrations, carrega o seed demo e roda supabase/tests/.
+  # Não toca no banco de produção.
+  database:
+    name: Testes do banco
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Banco local com as migrations
+        run: supabase db start
+
+      - name: Seed demo
+        run: psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/dev/seed_demo.sql
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Testes (supabase/tests)
+        run: bash scripts/ci/testes-banco.sh
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
