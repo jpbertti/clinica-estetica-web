@@ -22,7 +22,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Mesma versão do ambiente de desenvolvimento (npm 11). O npm 10 do
+          # Node 20 rejeita o lock atual (esbuild aninhado do vite do vitest).
+          node-version: 24
           cache: npm
 
       # `npm ci` instala exatamente o que está no package-lock.json (e falha se o
