@@ -23,7 +23,11 @@
 -- Atualização de 21/11/2026: o fim deste arquivo traz, em ordem, todas as
 -- migrations de supabase/migrations/ posteriores à baseline (Fase 1 e ajustes).
 -- Assim ele monta do zero o mesmo banco que está em produção. Regra: toda
--- migration nova entra também aqui, no fim, na seção "MIGRATIONS INCORPORADAS".
+-- migration nova entra também aqui, no fim, na seção "MIGRATIONS INCORPORADAS",
+-- com o marcador "-- >>> <arquivo>.sql". A regra é conferida a cada PR:
+--   * src/theme/estrutura-completa.test.ts: marcadores na ordem e conteúdo igual;
+--   * CI "Estrutura completa": roda este arquivo num banco vazio, passa os
+--     testes de supabase/tests e compara o schema com o das migrations.
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -5805,9 +5809,9 @@ UPDATE public.dashboard_atividades
  WHERE titulo LIKE '%—%';
 
 
--- ===========================================================================
--- Migration 20261125000000_cupons_duracao_planos.sql
--- ===========================================================================
+-- ============================================================================
+-- >>> 20261125000000_cupons_duracao_planos.sql
+-- ============================================================================
 -- ===========================================================================
 -- Cupons: duração do desconto e restrição por plano/ciclo (idempotente)
 -- ---------------------------------------------------------------------------
@@ -5889,6 +5893,9 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION public.validar_cupom(text, uuid, text) TO anon, authenticated;
 
+-- ============================================================================
+-- >>> 20261126000000_cliente_cancela_pacote.sql
+-- ============================================================================
 -- ============================================================================
 -- Cliente cancela o próprio pacote
 -- ----------------------------------------------------------------------------
