@@ -275,7 +275,7 @@ export function validateProcedimento(v: ProcedimentoFormValues, t: TFn): string 
   if (v.nome.trim().length < 2) return t('procf.invalidName');
   if (!v.categoriaId) return t('procf.selectCategory');
   if (v.preco <= 0) return t('procf.priceGtZero');
-  if (v.duracaoMinutos < 5) return t('procf.invalidDuration');
+  if (v.duracaoMinutos < 5 || v.duracaoMinutos > 720) return t('procf.invalidDuration');
   if (v.precoPromocional != null && v.precoPromocional >= v.preco)
     return t('procf.promoLessThanPrice');
   return null;
