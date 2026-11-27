@@ -19,6 +19,9 @@ for f in supabase/tests/*.sql; do
   resultado="$(printf '%s\n' "$saida" | grep -m1 'RESULTADO:' || true)"
   if [[ -z "$resultado" ]]; then
     echo "::error file=$f::Não terminou com RESULTADO (erro antes do fim do teste)"
+    echo "Primeiro erro:"
+    printf '%s\n' "$saida" | grep -m1 -A3 'ERROR' || true
+    echo "Final da saída:"
     printf '%s\n' "$saida" | tail -n 20
     falhou=1
   elif [[ "$resultado" =~ RESULTADO:\ ([0-9]+)\ teste\(s\),\ 0\ falha\(s\) ]]; then
