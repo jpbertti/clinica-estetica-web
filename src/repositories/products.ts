@@ -15,6 +15,9 @@ const mapProduct = (row: any): ProductModel => ({
   ativo: row.ativo ?? true,
   dataVencimento: row.data_vencimento,
   codigoBarras: row.codigo_barras,
+  precoPromocional: row.preco_promocional != null ? Number(row.preco_promocional) : null,
+  dataInicioPromocao: row.data_inicio_promocao ?? null,
+  dataFimPromocao: row.data_fim_promocao ?? null,
 });
 
 export const productsRepo = {
@@ -50,6 +53,9 @@ export const productsRepo = {
       ativo: input.ativo ?? true,
       data_vencimento: input.dataVencimento,
       codigo_barras: input.codigoBarras ?? null,
+      preco_promocional: input.precoPromocional ?? null,
+      data_inicio_promocao: input.precoPromocional ? input.dataInicioPromocao ?? null : null,
+      data_fim_promocao: input.precoPromocional ? input.dataFimPromocao ?? null : null,
     };
     // Sempre incluir clinica_id: o upsert roda como INSERT...ON CONFLICT, e a RLS
     // (WITH CHECK is_clinic_admin(clinica_id)) é avaliada sobre a linha proposta —
@@ -95,7 +101,10 @@ export const productsRepo = {
     return rows;
   },
 
-  /** Registra venda em `vendas_produtos` e decrementa estoque. */
+  /**
+   * Registra venda em `vendas_produtos`. O banco recalcula preço (promoção
+   * valendo ou preço normal), total e estoque; o valor enviado é só referência.
+   */
   async registerSale(input: {
     clinicaId: string;
     produtoId: string;

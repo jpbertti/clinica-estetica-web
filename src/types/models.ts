@@ -344,16 +344,26 @@ export interface ServiceModel {
   dataFimPromocao?: string | null;
 }
 
-export const isServicePromo = (s: ServiceModel, now = new Date()): boolean => {
-  if (s.precoPromocional == null || s.precoPromocional >= s.preco) return false;
-  if (s.dataInicioPromocao && new Date(s.dataInicioPromocao) > now) return false;
-  if (s.dataFimPromocao) {
-    const end = new Date(s.dataFimPromocao);
+/** Promoção valendo agora: preço menor, já começou e não passou do dia do fim. */
+export const isPromoVigente = (
+  preco: number,
+  promo: number | null | undefined,
+  inicio: string | null | undefined,
+  fim: string | null | undefined,
+  now = new Date(),
+): boolean => {
+  if (promo == null || promo >= preco) return false;
+  if (inicio && new Date(inicio) > now) return false;
+  if (fim) {
+    const end = new Date(fim);
     end.setHours(23, 59, 59, 999);
     if (end < now) return false;
   }
   return true;
 };
+
+export const isServicePromo = (s: ServiceModel, now = new Date()): boolean =>
+  isPromoVigente(s.preco, s.precoPromocional, s.dataInicioPromocao, s.dataFimPromocao, now);
 
 export interface PacoteTemplateModel {
   id: string;
@@ -453,7 +463,17 @@ export interface ProductModel {
   ativo: boolean;
   dataVencimento?: string | null;
   codigoBarras?: string | null;
+  precoPromocional?: number | null;
+  dataInicioPromocao?: string | null;
+  dataFimPromocao?: string | null;
 }
+
+export const isProductPromo = (p: ProductModel, now = new Date()): boolean =>
+  isPromoVigente(p.precoVenda, p.precoPromocional, p.dataInicioPromocao, p.dataFimPromocao, now);
+
+/** Preço que vale na venda agora (o banco usa a mesma regra). */
+export const precoVigenteProduto = (p: ProductModel, now = new Date()): number =>
+  isProductPromo(p, now) ? Number(p.precoPromocional) : p.precoVenda;
 
 export type CaixaStatus = 'aberto' | 'fechado';
 

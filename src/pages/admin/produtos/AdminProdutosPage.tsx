@@ -20,7 +20,7 @@ import { productsRepo } from '@/repositories/products';
 import { caixaRepo } from '@/repositories/caixa';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
-import type { ProductModel, ProfessionalModel, ProfileModel } from '@/types/models';
+import { isProductPromo, precoVigenteProduto, type ProductModel, type ProfessionalModel, type ProfileModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
@@ -247,7 +247,10 @@ export default function AdminProdutosPage() {
                       rodape={
                         <>
                           <div className="flex min-w-0 gap-6">
-                            <ItemDado rotulo={t('prod.price')} valor={currency(p.precoVenda)} />
+                            <ItemDado
+                              rotulo={isProductPromo(p) ? t('prod.promoPrice') : t('prod.price')}
+                              valor={<PrecoProduto p={p} />}
+                            />
                             <ItemDado
                               rotulo={t('prod.stock')}
                               valor={t('prod.units', { n: p.estoqueAtual })}
@@ -335,7 +338,7 @@ export default function AdminProdutosPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-primary">{p.nome}</p>
-                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {currency(p.precoVenda)}</p>
+                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {currency(precoVigenteProduto(p))}</p>
                   </span>
                 </button>
               ))}
@@ -495,7 +498,9 @@ function SellProductModal({
 
   if (!product) return null;
 
-  const total = qty * product.precoVenda;
+  // O banco cobra o preço que estiver valendo (promoção ou normal).
+  const precoUnit = precoVigenteProduto(product);
+  const total = Number((qty * precoUnit).toFixed(2));
   const handleSave = async () => {
     if (qty <= 0 || qty > product.estoqueAtual) {
       toast.error(t('prod.invalidQty'));
@@ -513,7 +518,7 @@ function SellProductModal({
         clinicaId: clinicaAtivaId,
         produtoId: product.id,
         quantidade: qty,
-        valorUnitario: product.precoVenda,
+        valorUnitario: precoUnit,
         caixaId: caixa.id,
         clienteId: clienteId || null,
         profissionalId: profissionalId || null,
@@ -579,7 +584,7 @@ function SellProductModal({
             <Plus className="h-4 w-4" />
           </button>
           <span className="ml-auto text-xs text-ink-muted">
-            {product.estoqueAtual} {t('prod.inStock')} · {currency(product.precoVenda)} {t('prod.eachUnit')}
+            {product.estoqueAtual} {t('prod.inStock')} · <PrecoProduto p={product} /> {t('prod.eachUnit')}
           </span>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
@@ -648,6 +653,17 @@ function SellProductModal({
         setClienteNome(c?.nomeCompleto ?? '');
       }}
     />
+    </>
+  );
+}
+
+/** Preço que vale agora; em promoção, o normal aparece riscado ao lado. */
+function PrecoProduto({ p }: { p: ProductModel }) {
+  if (!isProductPromo(p)) return <>{currency(p.precoVenda)}</>;
+  return (
+    <>
+      <span className="text-primary">{currency(precoVigenteProduto(p))}</span>{' '}
+      <span className="font-normal text-ink-muted line-through">{currency(p.precoVenda)}</span>
     </>
   );
 }

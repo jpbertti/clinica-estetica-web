@@ -41,6 +41,11 @@ export default function AdminAddEditProdutoPage() {
   const [descricao, setDescricao] = useState(initial?.descricao ?? '');
   const [precoVenda, setPrecoVenda] = useState<number>(initial?.precoVenda ?? 0);
   const [precoCusto, setPrecoCusto] = useState<number | null>(initial?.precoCusto ?? null);
+  const [precoPromocional, setPrecoPromocional] = useState<number | null>(initial?.precoPromocional ?? null);
+  const [dataInicioPromocao, setDataInicioPromocao] = useState<string>(
+    initial?.dataInicioPromocao?.slice(0, 10) ?? ''
+  );
+  const [dataFimPromocao, setDataFimPromocao] = useState<string>(initial?.dataFimPromocao?.slice(0, 10) ?? '');
   const [codigoBarras, setCodigoBarras] = useState<string>(initial?.codigoBarras ?? '');
   const [estoqueAtual, setEstoqueAtual] = useState<number>(initial?.estoqueAtual ?? 0);
   const [estoqueMinimo, setEstoqueMinimo] = useState<number>(initial?.estoqueMinimo ?? 1);
@@ -51,7 +56,7 @@ export default function AdminAddEditProdutoPage() {
   const [imagemUrl, setImagemUrl] = useState<string | null>(initial?.imagemUrl ?? null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ nome?: string; precoVenda?: string }>({});
+  const [errors, setErrors] = useState<{ nome?: string; precoVenda?: string; promo?: string }>({});
 
   useEffect(() => {
     if (!isEdit) return;
@@ -73,11 +78,16 @@ export default function AdminAddEditProdutoPage() {
     r.readAsDataURL(file);
   };
 
+  const temPromo = precoPromocional != null && precoPromocional > 0;
+
   const handleSave = async () => {
-    const newErrors: { nome?: string; precoVenda?: string } = {};
+    const newErrors: { nome?: string; precoVenda?: string; promo?: string } = {};
     if (!nome.trim()) newErrors.nome = t('common.requiredField');
     if (precoVenda <= 0) newErrors.precoVenda = t('common.requiredField');
-    if (newErrors.nome || newErrors.precoVenda) {
+    if (temPromo && precoPromocional! >= precoVenda) newErrors.promo = t('procf.promoLessThanPrice');
+    else if (temPromo && dataInicioPromocao && dataFimPromocao && dataFimPromocao < dataInicioPromocao)
+      newErrors.promo = t('prodf.promoEndBeforeStart');
+    if (newErrors.nome || newErrors.precoVenda || newErrors.promo) {
       setErrors(newErrors);
       return;
     }
@@ -104,6 +114,9 @@ export default function AdminAddEditProdutoPage() {
         imagemUrl: imagem,
         ativo,
         dataVencimento: dataVencimento || null,
+        precoPromocional: temPromo ? precoPromocional : null,
+        dataInicioPromocao: temPromo ? dataInicioPromocao || null : null,
+        dataFimPromocao: temPromo ? dataFimPromocao || null : null,
       });
       toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
@@ -210,7 +223,8 @@ export default function AdminAddEditProdutoPage() {
         <section>
           <p className="eyebrow">{t('prodf.priceEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prodf.prices')}</h2>
-          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+          <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
+          <div className="grid grid-cols-2 gap-3">
             <MoneyInput
               label={t('prodf.salePriceLabel')}
               value={precoVenda}
@@ -226,6 +240,36 @@ export default function AdminAddEditProdutoPage() {
               onChange={setPrecoCusto}
               hint={t('form.optional')}
             />
+          </div>
+          <MoneyInput
+            label={t('procf.promoPrice')}
+            value={precoPromocional}
+            onChange={(v) => {
+              setPrecoPromocional(v);
+              if (errors.promo) setErrors((p) => ({ ...p, promo: undefined }));
+            }}
+            hint={temPromo ? t('prodf.promoDatesHint') : t('procf.promoHint')}
+            error={
+              errors.promo ??
+              (temPromo && precoPromocional! >= precoVenda ? t('procf.promoLessThanPrice') : undefined)
+            }
+          />
+          {temPromo && (
+            <div className="anim-swap grid grid-cols-2 gap-3">
+              <Input
+                label={t('procf.promoStart')}
+                type="date"
+                value={dataInicioPromocao}
+                onChange={(e) => setDataInicioPromocao(e.target.value)}
+              />
+              <Input
+                label={t('procf.promoEnd')}
+                type="date"
+                value={dataFimPromocao}
+                onChange={(e) => setDataFimPromocao(e.target.value)}
+              />
+            </div>
+          )}
           </div>
         </section>
 
