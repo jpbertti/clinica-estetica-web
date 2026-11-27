@@ -38,9 +38,11 @@ export function FaixaClinicaSuspensa({ admin }: FaixaProps) {
   const navigate = useNavigate();
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-status-error/30 bg-status-error-light px-4 py-2 text-sm text-status-error md:px-6">
-      <Lock className="h-4 w-4 shrink-0" />
-      <span>
-        <b>{t('tb.suspended')}</b> {admin ? t('tb.suspendedAdmin') : t('tb.suspendedTeam')}
+      <span className="flex min-w-0 flex-1 items-start gap-2">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          <b>{t('tb.suspended')}</b> {admin ? t('tb.suspendedAdmin') : t('tb.suspendedTeam')}
+        </span>
       </span>
       {admin && (
         <button
