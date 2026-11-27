@@ -74,10 +74,10 @@ BEGIN
         RAISE EXCEPTION 'Rode o seed demo antes (bella-estetica e renova completas).';
     END IF;
 
-    -- p1 sem permissão de caixa, com comissão de 10%.
+    -- p1 sem permissão de caixa e sem comissão (a comissão entra no C7).
     UPDATE public.profissional_clinicas SET permissoes = '{}'::jsonb
      WHERE profissional_id = p1 AND clinica_id = c1;
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = p1;
+    UPDATE public.perfis SET comissao_agendamentos_percentual = 0 WHERE id = p1;
 
     -- Dois clientes de teste.
     INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
@@ -286,17 +286,30 @@ SELECT pg_temp.ok('C6 alternar o status várias vezes não gasta o pacote', sess
                   format('sessoes=%s status=%s', sessoes_realizadas, status))
   FROM public.pacotes_contratados WHERE id = pg_temp.id('k_cli1');
 
--- Pacote de 1 sessão: finaliza ao concluir e volta a ativo ao desfazer.
+-- Pacote de 1 sessão, profissional com 10% de comissão: finaliza ao concluir
+-- e volta a ativo ao desfazer. (Antes, concluir com comissão quebrava em
+-- ROUND(double precision, integer).)
+UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = pg_temp.id('p1');
 SELECT pg_temp.como(pg_temp.id('p1'));
-UPDATE public.agendamentos SET status = 'concluido' WHERE id = pg_temp.id('ag3');
+DO $$
+DECLARE v_err TEXT;
+BEGIN
+    BEGIN
+        UPDATE public.agendamentos SET status = 'concluido' WHERE id = pg_temp.id('ag3');
+    EXCEPTION WHEN OTHERS THEN v_err := SQLERRM;
+    END;
+    PERFORM pg_temp.ok('C7 concluir sessão de pacote com comissão funciona', v_err IS NULL, v_err);
+END $$;
 RESET ROLE;
-SELECT pg_temp.ok('C7 última sessão finaliza o pacote', sessoes_realizadas = 1 AND status = 'finalizado',
-                  format('sessoes=%s status=%s', sessoes_realizadas, status))
-  FROM public.pacotes_contratados WHERE id = pg_temp.id('k_um');
+SELECT pg_temp.ok('C8 última sessão finaliza o pacote e paga a comissão da sessão',
+                  k.sessoes_realizadas = 1 AND k.status = 'finalizado' AND a.valor_comissao = 30,
+                  format('sessoes=%s status=%s comissao=%s', k.sessoes_realizadas, k.status, a.valor_comissao))
+  FROM public.pacotes_contratados k, public.agendamentos a
+ WHERE k.id = pg_temp.id('k_um') AND a.id = pg_temp.id('ag3');
 SELECT pg_temp.como(pg_temp.id('p1'));
 UPDATE public.agendamentos SET status = 'confirmado' WHERE id = pg_temp.id('ag3');
 RESET ROLE;
-SELECT pg_temp.ok('C8 desfazer a última sessão reabre o pacote', sessoes_realizadas = 0 AND status = 'ativo',
+SELECT pg_temp.ok('C9 desfazer a última sessão reabre o pacote', sessoes_realizadas = 0 AND status = 'ativo',
                   format('sessoes=%s status=%s', sessoes_realizadas, status))
   FROM public.pacotes_contratados WHERE id = pg_temp.id('k_um');
 
