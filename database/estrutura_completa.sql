@@ -6409,7 +6409,7 @@ ALTER TABLE public.servicos
 --      ao atendimento de outro paciente.
 --
 -- Correção:
--- 1. Cliente da clínica = tem agendamento ou pacote nela. Termo, álbum e
+-- 1. Cliente da clínica = tem agendamento, pacote ou lista de espera nela. Termo, álbum e
 --    ficha só são criados para cliente da clínica; o atendimento informado
 --    precisa ser dessa clínica e desse cliente; o profissional, membro dela.
 -- 2. Depois de criado, o registro não muda de clínica nem de cliente. Troca
@@ -6422,18 +6422,8 @@ ALTER TABLE public.servicos
 -- ----------------------------------------------------------------------------
 -- 1. Checagem comum
 -- ----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.fn_cliente_da_clinica(p_cliente UUID, p_clinica UUID)
-RETURNS BOOLEAN
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = ''
-AS $$
-    SELECT EXISTS (SELECT 1 FROM public.agendamentos
-                    WHERE cliente_id = p_cliente AND clinica_id = p_clinica)
-        OR EXISTS (SELECT 1 FROM public.pacotes_contratados
-                    WHERE cliente_id = p_cliente AND clinica_id = p_clinica);
-$$;
-REVOKE ALL ON FUNCTION public.fn_cliente_da_clinica(UUID, UUID) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.fn_cliente_da_clinica(UUID, UUID) TO authenticated, service_role;
+-- Usa public.fn_cliente_da_clinica(clinica, cliente) de
+-- 20261120040000_fase1_dados_publicos.sql (agendamento, pacote ou lista de espera).
 
 -- Valida o vínculo de um registro clínico. Só para pedidos do app; o servidor
 -- e o super admin passam direto.
@@ -6446,7 +6436,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-    IF p_op = 'INSERT' AND NOT public.fn_cliente_da_clinica(p_cliente, p_clinica) THEN
+    IF p_op = 'INSERT' AND NOT public.fn_cliente_da_clinica(p_clinica, p_cliente) THEN
         RAISE EXCEPTION 'Esta pessoa não é cliente desta clínica.'
             USING ERRCODE = 'insufficient_privilege';
     END IF;
