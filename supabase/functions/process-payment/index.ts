@@ -90,12 +90,19 @@ Deno.serve(async (req: Request) => {
   // Agendamento + autorização (o cliente só paga o próprio).
   const { data: ag, error: agErr } = await svc
     .from('agendamentos')
-    .select('id, clinica_id, cliente_id, valor_total, valor_original, pago')
+    .select('id, clinica_id, cliente_id, valor_total, valor_original, pago, status, data_hora')
     .eq('id', appointmentId)
     .maybeSingle();
   if (agErr || !ag) return fail('appointment_not_found');
   if (ag.cliente_id !== user.id) return fail('forbidden');
   if (ag.pago) return fail('already_paid');
+  // Só agendamento ativo e futuro recebe pagamento online.
+  if (
+    (ag.status !== 'pendente' && ag.status !== 'confirmado') ||
+    !(new Date(ag.data_hora).getTime() > Date.now())
+  ) {
+    return fail('appointment_not_payable', 'Este agendamento não está mais disponível para pagamento.');
+  }
 
   // Config de pagamento da clínica (a chave de API vem do Vault).
   const { data: cfgRow } = await svc
@@ -189,14 +196,13 @@ Deno.serve(async (req: Request) => {
     if (txErr) throw txErr;
 
     // Cartão aprovado na hora → já marca o agendamento pago.
-    if (confirmed) {
-      await markAppointmentPaid(svc, {
-        agendamento_id: appointmentId,
-        metodo,
-        tipo,
-        parcelas: Number(parcelas) || 1,
-        valor,
-      });
+    // Se o agendamento mudou durante a cobrança, ele não é confirmado e fica
+    // marcado para a clínica devolver o valor.
+    if (confirmed && !(await markAppointmentPaid(svc, tx.id))) {
+      return fail(
+        'appointment_not_payable',
+        'O agendamento mudou durante o pagamento. A clínica vai devolver o valor.',
+      );
     }
 
     return json({

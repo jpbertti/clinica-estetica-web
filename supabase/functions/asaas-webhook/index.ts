@@ -16,7 +16,7 @@
 //   3. Cada evento é processado uma vez (tabela asaas_webhook_eventos).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
+import { markAppointmentPaid, markAppointmentRefunded } from '../_shared/appointmentPayment.ts';
 import {
   getPayment,
   isPaidStatus,
@@ -106,11 +106,12 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, skipped: 'valor_divergente' });
       }
       if (tx.status !== 'confirmado') {
-        await svc.from('pagamentos_transacoes').update({ status: 'confirmado' }).eq('id', tx.id);
-        await markAppointmentPaid(svc, tx);
+        // Marca a transação e aplica no agendamento (só se ainda estiver ativo).
+        await markAppointmentPaid(svc, tx.id);
       }
     } else if (isRefundStatus(status)) {
-      await svc.from('pagamentos_transacoes').update({ status: 'estornado' }).eq('id', tx.id);
+      // Desfaz o pagamento do agendamento, o caixa e os pontos.
+      await markAppointmentRefunded(svc, tx.id);
     } else if (status === 'OVERDUE' || status === 'DELETED') {
       if (tx.status !== 'confirmado') {
         await svc.from('pagamentos_transacoes').update({ status: 'falhou' }).eq('id', tx.id);
