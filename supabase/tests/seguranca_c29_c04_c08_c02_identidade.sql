@@ -104,14 +104,16 @@ END $$;
 SELECT pg_temp.como(pg_temp.id('cli'));
 SELECT pg_temp.chamar(format(
     'UPDATE public.perfis SET email = %L WHERE id = %L', 'VITIMA.C29@seguranca.test', pg_temp.id('cli')));
+SELECT pg_temp.chamar(format(
+    'UPDATE public.perfis SET telefone = %L WHERE id = %L', '(11) 95555-0292', pg_temp.id('cli')));
+RESET ROLE;
 SELECT pg_temp.ok('I1 cliente não troca o próprio e-mail direto no perfil (vai pelo login)',
                   (pg_temp.perfil(pg_temp.id('cli'))).email = 'cliente.c29@seguranca.test',
                   (pg_temp.perfil(pg_temp.id('cli'))).email);
-SELECT pg_temp.chamar(format(
-    'UPDATE public.perfis SET telefone = %L WHERE id = %L', '(11) 95555-0292', pg_temp.id('cli')));
 SELECT pg_temp.ok('I2 cliente não usa o telefone de outra conta',
                   (pg_temp.perfil(pg_temp.id('cli'))).telefone = '(11) 95555-0291',
                   (pg_temp.perfil(pg_temp.id('cli'))).telefone);
+SELECT pg_temp.como(pg_temp.id('cli'));
 SELECT pg_temp.ok('I3 cliente troca para um telefone livre',
                   pg_temp.chamar(format('UPDATE public.perfis SET telefone = %L, nome_completo = %L WHERE id = %L',
                                         '11955550299', 'Cliente C29 Novo', pg_temp.id('cli'))) IS NULL);
