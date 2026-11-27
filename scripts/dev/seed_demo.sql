@@ -2,7 +2,7 @@
 -- SEED DE DEMONSTRAÇÃO
 -- ----------------------------------------------------------------------------
 -- Cria dados de teste:
---   * 1 super admin  (joaobertty@gmail.com / 123456)
+--   * 1 super admin  (super@demo.com / 123456)
 --   * 3 clínicas
 --   * 1 admin por clínica   (admin.<slug>@demo.com / 123456)
 --   * 2 profissionais por clínica          (senha 123456)
@@ -158,8 +158,8 @@ BEGIN
   -- ----------------------------------------------------------------------
   -- Super admin (sem vínculo de clínica).
   -- ----------------------------------------------------------------------
-  v_sa_id := pg_temp.seed_user('joaobertty@gmail.com', '123456', 'João Bertty', 'super_admin');
-  RAISE NOTICE 'Super admin: % (joaobertty@gmail.com / 123456)', v_sa_id;
+  v_sa_id := pg_temp.seed_user('super@demo.com', '123456', 'Super Admin Demo', 'super_admin');
+  RAISE NOTICE 'Super admin: % (super@demo.com / 123456)', v_sa_id;
 
   -- ----------------------------------------------------------------------
   -- 3 clínicas
