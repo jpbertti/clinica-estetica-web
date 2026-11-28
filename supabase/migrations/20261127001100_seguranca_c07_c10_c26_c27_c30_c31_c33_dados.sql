@@ -219,7 +219,11 @@ BEGIN
     END IF;
     SELECT a.profissional_id, a.status INTO v_prof, v_status
       FROM public.agendamentos a WHERE a.id = NEW.agendamento_id;
-    IF NOT FOUND OR v_status IS DISTINCT FROM 'concluido' THEN
+    IF NOT FOUND THEN
+        -- Agendamento de outra pessoa (a RLS não deixa ver).
+        RAISE EXCEPTION 'sem_permissao' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF v_status IS DISTINCT FROM 'concluido' THEN
         RAISE EXCEPTION 'Só é possível avaliar um atendimento concluído.' USING ERRCODE = 'check_violation';
     END IF;
     -- Profissional vem do agendamento. Clínica trocada fica para a RLS recusar
