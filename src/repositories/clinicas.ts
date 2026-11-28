@@ -18,6 +18,10 @@ const mapClinica = (row: any): ClinicaModel => ({
   criadoEm: row.criado_em,
 });
 
+// Colunas públicas de `clinicas` (o CPF/CNPJ não é legível pelo app).
+const CLINICA_COLS =
+  'id, nome_comercial, slug, endereco, cidade, uf, telefone, whatsapp, email_contato, descricao, logo_url, capa_url, ativo, criado_em';
+
 export const clinicasRepo = {
   /** Taxas e desconto máximo — só membros da clínica (RPC; não é público). */
   async getConfigFinanceira(clinicaId: string): Promise<{
@@ -46,7 +50,7 @@ export const clinicasRepo = {
   async listAtivas(): Promise<ClinicaModel[]> {
     const { data, error } = await supabase
       .from('clinicas')
-      .select('*, configuracoes_clinica(endereco, rua, numero, bairro, cidade, uf, logo_url)')
+      .select(`${CLINICA_COLS}, configuracoes_clinica(endereco, rua, numero, bairro, cidade, uf, logo_url)`)
       .eq('ativo', true)
       .order('nome_comercial');
     if (error) throw error;
@@ -77,7 +81,7 @@ export const clinicasRepo = {
   async listAll(): Promise<ClinicaModel[]> {
     const { data, error } = await supabase
       .from('clinicas')
-      .select('*')
+      .select(CLINICA_COLS)
       .order('nome_comercial');
     if (error) throw error;
     return (data ?? []).map(mapClinica);
@@ -86,7 +90,7 @@ export const clinicasRepo = {
   async getBySlug(slug: string): Promise<ClinicaModel | null> {
     const { data, error } = await supabase
       .from('clinicas')
-      .select('*')
+      .select(CLINICA_COLS)
       .eq('slug', slug)
       .maybeSingle();
     if (error) throw error;
@@ -96,7 +100,7 @@ export const clinicasRepo = {
   async getById(id: string): Promise<ClinicaModel | null> {
     const { data, error } = await supabase
       .from('clinicas')
-      .select('*')
+      .select(CLINICA_COLS)
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
@@ -122,7 +126,7 @@ export const clinicasRepo = {
     const { data, error } = await supabase
       .from('clinicas')
       .insert(payload)
-      .select('*')
+      .select(CLINICA_COLS)
       .single();
     if (error) throw error;
     return mapClinica(data);

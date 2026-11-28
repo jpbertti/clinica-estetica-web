@@ -80,7 +80,7 @@ São **dois fluxos separados**, em **contas Asaas distintas**:
 - Visão de **assinaturas/inadimplência no super admin**.
 
 **Para ativar (quando quiser ligar de verdade):**
-1. Rodar `database/migration_saas_billing.sql` no Supabase.
+1. Conferir que todas as migrations de `supabase/migrations/` já rodaram no Supabase.
 2. `supabase functions deploy subscription-create asaas-platform-webhook`.
 3. Secrets: `ASAAS_PLATFORM_API_KEY`, `ASAAS_PLATFORM_AMBIENTE`,
    `ASAAS_PLATFORM_WEBHOOK_TOKEN` (passo a passo no
@@ -205,12 +205,8 @@ configurações da clínica, NFS-e, promoções e horários globais.
   (sem domínio): criar monitor grátis (UptimeRobot/Better Stack/Instatus) com check HTTP em
   `…/functions/v1/health` (espera `200`); a página de status hospedada por eles dá histórico
   de uptime independente. Com domínio depois, apontar `status.seudominio.com` para lá.
-- **Migrações SQL** a rodar no Supabase (idempotentes; já espelhadas no
-  `estrutura_completa.sql` para bancos novos):
-  - `database/migration_pagamentos_config.sql`
-  - `database/migration_lgpd_consentimentos.sql`
-  - `database/migration_lgpd_direitos.sql`
-  - `database/migration_almoco_agendamento.sql` *(trigger `trg_check_almoco`: rejeita
-    agendamento sobre o intervalo de almoço do profissional — reforço server-side)*
+- **Migrações SQL:** só as de `supabase/migrations/`, em ordem (já espelhadas no
+  `estrutura_completa.sql` para bancos novos). Os SQLs avulsos antigos de `database/`
+  foram removidos: recriavam funções sem as correções de segurança.
 - **Backups:** agendar `scripts/db-backup.ps1` (diário, cópia off-site) e executar o
   **teste de restore** periodicamente (ver runbook), registrando o resultado.

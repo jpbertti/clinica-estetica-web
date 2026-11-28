@@ -33,7 +33,7 @@ export default function MeusProdutosPage() {
   const { data: purchases = EMPTY, isLoading: loading } = useQuery({
     queryKey: ['cliente', 'produtos', userId],
     enabled: !!userId,
-    queryFn: () => productsRepo.getPurchasesByClient(userId as string) as Promise<Purchase[]>,
+    queryFn: () => productsRepo.getMyPurchases() as Promise<Purchase[]>,
   });
 
   const dataCurta = (iso: string) =>

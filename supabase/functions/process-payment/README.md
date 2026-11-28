@@ -49,7 +49,7 @@ Painel Asaas → Integrações → Webhooks:
 ## CPF do cliente
 
 O Asaas exige **CPF/CNPJ** para criar o cliente. O CPF é coletado **uma única
-vez** no checkout online (modal `CpfModal`) e salvo em `perfis.cpf` (migration
-`database/migration_perfil_cpf.sql`). A função usa `perfis.cpf` (ou o `cpf` do
+vez** no checkout online (modal `CpfModal`) e salvo em `perfis.cpf` (coluna já criada
+pelas migrations de `supabase/migrations/`). A função usa `perfis.cpf` (ou o `cpf` do
 body como fallback) e retorna `cpf_required` se não houver — mas o frontend já
 garante o CPF antes de chegar ao checkout.
