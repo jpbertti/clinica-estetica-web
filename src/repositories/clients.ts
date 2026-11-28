@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfileModel } from '@/types/models';
-import { PERFIL_COLS } from '@/repositories/professionals';
+import { PERFIL_COLS } from '@/repositories/professionals';
+
 import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 
 export interface ClientWithStats extends ProfileModel {
@@ -21,7 +22,8 @@ function sanitizeSearch(search?: string): string {
 const mapClient = (row: any): ProfileModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
-  email: row.email,
+  // A busca não traz o e-mail de cliente de outra clínica achado pelo telefone.
+  email: row.email ?? '',
   telefone: row.telefone,
   tipo: row.tipo,
   cargo: row.cargo,
