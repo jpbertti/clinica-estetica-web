@@ -115,8 +115,9 @@ BEGIN
            (novo, 'Novo C3X',    'novo.c3x@seguranca.test',    '11955553003', 'cliente')
     ON CONFLICT (id) DO UPDATE SET tipo = EXCLUDED.tipo, email = EXCLUDED.email, telefone = EXCLUDED.telefone;
 
-    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
-    VALUES (c1, cli, p1, s1, timestamptz '2025-03-03 09:00:00-03', 100, 'concluido') RETURNING id INTO ag_conc;
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status, criado_em)
+    VALUES (c1, cli, p1, s1, timestamptz '2025-03-03 09:00:00-03', 100, 'concluido', timestamptz '2025-03-01 09:00:00-03')
+    RETURNING id INTO ag_conc;
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
     VALUES (c1, cli, p1, s1, timestamptz '2033-08-01 09:00:00-03', 100, 'pendente') RETURNING id INTO ag_pend;
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
@@ -294,10 +295,11 @@ SELECT pg_temp.ok('H1 cliente não marca em dia bloqueado',
     pg_temp.chamar(format(
         'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total) VALUES (%L, %L, %L, %L, %L, 100)',
         pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2033-08-10 10:00:00-03')) IS NOT NULL);
-SELECT pg_temp.ok('H2 cliente não marca no passado',
+-- chk_data_hora_futura compara com criado_em, que o cliente pode mandar antigo.
+SELECT pg_temp.ok('H2 cliente não marca no passado (nem mandando criado_em antigo)',
     pg_temp.chamar(format(
-        'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total) VALUES (%L, %L, %L, %L, %L, 100)',
-        pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2024-01-10 10:00:00-03')) IS NOT NULL);
+        'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, criado_em) VALUES (%L, %L, %L, %L, %L, 100, %L)',
+        pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2024-01-10 10:00:00-03', '2024-01-01 10:00:00-03')) IS NOT NULL);
 SELECT pg_temp.ok('H3 cliente marca normalmente em dia livre',
     pg_temp.chamar(format(
         'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total) VALUES (%L, %L, %L, %L, %L, 100)',
@@ -308,10 +310,13 @@ SELECT pg_temp.ok('H3 cliente marca normalmente em dia livre',
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.como(pg_temp.id('a1'));
-SELECT pg_temp.ok('H4 a equipe ainda lança atendimento passado',
+SELECT pg_temp.ok('H4 a equipe ainda encaixa atendimento em dia bloqueado',
     pg_temp.chamar(format(
         'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total) VALUES (%L, %L, %L, %L, %L, 100)',
-        pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2024-01-11 10:00:00-03')) IS NULL);
+        pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2033-08-10 15:00:00-03')) IS NULL,
+    pg_temp.chamar(format(
+        'INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total) VALUES (%L, %L, %L, %L, %L, 100)',
+        pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('p1'), pg_temp.id('s1'), '2033-08-10 17:00:00-03')));
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 
