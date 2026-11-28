@@ -8193,8 +8193,8 @@ BEGIN
     IF TG_OP = 'INSERT' AND NEW.metadata ? 'url' THEN
         v_url := NEW.metadata->>'url';
         IF jsonb_typeof(NEW.metadata->'url') <> 'string'
-           OR v_url !~ '^/'
-           OR v_url ~ '^/[/\]' THEN
+           OR left(v_url, 1) <> '/'
+           OR left(v_url, 2) IN ('//', '/' || chr(92)) THEN
             NEW.metadata := NEW.metadata - 'url';
         END IF;
     END IF;
