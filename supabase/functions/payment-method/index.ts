@@ -150,6 +150,7 @@ Deno.serve(async (req: Request) => {
         email: clinica.email_contato ?? user.email,
         cpfCnpj,
         mobilePhone: phone,
+        externalReference: clinicaId,
       }));
 
       const tok = await tokenizeCard(ambiente, apiKey, {

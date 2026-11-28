@@ -33,7 +33,7 @@ import {
   type FormaAssinatura,
 } from '../_shared/asaas.ts';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
-import { aplicarCupomNaCobranca, calcularDesconto, cupomValido, type CupomRow } from '../_shared/cupom.ts';
+import { aplicarCupomNaCobranca, calcularDesconto, type CupomRow } from '../_shared/cupom.ts';
 
 const CICLO_PT: Record<string, string> = { mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' };
 const FORMA_PT: Record<string, string> = { cartao: 'cartão', pix: 'PIX', boleto: 'boleto' };
@@ -110,16 +110,13 @@ Deno.serve(async (req: Request) => {
   const { data: planoRow } = await svc.from('planos_assinatura').select('nome').eq('id', planoId).maybeSingle();
   const planoNome = planoRow?.nome ?? 'Plano';
 
-  // Cupom de desconto. Validação no servidor (ativo, validade, usos, plano e ciclo).
+  // Cupom de desconto: resgatado mais abaixo, pela RPC fn_cupom_plataforma_resgatar
+  // (código exato, um resgate por clínica, usos contado na hora; C18 e C19).
   // Vale nas N primeiras cobranças (cupons.duracao_cobrancas; NULL = todas).
   const cupomCodigo = (body?.cupom as string | undefined)?.trim();
   let cupomRow: CupomRow | null = null;
-  if (cupomCodigo) {
-    const { data: c } = await svc.from('cupons').select('*').ilike('codigo', cupomCodigo).maybeSingle();
-    if (cupomValido(c, planoId, ciclo)) cupomRow = c;
-  }
-  const desconto = cupomRow ? calcularDesconto(cupomRow.tipo, Number(cupomRow.valor), valor) : 0;
-  const valorComDesconto = Math.max(0, Math.round((valor - desconto) * 100) / 100);
+  let desconto = 0;
+  let valorComDesconto = valor;
   // Cópia do cupom na assinatura (as próximas cobranças usam esta cópia).
   const cupomNaAssinatura = (jaUsadas: number) =>
     cupomRow
@@ -131,9 +128,13 @@ Deno.serve(async (req: Request) => {
           cupom_cobrancas_restantes: cupomRow.duracao_cobrancas == null ? null : Math.max(0, cupomRow.duracao_cobrancas - jaUsadas),
         }
       : {};
-  const consumirCupom = async () => {
-    if (cupomRow && desconto > 0) {
-      await svc.from('cupons').update({ usos: (cupomRow.usos ?? 0) + 1, atualizado_em: new Date().toISOString() }).eq('id', cupomRow.id);
+  // Devolve o resgate quando o Asaas falha antes de o cupom ir para a
+  // assinatura (o uso volta para o cupom).
+  let cupomGravado = false;
+  const devolverCupom = async () => {
+    if (cupomRow && !cupomGravado) {
+      await svc.rpc('fn_cupom_plataforma_devolver', { p_clinica_id: clinicaId, p_cupom_id: cupomRow.id });
+      cupomRow = null;
     }
   };
   const duracaoTxt = (c: CupomRow) =>
@@ -161,7 +162,7 @@ Deno.serve(async (req: Request) => {
   // e agenda a 1ª cobrança para o FIM do período de teste.
   const { data: assRow } = await svc
     .from('assinaturas_clinicas')
-    .select('status, trial_ate, gateway_subscription_id')
+    .select('status, trial_ate, gateway_subscription_id, gateway_customer_id')
     .eq('clinica_id', clinicaId)
     .maybeSingle();
   const trialEnd = assRow?.trial_ate ? String(assRow.trial_ate).slice(0, 10) : null;
@@ -174,13 +175,33 @@ Deno.serve(async (req: Request) => {
       ? Math.min(Math.max(parseInt(String(body?.parcelas ?? 1), 10) || 1, 1), MAX_PARCELAS[ciclo as Ciclo])
       : 1;
 
-  try {
-    const customerId = await findOrCreateCustomer(ambiente, apiKey, {
-      name: clinica.nome_comercial ?? 'Clínica',
-      email: clinica.email_contato ?? user.email,
-      cpfCnpj,
-      mobilePhone: phone,
+  // Resgata o cupom só depois das validações e antes do Asaas.
+  if (cupomCodigo) {
+    const { data: r } = await svc.rpc('fn_cupom_plataforma_resgatar', {
+      p_clinica_id: clinicaId,
+      p_codigo: cupomCodigo,
+      p_plano_id: planoId,
+      p_ciclo: ciclo,
     });
+    // A RPC já validou (ativo, validade, usos, plano, ciclo e resgate anterior).
+    if (r?.ok) cupomRow = r as CupomRow;
+  }
+  desconto = cupomRow ? calcularDesconto(cupomRow.tipo, Number(cupomRow.valor), valor) : 0;
+  if (cupomRow && !(desconto > 0)) await devolverCupom();
+  valorComDesconto = Math.max(0, Math.round((valor - desconto) * 100) / 100);
+
+  try {
+    // Cliente do Asaas da própria clínica: o salvo na assinatura ou o que tem
+    // externalReference = clinicaId. Nunca um achado só pelo CPF/CNPJ (C20).
+    const customerId =
+      assRow?.gateway_customer_id ||
+      (await findOrCreateCustomer(ambiente, apiKey, {
+        name: clinica.nome_comercial ?? 'Clínica',
+        email: clinica.email_contato ?? user.email,
+        cpfCnpj,
+        mobilePhone: phone,
+        externalReference: clinicaId,
+      }));
 
     // Cancela a assinatura recorrente anterior (se houver) antes de criar a nova,
     // pra não deixar duas assinaturas cobrando. Best-effort (ignora se já não existe).
@@ -259,6 +280,7 @@ Deno.serve(async (req: Request) => {
           atualizado_em: new Date().toISOString(),
         })
         .eq('clinica_id', clinicaId);
+      cupomGravado = true;
       if (paid) await svc.from('clinicas').update({ ativo: true }).eq('id', clinicaId);
       await svc.from('assinaturas_faturas').upsert(
         {
@@ -280,7 +302,6 @@ Deno.serve(async (req: Request) => {
           { onConflict: 'gateway_payment_id', ignoreDuplicates: true },
         );
       }
-      await consumirCupom();
       const cupomTxt = cupomRow && desconto > 0 ? ` (cupom ${cupomRow.codigo}: −${BRL(desconto)}, ${duracaoTxt(cupomRow)})` : '';
       await notifyClinicAdmins(svc, clinicaId, {
         titulo: 'Assinatura atualizada',
@@ -340,6 +361,7 @@ Deno.serve(async (req: Request) => {
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);
+    cupomGravado = true;
 
     // 1ª cobrança (para PIX/Boleto, devolve QR/linha pro cliente pagar agora).
     let fatura: any = null;
@@ -385,8 +407,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (forma === 'cartao') await syncPrincipalForma(sub.cardBrand ?? null, sub.cardLast4 ?? null);
-    // A clínica ganhou o cupom (gravado na assinatura): conta um uso.
-    await consumirCupom();
 
     const quando = inTrial
       ? ` A 1ª cobrança será em ${brDate(firstDue)} (fim do teste).`
@@ -400,6 +420,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ ok: true, subscriptionId: sub.id, forma, valor, fatura });
   } catch (e) {
+    await devolverCupom();
     return fail('gateway_error', (e as Error)?.message ?? 'erro');
   }
 });

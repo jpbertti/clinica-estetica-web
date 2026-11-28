@@ -49,20 +49,34 @@ export interface CustomerInput {
   mobilePhone?: string | null;
   postalCode?: string | null; // CEP do titular (cartão) — Asaas exige válido
   addressNumber?: string | null;
+  /** Dono do cliente no Asaas (id da clínica ou do usuário). */
+  externalReference?: string | null;
 }
 
 // CEP válido usado como padrão quando o cliente não informou o seu (o Asaas
 // recusa CEPs inexistentes como 00000000). Praça da Sé, SP.
 const DEFAULT_CEP = '01001000';
 
-/** Encontra (por cpfCnpj/email) ou cria um cliente no Asaas e retorna o id. */
+/**
+ * Encontra ou cria o cliente no Asaas e retorna o id.
+ * Com externalReference (o dono: clínica ou usuário), só reaproveita o cliente
+ * que já é desse dono. Achar pelo CPF/CNPJ não basta: o documento é digitado
+ * por quem chama e pode ser de outra clínica ou pessoa (C20).
+ */
 export async function findOrCreateCustomer(
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: CustomerInput,
 ): Promise<string> {
-  // Tenta achar por cpfCnpj (quando houver) para não duplicar.
-  if (input.cpfCnpj) {
+  if (input.externalReference) {
+    const own = await asaasFetch(
+      ambiente,
+      apiKey,
+      `/customers?externalReference=${encodeURIComponent(input.externalReference)}`,
+    );
+    if (Array.isArray(own?.data) && own.data.length > 0) return own.data[0].id;
+  } else if (input.cpfCnpj) {
+    // Sem dono informado (uso antigo): procura pelo documento para não duplicar.
     const found = await asaasFetch(
       ambiente,
       apiKey,
@@ -77,6 +91,7 @@ export async function findOrCreateCustomer(
       email: input.email ?? undefined,
       cpfCnpj: input.cpfCnpj ?? undefined,
       mobilePhone: input.mobilePhone ?? undefined,
+      externalReference: input.externalReference ?? undefined,
     }),
   });
   return created.id;

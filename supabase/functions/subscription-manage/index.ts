@@ -18,6 +18,7 @@ import {
   type Ciclo,
 } from '../_shared/asaas.ts';
 import { notifyClinicAdmins, BRL, brDate } from '../_shared/notify.ts';
+import { precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -76,7 +77,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'change') {
       if (!planoId || !['mensal', 'semestral', 'anual'].includes(ciclo)) return fail('invalid_input');
 
-      const { data: plano } = await svc.from('planos_assinatura').select('nome, preco_mensal').eq('id', planoId).maybeSingle();
+      const { data: plano } = await svc.from('planos_assinatura').select('nome, preco_mensal, ativo').eq('id', planoId).maybeSingle();
       if (!plano) return fail('plan_not_found');
 
       const { data: ppc } = await svc
@@ -86,11 +87,24 @@ Deno.serve(async (req: Request) => {
         .eq('ciclo', ciclo)
         .eq('ativo', true)
         .maybeSingle();
-      const precoMensal = ppc?.preco_mensal != null ? Number(ppc.preco_mensal) : Number(plano.preco_mensal ?? 0);
+      // Plano inativo ou ciclo sem preço ativo: não troca (C17).
+      const precoMensal = precoMensalDaTroca(plano, ppc);
+      if (precoMensal == null) return fail('price_not_found', 'Este plano não está disponível neste ciclo.');
       const valorCiclo = Number((precoMensal * MESES[ciclo as Ciclo]).toFixed(2));
 
-      // Atualiza a recorrência no Asaas (sem proração) quando há assinatura ativa.
-      if (apiKey && subId && (ass.status === 'ativa' || ass.status === 'inadimplente')) {
+      // Com recorrência no Asaas (inclusive em teste grátis com cartão), o valor
+      // muda lá antes de mudar aqui; se o Asaas falhar, nada muda (C17).
+      const noGateway = trocaDePlanoNoGateway(ass);
+      if (noGateway === 'bloquear') {
+        return fail(
+          'change_requires_new_subscription',
+          ass.status === 'cancelada' || ass.status === 'expirada'
+            ? 'Para mudar de plano, assine de novo.'
+            : 'O período atual foi pago à parte (parcelado). A troca de plano vale na próxima contratação.',
+        );
+      }
+      if (noGateway === 'atualizar_recorrencia') {
+        if (!apiKey || !subId) return fail('platform_not_configured');
         try {
           await updateSubscriptionPlan(ambiente, apiKey, subId, { valor: valorCiclo, ciclo: ciclo as Ciclo });
         } catch (e) {
