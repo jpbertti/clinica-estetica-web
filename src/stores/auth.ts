@@ -7,6 +7,7 @@ import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
 import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { disablePush } from '@/lib/push';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -384,6 +385,10 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // Desliga o push deste aparelho enquanto a sessão ainda vale (a exclusão
+    // da inscrição passa pela RLS da própria conta). Sem isso, os avisos da
+    // pessoa seguiriam chegando a quem usar o navegador depois (C22).
+    try { await disablePush(); } catch { /* segue saindo mesmo assim */ }
     // SEMPRE limpa o estado local primeiro — assim, mesmo que signOut falhe (rede,
     // sessão expirada, etc.) o usuário sai da conta no app.
     set({

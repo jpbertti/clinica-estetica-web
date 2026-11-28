@@ -70,9 +70,22 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// O clique só abre páginas do próprio app. Link de outro site (ou "//site",
+// "javascript:") vira a página inicial (C21).
+function destinoDoAviso(url) {
+  const inicio = new URL('/', self.location.origin).href;
+  if (typeof url !== 'string' || url === '') return inicio;
+  try {
+    const destino = new URL(url, self.location.origin);
+    return destino.origin === self.location.origin ? destino.href : inicio;
+  } catch (e) {
+    return inicio;
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || '/';
+  const target = destinoDoAviso(event.notification.data && event.notification.data.url);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
