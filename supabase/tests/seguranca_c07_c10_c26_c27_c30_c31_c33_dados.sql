@@ -113,7 +113,8 @@ BEGIN
     VALUES (cli,  'Cliente C3X', 'cliente.c3x@seguranca.test', '11955553001', 'cliente'),
            (clir, 'Renova C3X',  'renova.c3x@seguranca.test',  '11955553002', 'cliente'),
            (novo, 'Novo C3X',    'novo.c3x@seguranca.test',    '11955553003', 'cliente')
-    ON CONFLICT (id) DO UPDATE SET tipo = EXCLUDED.tipo, email = EXCLUDED.email, telefone = EXCLUDED.telefone;
+    ON CONFLICT (id) DO UPDATE SET nome_completo = EXCLUDED.nome_completo, tipo = EXCLUDED.tipo,
+        email = EXCLUDED.email, telefone = EXCLUDED.telefone;
 
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status, criado_em)
     VALUES (c1, cli, p1, s1, timestamptz '2025-03-03 09:00:00-03', 100, 'concluido', timestamptz '2025-03-01 09:00:00-03')
