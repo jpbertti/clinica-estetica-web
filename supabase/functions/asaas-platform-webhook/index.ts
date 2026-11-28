@@ -5,7 +5,9 @@
 // atualiza assinaturas_clinicas + assinaturas_faturas.
 //   pago      → status 'ativa', próximo vencimento, libera acesso (clinicas.ativo)
 //   vencido   → 'inadimplente' + bloqueio_em = hoje + 7 dias (carência)
-//   estornado → fatura 'estornado'
+//   estornado → fatura 'estornado'; se era o pagamento do período atual, o
+//               trigger fn_fatura_plataforma_estornada deixa inadimplente e a
+//               clínica só consulta até pagar de novo (C16)
 //
 // Config no Asaas (conta da plataforma): URL desta função + token =
 //   secret ASAAS_PLATFORM_WEBHOOK_TOKEN (header asaas-access-token).
@@ -161,7 +163,7 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
   } else if (isRefund) {
     await notifyClinicAdmins(svc, clinicaId, {
       titulo: 'Pagamento estornado',
-      mensagem: `O pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura foi estornado.`,
+      mensagem: `O pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura foi estornado. Se era o pagamento do período atual, a clínica fica só para consulta até a assinatura ser regularizada.`,
       tipo: 'pagamento',
     });
   }

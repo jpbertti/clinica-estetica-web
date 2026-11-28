@@ -144,6 +144,8 @@ Deno.serve(async (req: Request) => {
       email: perfil?.email ?? user.email,
       cpfCnpj,
       mobilePhone: perfil?.telefone ?? null,
+      // Cliente do Asaas preso a este usuário, não ao CPF digitado (C20).
+      externalReference: user.id,
     });
 
     const payment = await createPayment(ambiente, cfg.chave_api, {
