@@ -135,6 +135,8 @@ BEGIN
     INSERT INTO _ctx VALUES ('c1', c1), ('c2', c2), ('a1', a1), ('a2', a2), ('p1', p1), ('p2', p2),
                             ('s1', s1), ('cli', cli), ('clir', clir), ('novo', novo),
                             ('ag_conc', ag_conc), ('ag_pend', ag_pend), ('ag_r', ag_r), ('ativ', ativ);
+    -- No CI o seed acabou de rodar: a conta do admin precisa parecer antiga.
+    UPDATE auth.users SET created_at = now() - interval '90 days' WHERE id = a1;
     -- E-mail do admin fica só aqui (não aparece no resultado).
     INSERT INTO _txt SELECT 'email_a1', email FROM public.perfis WHERE id = a1;
 END $$;
