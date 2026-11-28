@@ -10,23 +10,17 @@ export interface PushSubscriptionInput {
 
 export const pushSubscriptionsRepo = {
   /**
-   * Salva (ou atualiza) a inscrição do dispositivo atual. `endpoint` é único,
-   * então o upsert garante uma linha por navegador sem duplicar.
+   * Salva (ou atualiza) a inscrição do dispositivo atual. `endpoint` é único
+   * (uma linha por navegador); a RPC passa o aparelho para a conta logada,
+   * mesmo que outra conta tenha ativado o push antes neste navegador (C22).
    */
-  async upsert(userId: string, input: PushSubscriptionInput) {
-    const { error } = await supabase
-      .from('push_subscriptions')
-      .upsert(
-        {
-          user_id: userId,
-          endpoint: input.endpoint,
-          p256dh: input.p256dh,
-          auth: input.auth,
-          user_agent: input.userAgent ?? null,
-          ultimo_uso: new Date().toISOString(),
-        },
-        { onConflict: 'endpoint' },
-      );
+  async upsert(_userId: string, input: PushSubscriptionInput) {
+    const { error } = await supabase.rpc('registrar_push', {
+      p_endpoint: input.endpoint,
+      p_p256dh: input.p256dh,
+      p_auth: input.auth,
+      p_user_agent: input.userAgent ?? null,
+    });
     if (error) throw error;
   },
 

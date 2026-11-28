@@ -29,6 +29,7 @@ import {
   type AsaasAmbiente,
 } from '../_shared/asaas.ts';
 import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
+import { metodoAceito, parcelasDaCobranca } from '../_shared/pagamentoCliente.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -80,7 +81,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const { appointmentId, metodo, tipo = 'total', parcelas = 1, card } = body ?? {};
-  if (!appointmentId || (metodo !== 'pix' && metodo !== 'cartao_credito')) {
+  if (
+    !appointmentId ||
+    (metodo !== 'pix' && metodo !== 'cartao_credito') ||
+    (tipo !== 'total' && tipo !== 'sinal')
+  ) {
     return fail('invalid_input');
   }
   if (metodo === 'cartao_credito' && !card) {
@@ -107,7 +112,7 @@ Deno.serve(async (req: Request) => {
   // Config de pagamento da clínica (a chave de API vem do Vault).
   const { data: cfgRow } = await svc
     .from('pagamentos_config')
-    .select('permite_sinal, percentual_sinal')
+    .select('aceita_pix, aceita_cartao, permite_sinal, percentual_sinal')
     .eq('clinica_id', ag.clinica_id)
     .maybeSingle();
   const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: ag.clinica_id }).maybeSingle();
@@ -116,6 +121,11 @@ Deno.serve(async (req: Request) => {
   if (!cfgRow || !s || !s.ativo || s.provedor !== 'asaas' || !s.chave_api) {
     return fail('gateway_not_configured');
   }
+  // A clínica pode desligar PIX ou cartão; o servidor respeita (C14).
+  if (!metodoAceito(cfgRow, metodo)) {
+    return fail('method_not_accepted', 'Esta clínica não aceita esta forma de pagamento.');
+  }
+  const qtdParcelas = parcelasDaCobranca(metodo, parcelas);
   const cfg = { ...cfgRow, ambiente: s.ambiente as string, chave_api: s.chave_api as string };
   const ambiente = (cfg.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
@@ -152,7 +162,7 @@ Deno.serve(async (req: Request) => {
       customerId,
       metodo,
       valor,
-      parcelas: Number(parcelas) || 1,
+      parcelas: qtdParcelas,
       dueDate: today(),
       description: `Agendamento ${appointmentId}`,
       externalReference: appointmentId,
@@ -187,7 +197,7 @@ Deno.serve(async (req: Request) => {
         gateway_payment_id: payment.id,
         metodo,
         tipo,
-        parcelas: Number(parcelas) || 1,
+        parcelas: qtdParcelas,
         valor,
         status: confirmed ? 'confirmado' : 'pendente',
         pix_payload: payment.pixPayload ?? null,
