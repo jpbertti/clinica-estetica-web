@@ -40,7 +40,8 @@ supabase secrets set ASAAS_PLATFORM_API_KEY="$aact_..." ASAAS_PLATFORM_AMBIENTE=
 - **Eventos**: cobranças (`PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `PAYMENT_REFUNDED`).
 
 ## Migration
-Rode `database/migration_saas_billing.sql` (cria preços por ciclo, faturas,
-colunas e a função de transições). O bloqueio diário usa `pg_cron` se disponível;
-senão, chame `select public.fn_processar_assinaturas_vencidas();` por um cron
-externo.
+As tabelas e funções da cobrança já estão em `supabase/migrations/` (e no
+`database/estrutura_completa.sql` para banco novo); não há SQL avulso para rodar.
+O bloqueio diário usa `pg_cron` se disponível; senão, um cron externo chama
+`select public.fn_processar_assinaturas_vencidas();` com a service role (a
+função não está liberada para `anon` nem `authenticated`).

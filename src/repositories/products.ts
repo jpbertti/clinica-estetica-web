@@ -71,6 +71,26 @@ export const productsRepo = {
     if (error) throw error;
   },
 
+  /** Compras do próprio cliente logado (sem custo nem comissão do produto). */
+  async getMyPurchases() {
+    const { data, error } = await supabase.rpc('minhas_compras_produtos');
+    if (error) throw error;
+    return ((data ?? []) as any[]).map((r) => ({
+      id: r.id as string,
+      criado_em: r.criado_em as string,
+      quantidade: Number(r.quantidade ?? 0),
+      valor_total: Number(r.valor_total ?? 0),
+      forma_pagamento: (r.forma_pagamento as string | null) ?? null,
+      produtos: r.produto_id
+        ? { id: r.produto_id as string, nome: r.produto_nome as string, imagem_url: r.produto_imagem_url ?? null }
+        : null,
+      profissional: r.profissional_id
+        ? { id: r.profissional_id as string, nome_completo: (r.profissional_nome as string) ?? '' }
+        : null,
+    }));
+  },
+
+  /** Compras de um cliente na clínica (tela da equipe). */
   async getPurchasesByClient(clienteId: string) {
     const { data, error } = await supabase
       .from('vendas_produtos')

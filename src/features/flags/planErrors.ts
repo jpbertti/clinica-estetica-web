@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 /**
  * Mapeia erros de enforcement de plano para mensagens amigáveis.
  *
- * Os triggers do backend (database/migration_plan_enforcement.sql) lançam tokens
+ * Os triggers do backend (migrations em supabase/migrations/) lançam tokens
  * estáveis no `message` da exceção: `plan_limit_admins:N`, `plan_limit_profissionais:N`
  * e `plan_feature_required:<feature>`. Aqui traduzimos esses tokens; para qualquer
  * outro erro retornamos `null` (o chamador segue com o tratamento padrão).

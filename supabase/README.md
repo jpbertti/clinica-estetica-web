@@ -57,21 +57,16 @@ supabase db diff -f nome_da_mudanca   # captura o diff e cria a migration
 
 ## Migração dos SQLs antigos (`database/`)
 
-Os arquivos abaixo já existiam em `database/` e foram consolidados como a
-**migration base** (`0000_baseline.sql`) — ela representa o schema atual.
-Os arquivos originais continuam em `database/` apenas como referência histórica
-e **não devem mais ser editados** — toda alteração nova vira uma migration aqui.
+Os SQLs avulsos que existiam em `database/` foram consolidados na
+**migration base** (`20261119000000_baseline.sql`) e depois removidos do
+repositório: rodar um deles por cima recriava funções sem as correções de
+segurança. Eles continuam no histórico do git, só para consulta.
 
-Ordem histórica (já refletida no baseline):
+Em `database/` ficam só:
 
-1. `estrutura_completa.sql` — schema canônico (tabelas, RLS, funções, triggers)
-2. `migration_detalhes_clinica.sql`
-3. `migration_endereco_estruturado.sql`
-4. `migration_sync_endereco_clinica.sql`
-5. `migration_dashboard_atividades.sql`
-6. `migration_notificacoes_rls.sql`
-7. `migration_log_completo.sql`
-8. `migration_produto_codigo_barras.sql`
+- `estrutura_completa.sql`: schema completo para um banco **novo** (toda
+  migration nova também é anexada no fim dele);
+- `fix_super_admin.sql` e `BACKUP_RESTORE.md`: operação.
 
 > ⚠️ **Importante:** se o banco de produção já tem essas mudanças aplicadas (via
 > SQL Editor), **NÃO rode o baseline por cima**. Use a CLI para "marcar" o
