@@ -134,6 +134,7 @@ BEGIN
         COALESCE(e2, COALESCE(r2->>'trial_ate', 'NULL')));
 END $$;
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 
 -- Teste já gravado sem data (dado antigo): o cron precisa vencer.
 UPDATE public.assinaturas_clinicas SET status = 'trial', trial_ate = NULL, proximo_vencimento = NULL
@@ -186,6 +187,7 @@ SELECT pg_temp.ok('V4 admin de clínica não roda fn_processar_assinaturas_venci
     pg_temp.chamar('SELECT public.fn_processar_assinaturas_vencidas()') ILIKE '%permission%',
     pg_temp.chamar('SELECT public.fn_processar_assinaturas_vencidas()'));
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 
 -- Estorno do pagamento que liberou o período atual.
 INSERT INTO public.assinaturas_faturas (clinica_id, gateway_payment_id, valor, status, vencimento, pago_em) VALUES
@@ -196,6 +198,7 @@ INSERT INTO public.assinaturas_faturas (clinica_id, gateway_payment_id, valor, s
 SELECT pg_temp.como_servico();
 UPDATE public.assinaturas_faturas SET status = 'estornado', pago_em = NULL WHERE gateway_payment_id = 'pay_c16_antigo';
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('E1 estorno de fatura antiga mantém a assinatura ativa',
     a.status = 'ativa' AND c.ativo, format('status=%s ativo=%s', a.status, c.ativo))
   FROM public.assinaturas_clinicas a JOIN public.clinicas c ON c.id = a.clinica_id
@@ -205,6 +208,7 @@ SELECT pg_temp.ok('E1 estorno de fatura antiga mantém a assinatura ativa',
 SELECT pg_temp.como_servico();
 UPDATE public.assinaturas_faturas SET status = 'estornado', pago_em = NULL WHERE gateway_payment_id = 'pay_c16_atual';
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('E2 estorno do último pagamento deixa inadimplente e corta o acesso',
     a.status = 'inadimplente' AND NOT c.ativo, format('status=%s ativo=%s', a.status, c.ativo))
   FROM public.assinaturas_clinicas a JOIN public.clinicas c ON c.id = a.clinica_id
@@ -231,6 +235,7 @@ SELECT pg_temp.resgatar('curinga2', pg_temp.id('c1'), 'PARCEIRO___', pg_temp.id(
 SELECT pg_temp.resgatar('curinga3', pg_temp.id('c1'), 'P*', pg_temp.id('plano'), 'mensal');
 SELECT pg_temp.resgatar('exato', pg_temp.id('c1'), '  bemvindoc19 ', pg_temp.id('plano'), 'mensal');
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 
 SELECT pg_temp.ok('K1 código "P%" não acha o cupom do parceiro',
     pg_temp.ret('curinga1')->>'motivo' = 'nao_encontrado', pg_temp.ret('curinga1')::text);
@@ -253,6 +258,7 @@ SELECT pg_temp.ok('R1 resgate conta um uso na hora',
 SELECT pg_temp.como_servico();
 SELECT pg_temp.resgatar('repetido', pg_temp.id('c1'), 'BEMVINDOC19', pg_temp.id('plano'), 'anual');
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('R2 a mesma clínica não resgata o mesmo cupom de novo',
     pg_temp.ret('repetido')->>'motivo' = 'ja_usado', pg_temp.ret('repetido')::text);
 SELECT pg_temp.ok('R3 a tentativa repetida não conta uso',
@@ -263,6 +269,7 @@ SELECT pg_temp.como_servico();
 SELECT pg_temp.resgatar('unico1', pg_temp.id('c1'), 'UNICOC19', pg_temp.id('plano'), 'mensal');
 SELECT pg_temp.resgatar('unico2', pg_temp.id('c2'), 'UNICOC19', pg_temp.id('plano'), 'mensal');
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('R4 primeira clínica resgata o cupom de 1 uso',
     (pg_temp.ret('unico1')->>'ok')::boolean, pg_temp.ret('unico1')::text);
 SELECT pg_temp.ok('R5 segunda clínica recebe "esgotado"',
@@ -276,11 +283,13 @@ SELECT pg_temp.ok('R7 devolver o resgate funciona para o servidor',
     pg_temp.chamar(format('SELECT public.fn_cupom_plataforma_devolver(%L, %L)',
         pg_temp.id('c1'), (SELECT id FROM public.cupons WHERE codigo = 'UNICOC19'))) IS NULL);
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('R8 depois de devolver, o uso volta',
     usos = 0, 'usos=' || usos) FROM public.cupons WHERE codigo = 'UNICOC19';
 SELECT pg_temp.como_servico();
 SELECT pg_temp.resgatar('unico3', pg_temp.id('c2'), 'UNICOC19', pg_temp.id('plano'), 'mensal');
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('R9 com o uso devolvido, outra clínica consegue resgatar',
     (pg_temp.ret('unico3')->>'ok')::boolean, pg_temp.ret('unico3')::text);
 
@@ -290,6 +299,7 @@ SELECT pg_temp.ok('R10 admin de clínica não chama o resgate direto',
     COALESCE(pg_temp.chamar(format('SELECT public.fn_cupom_plataforma_resgatar(%L, %L, %L, %L)',
         pg_temp.id('c1'), 'PARCEIROC19', pg_temp.id('plano'), 'mensal')), '') ILIKE '%permission%');
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('R11 cupom do parceiro segue sem uso',
     usos = 0, 'usos=' || usos) FROM public.cupons WHERE codigo = 'PARCEIROC19';
 
