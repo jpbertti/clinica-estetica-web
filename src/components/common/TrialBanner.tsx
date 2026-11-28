@@ -5,6 +5,7 @@ import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { AssinaturaModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { FaixaClinicaSuspensa, useClinicaSuspensa } from './ClinicaSuspensaFaixa';
 
 interface Props {
   clinicaId: string;
@@ -19,6 +20,7 @@ export function TrialBanner({ clinicaId }: Props) {
   const t = useT();
   const navigate = useNavigate();
   const [assinatura, setAssinatura] = useState<AssinaturaModel | null>(null);
+  const suspensa = useClinicaSuspensa(clinicaId);
 
   useEffect(() => {
     if (!clinicaId) return;
@@ -36,6 +38,8 @@ export function TrialBanner({ clinicaId }: Props) {
     };
   }, [clinicaId]);
 
+  // Suspensa: só consulta até regularizar (o banco bloqueia cadastrar e alterar).
+  if (suspensa) return <FaixaClinicaSuspensa admin />;
   if (!assinatura) return null;
   if (assinatura.status === 'ativa') return null;
 

@@ -5,6 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
+import { ClinicaSuspensaFaixa } from '@/components/common/ClinicaSuspensaFaixa';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
@@ -54,6 +55,7 @@ export function ProfissionalShell() {
       }
       conta={<AccountMenu items={[PERFIL]} onSair={sair} />}
       onSair={sair}
+      faixa={clinicaAtivaId ? <ClinicaSuspensaFaixa clinicaId={clinicaAtivaId} /> : undefined}
       larguraMaxima
       semBarraEm={[/^\/profissional\/(novo-agendamento|confirmacao-logout)/]}
       flutuante={
