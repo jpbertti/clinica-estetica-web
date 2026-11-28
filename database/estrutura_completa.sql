@@ -8001,11 +8001,12 @@ BEGIN
        AND proximo_vencimento + interval '7 days' < now();
 
     -- 'cancelada' mantém acesso até o fim do período pago; depois cai (ELSE false).
+    -- 'inadimplente' tem acesso até antes do bloqueio_em (o estorno bloqueia na hora).
     UPDATE public.clinicas c
        SET ativo = CASE
            WHEN a.status = 'ativa' THEN true
            WHEN a.status = 'trial' AND a.trial_ate >= now() THEN true
-           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em > now()) THEN true
            WHEN a.status = 'cancelada' AND COALESCE(a.proximo_vencimento, a.trial_ate) IS NOT NULL AND COALESCE(a.proximo_vencimento, a.trial_ate) >= now() THEN true
            ELSE false
        END
@@ -8014,7 +8015,7 @@ BEGIN
        AND c.ativo <> (CASE
            WHEN a.status = 'ativa' THEN true
            WHEN a.status = 'trial' AND a.trial_ate >= now() THEN true
-           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em >= now()) THEN true
+           WHEN a.status = 'inadimplente' AND (a.bloqueio_em IS NULL OR a.bloqueio_em > now()) THEN true
            WHEN a.status = 'cancelada' AND COALESCE(a.proximo_vencimento, a.trial_ate) IS NOT NULL AND COALESCE(a.proximo_vencimento, a.trial_ate) >= now() THEN true
            ELSE false
        END);
