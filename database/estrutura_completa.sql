@@ -8183,7 +8183,7 @@ GRANT EXECUTE ON FUNCTION public.fn_cupom_plataforma_devolver(UUID, UUID) TO ser
 --      nome de quem criou.
 -- C30: busca exata de cliente de outra clínica devolve só o nome e o contato
 --      que a pessoa digitou (sem o outro contato e sem foto).
--- C31: avaliação só de atendimento concluído; profissional e clínica vêm do
+-- C31: avaliação só de atendimento concluído; o profissional vem do
 --      agendamento.
 -- C33: cliente não marca no passado nem em horário bloqueado.
 --
@@ -8383,19 +8383,19 @@ CREATE OR REPLACE FUNCTION public.fn_guard_avaliacao()
 RETURNS TRIGGER AS $$
 DECLARE
     v_prof    UUID;
-    v_clinica UUID;
     v_status  TEXT;
 BEGIN
     IF current_user NOT IN ('authenticated', 'anon') OR public.is_super_admin() THEN
         RETURN NEW;
     END IF;
-    SELECT a.profissional_id, a.clinica_id, a.status INTO v_prof, v_clinica, v_status
+    SELECT a.profissional_id, a.status INTO v_prof, v_status
       FROM public.agendamentos a WHERE a.id = NEW.agendamento_id;
     IF NOT FOUND OR v_status IS DISTINCT FROM 'concluido' THEN
         RAISE EXCEPTION 'Só é possível avaliar um atendimento concluído.' USING ERRCODE = 'check_violation';
     END IF;
+    -- Profissional vem do agendamento. Clínica trocada fica para a RLS recusar
+    -- (fn_avaliacao_valida confere agendamento e clínica).
     NEW.profissional_id := v_prof;
-    NEW.clinica_id := v_clinica;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SET search_path = public;
