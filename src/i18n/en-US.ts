@@ -2947,6 +2947,7 @@ const enUS: Dict = {
   'caixa.errValor': 'Enter an amount greater than zero.',
   'caixa.errMotivo': 'Enter the reason for the withdrawal.',
   'prodf.errStock': 'Use a whole number, zero or more.',
+  'pag.sinalInvalid': 'Use a whole number from 1 to 100.',
   'chk.pixCode': 'Copy & paste code',
   'cpf.title': 'Enter your CPF',
   'cpf.subtitle': 'Required for online payments.',

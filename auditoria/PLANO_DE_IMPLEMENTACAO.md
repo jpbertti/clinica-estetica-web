@@ -155,7 +155,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Feito: `errosSangria` (`src/utils/validacao.ts`); o modal mostra o erro em cada campo e limpa ao digitar
 - [x] **2.21 (C13)** Estoque de produto `>= 0`, no front e com CHECK no banco
   - Feito: `estoqueValido` no formulário (erro no campo) e `chk_produtos_estoque_atual`/`chk_produtos_estoque_minimo` (migration `20261204001200`). Produto que já estava negativo volta para 0 com um 'ajuste' no histórico de estoque
-- [ ] **2.22 (C14)** "% do sinal": guardar o texto digitado e validar de 1 a 100 com mensagem
+- [x] **2.22 (C14)** "% do sinal": guardar o texto digitado e validar de 1 a 100 com mensagem
+  - Feito: a tela guarda o texto (`sinalTexto`) e valida com `percentualSinalDe` (inteiro de 1 a 100); fora disso mostra o erro no campo e não salva. Nada é corrigido sem aviso
 - [ ] **2.23 (C15)** Avaliação mostra só a mensagem humana
 
 ### 2D. Utilitários (testador)

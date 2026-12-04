@@ -25,3 +25,11 @@ export function errosSangria(input: {
 export function estoqueValido(n: number): boolean {
   return Number.isInteger(n) && n >= 0;
 }
+
+/** "% do sinal" digitado: inteiro de 1 a 100, ou null (item 2.22). */
+export function percentualSinalDe(texto: string): number | null {
+  const t = texto.trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= 100 ? n : null;
+}

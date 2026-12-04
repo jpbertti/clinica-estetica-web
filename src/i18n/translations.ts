@@ -3029,6 +3029,7 @@ const ptBR: Dict = {
   'caixa.errValor': 'Informe um valor maior que zero.',
   'caixa.errMotivo': 'Informe o motivo da sangria.',
   'prodf.errStock': 'Use um número inteiro, zero ou maior.',
+  'pag.sinalInvalid': 'Use um número inteiro de 1 a 100.',
   'chk.pixCode': 'Código copia e cola',
   'cpf.title': 'Informe seu CPF',
   'cpf.subtitle': 'Obrigatório para pagamentos online.',
