@@ -113,9 +113,6 @@ export interface CreatePaymentInput {
   dueDate: string; // YYYY-MM-DD
   description: string;
   externalReference: string; // appointmentId
-  card?: CardInput;
-  holder?: CustomerInput; // dados do titular (cartão exige)
-  remoteIp?: string;
 }
 
 export interface CreatePaymentResult {
@@ -123,13 +120,17 @@ export interface CreatePaymentResult {
   status: string; // PENDING | CONFIRMED | RECEIVED | ...
   pixPayload?: string;
   pixQrBase64?: string;
-  cardBrand?: string | null;
-  cardLast4?: string | null;
+  /** Página de pagamento do Asaas (onde o cartão é digitado). */
+  invoiceUrl?: string | null;
   installmentCount?: number | null;
   installmentValue?: number | null;
 }
 
-/** Cria a cobrança no Asaas. PIX retorna QR; cartão confirma sincronamente. */
+/**
+ * Cria a cobrança no Asaas. PIX retorna o QR. Cartão não leva os dados do
+ * cartão (item 2.14): volta o `invoiceUrl`, a página do Asaas onde a pessoa
+ * digita o cartão; a confirmação chega pelo webhook.
+ */
 export async function createPayment(
   ambiente: AsaasAmbiente,
   apiKey: string,
@@ -152,22 +153,6 @@ export async function createPayment(
       body.totalValue = Number(input.valor.toFixed(2));
       delete body.value;
     }
-    body.creditCard = {
-      holderName: input.card!.holderName,
-      number: input.card!.number,
-      expiryMonth: input.card!.expiryMonth,
-      expiryYear: input.card!.expiryYear,
-      ccv: input.card!.ccv,
-    };
-    body.creditCardHolderInfo = {
-      name: input.holder?.name ?? input.card!.holderName,
-      email: input.holder?.email ?? undefined,
-      cpfCnpj: input.holder?.cpfCnpj ?? undefined,
-      mobilePhone: input.holder?.mobilePhone ?? undefined,
-      postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
-      addressNumber: input.holder?.addressNumber ?? '1',
-    };
-    if (input.remoteIp) body.remoteIp = input.remoteIp;
   }
 
   const payment = await asaasFetch(ambiente, apiKey, '/payments', {
@@ -178,8 +163,7 @@ export async function createPayment(
   const result: CreatePaymentResult = {
     id: payment.id,
     status: payment.status,
-    cardBrand: payment.creditCard?.creditCardBrand ?? null,
-    cardLast4: payment.creditCard?.creditCardNumber ?? null,
+    invoiceUrl: payment.invoiceUrl ?? null,
     installmentCount: input.parcelas > 1 ? input.parcelas : null,
     installmentValue: payment.installmentValue ?? null,
   };
@@ -198,6 +182,54 @@ export async function createPayment(
   }
 
   return result;
+}
+
+/**
+ * Cobrança avulsa com os dados do cartão (cobrada na hora). Só para o plano
+ * parcelado das clínicas (subscription-create), que ainda recebe o cartão. O
+ * checkout do cliente usa `createPayment` e a página do Asaas (item 2.14).
+ */
+export async function createPaymentComCartao(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  input: CreatePaymentInput & { card: CardInput; holder?: CustomerInput; remoteIp?: string },
+): Promise<{ id: string; status: string; cardBrand: string | null; cardLast4: string | null }> {
+  const body: Record<string, unknown> = {
+    customer: input.customerId,
+    billingType: 'CREDIT_CARD',
+    dueDate: input.dueDate,
+    description: input.description,
+    externalReference: input.externalReference,
+    creditCard: {
+      holderName: input.card.holderName,
+      number: input.card.number,
+      expiryMonth: input.card.expiryMonth,
+      expiryYear: input.card.expiryYear,
+      ccv: input.card.ccv,
+    },
+    creditCardHolderInfo: {
+      name: input.holder?.name ?? input.card.holderName,
+      email: input.holder?.email ?? undefined,
+      cpfCnpj: input.holder?.cpfCnpj ?? undefined,
+      mobilePhone: input.holder?.mobilePhone ?? undefined,
+      postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
+      addressNumber: input.holder?.addressNumber ?? '1',
+    },
+  };
+  if (input.parcelas > 1) {
+    body.installmentCount = input.parcelas;
+    body.totalValue = Number(input.valor.toFixed(2));
+  } else {
+    body.value = Number(input.valor.toFixed(2));
+  }
+  if (input.remoteIp) body.remoteIp = input.remoteIp;
+  const payment = await asaasFetch(ambiente, apiKey, '/payments', { method: 'POST', body: JSON.stringify(body) });
+  return {
+    id: payment.id,
+    status: payment.status,
+    cardBrand: payment.creditCard?.creditCardBrand ?? null,
+    cardLast4: payment.creditCard?.creditCardNumber ?? null,
+  };
 }
 
 /** Status do Asaas que contam como pagamento efetivado. */
@@ -444,6 +476,12 @@ export async function cancelPayment(
   apiKey: string,
   paymentId: string,
 ): Promise<void> {
+  // Cobrança parcelada: remove o parcelamento inteiro, não só a 1ª parcela.
+  const p = await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`).catch(() => null);
+  if (p?.installment) {
+    await asaasFetch(ambiente, apiKey, `/installments/${encodeURIComponent(p.installment)}`, { method: 'DELETE' });
+    return;
+  }
   await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' });
 }
 

@@ -17,6 +17,7 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { markAppointmentPaid, markAppointmentRefunded } from '../_shared/appointmentPayment.ts';
+import { valorRecebidoCobre } from '../_shared/pagamentoCliente.ts';
 import {
   getPayment,
   isPaidStatus,
@@ -101,7 +102,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (isPaidStatus(status)) {
-      if (valor + 0.01 < Number(tx.valor)) {
+      // No parcelado o Asaas avisa uma parcela por vez (item 2.14).
+      if (!valorRecebidoCobre(valor, Number(tx.parcelas ?? 1), Number(tx.valor))) {
         console.warn('[asaas-webhook] valor menor que o esperado', { paymentId, valor, esperado: tx.valor });
         return json({ ok: true, skipped: 'valor_divergente' });
       }

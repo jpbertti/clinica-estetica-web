@@ -127,7 +127,9 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [x] **2.12 (H10)** `validar_cupom`: só com login, com limite de tentativas e resposta genérica
 - [x] **2.13 (H11)** `get_clinic_reviews`: nome abreviado ("Maria S.") e no máximo 50 linhas
 - [ ] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
-  - Feito: erro genérico no navegador e detalhe só no log (`mensagemPublica`). Pendente: o Asaas só tokeniza com a chave de API (servidor), então tirar o número do cartão da Edge Function exige a página de pagamento do Asaas (`invoiceUrl`). Decisão de produto
+  - Feito: erro genérico no navegador e detalhe só no log (`mensagemPublica`)
+  - Feito: o checkout do cliente não pede mais o cartão. `process-payment` cria a cobrança sem os dados do cartão e devolve o link da página do Asaas (`invoiceUrl`); o app abre a página e aguarda o webhook. Um cartão pendente por agendamento (como o Pix do item 1.6), e o webhook soma as parcelas antes de comparar o valor
+  - Pendente: a assinatura das clínicas (`subscription-create`, `payment-method`) ainda recebe o número do cartão. Passar para a página do Asaas muda a troca de cartão e a renovação
 
 ### 2C. Mensagens e validações (usuário confuso)
 

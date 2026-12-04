@@ -21,7 +21,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
   cancelSubscription,
-  createPayment,
+  createPaymentComCartao,
   createSubscription,
   findOrCreateCustomer,
   getPixQrCode,
@@ -244,7 +244,7 @@ Deno.serve(async (req: Request) => {
     //    Em trial NÃO entra aqui: parcelar é cobrar agora; durante o teste só
     //    registramos o cartão (cai no fluxo de assinatura com vencimento no fim do trial).
     if (forma === 'cartao' && parcelas > 1 && !inTrial) {
-      const pay = await createPayment(ambiente, apiKey, {
+      const pay = await createPaymentComCartao(ambiente, apiKey, {
         customerId,
         metodo: 'cartao_credito',
         valor: valorComDesconto,
