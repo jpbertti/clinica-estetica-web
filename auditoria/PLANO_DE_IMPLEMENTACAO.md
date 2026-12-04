@@ -112,7 +112,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [x] **2.3 (T2)** `packageContractAmount` respeita o início e o fim da promoção, igual ao `fn_promo_vigente`
 - [x] **2.4 (T3)** O valor do pacote vem do contrato (`valorPago`) e não do modelo atual (`AdminAgendamentosPage.tsx:476-481`, `packages.ts:120`). Conferir se alguma trigger bloqueia o UPDATE
 - [x] **2.5 (H4)** A recompensa "produto grátis" não zera o serviço (`..._pagamentos.sql:75`): no agendamento, aceitar só desconto ou o próprio serviço grátis
-- [ ] **2.6 (S12)** Comissão numa RPC única, e o front (`reports.ts:400-415`) só mostra
+- [x] **2.6 (S12)** Comissão numa RPC única, e o front (`reports.ts:400-415`) só mostra
 
 ### 2B. Segurança média e baixa
 

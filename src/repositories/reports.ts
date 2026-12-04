@@ -42,7 +42,7 @@ export interface ProfessionalCommissionReport {
   porDia: TimeSeriesPoint[];
   porServico: Record<string, number>;
   porProduto: Record<string, number>;
-  /** Previsto: atendimentos marcados e ainda não pagos × percentual atual. */
+  /** Previsto: atendimentos marcados e ainda não pagos, pela conta do banco. */
   aReceber: number;
   aReceberQtd: number;
 }
@@ -353,6 +353,27 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   };
 }
 
+const numeros = (o: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).map(([k, v]) => [k, Number(v ?? 0)]));
+
+/** JSON de relatorio_comissao_profissional → modelo da tela. */
+export function mapComissao(d: any): ProfessionalCommissionReport {
+  const r = d ?? {};
+  return {
+    total: Number(r.total ?? 0),
+    atendimentos: Number(r.atendimentos ?? 0),
+    produtos: Number(r.produtos ?? 0),
+    atendimentosPagos: Number(r.atendimentos_pagos ?? 0),
+    pctAtendimentos: Number(r.pct_atendimentos ?? 0),
+    pctProdutos: Number(r.pct_produtos ?? 0),
+    porDia: ((r.por_dia ?? []) as any[]).map((p) => ({ date: String(p.date), value: Number(p.value ?? 0) })),
+    porServico: numeros(r.por_servico),
+    porProduto: numeros(r.por_produto),
+    aReceber: Number(r.a_receber ?? 0),
+    aReceberQtd: Number(r.a_receber_qtd ?? 0),
+  };
+}
+
 export const reportsRepo = {
   async getProfessionalFinancial(
     clinicaId: string,
@@ -377,55 +398,24 @@ export const reportsRepo = {
     };
   },
 
+  /**
+   * Comissão da profissional no período, calculada no banco
+   * (relatorio_comissao_profissional): pagos, produtos e a previsão do que
+   * está marcado e não pago, pela mesma conta dos triggers. Aqui só mapeia.
+   */
   async getProfessionalCommissions(
     clinicaId: string,
     profId: string,
     range: DateRange,
   ): Promise<ProfessionalCommissionReport> {
-    const [servicos, produtos, internos, pendentes] = await Promise.all([
-      aggregateProfessionalRevenue(profId, clinicaId, range),
-      reportsRepo.getProfessionalProductSales(clinicaId, profId, range),
-      supabase.rpc('perfis_dados_internos', { p_ids: [profId] }),
-      supabase
-        .from('agendamentos')
-        .select('valor_total')
-        .eq('clinica_id', clinicaId)
-        .eq('profissional_id', profId)
-        .eq('pago', false)
-        .in('status', ['pendente', 'confirmado', 'concluido'])
-        .gte('data_hora', range.start.toISOString()),
-    ]);
-    if (internos.error) throw internos.error;
-    if (pendentes.error) throw pendentes.error;
-    const dados: any = (internos.data ?? [])[0] ?? {};
-    const pctAtendimentos = Number(dados.comissao_agendamentos_percentual ?? 0);
-    const pctProdutos = Number(dados.comissao_produtos_percentual ?? 0);
-
-    const porProduto: Record<string, number> = {};
-    let produtosTotal = 0;
-    for (const p of produtos) {
-      porProduto[p.produtoNome] = (porProduto[p.produtoNome] ?? 0) + p.totalCommission;
-      produtosTotal += p.totalCommission;
-    }
-    // Produtos vendidos não trazem o dia agrupado: o dia a dia mostra a comissão de atendimentos.
-    const aReceberQtd = (pendentes.data ?? []).length;
-    const aReceber = (pendentes.data ?? []).reduce(
-      (acc: number, r: any) => acc + (Number(r.valor_total ?? 0) * pctAtendimentos) / 100,
-      0,
-    );
-    return {
-      total: servicos.totalRevenue + produtosTotal,
-      atendimentos: servicos.totalRevenue,
-      produtos: produtosTotal,
-      atendimentosPagos: servicos.totalAppointments,
-      pctAtendimentos,
-      pctProdutos,
-      porDia: servicos.revenueByDay,
-      porServico: servicos.revenueByService,
-      porProduto,
-      aReceber,
-      aReceberQtd,
-    };
+    const { data, error } = await supabase.rpc('relatorio_comissao_profissional', {
+      p_clinica: clinicaId,
+      p_profissional: profId,
+      p_inicio: range.start.toISOString(),
+      p_fim: range.end.toISOString(),
+    });
+    if (error) throw error;
+    return mapComissao(data);
   },
 
   async getProfessionalOperational(
