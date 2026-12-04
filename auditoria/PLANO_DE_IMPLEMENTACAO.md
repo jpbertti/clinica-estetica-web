@@ -147,7 +147,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Mostrar carregando no Aplicar
   - Separar erro de rede de cupom inválido
   - Feito: ao Assinar, cupom digitado e não aplicado é validado antes; recusado, não assina e pede para corrigir ou apagar (`cupomAntesDeAssinar`). "Aplicar" mostra carregando. Falha na chamada vira motivo `erro`, com mensagem própria
-- [ ] **2.19 (C11)** Tela "Clínica não encontrada ou indisponível" para slug inexistente ou clínica inativa
+- [x] **2.19 (C11)** Tela "Clínica não encontrada ou indisponível" para slug inexistente ou clínica inativa
+  - Feito: `clinicSelection` guarda `status` (`ok`, `nao_encontrada`, `erro`); o `UsuarioShell` mostra a tela no lugar da página, com "Ver clínicas" ou "Tentar novamente" quando foi falha de rede
 - [ ] **2.20 (C12)** Sangria com valor 0 ou motivo vazio mostra erro no campo
 - [ ] **2.21 (C13)** Estoque de produto `>= 0`, no front e com CHECK no banco
 - [ ] **2.22 (C14)** "% do sinal": guardar o texto digitado e validar de 1 a 100 com mensagem
