@@ -903,7 +903,7 @@ const ptBR: Dict = {
   'caixa.movMany': '{n} movimentações',
   'caixa.flowTitle': 'Entradas e saídas',
   'caixa.received': 'Recebido',
-  'caixa.expectedBalance': 'Saldo esperado',
+  'caixa.expectedBalance': 'Dinheiro esperado na gaveta',
   'caixa.openedAt': 'Aberto em',
   'caixa.initialBalance': 'Saldo inicial',
   'caixa.entradas': 'Entradas',

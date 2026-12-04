@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ChevronDown, ChevronRight, History, Lock, LockOpen, RotateCcw } from 'lucide-react';
-import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
+import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -262,11 +262,7 @@ export default function AdminCaixaHistoryPage() {
                   {t('caixa.expectedBalance')}
                 </dt>
                 <dd className="border-t border-primary/20 pt-2 text-right num text-base font-bold text-primary">
-                  {currency(
-                    (detailTarget?.saldoInicial ?? 0) +
-                      detailStats.totalEntradas -
-                      detailStats.totalSaidas
-                  )}
+                  {currency(calcSaldoEsperado(detailTarget?.saldoInicial, detailStats))}
                 </dd>
                 <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
                 <dd className="text-right num text-base font-bold text-primary">

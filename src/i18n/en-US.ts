@@ -845,7 +845,7 @@ const enUS: Dict = {
   'caixa.movMany': '{n} transactions',
   'caixa.flowTitle': 'Money in and out',
   'caixa.received': 'Received',
-  'caixa.expectedBalance': 'Expected balance',
+  'caixa.expectedBalance': 'Expected cash in the drawer',
   'caixa.openedAt': 'Opened on',
   'caixa.initialBalance': 'Initial balance',
   'caixa.entradas': 'Income',
