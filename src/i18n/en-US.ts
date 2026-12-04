@@ -3577,7 +3577,7 @@ const enUS: Dict = {
   'reg.namePlaceholder': 'Your full name',
   'reg.emailPlaceholder': 'youremail@example.com',
   'reg.pwdLabel': 'Password',
-  'reg.pwdPlaceholder': 'At least 6 characters',
+  'reg.pwdPlaceholder': 'At least 8 characters',
   'reg.phoneLabel': 'Phone (WhatsApp)',
   'reg.step2Title': 'Your clinic',
   'reg.step2Sub': 'Information shown to your clients on the platform.',
@@ -3688,7 +3688,7 @@ const enUS: Dict = {
   'reg.eyebrowEndereco': 'Where it is',
   'reg.eyebrow2': 'What your clients see',
   'reg.eyebrow1': 'Who will manage it',
-  'reg.pwdHint': 'At least 6 characters.',
+  'reg.pwdHint': 'At least 8 characters.',
   // New landing (step 5) and cookie banner
   'lp2.docTitle': 'Vellora: software for aesthetic clinics',
   'lp2.cta': 'Try it free for 30 days',

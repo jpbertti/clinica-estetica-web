@@ -3659,7 +3659,7 @@ const ptBR: Dict = {
   'reg.namePlaceholder': 'Seu nome completo',
   'reg.emailPlaceholder': 'seuemail@exemplo.com',
   'reg.pwdLabel': 'Senha',
-  'reg.pwdPlaceholder': 'Mínimo de 6 caracteres',
+  'reg.pwdPlaceholder': 'Mínimo de 8 caracteres',
   'reg.phoneLabel': 'Telefone (WhatsApp)',
   'reg.step2Title': 'Sua clínica',
   'reg.step2Sub': 'Informações que aparecem para seus clientes na plataforma.',
@@ -3770,7 +3770,7 @@ const ptBR: Dict = {
   'reg.eyebrowEndereco': 'Onde fica',
   'reg.eyebrow2': 'O que seus clientes veem',
   'reg.eyebrow1': 'Quem vai administrar',
-  'reg.pwdHint': 'Mínimo de 6 caracteres.',
+  'reg.pwdHint': 'Mínimo de 8 caracteres.',
   // Landing nova (etapa 5) e banner de cookies
   'lp2.docTitle': 'Vellora: sistema para clínicas de estética',
   'lp2.cta': 'Testar grátis por 30 dias',
