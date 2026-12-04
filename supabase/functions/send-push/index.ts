@@ -15,6 +15,7 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
+import { chamadaInterna } from '../_shared/seguranca.ts';
 
 interface SubscriptionRow {
   id: string;
@@ -24,13 +25,10 @@ interface SubscriptionRow {
 }
 
 function isAuthorized(req: Request): boolean {
-  const cronSecret = Deno.env.get('CRON_SECRET');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const auth = req.headers.get('Authorization') ?? '';
-  const provided = req.headers.get('x-cron-secret');
-  if (cronSecret && provided === cronSecret) return true;
-  if (serviceKey && auth === `Bearer ${serviceKey}`) return true;
-  return false;
+  return chamadaInterna(req.headers, {
+    cronSecret: Deno.env.get('CRON_SECRET'),
+    serviceKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+  });
 }
 
 Deno.serve(async (req: Request) => {

@@ -201,13 +201,9 @@ export const useAuth = create<AuthState>((set, get) => ({
     });
 
     // Observabilidade: associa o usuário a erros (Sentry) e eventos (PostHog).
-    setMonitoringUser({ id: user.id, email: user.email });
-    identifyUser(user.id, {
-      email: user.email,
-      nome: profile?.nome_completo ?? null,
-      tipo: (profile?.tipo as string) ?? null,
-      clinicaId: get().clinicaAtivaId,
-    });
+    // Só o id: e-mail e nome não vão para terceiros (item 2.9).
+    setMonitoringUser({ id: user.id });
+    identifyUser(user.id);
     return true;
   },
 
