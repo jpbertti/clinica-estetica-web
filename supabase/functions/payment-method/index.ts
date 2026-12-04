@@ -15,6 +15,7 @@ import {
   updateSubscriptionCard,
   type AsaasAmbiente,
 } from '../_shared/asaas.ts';
+import { mensagemPublica } from '../_shared/seguranca.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -73,7 +74,7 @@ Deno.serve(async (req: Request) => {
       try {
         await updateSubscriptionCard(ambiente, apiKey!, subId, forma.gateway_token);
       } catch (e) {
-        return { ok: false, code: 'gateway_error', message: (e as Error)?.message };
+        return { ok: false, code: 'gateway_error', message: mensagemPublica(e, 'payment-method') };
       }
     }
     await svc.from('formas_pagamento_clinica').update({ principal: false }).eq('clinica_id', clinicaId).eq('principal', true);
@@ -228,6 +229,6 @@ Deno.serve(async (req: Request) => {
 
     return fail('invalid_input');
   } catch (e) {
-    return fail('gateway_error', (e as Error)?.message ?? 'erro');
+    return fail('gateway_error', mensagemPublica(e, 'payment-method'));
   }
 });

@@ -34,6 +34,7 @@ import {
 } from '../_shared/asaas.ts';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
 import { aplicarCupomNaCobranca, calcularDesconto, type CupomRow } from '../_shared/cupom.ts';
+import { mensagemPublica } from '../_shared/seguranca.ts';
 
 const CICLO_PT: Record<string, string> = { mensal: 'Mensal', semestral: 'Semestral', anual: 'Anual' };
 const FORMA_PT: Record<string, string> = { cartao: 'cartão', pix: 'PIX', boleto: 'boleto' };
@@ -421,6 +422,6 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, subscriptionId: sub.id, forma, valor, fatura });
   } catch (e) {
     await devolverCupom();
-    return fail('gateway_error', (e as Error)?.message ?? 'erro');
+    return fail('gateway_error', mensagemPublica(e, 'subscription-create'));
   }
 });

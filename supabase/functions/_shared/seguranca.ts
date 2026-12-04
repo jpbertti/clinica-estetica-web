@@ -25,3 +25,27 @@ export function chamadaInterna(
   if (segredos.serviceKey && safeEqual(headers.get('Authorization'), `Bearer ${segredos.serviceKey}`)) return true;
   return false;
 }
+
+/**
+ * Erro com mensagem pensada para quem usa o app: pode ir ao navegador como
+ * está. Qualquer outro erro (Asaas, banco, rede) vai genérico (item 2.14).
+ */
+export class ErroParaUsuario extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ErroParaUsuario';
+  }
+}
+
+export const MENSAGEM_ERRO_GATEWAY =
+  'Não foi possível concluir com o meio de pagamento agora. Confira os dados e tente de novo; se continuar, use outra forma de pagamento.';
+
+/**
+ * Mensagem que pode ir ao navegador. O detalhe (texto do Asaas, etapa e
+ * status) fica só no log da função.
+ */
+export function mensagemPublica(e: unknown, contexto: string): string {
+  if (e instanceof ErroParaUsuario) return e.message;
+  console.error(`[${contexto}]`, e instanceof Error ? e.message : String(e));
+  return MENSAGEM_ERRO_GATEWAY;
+}

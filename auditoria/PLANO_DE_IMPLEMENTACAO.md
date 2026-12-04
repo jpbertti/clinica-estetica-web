@@ -127,6 +127,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [x] **2.12 (H10)** `validar_cupom`: só com login, com limite de tentativas e resposta genérica
 - [x] **2.13 (H11)** `get_clinic_reviews`: nome abreviado ("Maria S.") e no máximo 50 linhas
 - [ ] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
+  - Feito: erro genérico no navegador e detalhe só no log (`mensagemPublica`). Pendente: o Asaas só tokeniza com a chave de API (servidor), então tirar o número do cartão da Edge Function exige a página de pagamento do Asaas (`invoiceUrl`). Decisão de produto
 
 ### 2C. Mensagens e validações (usuário confuso)
 
