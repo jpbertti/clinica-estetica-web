@@ -1,10 +1,10 @@
 import { supabase } from '@/lib/supabase';
-import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   AppointmentModel,
   AppointmentStatus,
   EvaluationModel,
 } from '@/types/models';
+import { enviarImagemPublica, pastaDoUsuario } from '@/lib/uploadPublico';
 
 // Só as colunas que o mapRow lê (item 24). Fica de fora o acao_token, o token do
 // link de confirmação do WhatsApp, que não precisa ir para o navegador.
@@ -405,18 +405,11 @@ export const appointmentsRepo = {
   },
 
   async uploadEvaluationPhotos(files: File[]): Promise<string[]> {
+    // Pasta da própria pessoa (item 2.7).
+    const pasta = await pastaDoUsuario();
     const urls: string[] = [];
     for (const original of files) {
-      const file = await otimizarImagem(original, 1600);
-      const fileName = `${Date.now()}_${file.name.replace(/\s/g, '_')}`;
-      const path = `public/${fileName}`;
-      const { error } = await supabase.storage.from('avaliacoes').upload(path, file, {
-        cacheControl: CACHE_UPLOAD,
-        upsert: false,
-      });
-      if (error) throw error;
-      const { data } = supabase.storage.from('avaliacoes').getPublicUrl(path);
-      urls.push(data.publicUrl);
+      urls.push(await enviarImagemPublica('avaliacoes', pasta, original, { prefixo: 'avaliacao', maxDim: 1600 }));
     }
     return urls;
   },

@@ -15,12 +15,14 @@ import {
   type ProcedimentoErrors,
   type ProcedimentoFormValues,
 } from './_ProcedimentoForm';
+import { useAuth } from '@/stores/auth';
 
 interface LocationState {
   procedure?: ServiceModel;
 }
 
 export default function AdminEditProcedimentoPage() {
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const navigate = useNavigate();
   const t = useT();
   const { id = '' } = useParams<{ id: string }>();
@@ -80,7 +82,7 @@ export default function AdminEditProcedimentoPage() {
     try {
       let imagemUrl: string | null | undefined = values.imagemUrl;
       if (imageFile) {
-        imagemUrl = await servicesRepo.uploadServiceImage(imageFile);
+        imagemUrl = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
       await servicesRepo.update(id, {
         nome: values.nome.trim(),

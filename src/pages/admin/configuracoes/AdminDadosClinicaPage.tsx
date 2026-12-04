@@ -14,7 +14,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { Loading } from '@/components/common/Loading';
 import { cepMask, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -124,16 +124,8 @@ export default function AdminDadosClinicaPage() {
     setSaving(true);
     try {
       let logoUrl: string | null = config.logoUrl;
-      if (logoFile) {
-        const logo = await otimizarImagem(logoFile, 512);
-        const ext = logo.name.split('.').pop()?.toLowerCase() || 'png';
-        const fileName = `logo_clinica_${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from('perfis')
-          .upload(fileName, logo, { cacheControl: '3600', upsert: true });
-        if (upErr) throw upErr;
-        const { data: pub } = supabase.storage.from('perfis').getPublicUrl(fileName);
-        logoUrl = pub.publicUrl;
+      if (logoFile && clinicaAtivaId) {
+        logoUrl = await enviarImagemPublica('perfis', clinicaAtivaId, logoFile, { prefixo: 'logo', maxDim: 512 });
       }
 
       if (!clinicaAtivaId) {

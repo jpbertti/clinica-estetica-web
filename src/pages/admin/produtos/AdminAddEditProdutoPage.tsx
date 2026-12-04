@@ -95,7 +95,7 @@ export default function AdminAddEditProdutoPage() {
     try {
       let imagem = imagemUrl;
       if (imageFile) {
-        imagem = await productsRepo.uploadProductImage(imageFile);
+        imagem = await productsRepo.uploadProductImage(clinicaAtivaId!, imageFile);
       }
       if (!clinicaAtivaId) {
         toast.error(t('srv.noActiveClinic'));

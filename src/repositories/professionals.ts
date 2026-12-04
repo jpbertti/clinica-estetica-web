@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProfessionalModel } from '@/types/models';
-import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 const mapProfessional = (row: any): ProfessionalModel => ({
   id: row.id,
@@ -534,16 +534,10 @@ export const professionalsRepo = {
     let avatarUrl: string | null = null;
     if (input.avatarFile) {
       try {
-        const avatar = await otimizarImagem(input.avatarFile, 512);
-        const ext = avatar.name.split('.').pop()?.toLowerCase() || 'png';
-        const fileName = `avatar_${input.email.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from('perfis')
-          .upload(fileName, avatar, { cacheControl: CACHE_UPLOAD, upsert: false });
-        if (!upErr) {
-          const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
-          avatarUrl = data.publicUrl;
-        }
+        avatarUrl = await enviarImagemPublica('perfis', input.clinicaId, input.avatarFile, {
+          prefixo: 'avatar',
+          maxDim: 512,
+        });
       } catch (e) {
         console.warn('Falha upload avatar profissional:', e);
       }
@@ -567,17 +561,9 @@ export const professionalsRepo = {
     if (error) throw error;
   },
 
-  /** Upload de avatar isolado — usado pelo Edit pra atualizar avatar sem auth. */
-  async uploadAvatar(profId: string, original: File): Promise<string> {
-    const file = await otimizarImagem(original, 512);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const fileName = `avatar_${profId}_${Date.now()}.${ext}`;
-    const { error: upErr } = await supabase.storage
-      .from('perfis')
-      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: true });
-    if (upErr) throw upErr;
-    const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
-    return data.publicUrl;
+  /** Avatar da profissional enviado pela clínica (pasta da clínica). */
+  async uploadAvatar(clinicaId: string, original: File): Promise<string> {
+    return enviarImagemPublica('perfis', clinicaId, original, { prefixo: 'avatar', maxDim: 512 });
   },
 
   /** Salva a semana inteira de uma vez (1 requisição em vez de 7). */

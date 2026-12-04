@@ -116,7 +116,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ### 2B. Segurança média e baixa
 
-- [ ] **2.7 (H5)** Buckets públicos:
+- [x] **2.7 (H5)** Buckets públicos:
   - Tipos MIME e tamanho máximo por bucket
   - Caminho `{clinica_id}/...` com checagem de membro nas policies
 - [ ] **2.8 (H6)** CHECKs de tamanho nos campos de texto (nome, comentário, descrição etc.) e slug com `^[a-z0-9-]{3,60}$`

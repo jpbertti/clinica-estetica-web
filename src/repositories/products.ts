@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ProductModel } from '@/types/models';
-import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 const mapProduct = (row: any): ProductModel => ({
   id: row.id,
@@ -168,20 +168,8 @@ export const productsRepo = {
     return data;
   },
 
-  async uploadProductImage(original: File): Promise<string> {
-    const file = await otimizarImagem(original, 1200);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const fileName = `prod_${Date.now()}.${ext}`;
-    const { error } = await supabase.storage
-      .from('produtos')
-      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-    if (error) {
-      const r2 = await supabase.storage.from('servicos').upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-      if (r2.error) throw r2.error;
-      const { data } = supabase.storage.from('servicos').getPublicUrl(fileName);
-      return data.publicUrl;
-    }
-    const { data } = supabase.storage.from('produtos').getPublicUrl(fileName);
-    return data.publicUrl;
+  /** Imagem do produto, na pasta da clínica do bucket `produtos`. */
+  async uploadProductImage(clinicaId: string, original: File): Promise<string> {
+    return enviarImagemPublica('produtos', clinicaId, original, { prefixo: 'prod' });
   },
 };

@@ -162,7 +162,7 @@ export default function AdminGerenciadorPromocoesPage() {
         if (!p._dirty && !p._new) continue;
         let imageUrl = p.imagemUrl;
         if (p.imageFile) {
-          imageUrl = await promotionsRepo.uploadImage(p.imageFile);
+          imageUrl = await promotionsRepo.uploadImage(clinicaAtivaId!, p.imageFile);
         }
         if (!clinicaAtivaId) continue;
         await promotionsRepo.upsert(clinicaAtivaId, {

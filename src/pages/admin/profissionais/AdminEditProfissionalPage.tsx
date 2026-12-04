@@ -136,7 +136,7 @@ export default function AdminEditProfissionalPage() {
     try {
       let avatarUrl: string | undefined;
       if (avatarFile) {
-        avatarUrl = await professionalsRepo.uploadAvatar(initial.id, avatarFile);
+        avatarUrl = await professionalsRepo.uploadAvatar(clinicaAtivaId!, avatarFile);
       }
       await professionalsRepo.update(initial.id, {
         nomeCompleto: values.nomeCompleto.trim(),

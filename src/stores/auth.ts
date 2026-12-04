@@ -6,8 +6,8 @@ import { notificationsRepo } from '@/repositories/notifications';
 import type { ClinicaAcesso, UserType } from '@/types/models';
 import { setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
 import { disablePush } from '@/lib/push';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -298,18 +298,9 @@ export const useAuth = create<AuthState>((set, get) => ({
   uploadAvatar: async (original) => {
     const userId = get().userId;
     if (!userId) throw new Error('Usuário não autenticado.');
-    const file = await otimizarImagem(original, 512);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    // Usa o bucket `perfis` — o mesmo de profissionais/clientes (os antigos
-    // `avatares`/`avatars` não existem no projeto → "Bucket not found").
-    const fileName = `avatar_${userId}_${Date.now()}.${ext}`;
-    const { error: upErr } = await supabase.storage.from('perfis').upload(fileName, file, {
-      cacheControl: '3600',
-      upsert: true,
-    });
-    if (upErr) throw upErr;
-    const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
-    const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: data.publicUrl }).eq('id', userId);
+    // Bucket `perfis`, na pasta da própria pessoa (item 2.7).
+    const url = await enviarImagemPublica('perfis', userId, original, { prefixo: 'avatar', maxDim: 512 });
+    const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: url }).eq('id', userId);
     if (perfilErr) throw perfilErr;
     await get().refreshProfile();
   },

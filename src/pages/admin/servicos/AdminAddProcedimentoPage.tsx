@@ -51,7 +51,7 @@ export default function AdminAddProcedimentoPage() {
     try {
       let imagemUrl: string | null = null;
       if (imageFile) {
-        imagemUrl = await servicesRepo.uploadServiceImage(imageFile);
+        imagemUrl = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
       if (!clinicaAtivaId) {
         toast.error(t('procf.selectClinic'));

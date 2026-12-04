@@ -15,7 +15,6 @@ import {
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
-import { supabase } from '@/lib/supabase';
 import type { PacoteTemplateModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Toggle } from '@/components/ui/Toggle';
@@ -36,8 +35,8 @@ import {
   CategoryIcon,
   isHttpUrl,
 } from '@/lib/categoryIcon';
-import { Tabs } from '@/components/ui/Tabs';
-import { otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { Tabs } from '@/components/ui/Tabs';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -546,15 +545,8 @@ function CategoriaFormModal({
 
   const uploadImage = async (original: File): Promise<string | null> => {
     try {
-      const file = await otimizarImagem(original, 1200);
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const path = `categorias/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('perfis')
-        .upload(path, file, { cacheControl: '3600', upsert: false });
-      if (upErr) throw upErr;
-      const { data } = supabase.storage.from('perfis').getPublicUrl(path);
-      return data.publicUrl;
+      if (!clinicaAtivaId) return null;
+      return await enviarImagemPublica('servicos', clinicaAtivaId, original, { prefixo: 'categoria' });
     } catch (e) {
       console.warn('Falha upload categoria:', e);
       return null;
