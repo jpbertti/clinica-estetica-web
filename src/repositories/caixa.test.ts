@@ -77,12 +77,24 @@ describe('calcSaldoEsperado', () => {
     expect(calcSaldoEsperado(50, s)).toBe(120);
   });
 
-  // T1: o fechamento pede o "saldo final em dinheiro contado", mas o esperado soma
-  // PIX e cartão como se estivessem na gaveta. Num dia com R$ 200 de PIX e R$ 150
-  // de cartão, a tela acusa R$ 350 de falta que não existe.
-  it.fails('PIX e cartão não entram no dinheiro esperado na gaveta (T1)', async () => {
+  // T1: o fechamento pede o "saldo final em dinheiro contado". Antes o esperado
+  // somava PIX e cartão como se estivessem na gaveta e acusava falta que não existe.
+  it('PIX e cartão não entram no dinheiro esperado na gaveta (T1)', async () => {
     contas = [entrada(50.1, 'dinheiro'), entrada(200, 'pix'), entrada(150, 'cartao_credito')];
     const s = await caixaRepo.getDetailedStats('cx');
     expect(calcSaldoEsperado(50, s)).toBeCloseTo(100.1);
+  });
+
+  it('sangria e despesa paga em dinheiro saem da gaveta; paga por PIX, não', async () => {
+    contas = [
+      entrada(300, 'dinheiro'),
+      sangria(80),
+      { tipo_conta: 'pagar', valor: 20, categoria: 'despesa', forma_pagamento: 'dinheiro' },
+      { tipo_conta: 'pagar', valor: 500, categoria: 'despesa', forma_pagamento: 'pix' },
+    ];
+    const s = await caixaRepo.getDetailedStats('cx');
+    expect(calcSaldoEsperado(100, s)).toBe(300);
+    // O total geral de saídas continua com tudo (relatório).
+    expect(s.totalSaidas).toBe(600);
   });
 });
