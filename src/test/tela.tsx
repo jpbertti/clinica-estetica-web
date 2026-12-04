@@ -6,20 +6,20 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-function Destino() {
-  const l = useLocation();
-  return (
-    <div data-testid="destino" data-state={JSON.stringify(l.state ?? null)}>
-      {l.pathname}
-    </div>
-  );
-}
-
 export function abrirTela(
   pagina: ReactElement,
   opts: { caminho?: string; rota?: string; state?: unknown } = {},
 ) {
   const caminho = opts.caminho ?? '/tela';
+  // Para onde a tela navegou (fica aqui dentro: o arquivo só exporta funções).
+  const Destino = () => {
+    const l = useLocation();
+    return (
+      <div data-testid="destino" data-state={JSON.stringify(l.state ?? null)}>
+        {l.pathname}
+      </div>
+    );
+  };
   const user = userEvent.setup();
   const r = render(
     <MemoryRouter initialEntries={[{ pathname: caminho, state: opts.state }]}>
