@@ -156,7 +156,9 @@ UPDATE public.perfis SET ativo = true WHERE id = pg_temp.id('vit');
 -- ---------------------------------------------------------------------------
 -- C08: e-mail com maiúsculas diferentes nos cadastros por SQL
 -- ---------------------------------------------------------------------------
-SELECT pg_temp.como_anon();
+-- Desde 04/12 (fase 1, item 1.2) só o servidor cadastra clínica, pela Edge
+-- Function cadastrar-clinica. O teste chama como o servidor.
+RESET ROLE;
 SELECT pg_temp.ok('R1 cadastro de clínica com o e-mail de outra conta em maiúsculas é recusado',
                   pg_temp.chamar(format(
                     'SELECT public.register_clinic_owner(%L, %L, %L, NULL, %L, %L, NULL, NULL, NULL, %L, 14)',
