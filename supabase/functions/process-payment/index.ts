@@ -14,6 +14,9 @@
 //
 // PIX  → retorna { status:'pendente', transacaoId, pix:{ payload, qrBase64 } }.
 //        A confirmação chega depois pelo `asaas-webhook` (marca o agendamento pago).
+//        Um Pix pendente do mesmo agendamento, mesmo tipo e valor, criado hoje,
+//        é devolvido de novo em vez de criar outro (item 1.6). O que não serve
+//        mais é cancelado no Asaas e marcado como 'falhou'.
 // Cartão → confirma na hora; em sucesso marca o agendamento pago e retorna
 //        { status:'confirmado', transacaoId }.
 //
@@ -23,13 +26,20 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
+  cancelPayment,
   createPayment,
   findOrCreateCustomer,
+  getPayment,
   isPaidStatus,
   type AsaasAmbiente,
 } from '../_shared/asaas.ts';
 import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
-import { metodoAceito, parcelasDaCobranca } from '../_shared/pagamentoCliente.ts';
+import {
+  metodoAceito,
+  parcelasDaCobranca,
+  pixAindaVale,
+  pixPendenteServe,
+} from '../_shared/pagamentoCliente.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -135,6 +145,57 @@ Deno.serve(async (req: Request) => {
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
 
+  // Pix pendente deste agendamento (item 1.6). O banco guarda no máximo um.
+  const hoje = today();
+  const { data: pendentes } = await svc
+    .from('pagamentos_transacoes')
+    .select('id, tipo, valor, criado_em, pix_payload, pix_qr_base64, gateway_payment_id')
+    .eq('agendamento_id', appointmentId)
+    .eq('metodo', 'pix')
+    .eq('status', 'pendente');
+  for (const p of pendentes ?? []) {
+    // Status no Asaas; null quando o Asaas não respondeu.
+    let statusAsaas: string | null = null;
+    if (p.gateway_payment_id) {
+      try {
+        statusAsaas = (await getPayment(ambiente, cfg.chave_api, p.gateway_payment_id)).status;
+      } catch {
+        statusAsaas = null;
+      }
+    }
+    // Mesmo Pix ainda valendo: devolve o mesmo QR.
+    if (
+      metodo === 'pix' &&
+      pixPendenteServe(p, { tipo, valor, hoje }) &&
+      (statusAsaas === null || pixAindaVale(statusAsaas))
+    ) {
+      return json({
+        ok: true,
+        status: 'pendente',
+        transacaoId: p.id,
+        reaproveitado: true,
+        pix: { payload: p.pix_payload, qrBase64: p.pix_qr_base64 },
+      });
+    }
+    // Já pago no Asaas e o aviso ainda não chegou: não cobra de novo.
+    if (statusAsaas !== null && isPaidStatus(statusAsaas)) {
+      return fail(
+        'payment_in_progress',
+        'Já recebemos um Pix deste agendamento. A confirmação chega em instantes.',
+      );
+    }
+    // Não serve mais (outro valor, outro dia, vencido) ou a pessoa trocou para
+    // cartão: cancela no Asaas. Se ainda assim for pago, o webhook confirma.
+    if (p.gateway_payment_id) {
+      await cancelPayment(ambiente, cfg.chave_api, p.gateway_payment_id).catch(() => {});
+    }
+    await svc
+      .from('pagamentos_transacoes')
+      .update({ status: 'falhou', mensagem: 'Pix substituído por uma nova cobrança.' })
+      .eq('id', p.id)
+      .eq('status', 'pendente');
+  }
+
   // Dados do cliente (perfil global). O CPF (perfis.cpf) é coletado no checkout
   // online e exigido pelo Asaas p/ criar a cobrança.
   const { data: perfil } = await svc
@@ -205,6 +266,28 @@ Deno.serve(async (req: Request) => {
       })
       .select('id')
       .single();
+    // Dois pedidos de Pix ao mesmo tempo (clique duplo, duas abas): o índice
+    // único deixa um só pendente. Este cancela a cobrança que acabou de criar
+    // e devolve o Pix que ganhou.
+    if (txErr?.code === '23505' && metodo === 'pix') {
+      await cancelPayment(ambiente, cfg.chave_api, payment.id).catch(() => {});
+      const { data: outro } = await svc
+        .from('pagamentos_transacoes')
+        .select('id, pix_payload, pix_qr_base64')
+        .eq('agendamento_id', appointmentId)
+        .eq('metodo', 'pix')
+        .eq('status', 'pendente')
+        .maybeSingle();
+      if (outro?.pix_payload) {
+        return json({
+          ok: true,
+          status: 'pendente',
+          transacaoId: outro.id,
+          reaproveitado: true,
+          pix: { payload: outro.pix_payload, qrBase64: outro.pix_qr_base64 },
+        });
+      }
+    }
     if (txErr) throw txErr;
 
     // Cartão aprovado na hora → já marca o agendamento pago.

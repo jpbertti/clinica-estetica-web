@@ -73,17 +73,17 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ### 1A. Vazamento entre clínicas (H1 + H2): o ataque principal
 
-- [ ] **1.1 (H1)** Em `fn_guard_agendamento`, no INSERT feito pela equipe, exigir que o `cliente_id` já seja cliente da clínica: vínculo existente, ou criado por `register_user_as_admin`. O vínculo não pode nascer do próprio agendamento
+- [x] **1.1 (H1)** Em `fn_guard_agendamento`, no INSERT feito pela equipe, exigir que o `cliente_id` já seja cliente da clínica: vínculo existente, ou criado por `register_user_as_admin`. O vínculo não pode nascer do próprio agendamento
   - Revisar a policy "admin vê membros e clientes" (`baseline.sql:686-699`) e `buscar_clientes`, para que o vínculo venha só de fonte confiável
   - Teste SQL: um admin da clínica A cria um agendamento com um cliente da clínica B e é recusado; depois não consegue ler o e-mail nem o telefone desse cliente
-- [ ] **1.2 (H2)** Tirar o `anon` do `register_clinic_owner`. O cadastro passa a ser:
+- [x] **1.2 (H2)** Tirar o `anon` do `register_clinic_owner`. O cadastro passa a ser:
   1. `auth.signUp` com confirmação de e-mail obrigatória (depende do 1.4)
   2. CAPTCHA (Cloudflare Turnstile) no formulário, validado no servidor
   3. Limite por IP e por e-mail
   4. A mesma mensagem para e-mail novo e já existente ("Se o e-mail for válido, enviamos um link")
   5. Senha mínima de 8 caracteres
   6. O trial de 30 dias só começa depois do e-mail confirmado
-- [ ] **1.3 (C5, C10)** Refazer o `CadastroClinicaPage` em cima do novo fluxo:
+- [x] **1.3 (C5, C10)** Refazer o `CadastroClinicaPage` em cima do novo fluxo:
   - Passos guardados em `sessionStorage`, sem a senha
   - "Clínica criada" separado de "falha no login", com a mensagem "Clínica criada, entre com seu e-mail"
   - Nenhuma clínica fica órfã
@@ -91,17 +91,17 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ### 1B. Dinheiro
 
-- [ ] **1.5 (H3)** Proração na troca de plano (`subscription-manage/index.ts:109,127`):
+- [x] **1.5 (H3)** Proração na troca de plano (`subscription-manage/index.ts:109,127`):
   - Upgrade: cobrar a diferença proporcional e só trocar o `plano_id` depois do pagamento confirmado pelo webhook
   - Downgrade: agendar para o fim do ciclo (campo `plano_id_proximo`)
   - Antes, conferir o comportamento atual, que a banca não verificou
   - Testes: unitário do cálculo e SQL ou de Edge Function do fluxo
-- [ ] **1.6 (C1)** Pix sem duplicar:
+- [x] **1.6 (C1)** Pix sem duplicar:
   - `process-payment` devolve a transação Pix pendente e ainda válida do mesmo agendamento, em vez de criar outra
   - `CheckoutPage` carrega o Pix pendente ao abrir
   - Índice único parcial de transação pendente por agendamento
-- [ ] **1.7 (T1)** Saldo esperado do caixa só com as entradas em **dinheiro** (`AdminCaixaPage.tsx:105-108`, `caixa.ts:223-224`). Mostrar PIX e cartão separados, como informação
-- [ ] **1.8 (C4)** Índice único parcial `(clinica_id) WHERE status = 'aberto'` e mensagem amigável: "Já existe um caixa aberto"
+- [x] **1.7 (T1)** Saldo esperado do caixa só com as entradas em **dinheiro** (`AdminCaixaPage.tsx:105-108`, `caixa.ts:223-224`). Mostrar PIX e cartão separados, como informação
+- [x] **1.8 (C4)** Índice único parcial `(clinica_id) WHERE status = 'aberto'` e mensagem amigável: "Já existe um caixa aberto"
 
 ## Fase 2: O que quebra a operação (próximas 2 semanas)
 

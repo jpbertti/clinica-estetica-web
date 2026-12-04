@@ -2,8 +2,16 @@
 // Edge Function: subscription-manage
 // ----------------------------------------------------------------------------
 // Self-service da assinatura da clínica (mensalidade — fluxo 2):
-//   action: 'change'  { clinicaId, planoId, ciclo }
-//             → troca de plano SEM proração; novo valor vale no próximo vencimento.
+//   action: 'preview' { clinicaId, planoId, ciclo }
+//             → diz como a troca vai acontecer, sem mudar nada.
+//           'change'  { clinicaId, planoId, ciclo }
+//             → troca de plano com proração (Fase 1, item 1.5):
+//               - upgrade: cobra a diferença proporcional (fatura avulsa) e o
+//                 plano muda quando o asaas-platform-webhook confirma;
+//               - downgrade ou troca de ciclo: agenda para o fim do período pago;
+//               - teste grátis, sem recorrência ou diferença < R$ 5: na hora.
+//           'cancel_change' { clinicaId }
+//             → desiste da troca que está aguardando.
 //           'cancel'  { clinicaId }
 //             → cancela a recorrência no Asaas; acesso mantido até o fim do
 //               período pago (flag metadata.cancel_at_period_end; o cron
@@ -12,13 +20,19 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
+  cancelPayment,
   cancelSubscription,
+  createCobrancaAvulsa,
+  getPayment,
+  getSubscription,
+  isPaidStatus,
   updateSubscriptionPlan,
   type AsaasAmbiente,
   type Ciclo,
 } from '../_shared/asaas.ts';
 import { notifyClinicAdmins, BRL, brDate } from '../_shared/notify.ts';
-import { precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
+import { decidirTroca, precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
+import { reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -30,6 +44,16 @@ const json = (b: unknown, status = 200) =>
 const fail = (code: string, message?: string) => json({ ok: false, code, message });
 
 const MESES: Record<Ciclo, number> = { mensal: 1, semestral: 6, anual: 12 };
+/** Prazo para pagar a diferença do upgrade. */
+const DIAS_PARA_PAGAR_DIFERENCA = 3;
+
+const ACOES = ['preview', 'change', 'cancel_change', 'cancel'];
+
+function diaUtcMais(dias: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -51,7 +75,7 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = await req.json(); } catch { return fail('invalid_json'); }
   const { action, clinicaId, planoId, ciclo } = body ?? {};
-  if (!clinicaId || !['change', 'cancel'].includes(action)) return fail('invalid_input');
+  if (!clinicaId || !ACOES.includes(action)) return fail('invalid_input');
 
   // Admin ativo da clínica?
   const { data: vinculo } = await svc
@@ -66,16 +90,30 @@ Deno.serve(async (req: Request) => {
 
   const { data: ass } = await svc
     .from('assinaturas_clinicas')
-    .select('gateway_subscription_id, status, ciclo, plano_id, proximo_vencimento, trial_ate, metadata, cupom_id')
+    .select('gateway_subscription_id, gateway_customer_id, status, ciclo, plano_id, proximo_vencimento, trial_ate, metadata, cupom_id')
     .eq('clinica_id', clinicaId)
     .maybeSingle();
   if (!ass) return fail('no_subscription');
   const subId: string | null = ass.gateway_subscription_id ?? null;
 
+  // Troca que está aguardando (upgrade sem pagamento ou agendada), se houver.
+  const trocaAguardando = async () => {
+    const { data } = await svc
+      .from('assinaturas_trocas')
+      .select('id, tipo, gateway_payment_id, valor_ciclo_de, ciclo_de')
+      .eq('clinica_id', clinicaId)
+      .eq('status', 'aguardando')
+      .maybeSingle();
+    return data as
+      | { id: string; tipo: string; gateway_payment_id: string | null; valor_ciclo_de: number | null; ciclo_de: string | null }
+      | null;
+  };
+
   try {
-    // ---------------------------------------------------------------- change
-    if (action === 'change') {
+    // ------------------------------------------------------- preview / change
+    if (action === 'preview' || action === 'change') {
       if (!planoId || !['mensal', 'semestral', 'anual'].includes(ciclo)) return fail('invalid_input');
+      if (planoId === ass.plano_id && ciclo === ass.ciclo) return fail('same_plan', 'Este já é o seu plano.');
 
       const { data: plano } = await svc.from('planos_assinatura').select('nome, preco_mensal, ativo').eq('id', planoId).maybeSingle();
       if (!plano) return fail('plan_not_found');
@@ -92,8 +130,6 @@ Deno.serve(async (req: Request) => {
       if (precoMensal == null) return fail('price_not_found', 'Este plano não está disponível neste ciclo.');
       const valorCiclo = Number((precoMensal * MESES[ciclo as Ciclo]).toFixed(2));
 
-      // Com recorrência no Asaas (inclusive em teste grátis com cartão), o valor
-      // muda lá antes de mudar aqui; se o Asaas falhar, nada muda (C17).
       const noGateway = trocaDePlanoNoGateway(ass);
       if (noGateway === 'bloquear') {
         return fail(
@@ -103,44 +139,208 @@ Deno.serve(async (req: Request) => {
             : 'O período atual foi pago à parte (parcelado). A troca de plano vale na próxima contratação.',
         );
       }
-      if (noGateway === 'atualizar_recorrencia') {
-        if (!apiKey || !subId) return fail('platform_not_configured');
+      if (await trocaAguardando()) {
+        return fail('change_pending', 'Já existe uma troca de plano em andamento. Cancele-a antes de pedir outra.');
+      }
+
+      // Preço mensal do plano atual (o do ciclo atual; senão, o do plano).
+      let atualMensal: number | null = null;
+      if (ass.plano_id && ass.ciclo) {
+        const { data: ppcAtual } = await svc
+          .from('planos_precos_ciclo')
+          .select('preco_mensal')
+          .eq('plano_id', ass.plano_id)
+          .eq('ciclo', ass.ciclo)
+          .maybeSingle();
+        if (ppcAtual?.preco_mensal != null) atualMensal = Number(ppcAtual.preco_mensal);
+      }
+      if (atualMensal == null && ass.plano_id) {
+        const { data: pAtual } = await svc.from('planos_assinatura').select('preco_mensal').eq('id', ass.plano_id).maybeSingle();
+        if (pAtual?.preco_mensal != null) atualMensal = Number(pAtual.preco_mensal);
+      }
+
+      const decisao = decidirTroca({
+        status: ass.status,
+        noGateway,
+        atualMensal,
+        novoMensal: precoMensal,
+        cicloAtual: ass.ciclo,
+        proximoVencimento: ass.proximo_vencimento,
+        agora: new Date(),
+      });
+      if (decisao.tipo === 'bloquear') return fail(decisao.code, decisao.message);
+
+      if (action === 'preview') return json({ ok: true, valor: valorCiclo, ...decisao });
+
+      const precisaGateway = noGateway === 'atualizar_recorrencia';
+      if (precisaGateway && (!apiKey || !subId)) return fail('platform_not_configured');
+
+      // Muda o valor da recorrência no Asaas, inclusive na cobrança ainda não
+      // paga, e refaz o desconto do cupom nela.
+      const atualizarRecorrencia = async () => {
+        await updateSubscriptionPlan(ambiente, apiKey!, subId!, {
+          valor: valorCiclo,
+          ciclo: ciclo as Ciclo,
+          atualizarPendentes: true,
+        });
+      };
+
+      // ---------- na hora (teste grátis, sem recorrência, diferença pequena)
+      if (decisao.tipo === 'imediata') {
+        if (precisaGateway) {
+          try {
+            await atualizarRecorrencia();
+          } catch (e) {
+            return fail('gateway_error', (e as Error)?.message);
+          }
+        }
+        const { error: efErr } = await svc.rpc('fn_troca_plano_efetivar', {
+          p_clinica: clinicaId, p_plano: planoId, p_ciclo: ciclo,
+        });
+        if (efErr) throw efErr;
+        if (precisaGateway) {
+          await reaplicarCupomNasPendentes(svc, ambiente, apiKey!, { clinicaId, subscriptionId: subId!, valorCheio: valorCiclo });
+        }
+        await notifyClinicAdmins(svc, clinicaId, {
+          titulo: 'Plano alterado',
+          mensagem: `Seu plano foi alterado para ${plano.nome}. O valor de ${BRL(valorCiclo)}/ciclo vale a partir da próxima cobrança.`,
+          tipo: 'assinatura',
+          metadata: { evento: 'plano_alterado', planoId, ciclo, valor: valorCiclo },
+        });
+        return json({ ok: true, tipo: 'imediata', valor: valorCiclo });
+      }
+
+      // Valor atual da recorrência, para poder desfazer.
+      let valorCicloDe: number | null = null;
+      if (subId && apiKey) {
         try {
-          await updateSubscriptionPlan(ambiente, apiKey, subId, { valor: valorCiclo, ciclo: ciclo as Ciclo });
-        } catch (e) {
-          return fail('gateway_error', (e as Error)?.message);
+          valorCicloDe = Number((await getSubscription(ambiente, apiKey, subId)).value);
+        } catch {
+          valorCicloDe = null;
         }
       }
 
-      // Cupom restrito a outros planos/ciclos deixa de valer na troca.
-      let perdeCupom = false;
-      if (ass.cupom_id) {
-        const { data: cup } = await svc.from('cupons').select('planos_ids, ciclos').eq('id', ass.cupom_id).maybeSingle();
-        perdeCupom =
-          (!!cup?.planos_ids?.length && !cup.planos_ids.includes(planoId)) ||
-          (!!cup?.ciclos?.length && !cup.ciclos.includes(ciclo));
+      const { data: troca, error: insErr } = await svc
+        .from('assinaturas_trocas')
+        .insert({
+          clinica_id: clinicaId,
+          tipo: decisao.tipo,
+          plano_id_de: ass.plano_id,
+          ciclo_de: ass.ciclo,
+          valor_ciclo_de: valorCicloDe,
+          plano_id: planoId,
+          ciclo,
+          valor_ciclo: valorCiclo,
+          diferenca: decisao.tipo === 'upgrade' ? decisao.diferenca : null,
+          vale_em: decisao.tipo === 'agendada' ? decisao.em : null,
+          criado_por: user.id,
+        })
+        .select('id')
+        .single();
+      if (insErr?.code === '23505') {
+        return fail('change_pending', 'Já existe uma troca de plano em andamento. Cancele-a antes de pedir outra.');
+      }
+      if (insErr) throw insErr;
+      const desfazer = () => svc.from('assinaturas_trocas').delete().eq('id', troca.id);
+
+      // ---------- upgrade: cobra a diferença; o plano muda quando pagar
+      if (decisao.tipo === 'upgrade') {
+        if (!apiKey || !ass.gateway_customer_id) {
+          await desfazer();
+          return fail('platform_not_configured');
+        }
+        const vencimento = diaUtcMais(DIAS_PARA_PAGAR_DIFERENCA);
+        let cobranca: { id: string; invoiceUrl: string | null };
+        try {
+          cobranca = await createCobrancaAvulsa(ambiente, apiKey, {
+            customerId: ass.gateway_customer_id,
+            valor: decisao.diferenca,
+            dueDate: vencimento,
+            description: `Diferença proporcional da troca para o plano ${plano.nome} (até ${brDate(decisao.ate)})`,
+            externalReference: clinicaId,
+          });
+        } catch (e) {
+          await desfazer();
+          return fail('gateway_error', (e as Error)?.message);
+        }
+        await svc
+          .from('assinaturas_trocas')
+          .update({ gateway_payment_id: cobranca.id, url_fatura: cobranca.invoiceUrl })
+          .eq('id', troca.id);
+        await notifyClinicAdmins(svc, clinicaId, {
+          titulo: 'Troca de plano aguardando pagamento',
+          mensagem: `Para passar ao plano ${plano.nome} agora, pague a diferença de ${BRL(decisao.diferenca)} até ${brDate(vencimento)}. A troca acontece assim que o pagamento for confirmado.`,
+          tipo: 'assinatura',
+          metadata: { evento: 'troca_plano_aguardando', planoId, ciclo, diferenca: decisao.diferenca, url: cobranca.invoiceUrl },
+        });
+        return json({
+          ok: true,
+          tipo: 'upgrade',
+          valor: valorCiclo,
+          diferenca: decisao.diferenca,
+          fatura: { url: cobranca.invoiceUrl, vencimento },
+        });
+      }
+
+      // ---------- agendada: vale no fim do período pago
+      if (precisaGateway) {
+        try {
+          await atualizarRecorrencia();
+        } catch (e) {
+          await desfazer();
+          return fail('gateway_error', (e as Error)?.message);
+        }
+        await reaplicarCupomNasPendentes(svc, ambiente, apiKey!, { clinicaId, subscriptionId: subId!, valorCheio: valorCiclo });
+      }
+      await notifyClinicAdmins(svc, clinicaId, {
+        titulo: 'Troca de plano agendada',
+        mensagem: `A troca para o plano ${plano.nome} (${BRL(valorCiclo)}/ciclo) vale a partir de ${brDate(decisao.em)}. Até lá, você continua no plano atual.`,
+        tipo: 'assinatura',
+        metadata: { evento: 'troca_plano_agendada', planoId, ciclo, valor: valorCiclo, em: decisao.em },
+      });
+      return json({ ok: true, tipo: 'agendada', valor: valorCiclo, em: decisao.em });
+    }
+
+    // --------------------------------------------------------- cancel_change
+    if (action === 'cancel_change') {
+      const tr = await trocaAguardando();
+      if (!tr) return fail('no_pending_change', 'Não há troca de plano em andamento.');
+
+      if (tr.tipo === 'upgrade' && tr.gateway_payment_id && apiKey) {
+        // Já pago: o webhook aplica a troca em instantes; não dá mais para desistir.
+        try {
+          const p = await getPayment(ambiente, apiKey, tr.gateway_payment_id);
+          if (isPaidStatus(String(p.status ?? ''))) {
+            return fail('change_already_paid', 'O pagamento da diferença já foi recebido. A troca será aplicada em instantes.');
+          }
+        } catch { /* segue para cancelar */ }
+        await cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
+      }
+
+      if (tr.tipo === 'agendada' && subId && apiKey && ass.ciclo && tr.valor_ciclo_de != null) {
+        // Volta a recorrência ao valor e ao ciclo de antes.
+        try {
+          await updateSubscriptionPlan(ambiente, apiKey, subId, {
+            valor: Number(tr.valor_ciclo_de),
+            ciclo: (tr.ciclo_de ?? ass.ciclo) as Ciclo,
+            atualizarPendentes: true,
+          });
+        } catch (e) {
+          return fail('gateway_error', (e as Error)?.message);
+        }
+        await reaplicarCupomNasPendentes(svc, ambiente, apiKey, {
+          clinicaId,
+          subscriptionId: subId,
+          valorCheio: Number(tr.valor_ciclo_de),
+        });
       }
 
       await svc
-        .from('assinaturas_clinicas')
-        .update({
-          plano_id: planoId,
-          ciclo,
-          ...(perdeCupom
-            ? { cupom_id: null, cupom_codigo: null, cupom_tipo: null, cupom_valor: null, cupom_cobrancas_restantes: null }
-            : {}),
-          atualizado_em: new Date().toISOString(),
-        })
-        .eq('clinica_id', clinicaId);
-
-      await notifyClinicAdmins(svc, clinicaId, {
-        titulo: 'Plano alterado',
-        mensagem: `Seu plano foi alterado para ${plano.nome}. O novo valor (${BRL(valorCiclo)}/ciclo) passa a valer no próximo vencimento.`,
-        tipo: 'assinatura',
-        metadata: { evento: 'plano_alterado', planoId, ciclo, valor: valorCiclo },
-      });
-
-      return json({ ok: true, valor: valorCiclo });
+        .from('assinaturas_trocas')
+        .update({ status: 'cancelada' })
+        .eq('id', tr.id)
+        .eq('status', 'aguardando');
+      return json({ ok: true });
     }
 
     // ---------------------------------------------------------------- cancel
@@ -148,6 +348,12 @@ Deno.serve(async (req: Request) => {
       if (ass.status === 'cancelada') return fail('already_canceled');
       if (apiKey && subId) {
         try { await cancelSubscription(ambiente, apiKey, subId); } catch { /* best-effort */ }
+      }
+      // A troca que aguardava deixa de valer (e a cobrança da diferença some).
+      const tr = await trocaAguardando();
+      if (tr) {
+        if (tr.gateway_payment_id && apiKey) await cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
+        await svc.from('assinaturas_trocas').update({ status: 'cancelada' }).eq('id', tr.id).eq('status', 'aguardando');
       }
       const acessoAte: string | null = ass.proximo_vencimento ?? ass.trial_ate ?? null;
       // status='cancelada' já; o acesso (clinicas.ativo) segue até o fim do período

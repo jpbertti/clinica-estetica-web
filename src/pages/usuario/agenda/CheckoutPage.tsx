@@ -93,6 +93,24 @@ export default function CheckoutPage() {
   const gatewayAtivo = !!cfg && cfg.ativo && cfg.provedor === 'asaas';
   const [pixData, setPixData] = useState<{ transacaoId: string; payload: string; qrBase64: string } | null>(null);
 
+  // Voltou ao checkout com um Pix já gerado hoje: mostra o mesmo QR (item 1.6).
+  useEffect(() => {
+    if (!gatewayAtivo || !appointmentId) return;
+    let ativo = true;
+    pagamentosRepo
+      .pixPendente(appointmentId)
+      .then((pix) => {
+        if (!ativo || !pix) return;
+        setMetodo('pix');
+        setTipo(pix.tipo);
+        setPixData({ transacaoId: pix.transacaoId, payload: pix.payload, qrBase64: pix.qrBase64 });
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, [gatewayAtivo, appointmentId]);
+
   const goSuccess = (sinal: boolean) => {
     toast.success(sinal ? t('chk.depositPaid') : t('chk.paymentApproved'));
     if (successTo) {

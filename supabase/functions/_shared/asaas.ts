@@ -341,23 +341,56 @@ export async function updateSubscriptionCard(
 }
 
 /**
- * Troca de plano SEM proração: atualiza valor + ciclo da assinatura. O novo
- * valor passa a valer no próximo vencimento (updatePendingPayments=false).
+ * Atualiza valor + ciclo da assinatura (troca de plano). Com
+ * `atualizarPendentes`, as cobranças da recorrência ainda não pagas também
+ * passam ao novo valor: a troca vale a partir delas. O período já pago não muda.
  */
 export async function updateSubscriptionPlan(
   ambiente: AsaasAmbiente,
   apiKey: string,
   subscriptionId: string,
-  input: { valor: number; ciclo: Ciclo },
+  input: { valor: number; ciclo: Ciclo; atualizarPendentes?: boolean },
 ): Promise<void> {
   await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}`, {
     method: 'PUT',
     body: JSON.stringify({
       value: Number(input.valor.toFixed(2)),
       cycle: CYCLE_MAP[input.ciclo],
-      updatePendingPayments: false,
+      updatePendingPayments: input.atualizarPendentes === true,
     }),
   });
+}
+
+/** Valor e ciclo atuais da recorrência no Asaas. */
+export async function getSubscription(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  subscriptionId: string,
+): Promise<{ id: string; value: number; cycle: string; status: string }> {
+  return await asaasFetch(ambiente, apiKey, `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+}
+
+/**
+ * Cobrança avulsa na conta da plataforma (diferença da troca de plano). A
+ * forma fica em aberto: a clínica escolhe Pix, boleto ou cartão na fatura.
+ */
+export async function createCobrancaAvulsa(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  input: { customerId: string; valor: number; dueDate: string; description: string; externalReference: string },
+): Promise<{ id: string; invoiceUrl: string | null }> {
+  const p = await asaasFetch(ambiente, apiKey, '/payments', {
+    method: 'POST',
+    body: JSON.stringify({
+      customer: input.customerId,
+      billingType: 'UNDEFINED',
+      value: Number(input.valor.toFixed(2)),
+      dueDate: input.dueDate,
+      description: input.description,
+      externalReference: input.externalReference,
+    }),
+  });
+  return { id: p.id, invoiceUrl: p.invoiceUrl ?? null };
 }
 
 /** Atualiza o valor de uma cobrança PENDENTE (usado p/ aplicar cupom na 1ª fatura). */
@@ -403,6 +436,15 @@ export async function getPayment(
   paymentId: string,
 ): Promise<{ id: string; status: string; value: number; deleted?: boolean; externalReference?: string | null; subscription?: string | null; dueDate?: string | null; invoiceUrl?: string | null; bankSlipUrl?: string | null }> {
   return await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`);
+}
+
+/** Remove uma cobrança ainda não paga (Pix substituído ou duplicado). */
+export async function cancelPayment(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  paymentId: string,
+): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' });
 }
 
 /** Status do Asaas que indicam estorno/contestação. */

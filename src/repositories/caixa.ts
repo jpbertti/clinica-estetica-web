@@ -13,6 +13,9 @@ const map = (row: any): CaixaModel => ({
   observacoes: row.observacoes,
 });
 
+/** O banco só deixa um caixa aberto por clínica (índice único). */
+const CAIXA_JA_ABERTO = 'Já existe um caixa aberto nesta clínica. Atualize a tela para usar o caixa aberto, ou feche-o antes de abrir outro.';
+
 const CAIXA_SELECT = '*, usuario:usuario_id ( nome_completo )';
 
 export interface CaixaDetailedStats {
@@ -20,6 +23,10 @@ export interface CaixaDetailedStats {
   totalSaidas: number;
   totalApenasSaidas: number;
   totalSangrias: number;
+  /** Entradas em dinheiro vivo (as que vão para a gaveta). */
+  entradasDinheiro: number;
+  /** Saídas e sangrias em dinheiro vivo (sem forma informada contam como dinheiro). */
+  saidasDinheiro: number;
   numMovimentacoes: number;
   porMeioPagamento: Record<
     string,
@@ -32,16 +39,19 @@ export interface CaixaDetailedStats {
 }
 
 /**
- * Saldo que o fechamento espera encontrar na gaveta: saldo inicial + entradas − saídas.
- * Atenção (Banca 28/11, T1): hoje soma as entradas de todas as formas de pagamento,
- * inclusive PIX e cartão, que não passam pela gaveta. Correção na Fase 1 (item 1.7).
+ * Dinheiro que o fechamento espera encontrar na gaveta: saldo inicial + entradas
+ * em dinheiro − saídas em dinheiro. PIX, cartão, transferência e convênio não
+ * passam pela gaveta (Banca 28/11, T1; Fase 1, item 1.7).
  */
 export function calcSaldoEsperado(
   saldoInicial: number | null | undefined,
-  stats: Pick<CaixaDetailedStats, 'totalEntradas' | 'totalSaidas' | 'porMeioPagamento'> | null | undefined,
+  stats: Pick<CaixaDetailedStats, 'entradasDinheiro' | 'saidasDinheiro'> | null | undefined,
 ): number {
-  return (saldoInicial ?? 0) + (stats?.totalEntradas ?? 0) - (stats?.totalSaidas ?? 0);
+  return (saldoInicial ?? 0) + (stats?.entradasDinheiro ?? 0) - (stats?.saidasDinheiro ?? 0);
 }
+
+/** Saída sem forma informada (sangria antiga, despesa) conta como dinheiro da gaveta. */
+const saiDaGaveta = (forma: unknown) => forma == null || forma === '' || forma === 'dinheiro';
 
 const FORMAS = ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'transferencia', 'convenio', 'outro'];
 
@@ -91,6 +101,8 @@ export const caixaRepo = {
       })
       .select('*')
       .single();
+    // Índice único: um caixa aberto por clínica (outra aba ou outra pessoa abriu antes).
+    if (error?.code === '23505') throw new Error(CAIXA_JA_ABERTO);
     if (error) throw error;
     return map(data);
   },
@@ -120,12 +132,13 @@ export const caixaRepo = {
   async reopen(clinicaId: string, id: string) {
     const open = await this.current(clinicaId);
     if (open && open.id !== id) {
-      throw new Error('Já existe outro caixa aberto nesta clínica. Feche-o antes de reabrir este.');
+      throw new Error(CAIXA_JA_ABERTO);
     }
     const { error } = await supabase
       .from('caixas')
       .update({ status: 'aberto', fechado_em: null })
       .eq('id', id);
+    if (error?.code === '23505') throw new Error(CAIXA_JA_ABERTO);
     if (error) throw error;
   },
 
@@ -212,6 +225,8 @@ export const caixaRepo = {
     let totalSaidas = 0;
     let totalApenasSaidas = 0;
     let totalSangrias = 0;
+    let entradasDinheiro = 0;
+    let saidasDinheiro = 0;
     let numMovimentacoes = 0;
     const saidasDetalhes: any[] = [];
     const sangriasDetalhes: any[] = [];
@@ -225,17 +240,20 @@ export const caixaRepo = {
       if (cat === 'sangria' || cat === 'retirada') {
         totalSangrias += valor;
         totalSaidas += valor;
+        if (saiDaGaveta(c.forma_pagamento)) saidasDinheiro += valor;
         numMovimentacoes++;
         sangriasDetalhes.push(c);
       } else if (tipo === 'pagar') {
         totalApenasSaidas += valor;
         totalSaidas += valor;
+        if (saiDaGaveta(c.forma_pagamento)) saidasDinheiro += valor;
         numMovimentacoes++;
         saidasDetalhes.push(c);
       } else if (tipo === 'receber') {
         totalEntradas += valor;
         numMovimentacoes++;
         const forma = (c.forma_pagamento ?? 'outro') as string;
+        if (forma === 'dinheiro') entradasDinheiro += valor;
         const bucket = porMeio[forma] ?? porMeio['outro'];
         bucket.valorTotal += valor;
         bucket.transacoes.push({ ...c, _origem: 'conta' });
@@ -251,6 +269,8 @@ export const caixaRepo = {
       totalSaidas,
       totalApenasSaidas,
       totalSangrias,
+      entradasDinheiro,
+      saidasDinheiro,
       numMovimentacoes,
       porMeioPagamento: porMeio,
       saidasDetalhes,

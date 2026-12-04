@@ -116,6 +116,35 @@ export const pagamentosRepo = {
     return data as any;
   },
 
+  /**
+   * Pix pendente de hoje do agendamento, para o checkout mostrar o mesmo QR ao
+   * voltar à tela em vez de gerar outro (Fase 1, item 1.6). O servidor também
+   * reaproveita esse Pix se a pessoa clicar em pagar de novo.
+   */
+  async pixPendente(
+    appointmentId: string,
+  ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; payload: string; qrBase64: string } | null> {
+    const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
+    const { data, error } = await supabase
+      .from('pagamentos_transacoes')
+      .select('id, tipo, pix_payload, pix_qr_base64')
+      .eq('agendamento_id', appointmentId)
+      .eq('metodo', 'pix')
+      .eq('status', 'pendente')
+      .gte('criado_em', hojeUtc)
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.pix_payload) return null;
+    return {
+      transacaoId: data.id,
+      tipo: data.tipo === 'sinal' ? 'sinal' : 'total',
+      payload: data.pix_payload,
+      qrBase64: data.pix_qr_base64 ?? '',
+    };
+  },
+
   /** Status atual de uma transação (polling do PIX). */
   async getTransacaoStatus(
     transacaoId: string,

@@ -72,7 +72,7 @@ export default function AdminAssinaturaPage() {
   if (!clinicaId) return null;
   if (isLoading || !data) return <Loading />;
 
-  const { assinatura, planos, precos, faturas, formas } = data;
+  const { assinatura, planos, precos, faturas, formas, trocaPendente } = data;
   const data_ = (iso: string | null) => fmtData(iso, lang);
   const ciclo = assinatura?.ciclo ?? 'mensal';
   const plano = planos.find((p) => p.id === assinatura?.planoId);
@@ -89,6 +89,19 @@ export default function AdminAssinaturaPage() {
       : t('as.noMethod');
 
   // ---------- ações ----------
+  const desistirDaTroca = async () => {
+    const ok = await confirmar({
+      title: t('as.cancelChangeTitle'),
+      message: t('as.cancelChangeMsg'),
+      confirmLabel: t('as.cancelChange'),
+    });
+    if (!ok) return;
+    const res = await subscriptionsRepo.cancelChange(clinicaId);
+    if (!res.ok) return toast.error(res.message ?? t('sub.error'));
+    toast.success(t('as.cancelChangeDone'));
+    refetch();
+  };
+
   const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel | null) => {
     setMenuId(null);
     if (action === 'remove') {
@@ -244,8 +257,27 @@ export default function AdminAssinaturaPage() {
                     />
                     <ItemDado rotulo={t('as.payMethod')} valor={formaTexto} />
                   </div>
+                  {trocaPendente && (
+                    <div className="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-3">
+                      <p className="text-sm font-semibold text-primary">
+                        {trocaPendente.tipo === 'upgrade'
+                          ? t('as.pendingUpgrade', { plano: trocaPendente.planoNome, valor: currency(trocaPendente.diferenca ?? 0) })
+                          : t('as.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {trocaPendente.tipo === 'upgrade' && trocaPendente.urlFatura && (
+                          <Button size="sm" onClick={() => window.open(trocaPendente.urlFatura!, '_blank', 'noopener')}>
+                            {t('as.payDifference')}
+                          </Button>
+                        )}
+                        <Button size="sm" variant="text" onClick={desistirDaTroca}>
+                          {t('as.cancelChange')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   {/* Teste, cancelada e atrasada já têm o botão no aviso do topo. */}
-                  {assinatura.status === 'ativa' && (
+                  {assinatura.status === 'ativa' && !trocaPendente && (
                     <div className="mt-4 flex flex-wrap gap-3">
                       <Button onClick={() => irTrocar()}>{t('as.changePlan')}</Button>
                     </div>

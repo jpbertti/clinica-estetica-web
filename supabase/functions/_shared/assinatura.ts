@@ -35,3 +35,102 @@ export function precoMensalDaTroca(
   const preco = Number(precoCiclo.preco_mensal);
   return preco > 0 ? preco : null;
 }
+
+// ============================================================================
+// Proração da troca de plano (Fase 1, item 1.5; Avaliação geral, H3)
+// ----------------------------------------------------------------------------
+// Antes, o plano mudava na hora e o preço só no próximo vencimento: o upgrade
+// liberava o plano maior sem cobrar nada e o downgrade tirava na hora recursos
+// já pagos. Agora:
+//   - upgrade (preço mensal maior): cobra a diferença proporcional aos dias que
+//     faltam no período pago e troca quando o pagamento confirmar;
+//   - downgrade ou troca de ciclo: agenda para o fim do período pago;
+//   - teste grátis, sem recorrência no Asaas, ou diferença abaixo do mínimo de
+//     cobrança do Asaas: troca na hora, sem cobrança.
+// ============================================================================
+
+export type CicloTroca = 'mensal' | 'semestral' | 'anual';
+
+/** Menor cobrança avulsa que o Asaas aceita (R$ 5,00). */
+export const VALOR_MINIMO_COBRANCA = 5;
+
+const MESES_CICLO: Record<CicloTroca, number> = { mensal: 1, semestral: 6, anual: 12 };
+const centavos = (n: number) => Math.round(n * 100);
+
+export type DecisaoTroca =
+  | { tipo: 'imediata' }
+  | { tipo: 'upgrade'; diferenca: number; ate: string }
+  | { tipo: 'agendada'; em: string }
+  | { tipo: 'bloquear'; code: string; message: string };
+
+/** Início do período pago que termina em `vencimento` (mesmo dia, meses antes, UTC). */
+export function inicioDoPeriodo(vencimento: Date, ciclo: CicloTroca): Date {
+  const d = new Date(vencimento.getTime());
+  d.setUTCMonth(d.getUTCMonth() - MESES_CICLO[ciclo]);
+  return d;
+}
+
+/**
+ * Diferença proporcional: quanto o restante do período pago custaria a mais no
+ * plano novo. (novo − atual) × meses do ciclo atual × fração que falta.
+ */
+export function diferencaProporcional(input: {
+  atualMensal: number;
+  novoMensal: number;
+  cicloAtual: CicloTroca;
+  proximoVencimento: Date;
+  agora: Date;
+}): number {
+  const fim = input.proximoVencimento.getTime();
+  const ini = inicioDoPeriodo(input.proximoVencimento, input.cicloAtual).getTime();
+  const total = fim - ini;
+  const fracao = total > 0 ? Math.min(Math.max((fim - input.agora.getTime()) / total, 0), 1) : 0;
+  const bruto = (input.novoMensal - input.atualMensal) * MESES_CICLO[input.cicloAtual] * fracao;
+  return Math.max(0, Math.round(bruto * 100) / 100);
+}
+
+/** Como fazer a troca: na hora, upgrade com cobrança, ou agendada. */
+export function decidirTroca(input: {
+  status: string | null;
+  noGateway: TrocaNoGateway;
+  atualMensal: number | null;
+  novoMensal: number;
+  cicloAtual: string | null;
+  proximoVencimento: string | null;
+  agora: Date;
+}): DecisaoTroca {
+  if (input.noGateway === 'bloquear') {
+    return { tipo: 'bloquear', code: 'change_requires_new_subscription', message: 'Para mudar de plano, assine de novo.' };
+  }
+  if (input.status === 'inadimplente') {
+    return {
+      tipo: 'bloquear',
+      code: 'subscription_overdue',
+      message: 'Regularize o pagamento em aberto antes de trocar de plano.',
+    };
+  }
+  // Teste grátis ou sem recorrência no Asaas: nada foi pago, troca na hora.
+  if (input.status !== 'ativa' || input.noGateway === 'sem_gateway') return { tipo: 'imediata' };
+
+  const ciclo = input.cicloAtual as CicloTroca | null;
+  const venc = input.proximoVencimento ? new Date(input.proximoVencimento) : null;
+  if (
+    !ciclo || !(ciclo in MESES_CICLO) || input.atualMensal == null ||
+    !venc || Number.isNaN(venc.getTime()) || venc.getTime() <= input.agora.getTime()
+  ) {
+    return { tipo: 'imediata' };
+  }
+
+  if (centavos(input.novoMensal) > centavos(input.atualMensal)) {
+    const diferenca = diferencaProporcional({
+      atualMensal: input.atualMensal,
+      novoMensal: input.novoMensal,
+      cicloAtual: ciclo,
+      proximoVencimento: venc,
+      agora: input.agora,
+    });
+    if (diferenca < VALOR_MINIMO_COBRANCA) return { tipo: 'imediata' };
+    return { tipo: 'upgrade', diferenca, ate: venc.toISOString() };
+  }
+  return { tipo: 'agendada', em: venc.toISOString() };
+}

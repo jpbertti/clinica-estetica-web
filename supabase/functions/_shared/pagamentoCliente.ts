@@ -26,3 +26,51 @@ export function parcelasDaCobranca(metodo: MetodoCliente, parcelas: unknown): nu
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.min(n, MAX_PARCELAS_CARTAO);
 }
+
+// ----------------------------------------------------------------------------
+// Pix sem duplicar (Fase 1, item 1.6; Banca 28/11, C1)
+// ----------------------------------------------------------------------------
+// Clicar duas vezes em "Pagar", voltar e pagar de novo, ou abrir o checkout em
+// outra aba criava um Pix novo a cada vez. O cliente podia pagar dois e a
+// clínica tinha de devolver um. Agora o Pix pendente do agendamento é
+// reaproveitado enquanto vale para a mesma cobrança.
+
+export type PixPendente = {
+  tipo: string;
+  valor: number | string;
+  criado_em: string;
+  pix_payload: string | null;
+};
+
+/** Data AAAA-MM-DD (UTC), a mesma usada como vencimento do Pix. */
+export function diaUtc(d: Date = new Date()): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * O Pix pendente serve para esta cobrança? Precisa ser do mesmo tipo (total ou
+ * sinal), do mesmo valor, ter QR e ter sido criado hoje (vence no dia).
+ */
+export function pixPendenteServe(
+  tx: PixPendente | null | undefined,
+  pedido: { tipo: string; valor: number; hoje: string },
+): boolean {
+  if (!tx || !tx.pix_payload) return false;
+  if (tx.tipo !== pedido.tipo) return false;
+  if (Math.round(Number(tx.valor) * 100) !== Math.round(pedido.valor * 100)) return false;
+  const criado = new Date(tx.criado_em);
+  return !Number.isNaN(criado.getTime()) && diaUtc(criado) === pedido.hoje;
+}
+
+/**
+ * Status do Asaas em que o Pix antigo ainda vale: aguardando pagamento, ou já
+ * pago e só falta o aviso (webhook) chegar. Vencido, removido ou estornado não.
+ */
+export function pixAindaVale(status: string | null | undefined): boolean {
+  return (
+    status === 'PENDING' ||
+    status === 'CONFIRMED' ||
+    status === 'RECEIVED' ||
+    status === 'RECEIVED_IN_CASH'
+  );
+}

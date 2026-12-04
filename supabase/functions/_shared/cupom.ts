@@ -7,7 +7,7 @@
 // (assinaturas_clinicas.cupom_*). A tabela cupons_aplicacoes garante que a mesma
 // cobrança não é descontada duas vezes.
 // ============================================================================
-import { updatePaymentValue, type AsaasAmbiente } from './asaas.ts';
+import { listSubscriptionPayments, updatePaymentValue, type AsaasAmbiente } from './asaas.ts';
 
 export type CupomRow = {
   id: string;
@@ -91,4 +91,54 @@ export async function aplicarCupomNaCobranca(
       .eq('clinica_id', input.clinicaId);
   }
   return novo;
+}
+
+/**
+ * Depois de mudar o valor da recorrência com as pendentes (troca de plano), a
+ * cobrança pendente que já tinha desconto do cupom volta ao valor cheio no
+ * Asaas. Aqui o desconto é refeito sobre o novo valor (ou retirado, se a
+ * clínica perdeu o cupom na troca). Melhor esforço: falha não desfaz a troca.
+ */
+export async function reaplicarCupomNasPendentes(
+  // deno-lint-ignore no-explicit-any
+  svc: any,
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  input: { clinicaId: string; subscriptionId: string; valorCheio: number },
+): Promise<void> {
+  let pendentes: Array<{ id: string; status?: string; deleted?: boolean }> = [];
+  try {
+    pendentes = (await listSubscriptionPayments(ambiente, apiKey, input.subscriptionId))
+      .filter((p) => p?.status === 'PENDING' && !p?.deleted);
+  } catch {
+    return;
+  }
+  if (pendentes.length === 0) return;
+
+  const { data: ass } = await svc
+    .from('assinaturas_clinicas')
+    .select('cupom_tipo, cupom_valor')
+    .eq('clinica_id', input.clinicaId)
+    .maybeSingle();
+
+  for (const p of pendentes) {
+    const { data: ap } = await svc
+      .from('cupons_aplicacoes')
+      .select('gateway_payment_id')
+      .eq('gateway_payment_id', p.id)
+      .maybeSingle();
+    if (!ap) continue;
+    const desconto = ass?.cupom_tipo && ass.cupom_valor != null
+      ? calcularDesconto(ass.cupom_tipo, Number(ass.cupom_valor), input.valorCheio)
+      : 0;
+    try {
+      if (desconto > 0) await updatePaymentValue(ambiente, apiKey, p.id, centavos(input.valorCheio - desconto));
+      await svc
+        .from('cupons_aplicacoes')
+        .update({ valor_original: input.valorCheio, desconto })
+        .eq('gateway_payment_id', p.id);
+    } catch {
+      /* segue: a cobrança fica com o valor cheio do novo plano */
+    }
+  }
 }
