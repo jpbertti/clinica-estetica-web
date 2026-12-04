@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
+import { recompensaValeNoAgendamento } from '@/utils/recompensa';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import type { AppointmentModel, FidelidadeRecompensaModel, FormaPagamento } from '@/types/models';
@@ -88,7 +89,8 @@ export function PaymentDialog({
       .listRedeemable(appointment.clinicaId, appointment.clienteId)
       .then((r) => {
         if (cancel) return;
-        setRewards(r.rewards);
+        // Serviço grátis de outro serviço não vale aqui (item 2.5).
+        setRewards(r.rewards.filter((x) => recompensaValeNoAgendamento(x, appointment.servicoId)));
         setSaldo(r.saldo);
       })
       .catch(() => {});
@@ -96,7 +98,7 @@ export function PaymentDialog({
     return () => {
       cancel = true;
     };
-  }, [open, appointment?.clinicaId, appointment?.clienteId]);
+  }, [open, appointment?.clinicaId, appointment?.clienteId, appointment?.servicoId]);
 
   const applyReward = (r: FidelidadeRecompensaModel | undefined) => {
     if (!r) return;
@@ -106,9 +108,13 @@ export function PaymentDialog({
     } else if (r.tipo === 'credito_reais') {
       setDescontoTipo('reais');
       setDescontoInput(String(r.valor ?? 0));
-    } else if (r.tipo === 'servico_gratis' || r.tipo === 'produto_gratis') {
+    } else if (r.tipo === 'servico_gratis') {
       setDescontoTipo('percentual');
       setDescontoInput('100');
+    } else {
+      // Produto grátis e brinde são entregues na clínica: o valor não muda (item 2.5).
+      setDescontoInput('');
+      return;
     }
     setDescontoMotivo(r.titulo);
   };
@@ -188,8 +194,10 @@ export function PaymentDialog({
     };
 
     setSaving(true);
+    // O resgate vem antes de gravar o pagamento; se a gravação falha, ele é
+    // desfeito e os pontos voltam ao cliente (item 2.1).
+    let resgatou = false;
     try {
-      // Resgata a recompensa (consome os pontos) ANTES de confirmar o pagamento.
       if (rewardId && appointment?.clinicaId && appointment?.clienteId) {
         await fidelidadeRepo.resgatar(
           appointment.clinicaId,
@@ -197,9 +205,13 @@ export function PaymentDialog({
           rewardId,
           appointment.id
         );
+        resgatou = true;
       }
       await onConfirm(payload);
     } catch (e: any) {
+      if (resgatou && appointment) {
+        await fidelidadeRepo.desfazerResgate(appointment.id).catch(() => {});
+      }
       toast.error(e?.message ?? t('pay.saveError'));
       setSaving(false);
       return;

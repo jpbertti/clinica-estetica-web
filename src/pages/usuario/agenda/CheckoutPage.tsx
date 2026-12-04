@@ -7,6 +7,7 @@ import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { currency } from '@/utils/format';
+import { descontoDaRecompensa, recompensaValeNoAgendamento } from '@/utils/recompensa';
 import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
@@ -79,9 +80,13 @@ export default function CheckoutPage() {
     if (!clinicaId || !userId) return;
     fidelidadeRepo
       .listRedeemable(clinicaId, userId)
-      .then((r) => { setRewards(r.rewards); setSaldo(r.saldo); })
+      .then((r) => {
+        // Serviço grátis de outro serviço não vale aqui (item 2.5).
+        setRewards(r.rewards.filter((x) => recompensaValeNoAgendamento(x, data?.serviceId)));
+        setSaldo(r.saldo);
+      })
       .catch(() => {});
-  }, [clinicaId, userId]);
+  }, [clinicaId, userId, data?.serviceId]);
 
   // Ajusta o método default ao que a clínica aceita.
   useEffect(() => {
@@ -153,20 +158,8 @@ export default function CheckoutPage() {
 
   // Desconto da recompensa selecionada sobre o preço cheio.
   const selectedReward = rewards.find((r) => r.id === rewardId);
-  const rewardDiscount = useMemo(() => {
-    if (!selectedReward) return 0;
-    switch (selectedReward.tipo) {
-      case 'desconto_percentual':
-        return Math.round(priceValue * Math.min(selectedReward.valor ?? 0, 100)) / 100;
-      case 'credito_reais':
-        return Math.min(selectedReward.valor ?? 0, priceValue);
-      case 'servico_gratis':
-      case 'produto_gratis':
-        return priceValue;
-      default:
-        return 0; // brinde: sem desconto no valor
-    }
-  }, [selectedReward, priceValue]);
+  // Produto grátis e brinde são entregues na clínica: não descontam (item 2.5).
+  const rewardDiscount = descontoDaRecompensa(selectedReward, priceValue);
 
   const precoComDesconto = Math.max(0, priceValue - rewardDiscount);
   const valorACobrar = tipo === 'sinal' ? Math.round(precoComDesconto * pctSinal) / 100 : precoComDesconto;
@@ -232,10 +225,23 @@ export default function CheckoutPage() {
       return;
     }
     setLoading(true);
+    // O resgate é feito antes de cobrar (o desconto entra no valor cobrado).
+    // Se a cobrança falha, ele é desfeito: os pontos voltam e o cliente tenta
+    // de novo (item 2.1). Repetir o mesmo resgate não gasta pontos de novo.
+    let resgatou = false;
+    const desfazerResgate = async () => {
+      if (!resgatou) return;
+      resgatou = false;
+      try {
+        await fidelidadeRepo.desfazerResgate(appointmentId);
+      } catch {
+        /* fica aplicado; a próxima tentativa reaproveita o mesmo resgate */
+      }
+    };
     try {
-      // Resgata a recompensa (consome os pontos) antes de cobrar.
       if (rewardId && clinicaId && userId) {
         await fidelidadeRepo.resgatar(clinicaId, userId, rewardId, appointmentId);
+        resgatou = true;
       }
 
       if (gatewayAtivo) {
@@ -257,11 +263,13 @@ export default function CheckoutPage() {
         });
 
         if (!res.ok) {
-          // Gateway não configurado → pagamento fica para o atendimento.
+          // Gateway não configurado → pagamento fica para o atendimento,
+          // com o resgate já aplicado no agendamento.
           if (res.code === 'gateway_not_configured') {
             semPagamentoOnline();
             return;
           }
+          await desfazerResgate();
           toast.error(res.message ?? t('chk.payError'));
           return;
         }
@@ -275,12 +283,14 @@ export default function CheckoutPage() {
           toast(t('chk.pixWaiting'));
           return;
         }
+        await desfazerResgate();
         toast.error(t('chk.payError'));
         return;
       }
 
       semPagamentoOnline();
     } catch (e: any) {
+      await desfazerResgate();
       toast.error(e?.message ?? t('chk.payError'));
     } finally {
       setLoading(false);

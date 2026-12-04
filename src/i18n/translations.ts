@@ -2944,6 +2944,7 @@ const ptBR: Dict = {
   'cfm.errProfConflict': 'Infelizmente este horário (ou parte dele) acabou de ser preenchido por outro cliente. Por favor, selecione outro horário.',
   'cfm.errLunch': 'Este horário cai no intervalo de almoço do profissional. Por favor, selecione outro horário.',
   'cfm.errBlocked': 'O profissional não está disponível neste horário. Por favor, selecione outro horário.',
+  'cfm.errPackage': 'Pacote indisponível nesta clínica.',
   'cfm.errUnexpected': 'Ocorreu um erro inesperado.',
   'cfm.clientPrefix': 'Cliente: ',
   'cfm.session': 'Sessão',

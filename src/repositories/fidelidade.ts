@@ -188,6 +188,18 @@ export const fidelidadeRepo = {
     };
   },
 
+  /**
+   * Desfaz o resgate do agendamento ainda não pago (pontos de volta, desconto
+   * fora). Chamado quando a cobrança falha. `false` quando não havia resgate.
+   */
+  async desfazerResgate(agendamentoId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc('fidelidade_desfazer_resgate', {
+      p_agendamento: agendamentoId,
+    });
+    if (error) throw error;
+    return data === true;
+  },
+
   /** Saldos do cliente em todas as clínicas onde tem pontos (com nome da clínica). */
   async listClienteSaldos(
     clienteId: string
