@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Check, CreditCard, FileText, Lock, PartyPopper, Receipt } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
-import { subscriptionsRepo } from '@/repositories/subscriptions';
+import { subscriptionsRepo, type TrocaPlanoResultado } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { couponsRepo, type CupomValidacao } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
@@ -42,6 +42,8 @@ type Passo = 'plano' | 'pagamento' | 'revisao';
 type Feito = {
   tipo: 'troca' | 'cartao' | 'fatura';
   fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
+  /** Troca de plano: na hora, upgrade (falta pagar a diferença) ou agendada. */
+  troca?: TrocaPlanoResultado;
 };
 
 /**
@@ -99,6 +101,24 @@ export default function AdminEscolherPlanoPage() {
     setCupomInfo(null);
   }, [planoId, ciclo]);
 
+  // Na revisão da troca, o servidor diz como ela acontece: na hora, upgrade com
+  // a diferença proporcional, ou agendada para o fim do período pago (item 1.5).
+  const [previa, setPrevia] = useState<TrocaPlanoResultado | null>(null);
+  const trocaDePlano = soTroca || (pagaHoje && mudarForma);
+  useEffect(() => {
+    setPrevia(null);
+    if (passo !== 'revisao' || !trocaDePlano || !clinicaId || !planoId) return;
+    if (assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo) return;
+    let ativo = true;
+    subscriptionsRepo
+      .previewChange(clinicaId, planoId, ciclo)
+      .then((r) => ativo && setPrevia(r))
+      .catch((e) => ativo && setPrevia({ ok: false, message: e?.message }));
+    return () => {
+      ativo = false;
+    };
+  }, [passo, trocaDePlano, clinicaId, planoId, ciclo, assinatura]);
+
   const planos = useMemo(() => data?.planos ?? [], [data]);
   const precos = data?.precos ?? [];
   const plano = planos.find((p) => p.id === planoId);
@@ -121,8 +141,17 @@ export default function AdminEscolherPlanoPage() {
 
   // ---------- quando vale e quando cobra ----------
   const trialFuturo = assinatura?.status === 'trial' && !!assinatura.trialAte && new Date(assinatura.trialAte).getTime() > Date.now();
+  const quandoTroca = (): string => {
+    if (!previa) return t('as.whenCalculating');
+    if (!previa.ok) return previa.message ?? t('sub.error');
+    if (previa.tipo === 'upgrade') {
+      return t('as.whenUpgrade', { valor: currency(previa.diferenca ?? 0), data: data_(previa.ate ?? null) });
+    }
+    if (previa.tipo === 'agendada') return t('as.whenScheduled', { data: data_(previa.em ?? null) });
+    return t('as.whenChangeNow', { data: data_(assinatura!.proximoVencimento) });
+  };
   const quando: string = soTroca
-    ? t('as.whenChange', { data: data_(assinatura!.proximoVencimento) })
+    ? quandoTroca()
     : forma === 'cartao'
       ? trialFuturo
         ? t('as.whenTrialCard', { data: data_(assinatura!.trialAte) })
@@ -166,7 +195,7 @@ export default function AdminEscolherPlanoPage() {
       if (soTroca) {
         const res = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
         if (!res.ok) return erroDoServidor(res);
-        setFeito({ tipo: 'troca' });
+        setFeito({ tipo: 'troca', troca: res });
       } else if (pagaHoje && mudarForma && forma === 'cartao') {
         // Já paga e passa a usar cartão: cadastra o cartão (vira o principal) e troca o plano se mudou.
         const res = await paymentMethodsRepo.add({
@@ -180,6 +209,12 @@ export default function AdminEscolherPlanoPage() {
         if (!mesmoPlano) {
           const r2 = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
           if (!r2.ok) return erroDoServidor(r2);
+          // Upgrade ou troca agendada: a tela final explica o que falta.
+          if (r2.tipo === 'upgrade' || r2.tipo === 'agendada') {
+            setFeito({ tipo: 'troca', troca: r2 });
+            queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
+            return;
+          }
         }
         setFeito({ tipo: 'cartao' });
       } else {
@@ -209,21 +244,47 @@ export default function AdminEscolherPlanoPage() {
   if (feito) {
     const nomeCompleto = `${plano?.nome ?? ''} ${cicloNome(ciclo)}`;
     const sair = () => navigate('/admin/assinatura');
+    const troca = feito.tipo === 'troca' ? feito.troca : undefined;
+    const urlDiferenca = troca?.tipo === 'upgrade' ? troca.fatura?.url ?? null : null;
     return (
       <>
         <ResultScreen
           icon={feito.tipo === 'fatura' ? <Receipt className="h-8 w-8" /> : <PartyPopper className="h-8 w-8" />}
-          title={feito.tipo === 'troca' ? t('as.doneChange') : feito.tipo === 'cartao' ? t('as.doneCard') : t('as.doneInvoice')}
+          title={
+            feito.tipo === 'troca'
+              ? troca?.tipo === 'upgrade'
+                ? t('as.doneUpgrade')
+                : troca?.tipo === 'agendada'
+                  ? t('as.doneScheduled')
+                  : t('as.doneChange')
+              : feito.tipo === 'cartao'
+                ? t('as.doneCard')
+                : t('as.doneInvoice')
+          }
           badge={nomeCompleto}
           description={
             feito.tipo === 'troca'
-              ? t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? currency(total) : '' })
+              ? troca?.tipo === 'upgrade'
+                ? t('as.doneUpgradeBody', {
+                    valor: currency(troca.diferenca ?? 0),
+                    data: data_(troca.fatura?.vencimento ?? null),
+                  })
+                : troca?.tipo === 'agendada'
+                  ? t('as.doneScheduledBody', {
+                      data: data_(troca.em ?? null),
+                      valor: currency(troca.valor ?? total ?? 0),
+                    })
+                  : t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? currency(total) : '' })
               : feito.tipo === 'cartao'
                 ? quando
                 : t('as.doneInvoiceBody')
           }
           primary={
-            feito.tipo === 'fatura' && feito.fatura && (feito.fatura.pixPayload || feito.fatura.url) ? (
+            urlDiferenca ? (
+              <Button size="lg" className="w-full" onClick={() => window.open(urlDiferenca, '_blank', 'noopener')}>
+                {t('as.payDifference')}
+              </Button>
+            ) : feito.tipo === 'fatura' && feito.fatura && (feito.fatura.pixPayload || feito.fatura.url) ? (
               <Button size="lg" className="w-full" onClick={() => setVerPix(true)}>
                 {t('as.payNow')}
               </Button>
@@ -234,7 +295,7 @@ export default function AdminEscolherPlanoPage() {
             )
           }
           secondary={
-            feito.tipo === 'fatura' ? (
+            feito.tipo === 'fatura' || urlDiferenca ? (
               <Button variant="text" size="lg" className="w-full" onClick={sair}>
                 {t('as.payLater')}
               </Button>
@@ -343,6 +404,9 @@ export default function AdminEscolherPlanoPage() {
                 {ciclo !== 'mensal' && total != null && (
                   <Linha rotulo={ciclo === 'anual' ? t('as.perYear') : t('as.perSemester')} valor={currency(total)} />
                 )}
+                {soTroca && previa?.ok && previa.tipo === 'upgrade' && (
+                  <Linha rotulo={t('as.payNowDifference')} valor={currency(previa.diferenca ?? 0)} destaque />
+                )}
                 {!soTroca && (
                   <Linha
                     rotulo={t('as.payMethod')}
@@ -422,7 +486,13 @@ export default function AdminEscolherPlanoPage() {
             </p>
           )}
           {passo === 'revisao' ? (
-            <Button size="lg" className="w-full" onClick={confirmar} loading={enviando}>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={confirmar}
+              loading={enviando}
+              disabled={soTroca && !previa?.ok}
+            >
               {soTroca
                 ? t('as.confirmChange')
                 : forma === 'cartao'

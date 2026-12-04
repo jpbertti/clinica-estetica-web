@@ -10,6 +10,34 @@ import type {
   PlanoPrecoCicloModel,
 } from '@/types/models';
 
+/** Resposta da prévia e da troca de plano (subscription-manage). */
+export type TrocaPlanoResultado = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  tipo?: 'imediata' | 'upgrade' | 'agendada';
+  /** Valor cheio do novo ciclo. */
+  valor?: number;
+  /** Upgrade: diferença proporcional a pagar agora. */
+  diferenca?: number;
+  /** Upgrade: fim do período que a diferença cobre. */
+  ate?: string;
+  /** Agendada: quando o plano novo começa. */
+  em?: string;
+  fatura?: { url: string | null; vencimento: string } | null;
+};
+
+export type TrocaPlanoPendente = {
+  id: string;
+  tipo: 'upgrade' | 'agendada';
+  planoNome: string;
+  ciclo: CicloCobranca;
+  valorCiclo: number;
+  diferenca: number | null;
+  urlFatura: string | null;
+  valeEm: string | null;
+};
+
 const mapPlano = (row: any): PlanoModel => ({
   id: row.id,
   nome: row.nome,
@@ -167,17 +195,58 @@ export const subscriptionsRepo = {
     return data as any;
   },
 
-  /** Troca de plano sem proração (novo valor vale no próximo vencimento). */
-  async changePlan(
-    clinicaId: string,
-    planoId: string,
-    ciclo: CicloCobranca,
-  ): Promise<{ ok: boolean; code?: string; message?: string; valor?: number }> {
+  /**
+   * Como a troca de plano vai acontecer, sem mudar nada (Fase 1, item 1.5):
+   * na hora, upgrade com a diferença proporcional, ou agendada para o fim do
+   * período pago.
+   */
+  async previewChange(clinicaId: string, planoId: string, ciclo: CicloCobranca): Promise<TrocaPlanoResultado> {
+    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+      body: { action: 'preview', clinicaId, planoId, ciclo },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as TrocaPlanoResultado;
+  },
+
+  /** Troca de plano. No upgrade, devolve a fatura da diferença a pagar. */
+  async changePlan(clinicaId: string, planoId: string, ciclo: CicloCobranca): Promise<TrocaPlanoResultado> {
     const { data, error } = await supabase.functions.invoke('subscription-manage', {
       body: { action: 'change', clinicaId, planoId, ciclo },
     });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data as TrocaPlanoResultado;
+  },
+
+  /** Desiste da troca que está aguardando (pagamento da diferença ou data). */
+  async cancelChange(clinicaId: string): Promise<{ ok: boolean; code?: string; message?: string }> {
+    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+      body: { action: 'cancel_change', clinicaId },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data as { ok: boolean; code?: string; message?: string };
+  },
+
+  /** Troca de plano aguardando (upgrade sem pagamento ou agendada), se houver. */
+  async getTrocaPendente(clinicaId: string): Promise<TrocaPlanoPendente | null> {
+    const { data, error } = await supabase
+      .from('assinaturas_trocas')
+      .select('id, tipo, ciclo, valor_ciclo, diferenca, url_fatura, vale_em, plano:plano_id ( nome )')
+      .eq('clinica_id', clinicaId)
+      .eq('status', 'aguardando')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const row = data as any;
+    return {
+      id: row.id,
+      tipo: row.tipo === 'upgrade' ? 'upgrade' : 'agendada',
+      planoNome: row.plano?.nome ?? '',
+      ciclo: row.ciclo as CicloCobranca,
+      valorCiclo: Number(row.valor_ciclo ?? 0),
+      diferenca: row.diferenca != null ? Number(row.diferenca) : null,
+      urlFatura: row.url_fatura ?? null,
+      valeEm: row.vale_em ?? null,
+    };
   },
 
   /** Cancela a assinatura — acesso mantido até o fim do período pago. */

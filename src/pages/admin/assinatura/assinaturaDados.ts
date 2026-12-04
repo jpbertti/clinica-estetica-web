@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { subscriptionsRepo } from '@/repositories/subscriptions';
+import { subscriptionsRepo, type TrocaPlanoPendente } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import type {
   AssinaturaFaturaModel,
@@ -19,6 +19,8 @@ export type DadosAssinatura = {
   precos: PlanoPrecoCicloModel[];
   faturas: AssinaturaFaturaModel[];
   formas: FormaPagamentoModel[];
+  /** Troca de plano aguardando pagamento ou data (Fase 1, item 1.5). */
+  trocaPendente: TrocaPlanoPendente | null;
 };
 
 /** Tudo o que as telas de assinatura usam, numa consulta só (cache compartilhado). */
@@ -28,14 +30,15 @@ export function useAssinatura(clinicaId: string | null) {
     enabled: !!clinicaId,
     queryFn: async (): Promise<DadosAssinatura> => {
       const id = clinicaId as string;
-      const [assinatura, planos, precos, faturas, formas] = await Promise.all([
+      const [assinatura, planos, precos, faturas, formas, trocaPendente] = await Promise.all([
         subscriptionsRepo.getByClinica(id),
         subscriptionsRepo.listAtivos(),
         subscriptionsRepo.listPrecosCiclo(),
         subscriptionsRepo.listFaturas(id).catch(() => [] as AssinaturaFaturaModel[]),
         paymentMethodsRepo.list(id).catch(() => [] as FormaPagamentoModel[]),
+        subscriptionsRepo.getTrocaPendente(id).catch(() => null),
       ]);
-      return { assinatura, planos, precos, faturas, formas };
+      return { assinatura, planos, precos, faturas, formas, trocaPendente };
     },
   });
 }

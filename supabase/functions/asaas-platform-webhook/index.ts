@@ -8,6 +8,11 @@
 //   estornado → fatura 'estornado'; se era o pagamento do período atual, o
 //               trigger fn_fatura_plataforma_estornada deixa inadimplente e a
 //               clínica só consulta até pagar de novo (C16)
+// Troca de plano (Fase 1, item 1.5):
+//   - a cobrança da diferença de um upgrade (assinaturas_trocas) tem caminho
+//     próprio: pago → muda o plano e o valor da recorrência; vencido → a troca
+//     não acontece. Nunca mexe no vencimento nem no status da assinatura.
+//   - troca agendada: aplicada quando a cobrança do período em que ela vale é paga.
 //
 // Config no Asaas (conta da plataforma): URL desta função + token =
 //   secret ASAAS_PLATFORM_WEBHOOK_TOKEN (header asaas-access-token).
@@ -18,8 +23,17 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
-import { getPayment, isPaidStatus, isRefundStatus, safeEqual, type AsaasAmbiente } from '../_shared/asaas.ts';
-import { aplicarCupomNaCobranca } from '../_shared/cupom.ts';
+import {
+  cancelPayment,
+  getPayment,
+  isPaidStatus,
+  isRefundStatus,
+  safeEqual,
+  updateSubscriptionPlan,
+  type AsaasAmbiente,
+  type Ciclo,
+} from '../_shared/asaas.ts';
+import { aplicarCupomNaCobranca, reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
 
 const GRACE_DAYS = 7;
 const CYCLE_MONTHS: Record<string, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -92,6 +106,16 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
   }
   if (!clinicaId) return json({ ok: true, skipped: 'clinic_not_found' });
 
+  // Cobrança da diferença de uma troca de plano: caminho próprio.
+  const { data: troca } = await svc
+    .from('assinaturas_trocas')
+    .select('id, status, plano_id, ciclo, valor_ciclo')
+    .eq('gateway_payment_id', p.id)
+    .maybeSingle();
+  if (troca) {
+    return await processarTrocaDePlano(svc, ambiente, apiKey, clinicaId, p, troca, { isPaid, isOverdue, isRefund });
+  }
+
   const faturaStatus = isPaid ? 'pago' : isOverdue ? 'vencido' : isRefund ? 'estornado' : 'pendente';
 
   // Cobrança nova da recorrência: aplica o cupom da clínica, se ainda houver
@@ -126,6 +150,19 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
     { onConflict: 'gateway_payment_id' },
   );
 
+  // Troca agendada que começa neste período: aplica antes de calcular o
+  // próximo vencimento (o período pago já é do ciclo novo).
+  let trocaAplicada: { plano_id: string } | null = null;
+  if (isPaid && p.subscription) {
+    const { data: aplicada, error: trErr } = await svc.rpc('fn_troca_plano_no_pagamento', {
+      p_clinica: clinicaId,
+      p_payment_id: p.id,
+      p_vencimento: p.dueDate ?? null,
+    });
+    if (trErr) throw trErr;
+    trocaAplicada = aplicada ?? null;
+  }
+
   // Atualiza a assinatura + acesso da clínica conforme o evento.
   const { data: ass } = await svc.from('assinaturas_clinicas').select('ciclo').eq('clinica_id', clinicaId).maybeSingle();
   const meses = CYCLE_MONTHS[ass?.ciclo ?? 'mensal'] ?? 1;
@@ -148,6 +185,15 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
       mensagem: `Recebemos o pagamento de ${BRL(Number(p.value ?? 0))} da sua assinatura. Plano ativo${prox ? ` até ${brDate(prox)}` : ''}.`,
       tipo: 'pagamento',
     });
+    if (trocaAplicada) {
+      const { data: novo } = await svc.from('planos_assinatura').select('nome').eq('id', trocaAplicada.plano_id).maybeSingle();
+      await notifyClinicAdmins(svc, clinicaId, {
+        titulo: 'Novo plano em vigor',
+        mensagem: `A troca agendada foi aplicada: a partir de agora a clínica está no plano ${novo?.nome ?? 'novo'}.`,
+        tipo: 'assinatura',
+        metadata: { evento: 'troca_plano_aplicada', planoId: trocaAplicada.plano_id },
+      });
+    }
   } else if (isOverdue) {
     const bloqueio = new Date();
     bloqueio.setUTCDate(bloqueio.getUTCDate() + GRACE_DAYS);
@@ -169,4 +215,87 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
   }
 
   return json({ ok: true, status: st });
+}
+
+// Cobrança da diferença de um upgrade (Fase 1, item 1.5).
+async function processarTrocaDePlano(
+  // deno-lint-ignore no-explicit-any
+  svc: any,
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  clinicaId: string,
+  // deno-lint-ignore no-explicit-any
+  p: any,
+  troca: { id: string; status: string; plano_id: string; ciclo: string; valor_ciclo: number | string },
+  ev: { isPaid: boolean; isOverdue: boolean; isRefund: boolean },
+): Promise<Response> {
+  const valor = Number(p.value ?? 0);
+  const { data: plano } = await svc.from('planos_assinatura').select('nome').eq('id', troca.plano_id).maybeSingle();
+  const nome = plano?.nome ?? 'novo';
+
+  if (ev.isPaid) {
+    if (troca.status !== 'aguardando') {
+      // Pago depois de cancelada ou vencida (o cancelamento no Asaas falhou).
+      console.warn('[asaas-platform-webhook] diferença paga de troca', troca.status, troca.id);
+      await notifyClinicAdmins(svc, clinicaId, {
+        titulo: 'Pagamento de troca não aplicada',
+        mensagem: `Recebemos ${BRL(valor)} da diferença de uma troca de plano que já tinha sido cancelada. Fale com o suporte para a devolução.`,
+        tipo: 'pagamento',
+      });
+      return json({ ok: true, troca: 'nao_aguardando' });
+    }
+    // Primeiro o Asaas (se falhar, o evento é reprocessado), depois o banco.
+    const valorCiclo = Number(troca.valor_ciclo);
+    const { data: ass } = await svc
+      .from('assinaturas_clinicas')
+      .select('gateway_subscription_id')
+      .eq('clinica_id', clinicaId)
+      .maybeSingle();
+    const subId: string | null = ass?.gateway_subscription_id ?? null;
+    if (subId && !subId.startsWith('pay_')) {
+      await updateSubscriptionPlan(ambiente, apiKey, subId, {
+        valor: valorCiclo,
+        ciclo: troca.ciclo as Ciclo,
+        atualizarPendentes: true,
+      });
+    }
+    const { error } = await svc.rpc('fn_troca_plano_no_pagamento', {
+      p_clinica: clinicaId,
+      p_payment_id: p.id,
+      p_vencimento: null,
+    });
+    if (error) throw error;
+    if (subId && !subId.startsWith('pay_')) {
+      await reaplicarCupomNasPendentes(svc, ambiente, apiKey, { clinicaId, subscriptionId: subId, valorCheio: valorCiclo });
+    }
+    await notifyClinicAdmins(svc, clinicaId, {
+      titulo: 'Plano alterado',
+      mensagem: `Recebemos ${BRL(valor)} da diferença. A clínica já está no plano ${nome}; o valor de ${BRL(valorCiclo)}/ciclo vale a partir da próxima cobrança.`,
+      tipo: 'assinatura',
+      metadata: { evento: 'troca_plano_aplicada', planoId: troca.plano_id },
+    });
+    return json({ ok: true, troca: 'aplicada' });
+  }
+
+  if (ev.isOverdue) {
+    if (troca.status === 'aguardando') {
+      await cancelPayment(ambiente, apiKey, p.id).catch(() => {});
+      await svc.from('assinaturas_trocas').update({ status: 'vencida' }).eq('id', troca.id).eq('status', 'aguardando');
+      await notifyClinicAdmins(svc, clinicaId, {
+        titulo: 'Troca de plano não concluída',
+        mensagem: `A diferença para o plano ${nome} venceu sem pagamento. A clínica continua no plano atual; peça a troca de novo quando quiser.`,
+        tipo: 'assinatura',
+      });
+    }
+    return json({ ok: true, troca: 'vencida' });
+  }
+
+  if (ev.isRefund) {
+    await notifyClinicAdmins(svc, clinicaId, {
+      titulo: 'Diferença da troca estornada',
+      mensagem: `O pagamento de ${BRL(valor)} da diferença para o plano ${nome} foi estornado.`,
+      tipo: 'pagamento',
+    });
+  }
+  return json({ ok: true, troca: 'ignorado' });
 }
