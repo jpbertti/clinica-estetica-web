@@ -126,8 +126,8 @@ SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SELECT set_config('role', 'anon', true);
 SELECT pg_temp.ok('A2 a vitrine devolve no máximo 50 avaliações', count(*) <= 50, count(*)::text)
   FROM public.get_clinic_reviews(pg_temp.id('c1'), 1000);
-SELECT pg_temp.ok('A3 a avaliação mostra "Maria T.", não o nome completo',
-                  count(*) = 1 AND bool_and(cliente_nome = 'Maria T.'),
+SELECT pg_temp.ok('A3 a avaliação mostra "Maria S." (inicial do último sobrenome), não o nome completo',
+                  count(*) = 1 AND bool_and(cliente_nome = 'Maria S.'),
                   string_agg(cliente_nome, ', '))
   FROM public.get_clinic_reviews(pg_temp.id('c1'), 50) WHERE comentario = 'teste_2_13';
 SELECT pg_temp.ok('A4 nenhum nome completo de cliente na vitrine',
