@@ -1,0 +1,85 @@
+// Fase 3, item 3.4: cadastro da cliente. Confere os campos, o aceite da LGPD
+// e o que acontece depois de criar a conta.
+import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+import { sb } from '@/test/supabaseMock';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
+import { useAuth } from '@/stores/auth';
+import CadastroPage from './CadastroPage';
+
+const register = vi.fn();
+
+beforeEach(() => {
+  sb.limpar();
+  register.mockReset().mockResolvedValue(undefined);
+  useAuth.setState({ register } as never);
+});
+
+async function preencher(c: { nome?: string; tel?: string; email?: string; senha?: string; aceito?: boolean }) {
+  const t = abrirTela(<CadastroPage />);
+  if (c.nome) await t.user.type(screen.getByLabelText('Nome completo'), c.nome);
+  if (c.tel) await t.user.type(screen.getByLabelText('Telefone'), c.tel);
+  if (c.email) await t.user.type(screen.getByLabelText('E-mail'), c.email);
+  if (c.senha) await t.user.type(screen.getByLabelText('Senha'), c.senha);
+  if (c.aceito) await t.user.click(screen.getByRole('checkbox'));
+  await t.user.click(screen.getByRole('button', { name: 'Criar conta' }));
+  return t;
+}
+
+const OK = { nome: 'Ana Souza', tel: '11988887777', email: 'ana@x.com', senha: 'segredo1', aceito: true };
+
+describe('cadastro da cliente', () => {
+  it('tudo vazio: um aviso por campo e nada é enviado', async () => {
+    await preencher({});
+    for (const msg of [
+      'Digite seu nome.',
+      'Digite o telefone com DDD.',
+      'Digite um e-mail válido.',
+      'A senha deve ter pelo menos 6 caracteres.',
+      'Para criar a conta, aceite a Política de Privacidade e os Termos de Uso.',
+    ])
+      expect(await screen.findByText(msg)).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('sem aceitar a política: não cria a conta', async () => {
+    await preencher({ ...OK, aceito: false });
+    expect(await screen.findByText(/aceite a Política de Privacidade/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('telefone sem DDD e senha curta', async () => {
+    await preencher({ ...OK, tel: '98888777', senha: '123' });
+    expect(await screen.findByText('Digite o telefone com DDD.')).toBeInTheDocument();
+    expect(screen.getByText('A senha deve ter pelo menos 6 caracteres.')).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('o telefone ganha máscara na tela e vai só com números', async () => {
+    await preencher(OK);
+    expect(screen.queryByLabelText('Telefone')).toBeNull(); // já mostrou a tela de sucesso
+    expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1' });
+  });
+
+  it('conta criada: registra o aceite (LGPD) e leva para o login', async () => {
+    const t = await preencher(OK);
+    expect(await screen.findByText('Conta criada')).toBeInTheDocument();
+    expect(screen.getByText('Pronto! Entre com ana@x.com e a senha que você criou.')).toBeInTheDocument();
+    expect(sb.de('rpc:registrar_consentimento')[0].chamadas[0].a[0]).toMatchObject({ p_email: 'ana@x.com', p_contexto: 'cadastro_cliente' });
+    await t.user.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(t.onde()).toBe('/login');
+  });
+
+  it('erro ao criar (ex.: e-mail já usado): fica no formulário com o aviso', async () => {
+    register.mockRejectedValue(new Error('User already registered'));
+    await preencher(OK);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Criar conta' })).not.toBeDisabled());
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana Souza');
+    expect(sb.de('rpc:registrar_consentimento')).toHaveLength(0);
+    expect(screen.queryByText('Conta criada')).toBeNull();
+  });
+});
