@@ -157,7 +157,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Feito: `estoqueValido` no formulário (erro no campo) e `chk_produtos_estoque_atual`/`chk_produtos_estoque_minimo` (migration `20261204001200`). Produto que já estava negativo volta para 0 com um 'ajuste' no histórico de estoque
 - [x] **2.22 (C14)** "% do sinal": guardar o texto digitado e validar de 1 a 100 com mensagem
   - Feito: a tela guarda o texto (`sinalTexto`) e valida com `percentualSinalDe` (inteiro de 1 a 100); fora disso mostra o erro no campo e não salva. Nada é corrigido sem aviso
-- [ ] **2.23 (C15)** Avaliação mostra só a mensagem humana
+- [x] **2.23 (C15)** Avaliação mostra só a mensagem humana
+  - Feito junto com o 2.15: `humanizeError(e, t('cli.eval.saveError'))`, sem concatenar a mensagem crua; o texto da tela perdeu o ": " do fim
 
 ### 2D. Utilitários (testador)
 
