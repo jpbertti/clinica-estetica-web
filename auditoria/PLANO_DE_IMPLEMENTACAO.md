@@ -177,7 +177,9 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Cupom: o app não tem cupom de serviço, só o da assinatura. `cupom_regras_resgate.sql` cobre o que faltava no resgate (inativo, vencido, plano, ciclo) e confere que a tela concorda
 - [x] **3.3** Testes de Edge Function para `process-payment` e `asaas-webhook`. Cobrem: Pix pendente reaproveitado, preço recalculado, token inválido, evento repetido e erro genérico
   - A regra de cada função foi para `handler.ts`, com as dependências injetadas; os testes rodam no vitest (`src/edge/`, com o Supabase falso de `src/test/supabaseFalso.ts`), sem precisar de Deno no CI
-- [ ] **3.4** Testes de tela (Testing Library) para login, cadastro de cliente, cadastro de clínica, reserva, checkout, caixa e os formulários do admin
+- [x] **3.4** Testes de tela (Testing Library) para login, cadastro de cliente, cadastro de clínica, reserva, checkout, caixa e os formulários do admin
+  - Feito: login (papéis e volta para a tela de origem), cadastro da cliente (campos, aceite da LGPD), cadastro da clínica (4 passos, CEP, link, "testar sem escolher", erros de e-mail e link), reserva (horários livres com atendimento, almoço e bloqueio; login para escolher), checkout (Pix com espera, cartão pela página do Asaas, sinal, recompensa desfeita se a cobrança falha), caixa (abrir, dinheiro esperado, sangria, fechar com diferença) e os cadastros de serviço e de profissional. Ajudante `src/test/tela.tsx`.
+  - Bug achado e corrigido: no cadastro da clínica não dava para digitar hífen no link ("bella-pele" virava "bellapele").
 - [x] **3.5** Testes de hooks e do `clinicSelection`
   - Feito: `src/hooks/hooks.test.tsx` (reserva com e sem pagamento online, push liga/desliga/sem login/permissão negada, instalação do PWA) e `clinicSelection` com a memória do aparelho (guarda, restaura, limpa, não busca de novo a mesma clínica).
 - [x] **3.6** Meta de cobertura: sair de 1,21% para pelo menos 40% em `repositories/`, `features/` e `utils/`, depois ligar um limite mínimo no CI
