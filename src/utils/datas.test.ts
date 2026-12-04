@@ -42,7 +42,7 @@ describe('datas no fuso de São Paulo', () => {
 
   // T4: dateTimeBR usa `new Date(str)`, que lê data pura como meia-noite UTC
   // e mostra o dia anterior. Hoje só recebe data com hora, mas é um bug latente.
-  it.fails('dateTimeBR lê data pura no dia certo (T4)', () => {
+  it('dateTimeBR lê data pura no dia certo (T4)', () => {
     expect(dateTimeBR('2026-11-19')).toBe('19/11/2026, 00:00');
   });
 });

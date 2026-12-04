@@ -33,7 +33,8 @@ export const dateBR = (input: string | Date | null | undefined) => {
 
 export const dateTimeBR = (input: string | Date | null | undefined) => {
   if (!input) return '';
-  const d = typeof input === 'string' ? new Date(input) : input;
+  // Data pura ("2026-11-19") é meia-noite local, não UTC (T4).
+  const d = parseData(input);
   return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 };
 
@@ -43,12 +44,17 @@ export const timeBR = (input: string | Date | null | undefined) => {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 };
 
+/** "(12) 98765-4321" ou "(12) 3456-7890", formatando desde o primeiro dígito (T6). */
 export const phoneMask = (raw: string) => {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  if (digits.length <= 10) {
-    return digits.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3').trim();
-  }
-  return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3').trim();
+  const d = raw.replace(/\D/g, '').slice(0, 11);
+  if (d.length === 0) return '';
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const resto = d.slice(2);
+  // Celular (11 dígitos) separa depois de 5; fixo e digitação em curso, depois de 4.
+  const corte = d.length === 11 ? 5 : 4;
+  if (resto.length <= corte) return `(${ddd}) ${resto}`;
+  return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
 };
 
 export const cepMask = (raw: string) => {
@@ -56,9 +62,11 @@ export const cepMask = (raw: string) => {
   return digits.replace(/(\d{5})(\d{0,3})/, '$1-$2').replace(/-$/, '');
 };
 
+/** "529.982.247-25", formatando desde o primeiro dígito (T5). */
 export const cpfMask = (raw: string) => {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4').replace(/-$/, '');
+  const d = raw.replace(/\D/g, '').slice(0, 11);
+  const partes = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)].filter(Boolean).join('.');
+  return d.length > 9 ? `${partes}-${d.slice(9)}` : partes;
 };
 
 /** Valida um CPF (11 dígitos + dígitos verificadores). */
@@ -82,9 +90,12 @@ export const currencyMaskFromCents = (cents: number) => {
   return `R$ ${intFmt},${dec}`;
 };
 
+/** Máximo de dígitos de um valor em centavos (R$ 99.999.999.999,99): cabe num número seguro (T7). */
+const MAX_DIGITOS_CENTAVOS = 13;
+
 /** Converte texto digitado num input monetário em centavos (apenas dígitos). */
 export const currencyInputToCents = (raw: string) => {
-  const digits = (raw ?? '').replace(/\D/g, '');
+  const digits = (raw ?? '').replace(/\D/g, '').slice(0, MAX_DIGITOS_CENTAVOS);
   return digits ? parseInt(digits, 10) : 0;
 };
 

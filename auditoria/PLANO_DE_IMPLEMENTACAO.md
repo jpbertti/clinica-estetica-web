@@ -149,9 +149,9 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ### 2D. Utilitários (testador)
 
-- [ ] **2.24 (T4)** `dateTimeBR` usa `parseData` para data sem hora (`format.ts:36`)
-- [ ] **2.25 (T5, T6)** `cpfMask` e `phoneMask` progressivos a partir do primeiro dígito
-- [ ] **2.26 (T7)** `currencyInputToCents` com limite de dígitos, ou apagar se nenhuma tela usa
+- [x] **2.24 (T4)** `dateTimeBR` usa `parseData` para data sem hora (`format.ts:36`)
+- [x] **2.25 (T5, T6)** `cpfMask` e `phoneMask` progressivos a partir do primeiro dígito
+- [x] **2.26 (T7)** `currencyInputToCents` com limite de dígitos, ou apagar se nenhuma tela usa
 
 ## Fase 3: Testes (junto com as Fases 1 e 2)
 
