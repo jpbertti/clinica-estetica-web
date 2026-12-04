@@ -140,7 +140,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Feito: `humanizeError(e, fallback)` em `src/lib/errors.ts`, aplicado nas 80 telas (≈150 pontos). Mensagem do nosso banco (RAISE) e do próprio app passa como está; texto técnico vira o fallback da tela. O `humanizeKey` de `utils/format.ts` é outra coisa (nome de campo vira rótulo), então ficou separado
 - [x] **2.16 (C7)** Cadastro de cliente: validar o formato do e-mail e traduzir os erros do Auth (`CadastroPage.tsx:41,56`, `stores/auth.ts:346-356`)
   - Feito: `emailValido` (`src/utils/validacao.ts`) em cadastro, login, esqueci a senha, cadastro de clínica, perfis e novo cliente. Erros do Auth traduzidos pelo `humanizeError` (credenciais, e-mail em uso, e-mail não confirmado, senha fraca com o mínimo pedido, limite de tentativas); mensagens fixas do `stores/auth.ts` passam pelo i18n
-- [ ] **2.17 (C8)** As consultas de conflito da Confirmação param quando vem `error` (`:102-111, 129-136`)
+- [x] **2.17 (C8)** As consultas de conflito da Confirmação param quando vem `error` (`:102-111, 129-136`)
+  - Feito: as duas consultas e o `getProfessionalBlocksAndLunch` (almoço e bloqueios) param no erro; a tela mostra a mensagem do `humanizeError`
 - [ ] **2.18 (C9)** Cupom na assinatura:
   - Validar o cupom digitado ao clicar em Assinar
   - Mostrar carregando no Aplicar

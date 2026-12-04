@@ -14,4 +14,11 @@ describe('Confirmação: conflito de horário', () => {
   it('agendamentos do profissional: para quando a consulta falha', () => {
     expect(src).toMatch(/const \{ data: profBookings, error: (\w+) \}[\s\S]*?if \(\1\) throw \1;/);
   });
+  it('almoço e bloqueios do profissional: o repositório para quando a consulta falha', () => {
+    const repo = readFileSync(join(process.cwd(), 'src/repositories/professionals.ts'), 'utf8');
+    const inicio = repo.indexOf('async getProfessionalBlocksAndLunch(');
+    const corpo = repo.slice(inicio, repo.indexOf('\n  },', inicio));
+    expect(corpo).toMatch(/blocksRes\.error \?\? workRes\.error \?\? lunchRes\.error/);
+    expect(corpo).toMatch(/if \(erro\) throw erro;/);
+  });
 });
