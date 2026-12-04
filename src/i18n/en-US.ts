@@ -2946,6 +2946,8 @@ const enUS: Dict = {
   'clin.notFoundBody': 'Check the address. If the clinic sent you the link, it may be offline.',
   'clin.loadErrorTitle': "Couldn't open the clinic",
   'clin.seeClinics': 'See clinics',
+  'caixa.errValor': 'Enter an amount greater than zero.',
+  'caixa.errMotivo': 'Enter the reason for the withdrawal.',
   'chk.pixCode': 'Copy & paste code',
   'cpf.title': 'Enter your CPF',
   'cpf.subtitle': 'Required for online payments.',

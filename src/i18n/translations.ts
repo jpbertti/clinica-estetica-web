@@ -3028,6 +3028,8 @@ const ptBR: Dict = {
   'clin.notFoundBody': 'Confira o endereço. Se o link veio da clínica, ela pode ter saído do ar.',
   'clin.loadErrorTitle': 'Não foi possível abrir a clínica',
   'clin.seeClinics': 'Ver clínicas',
+  'caixa.errValor': 'Informe um valor maior que zero.',
+  'caixa.errMotivo': 'Informe o motivo da sangria.',
   'chk.pixCode': 'Código copia e cola',
   'cpf.title': 'Informe seu CPF',
   'cpf.subtitle': 'Obrigatório para pagamentos online.',

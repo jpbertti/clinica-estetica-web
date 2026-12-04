@@ -9,3 +9,14 @@ export function emailValido(valor: string | null | undefined): boolean {
   const e = (valor ?? '').trim();
   return e.length > 0 && e.length <= 254 && EMAIL.test(e);
 }
+
+/** Erros do formulário de sangria (item 2.20): chave de i18n por campo. */
+export function errosSangria(input: {
+  valor: number | null | undefined;
+  motivo: string;
+}): { valor?: string; motivo?: string } {
+  const erros: { valor?: string; motivo?: string } = {};
+  if (!(Number(input.valor) > 0)) erros.valor = 'caixa.errValor';
+  if (!input.motivo.trim()) erros.motivo = 'caixa.errMotivo';
+  return erros;
+}
