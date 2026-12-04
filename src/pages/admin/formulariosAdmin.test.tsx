@@ -1,0 +1,153 @@
+// Fase 3, item 3.4: formulários do admin. Cadastro de serviço (campos
+// obrigatórios, promoção abaixo do preço) e de profissional (validação,
+// envio e o limite do plano).
+import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+import { arg, sb } from '@/test/supabaseMock';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
+
+import { useAuth } from '@/stores/auth';
+import AdminAddProcedimentoPage from './servicos/AdminAddProcedimentoPage';
+import AdminAddProfissionalPage from './profissionais/AdminAddProfissionalPage';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sb.limpar();
+  useAuth.setState({ clinicaAtivaId: 'c1', userId: 'adm1' } as never);
+});
+
+describe('novo serviço', () => {
+  beforeEach(() => {
+    sb.responder({
+      categorias: { data: [{ id: 'cat1', nome: 'Facial' }, { id: 'cat2', nome: 'Corporal' }] },
+      servicos: { data: { id: 's1', nome: 'Limpeza' } },
+    });
+  });
+  const abrir = () => abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+  const salvar = (t: ReturnType<typeof abrir>) => t.user.click(screen.getByRole('button', { name: 'Cadastrar serviço' }));
+
+  it('sem nome, categoria e preço: marca os três e não grava', async () => {
+    const t = abrir();
+    await salvar(t);
+    expect(await screen.findAllByText('Este campo é obrigatório')).toHaveLength(3);
+    expect(sb.de('servicos')).toHaveLength(0);
+  });
+
+  it('corrigir o nome tira só o erro dele', async () => {
+    const t = abrir();
+    await salvar(t);
+    await t.user.type(screen.getByLabelText('Nome'), 'Limpeza');
+    expect(screen.getAllByText('Este campo é obrigatório')).toHaveLength(2);
+  });
+
+  it('promoção igual ou maior que o preço: recusa', async () => {
+    const t = abrir();
+    await t.user.type(screen.getByLabelText('Nome'), 'Limpeza de pele');
+    await t.user.selectOptions(await screen.findByLabelText('Categoria'), 'cat1');
+    await t.user.type(screen.getByLabelText('Preço'), '15000');
+    await t.user.type(screen.getByLabelText('Preço promocional'), '15000');
+    await salvar(t);
+    expect(toast.error).toHaveBeenCalledWith('O preço promocional deve ser menor que o preço normal.');
+    expect(sb.de('servicos')).toHaveLength(0);
+  });
+
+  it('grava na clínica ativa e volta para a lista', async () => {
+    const t = abrir();
+    await t.user.type(screen.getByLabelText('Nome'), '  Limpeza de pele ');
+    await t.user.selectOptions(await screen.findByLabelText('Categoria'), 'cat2');
+    await t.user.type(screen.getByLabelText('Preço'), '18990');
+    await t.user.selectOptions(screen.getByLabelText('Duração'), '90');
+    await t.user.click(screen.getByRole('switch'));
+    await salvar(t);
+    await waitFor(() => expect(t.onde()).toBe('/admin/servicos'));
+    expect(arg(sb.de('servicos')[0], 'insert')).toMatchObject({
+      clinica_id: 'c1',
+      nome: 'Limpeza de pele',
+      categoria_id: 'cat2',
+      preco: 189.9,
+      duracao_minutos: 90,
+      ativo: false,
+      preco_promocional: null,
+      descricao: null,
+    });
+    expect(toast.success).toHaveBeenCalledWith('Procedimento cadastrado.');
+  });
+
+  it('erro ao gravar: fica na tela', async () => {
+    sb.responder({ categorias: { data: [{ id: 'cat1', nome: 'Facial' }] }, servicos: { error: { message: 'permission denied' } } });
+    const t = abrir();
+    await t.user.type(screen.getByLabelText('Nome'), 'Limpeza');
+    await t.user.selectOptions(await screen.findByLabelText('Categoria'), 'cat1');
+    await t.user.type(screen.getByLabelText('Preço'), '10000');
+    await salvar(t);
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(t.onde()).toBeNull();
+  });
+});
+
+describe('novo profissional', () => {
+  const abrir = () => abrirTela(<AdminAddProfissionalPage />, { caminho: '/admin/profissionais/novo' });
+  const salvar = (t: ReturnType<typeof abrir>) => t.user.click(screen.getByRole('button', { name: 'Cadastrar profissional' }));
+
+  async function preencher(t: ReturnType<typeof abrir>) {
+    await t.user.type(screen.getByLabelText('Nome completo'), 'Ana Lima');
+    await t.user.type(screen.getByLabelText('Cargo'), 'Esteticista');
+    await t.user.type(screen.getByLabelText('Telefone'), '11988887777');
+    await t.user.type(screen.getByLabelText('E-mail corporativo'), 'ana@bella.com');
+    await t.user.type(screen.getByLabelText('Senha de acesso'), 'segredo1');
+  }
+
+  it('tudo vazio: cinco campos obrigatórios', async () => {
+    const t = abrir();
+    await salvar(t);
+    expect(await screen.findAllByText('Este campo é obrigatório')).toHaveLength(5);
+    expect(sb.de('rpc:register_user_as_admin')).toHaveLength(0);
+  });
+
+  it('e-mail inválido e senha curta', async () => {
+    const t = abrir();
+    await preencher(t);
+    await t.user.clear(screen.getByLabelText('E-mail corporativo'));
+    await t.user.type(screen.getByLabelText('E-mail corporativo'), 'ana@bella');
+    await t.user.clear(screen.getByLabelText('Senha de acesso'));
+    await t.user.type(screen.getByLabelText('Senha de acesso'), '123');
+    await salvar(t);
+    expect(await screen.findByText('E-mail inválido')).toBeInTheDocument();
+    expect(screen.getByText('A senha deve ter ao menos 6 caracteres.')).toBeInTheDocument();
+  });
+
+  it('cria com acesso, comissão e nível de permissão', async () => {
+    const t = abrir();
+    await preencher(t);
+    await t.user.type(screen.getByLabelText('Comissão agenda'), '4000');
+    await t.user.selectOptions(screen.getByLabelText('Nível de permissão'), 'admin');
+    await salvar(t);
+    await waitFor(() => expect(t.onde()).toBe('/admin/profissionais'));
+    expect(sb.de('rpc:register_user_as_admin')[0].chamadas[0].a[0]).toMatchObject({
+      p_nome: 'Ana Lima',
+      p_email: 'ana@bella.com',
+      p_password: 'segredo1',
+      p_cargo: 'Esteticista',
+      p_tipo: 'admin',
+      p_papel: 'admin',
+      p_clinica: 'c1',
+      p_comissao_agendamentos_percentual: 40,
+    });
+    expect(toast.success).toHaveBeenCalledWith('Profissional cadastrado.');
+  });
+
+  it('limite do plano: explica em vez de mostrar o erro do banco', async () => {
+    sb.responder({ 'rpc:register_user_as_admin': { error: { message: 'plan_limit_profissionais:3' } } });
+    const t = abrir();
+    await preencher(t);
+    await salvar(t);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Limite de profissionais do seu plano atingido. Faça upgrade para adicionar mais.'),
+    );
+    expect(t.onde()).toBeNull();
+  });
+});
