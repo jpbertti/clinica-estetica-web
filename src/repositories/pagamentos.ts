@@ -5,6 +5,7 @@ import type {
   PagamentoProvedor,
   PagamentoAmbiente,
 } from '@/types/models';
+import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 
 const mapConfig = (row: any): PagamentoConfigModel => ({
   clinicaId: row.clinica_id,
@@ -85,8 +86,9 @@ export const pagamentosRepo = {
 
   /**
    * Cobrança real no gateway (Asaas) via Edge Function `process-payment`.
-   * PIX retorna { status:'pendente', pix } e o pagamento é confirmado depois
-   * pelo webhook; cartão pode retornar { status:'confirmado' } na hora.
+   * PIX retorna { status:'pendente', pix }; cartão retorna { status:'pendente',
+   * linkPagamento }, a página do Asaas onde a pessoa digita o cartão (o número
+   * não passa pelo app, item 2.14). Os dois são confirmados pelo webhook.
    * `ok:false` + code='gateway_not_configured' indica que a clínica não tem
    * gateway ativo (o chamador cai no fluxo simulado).
    */
@@ -96,13 +98,6 @@ export const pagamentosRepo = {
     tipo: 'total' | 'sinal';
     parcelas?: number;
     cpf?: string;
-    card?: {
-      holderName: string;
-      number: string;
-      expiryMonth: string;
-      expiryYear: string;
-      ccv: string;
-    };
   }): Promise<{
     ok: boolean;
     code?: string;
@@ -110,10 +105,40 @@ export const pagamentosRepo = {
     status?: 'pendente' | 'confirmado';
     transacaoId?: string;
     pix?: { payload: string; qrBase64: string };
+    linkPagamento?: string;
   }> {
     const { data, error } = await supabase.functions.invoke('process-payment', { body: input });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
     return data as any;
+  },
+
+  /**
+   * Cartão pendente de hoje do agendamento (item 2.14), para o checkout
+   * mostrar de novo o link da página do Asaas ao voltar à tela.
+   */
+  async cartaoPendente(
+    appointmentId: string,
+  ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; parcelas: number; link: string } | null> {
+    const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
+    const { data, error } = await supabase
+      .from('pagamentos_transacoes')
+      .select('id, tipo, parcelas, link_pagamento')
+      .eq('agendamento_id', appointmentId)
+      .eq('metodo', 'cartao_credito')
+      .eq('status', 'pendente')
+      .gte('criado_em', hojeUtc)
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    const link = linkPagamentoSeguro(data?.link_pagamento as string | null | undefined);
+    if (!data || !link) return null;
+    return {
+      transacaoId: data.id,
+      tipo: data.tipo === 'sinal' ? 'sinal' : 'total',
+      parcelas: Number(data.parcelas ?? 1),
+      link,
+    };
   },
 
   /**

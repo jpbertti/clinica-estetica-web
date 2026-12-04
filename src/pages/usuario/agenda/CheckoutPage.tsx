@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarX, Copy, CreditCard, ShieldCheck } from 'lucide-react';
+import { CalendarX, Copy, CreditCard, ExternalLink, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { PixIcon } from '@/components/icons/MarcaIcons';
+import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
@@ -26,15 +27,9 @@ type Metodo = 'pix' | 'cartao_credito';
 const PIX_CODE =
   '00020126360014BR.GOV.BCB.PIX0114+5500000000000520400005303986540510.005802BR5913CLINICA ESTET6009SAO PAULO62070503***6304ABCD';
 
-function onlyDigits(s: string) {
-  return s.replace(/\D/g, '');
-}
-function maskCard(v: string) {
-  return onlyDigits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-}
-function maskExpiry(v: string) {
-  const d = onlyDigits(v).slice(0, 4);
-  return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
+// Página de pagamento do Asaas numa aba nova (o app segue aguardando aqui).
+function abrirPagina(link: string) {
+  window.open(link, '_blank', 'noopener,noreferrer');
 }
 
 export default function CheckoutPage() {
@@ -66,10 +61,6 @@ export default function CheckoutPage() {
   const [metodo, setMetodo] = useState<Metodo>('pix');
   const [tipo, setTipo] = useState<'total' | 'sinal'>('total');
   const [parcelas, setParcelas] = useState(1);
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Fidelidade: recompensas resgatáveis do cliente nesta clínica.
@@ -98,20 +89,31 @@ export default function CheckoutPage() {
   // Gateway real (Asaas) ativo? Senão, o pagamento fica para o atendimento.
   const gatewayAtivo = !!cfg && cfg.ativo && cfg.provedor === 'asaas';
   const [pixData, setPixData] = useState<{ transacaoId: string; payload: string; qrBase64: string } | null>(null);
+  // Cartão: a pessoa paga na página do Asaas (item 2.14); aqui só o link.
+  const [cartaoData, setCartaoData] = useState<{ transacaoId: string; link: string } | null>(null);
+  const transacaoAguardando = pixData?.transacaoId ?? cartaoData?.transacaoId ?? null;
 
-  // Voltou ao checkout com um Pix já gerado hoje: mostra o mesmo QR (item 1.6).
+  // Voltou ao checkout com um Pix (item 1.6) ou uma página de cartão (item
+  // 2.14) de hoje: mostra o mesmo QR ou o mesmo link.
   useEffect(() => {
     if (!gatewayAtivo || !appointmentId) return;
     let ativo = true;
-    pagamentosRepo
-      .pixPendente(appointmentId)
-      .then((pix) => {
-        if (!ativo || !pix) return;
+    (async () => {
+      const pix = await pagamentosRepo.pixPendente(appointmentId).catch(() => null);
+      if (!ativo) return;
+      if (pix) {
         setMetodo('pix');
         setTipo(pix.tipo);
         setPixData({ transacaoId: pix.transacaoId, payload: pix.payload, qrBase64: pix.qrBase64 });
-      })
-      .catch(() => {});
+        return;
+      }
+      const cartao = await pagamentosRepo.cartaoPendente(appointmentId).catch(() => null);
+      if (!ativo || !cartao) return;
+      setMetodo('cartao_credito');
+      setTipo(cartao.tipo);
+      setParcelas(cartao.parcelas);
+      setCartaoData({ transacaoId: cartao.transacaoId, link: cartao.link });
+    })();
     return () => {
       ativo = false;
     };
@@ -128,13 +130,14 @@ export default function CheckoutPage() {
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: !sinal, sinal } });
   };
 
-  // PIX do gateway é assíncrono: aguarda a confirmação (webhook) por polling.
+  // Pix e cartão do gateway são assíncronos: aguarda a confirmação (webhook)
+  // por polling.
   useEffect(() => {
-    if (!pixData) return;
+    if (!transacaoAguardando) return;
     let active = true;
     const iv = setInterval(async () => {
       try {
-        const st = await pagamentosRepo.getTransacaoStatus(pixData.transacaoId);
+        const st = await pagamentosRepo.getTransacaoStatus(transacaoAguardando);
         if (!active) return;
         if (st === 'confirmado') {
           clearInterval(iv);
@@ -142,6 +145,7 @@ export default function CheckoutPage() {
         } else if (st === 'falhou' || st === 'estornado') {
           clearInterval(iv);
           setPixData(null);
+          setCartaoData(null);
           toast.error(t('chk.payError'));
         }
       } catch {
@@ -153,7 +157,7 @@ export default function CheckoutPage() {
       clearInterval(iv);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pixData]);
+  }, [transacaoAguardando]);
 
   const priceValue = Number(data?.priceValue ?? 0);
 
@@ -181,14 +185,6 @@ export default function CheckoutPage() {
       />
     );
   }
-
-  const cartaoValido =
-    onlyDigits(cardNumber).length >= 13 &&
-    cardName.trim().length >= 3 &&
-    onlyDigits(cardExpiry).length === 4 &&
-    onlyDigits(cardCvv).length >= 3;
-
-  const podeConfirmar = metodo === 'pix' || cartaoValido;
 
   const copiarPix = async () => {
     try {
@@ -221,10 +217,6 @@ export default function CheckoutPage() {
   };
 
   const confirmar = async () => {
-    if (!podeConfirmar) {
-      toast.error(t('chk.fillCard'));
-      return;
-    }
     setLoading(true);
     // O resgate é feito antes de cobrar (o desconto entra no valor cobrado).
     // Se a cobrança falha, ele é desfeito: os pontos voltam e o cliente tenta
@@ -251,16 +243,6 @@ export default function CheckoutPage() {
           metodo,
           tipo,
           parcelas: metodo === 'cartao_credito' ? parcelas : 1,
-          card:
-            metodo === 'cartao_credito'
-              ? {
-                  holderName: cardName.trim(),
-                  number: onlyDigits(cardNumber),
-                  expiryMonth: onlyDigits(cardExpiry).slice(0, 2),
-                  expiryYear: '20' + onlyDigits(cardExpiry).slice(2, 4),
-                  ccv: cardCvv,
-                }
-              : undefined,
         });
 
         if (!res.ok) {
@@ -282,6 +264,13 @@ export default function CheckoutPage() {
         if (res.pix && res.transacaoId) {
           setPixData({ transacaoId: res.transacaoId, payload: res.pix.payload, qrBase64: res.pix.qrBase64 });
           toast(t('chk.pixWaiting'));
+          return;
+        }
+        // Cartão → abre a página do Asaas e aguarda o webhook confirmar.
+        const link = linkPagamentoSeguro(res.linkPagamento);
+        if (link && res.transacaoId) {
+          setCartaoData({ transacaoId: res.transacaoId, link });
+          abrirPagina(link);
           return;
         }
         await desfazerResgate();
@@ -391,6 +380,7 @@ export default function CheckoutPage() {
                 onChange={(m) => {
                   setMetodo(m);
                   setPixData(null);
+                  setCartaoData(null);
                 }}
                 items={[
                   { id: 'pix', label: t('forma.pix'), icon: <PixIcon className="h-4 w-4" /> },
@@ -432,48 +422,28 @@ export default function CheckoutPage() {
                   </span>
                   <p className="text-sm text-ink-muted">{t('chk.pixHint')}</p>
                 </div>
+              ) : cartaoData ? (
+                <div className="flex flex-col items-center text-center">
+                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                    <Spinner size="sm" className="text-primary" />
+                    {t('chk.pixWaiting')}
+                  </p>
+                  <p className="mt-2 text-sm text-ink-muted">{t('chk.cardWaiting')}</p>
+                  <Button
+                    className="mt-4"
+                    leftIcon={<ExternalLink className="h-4 w-4" />}
+                    onClick={() => abrirPagina(cartaoData.link)}
+                  >
+                    {t('chk.cardOpen')}
+                  </Button>
+                </div>
               ) : (
                 <div className="space-y-4">
-                  <Field label={t('chk.cardNumber')}>
-                    <input
-                      inputMode="numeric"
-                      autoComplete="cc-number"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(maskCard(e.target.value))}
-                      placeholder="0000 0000 0000 0000"
-                      className="input-field num"
-                    />
-                  </Field>
-                  <Field label={t('chk.cardName')}>
-                    <input
-                      autoComplete="cc-name"
-                      value={cardName}
-                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                      placeholder={t('chk.cardNamePlaceholder')}
-                      className="input-field"
-                    />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label={t('chk.expiry')}>
-                      <input
-                        inputMode="numeric"
-                        autoComplete="cc-exp"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(maskExpiry(e.target.value))}
-                        placeholder="MM/AA"
-                        className="input-field num"
-                      />
-                    </Field>
-                    <Field label="CVV">
-                      <input
-                        inputMode="numeric"
-                        autoComplete="cc-csc"
-                        value={cardCvv}
-                        onChange={(e) => setCardCvv(onlyDigits(e.target.value).slice(0, 4))}
-                        placeholder="123"
-                        className="input-field num"
-                      />
-                    </Field>
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                      <CreditCard className="h-5 w-5" />
+                    </span>
+                    <p className="text-sm text-ink-muted">{t('chk.cardHint')}</p>
                   </div>
                   <Field label={t('chk.installments')}>
                     <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
@@ -492,7 +462,7 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {!pixData && (
+      {!pixData && !cartaoData && (
         <StickyActionBar stack>
           {/* Mesma largura da coluna do conteúdo. */}
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
@@ -500,7 +470,7 @@ export default function CheckoutPage() {
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
               {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
             </p>
-            <Button size="lg" className="w-full" disabled={!podeConfirmar} loading={loading} onClick={confirmar}>
+            <Button size="lg" className="w-full" loading={loading} onClick={confirmar}>
               {textoBotao}
             </Button>
           </div>
