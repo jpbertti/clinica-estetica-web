@@ -39,7 +39,7 @@ describe('cpfMask', () => {
   });
 
   // T5: a máscara só entra a partir de 9 dígitos e "pula" de uma vez.
-  it.fails('formata enquanto digita, desde os primeiros dígitos (T5)', () => {
+  it('formata enquanto digita, desde os primeiros dígitos (T5)', () => {
     expect(cpfMask('5299')).toBe('529.9');
     expect(cpfMask('529982')).toBe('529.982');
     expect(cpfMask('5299822')).toBe('529.982.2');
@@ -53,7 +53,7 @@ describe('phoneMask', () => {
   });
 
   // T6: com poucos dígitos a máscara não aparece.
-  it.fails('formata enquanto digita, desde os primeiros dígitos (T6)', () => {
+  it('formata enquanto digita, desde os primeiros dígitos (T6)', () => {
     expect(phoneMask('129')).toBe('(12) 9');
     expect(phoneMask('12987')).toBe('(12) 987');
   });
@@ -66,7 +66,7 @@ describe('currencyInputToCents', () => {
   });
 
   // T7: sem limite de dígitos, um número enorme perde precisão.
-  it.fails('não aceita mais dígitos do que um número seguro comporta (T7)', () => {
+  it('não aceita mais dígitos do que um número seguro comporta (T7)', () => {
     expect(Number.isSafeInteger(currencyInputToCents('9'.repeat(25)))).toBe(true);
   });
 });
