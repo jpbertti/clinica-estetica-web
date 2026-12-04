@@ -49,14 +49,32 @@ END;
 $$;
 
 DO $$
-DECLARE c1 UUID; a1 UUID; pb UUID; pp UUID;
+DECLARE c1 UUID; a1 UUID; p1 UUID; s1 UUID; pb UUID; pp UUID; ag UUID;
+    cli UUID := '00000000-0000-4000-a000-0000000213a1';
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT pc.profissional_id INTO a1 FROM public.profissional_clinicas pc
      WHERE pc.clinica_id = c1 AND pc.papel = 'admin' AND pc.ativo LIMIT 1;
-    IF c1 IS NULL OR a1 IS NULL THEN
+    SELECT pc.profissional_id INTO p1 FROM public.profissional_clinicas pc
+     WHERE pc.clinica_id = c1 AND pc.papel = 'profissional' AND pc.ativo ORDER BY 1 LIMIT 1;
+    SELECT id INTO s1 FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
+    IF c1 IS NULL OR a1 IS NULL OR p1 IS NULL OR s1 IS NULL THEN
         RAISE EXCEPTION 'Rode o seed demo antes (bella-estetica).';
     END IF;
+
+    -- Uma avaliação de "Maria Teste Souza" (atendimento concluído; o check
+    -- do agendamento exige data futura).
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+                            email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    VALUES ('00000000-0000-0000-0000-000000000000', cli, 'authenticated', 'authenticated',
+            'maria.avaliacao@fase2.test', '', now(), now(), now(), '{}', '{"full_name":"Maria Teste Souza"}');
+    INSERT INTO public.perfis (id, nome_completo, email, tipo)
+    VALUES (cli, 'Maria Teste Souza', 'maria.avaliacao@fase2.test', 'cliente')
+    ON CONFLICT (id) DO UPDATE SET tipo = 'cliente', nome_completo = 'Maria Teste Souza';
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+    VALUES (c1, cli, p1, s1, timestamptz '2036-03-02 10:00:00-03', 200, 'concluido') RETURNING id INTO ag;
+    INSERT INTO public.avaliacoes (agendamento_id, clinica_id, cliente_id, profissional_id, nota, comentario)
+    VALUES (ag, c1, cli, p1, 5, 'teste_2_13');
 
     INSERT INTO public.planos_assinatura (nome, preco_mensal) VALUES ('Teste Cupom A', 100) RETURNING id INTO pb;
     INSERT INTO public.planos_assinatura (nome, preco_mensal) VALUES ('Teste Cupom B', 200) RETURNING id INTO pp;
@@ -108,8 +126,12 @@ SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SELECT set_config('role', 'anon', true);
 SELECT pg_temp.ok('A2 a vitrine devolve no máximo 50 avaliações', count(*) <= 50, count(*)::text)
   FROM public.get_clinic_reviews(pg_temp.id('c1'), 1000);
-SELECT pg_temp.ok('A3 nenhum nome completo de cliente na vitrine',
-                  bool_and(cliente_nome IS NULL OR cliente_nome ~ '^\S+( \S\.)?$'),
+SELECT pg_temp.ok('A3 a avaliação mostra "Maria T.", não o nome completo',
+                  count(*) = 1 AND bool_and(cliente_nome = 'Maria T.'),
+                  string_agg(cliente_nome, ', '))
+  FROM public.get_clinic_reviews(pg_temp.id('c1'), 50) WHERE comentario = 'teste_2_13';
+SELECT pg_temp.ok('A4 nenhum nome completo de cliente na vitrine',
+                  COALESCE(bool_and(cliente_nome IS NULL OR cliente_nome ~ '^\S+( \S\.)?$'), true),
                   string_agg(cliente_nome, ', '))
   FROM public.get_clinic_reviews(pg_temp.id('c1'), 50);
 RESET ROLE;
