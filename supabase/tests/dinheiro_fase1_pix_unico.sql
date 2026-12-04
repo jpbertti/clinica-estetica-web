@@ -11,7 +11,7 @@
 -- Roda como postgres: é o mesmo caminho do service_role na Edge Function
 -- process-payment, a única que grava transações.
 --
--- Pré-requisito: seed demo (clínica bella-estetica com agendamentos).
+-- Pré-requisito: seed demo (clínica bella-estetica com serviço e profissional).
 -- ============================================================================
 BEGIN;
 
@@ -52,18 +52,34 @@ END;
 $$;
 
 DO $$
-DECLARE c1 UUID; ag1 UUID; ag2 UUID;
+DECLARE
+    c1 UUID; s1 UUID; p1 UUID; ag1 UUID; ag2 UUID;
+    u1 UUID := '00000000-0000-4000-a000-0000000000c1';
+    dia TIMESTAMPTZ := (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo' + interval '70 days');
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
-    SELECT id INTO ag1 FROM public.agendamentos WHERE clinica_id = c1 ORDER BY id LIMIT 1;
-    SELECT id INTO ag2 FROM public.agendamentos WHERE clinica_id = c1 AND id <> ag1 ORDER BY id LIMIT 1;
-    IF ag1 IS NULL OR ag2 IS NULL THEN
-        RAISE EXCEPTION 'Rode o seed demo antes (bella-estetica com agendamentos).';
+    SELECT id INTO s1 FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
+    SELECT pc.profissional_id INTO p1 FROM public.profissional_clinicas pc
+     WHERE pc.clinica_id = c1 AND pc.papel = 'profissional' AND pc.ativo ORDER BY 1 LIMIT 1;
+    IF c1 IS NULL OR s1 IS NULL OR p1 IS NULL THEN
+        RAISE EXCEPTION 'Rode o seed demo antes (clínica bella-estetica incompleta).';
     END IF;
-    -- Começa sem Pix pendente nos dois agendamentos.
-    UPDATE public.pagamentos_transacoes SET status = 'falhou'
-     WHERE agendamento_id IN (ag1, ag2) AND status = 'pendente';
-    INSERT INTO _ctx VALUES ('ag1', ag1), ('ag2', ag2);
+
+    -- Cliente de teste com dois agendamentos futuros.
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+                            email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    VALUES ('00000000-0000-0000-0000-000000000000', u1, 'authenticated', 'authenticated',
+            'teste.pix@fase1.test', '', now(), now(), now(), '{}', '{"full_name":"Cliente Pix"}');
+    INSERT INTO public.perfis (id, nome_completo, email, tipo)
+    VALUES (u1, 'Cliente Pix', 'teste.pix@fase1.test', 'cliente')
+    ON CONFLICT (id) DO UPDATE SET tipo = 'cliente';
+
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+    VALUES (c1, u1, p1, s1, dia + interval '10 hours', 10, 'confirmado') RETURNING id INTO ag1;
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+    VALUES (c1, u1, p1, s1, dia + interval '1 day 10 hours', 10, 'pendente') RETURNING id INTO ag2;
+
+    INSERT INTO _ctx VALUES ('c1', c1), ('ag1', ag1), ('ag2', ag2);
 END $$;
 
 -- ---------------------------------------------------------------------------
