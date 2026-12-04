@@ -2946,6 +2946,7 @@ const enUS: Dict = {
   'clin.seeClinics': 'See clinics',
   'caixa.errValor': 'Enter an amount greater than zero.',
   'caixa.errMotivo': 'Enter the reason for the withdrawal.',
+  'prodf.errStock': 'Use a whole number, zero or more.',
   'chk.pixCode': 'Copy & paste code',
   'cpf.title': 'Enter your CPF',
   'cpf.subtitle': 'Required for online payments.',

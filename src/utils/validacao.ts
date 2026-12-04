@@ -20,3 +20,8 @@ export function errosSangria(input: {
   if (!input.motivo.trim()) erros.motivo = 'caixa.errMotivo';
   return erros;
 }
+
+/** Estoque de produto: inteiro e >= 0 (item 2.21). */
+export function estoqueValido(n: number): boolean {
+  return Number.isInteger(n) && n >= 0;
+}
