@@ -13,7 +13,10 @@ const idioma = vi.hoisted(() => ({ atual: 'pt-BR' }));
 vi.mock('@/i18n', async () => {
   const { ptBR: pt } = await import('@/i18n/translations');
   const en = (await import('@/i18n/en-US')).default as Record<string, string>;
-  return { t: (k: string) => (idioma.atual === 'en-US' ? en[k] : pt[k]) ?? k };
+  return {
+    t: (k: string, p?: Record<string, string | number>) =>
+      ((idioma.atual === 'en-US' ? en[k] : pt[k]) ?? k).replace(/\{(\w+)\}/g, (m, x) => String(p?.[x] ?? m)),
+  };
 });
 
 import { humanizeError, tipoDoErro } from './errors';
@@ -80,6 +83,10 @@ describe('humanizeError', () => {
     expect(humanizeError(new Error('relation "x" does not exist'), FALLBACK)).toBe(FALLBACK);
     expect(humanizeError({ code: 'PGRST116', message: 'JSON object requested' }, FALLBACK)).toBe(FALLBACK);
     expect(humanizeError(undefined, FALLBACK)).toBe(FALLBACK);
+  });
+
+  it('senha fraca diz o mínimo pedido pelo Auth', () => {
+    expect(humanizeError({ message: 'Password should be at least 8 characters.' })).toContain('8');
   });
 
   it('sem fallback usa o genérico', () => {

@@ -23,6 +23,7 @@ import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 type Field = 'nome' | 'cargo' | 'email' | 'telefone';
 
@@ -65,7 +66,7 @@ export default function ProfissionalPerfilPage() {
     if (!edit) return;
     const raw = edit.value.trim();
     if (edit.field === 'email') {
-      if (!raw.includes('@') || !raw.includes('.')) {
+      if (!emailValido(raw)) {
         toast.error(t('prof.perfil.invalidEmail'));
         return;
       }

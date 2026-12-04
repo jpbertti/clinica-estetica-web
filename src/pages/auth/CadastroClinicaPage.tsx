@@ -34,6 +34,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Turnstile } from '@/components/auth/Turnstile';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 function slugify(s: string) {
   return s
@@ -213,7 +214,7 @@ export default function CadastroClinicaPage() {
       if (!ownerNome.trim()) errs.ownerNome = t('reg.required');
       else if (ownerNome.trim().length < 3) errs.ownerNome = t('reg.nameShort');
       if (!ownerEmail.trim()) errs.ownerEmail = t('reg.required');
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim()))
+      else if (!emailValido(ownerEmail))
         errs.ownerEmail = t('cli.perfil.invalidEmail');
       if (!ownerPassword) errs.ownerPassword = t('reg.required');
       else if (ownerPassword.length < 8)

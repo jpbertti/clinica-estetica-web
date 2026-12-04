@@ -128,5 +128,10 @@ export function humanizeError(e: unknown, fallback?: string): string {
   const tipo = tipoDoErro(e);
   if (tipo === 'humano') return ler(e).msg.trim();
   if (tipo === 'tecnico') return fallback || t('err.generico');
+  if (tipo === 'senhaFraca') {
+    // "Password should be at least 8 characters": usa o mínimo informado.
+    const n = /at least (\d+)/i.exec(ler(e).msg)?.[1] ?? '6';
+    return t('err.senhaFraca', { n });
+  }
   return t(CHAVE[tipo]!);
 }

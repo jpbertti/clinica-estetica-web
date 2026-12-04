@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 export default function EsqueciSenhaPage() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function EsqueciSenhaPage() {
 
   const enviar = async () => {
     setError(null);
-    if (!email.trim() || !email.includes('@')) {
+    if (!emailValido(email)) {
       setErroCampo(t('pwd.invalidEmail'));
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;

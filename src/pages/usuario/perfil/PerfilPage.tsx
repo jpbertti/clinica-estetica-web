@@ -36,6 +36,7 @@ import toast from 'react-hot-toast';
 import { COLOR_WHITE } from '@/theme/tokens';
 
 import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 type EditField = 'nome' | 'email' | 'telefone';
 
@@ -144,7 +145,7 @@ export default function PerfilPage() {
     setEditError(null);
 
     if (editing === 'email') {
-      if (!value.includes('@') || !value.includes('.')) {
+      if (!emailValido(value)) {
         setEditError(t('cli.perfil.invalidEmail'));
         return;
       }
