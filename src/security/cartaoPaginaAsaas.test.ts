@@ -145,7 +145,7 @@ describe('o número do cartão não passa mais pelo app nem pela Edge Function',
   });
 
   it('o webhook soma as parcelas antes de comparar o valor', () => {
-    const src = ler('supabase/functions/asaas-webhook/index.ts');
+    const src = ler('supabase/functions/asaas-webhook/handler.ts');
     expect(src).toMatch(/valorRecebidoCobre\(/);
   });
 });

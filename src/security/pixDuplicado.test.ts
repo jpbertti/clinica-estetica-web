@@ -75,7 +75,7 @@ describe('status do Asaas em que o Pix antigo ainda vale', () => {
 });
 
 describe('process-payment', () => {
-  const fonte = ler('supabase/functions/process-payment/index.ts');
+  const fonte = ler('supabase/functions/process-payment/handler.ts');
   it('procura o Pix pendente do agendamento antes de criar outro', () => {
     expect(fonte.includes('pixPendenteServe(') && fonte.includes('pixAindaVale(')).toBe(true);
     expect(fonte.indexOf('pixPendenteServe(')).toBeLessThan(fonte.indexOf('createPayment('));
