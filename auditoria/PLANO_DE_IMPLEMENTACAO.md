@@ -122,7 +122,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [x] **2.8 (H6)** CHECKs de tamanho nos campos de texto (nome, comentário, descrição etc.) e slug com `^[a-z0-9-]{3,60}$`
 - [x] **2.9 (H7)** PostHog sem autocapture de texto (`mask_all_text`, ou desligar), e `identify` só com o id. Sentry `setUser` só com o id
 - [x] **2.10 (H8)** `safeEqual` para o `CRON_SECRET` em `send-push` e `send-whatsapp-reminders`
-- [ ] **2.11 (H9)** `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` e revogar das funções auxiliares (`fn_clinic_plan_limits`, `has_permissao`, `is_clinic_member`, `fn_preco_vigente_servico`). Liberar uma por uma o que o app precisa
+- [x] **2.11 (H9)** `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` e revogar das funções auxiliares (`fn_clinic_plan_limits`, `has_permissao`, `is_clinic_member`, `fn_preco_vigente_servico`). Liberar uma por uma o que o app precisa
+  - Feito: as quatro auxiliares sem PUBLIC e anon. Fora: o `ALTER DEFAULT PRIVILEGES ... REVOKE FROM PUBLIC`, que no Postgres vale para o banco todo e fecharia as funções `pg_temp` dos testes SQL. Cada migration segue dando REVOKE/GRANT explícito
 - [x] **2.12 (H10)** `validar_cupom`: só com login, com limite de tentativas e resposta genérica
 - [x] **2.13 (H11)** `get_clinic_reviews`: nome abreviado ("Maria S.") e no máximo 50 linhas
 - [ ] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
