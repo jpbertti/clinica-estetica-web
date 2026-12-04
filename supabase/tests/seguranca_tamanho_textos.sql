@@ -27,8 +27,9 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
+-- Pelo menos os 26 do item 2.10; migrations novas podem criar outros.
 SELECT pg_temp.ok('T1 os 26 limites existem',
-                  count(*) = 26, count(*)::text)
+                  count(*) >= 26, count(*)::text)
   FROM pg_constraint
  WHERE conname LIKE 'chk\_%\_tamanho' AND connamespace = 'public'::regnamespace;
 

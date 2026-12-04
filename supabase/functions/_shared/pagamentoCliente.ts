@@ -74,3 +74,56 @@ export function pixAindaVale(status: string | null | undefined): boolean {
     status === 'RECEIVED_IN_CASH'
   );
 }
+
+// ----------------------------------------------------------------------------
+// Cartão pela página do Asaas (Fase 2, item 2.14; Avaliação geral, H12)
+// ----------------------------------------------------------------------------
+// O app não recebe mais o número do cartão: cria a cobrança e manda a pessoa
+// para a página de pagamento do Asaas (invoiceUrl).
+
+/** Só aceita https em asaas.com ou num subdomínio dele (sandbox, www). */
+export function linkAsaasSeguro(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.toLowerCase();
+    return host === 'asaas.com' || host.endsWith('.asaas.com') ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type CartaoPendente = {
+  tipo: string;
+  valor: number | string;
+  parcelas: number | string | null;
+  criado_em: string;
+  link_pagamento: string | null;
+};
+
+/**
+ * O cartão pendente serve para esta cobrança? Mesmo tipo, valor e parcelas,
+ * criado hoje (vence no dia) e com o link da página do Asaas.
+ */
+export function cartaoPendenteServe(
+  tx: CartaoPendente | null | undefined,
+  pedido: { tipo: string; valor: number; parcelas: number; hoje: string },
+): boolean {
+  if (!tx || !linkAsaasSeguro(tx.link_pagamento)) return false;
+  if (Number(tx.parcelas ?? 1) !== pedido.parcelas) return false;
+  return pixPendenteServe(
+    { tipo: tx.tipo, valor: tx.valor, criado_em: tx.criado_em, pix_payload: 'cartao' },
+    pedido,
+  );
+}
+
+/**
+ * O valor que o Asaas confirmou cobre o esperado? No parcelado, o Asaas avisa
+ * uma parcela por vez: o total é a parcela vezes a quantidade (com até um
+ * centavo de arredondamento por parcela).
+ */
+export function valorRecebidoCobre(valorRecebido: number, parcelas: number, esperado: number): boolean {
+  const n = Math.max(1, Math.trunc(Number(parcelas) || 1));
+  return valorRecebido * n + 0.01 * n >= esperado;
+}

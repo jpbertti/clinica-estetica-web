@@ -7,7 +7,7 @@
 // Invocação (cliente autenticado — JWT no Authorization):
 //   POST {
 //     appointmentId, metodo: 'pix'|'cartao_credito', tipo: 'total'|'sinal',
-//     parcelas?, card?: { holderName, number, expiryMonth, expiryYear, ccv }
+//     parcelas?
 //   }
 // O valor cobrado é sempre o valor_total gravado no agendamento (desconto de
 // fidelidade já aplicado pelo RPC fidelidade_resgatar). Nada de valor vem do app.
@@ -17,8 +17,11 @@
 //        Um Pix pendente do mesmo agendamento, mesmo tipo e valor, criado hoje,
 //        é devolvido de novo em vez de criar outro (item 1.6). O que não serve
 //        mais é cancelado no Asaas e marcado como 'falhou'.
-// Cartão → confirma na hora; em sucesso marca o agendamento pago e retorna
-//        { status:'confirmado', transacaoId }.
+// Cartão → o número do cartão não passa por aqui (item 2.14). A cobrança é
+//        criada sem ele e volta { status:'pendente', transacaoId, linkPagamento }:
+//        a página do Asaas onde a pessoa digita o cartão. A confirmação chega
+//        pelo `asaas-webhook`. Um cartão pendente do mesmo agendamento, tipo,
+//        valor e parcelas, criado hoje, devolve o mesmo link.
 //
 // Pré-requisitos: pagamentos_config da clínica com ativo=true, provedor='asaas'
 // e chave de API salva no Vault (via payment-config). Caso contrário retorna 'gateway_not_configured' e o
@@ -35,6 +38,8 @@ import {
 } from '../_shared/asaas.ts';
 import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
 import {
+  cartaoPendenteServe,
+  linkAsaasSeguro,
   metodoAceito,
   parcelasDaCobranca,
   pixAindaVale,
@@ -91,16 +96,13 @@ Deno.serve(async (req: Request) => {
     return fail('invalid_json');
   }
 
-  const { appointmentId, metodo, tipo = 'total', parcelas = 1, card } = body ?? {};
+  const { appointmentId, metodo, tipo = 'total', parcelas = 1 } = body ?? {};
   if (
     !appointmentId ||
     (metodo !== 'pix' && metodo !== 'cartao_credito') ||
     (tipo !== 'total' && tipo !== 'sinal')
   ) {
     return fail('invalid_input');
-  }
-  if (metodo === 'cartao_credito' && !card) {
-    return fail('card_required');
   }
 
   // Agendamento + autorização (o cliente só paga o próprio).
@@ -146,13 +148,14 @@ Deno.serve(async (req: Request) => {
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
 
-  // Pix pendente deste agendamento (item 1.6). O banco guarda no máximo um.
+  // Cobranças pendentes deste agendamento: no máximo um Pix (item 1.6) e um
+  // cartão (item 2.14), garantido pelo banco.
   const hoje = today();
   const { data: pendentes } = await svc
     .from('pagamentos_transacoes')
-    .select('id, tipo, valor, criado_em, pix_payload, pix_qr_base64, gateway_payment_id')
+    .select('id, metodo, tipo, valor, parcelas, criado_em, pix_payload, pix_qr_base64, link_pagamento, gateway_payment_id')
     .eq('agendamento_id', appointmentId)
-    .eq('metodo', 'pix')
+    .in('metodo', ['pix', 'cartao_credito'])
     .eq('status', 'pendente');
   for (const p of pendentes ?? []) {
     // Status no Asaas; null quando o Asaas não respondeu.
@@ -164,11 +167,13 @@ Deno.serve(async (req: Request) => {
         statusAsaas = null;
       }
     }
+    const aindaVale = statusAsaas === null || pixAindaVale(statusAsaas);
     // Mesmo Pix ainda valendo: devolve o mesmo QR.
     if (
       metodo === 'pix' &&
+      p.metodo === 'pix' &&
       pixPendenteServe(p, { tipo, valor, hoje }) &&
-      (statusAsaas === null || pixAindaVale(statusAsaas))
+      aindaVale
     ) {
       return json({
         ok: true,
@@ -178,21 +183,40 @@ Deno.serve(async (req: Request) => {
         pix: { payload: p.pix_payload, qrBase64: p.pix_qr_base64 },
       });
     }
+    // Mesmo cartão ainda valendo: devolve a mesma página de pagamento.
+    if (
+      metodo === 'cartao_credito' &&
+      p.metodo === 'cartao_credito' &&
+      cartaoPendenteServe(p, { tipo, valor, parcelas: qtdParcelas, hoje }) &&
+      aindaVale
+    ) {
+      return json({
+        ok: true,
+        status: 'pendente',
+        transacaoId: p.id,
+        reaproveitado: true,
+        linkPagamento: linkAsaasSeguro(p.link_pagamento),
+      });
+    }
     // Já pago no Asaas e o aviso ainda não chegou: não cobra de novo.
     if (statusAsaas !== null && isPaidStatus(statusAsaas)) {
       return fail(
         'payment_in_progress',
-        'Já recebemos um Pix deste agendamento. A confirmação chega em instantes.',
+        'Já recebemos o pagamento deste agendamento. A confirmação chega em instantes.',
       );
     }
-    // Não serve mais (outro valor, outro dia, vencido) ou a pessoa trocou para
-    // cartão: cancela no Asaas. Se ainda assim for pago, o webhook confirma.
+    // Não serve mais (outro valor, outro dia, vencido) ou a pessoa trocou de
+    // forma de pagamento: cancela no Asaas. Se ainda assim for pago, o webhook
+    // confirma.
     if (p.gateway_payment_id) {
       await cancelPayment(ambiente, cfg.chave_api, p.gateway_payment_id).catch(() => {});
     }
     await svc
       .from('pagamentos_transacoes')
-      .update({ status: 'falhou', mensagem: 'Pix substituído por uma nova cobrança.' })
+      .update({
+        status: 'falhou',
+        mensagem: p.metodo === 'pix' ? 'Pix substituído por uma nova cobrança.' : 'Cartão substituído por uma nova cobrança.',
+      })
       .eq('id', p.id)
       .eq('status', 'pendente');
   }
@@ -228,24 +252,14 @@ Deno.serve(async (req: Request) => {
       dueDate: today(),
       description: `Agendamento ${appointmentId}`,
       externalReference: appointmentId,
-      card: card
-        ? {
-            holderName: card.holderName,
-            number: String(card.number ?? '').replace(/\s/g, ''),
-            expiryMonth: card.expiryMonth,
-            expiryYear: card.expiryYear,
-            ccv: card.ccv,
-          }
-        : undefined,
-      holder: {
-        name: perfil?.nome_completo ?? 'Cliente',
-        email: perfil?.email ?? user.email,
-        cpfCnpj,
-        mobilePhone: perfil?.telefone ?? null,
-        postalCode: (body?.cep as string | undefined) ?? null,
-      },
-      remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
     });
+
+    // Cartão: sem a página do Asaas não há onde pagar. Não deixa cobrança órfã.
+    const linkPagamento = metodo === 'cartao_credito' ? linkAsaasSeguro(payment.invoiceUrl) : null;
+    if (metodo === 'cartao_credito' && !linkPagamento) {
+      await cancelPayment(ambiente, cfg.chave_api, payment.id).catch(() => {});
+      throw new Error(`invoiceUrl ausente ou fora do Asaas: ${payment.invoiceUrl ?? '(vazio)'}`);
+    }
 
     const confirmed = isPaidStatus(payment.status);
 
@@ -264,22 +278,23 @@ Deno.serve(async (req: Request) => {
         status: confirmed ? 'confirmado' : 'pendente',
         pix_payload: payment.pixPayload ?? null,
         pix_qr_base64: payment.pixQrBase64 ?? null,
+        link_pagamento: linkPagamento,
       })
       .select('id')
       .single();
-    // Dois pedidos de Pix ao mesmo tempo (clique duplo, duas abas): o índice
-    // único deixa um só pendente. Este cancela a cobrança que acabou de criar
-    // e devolve o Pix que ganhou.
-    if (txErr?.code === '23505' && metodo === 'pix') {
+    // Dois pedidos ao mesmo tempo (clique duplo, duas abas): o índice único
+    // deixa um só pendente por forma de pagamento. Este cancela a cobrança que
+    // acabou de criar e devolve a que ganhou.
+    if (txErr?.code === '23505') {
       await cancelPayment(ambiente, cfg.chave_api, payment.id).catch(() => {});
       const { data: outro } = await svc
         .from('pagamentos_transacoes')
-        .select('id, pix_payload, pix_qr_base64')
+        .select('id, pix_payload, pix_qr_base64, link_pagamento')
         .eq('agendamento_id', appointmentId)
-        .eq('metodo', 'pix')
+        .eq('metodo', metodo)
         .eq('status', 'pendente')
         .maybeSingle();
-      if (outro?.pix_payload) {
+      if (metodo === 'pix' && outro?.pix_payload) {
         return json({
           ok: true,
           status: 'pendente',
@@ -288,10 +303,19 @@ Deno.serve(async (req: Request) => {
           pix: { payload: outro.pix_payload, qrBase64: outro.pix_qr_base64 },
         });
       }
+      if (metodo === 'cartao_credito' && linkAsaasSeguro(outro?.link_pagamento)) {
+        return json({
+          ok: true,
+          status: 'pendente',
+          transacaoId: outro!.id,
+          reaproveitado: true,
+          linkPagamento: linkAsaasSeguro(outro!.link_pagamento),
+        });
+      }
     }
     if (txErr) throw txErr;
 
-    // Cartão aprovado na hora → já marca o agendamento pago.
+    // Cobrança já paga na criação (raro) → marca o agendamento pago.
     // Se o agendamento mudou durante a cobrança, ele não é confirmado e fica
     // marcado para a clínica devolver o valor.
     if (confirmed && !(await markAppointmentPaid(svc, tx.id))) {
@@ -308,6 +332,7 @@ Deno.serve(async (req: Request) => {
       pix: payment.pixPayload
         ? { payload: payment.pixPayload, qrBase64: payment.pixQrBase64 }
         : undefined,
+      linkPagamento: linkPagamento ?? undefined,
     });
   } catch (e) {
     return fail('gateway_error', mensagemPublica(e, 'process-payment'));
