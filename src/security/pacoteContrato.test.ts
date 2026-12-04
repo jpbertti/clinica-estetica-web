@@ -1,0 +1,39 @@
+// Fase 2, itens 2.2 (Banca 28/11, C3) e 2.4 (T3): contrato do pacote.
+// 2.2: a Confirmação ignorava o erro da criação do contrato e marcava a sessão
+//      como avulsa, sem cobrança. Agora para com "Pacote indisponível".
+// 2.4: o valor cobrado sai do contrato, não do modelo atual (testes de conta em
+//      src/features/atendimentos/packagePayment.test.ts).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ptBR } from '@/i18n/translations';
+import enUS from '@/i18n/en-US';
+
+const ler = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+
+describe('Confirmação: contrato do pacote (2.2)', () => {
+  const fonte = ler('src/pages/usuario/agenda/ConfirmacaoAgendamentoPage.tsx');
+
+  it('lê o erro da busca e da criação do contrato', () => {
+    expect(fonte).toMatch(/const \{ data: existing, error: errExisting \}/);
+    expect(fonte).toMatch(/const \{ data: created, error: errContrato \}/);
+  });
+
+  it('para com "Pacote indisponível" sem contrato', () => {
+    expect(fonte).toMatch(/if \(errContrato \|\| !\(created as any\)\?\.id\) throw new Error\(t\('cfm\.errPackage'\)\)/);
+    expect(ptBR['cfm.errPackage']).toBe('Pacote indisponível nesta clínica.');
+    expect(enUS['cfm.errPackage']).toBeTruthy();
+  });
+
+  it('o valor do contrato criado pela clínica segue a promoção vigente', () => {
+    expect(fonte).toContain('valor_pago: pacotePrecoVigente(pacote)');
+  });
+});
+
+describe('pagamento do pacote usa o valor do contrato (2.4)', () => {
+  it('a ficha do cliente não recalcula pelo modelo', () => {
+    const fonte = ler('src/pages/admin/clientes/AdminDetalhesClientePage.tsx');
+    expect(fonte).toContain('packageContractAmount(pkg)');
+    expect(fonte).not.toContain('t?.precoPromocional');
+  });
+});
