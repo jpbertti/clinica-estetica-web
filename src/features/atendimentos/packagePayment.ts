@@ -1,20 +1,42 @@
 import { packagesRepo } from '@/repositories/packages';
-import type { AppointmentModel, PacoteContratadoModel } from '@/types/models';
+import type { AppointmentModel, PacoteContratadoModel, PacoteTemplateModel } from '@/types/models';
 
 export interface PackagePayCtx {
   contract: PacoteContratadoModel;
-  /** Valor a cobrar pelo pacote (promocional, se houver, senão o total). */
+  /** Valor a cobrar pelo pacote (o do contrato). */
   amount: number;
   /** Pacote já foi pago (contrato com caixa/pago). */
   alreadyPaid: boolean;
 }
 
-/** Valor do pacote: promocional (se menor) ou total; cai no valor_pago do contrato. */
+type PrecoPacote = Pick<PacoteTemplateModel, 'valorTotal'> &
+  Partial<Pick<PacoteTemplateModel, 'precoPromocional' | 'dataInicioPromocao' | 'dataFimPromocao'>>;
+
+const diaSP = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+/**
+ * Preço do pacote agora: o promocional, se menor e dentro do prazo; senão o
+ * total. A mesma regra do banco (fn_promo_vigente): começa no instante do
+ * início e vale até o fim do dia (horário de Brasília) da data de fim.
+ */
+export function pacotePrecoVigente(t: PrecoPacote, agora: Date = new Date()): number {
+  const total = Number(t.valorTotal ?? 0);
+  const promo = t.precoPromocional;
+  if (promo == null || !(promo < total)) return total;
+  if (t.dataInicioPromocao && new Date(t.dataInicioPromocao) > agora) return total;
+  if (t.dataFimPromocao && diaSP(new Date(t.dataFimPromocao)) < diaSP(agora)) return total;
+  return promo;
+}
+
+/**
+ * Valor a cobrar pelo pacote: o do contrato (`valor_pago`, gravado na
+ * contratação), que não muda quando o modelo ganha ou perde promoção depois.
+ * Só sem valor no contrato cai no preço vigente do modelo.
+ */
 export function packageContractAmount(c: PacoteContratadoModel): number {
-  const t = c.template;
-  const total = t?.valorTotal ?? Number(c.valorPago ?? 0);
-  const promo = t?.precoPromocional;
-  return promo != null && promo < (total ?? Infinity) ? promo : (total ?? 0);
+  const contratado = Number(c.valorPago ?? 0);
+  if (contratado > 0) return contratado;
+  return c.template ? pacotePrecoVigente(c.template) : 0;
 }
 
 /**

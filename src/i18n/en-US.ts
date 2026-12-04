@@ -2862,6 +2862,7 @@ const enUS: Dict = {
   'cfm.errProfConflict': 'Unfortunately this time slot (or part of it) was just taken by another client. Please select another time.',
   'cfm.errLunch': "This time falls within the professional's lunch break. Please select another time.",
   'cfm.errBlocked': 'The professional is not available at this time. Please select another time.',
+  'cfm.errPackage': 'Package unavailable at this clinic.',
   'cfm.errUnexpected': 'An unexpected error occurred.',
   'cfm.clientPrefix': 'Client: ',
   'cfm.session': 'Session',

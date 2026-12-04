@@ -8,6 +8,7 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
+import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { capitalize } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
@@ -176,33 +177,38 @@ export default function ConfirmacaoAgendamentoPage() {
       let pacoteContratadoId: string | undefined = data.contratoId;
       if (!pacoteContratadoId && data.pacote) {
         const pacote = data.pacote;
-        const { data: existing } = await supabase
+        const { data: existing, error: errExisting } = await supabase
           .from('pacotes_contratados')
           .select('id')
+          .eq('clinica_id', clinicaId)
           .eq('cliente_id', clientId)
           .eq('template_id', pacote.id)
           .eq('status', 'ativo')
           .limit(1)
           .maybeSingle();
+        if (errExisting) throw new Error(t('cfm.errPackage'));
 
         if (existing) {
           pacoteContratadoId = (existing as any).id;
         } else {
-          const { data: created } = await supabase
+          const { data: created, error: errContrato } = await supabase
             .from('pacotes_contratados')
             .insert({
               clinica_id: clinicaId,
               cliente_id: clientId,
               template_id: pacote.id,
               profissional_id: data.professionalId,
-              valor_pago: pacote.valorTotal,
+              // Para o cliente, o banco recalcula (fn_guard_pacote_contratado).
+              valor_pago: pacotePrecoVigente(pacote),
               sessoes_totais: pacote.quantidadeSessoes,
               sessoes_realizadas: 0,
               status: 'ativo',
             })
             .select('id')
             .single();
-          pacoteContratadoId = (created as any)?.id;
+          // Sem contrato, a sessão ficaria como avulsa e sem cobrança (item 2.2).
+          if (errContrato || !(created as any)?.id) throw new Error(t('cfm.errPackage'));
+          pacoteContratadoId = (created as any).id;
         }
       }
 

@@ -108,9 +108,9 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 ### 2A. Dinheiro e pacotes
 
 - [x] **2.1 (C2)** Resgate de pontos só depois do pagamento aprovado, ou estornado se a cobrança falhar. Se o resgate já foi aplicado, a nova tentativa pula a etapa. Vale para `CheckoutPage.tsx:218-220` e `PaymentDialog.tsx:192-199`
-- [ ] **2.2 (C3)** `ConfirmacaoAgendamentoPage.tsx:191-219`: ler o `error` da criação do contrato e parar com "Pacote indisponível nesta clínica"
-- [ ] **2.3 (T2)** `packageContractAmount` respeita o início e o fim da promoção, igual ao `fn_promo_vigente`
-- [ ] **2.4 (T3)** O valor do pacote vem do contrato (`valorPago`) e não do modelo atual (`AdminAgendamentosPage.tsx:476-481`, `packages.ts:120`). Conferir se alguma trigger bloqueia o UPDATE
+- [x] **2.2 (C3)** `ConfirmacaoAgendamentoPage.tsx:191-219`: ler o `error` da criação do contrato e parar com "Pacote indisponível nesta clínica"
+- [x] **2.3 (T2)** `packageContractAmount` respeita o início e o fim da promoção, igual ao `fn_promo_vigente`
+- [x] **2.4 (T3)** O valor do pacote vem do contrato (`valorPago`) e não do modelo atual (`AdminAgendamentosPage.tsx:476-481`, `packages.ts:120`). Conferir se alguma trigger bloqueia o UPDATE
 - [x] **2.5 (H4)** A recompensa "produto grátis" não zera o serviço (`..._pagamentos.sql:75`): no agendamento, aceitar só desconto ou o próprio serviço grátis
 - [ ] **2.6 (S12)** Comissão numa RPC única, e o front (`reports.ts:400-415`) só mostra
 

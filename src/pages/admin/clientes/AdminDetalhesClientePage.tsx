@@ -46,6 +46,7 @@ import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
+import { packageContractAmount } from '@/features/atendimentos/packagePayment';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
@@ -178,13 +179,8 @@ export default function AdminDetalhesClientePage() {
     }
   };
 
-  // Pacote: o valor a cobrar é o promocional (se houver) ou o total do pacote.
-  const packageAmount = (pkg: PacoteContratadoModel) => {
-    const t = pkg.template;
-    const promo = t?.precoPromocional;
-    const total = t?.valorTotal ?? Number(pkg.valorPago ?? 0);
-    return promo != null && promo < (total ?? Infinity) ? promo : (total ?? 0);
-  };
+  // Pacote: cobra o valor do contrato, não o preço atual do modelo (item 2.4).
+  const packageAmount = (pkg: PacoteContratadoModel) => packageContractAmount(pkg);
 
   const handlePackagePayment = async (result: PaymentResult) => {
     if (!payPackage || !clinicaAtivaId) return;
