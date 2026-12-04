@@ -1,0 +1,293 @@
+# Vellora — Plano de implementação das auditorias
+
+04/12/2026 · Fontes: Auditoria completa v2 (22–25/11), Banca de revisão (28/11), Avaliação geral (04/12)
+
+Códigos usados: **H** = hacker, **C** = usuário confuso, **S** = programador sênior, **T** = testador (todos da Banca); **V2** = Auditoria v2; **AV** = Avaliação geral.
+
+## Situação conferida no código em 04/12
+
+Já resolvido (não entra no plano):
+
+- Landing antiga, `StubPage` e as páginas e rotas de notificações órfãs foram apagadas
+- `.gitattributes` com `eol=lf` existe
+- O CI roda `npm ci` e os testes SQL (`supabase/tests`, 20 arquivos)
+- O token do cartão já é branco (`COLOR_BG_CARD = '#FFFFFF'`). Restam 15 `bg-white` e 30 raios avulsos em `src/pages` e `src/components`
+
+Continua aberto, conferido:
+
+- `register_clinic_owner` ainda tem `GRANT ... TO anon` (H2)
+- Não há índice único de caixa aberto (C4), e o saldo esperado ainda soma todas as formas de pagamento (T1)
+- `packageContractAmount` ainda ignora o prazo da promoção e usa o modelo atual (T2, T3)
+- PostHog `autocapture: true`, e Sentry envia o e-mail (H7)
+- Não existem `emitir-nfse`, e-mail transacional nem CAPTCHA
+- Não há tipos gerados do banco: 357 `any` e 48 `eslint-disable`
+- CORS aberto em 6 Edge Functions; `_shared/` existe, mas sem `http.ts`
+- WhatsApp `5511999999999` na `LandingNovaPage.tsx:22`
+- Pasta `database/` com `estrutura_completa.sql` ao lado das migrations
+- Os 34 testes da banca **não estão no repositório**: ficaram na cópia de trabalho. Precisam ser reescritos
+
+## Deixado para depois: sem domínio e sem WhatsApp (decisão de 04/12)
+
+Estes itens ficam parados até existirem um domínio próprio e um número de WhatsApp:
+
+- **1.4** SMTP próprio no Supabase Auth
+- **4.1** Número real do WhatsApp de vendas na landing
+- **5.1** E-mail transacional, que depende das configurações de DNS do domínio (SPF, DKIM e DMARC)
+- **5.3** WhatsApp oficial e conta Meta Business
+- As decisões 1, 3 e 6 da lista do fim
+
+Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, usar `auth.signUp`, CAPTCHA, limite, mensagem única e senha de 8 caracteres. O Turnstile funciona no domínio `*.vercel.app`. Só a **confirmação de e-mail obrigatória** fica desligada até o 1.4, porque o SMTP padrão do Supabase só envia para os e-mails da equipe do projeto. O código fica pronto para ligar a confirmação com uma configuração.
+
+## Regras de trabalho para todas as fases
+
+1. Uma branch e um PR por grupo, no padrão que já está em uso (`seguranca/...`, `fix/...`, `design/...`).
+2. **Teste antes da correção:** um commit `test(...)` que falha mostrando o bug e depois um commit `fix(...)` que o faz passar.
+3. Banco só por migration nova em `supabase/migrations/`, com teste SQL em `supabase/tests/`.
+4. Antes de cada merge: `tsc`, `eslint`, `vitest`, `build` e o CI verde.
+
+---
+
+## Fase 0: Preparação (1 dia)
+
+- [x] **0.1** Conferir o `npm ci` num clone limpo. A banca viu o lock fora de sincronia (`esbuild@0.28.2`); o CI tem uma nota sobre o Node 20. Sincronizar se ainda falhar
+- [x] **0.2** Reescrever os 6 arquivos de teste da banca, com casos pela descrição dela:
+  - `routeGuard.test.ts`: os 9 casos de guard por papel
+  - `i18nParity.test.ts`: as mesmas chaves PT/EN, os mesmos `{tokens}` e toda chave usada no código existente (S15)
+  - `MoneyInput.test.tsx`: 12345 vira 123,45; apagar vira 12,34; de 0,01 a 999,99
+  - `cpf.test.ts`: validação e máscaras
+  - `datas.test.ts`: inclui o caso `dateTimeBR('2026-11-19')`
+  - `caixa.test.ts`: totais, sangria e saldo esperado
+- [x] **0.3** Ligar o relatório de cobertura no CI (`vitest --coverage`), só para acompanhar, sem limite mínimo por enquanto
+- [x] **0.4** Decisões que dependem de você (ver o fim deste arquivo)
+
+**Resultado da Fase 0 (04/12):**
+
+- O `npm ci` passa num clone limpo com o npm 11, então o lock já está em sincronia
+- 7 arquivos de teste novos. Os bugs T1 a T7 ficam marcados com `it.fails`: quando cada um for corrigido, troque `it.fails` por `it`
+- A conta do saldo do caixa foi levada para `calcSaldoEsperado`, em `repositories/caixa.ts`, para poder ser testada
+- O limite de tempo dos testes subiu para 20 s, porque as guardas de design passavam dos 5 s com a cobertura ligada
+- 214 testes passando e 8 falhas esperadas. Cobertura de linhas: de 1,21% para 2,02%
+- Decisões tomadas por padrão: Turnstile, NFS-e pelo Asaas, upgrade com cobrança proporcional e downgrade no fim do ciclo. O staging fica para a Fase 8
+
+## Fase 1: Bloqueios de lançamento, segurança e dinheiro (antes de qualquer clínica real)
+
+### 1A. Vazamento entre clínicas (H1 + H2): o ataque principal
+
+- [ ] **1.1 (H1)** Em `fn_guard_agendamento`, no INSERT feito pela equipe, exigir que o `cliente_id` já seja cliente da clínica: vínculo existente, ou criado por `register_user_as_admin`. O vínculo não pode nascer do próprio agendamento
+  - Revisar a policy "admin vê membros e clientes" (`baseline.sql:686-699`) e `buscar_clientes`, para que o vínculo venha só de fonte confiável
+  - Teste SQL: um admin da clínica A cria um agendamento com um cliente da clínica B e é recusado; depois não consegue ler o e-mail nem o telefone desse cliente
+- [ ] **1.2 (H2)** Tirar o `anon` do `register_clinic_owner`. O cadastro passa a ser:
+  1. `auth.signUp` com confirmação de e-mail obrigatória (depende do 1.4)
+  2. CAPTCHA (Cloudflare Turnstile) no formulário, validado no servidor
+  3. Limite por IP e por e-mail
+  4. A mesma mensagem para e-mail novo e já existente ("Se o e-mail for válido, enviamos um link")
+  5. Senha mínima de 8 caracteres
+  6. O trial de 30 dias só começa depois do e-mail confirmado
+- [ ] **1.3 (C5, C10)** Refazer o `CadastroClinicaPage` em cima do novo fluxo:
+  - Passos guardados em `sessionStorage`, sem a senha
+  - "Clínica criada" separado de "falha no login", com a mensagem "Clínica criada, entre com seu e-mail"
+  - Nenhuma clínica fica órfã
+- [ ] **1.4 (AV)** SMTP próprio no Supabase Auth, pelo provedor de e-mail da Fase 5, com o domínio do Vellora. É pré-requisito do 1.2
+
+### 1B. Dinheiro
+
+- [ ] **1.5 (H3)** Proração na troca de plano (`subscription-manage/index.ts:109,127`):
+  - Upgrade: cobrar a diferença proporcional e só trocar o `plano_id` depois do pagamento confirmado pelo webhook
+  - Downgrade: agendar para o fim do ciclo (campo `plano_id_proximo`)
+  - Antes, conferir o comportamento atual, que a banca não verificou
+  - Testes: unitário do cálculo e SQL ou de Edge Function do fluxo
+- [ ] **1.6 (C1)** Pix sem duplicar:
+  - `process-payment` devolve a transação Pix pendente e ainda válida do mesmo agendamento, em vez de criar outra
+  - `CheckoutPage` carrega o Pix pendente ao abrir
+  - Índice único parcial de transação pendente por agendamento
+- [ ] **1.7 (T1)** Saldo esperado do caixa só com as entradas em **dinheiro** (`AdminCaixaPage.tsx:105-108`, `caixa.ts:223-224`). Mostrar PIX e cartão separados, como informação
+- [ ] **1.8 (C4)** Índice único parcial `(clinica_id) WHERE status = 'aberto'` e mensagem amigável: "Já existe um caixa aberto"
+
+## Fase 2: O que quebra a operação (próximas 2 semanas)
+
+### 2A. Dinheiro e pacotes
+
+- [ ] **2.1 (C2)** Resgate de pontos só depois do pagamento aprovado, ou estornado se a cobrança falhar. Se o resgate já foi aplicado, a nova tentativa pula a etapa. Vale para `CheckoutPage.tsx:218-220` e `PaymentDialog.tsx:192-199`
+- [ ] **2.2 (C3)** `ConfirmacaoAgendamentoPage.tsx:191-219`: ler o `error` da criação do contrato e parar com "Pacote indisponível nesta clínica"
+- [ ] **2.3 (T2)** `packageContractAmount` respeita o início e o fim da promoção, igual ao `fn_promo_vigente`
+- [ ] **2.4 (T3)** O valor do pacote vem do contrato (`valorPago`) e não do modelo atual (`AdminAgendamentosPage.tsx:476-481`, `packages.ts:120`). Conferir se alguma trigger bloqueia o UPDATE
+- [ ] **2.5 (H4)** A recompensa "produto grátis" não zera o serviço (`..._pagamentos.sql:75`): no agendamento, aceitar só desconto ou o próprio serviço grátis
+- [ ] **2.6 (S12)** Comissão numa RPC única, e o front (`reports.ts:400-415`) só mostra
+
+### 2B. Segurança média e baixa
+
+- [ ] **2.7 (H5)** Buckets públicos:
+  - Tipos MIME e tamanho máximo por bucket
+  - Caminho `{clinica_id}/...` com checagem de membro nas policies
+- [ ] **2.8 (H6)** CHECKs de tamanho nos campos de texto (nome, comentário, descrição etc.) e slug com `^[a-z0-9-]{3,60}$`
+- [ ] **2.9 (H7)** PostHog sem autocapture de texto (`mask_all_text`, ou desligar), e `identify` só com o id. Sentry `setUser` só com o id
+- [ ] **2.10 (H8)** `safeEqual` para o `CRON_SECRET` em `send-push` e `send-whatsapp-reminders`
+- [ ] **2.11 (H9)** `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` e revogar das funções auxiliares (`fn_clinic_plan_limits`, `has_permissao`, `is_clinic_member`, `fn_preco_vigente_servico`). Liberar uma por uma o que o app precisa
+- [ ] **2.12 (H10)** `validar_cupom`: só com login, com limite de tentativas e resposta genérica
+- [ ] **2.13 (H11)** `get_clinic_reviews`: nome abreviado ("Maria S.") e no máximo 50 linhas
+- [ ] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
+
+### 2C. Mensagens e validações (usuário confuso)
+
+- [ ] **2.15 (C6, S11)** Criar `humanizeError()` em `src/lib/errors.ts`:
+  - Rede vira "Sem conexão"
+  - 401 e JWT vencido viram "Sua sessão expirou"
+  - Recusa de RLS vira "Você não tem permissão"
+  - Código Postgres conhecido vira texto em PT/EN
+  - Aplicar em todas as telas que mostram `e.message` (Confirmação, Caixa, Checkout, Cadastro etc.). Já existe um `humanize` em `utils/format.ts`: unificar com ele
+- [ ] **2.16 (C7)** Cadastro de cliente: validar o formato do e-mail e traduzir os erros do Auth (`CadastroPage.tsx:41,56`, `stores/auth.ts:346-356`)
+- [ ] **2.17 (C8)** As consultas de conflito da Confirmação param quando vem `error` (`:102-111, 129-136`)
+- [ ] **2.18 (C9)** Cupom na assinatura:
+  - Validar o cupom digitado ao clicar em Assinar
+  - Mostrar carregando no Aplicar
+  - Separar erro de rede de cupom inválido
+- [ ] **2.19 (C11)** Tela "Clínica não encontrada ou indisponível" para slug inexistente ou clínica inativa
+- [ ] **2.20 (C12)** Sangria com valor 0 ou motivo vazio mostra erro no campo
+- [ ] **2.21 (C13)** Estoque de produto `>= 0`, no front e com CHECK no banco
+- [ ] **2.22 (C14)** "% do sinal": guardar o texto digitado e validar de 1 a 100 com mensagem
+- [ ] **2.23 (C15)** Avaliação mostra só a mensagem humana
+
+### 2D. Utilitários (testador)
+
+- [ ] **2.24 (T4)** `dateTimeBR` usa `parseData` para data sem hora (`format.ts:36`)
+- [ ] **2.25 (T5, T6)** `cpfMask` e `phoneMask` progressivos a partir do primeiro dígito
+- [ ] **2.26 (T7)** `currencyInputToCents` com limite de dígitos, ou apagar se nenhuma tela usa
+
+## Fase 3: Testes (junto com as Fases 1 e 2)
+
+- [ ] **3.1** Um teste para cada bug das Fases 1 e 2, escrito antes da correção (é a regra 2)
+- [ ] **3.2** Testes SQL que faltam:
+  - INSERT duplicado no mesmo horário
+  - Comissão de serviço avulso
+  - Ganhar pontos de fidelidade
+  - Cupom de serviço
+- [ ] **3.3** Testes de Edge Function (Deno) para `process-payment` e `asaas-webhook`. Cobrem: Pix pendente reaproveitado, preço recalculado, token inválido, evento repetido e erro genérico
+- [ ] **3.4** Testes de tela (Testing Library) para login, cadastro de cliente, cadastro de clínica, reserva, checkout, caixa e os formulários do admin
+- [ ] **3.5** Testes de hooks e do `clinicSelection`
+- [ ] **3.6** Meta de cobertura: sair de 1,21% para pelo menos 40% em `repositories/`, `features/` e `utils/`, depois ligar um limite mínimo no CI
+
+## Fase 4: Pronto para vender
+
+- [ ] **4.1 (V2, AV)** Trocar o WhatsApp `5511999999999` (`LandingNovaPage.tsx:22`) pelo número real, de preferência numa variável de ambiente
+- [ ] **4.2 (AV)** Termos de uso **do SaaS**, o contrato entre o Vellora e a clínica. É diferente do `TermosUsoPage` atual, que é da cliente final. Inclui plano, cobrança, cancelamento, SLA e responsabilidades. Aceite registrado no cadastro da clínica
+- [ ] **4.3 (V2, LGPD)**
+  - DPA (o Vellora como operador e a clínica como controladora)
+  - Encarregado (DPO) publicado
+  - **Log de acesso ao prontuário**, em tabela `auditoria_acesso`, gravado por trigger ou RPC
+  - Política de retenção e exclusão de dados
+- [ ] **4.4** Atualizar `FEATURES.md`, que ainda descreve o estado de junho
+
+## Fase 5: Integrações
+
+- [ ] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
+  - SMTP do Auth (pré-requisito do 1.2)
+  - Edge Function `send-email` com modelos: boas-vindas, confirmação de agendamento, recibo, fatura da assinatura, aviso de inadimplência e trial acabando
+- [ ] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
+  - Configurar por clínica: inscrição municipal, regime e código de serviço
+  - Emitir depois do pagamento e guardar o PDF e o XML
+  - A tela `AdminNfsePage` já existe
+- [ ] **5.3 (AV) WhatsApp oficial:**
+  - Terminar o provedor da Meta (Cloud API) com templates aprovados de lembrete, confirmação e cancelamento
+  - Migrar `send-whatsapp-reminders` da Evolution API e deixar a Evolution só como opção
+- [ ] **5.4 (AV) Importação de dados:** importar clientes por CSV ou planilha, com prévia, validação de CPF e telefone, aviso de duplicados e relatório de erros. Depois, serviços e histórico
+
+## Fase 6: Terminar o redesenho e travar o padrão
+
+### 6A. Guardas primeiro
+
+As guardas ficam em `src/theme/`. Elas falham e listam as telas fora do padrão, e essa lista vira o checklist do 6B.
+
+- [ ] **6.1** Guardas novas:
+  - Raio avulso (`rounded-[Npx]`, `rounded-md`, `rounded-lg`)
+  - `bg-white` em cartão
+  - `shadow-sm`
+  - `transition-all` e `hover:-translate-y` em cartões
+  - `<table>` em página
+  - `div` ou `span` com `onClick` sem `role`
+  - `e.message` cru em JSX
+- [ ] **6.2** Regra de lint `react/button-has-type` (305 ocorrências) e correção automática
+- [ ] **6.3** Conferir se o `DESIGN.md` já diz "cartão `bg-bg-card` (branco) em todas as áreas"
+
+### 6B. Telas (lista da V2, seção "Telas que faltou alterar")
+
+Cliente:
+
+- [ ] **6.4** Meus agendamentos e Detalhes do agendamento no molde novo
+- [ ] **6.5** Um único componente de reagendar com `DayStrip` e horários em Manhã/Tarde/Noite. Substitui `_RescheduleSheet` e `AdminRescheduleSheet`, que passam a se chamar `*Modal` (S13)
+- [ ] **6.6** Opções de pagamento, Checkout, Cancelar e Avaliar, com sobretítulo e o botão final na `StickyActionBar`
+- [ ] **6.7** Fluxo de pacote (Detalhes, Escolher sessão, Confirmação) com `FlowSteps` e `StickyActionBar`
+- [ ] **6.8** Perfil: Meus pacotes, Meus produtos, Histórico de avaliações, Minhas fichas, Ajuda e suporte
+- [ ] **6.9** Ficha, foto e termo da cliente; Lista de clínicas
+
+Admin:
+
+- [ ] **6.10** Relatório detalhado no molde do relatório da profissional, sem tabelas e com cartão `Destaque`. Fica unificado com o da profissional (S9)
+- [ ] **6.11** Detalhe do faturamento com o cartão escuro
+- [ ] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
+- [ ] **6.13** As 4 telas de horário num desenho só
+- [ ] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
+- [ ] **6.15** Modelos de ficha e de termo (4 telas), Anamnese, Assinar termo, Vincular serviços e Vincular pacotes
+- [ ] **6.16** Uma confirmação de saída só, com `ConfirmDialog variant="danger"`, para os três perfis
+
+Super admin:
+
+- [ ] **6.17** Clínicas, Clientes, Painel (sem tabela e sem `bg-white`) e formulário de clínica
+
+Acessibilidade e landing:
+
+- [ ] **6.18** Os 6 elementos clicáveis sem `role` nem teclado (`AdminAssinaturaPage`, `AdminProfissionaisPage`, `CadastroClinicaPage`, `SuperCuponsPage`, `PendingAppointmentsCard`, `UserNotificationsModal`)
+- [ ] **6.19** Landing: `vh` vira `dvh` (10 ocorrências) e `text-[Npx]` vira a escala (9 ocorrências)
+
+### 6C. Verificação visual
+
+- [ ] **6.20** Passe com Playwright em 390 px e em 1.280 px, tela por tela, nos quatro perfis. Procurar erros no console, quebra de texto, sobreposição e tela vazando. Guardar as capturas como referência
+
+## Fase 7: Manutenção e refatoração (contínuo, por ordem de retorno)
+
+- [ ] **7.1 (S2, S3)** Gerar os tipos com `supabase gen types` e usar `createClient<Database>`. Os models passam a derivar de `Tables<'x'>`. Depois, `no-explicit-any` como erro (357 hoje)
+- [ ] **7.2 (S10)** Criar `supabase/functions/_shared/http.ts` com `cors`, `json()` e `withAuth()`. Entra junto com o CORS restrito ao domínio do app nas 6 funções (V2)
+- [ ] **7.3 (S8)** Trocar os 44 formatadores locais por `utils/format.ts`
+- [ ] **7.4 (S1, S6)** Um `AgendaScreen` com `escopo` e o hook `useAgenda`. As páginas do admin e da profissional viram cascas. Quebrar os componentes gigantes (`AdminAgendamentosPage`, `ServicosPage`, `AdminDetalhesClientePage`) em subcomponentes e `useReducer`
+- [ ] **7.5 (S11)** Função `unwrap()` + `AppError` nos repositórios. Lint que proíbe importar `lib/supabase` em `pages/` (13 arquivos hoje). Eliminar os 21 `catch {}` vazios
+- [ ] **7.6 (S7)** Corrigir os 48 `eslint-disable` de `exhaustive-deps` e proibir o disable
+- [ ] **7.7 (S4)** Mensagens das funções plpgsql numa tabela ou função auxiliar. Funções grandes quebradas em partes, para que cada migration mude só o trecho necessário
+- [ ] **7.8 (S5, V2)** Migrations como fonte única: arquivar `database/estrutura_completa.sql` e `fix_super_admin.sql`, mantendo só o `BACKUP_RESTORE.md`
+- [ ] **7.9 (S13)** Levar os arquivos `_*.tsx` de `pages/` para `components/`
+- [ ] **7.10 (S14)** Um idioma só para identificadores, registrado no README
+- [ ] **7.11 (S15)** Chaves i18n com namespaces de nome inteiro. A paridade é coberta pelo teste do 0.2
+
+## Fase 8: Operação e infra
+
+- [ ] **8.1 (V2)** CI com deploy: `supabase db push` e `supabase functions deploy` na `main`, com aprovação manual
+- [ ] **8.2 (V2, AV)** Staging: um segundo projeto Supabase e um preview da Vercel apontando para ele
+- [ ] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`)
+- [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
+
+## Fase 9: Ideias de produto (depois do piloto)
+
+A avaliação não verificou se estas já existem. Conferir no código antes de começar cada uma.
+
+- [ ] **9.1** Clientes sumidos (mais de 60 dias sem voltar), com um botão de mensagem de retorno
+- [ ] **9.2** Aniversariantes do mês, com sugestão de cupom
+- [ ] **9.3** Baixa automática de insumos por procedimento, com alerta de estoque baixo
+- [ ] **9.4** Link de avaliação no Google depois do atendimento
+- [ ] **9.5** Sincronização com o Google Agenda da profissional
+- [ ] **9.6** Pacote parcelado ou recorrente, com cobrança automática todo mês
+
+---
+
+## Decisões que dependem de você
+
+1. **Número real do WhatsApp de vendas** (4.1)
+2. **CAPTCHA:** Cloudflare Turnstile (recomendado: grátis e sem quebra-cabeça) ou hCaptcha (1.2)
+3. **Provedor de e-mail:** Resend (recomendado), Postmark ou Amazon SES. Também é preciso ter acesso ao DNS do domínio (1.4, 5.1)
+4. **Provedor de NFS-e:** Asaas (recomendado, já integrado), Focus NFe ou NFE.io (5.2)
+5. **Regra de troca de plano:** upgrade com cobrança proporcional na hora e downgrade no fim do ciclo, como proposto em 1.5?
+6. **Conta Meta Business** verificada para o WhatsApp oficial (5.3)
+7. **Staging:** criar o segundo projeto Supabase (há custo) (8.2)
+
+## Ordem resumida
+
+Fase 0 → Fase 1 (sem o 1.4, que fica para depois) → Fase 2 + Fase 3 → Fase 4 → restante da Fase 5 → Fase 6 → Fases 7 e 8 em paralelo → Fase 9.
+
+Concluídas as Fases 1 a 5, a Avaliação estima a nota perto de 8, pronta para um piloto com 3 a 5 clínicas.

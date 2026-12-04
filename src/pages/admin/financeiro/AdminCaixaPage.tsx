@@ -17,7 +17,7 @@ import {
   TrendingDown,
   Wallet,
 } from 'lucide-react';
-import { caixaRepo, type CaixaDetailedStats } from '@/repositories/caixa';
+import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -102,10 +102,7 @@ export default function AdminCaixaPage() {
   const stats = data?.stats ?? null;
   const load = async () => { await refetch(); };
 
-  const saldoEsperado =
-    (caixa?.saldoInicial ?? 0) +
-    (stats?.totalEntradas ?? 0) -
-    (stats?.totalSaidas ?? 0);
+  const saldoEsperado = calcSaldoEsperado(caixa?.saldoInicial, stats);
 
   const goHistory = () => navigate(`${base}/caixa/historico`);
 

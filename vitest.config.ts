@@ -14,6 +14,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // As guardas de design (src/theme) leem todos os arquivos do projeto; com a
+    // cobertura ligada (como no CI) elas passam dos 5 s padrão.
+    testTimeout: 20_000,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',

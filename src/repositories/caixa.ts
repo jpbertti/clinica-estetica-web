@@ -31,6 +31,18 @@ export interface CaixaDetailedStats {
   entradasAgendamentos: any[];
 }
 
+/**
+ * Saldo que o fechamento espera encontrar na gaveta: saldo inicial + entradas − saídas.
+ * Atenção (Banca 28/11, T1): hoje soma as entradas de todas as formas de pagamento,
+ * inclusive PIX e cartão, que não passam pela gaveta. Correção na Fase 1 (item 1.7).
+ */
+export function calcSaldoEsperado(
+  saldoInicial: number | null | undefined,
+  stats: Pick<CaixaDetailedStats, 'totalEntradas' | 'totalSaidas' | 'porMeioPagamento'> | null | undefined,
+): number {
+  return (saldoInicial ?? 0) + (stats?.totalEntradas ?? 0) - (stats?.totalSaidas ?? 0);
+}
+
 const FORMAS = ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'transferencia', 'convenio', 'outro'];
 
 export const caixaRepo = {
