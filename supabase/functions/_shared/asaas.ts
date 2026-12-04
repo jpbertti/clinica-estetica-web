@@ -405,6 +405,15 @@ export async function getPayment(
   return await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`);
 }
 
+/** Remove uma cobrança ainda não paga (Pix substituído ou duplicado). */
+export async function cancelPayment(
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  paymentId: string,
+): Promise<void> {
+  await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' });
+}
+
 /** Status do Asaas que indicam estorno/contestação. */
 export function isRefundStatus(status: string): boolean {
   return (
