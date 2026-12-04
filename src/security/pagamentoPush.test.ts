@@ -35,7 +35,7 @@ describe('método e parcelas do pagamento online (C14)', () => {
     expect(parcelasDaCobranca('cartao_credito', 3)).toBe(3);
   });
   it('process-payment usa as duas regras', () => {
-    const fonte = ler('supabase/functions/process-payment/index.ts');
+    const fonte = ler('supabase/functions/process-payment/handler.ts');
     expect(fonte.includes('metodoAceito(') && fonte.includes('parcelasDaCobranca(')).toBe(true);
   });
 });
