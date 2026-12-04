@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { currency, dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const PROVEDORES = [
   { value: 'focus_nfe', label: 'Focus NFe' },
@@ -76,7 +77,7 @@ export default function AdminNfsePage() {
         }
         setNotas(ns);
       })
-      .catch((e: any) => toast.error(e?.message ?? t('pag.loadError')))
+      .catch((e: any) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,7 +93,7 @@ export default function AdminNfsePage() {
       await nfseRepo.saveConfig(clinicaAtivaId, cfg);
       toast.success(t('nfse.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

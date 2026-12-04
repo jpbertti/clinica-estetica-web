@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { humanizeError } from '@/lib/errors';
+import { percentualSinalDe } from '@/utils/validacao';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -48,6 +50,9 @@ export default function AdminPagamentosPage() {
   const [removing, setRemoving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // "% do sinal" como foi digitado (item 2.22): apagar não vira "0" na hora.
+  const [sinalTexto, setSinalTexto] = useState('50');
+  const [erroSinal, setErroSinal] = useState<string | undefined>();
 
   useEffect(() => {
     if (!clinicaAtivaId) { setLoading(false); return; }
@@ -59,8 +64,9 @@ export default function AdminPagamentosPage() {
         if (cancel || !c) return;
         const { clinicaId: _omit, ...rest } = c;
         setCfg(rest);
+        setSinalTexto(String(rest.percentualSinal ?? 50));
       })
-      .catch((e: any) => toast.error(e?.message ?? t('pag.loadError')))
+      .catch((e: any) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,7 +78,7 @@ export default function AdminPagamentosPage() {
   const errMsg = (code?: string, message?: string) => {
     const known = ['invalid_key', 'webhook_error', 'forbidden'];
     if (code && known.includes(code)) return t(`pag.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
-    return message ?? t('common.saveError');
+    return humanizeError({ message }, t('common.saveError'));
   };
 
   const handleSave = async () => {
@@ -84,6 +90,11 @@ export default function AdminPagamentosPage() {
     }
     if (cfg.ativo && !cfg.aceitaPix && !cfg.aceitaCartao) {
       toast.error(t('pag.atLeastOne'));
+      return;
+    }
+    const pctSinal = percentualSinalDe(sinalTexto);
+    if (cfg.permiteSinal && pctSinal == null) {
+      setErroSinal(t('pag.sinalInvalid'));
       return;
     }
     setSaving(true);
@@ -101,13 +112,15 @@ export default function AdminPagamentosPage() {
       const { chaveApiFinal: _f, webhookRegistradoEm: _w, ...rest } = cfg;
       const saved = await pagamentosRepo.saveConfig(clinicaAtivaId, {
         ...rest,
-        percentualSinal: Math.min(Math.max(cfg.percentualSinal || 0, 1), 100),
+        // Sinal desligado: guarda o último válido (ou o que já estava).
+        percentualSinal: pctSinal ?? cfg.percentualSinal ?? 50,
       });
       const { clinicaId: _omit, ...savedRest } = saved;
       setCfg(savedRest);
+      setSinalTexto(String(savedRest.percentualSinal ?? 50));
       toast.success(t('pag.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }
@@ -138,7 +151,7 @@ export default function AdminPagamentosPage() {
 
   if (loading) return <Loading />;
 
-  const sinal = Math.min(Math.max(cfg.percentualSinal || 0, 1), 100);
+  const sinal = percentualSinalDe(sinalTexto) ?? cfg.percentualSinal ?? 50;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -277,8 +290,12 @@ export default function AdminPagamentosPage() {
                     max="100"
                     step="1"
                     inputMode="numeric"
-                    value={String(cfg.percentualSinal ?? 50)}
-                    onChange={(e) => set('percentualSinal', Number(e.target.value) || 0)}
+                    value={sinalTexto}
+                    onChange={(e) => {
+                      setSinalTexto(e.target.value);
+                      setErroSinal(undefined);
+                    }}
+                    error={erroSinal}
                   />
                 </div>
               </div>

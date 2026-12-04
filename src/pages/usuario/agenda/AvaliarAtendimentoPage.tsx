@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 
+import { humanizeError } from '@/lib/errors';
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
@@ -210,7 +211,7 @@ export default function AvaliarAtendimentoPage() {
         navigate('/avaliar-sucesso', { state: { appointment, nota: rating }, replace: true });
       }
     } catch (e: any) {
-      setError(t('cli.eval.saveError') + (e?.message ?? ''));
+      setError(humanizeError(e, t('cli.eval.saveError')));
     } finally {
       setSubmitting(false);
     }

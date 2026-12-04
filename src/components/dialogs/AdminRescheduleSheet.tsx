@@ -4,6 +4,7 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { useT } from '@/i18n';
 import { ReagendarModal } from '@/components/agenda/ReagendarModal';
+import { humanizeError } from '@/lib/errors';
 
 interface Props {
   appointment: AppointmentModel;
@@ -21,7 +22,7 @@ export function AdminRescheduleSheet({ appointment, actorId, onClose, onReschedu
     try {
       await appointmentsRepo.reschedule(appointment.id, nova.toISOString());
     } catch (e: any) {
-      toast.error(e?.message ?? t('resch.error'));
+      toast.error(humanizeError(e, t('resch.error')));
       throw e;
     }
 

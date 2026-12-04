@@ -17,6 +17,7 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
+import { humanizeError } from '@/lib/errors';
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export default function PacoteConfirmacaoPage() {
         const list = await professionalsRepo.listByPackage(pacote.id);
         setProfessionals(list);
       } catch (e: any) {
-        setError(t('bk.loadProfsError') + (e?.message ?? ''));
+        setError(humanizeError(e, t('bk.loadProfsError')));
       } finally {
         setLoading(false);
       }
@@ -92,7 +93,7 @@ export default function PacoteConfirmacaoPage() {
         },
       });
     } catch (e: any) {
-      setError(t('cli.pkgc.confirmError') + (e?.message ?? ''));
+      setError(humanizeError(e, t('cli.pkgc.confirmError')));
     } finally {
       setSaving(false);
     }

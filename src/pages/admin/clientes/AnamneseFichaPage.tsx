@@ -21,6 +21,7 @@ import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseVal
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
 import { dateTimeBR, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
@@ -145,7 +146,7 @@ export default function AnamneseFichaPage() {
           reset(resp);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? t('ana.loadError'));
+        if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -198,7 +199,7 @@ export default function AnamneseFichaPage() {
         setEditing(false);
       }
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

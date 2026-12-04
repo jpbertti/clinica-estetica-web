@@ -24,6 +24,7 @@ import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -92,7 +93,7 @@ export default function AdminAddEditPacotePage() {
         setServices(s);
         setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome })));
       } catch (e: any) {
-        toast.error(e?.message ?? t('pacf.loadError'));
+        toast.error(humanizeError(e, t('pacf.loadError')));
       } finally {
         setLoading(false);
       }
@@ -206,7 +207,7 @@ export default function AdminAddEditPacotePage() {
       }
       navigate('/admin/servicos?aba=pacotes');
     } catch (e: any) {
-      toast.error(planErrorMessage(e) ?? e?.message ?? t('pacf.saveError'));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacf.saveError')));
     } finally {
       setSaving(false);
     }

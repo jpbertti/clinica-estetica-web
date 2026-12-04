@@ -12,6 +12,7 @@ import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import type { AppointmentModel, FidelidadeRecompensaModel, FormaPagamento } from '@/types/models';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export interface PaymentResult {
   valor_original: number;
@@ -212,7 +213,7 @@ export function PaymentDialog({
       if (resgatou && appointment) {
         await fidelidadeRepo.desfazerResgate(appointment.id).catch(() => {});
       }
-      toast.error(e?.message ?? t('pay.saveError'));
+      toast.error(humanizeError(e, t('pay.saveError')));
       setSaving(false);
       return;
     } finally {

@@ -29,6 +29,7 @@ import {
   cartaoParaApi,
   cartaoValido,
   cpfCnpjValido,
+  cupomAntesDeAssinar,
   fmtData,
   onlyDigits,
   precoDe,
@@ -36,6 +37,7 @@ import {
   useAssinatura,
   type CartaoDigitado,
 } from './assinaturaDados';
+import { humanizeError } from '@/lib/errors';
 
 type Passo = 'plano' | 'pagamento' | 'revisao';
 
@@ -80,6 +82,7 @@ export default function AdminEscolherPlanoPage() {
   const [cupomInfo, setCupomInfo] = useState<CupomValidacao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [validandoCupom, setValidandoCupom] = useState(false);
   const [feito, setFeito] = useState<Feito | null>(null);
   const [verPix, setVerPix] = useState(false);
 
@@ -113,7 +116,7 @@ export default function AdminEscolherPlanoPage() {
     subscriptionsRepo
       .previewChange(clinicaId, planoId, ciclo)
       .then((r) => ativo && setPrevia(r))
-      .catch((e) => ativo && setPrevia({ ok: false, message: e?.message }));
+      .catch((e) => ativo && setPrevia({ ok: false, message: humanizeError(e) }));
     return () => {
       ativo = false;
     };
@@ -178,18 +181,39 @@ export default function AdminEscolherPlanoPage() {
     setPasso(passos[idx + 1]);
   };
 
-  const aplicarCupom = async () => {
+  const aplicarCupom = async (): Promise<CupomValidacao | null> => {
     const code = cupom.trim();
-    if (!code) return setCupomInfo(null);
-    const r = await couponsRepo.validar(code, planoId, ciclo);
-    setCupomInfo(r);
-    if (r.ok) toast.success(t('as.couponOk'));
+    if (!code) {
+      setCupomInfo(null);
+      return null;
+    }
+    setValidandoCupom(true);
+    try {
+      const r = await couponsRepo.validar(code, planoId, ciclo);
+      setCupomInfo(r);
+      if (r.ok) toast.success(t('as.couponOk'));
+      return r;
+    } finally {
+      setValidandoCupom(false);
+    }
   };
 
   const erroDoServidor = (res: { code?: string; message?: string }) =>
-    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
+    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : humanizeError(res, t('sub.error')));
 
   const confirmar = async () => {
+    // Cupom digitado e não aplicado: valida antes; recusado, não assina (item 2.18).
+    if (!soTroca && !(pagaHoje && mudarForma)) {
+      let acao = cupomAntesDeAssinar(cupom, cupomInfo);
+      if (acao === 'validar') {
+        const r = await aplicarCupom();
+        acao = cupomAntesDeAssinar(cupom, r);
+      }
+      if (acao === 'parar') {
+        toast.error(t('as.couponFix'));
+        return;
+      }
+    }
     setEnviando(true);
     try {
       if (soTroca) {
@@ -226,7 +250,7 @@ export default function AdminEscolherPlanoPage() {
           cpfCnpj: onlyDigits(cpfCnpj),
           holderPhone: onlyDigits(cartao.telefone) || undefined,
           parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
-          cupom: cupomInfo?.ok ? cupom.trim() : undefined,
+          cupom: cupom.trim() || undefined,
           card: forma === 'cartao' ? cartaoParaApi(cartao) : undefined,
         });
         if (!res.ok) return erroDoServidor(res);
@@ -234,7 +258,7 @@ export default function AdminEscolherPlanoPage() {
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
     } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
+      toast.error(humanizeError(e, t('sub.error')));
     } finally {
       setEnviando(false);
     }
@@ -461,11 +485,13 @@ export default function AdminEscolherPlanoPage() {
                             ? t('as.couponWrongCycle')
                             : cupomInfo.motivo === 'muitas_tentativas'
                               ? t('as.couponTooMany')
-                              : t('as.couponBad')
+                              : cupomInfo.motivo === 'erro'
+                                ? t('as.couponNetError')
+                                : t('as.couponBad')
                         : undefined
                     }
                   />
-                  <Button variant="outline" onClick={aplicarCupom} className={cn(cupomInfo && !cupomInfo.ok && 'mb-6')}>
+                  <Button variant="outline" onClick={aplicarCupom} loading={validandoCupom} className={cn(cupomInfo && !cupomInfo.ok && 'mb-6')}>
                     {t('as.apply')}
                   </Button>
                 </div>

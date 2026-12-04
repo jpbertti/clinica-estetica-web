@@ -51,6 +51,7 @@ import { currency } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { DayStrip } from '@/components/agenda/DayStrip';
 import { capitalize } from '@/utils/format';
+import { humanizeError } from '@/lib/errors';
 
 type ViewMode = 'list' | 'grid' | 'monthly';
 type StatusFilter = 'todos' | AppointmentStatus;
@@ -212,7 +213,7 @@ export default function ProfissionalAgendaPage() {
   }, [apptQuery.data]);
   useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
   useEffect(() => {
-    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? tr('agenda.loadError')) : null);
+    setError(apptQuery.error ? humanizeError(apptQuery.error, tr('agenda.loadError')) : null);
   }, [apptQuery.error, tr]);
   const loadAppointments = useCallback(async () => { await apptQuery.refetch(); }, [apptQuery]);
 
@@ -312,7 +313,7 @@ export default function ProfissionalAgendaPage() {
       await loadAppointments();
     } catch (e: any) {
       console.error(e);
-      toast.error(e?.message ?? tr('common.updateError'));
+      toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
 
@@ -420,7 +421,7 @@ export default function ProfissionalAgendaPage() {
         toast.success(tr('agenda.pkgPaid'));
         await loadAppointments();
       } catch (e: any) {
-        toast.error(e?.message ?? tr('agenda.pkgPayError'));
+        toast.error(humanizeError(e, tr('agenda.pkgPayError')));
       }
       setPaymentTarget(null);
       setPkgCtx(null);
@@ -439,7 +440,7 @@ export default function ProfissionalAgendaPage() {
       setUnpaidTarget(null);
       await loadAppointments();
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.updateError'));
+      toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
 
@@ -807,7 +808,7 @@ export default function ProfissionalAgendaPage() {
       });
       toast.success(tr('agenda.nfseRegistered'));
     } catch (e: any) {
-      toast.error(e?.message ?? tr('agenda.nfseError'));
+      toast.error(humanizeError(e, tr('agenda.nfseError')));
     }
   }
 }

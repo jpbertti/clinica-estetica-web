@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
@@ -54,7 +56,7 @@ export default function AdminAddClientePage() {
     reader.readAsDataURL(file);
   };
 
-  const isValidEmail = useMemo(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()), [email]);
+  const isValidEmail = useMemo(() => emailValido(email), [email]);
   const isValidPhone = useMemo(
     () => telefone.replace(/\D/g, '').length >= 10,
     [telefone]
@@ -96,7 +98,7 @@ export default function AdminAddClientePage() {
       });
       setCredentialsOpen(true);
     } catch (e: any) {
-      toast.error(e?.message ?? t('cliadd.createError'));
+      toast.error(humanizeError(e, t('cliadd.createError')));
     } finally {
       setSaving(false);
     }

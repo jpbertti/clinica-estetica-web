@@ -18,6 +18,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
+import { humanizeError } from '@/lib/errors';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -102,7 +103,8 @@ export default function ConfirmacaoAgendamentoPage() {
       const slotEnd = end;
 
       // 1. Verifica overlap com agendamentos do cliente
-      const { data: clientBookings } = await supabase
+      // Sem a resposta (rede, permissão) não dá para saber se há conflito: para.
+      const { data: clientBookings, error: errCliente } = await supabase
         .from('agendamentos')
         .select(
           'id, data_hora, status, servicos:servico_id(nome, duracao_minutos), perfis:profissional_id(nome_completo)'
@@ -111,6 +113,7 @@ export default function ConfirmacaoAgendamentoPage() {
         .neq('status', 'cancelado')
         .gte('data_hora', startOfDay)
         .lte('data_hora', endOfDay);
+      if (errCliente) throw errCliente;
 
       for (const b of clientBookings ?? []) {
         const bStart = new Date((b as any).data_hora);
@@ -128,13 +131,14 @@ export default function ConfirmacaoAgendamentoPage() {
       }
 
       // 2. Verifica overlap com agendamentos do profissional
-      const { data: profBookings } = await supabase
+      const { data: profBookings, error: errProf } = await supabase
         .from('agendamentos')
         .select('id, data_hora, status, servicos:servico_id(nome, duracao_minutos)')
         .eq('profissional_id', data.professionalId)
         .neq('status', 'cancelado')
         .gte('data_hora', startOfDay)
         .lte('data_hora', endOfDay);
+      if (errProf) throw errProf;
 
       for (const b of profBookings ?? []) {
         const bStart = new Date((b as any).data_hora);
@@ -264,7 +268,7 @@ export default function ConfirmacaoAgendamentoPage() {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e: any) {
-      const msg = (e?.message ?? '').replace('Exception: ', '') || t('cfm.errUnexpected');
+      const msg = humanizeError(e, t('cfm.errUnexpected')).replace(/^Exception: /, '');
       setError(msg);
     } finally {
       setLoading(false);

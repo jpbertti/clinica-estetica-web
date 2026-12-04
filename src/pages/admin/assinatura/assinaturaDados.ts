@@ -9,6 +9,7 @@ import type {
   PlanoModel,
   PlanoPrecoCicloModel,
 } from '@/types/models';
+import type { CupomValidacao } from '@/repositories/coupons';
 
 export const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 export const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -114,3 +115,18 @@ export const cartaoParaApi = (c: CartaoDigitado) => ({
   expiryYear: '20' + onlyDigits(c.validade).slice(2, 4),
   ccv: c.cvv,
 });
+
+/**
+ * O que fazer com o cupom ao clicar em Assinar (item 2.18): validar o que foi
+ * digitado e não aplicado, seguir, ou parar porque o cupom foi recusado (não
+ * assina sem o desconto que a pessoa esperava).
+ */
+export function cupomAntesDeAssinar(
+  digitado: string,
+  info: CupomValidacao | null,
+): 'seguir' | 'validar' | 'parar' {
+  if (!digitado.trim()) return 'seguir';
+  if (!info) return 'validar';
+  return info.ok ? 'seguir' : 'parar';
+}
+

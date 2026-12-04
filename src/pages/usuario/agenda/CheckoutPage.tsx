@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
+import { humanizeError } from '@/lib/errors';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -252,7 +253,7 @@ export default function CheckoutPage() {
             return;
           }
           await desfazerResgate();
-          toast.error(res.message ?? t('chk.payError'));
+          toast.error(humanizeError(res, t('chk.payError')));
           return;
         }
         if (res.status === 'confirmado') {
@@ -280,7 +281,7 @@ export default function CheckoutPage() {
       semPagamentoOnline();
     } catch (e: any) {
       await desfazerResgate();
-      toast.error(e?.message ?? t('chk.payError'));
+      toast.error(humanizeError(e, t('chk.payError')));
     } finally {
       setLoading(false);
     }

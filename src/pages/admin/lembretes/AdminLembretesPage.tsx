@@ -20,6 +20,7 @@ import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 import { phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -126,7 +127,7 @@ export default function AdminLembretesPage() {
       });
       toast.success(t('lem.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.saveError'));
+      toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);
     }

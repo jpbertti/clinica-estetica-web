@@ -13,6 +13,7 @@ import { LinhaValor } from '@/components/common/LinhaValor';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
@@ -77,7 +78,7 @@ export default function AdminTaxasFinanceirasPage() {
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('taxa.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

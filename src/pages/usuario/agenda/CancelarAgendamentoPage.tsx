@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+import { humanizeError } from '@/lib/errors';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -56,7 +57,7 @@ export default function CancelarAgendamentoPage() {
       navigate('/sucesso-cancelamento');
     } catch (e: any) {
       const key = clientApptErrorKey(e);
-      setError(key ? t(key) : t('cancelAppt.cancelError') + (e?.message ?? ''));
+      setError(key ? t(key) : humanizeError(e, t('cancelAppt.cancelError')));
     } finally {
       setLoading(false);
     }

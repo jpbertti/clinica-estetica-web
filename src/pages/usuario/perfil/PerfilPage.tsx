@@ -35,6 +35,8 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import toast from 'react-hot-toast';
 import { COLOR_WHITE } from '@/theme/tokens';
 
+import { humanizeError } from '@/lib/errors';
+import { emailValido } from '@/utils/validacao';
 
 type EditField = 'nome' | 'email' | 'telefone';
 
@@ -80,7 +82,7 @@ export default function PerfilPage() {
       await baixarMeusDados();
       showToast(t('cli.perfil.dataDownloaded'));
     } catch (e: any) {
-      showToast(e?.message ?? t('cli.perfil.exportError'), false);
+      showToast(humanizeError(e, t('cli.perfil.exportError')), false);
     } finally {
       setUpdating(false);
     }
@@ -95,7 +97,7 @@ export default function PerfilPage() {
     } catch (e: any) {
       setDeleting(false);
       fecharExclusao();
-      showToast(e?.message ?? t('cli.perfil.deleteError'), false);
+      showToast(humanizeError(e, t('cli.perfil.deleteError')), false);
     }
   };
 
@@ -123,7 +125,7 @@ export default function PerfilPage() {
       await uploadAvatar(file);
       showToast(t('cli.perfil.avatarUpdated'));
     } catch (err: any) {
-      showToast(t('cli.perfil.avatarError') + (err?.message ?? ''), false);
+      showToast(humanizeError(err, t('cli.perfil.avatarError')), false);
     } finally {
       setUpdating(false);
     }
@@ -143,7 +145,7 @@ export default function PerfilPage() {
     setEditError(null);
 
     if (editing === 'email') {
-      if (!value.includes('@') || !value.includes('.')) {
+      if (!emailValido(value)) {
         setEditError(t('cli.perfil.invalidEmail'));
         return;
       }
@@ -172,7 +174,7 @@ export default function PerfilPage() {
       showToast(t('cli.perfil.updated'));
       setEditing(null);
     } catch (err: any) {
-      setEditError(err?.message ?? t('cli.perfil.updateError'));
+      setEditError(humanizeError(err, t('cli.perfil.updateError')));
     } finally {
       setUpdating(false);
     }

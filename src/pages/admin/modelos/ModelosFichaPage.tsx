@@ -16,6 +16,7 @@ import type { ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds';
 import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -65,7 +66,7 @@ export default function ModelosFichaPage() {
       toast.success(`${t('mod.ficha.copiedPrefix')}"${seed.nome}"${t('mod.ficha.copiedSuffix')}`);
       navigate(`${base}/${created.id}`);
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.ficha.copyExampleError'));
+      toast.error(humanizeError(e, t('mod.ficha.copyExampleError')));
     } finally {
       setBusy(false);
     }
@@ -83,7 +84,7 @@ export default function ModelosFichaPage() {
       toast.success(t('mod.copiedToMine'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.duplicateError'));
+      toast.error(humanizeError(e, t('mod.duplicateError')));
     } finally {
       setBusy(false);
     }
@@ -103,7 +104,7 @@ export default function ModelosFichaPage() {
       toast.success(t('mod.inactivated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.inactivateError'));
+      toast.error(humanizeError(e, t('mod.inactivateError')));
     } finally {
       setBusy(false);
     }

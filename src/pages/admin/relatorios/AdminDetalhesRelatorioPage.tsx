@@ -40,6 +40,7 @@ import {
   type PeriodKey,
 } from '@/pages/profissional/relatorios/_periodFilter';
 import { COLOR_ACCENT } from '@/theme/tokens';
+import { humanizeError } from '@/lib/errors';
 
 /** Título longo: vai no PDF. */
 const CATEGORY_TITLE_KEY: Record<string, string> = {
@@ -256,7 +257,7 @@ export default function AdminDetalhesRelatorioPage() {
         toast.error(t('reldet.exportUnavailable'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? t('reldet.exportError'));
+      toast.error(humanizeError(e, t('reldet.exportError')));
     }
   };
 
@@ -288,7 +289,7 @@ export default function AdminDetalhesRelatorioPage() {
           setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
         }
       } catch (e: any) {
-        setError(e?.message ?? '__LOAD_ERR__');
+        setError(humanizeError(e, '__LOAD_ERR__'));
       } finally {
         setLoading(false);
       }

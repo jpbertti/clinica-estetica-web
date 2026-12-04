@@ -15,6 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { cepMask, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import { humanizeError } from '@/lib/errors';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -178,7 +179,7 @@ export default function AdminDadosClinicaPage() {
       toast.success(t('cfg.saved'));
       navigate('/admin/configuracoes');
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

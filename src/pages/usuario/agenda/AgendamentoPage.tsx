@@ -24,6 +24,7 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { humanizeError } from '@/lib/errors';
 
 interface NavState {
   service?: ServiceModel;
@@ -140,7 +141,7 @@ export default function AgendamentoPage() {
           setProfessionals(await professionalsRepo.list(clinicaId));
         }
       } catch (e: any) {
-        toast.error(t('bk.loadProfsError') + e.message);
+        toast.error(humanizeError(e, t('bk.loadProfsError')));
       } finally {
         setLoadingProfs(false);
       }

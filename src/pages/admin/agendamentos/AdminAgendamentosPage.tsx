@@ -57,6 +57,7 @@ import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { DayStrip } from '@/components/agenda/DayStrip';
 import { capitalize } from '@/utils/format';
+import { humanizeError } from '@/lib/errors';
 
 type ViewMode = 'list' | 'grid' | 'monthly';
 type StatusFilter = 'todos' | AppointmentStatus;
@@ -284,7 +285,7 @@ export default function AdminAgendamentosPage() {
   }, [apptQuery.data]);
   useEffect(() => { setLoading(apptQuery.isLoading); }, [apptQuery.isLoading]);
   useEffect(() => {
-    setError(apptQuery.error ? ((apptQuery.error as Error)?.message ?? tr('agenda.loadError')) : null);
+    setError(apptQuery.error ? humanizeError(apptQuery.error, tr('agenda.loadError')) : null);
   }, [apptQuery.error, tr]);
   const loadAppointments = useCallback(async () => { await apptQuery.refetch(); }, [apptQuery]);
 
@@ -372,7 +373,7 @@ export default function AdminAgendamentosPage() {
       toast.success(tr('common.updated'));
       await loadAppointments();
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.updateError'));
+      toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
 
@@ -485,7 +486,7 @@ export default function AdminAgendamentosPage() {
         toast.success(tr('agenda.pkgPaid'));
         await loadAppointments();
       } catch (e: any) {
-        toast.error(e?.message ?? tr('agenda.pkgPayError'));
+        toast.error(humanizeError(e, tr('agenda.pkgPayError')));
       }
     } else {
       await applyStatusUpdate(appt, newStatus, result);
@@ -520,7 +521,7 @@ export default function AdminAgendamentosPage() {
       setUnpaidTarget(null);
       await loadAppointments();
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.updateError'));
+      toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
 
@@ -613,7 +614,7 @@ export default function AdminAgendamentosPage() {
       });
       toast.success(tr('agenda.nfseRegistered'));
     } catch (e: any) {
-      toast.error(e?.message ?? tr('agenda.nfseError'));
+      toast.error(humanizeError(e, tr('agenda.nfseError')));
     }
   }
 

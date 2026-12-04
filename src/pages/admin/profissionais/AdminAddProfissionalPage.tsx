@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
+import { humanizeError } from '@/lib/errors';
 
 export default function AdminAddProfissionalPage() {
   const navigate = useNavigate();
@@ -116,7 +117,7 @@ export default function AdminAddProfissionalPage() {
       toast.success(t('proff.created'));
       navigate('/admin/profissionais');
     } catch (e: any) {
-      toast.error(planErrorMessage(e) ?? e?.message ?? t('proff.createError'));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('proff.createError')));
     } finally {
       setSaving(false);
     }

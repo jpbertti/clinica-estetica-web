@@ -37,6 +37,7 @@ import {
 } from '@/lib/categoryIcon';
 import { Tabs } from '@/components/ui/Tabs';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import { humanizeError } from '@/lib/errors';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -126,7 +127,7 @@ export default function AdminServicosPage() {
       // Fecha o diálogo SEMPRE para que o toast de erro fique visível —
       // sem isso a modal ficava sobreposta ao toast e parecia que o botão
       // "Remover" não fazia nada.
-      toast.error(e?.message ?? t('srv.removeFail'));
+      toast.error(humanizeError(e, t('srv.removeFail')));
     } finally {
       setDeleteTarget(null);
       setDeleting(false);
@@ -216,7 +217,7 @@ export default function AdminServicosPage() {
               await servicesRepo.update(s.id, { ativo: !s.ativo });
               await load();
             } catch (e: any) {
-              toast.error(e?.message ?? t('srv.statusError'));
+              toast.error(humanizeError(e, t('srv.statusError')));
             }
           }}
         />
@@ -231,7 +232,7 @@ export default function AdminServicosPage() {
               await packagesRepo.updateTemplate(p.id, { ativo: !p.ativo });
               await load();
             } catch (e: any) {
-              toast.error(e?.message ?? t('srv.statusError'));
+              toast.error(humanizeError(e, t('srv.statusError')));
             }
           }}
         />
@@ -591,7 +592,7 @@ function CategoriaFormModal({
       }
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

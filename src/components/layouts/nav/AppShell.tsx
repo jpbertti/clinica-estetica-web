@@ -30,6 +30,7 @@ export function AppShell({
   faixa,
   flutuante,
   semBarraEm = [],
+  conteudo,
   larguraMaxima = false,
 }: {
   /** Menu lateral (tablet/computador). */
@@ -50,6 +51,8 @@ export function AppShell({
   /** Botão flutuante; fica acima da barra de baixo. */
   flutuante?: ReactNode;
   semBarraEm?: RegExp[];
+  /** Mostra isto no lugar da página da rota (ex.: clínica indisponível). */
+  conteudo?: ReactNode;
   /** Conteúdo centralizado em 1152px (cliente e profissional). */
   larguraMaxima?: boolean;
 }) {
@@ -92,7 +95,7 @@ export function AppShell({
           )}
         >
           <RouteErrorBoundary>
-            <Outlet />
+            {conteudo ?? <Outlet />}
           </RouteErrorBoundary>
         </main>
       </div>

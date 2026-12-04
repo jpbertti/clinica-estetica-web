@@ -1,0 +1,137 @@
+import { t } from '@/i18n';
+
+/**
+ * Mensagens de erro humanas (item 2.15). As telas mostravam `e.message` cru,
+ * como "new row violates row-level security policy", "JWT expired" ou
+ * "Failed to fetch". `humanizeError` troca o erro conhecido por um texto do
+ * app (PT/EN), deixa passar a mensagem que já é para pessoas (RAISE das
+ * nossas funções do banco, erros que o próprio app lança) e usa o fallback
+ * da tela para o resto.
+ *
+ * Não confundir com `humanizeKey` (utils/format.ts), que transforma nomes
+ * técnicos de campos em rótulos.
+ */
+export type TipoErro =
+  | 'offline'
+  | 'sessao'
+  | 'permissao'
+  | 'duplicado'
+  | 'emUso'
+  | 'valorInvalido'
+  | 'obrigatorio'
+  | 'muitoLongo'
+  | 'tempo'
+  | 'limite'
+  | 'login'
+  | 'emailUsado'
+  | 'emailNaoConfirmado'
+  | 'emailInvalido'
+  | 'senhaFraca'
+  | 'humano'
+  | 'tecnico';
+
+type ErroLike = { message?: unknown; code?: unknown; status?: unknown; name?: unknown };
+
+const CHAVE: Partial<Record<TipoErro, string>> = {
+  offline: 'err.offline',
+  sessao: 'err.sessao',
+  permissao: 'err.permissao',
+  duplicado: 'err.duplicado',
+  emUso: 'err.emUso',
+  valorInvalido: 'err.valorInvalido',
+  obrigatorio: 'err.obrigatorio',
+  muitoLongo: 'err.muitoLongo',
+  tempo: 'err.tempo',
+  limite: 'err.limite',
+  login: 'err.login',
+  emailUsado: 'err.emailUsado',
+  emailNaoConfirmado: 'err.emailNaoConfirmado',
+  emailInvalido: 'err.emailInvalido',
+  senhaFraca: 'err.senhaFraca',
+};
+
+// Sinais de mensagem feita para desenvolvedor, não para quem usa o app.
+const TECNICO =
+  /\b(relation|column|syntax|constraint|violates|function\s+\S+\(|undefined|null value|JSON|PGRST|schema|uuid|operator|cannot read|is not a function|unexpected token|stack|fetch|edge function|non-2xx|status code)\b|[{}<>]|^\w*Error\b/i;
+
+function ler(e: unknown): { msg: string; code: string; status: number; name: string } {
+  if (!e || typeof e !== 'object') return { msg: '', code: '', status: 0, name: '' };
+  const x = e as ErroLike;
+  return {
+    msg: typeof x.message === 'string' ? x.message : '',
+    code: x.code != null ? String(x.code) : '',
+    status: Number(x.status ?? 0) || 0,
+    name: typeof x.name === 'string' ? x.name : '',
+  };
+}
+
+/** Classifica o erro (exportado para teste e para quem precisa ramificar). */
+export function tipoDoErro(e: unknown): TipoErro {
+  const { msg, code, status, name } = ler(e);
+  const m = msg.toLowerCase();
+
+  // Rede
+  if (
+    name === 'FunctionsFetchError' ||
+    /failed to fetch|load failed|networkerror|network request failed|err_internet_disconnected|failed to send a request/.test(m)
+  ) {
+    return 'offline';
+  }
+
+  // Auth do Supabase (cadastro e login, item 2.16)
+  if (m.includes('invalid login credentials')) return 'login';
+  if (m.includes('user already registered') || m.includes('already been registered')) return 'emailUsado';
+  if (m.includes('email not confirmed')) return 'emailNaoConfirmado';
+  if (m.includes('unable to validate email address') || m.includes('email address is invalid')) return 'emailInvalido';
+  if (m.includes('password should be') || code === 'weak_password') return 'senhaFraca';
+  if (status === 429 || m.includes('rate limit') || m.includes('for security purposes, you can only request')) {
+    return 'limite';
+  }
+
+  // Sessão
+  if (
+    status === 401 ||
+    code === 'PGRST301' ||
+    name === 'AuthSessionMissingError' ||
+    /jwt expired|invalid jwt|refresh token|session (missing|not found|expired)|auth session missing/.test(m)
+  ) {
+    return 'sessao';
+  }
+
+  // Permissão (RLS)
+  if (status === 403 || code === '42501' || m.includes('row-level security') || m.includes('permission denied')) {
+    return 'permissao';
+  }
+
+  // Postgres
+  if (code === '23505') return 'duplicado';
+  if (code === '23503') return 'emUso';
+  if (code === '23514' || code === '22P02' || code === '22003' || code === '22007' || code === '22008') {
+    return 'valorInvalido';
+  }
+  if (code === '23502') return 'obrigatorio';
+  if (code === '22001') return 'muitoLongo';
+  if (code === '57014') return 'tempo';
+
+  // RAISE EXCEPTION das nossas funções: o texto já é para pessoas.
+  if (code === 'P0001' && msg.trim()) return 'humano';
+
+  if (!msg.trim() || code.startsWith('PGRST') || TECNICO.test(msg)) return 'tecnico';
+  return 'humano';
+}
+
+/**
+ * Texto para mostrar ao usuário. `fallback` é a mensagem da tela (ex.:
+ * "Não foi possível salvar"); sem ele, usa um genérico.
+ */
+export function humanizeError(e: unknown, fallback?: string): string {
+  const tipo = tipoDoErro(e);
+  if (tipo === 'humano') return ler(e).msg.trim();
+  if (tipo === 'tecnico') return fallback || t('err.generico');
+  if (tipo === 'senhaFraca') {
+    // "Password should be at least 8 characters": usa o mínimo informado.
+    const n = /at least (\d+)/i.exec(ler(e).msg)?.[1] ?? '6';
+    return t('err.senhaFraca', { n });
+  }
+  return t(CHAVE[tipo]!);
+}

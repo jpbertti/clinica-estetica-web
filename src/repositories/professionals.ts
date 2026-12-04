@@ -275,6 +275,9 @@ export const professionalsRepo = {
         .eq('ativo', true)
         .maybeSingle(),
     ]);
+    // Sem a resposta não dá para saber se o horário está livre (item 2.17).
+    const erro = blocksRes.error ?? workRes.error ?? lunchRes.error;
+    if (erro) throw erro;
     return {
       blocks: blocksRes.data ?? [],
       work: workRes.data ?? null,

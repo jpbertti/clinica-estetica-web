@@ -14,6 +14,7 @@ import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { ClinicMembersSection } from './_ClinicMembersSection';
 import { useT } from '@/i18n';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { humanizeError } from '@/lib/errors';
 
 function slugify(s: string) {
   return s
@@ -119,7 +120,7 @@ export default function SuperClinicaFormPage() {
       }
       navigate('/super/clinicas');
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.saveError'));
+      toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);
     }

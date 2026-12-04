@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Building2, CalendarDays, LogIn, User } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Building2, CalendarDays, LogIn, SearchX, User, WifiOff } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
@@ -36,7 +38,7 @@ export function UsuarioShell() {
   const t = useT();
   const params = useParams<{ slug?: string }>();
   const isAuthenticated = useAuth((s) => s.isAuthenticated);
-  const { setFromSlug, id: clinicaId } = useClinicSelection();
+  const { setFromSlug, id: clinicaId, status, slugPedido } = useClinicSelection();
   const { loadConfig, clinicaId: configClinicaId } = useAppConfig();
 
   // Quando a URL muda para um slug novo, resolve no banco e carrega config.
@@ -54,6 +56,15 @@ export function UsuarioShell() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clinicaId]);
+
+  // Slug inexistente, clínica inativa ou falha ao buscar (item 2.19).
+  const indisponivel =
+    params.slug && slugPedido === params.slug && (status === 'nao_encontrada' || status === 'erro') ? (
+      <ClinicaIndisponivel
+        semRede={status === 'erro'}
+        onTentar={() => void setFromSlug(params.slug!)}
+      />
+    ) : undefined;
 
   const sairDaConta = useSairDaConta('cliente');
   const sair = () => { void sairDaConta(); };
@@ -88,6 +99,27 @@ export function UsuarioShell() {
       onSair={isAuthenticated ? sair : undefined}
       larguraMaxima
       semBarraEm={FLUXO}
+      conteudo={indisponivel}
+    />
+  );
+}
+
+function ClinicaIndisponivel({ semRede, onTentar }: { semRede: boolean; onTentar: () => void }) {
+  const t = useT();
+  const navigate = useNavigate();
+  return (
+    <EmptyState
+      className="min-h-[60dvh]"
+      icon={semRede ? <WifiOff /> : <SearchX />}
+      title={semRede ? t('clin.loadErrorTitle') : t('clin.notFoundTitle')}
+      description={semRede ? t('err.offline') : t('clin.notFoundBody')}
+      action={
+        semRede ? (
+          <Button onClick={onTentar}>{t('common.tryAgain')}</Button>
+        ) : (
+          <Button onClick={() => navigate('/clinicas')}>{t('clin.seeClinics')}</Button>
+        )
+      }
     />
   );
 }

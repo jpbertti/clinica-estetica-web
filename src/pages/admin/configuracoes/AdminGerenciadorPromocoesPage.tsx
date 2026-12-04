@@ -33,6 +33,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface EditState {
   id?: string;
@@ -80,7 +81,7 @@ export default function AdminGerenciadorPromocoesPage() {
       setPacotes(pkgs);
       setPendingDeletions(new Set());
     } catch (e: any) {
-      toast.error(e?.message ?? t('promo.loadError'));
+      toast.error(humanizeError(e, t('promo.loadError')));
     } finally {
       setLoading(false);
     }
@@ -179,7 +180,7 @@ export default function AdminGerenciadorPromocoesPage() {
       toast.success(t('promo.saved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

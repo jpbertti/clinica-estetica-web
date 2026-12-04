@@ -5,6 +5,7 @@ import { clientsRepo, type PedidoVinculo } from '@/repositories/clients';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export const PEDIDOS_VINCULO_KEY = ['cliente', 'pedidos-vinculo'] as const;
 
@@ -51,7 +52,7 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
       toast.success(aceitar ? t('vinculo.accepted', { clinica: pedido.clinicaNome }) : t('vinculo.declined'));
       await qc.invalidateQueries({ queryKey: PEDIDOS_VINCULO_KEY });
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setRespondendo(null);
     }

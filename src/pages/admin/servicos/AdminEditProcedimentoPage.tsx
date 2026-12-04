@@ -16,6 +16,7 @@ import {
   type ProcedimentoFormValues,
 } from './_ProcedimentoForm';
 import { useAuth } from '@/stores/auth';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   procedure?: ServiceModel;
@@ -41,7 +42,7 @@ export default function AdminEditProcedimentoPage() {
         try {
           model = await servicesRepo.getById(id);
         } catch (e: any) {
-          toast.error(e?.message ?? t('procf.loadError'));
+          toast.error(humanizeError(e, t('procf.loadError')));
         }
       }
       if (!model) {
@@ -99,7 +100,7 @@ export default function AdminEditProcedimentoPage() {
       toast.success(t('procf.updated'));
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.updateError'));
+      toast.error(humanizeError(e, t('common.updateError')));
     } finally {
       setSaving(false);
     }

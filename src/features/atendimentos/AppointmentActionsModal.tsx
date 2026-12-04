@@ -43,6 +43,7 @@ import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet'
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { currency, dateTimeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
+import { humanizeError } from '@/lib/errors';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -105,7 +106,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       setStatusOpen(false);
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao alterar status.');
+      toast.error(humanizeError(e, 'Erro ao alterar status.'));
     } finally {
       setBusy(false);
     }
@@ -141,7 +142,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
         setPkgCtx(null);
         onChanged();
       } catch (e: any) {
-        toast.error(e?.message ?? 'Erro ao lançar pagamento do pacote.');
+        toast.error(humanizeError(e, 'Erro ao lançar pagamento do pacote.'));
       }
       return;
     }
@@ -178,7 +179,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       toast.success('NFS-e registrada. Processamento pendente do provedor.');
       loadDocs();
     } catch (e: any) {
-      toast.error(planErrorMessage(e) ?? e?.message ?? 'Erro ao emitir NFS-e.');
+      toast.error(planErrorMessage(e) ?? humanizeError(e, 'Erro ao emitir NFS-e.'));
     } finally {
       setBusy(false);
     }

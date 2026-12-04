@@ -7,6 +7,7 @@ import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout
 import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Erros = Partial<Record<'senha' | 'confirmacao', string>>;
 
@@ -63,7 +64,7 @@ export default function RedefinirSenhaPage() {
       await logout();
       setPronto(true);
     } catch (err: any) {
-      setError((err?.message ?? '').replace('Exception: ', '') || t('pwd.resetError'));
+      setError(humanizeError(err, t('pwd.resetError')));
     } finally {
       setLoading(false);
     }

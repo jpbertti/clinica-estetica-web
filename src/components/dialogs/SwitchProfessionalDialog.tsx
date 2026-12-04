@@ -9,6 +9,7 @@ import { professionalsRepo } from '@/repositories/professionals';
 import type { AppointmentModel, ProfessionalModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
+import { humanizeError } from '@/lib/errors';
 
 interface Props {
   open: boolean;
@@ -35,7 +36,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         const all = await professionalsRepo.listByService(appointment.servicoId);
         setProfs(all.filter((p) => p.id !== appointment.profissionalId));
       } catch (e: any) {
-        toast.error(e?.message ?? t('spd.loadError'));
+        toast.error(humanizeError(e, t('spd.loadError')));
       } finally {
         setLoading(false);
       }
@@ -75,7 +76,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       onSwitched?.();
       onClose();
     } catch (e: any) {
-      toast.error(e?.message ?? t('spd.switchError'));
+      toast.error(humanizeError(e, t('spd.switchError')));
     } finally {
       setSaving(false);
     }

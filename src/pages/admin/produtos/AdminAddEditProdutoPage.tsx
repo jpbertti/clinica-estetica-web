@@ -20,6 +20,8 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
+import { estoqueValido } from '@/utils/validacao';
 
 interface LocationState {
   product?: ProductModel;
@@ -56,7 +58,13 @@ export default function AdminAddEditProdutoPage() {
   const [imagemUrl, setImagemUrl] = useState<string | null>(initial?.imagemUrl ?? null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ nome?: string; precoVenda?: string; promo?: string }>({});
+  const [errors, setErrors] = useState<{
+    nome?: string;
+    precoVenda?: string;
+    promo?: string;
+    estoque?: string;
+    estoqueMin?: string;
+  }>({});
 
   useEffect(() => {
     if (!isEdit) return;
@@ -81,13 +89,16 @@ export default function AdminAddEditProdutoPage() {
   const temPromo = precoPromocional != null && precoPromocional > 0;
 
   const handleSave = async () => {
-    const newErrors: { nome?: string; precoVenda?: string; promo?: string } = {};
+    const newErrors: { nome?: string; precoVenda?: string; promo?: string; estoque?: string; estoqueMin?: string } = {};
     if (!nome.trim()) newErrors.nome = t('common.requiredField');
     if (precoVenda <= 0) newErrors.precoVenda = t('common.requiredField');
     if (temPromo && precoPromocional! >= precoVenda) newErrors.promo = t('procf.promoLessThanPrice');
     else if (temPromo && dataInicioPromocao && dataFimPromocao && dataFimPromocao < dataInicioPromocao)
       newErrors.promo = t('prodf.promoEndBeforeStart');
-    if (newErrors.nome || newErrors.precoVenda || newErrors.promo) {
+    // Estoque inteiro e >= 0 (item 2.21); o banco também recusa negativo.
+    if (!estoqueValido(estoqueAtual)) newErrors.estoque = t('prodf.errStock');
+    if (!estoqueValido(estoqueMinimo)) newErrors.estoqueMin = t('prodf.errStock');
+    if (Object.values(newErrors).some(Boolean)) {
       setErrors(newErrors);
       return;
     }
@@ -121,7 +132,7 @@ export default function AdminAddEditProdutoPage() {
       toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
     } catch (e: any) {
-      toast.error(planErrorMessage(e) ?? e?.message ?? t('common.saveError'));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }
@@ -285,8 +296,12 @@ export default function AdminAddEditProdutoPage() {
                 min="0"
                 step="1"
                 className="num"
-                value={estoqueAtual}
-                onChange={(e) => setEstoqueAtual(parseInt(e.target.value || '0', 10))}
+                value={Number.isNaN(estoqueAtual) ? '' : estoqueAtual}
+                onChange={(e) => {
+                  setEstoqueAtual(parseInt(e.target.value || '0', 10));
+                  setErrors((x) => ({ ...x, estoque: undefined }));
+                }}
+                error={errors.estoque}
               />
               <Input
                 label={t('prodf.minStock')}
@@ -295,9 +310,13 @@ export default function AdminAddEditProdutoPage() {
                 min="0"
                 step="1"
                 className="num"
-                value={estoqueMinimo}
-                onChange={(e) => setEstoqueMinimo(parseInt(e.target.value || '0', 10))}
+                value={Number.isNaN(estoqueMinimo) ? '' : estoqueMinimo}
+                onChange={(e) => {
+                  setEstoqueMinimo(parseInt(e.target.value || '0', 10));
+                  setErrors((x) => ({ ...x, estoqueMin: undefined }));
+                }}
                 hint={t('prodf.minStockHint')}
+                error={errors.estoqueMin}
               />
             </div>
             {estoqueBaixo && (

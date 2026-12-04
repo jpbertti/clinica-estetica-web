@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dateBR } from '@/utils/format';
+import { humanizeError } from '@/lib/errors';
 
 interface Props {
   termos: TermoAssinadoModel[];
@@ -47,7 +48,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
       setToDelete(null);
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao excluir.');
+      toast.error(humanizeError(e, 'Erro ao excluir.'));
     } finally {
       setDeleting(false);
     }

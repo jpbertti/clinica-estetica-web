@@ -10,6 +10,7 @@ import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
 import { VincularLista } from '@/components/common/VincularLista';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -49,7 +50,7 @@ export default function AdminVincularPacotesPage() {
         setPackages(all);
         setLinkedIds(new Set(linked));
       } catch (e: any) {
-        toast.error(e?.message ?? t('vinc.loadPackagesError'));
+        toast.error(humanizeError(e, t('vinc.loadPackagesError')));
       } finally {
         setLoading(false);
       }
@@ -70,7 +71,7 @@ export default function AdminVincularPacotesPage() {
       toast.success(t('vinc.packagesLinked'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

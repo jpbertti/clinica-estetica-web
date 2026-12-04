@@ -15,6 +15,7 @@ import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { listarMensalidades } from '@/features/mensalidades/mensalidades';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -65,7 +66,7 @@ export default function SuperClinicasPage() {
       toast.success(c.ativo ? t('sup.deactivated') : t('sup.activated'));
       await refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.statusError'));
+      toast.error(humanizeError(e, t('sup.statusError')));
     }
   };
 

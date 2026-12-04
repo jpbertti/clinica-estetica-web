@@ -35,6 +35,7 @@ import {
   Secao,
 } from '@/features/relatorios/RelatorioUI';
 import { shortDate, weekdayShortLabels } from '@/features/relatorios/relatorioUtils';
+import { humanizeError } from '@/lib/errors';
 
 const CATEGORY_TITLE_KEYS: Record<string, string> = {
   financeiro: 'report.financeiro.title',
@@ -241,7 +242,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
         toast.error(tr('reldet.exportUnavailable'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? tr('reldet.exportError'));
+      toast.error(humanizeError(e, tr('reldet.exportError')));
     }
   };
 

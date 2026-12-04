@@ -33,6 +33,8 @@ import { currency, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PixIcon } from '@/components/icons/MarcaIcons';
+import { humanizeError } from '@/lib/errors';
+import { errosSangria } from '@/utils/validacao';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'forma.dinheiro',
@@ -149,7 +151,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.openError'));
+            toast.error(humanizeError(e, t('caixa.openError')));
           }
         }}
       />
@@ -172,7 +174,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.sangriaError'));
+            toast.error(humanizeError(e, t('caixa.sangriaError')));
           }
         }}
       />
@@ -189,7 +191,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.closeError'));
+            toast.error(humanizeError(e, t('caixa.closeError')));
           }
         }}
       />
@@ -561,6 +563,7 @@ function SangriaModal({
   const [motivo, setMotivo] = useState('');
   const [meio, setMeio] = useState('dinheiro');
   const [saving, setSaving] = useState(false);
+  const [erros, setErros] = useState<{ valor?: string; motivo?: string }>({});
   const valor = valorCents / 100;
   useEffect(() => {
     if (open) {
@@ -568,6 +571,7 @@ function SangriaModal({
       setMotivo('');
       setMeio('dinheiro');
       setSaving(false);
+      setErros({});
     }
   }, [open]);
   return (
@@ -586,11 +590,15 @@ function SangriaModal({
           <Button
             loading={saving}
             onClick={async () => {
-              if (valor <= 0) return;
-              if (!motivo.trim()) return;
+              const novos = errosSangria({ valor, motivo });
+              setErros(novos);
+              if (Object.keys(novos).length) return;
               setSaving(true);
-              await onConfirm({ valor, motivo: motivo.trim(), meio });
-              setSaving(false);
+              try {
+                await onConfirm({ valor, motivo: motivo.trim(), meio });
+              } finally {
+                setSaving(false);
+              }
             }}
           >
             {t('caixa.register')}
@@ -602,13 +610,21 @@ function SangriaModal({
         <MoneyInput
           label={t('common.valor')}
           value={valorCents / 100}
-          onChange={(v) => setValorCents(Math.round((v ?? 0) * 100))}
+          onChange={(v) => {
+            setValorCents(Math.round((v ?? 0) * 100));
+            setErros((x) => ({ ...x, valor: undefined }));
+          }}
+          error={erros.valor ? t(erros.valor) : undefined}
         />
         <Input
           label={t('caixa.reason')}
           value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
+          onChange={(e) => {
+            setMotivo(e.target.value);
+            setErros((x) => ({ ...x, motivo: undefined }));
+          }}
           placeholder={t('caixa.reasonPlaceholder')}
+          error={erros.motivo ? t(erros.motivo) : undefined}
         />
         <div>
           <label className="label">{t('caixa.meio')}</label>

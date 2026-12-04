@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { ReagendarModal } from '@/components/agenda/ReagendarModal';
+import { humanizeError } from '@/lib/errors';
 
 interface Props {
   appointment: AppointmentModel;
@@ -45,7 +46,7 @@ export function RescheduleSheet({ appointment, restricted, onClose }: Props) {
           await appointmentsRepo.reagendarComoCliente(appointment.id, nova.toISOString());
         } catch (e: any) {
           const key = clientApptErrorKey(e);
-          toast.error(key ? t(key) : e?.message ?? t('resch.error'));
+          toast.error(key ? t(key) : humanizeError(e, t('resch.error')));
           throw e;
         }
         toast.success(t('resch.success'));

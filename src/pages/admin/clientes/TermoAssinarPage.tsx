@@ -17,6 +17,7 @@ import { SignaturePad, type SignaturePadHandle } from '@/features/termos/compone
 import { TermoPrint } from '@/features/termos/components/TermoPrint';
 import { dateTimeBR } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export default function TermoAssinarPage() {
   const { id = '', termoId = '' } = useParams<{ id: string; termoId: string }>();
@@ -79,7 +80,7 @@ export default function TermoAssinarPage() {
           if (!cancel) setTermo(found);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? tr('pag.loadError'));
+        if (!cancel) toast.error(humanizeError(e, tr('pag.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -129,7 +130,7 @@ export default function TermoAssinarPage() {
       toast.success(tr('termo.saved'));
       navigate(`${basePath}/termo/${created.id}`, { replace: true });
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.saveError'));
+      toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);
     }
