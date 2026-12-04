@@ -192,6 +192,11 @@ export const subscriptionsRepo = {
   },
 
   /** Auto-cadastro de clínica (público). Chama RPC SECURITY DEFINER. */
+  /**
+   * Cadastro público de clínica pela Edge Function `cadastrar-clinica`, que
+   * confere o CAPTCHA e o limite de tentativas antes de criar a conta e a clínica.
+   * Lança erro com a mensagem pronta para a tela.
+   */
   async registerClinicOwner(input: {
     ownerEmail: string;
     ownerPassword: string;
@@ -203,27 +208,16 @@ export const subscriptionsRepo = {
     clinicaUf?: string;
     clinicaDescricao?: string;
     planoId: string;
-    trialDias?: number;
+    captchaToken: string | null;
   }): Promise<{ userId: string; clinicaId: string; trialAte: string }> {
-    const { data, error } = await supabase.rpc('register_clinic_owner', {
-      p_owner_email: input.ownerEmail,
-      p_owner_password: input.ownerPassword,
-      p_owner_nome: input.ownerNome,
-      p_owner_telefone: input.ownerTelefone ?? null,
-      p_clinica_nome: input.clinicaNome,
-      p_clinica_slug: input.clinicaSlug,
-      p_clinica_cidade: input.clinicaCidade ?? null,
-      p_clinica_uf: input.clinicaUf ?? null,
-      p_clinica_descricao: input.clinicaDescricao ?? null,
-      p_plano_id: input.planoId,
-      p_trial_dias: input.trialDias ?? 14,
-    });
-    if (error) throw error;
-    return {
-      userId: data.user_id,
-      clinicaId: data.clinica_id,
-      trialAte: data.trial_ate,
-    };
+    const { data, error } = await supabase.functions.invoke('cadastrar-clinica', { body: input });
+    if (error) throw new Error(error.message);
+    if (!data?.ok) {
+      const e = new Error(data?.message ?? 'Erro ao cadastrar clínica.') as Error & { code?: string };
+      e.code = data?.code;
+      throw e;
+    }
+    return { userId: data.userId, clinicaId: data.clinicaId, trialAte: data.trialAte };
   },
 
   /**

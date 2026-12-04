@@ -137,9 +137,15 @@ SELECT pg_temp.ok('A4 vínculo existente não muda de pessoa',
 -- B. Cliente de outra clínica alcançado por um agendamento
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.como(pg_temp.id('a1'));
-INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
-VALUES (pg_temp.id('c1'), pg_temp.id('ur'), pg_temp.id('p1'), pg_temp.id('s1'),
-        timestamptz '2031-04-08 10:00:00-03', 100, 'pendente');
+-- Desde 04/12 (fase 1, item 1.1) o próprio agendamento é recusado: a cliente
+-- não tem vínculo com a clínica. Se passar, a edição abaixo ainda é barrada.
+DO $$
+BEGIN
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+    VALUES (pg_temp.id('c1'), pg_temp.id('ur'), pg_temp.id('p1'), pg_temp.id('s1'),
+            timestamptz '2031-04-08 10:00:00-03', 100, 'pendente');
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
 UPDATE public.perfis SET ativo = false, nome_completo = 'Invadido', telefone = '00000000000'
  WHERE id = pg_temp.id('ur');
 RESET ROLE;

@@ -13,6 +13,21 @@ export interface ClientWithStats extends ProfileModel {
   temConcluido: boolean;
 }
 
+/** Resultado da busca da equipe: `vinculado` diz se a pessoa já é cliente da clínica. */
+export interface ClienteBusca extends ProfileModel {
+  /** False: cliente de fora, achada por e-mail ou telefone exatos. Só agenda depois de aceitar o pedido. */
+  vinculado: boolean;
+}
+
+/** Pedido de uma clínica para a cliente logada (aceitar ou recusar). */
+export interface PedidoVinculo {
+  id: string;
+  clinicaId: string;
+  clinicaNome: string;
+  clinicaLogo: string | null;
+  criadoEm: string;
+}
+
 /** Limpa o termo de busca para uso seguro no `.or()` do PostgREST (vírgula/parênteses
  *  são separadores da sintaxe do filtro). */
 function sanitizeSearch(search?: string): string {
@@ -37,13 +52,48 @@ export const clientsRepo = {
    * da clínica por nome/e-mail/telefone parcial; clientes de fora só aparecem
    * com e-mail ou telefone exatos (evita listar a base inteira da plataforma).
    */
-  async list(search: string | undefined, clinicaId: string): Promise<ProfileModel[]> {
+  async list(search: string | undefined, clinicaId: string): Promise<ClienteBusca[]> {
     const { data, error } = await supabase.rpc('buscar_clientes', {
       p_clinica: clinicaId,
       p_termo: sanitizeSearch(search) || null,
     });
     if (error) throw error;
-    return (data ?? []).map(mapClient);
+    return (data ?? []).map((row: any) => ({ ...mapClient(row), vinculado: row.vinculado !== false }));
+  },
+
+  /**
+   * Pede à cliente de fora para virar cliente da clínica. Ela recebe um aviso no
+   * app e aceita ou recusa. Devolve o id do pedido (o mesmo, se já houver um pendente).
+   */
+  async solicitarVinculo(clinicaId: string, clienteId: string): Promise<string> {
+    const { data, error } = await supabase.rpc('solicitar_vinculo_cliente', {
+      p_clinica: clinicaId,
+      p_cliente: clienteId,
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  /** Pedidos de clínicas que a cliente logada ainda não respondeu. */
+  async meusPedidosVinculo(): Promise<PedidoVinculo[]> {
+    const { data, error } = await supabase.rpc('meus_pedidos_vinculo');
+    if (error) throw error;
+    return (data ?? []).map((r: any) => ({
+      id: r.id,
+      clinicaId: r.clinica_id,
+      clinicaNome: r.clinica_nome,
+      clinicaLogo: r.clinica_logo ?? null,
+      criadoEm: r.criado_em,
+    }));
+  },
+
+  /** A cliente aceita ou recusa o pedido da clínica. */
+  async responderPedidoVinculo(pedidoId: string, aceitar: boolean) {
+    const { error } = await supabase.rpc('responder_vinculo_clinica', {
+      p_pedido: pedidoId,
+      p_aceitar: aceitar,
+    });
+    if (error) throw error;
   },
 
   async getById(id: string) {
@@ -121,21 +171,15 @@ export const clientsRepo = {
         console.warn('Falha upload avatar cliente:', e);
       }
     }
-    const { error } = await supabase.rpc('register_user_as_admin', {
-      p_nome: input.nomeCompleto,
+    // Cadastra já vinculada à clínica (o banco confere se quem chama é da equipe).
+    const { error } = await supabase.rpc('cadastrar_cliente_clinica', {
+      p_clinica: input.clinicaId,
       p_email: input.email,
       p_password: input.password,
-      p_cargo: 'Cliente',
+      p_nome: input.nomeCompleto,
       p_telefone: input.telefone,
-      p_tipo: 'cliente',
-      // Cliente é global (sem vínculo); a clínica só autoriza quem cadastra.
-      p_clinica: input.clinicaId,
-      p_papel: 'profissional',
       p_avatar_url: avatarUrl,
       p_observacoes: input.observacoes ?? '',
-      p_ativo: true,
-      p_comissao_agendamentos_percentual: 0,
-      p_comissao_produtos_percentual: 0,
     });
     if (error) throw error;
   },

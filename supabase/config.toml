@@ -40,3 +40,8 @@ verify_jwt = true
 # payment-config: admin salva a chave Asaas (Vault) e cadastra o webhook → exige JWT.
 [functions.payment-config]
 verify_jwt = true
+
+# cadastrar-clinica: cadastro público de clínica. Aceita a chave anon (o app
+# ainda não tem login); o CAPTCHA e o limite de tentativas ficam no código.
+[functions.cadastrar-clinica]
+verify_jwt = true

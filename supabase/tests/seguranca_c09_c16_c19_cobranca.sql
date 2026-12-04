@@ -111,7 +111,9 @@ END $$;
 -- ===========================================================================
 -- C09: teste grátis decidido no servidor
 -- ===========================================================================
-SELECT pg_temp.como_anon();
+-- Desde 04/12 (fase 1, item 1.2) só o servidor cadastra clínica, pela Edge
+-- Function cadastrar-clinica. O teste chama como o servidor.
+RESET ROLE;
 DO $$
 DECLARE r1 JSONB; r2 JSONB; e1 TEXT; e2 TEXT;
 BEGIN

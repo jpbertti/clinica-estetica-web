@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { clientsRepo, type PedidoVinculo } from '@/repositories/clients';
+import { Avatar } from '@/components/common/Avatar';
+import { Button } from '@/components/ui/Button';
+import { useT } from '@/i18n';
+
+export const PEDIDOS_VINCULO_KEY = ['cliente', 'pedidos-vinculo'] as const;
+
+/**
+ * Pedidos de clínicas que querem a pessoa como cliente (Fase 1, item 1.1).
+ * A clínica só vê o contato e agenda depois do "Aceitar". Sem pedidos, não mostra nada.
+ * `pedidoId` limita a um pedido (usado no detalhe do aviso).
+ */
+export function PedidosVinculoCard({ pedidoId }: { pedidoId?: string }) {
+  const t = useT();
+  const { data = [] } = useQuery({
+    queryKey: PEDIDOS_VINCULO_KEY,
+    queryFn: () => clientsRepo.meusPedidosVinculo(),
+    staleTime: 60_000,
+  });
+  const pedidos = pedidoId ? data.filter((p) => p.id === pedidoId) : data;
+  if (pedidos.length === 0) return null;
+
+  return (
+    <section aria-labelledby="pedidos-vinculo-titulo">
+      {!pedidoId && (
+        <p id="pedidos-vinculo-titulo" className="eyebrow mb-2">
+          {t('vinculo.title')}
+        </p>
+      )}
+      <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+        {pedidos.map((p) => (
+          <Pedido key={p.id} pedido={p} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Pedido({ pedido }: { pedido: PedidoVinculo }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [respondendo, setRespondendo] = useState<'aceitar' | 'recusar' | null>(null);
+
+  const responder = async (aceitar: boolean) => {
+    setRespondendo(aceitar ? 'aceitar' : 'recusar');
+    try {
+      await clientsRepo.responderPedidoVinculo(pedido.id, aceitar);
+      toast.success(aceitar ? t('vinculo.accepted', { clinica: pedido.clinicaNome }) : t('vinculo.declined'));
+      await qc.invalidateQueries({ queryKey: PEDIDOS_VINCULO_KEY });
+    } catch (e: any) {
+      toast.error(e?.message ?? t('common.saveError'));
+    } finally {
+      setRespondendo(null);
+    }
+  };
+
+  return (
+    <li className="flex flex-col gap-3 p-4">
+      <div className="flex items-start gap-3">
+        <Avatar src={pedido.clinicaLogo} name={pedido.clinicaNome} size={48} />
+        <p className="min-w-0 flex-1 text-base text-ink">{t('vinculo.text', { clinica: pedido.clinicaNome })}</p>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          loading={respondendo === 'recusar'}
+          disabled={respondendo !== null}
+          onClick={() => responder(false)}
+        >
+          {t('vinculo.decline')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          loading={respondendo === 'aceitar'}
+          disabled={respondendo !== null}
+          onClick={() => responder(true)}
+        >
+          {t('vinculo.accept')}
+        </Button>
+      </div>
+    </li>
+  );
+}

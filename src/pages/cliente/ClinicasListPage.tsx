@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import {
   Building2,
   ChevronRight,
@@ -213,6 +214,8 @@ export default function ClinicasListPage() {
           <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">{saudacao}</h1>
           <p className="mt-1 text-base text-ink-muted">{t('home.subtitle')}</p>
         </header>
+
+        {isAuthenticated && <PedidosVinculoCard />}
 
         <div className="space-y-3">
           <Input

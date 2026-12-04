@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -31,6 +31,8 @@ import { registrarConsentimento } from '@/features/lgpd/consent';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { Turnstile } from '@/components/auth/Turnstile';
+import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 
 function slugify(s: string) {
   return s
@@ -44,6 +46,37 @@ function slugify(s: string) {
 
 type Step = 1 | 2 | 3 | 4;
 
+/** Rascunho do cadastro guardado na aba (sem a senha), para o F5 não apagar tudo. */
+const RASCUNHO_KEY = 'cadastro-clinica:rascunho';
+interface Rascunho {
+  step: Step;
+  ownerNome: string;
+  ownerEmail: string;
+  ownerTelefone: string;
+  clinicaNome: string;
+  clinicaSlug: string;
+  slugManuallyEdited: boolean;
+  clinicaCep: string;
+  clinicaRua: string;
+  clinicaNumero: string;
+  clinicaBairro: string;
+  clinicaCidade: string;
+  clinicaUf: string;
+  clinicaDescricao: string;
+  planoId: string;
+  cycle: CicloCobranca;
+  planSkipped: boolean;
+}
+function lerRascunho(): Partial<Rascunho> {
+  try {
+    return JSON.parse(sessionStorage.getItem(RASCUNHO_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 const PASSOS = ['conta', 'clinica', 'plano', 'revisao'] as const;
 
 const MESES_CICLO: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -54,35 +87,38 @@ export default function CadastroClinicaPage() {
   const login = useAuth((s) => s.login);
   const setFromSlug = useClinicSelection((s) => s.setFromSlug);
 
-  const [step, setStep] = useState<Step>(1);
+  // Rascunho da aba: o F5 volta ao passo em que estava, sem a senha (que o
+  // passo 1 pede de novo).
+  const rascunho = useRef(lerRascunho()).current;
+  const [step, setStep] = useState<Step>(rascunho.step ?? 1);
   const [planos, setPlanos] = useState<PlanoModel[]>([]);
   const [precosCiclo, setPrecosCiclo] = useState<PlanoPrecoCicloModel[]>([]);
-  const [cycle, setCycle] = useState<CicloCobranca>('anual');
+  const [cycle, setCycle] = useState<CicloCobranca>(rascunho.cycle ?? 'anual');
   const [loadingPlanos, setLoadingPlanos] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
 
   // Dados do dono
-  const [ownerNome, setOwnerNome] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerNome, setOwnerNome] = useState(rascunho.ownerNome ?? '');
+  const [ownerEmail, setOwnerEmail] = useState(rascunho.ownerEmail ?? '');
   const [ownerPassword, setOwnerPassword] = useState('');
-  const [ownerTelefone, setOwnerTelefone] = useState('');
+  const [ownerTelefone, setOwnerTelefone] = useState(rascunho.ownerTelefone ?? '');
 
   // Dados da clínica
-  const [clinicaNome, setClinicaNome] = useState('');
-  const [clinicaSlug, setClinicaSlug] = useState('');
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [clinicaCep, setClinicaCep] = useState('');
+  const [clinicaNome, setClinicaNome] = useState(rascunho.clinicaNome ?? '');
+  const [clinicaSlug, setClinicaSlug] = useState(rascunho.clinicaSlug ?? '');
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(rascunho.slugManuallyEdited ?? false);
+  const [clinicaCep, setClinicaCep] = useState(rascunho.clinicaCep ?? '');
   const [buscandoCep, setBuscandoCep] = useState(false);
-  const [clinicaRua, setClinicaRua] = useState('');
-  const [clinicaNumero, setClinicaNumero] = useState('');
-  const [clinicaBairro, setClinicaBairro] = useState('');
-  const [clinicaCidade, setClinicaCidade] = useState('');
-  const [clinicaUf, setClinicaUf] = useState('');
-  const [clinicaDescricao, setClinicaDescricao] = useState('');
+  const [clinicaRua, setClinicaRua] = useState(rascunho.clinicaRua ?? '');
+  const [clinicaNumero, setClinicaNumero] = useState(rascunho.clinicaNumero ?? '');
+  const [clinicaBairro, setClinicaBairro] = useState(rascunho.clinicaBairro ?? '');
+  const [clinicaCidade, setClinicaCidade] = useState(rascunho.clinicaCidade ?? '');
+  const [clinicaUf, setClinicaUf] = useState(rascunho.clinicaUf ?? '');
+  const [clinicaDescricao, setClinicaDescricao] = useState(rascunho.clinicaDescricao ?? '');
 
   // Plano
-  const [planoId, setPlanoId] = useState<string>('');
+  const [planoId, setPlanoId] = useState<string>(rascunho.planoId ?? '');
 
   // LGPD — aceite obrigatório na revisão
   const [aceito, setAceito] = useState(false);
@@ -90,8 +126,28 @@ export default function CadastroClinicaPage() {
   // Pular a escolha do plano → testa a melhor versão (Empresarial). Trial = 30 dias
   // tanto escolhendo um plano quanto pulando.
   const [skipModalOpen, setSkipModalOpen] = useState(false);
-  const [planSkipped, setPlanSkipped] = useState(false);
-  const trialDias = 30;
+  const [planSkipped, setPlanSkipped] = useState(rascunho.planSkipped ?? false);
+  // CAPTCHA (Turnstile). A chave muda para remontar o widget depois de uma
+  // tentativa: cada token vale uma vez só.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const precisaCaptcha = !!TURNSTILE_SITE_KEY;
+
+  // Guarda o rascunho a cada mudança (sem a senha).
+  useEffect(() => {
+    const r: Rascunho = {
+      step, ownerNome, ownerEmail, ownerTelefone, clinicaNome, clinicaSlug, slugManuallyEdited,
+      clinicaCep, clinicaRua, clinicaNumero, clinicaBairro, clinicaCidade, clinicaUf, clinicaDescricao,
+      planoId, cycle, planSkipped,
+    };
+    try {
+      sessionStorage.setItem(RASCUNHO_KEY, JSON.stringify(r));
+    } catch {
+      /* aba sem armazenamento: segue sem rascunho */
+    }
+  }, [step, ownerNome, ownerEmail, ownerTelefone, clinicaNome, clinicaSlug, slugManuallyEdited,
+      clinicaCep, clinicaRua, clinicaNumero, clinicaBairro, clinicaCidade, clinicaUf, clinicaDescricao,
+      planoId, cycle, planSkipped]);
 
   // Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -114,7 +170,7 @@ export default function CadastroClinicaPage() {
         ]);
         setPlanos(list);
         setPrecosCiclo(precos);
-        if (list.length > 0) setPlanoId(list[0].id);
+        if (list.length > 0) setPlanoId((atual) => (atual && list.some((p) => p.id === atual) ? atual : list[0].id));
       } catch (e: any) {
         toast.error(t('reg.loadPlansError') + (e?.message ?? ''));
       } finally {
@@ -159,8 +215,8 @@ export default function CadastroClinicaPage() {
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim()))
         errs.ownerEmail = t('cli.perfil.invalidEmail');
       if (!ownerPassword) errs.ownerPassword = t('reg.required');
-      else if (ownerPassword.length < 6)
-        errs.ownerPassword = t('reg.pwdMin6');
+      else if (ownerPassword.length < 8)
+        errs.ownerPassword = t('reg.pwdMin8');
       if (!ownerTelefone.trim()) errs.ownerTelefone = t('reg.required');
       else if (ownerTelefone.replace(/\D/g, '').length < 10)
         errs.ownerTelefone = t('cli.perfil.invalidPhone');
@@ -168,7 +224,7 @@ export default function CadastroClinicaPage() {
     if (s === 2) {
       if (!clinicaNome.trim()) errs.clinicaNome = t('reg.required');
       if (!clinicaSlug.trim()) errs.clinicaSlug = t('reg.required');
-      else if (!/^[a-z0-9-]+$/.test(clinicaSlug))
+      else if (clinicaSlug.length < 3 || clinicaSlug.length > 60 || !SLUG_RE.test(clinicaSlug))
         errs.clinicaSlug = t('reg.slugRule');
       if (!clinicaCidade.trim()) errs.clinicaCidade = t('reg.required');
       if (!clinicaUf.trim() || clinicaUf.length !== 2)
@@ -263,9 +319,20 @@ export default function CadastroClinicaPage() {
       toast.error(t('reg.mustAccept'));
       return;
     }
+    // Depois de um F5 o rascunho volta sem a senha: pede de novo no passo 1.
+    if (!ownerPassword) {
+      setErrors({ ownerPassword: t('reg.pwdAgain') });
+      setStep(1);
+      return;
+    }
+    if (precisaCaptcha && !captchaToken) {
+      toast.error(t('reg.captchaPending'));
+      return;
+    }
     setSubmitting(true);
+    let clinicaId: string;
     try {
-      const { clinicaId } = await subscriptionsRepo.registerClinicOwner({
+      ({ clinicaId } = await subscriptionsRepo.registerClinicOwner({
         ownerNome: ownerNome.trim(),
         ownerEmail: ownerEmail.trim(),
         ownerPassword,
@@ -276,48 +343,64 @@ export default function CadastroClinicaPage() {
         clinicaUf: clinicaUf.trim().toUpperCase(),
         clinicaDescricao: clinicaDescricao.trim(),
         planoId,
-        trialDias,
-      });
-      // Auto-login
+        captchaToken,
+      }));
+    } catch (e: any) {
+      const msg = e?.message ?? t('reg.submitError');
+      toast.error(msg);
+      // O token do CAPTCHA vale uma vez: monta o widget de novo.
+      setCaptchaToken(null);
+      setCaptchaKey((k) => k + 1);
+      // E-mail ou slug em uso: volta ao passo do campo, com o erro nele.
+      if (e?.code === 'invalid_email' || e?.code === 'weak_password' || msg.includes('E-mail')) {
+        setErrors({ [e?.code === 'weak_password' ? 'ownerPassword' : 'ownerEmail']: msg });
+        setStep(1);
+      } else if (e?.code === 'invalid_slug' || msg.includes('Slug')) {
+        setErrors({ clinicaSlug: msg });
+        setStep(2);
+      }
+      setSubmitting(false);
+      return;
+    }
+
+    // A clínica já existe daqui para baixo. Uma falha agora não pode voltar ao
+    // passo 1 (o e-mail apareceria como "já cadastrado"): manda para o login.
+    try {
+      sessionStorage.removeItem(RASCUNHO_KEY);
+    } catch {
+      /* sem armazenamento */
+    }
+    try {
       await login(ownerEmail.trim(), ownerPassword);
+    } catch {
+      toast.success(t('reg.createdLoginFailed'), { duration: 8000 });
+      navigate('/login', { replace: true });
+      return;
+    }
+    try {
       // Registra o consentimento (LGPD)
       await registrarConsentimento(ownerEmail.trim(), 'cadastro_clinica');
       // Grava o endereço completo na config (RLS exige estar logado como admin).
       const endereco = montarEndereco();
       if (endereco) {
-        try {
-          await subscriptionsRepo.setClinicEndereco(clinicaId, {
-            endereco,
-            cep: clinicaCep.trim(),
-            rua: clinicaRua.trim(),
-            numero: clinicaNumero.trim(),
-            bairro: clinicaBairro.trim(),
-            cidade: clinicaCidade.trim(),
-            uf: clinicaUf.trim().toUpperCase(),
-          });
-        } catch {
-          // Não bloqueia o cadastro; o endereço pode ser ajustado depois nas configurações.
-        }
+        await subscriptionsRepo.setClinicEndereco(clinicaId, {
+          endereco,
+          cep: clinicaCep.trim(),
+          rua: clinicaRua.trim(),
+          numero: clinicaNumero.trim(),
+          bairro: clinicaBairro.trim(),
+          cidade: clinicaCidade.trim(),
+          uf: clinicaUf.trim().toUpperCase(),
+        });
       }
-      // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
-      await setFromSlug(clinicaSlug.trim());
-      // Primeira tela: boas-vindas, com a pergunta do guia do painel.
-      navigate('/admin/boas-vindas', { replace: true });
-    } catch (e: any) {
-      const msg = e?.message ?? t('reg.submitError');
-      toast.error(msg);
-      // Se o erro é de e-mail ou slug duplicado, volta pra o step relevante
-      // E o erro fica marcado no próprio campo.
-      if (msg.includes('E-mail')) {
-        setErrors({ ownerEmail: msg });
-        setStep(1);
-      } else if (msg.includes('Slug')) {
-        setErrors({ clinicaSlug: msg });
-        setStep(2);
-      }
-    } finally {
-      setSubmitting(false);
+    } catch {
+      // Não bloqueia o cadastro; o endereço pode ser ajustado depois nas configurações.
     }
+    // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
+    await setFromSlug(clinicaSlug.trim()).catch(() => undefined);
+    setSubmitting(false);
+    // Primeira tela: boas-vindas, com a pergunta do guia do painel.
+    navigate('/admin/boas-vindas', { replace: true });
   };
 
   const cicloLabel = (c: CicloCobranca) =>
@@ -660,12 +743,19 @@ export default function CadastroClinicaPage() {
               </span>
             </label>
           )}
+          {step === 4 && <Turnstile key={captchaKey} onToken={setCaptchaToken} />}
           {step < 4 ? (
             <Button size="lg" className="w-full" onClick={handleNext} disabled={step === 3 && loadingPlanos}>
               {t('reg.continue')}
             </Button>
           ) : (
-            <Button size="lg" className="w-full" onClick={handleSubmit} loading={submitting} disabled={!aceito}>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={handleSubmit}
+              loading={submitting}
+              disabled={!aceito || (precisaCaptcha && !captchaToken)}
+            >
               {t('reg.createAccount')}
             </Button>
           )}
