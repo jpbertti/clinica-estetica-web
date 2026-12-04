@@ -35,3 +35,7 @@ backups/
 
 # Planejamento e assets brutos da landing (scroll-craft)
 scrollcraft/
+
+# Vercel CLI
+.vercel
+.env*.local
