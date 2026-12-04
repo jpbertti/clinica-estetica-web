@@ -2110,6 +2110,8 @@ const enUS: Dict = {
   'as.errPickPlan': 'Choose a plan to continue.',
   'as.selectedLine': '{plano} {ciclo} · {preco}/month',
   'as.apply': 'Apply',
+  'as.couponNetError': "Couldn't check the coupon right now. Check your internet and try again.",
+  'as.couponFix': 'Check the coupon: fix or clear it before subscribing.',
   'as.couponBad': 'Invalid or expired coupon.',
   'as.couponTooMany': 'Too many coupon attempts. Try again in 15 minutes.',
   'as.couponOk': 'Coupon applied.',

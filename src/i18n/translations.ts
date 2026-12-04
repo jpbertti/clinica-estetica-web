@@ -2193,6 +2193,8 @@ const ptBR: Dict = {
   'as.errPickPlan': 'Escolha um plano para continuar.',
   'as.selectedLine': '{plano} {ciclo} · {preco}/mês',
   'as.apply': 'Aplicar',
+  'as.couponNetError': 'Não foi possível conferir o cupom agora. Confira a internet e tente de novo.',
+  'as.couponFix': 'Confira o cupom: corrija ou apague antes de assinar.',
   'as.couponBad': 'Cupom inválido ou expirado.',
   'as.couponTooMany': 'Muitas tentativas de cupom. Tente de novo em 15 minutos.',
   'as.couponOk': 'Cupom aplicado.',

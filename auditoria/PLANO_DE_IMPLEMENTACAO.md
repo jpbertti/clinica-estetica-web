@@ -142,10 +142,11 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Feito: `emailValido` (`src/utils/validacao.ts`) em cadastro, login, esqueci a senha, cadastro de clínica, perfis e novo cliente. Erros do Auth traduzidos pelo `humanizeError` (credenciais, e-mail em uso, e-mail não confirmado, senha fraca com o mínimo pedido, limite de tentativas); mensagens fixas do `stores/auth.ts` passam pelo i18n
 - [x] **2.17 (C8)** As consultas de conflito da Confirmação param quando vem `error` (`:102-111, 129-136`)
   - Feito: as duas consultas e o `getProfessionalBlocksAndLunch` (almoço e bloqueios) param no erro; a tela mostra a mensagem do `humanizeError`
-- [ ] **2.18 (C9)** Cupom na assinatura:
+- [x] **2.18 (C9)** Cupom na assinatura:
   - Validar o cupom digitado ao clicar em Assinar
   - Mostrar carregando no Aplicar
   - Separar erro de rede de cupom inválido
+  - Feito: ao Assinar, cupom digitado e não aplicado é validado antes; recusado, não assina e pede para corrigir ou apagar (`cupomAntesDeAssinar`). "Aplicar" mostra carregando. Falha na chamada vira motivo `erro`, com mensagem própria
 - [ ] **2.19 (C11)** Tela "Clínica não encontrada ou indisponível" para slug inexistente ou clínica inativa
 - [ ] **2.20 (C12)** Sangria com valor 0 ou motivo vazio mostra erro no campo
 - [ ] **2.21 (C13)** Estoque de produto `>= 0`, no front e com CHECK no banco
