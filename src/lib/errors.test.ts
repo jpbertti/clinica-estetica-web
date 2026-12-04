@@ -117,3 +117,13 @@ describe('as telas não mostram mais e.message cru', () => {
     expect(achados).toEqual([]);
   });
 });
+
+// Item 2.23 (Banca 28/11, C15): "Erro ao salvar avaliação: " + mensagem crua.
+describe('avaliação mostra só a mensagem humana', () => {
+  it('usa humanizeError com o texto da tela como fallback, sem concatenar', () => {
+    const src = readFileSync(join(process.cwd(), 'src/pages/usuario/agenda/AvaliarAtendimentoPage.tsx'), 'utf8');
+    expect(src).toMatch(/humanizeError\(e, t\('cli\.eval\.saveError'\)\)/);
+    expect(src).not.toMatch(/t\('cli\.eval\.saveError'\) \+/);
+    expect(ptBR['cli.eval.saveError']).not.toMatch(/:\s*$/);
+  });
+});
