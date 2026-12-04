@@ -193,7 +193,7 @@ export async function createPayment(
       // Sem QR (ex.: conta da clínica sem chave Pix): não deixa cobrança órfã.
       await asaasFetch(ambiente, apiKey, `/payments/${payment.id}`, { method: 'DELETE' }).catch(() => {});
       console.error('[asaas] QR Pix indisponível:', (e as Error).message);
-      throw new Error('PIX indisponível nesta clínica no momento. Pague com cartão ou na clínica.');
+      throw new ErroParaUsuario('PIX indisponível nesta clínica no momento. Pague com cartão ou na clínica.');
     }
   }
 
@@ -512,12 +512,5 @@ export function randomToken(bytes = 32): string {
 }
 
 /** Comparação de strings em tempo constante (tokens de webhook). */
-export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (!a || !b) return false;
-  const ea = new TextEncoder().encode(a);
-  const eb = new TextEncoder().encode(b);
-  let diff = ea.length ^ eb.length;
-  const n = Math.max(ea.length, eb.length);
-  for (let i = 0; i < n; i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
-  return diff === 0;
-}
+export { safeEqual } from './seguranca.ts';
+import { ErroParaUsuario } from './seguranca.ts';

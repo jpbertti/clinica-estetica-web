@@ -64,7 +64,12 @@ function doInit(): void {
           api_host: env.posthogHost,
           person_profiles: 'identified_only',
           capture_pageview: false, // controlamos manualmente via trackPageView
+          // Cliques sim, mas sem o texto nem os atributos dos elementos: na
+          // tela há nome, telefone e prontuário de cliente (item 2.9).
           autocapture: true,
+          mask_all_text: true,
+          mask_all_element_attributes: true,
+          disable_session_recording: true,
         });
         posthog = ph;
         fila.splice(0).forEach((fn) => fn(ph));
@@ -113,17 +118,9 @@ export function disableAnalytics(): void {
   fila.length = 0;
 }
 
-/** Identifica o usuário logado (chamar no login). */
-export function identifyUser(
-  id: string,
-  props?: { email?: string | null; nome?: string | null; tipo?: string | null; clinicaId?: string | null }
-): void {
-  quandoPronto((ph) => ph.identify(id, {
-    email: props?.email ?? undefined,
-    name: props?.nome ?? undefined,
-    tipo: props?.tipo ?? undefined,
-    clinica_id: props?.clinicaId ?? undefined,
-  }));
+/** Identifica o usuário logado (chamar no login). Só o id: sem e-mail nem nome (item 2.9). */
+export function identifyUser(id: string): void {
+  quandoPronto((ph) => ph.identify(id));
 }
 
 /** Limpa a identidade (chamar no logout). */

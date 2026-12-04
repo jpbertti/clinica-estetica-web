@@ -9820,3 +9820,318 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.relatorio_comissao_profissional(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.relatorio_comissao_profissional(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+
+-- ============================================================================
+-- >>> 20261204000700_seguranca_cupom_avaliacoes.sql
+-- ============================================================================
+-- ============================================================================
+-- Fase 2, itens 2.12 (Avaliação geral, H10) e 2.13 (H11)
+-- ----------------------------------------------------------------------------
+-- 2.12: validar_cupom era aberta a anônimos, sem limite e com um motivo para
+--       cada caso (não existe, inativo, expirado, esgotado). Dava para testar
+--       códigos à vontade e saber quais existem.
+--       Agora: só com login, no máximo 10 tentativas a cada 15 minutos por
+--       pessoa e resposta genérica ('invalido') para o código que não serve.
+--       'plano' e 'ciclo' continuam: só aparecem para um código válido, e a
+--       tela usa para dizer onde ele vale.
+-- 2.13: get_clinic_reviews (pública) devolvia o nome completo de quem avaliou
+--       e aceitava qualquer limite. Agora devolve "Maria S." e no máximo 50.
+--
+-- Teste: supabase/tests/seguranca_cupom_avaliacoes.sql
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- 2.12 Cupom
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.cupom_tentativas (
+    id         BIGSERIAL PRIMARY KEY,
+    usuario_id UUID NOT NULL,
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_cupom_tentativas_usuario
+    ON public.cupom_tentativas(usuario_id, criado_em DESC);
+ALTER TABLE public.cupom_tentativas ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.cupom_tentativas FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.cupom_tentativas_id_seq FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.validar_cupom(p_codigo text, p_plano_id uuid DEFAULT NULL, p_ciclo text DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    c       RECORD;
+    v_uid   UUID := auth.uid();
+    v_tent  INT;
+BEGIN
+    IF v_uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'motivo', 'sem_login');
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtextextended('cupom:' || v_uid::text, 0));
+    SELECT count(*) INTO v_tent
+      FROM public.cupom_tentativas t
+     WHERE t.usuario_id = v_uid AND t.criado_em > now() - interval '15 minutes';
+    IF v_tent >= 10 THEN
+        RETURN jsonb_build_object('ok', false, 'motivo', 'muitas_tentativas');
+    END IF;
+    INSERT INTO public.cupom_tentativas (usuario_id) VALUES (v_uid);
+    -- Limpeza do que já não conta.
+    DELETE FROM public.cupom_tentativas t
+     WHERE t.usuario_id = v_uid AND t.criado_em < now() - interval '1 day';
+
+    SELECT * INTO c FROM public.cupons cu WHERE upper(cu.codigo) = upper(btrim(p_codigo)) LIMIT 1;
+    IF NOT FOUND
+       OR NOT c.ativo
+       OR (c.validade IS NOT NULL AND c.validade < current_date)
+       OR (c.max_usos IS NOT NULL AND c.usos >= c.max_usos) THEN
+        RETURN jsonb_build_object('ok', false, 'motivo', 'invalido');
+    END IF;
+    IF p_plano_id IS NOT NULL AND c.planos_ids IS NOT NULL AND NOT (p_plano_id = ANY (c.planos_ids)) THEN
+        RETURN jsonb_build_object('ok', false, 'motivo', 'plano');
+    END IF;
+    IF p_ciclo IS NOT NULL AND c.ciclos IS NOT NULL AND NOT (p_ciclo = ANY (c.ciclos)) THEN
+        RETURN jsonb_build_object('ok', false, 'motivo', 'ciclo');
+    END IF;
+    RETURN jsonb_build_object('ok', true, 'codigo', c.codigo, 'tipo', c.tipo, 'valor', c.valor,
+                              'duracao', c.duracao_cobrancas);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.validar_cupom(text, uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.validar_cupom(text, uuid, text) TO authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 2.13 Avaliações públicas
+-- ----------------------------------------------------------------------------
+-- "Maria Silva Souza" → "Maria S."; "Maria" → "Maria".
+CREATE OR REPLACE FUNCTION public.fn_nome_abreviado(p_nome TEXT)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    WITH n AS (SELECT regexp_replace(btrim(COALESCE(p_nome, '')), '\s+', ' ', 'g') AS v)
+    SELECT CASE
+        WHEN v = '' THEN NULL
+        WHEN position(' ' IN v) = 0 THEN v
+        ELSE split_part(v, ' ', 1) || ' ' || upper(left(regexp_replace(v, '^.* ', ''), 1)) || '.'
+    END
+    FROM n;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_clinic_reviews(
+    p_clinica UUID,
+    p_limit   INT DEFAULT 50
+) RETURNS TABLE (
+    id               UUID,
+    nota             INT,
+    comentario       TEXT,
+    tags             JSONB,
+    criado_em        TIMESTAMPTZ,
+    cliente_nome     TEXT,
+    cliente_avatar   TEXT,
+    servico_nome     TEXT,
+    profissional_nome TEXT
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT
+        a.id, a.nota, a.comentario, a.tags, a.criado_em,
+        public.fn_nome_abreviado(c.nome_completo), c.avatar_url,
+        s.nome, p.nome_completo
+    FROM public.avaliacoes a
+    LEFT JOIN public.perfis       c  ON c.id  = a.cliente_id
+    LEFT JOIN public.agendamentos ag ON ag.id = a.agendamento_id
+    LEFT JOIN public.servicos     s  ON s.id  = ag.servico_id
+    LEFT JOIN public.perfis       p  ON p.id  = a.profissional_id
+    WHERE a.clinica_id = p_clinica
+    ORDER BY a.criado_em DESC
+    LIMIT LEAST(GREATEST(COALESCE(p_limit, 50), 0), 50);
+$$;
+GRANT EXECUTE ON FUNCTION public.get_clinic_reviews(UUID, INT) TO anon, authenticated;
+
+-- ============================================================================
+-- >>> 20261204000800_seguranca_buckets_publicos.sql
+-- ============================================================================
+-- ============================================================================
+-- Fase 2, item 2.7 (Avaliação geral, H5): buckets públicos
+-- ----------------------------------------------------------------------------
+-- Antes (C11), qualquer conta logada enviava qualquer arquivo, de qualquer
+-- tamanho e tipo, em qualquer caminho dos buckets públicos: dava para hospedar
+-- HTML ou SVG com script na URL pública do projeto, ou encher o storage.
+--
+-- Agora:
+--   - cada bucket público aceita só JPG, PNG, WebP e GIF de até 5 MB (o
+--     storage recusa o resto antes de gravar);
+--   - o primeiro nível do caminho diz de quem é o arquivo:
+--       {clinica_id}/...  imagens da clínica; só a equipe dela envia;
+--       {user_id}/...     avatar e fotos de avaliação da própria pessoa;
+--     'avaliacoes' só aceita a pasta da pessoa; 'perfis' aceita as duas;
+--     'servicos', 'produtos', 'promocoes' e 'clinicas', só a da clínica.
+--   - alterar e apagar seguem só do dono do arquivo (C11), e o arquivo não
+--     pode ser movido para uma pasta onde a pessoa não poderia enviar.
+-- Arquivos antigos (sem pasta) continuam públicos e nos mesmos lugares.
+--
+-- Teste: supabase/tests/seguranca_c11_storage.sql
+-- ============================================================================
+
+UPDATE storage.buckets
+   SET file_size_limit    = 5242880,
+       allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+ WHERE id IN ('perfis', 'servicos', 'produtos', 'promocoes', 'avaliacoes', 'clinicas');
+
+-- A pessoa logada pode gravar `p_nome` no bucket público `p_bucket`?
+CREATE OR REPLACE FUNCTION public.fn_pasta_upload_permitida(p_bucket TEXT, p_nome TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_txt   TEXT;
+    v_pasta UUID;
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN false;
+    END IF;
+    IF public.is_super_admin() THEN
+        RETURN true;
+    END IF;
+    IF p_nome IS NULL OR position('/' IN p_nome) = 0 THEN
+        RETURN false;
+    END IF;
+    v_txt := split_part(p_nome, '/', 1);
+    IF v_txt !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+        RETURN false;
+    END IF;
+    v_pasta := v_txt::uuid;
+
+    RETURN CASE p_bucket
+        WHEN 'avaliacoes' THEN v_pasta = auth.uid()
+        WHEN 'perfis'     THEN v_pasta = auth.uid() OR public.is_clinic_member(v_pasta)
+        WHEN 'servicos'   THEN public.is_clinic_member(v_pasta)
+        WHEN 'produtos'   THEN public.is_clinic_member(v_pasta)
+        WHEN 'promocoes'  THEN public.is_clinic_member(v_pasta)
+        WHEN 'clinicas'   THEN public.is_clinic_member(v_pasta)
+        ELSE false
+    END;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pasta_upload_permitida(TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_pasta_upload_permitida(TEXT, TEXT) TO authenticated;
+
+DROP POLICY IF EXISTS "Storage: upload autenticado" ON storage.objects;
+CREATE POLICY "Storage: upload autenticado" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id IN ('perfis','servicos','produtos','promocoes','avaliacoes','clinicas')
+                AND public.fn_pasta_upload_permitida(bucket_id, name));
+
+DROP POLICY IF EXISTS "Storage: update autenticado" ON storage.objects;
+CREATE POLICY "Storage: update autenticado" ON storage.objects
+    FOR UPDATE TO authenticated
+    USING (bucket_id IN ('perfis','servicos','produtos','promocoes','avaliacoes','clinicas')
+           AND (owner_id = auth.uid()::text OR public.is_super_admin()))
+    WITH CHECK (bucket_id IN ('perfis','servicos','produtos','promocoes','avaliacoes','clinicas')
+                AND (owner_id = auth.uid()::text OR public.is_super_admin())
+                AND public.fn_pasta_upload_permitida(bucket_id, name));
+
+-- ============================================================================
+-- >>> 20261204000900_seguranca_tamanho_textos.sql
+-- ============================================================================
+-- ============================================================================
+-- Fase 2, item 2.8 (Avaliação geral, H6): tamanho máximo dos textos
+-- ----------------------------------------------------------------------------
+-- Nenhum campo de texto tinha limite no banco: um nome ou comentário de
+-- megabytes entrava pela API e ia parar nas telas públicas, nas notificações
+-- e nos relatórios. O formato do slug já é conferido desde a fase 1
+-- (chk_clinicas_slug_formato).
+--
+-- Cada limite é um CHECK NOT VALID: vale para o que for gravado daqui em
+-- diante e não reprova dado antigo. Os limites são folgados, acima do que as
+-- telas pedem.
+--
+-- Teste: supabase/tests/seguranca_tamanho_textos.sql
+-- ============================================================================
+
+DO $$
+DECLARE
+    r RECORD;
+    v_nome TEXT;
+BEGIN
+    FOR r IN
+        SELECT * FROM (VALUES
+            ('perfis',                 'nome_completo',        150),
+            ('perfis',                 'telefone',              30),
+            ('perfis',                 'cargo',                100),
+            ('perfis',                 'observacoes_internas', 5000),
+            ('clinicas',               'nome_comercial',       150),
+            ('clinicas',               'descricao',           5000),
+            ('clinicas',               'endereco',             300),
+            ('clinicas',               'cidade',               100),
+            ('categorias',             'nome',                 100),
+            ('servicos',               'nome',                 150),
+            ('servicos',               'descricao',           5000),
+            ('produtos',               'nome',                 150),
+            ('produtos',               'descricao',           5000),
+            ('pacotes_templates',      'titulo',               150),
+            ('pacotes_templates',      'descricao',           5000),
+            ('promocoes',              'titulo',               150),
+            ('promocoes',              'subtitulo',            300),
+            ('avaliacoes',             'comentario',          2000),
+            ('agendamentos',           'observacoes',         5000),
+            ('agendamentos',           'desconto_motivo',      300),
+            ('agendamentos',           'convenio_nome',        150),
+            ('fidelidade_recompensas', 'titulo',               150),
+            ('fidelidade_recompensas', 'descricao',           1000),
+            ('cupons',                 'codigo',                40),
+            ('notificacoes',           'titulo',               300),
+            ('notificacoes',           'mensagem',            5000)
+        ) AS t(tabela, coluna, maximo)
+    LOOP
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns c
+                        WHERE c.table_schema = 'public' AND c.table_name = r.tabela
+                          AND c.column_name = r.coluna) THEN
+            RAISE EXCEPTION 'Sem a coluna %.%.', r.tabela, r.coluna;
+        END IF;
+        v_nome := format('chk_%s_%s_tamanho', r.tabela, r.coluna);
+        EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT IF EXISTS %I', r.tabela, v_nome);
+        EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I CHECK (char_length(%I) <= %s) NOT VALID',
+                       r.tabela, v_nome, r.coluna, r.maximo);
+    END LOOP;
+END $$;
+
+-- ============================================================================
+-- >>> 20261204001000_seguranca_privilegios_funcoes.sql
+-- ============================================================================
+-- ============================================================================
+-- Fase 2, item 2.11 (Banca 28/11, H9): funções auxiliares fechadas para visitantes
+-- ----------------------------------------------------------------------------
+-- Toda função nova em public nascia executável por PUBLIC (padrão do Postgres)
+-- e por anon (padrão do Supabase). As auxiliares fn_clinic_plan_limits,
+-- has_permissao, is_clinic_member e fn_preco_vigente_servico ficavam
+-- chamáveis por um visitante: fn_clinic_plan_limits mostrava os limites e os
+-- recursos do plano de qualquer clínica.
+--
+-- Agora as quatro deixam de ser executáveis por PUBLIC e anon. Seguem com
+-- authenticated (as policies RLS e os gatilhos as chamam como o usuário
+-- logado) e service_role. Nenhuma policy que vale para anon usa essas funções
+-- (todas são TO authenticated), e o app não as chama por RPC.
+--
+-- O padrão para funções novas (ALTER DEFAULT PRIVILEGES ... REVOKE FROM
+-- PUBLIC) ficou de fora: no Postgres ele só vale para o banco todo, não por
+-- schema, e fecharia também as funções pg_temp dos testes SQL, que rodam como
+-- authenticated e anon. As migrations seguem a regra de dar REVOKE/GRANT
+-- explícito em cada função nova.
+--
+-- Teste: supabase/tests/seguranca_privilegios_funcoes.sql
+-- ============================================================================
+
+REVOKE ALL ON FUNCTION public.fn_clinic_plan_limits(UUID)       FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.has_permissao(UUID, TEXT)         FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_clinic_member(UUID)            FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.fn_preco_vigente_servico(UUID)    FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.fn_clinic_plan_limits(UUID)    TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.has_permissao(UUID, TEXT)      TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_clinic_member(UUID)         TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.fn_preco_vigente_servico(UUID) TO authenticated, service_role;

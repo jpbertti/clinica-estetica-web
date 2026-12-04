@@ -40,6 +40,7 @@ import {
   pixAindaVale,
   pixPendenteServe,
 } from '../_shared/pagamentoCliente.ts';
+import { mensagemPublica } from '../_shared/seguranca.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -309,6 +310,6 @@ Deno.serve(async (req: Request) => {
         : undefined,
     });
   } catch (e) {
-    return fail('gateway_error', (e as Error)?.message ?? 'erro');
+    return fail('gateway_error', mensagemPublica(e, 'process-payment'));
   }
 });

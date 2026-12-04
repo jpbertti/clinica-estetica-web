@@ -2194,6 +2194,7 @@ const ptBR: Dict = {
   'as.selectedLine': '{plano} {ciclo} · {preco}/mês',
   'as.apply': 'Aplicar',
   'as.couponBad': 'Cupom inválido ou expirado.',
+  'as.couponTooMany': 'Muitas tentativas de cupom. Tente de novo em 15 minutos.',
   'as.couponOk': 'Cupom aplicado.',
   'as.coupon': 'Cupom de desconto (opcional)',
   'as.noLockIn': 'Sem fidelidade. Dá para trocar ou cancelar quando quiser.',

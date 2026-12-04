@@ -33,6 +33,7 @@ import {
 import { notifyClinicAdmins, BRL, brDate } from '../_shared/notify.ts';
 import { decidirTroca, precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
 import { reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
+import { mensagemPublica } from '../_shared/seguranca.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -191,7 +192,7 @@ Deno.serve(async (req: Request) => {
           try {
             await atualizarRecorrencia();
           } catch (e) {
-            return fail('gateway_error', (e as Error)?.message);
+            return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
           }
         }
         const { error: efErr } = await svc.rpc('fn_troca_plano_efetivar', {
@@ -261,7 +262,7 @@ Deno.serve(async (req: Request) => {
           });
         } catch (e) {
           await desfazer();
-          return fail('gateway_error', (e as Error)?.message);
+          return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
         }
         await svc
           .from('assinaturas_trocas')
@@ -288,7 +289,7 @@ Deno.serve(async (req: Request) => {
           await atualizarRecorrencia();
         } catch (e) {
           await desfazer();
-          return fail('gateway_error', (e as Error)?.message);
+          return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
         }
         await reaplicarCupomNasPendentes(svc, ambiente, apiKey!, { clinicaId, subscriptionId: subId!, valorCheio: valorCiclo });
       }
@@ -326,7 +327,7 @@ Deno.serve(async (req: Request) => {
             atualizarPendentes: true,
           });
         } catch (e) {
-          return fail('gateway_error', (e as Error)?.message);
+          return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
         }
         await reaplicarCupomNasPendentes(svc, ambiente, apiKey, {
           clinicaId,
@@ -378,6 +379,6 @@ Deno.serve(async (req: Request) => {
 
     return fail('invalid_input');
   } catch (e) {
-    return fail('gateway_error', (e as Error)?.message ?? 'erro');
+    return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
   }
 });

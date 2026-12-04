@@ -59,6 +59,8 @@ export function initMonitoring(): void {
           tracesSampleRate: env.isProd ? 0.1 : 1.0,
           // Não enviar erros enquanto roda em localhost.
           enabled: env.isProd || env.appEnv === 'staging',
+          // Sem IP, cookies e cabeçalhos do usuário (item 2.9).
+          sendDefaultPii: false,
         });
         // Daqui em diante o próprio Sentry captura os erros globais.
         window.removeEventListener('error', onErro);
@@ -76,9 +78,9 @@ export function initMonitoring(): void {
   });
 }
 
-/** Associa o usuário logado aos eventos (chamado no login). */
-export function setMonitoringUser(user: { id: string; email?: string | null } | null): void {
-  quandoPronto((S) => S.setUser(user ? { id: user.id, email: user.email ?? undefined } : null));
+/** Associa o usuário logado aos eventos (chamado no login). Só o id (item 2.9). */
+export function setMonitoringUser(user: { id: string } | null): void {
+  quandoPronto((S) => S.setUser(user ? { id: user.id } : null));
 }
 
 /** Captura manual de exceção (use em catches que você quer rastrear). */

@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
-import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -173,22 +173,8 @@ export const servicesRepo = {
     if (error) throw error;
   },
 
-  /** Upload de imagem do serviço — usa o bucket `servicos`. */
-  async uploadServiceImage(original: File): Promise<string> {
-    const file = await otimizarImagem(original, 1200);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const path = `procedimentos/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await supabase.storage
-      .from('servicos')
-      .upload(path, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-    if (error) {
-      // fallback bucket name
-      const r2 = await supabase.storage.from('perfis').upload(path, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-      if (r2.error) throw r2.error;
-      const { data } = supabase.storage.from('perfis').getPublicUrl(path);
-      return data.publicUrl;
-    }
-    const { data } = supabase.storage.from('servicos').getPublicUrl(path);
-    return data.publicUrl;
+  /** Imagem do serviço ou pacote, na pasta da clínica do bucket `servicos`. */
+  async uploadServiceImage(clinicaId: string, original: File): Promise<string> {
+    return enviarImagemPublica('servicos', clinicaId, original, { prefixo: 'procedimento' });
   },
 };

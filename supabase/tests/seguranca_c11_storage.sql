@@ -102,12 +102,27 @@ SELECT pg_temp.ok('S3 paciente não apaga a própria foto clínica',
         pg_temp.id('c1') || '/' || pg_temp.id('u3') || '/%')) <= 0);
 SELECT pg_temp.ok('S4 cliente não altera arquivo de outra pessoa',
     pg_temp.linhas($q$UPDATE storage.objects SET metadata = '{"x":1}' WHERE bucket_id = 'perfis' AND name = 'c11_logo_renova.png'$q$) <= 0);
+-- Item 2.7: a foto de perfil vai na pasta da própria pessoa ({user_id}/...).
 SELECT pg_temp.ok('S5 cliente ainda envia a própria foto de perfil',
     pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('perfis', %L, %L, %L)$q$,
-        'avatar_c11.png', pg_temp.id('u3'), pg_temp.id('u3')::text)) = 1);
+        pg_temp.id('u3') || '/avatar_c11.png', pg_temp.id('u3'), pg_temp.id('u3')::text)) = 1);
 SELECT pg_temp.ok('S6 cliente troca e apaga o próprio arquivo',
-    pg_temp.linhas($q$UPDATE storage.objects SET metadata = '{"x":1}' WHERE bucket_id = 'perfis' AND name = 'avatar_c11.png'$q$) = 1
-    AND pg_temp.linhas($q$DELETE FROM storage.objects WHERE bucket_id = 'perfis' AND name = 'avatar_c11.png'$q$) = 1);
+    pg_temp.linhas(format($q$UPDATE storage.objects SET metadata = '{"x":1}' WHERE bucket_id = 'perfis' AND name = %L$q$,
+        pg_temp.id('u3') || '/avatar_c11.png')) = 1
+    AND pg_temp.linhas(format($q$DELETE FROM storage.objects WHERE bucket_id = 'perfis' AND name = %L$q$,
+        pg_temp.id('u3') || '/avatar_c11.png')) = 1);
+SELECT pg_temp.ok('S12 sem pasta, o envio é recusado (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('perfis', %L, %L, %L)$q$,
+        'solto.png', pg_temp.id('u3'), pg_temp.id('u3')::text)) <= 0);
+SELECT pg_temp.ok('S13 cliente não envia na pasta de outra pessoa (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('avaliacoes', %L, %L, %L)$q$,
+        pg_temp.id('a1') || '/foto.jpg', pg_temp.id('u3'), pg_temp.id('u3')::text)) <= 0);
+SELECT pg_temp.ok('S14 cliente envia foto de avaliação na própria pasta (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('avaliacoes', %L, %L, %L)$q$,
+        pg_temp.id('u3') || '/foto.jpg', pg_temp.id('u3'), pg_temp.id('u3')::text)) = 1);
+SELECT pg_temp.ok('S15 cliente não envia imagem de serviço de uma clínica (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('servicos', %L, %L, %L)$q$,
+        pg_temp.id('c1') || '/procedimento.jpg', pg_temp.id('u3'), pg_temp.id('u3')::text)) <= 0);
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 
@@ -120,6 +135,15 @@ SELECT pg_temp.ok('S7 admin da bella não apaga o logo da renova',
 SELECT pg_temp.ok('S8 equipe ainda grava no antes-depois da própria clínica',
     pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('antes-depois', %L, %L, %L)$q$,
         pg_temp.id('c1') || '/' || pg_temp.id('u3') || '/s/depois.jpg', pg_temp.id('a1'), pg_temp.id('a1')::text)) = 1);
+SELECT pg_temp.ok('S16 admin envia imagem de serviço na pasta da própria clínica (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('servicos', %L, %L, %L)$q$,
+        pg_temp.id('c1') || '/procedimento.jpg', pg_temp.id('a1'), pg_temp.id('a1')::text)) = 1);
+SELECT pg_temp.ok('S17 admin não envia na pasta de outra clínica (2.7)',
+    pg_temp.linhas(format($q$INSERT INTO storage.objects (bucket_id, name, owner, owner_id) VALUES ('promocoes', %L, %L, %L)$q$,
+        pg_temp.id('c2') || '/promo.jpg', pg_temp.id('a1'), pg_temp.id('a1')::text)) <= 0);
+SELECT pg_temp.ok('S18 admin não move o próprio arquivo para a pasta de outra clínica (2.7)',
+    pg_temp.linhas(format($q$UPDATE storage.objects SET name = %L WHERE bucket_id = 'servicos' AND name = %L$q$,
+        pg_temp.id('c2') || '/procedimento.jpg', pg_temp.id('c1') || '/procedimento.jpg')) <= 0);
 SELECT pg_temp.ok('S9 equipe ainda apaga foto do antes-depois da própria clínica',
     pg_temp.linhas(format($q$DELETE FROM storage.objects WHERE bucket_id = 'antes-depois' AND name = %L$q$,
         pg_temp.id('c1') || '/' || pg_temp.id('u3') || '/s/depois.jpg')) = 1);
@@ -128,6 +152,12 @@ SELECT set_config('request.jwt.claims', '', true);
 
 SELECT pg_temp.ok('S10 logo da renova segue no lugar',
     EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'perfis' AND name = 'c11_logo_renova.png'));
+SELECT pg_temp.ok('S19 buckets públicos só com imagem de até 5 MB (2.7)',
+    count(*) = 6 AND bool_and(file_size_limit = 5242880
+                              AND allowed_mime_types @> ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+                              AND cardinality(allowed_mime_types) = 4),
+    string_agg(id || ':' || COALESCE(file_size_limit::text, '-'), ', '))
+  FROM storage.buckets WHERE id IN ('perfis', 'servicos', 'produtos', 'promocoes', 'avaliacoes', 'clinicas');
 SELECT pg_temp.ok('S11 nada foi plantado na pasta da renova',
     NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'antes-depois' AND name LIKE pg_temp.id('c2') || '/%'));
 

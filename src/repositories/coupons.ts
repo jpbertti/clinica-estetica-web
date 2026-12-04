@@ -32,7 +32,8 @@ export type CupomInput = {
 
 export type CupomValidacao =
   | { ok: true; codigo: string; tipo: CupomTipo; valor: number; duracao: number | null }
-  | { ok: false; motivo: 'nao_encontrado' | 'inativo' | 'expirado' | 'esgotado' | 'plano' | 'ciclo' | 'erro' };
+  // 'invalido' cobre não existe, inativo, expirado e esgotado (resposta genérica, item 2.12).
+  | { ok: false; motivo: 'invalido' | 'plano' | 'ciclo' | 'muitas_tentativas' | 'sem_login' | 'erro' };
 
 const lista = <T,>(v: T[] | null | undefined) => (v && v.length ? v : null);
 

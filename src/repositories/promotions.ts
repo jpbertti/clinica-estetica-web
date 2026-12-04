@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
-import { otimizarImagem, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
+import { enviarImagemPublica } from '@/lib/uploadPublico';
 
 const mapService = (row: any): ServiceModel => ({
   id: row.id,
@@ -94,20 +94,8 @@ export const promotionsRepo = {
     if (error) throw error;
   },
 
-  async uploadImage(original: File): Promise<string> {
-    const file = await otimizarImagem(original, 1200);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-    const fileName = `promo_${Date.now()}.${ext}`;
-    const { error } = await supabase.storage
-      .from('promocoes')
-      .upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-    if (error) {
-      const r2 = await supabase.storage.from('perfis').upload(fileName, file, { cacheControl: CACHE_UPLOAD, upsert: false });
-      if (r2.error) throw r2.error;
-      const { data } = supabase.storage.from('perfis').getPublicUrl(fileName);
-      return data.publicUrl;
-    }
-    const { data } = supabase.storage.from('promocoes').getPublicUrl(fileName);
-    return data.publicUrl;
+  /** Imagem da promoção, na pasta da clínica do bucket `promocoes`. */
+  async uploadImage(clinicaId: string, original: File): Promise<string> {
+    return enviarImagemPublica('promocoes', clinicaId, original, { prefixo: 'promo' });
   },
 };
