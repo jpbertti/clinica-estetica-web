@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { clientsRepo } from '@/repositories/clients';
+import { clientsRepo, type ClienteBusca } from '@/repositories/clients';
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
@@ -31,7 +31,7 @@ export default function AdminNovoAgendamentoPage() {
   const [selectedPackage, setSelectedPackage] = useState<PacoteTemplateModel | null>(null);
 
   // Step 1
-  const [clients, setClients] = useState<ProfileModel[]>([]);
+  const [clients, setClients] = useState<ClienteBusca[]>([]);
   const [loadingClients, setLoadingClients] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState<ProfileModel | null>(null);
@@ -168,6 +168,15 @@ export default function AdminNovoAgendamentoPage() {
       clients={clients}
       selectedClient={selectedClient}
       onPickClient={setSelectedClient}
+      onRequestLink={async (c) => {
+        try {
+          await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
+          toast.success(t('novoag.requestSentToast'));
+        } catch (e: any) {
+          toast.error(e?.message ?? t('novoag.requestError'));
+          throw e;
+        }
+      }}
     />
   );
 }

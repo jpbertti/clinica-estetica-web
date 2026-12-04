@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { CalendarDays, Layers, Search, Sparkles, User, Users } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { CalendarDays, Check, Layers, Search, Sparkles, User, Users } from 'lucide-react';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,6 +13,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
 export type NovoAgendamentoStep = 'procedure' | 'client';
+
+/** Cliente na busca da equipe. `vinculado: false` é cliente de outra clínica, achada por e-mail ou telefone exatos. */
+export type ClienteOpcao = ProfileModel & { vinculado?: boolean };
 
 /** Busca aparece quando a lista passa disso (mesma regra do pacote). */
 const BUSCA_A_PARTIR = 6;
@@ -43,9 +46,11 @@ export function NovoAgendamentoForm(props: {
   loadingClients: boolean;
   clientSearch: string;
   onClientSearch: (v: string) => void;
-  clients: ProfileModel[];
+  clients: ClienteOpcao[];
   selectedClient: ProfileModel | null;
   onPickClient: (c: ProfileModel) => void;
+  /** Pede à cliente de outra clínica para virar cliente desta. Ela aceita no app. */
+  onRequestLink: (c: ClienteOpcao) => Promise<void>;
 }) {
   const t = useT();
   const { step } = props;
@@ -162,6 +167,8 @@ function PassoCliente(p: Props) {
   const t = useT();
   const svc = p.selectedService;
   const pk = p.selectedPackage;
+  const daClinica = p.clients.filter((c) => c.vinculado !== false);
+  const deFora = p.clients.filter((c) => c.vinculado === false);
   return (
     <div className="flex flex-col gap-6">
       {/* O que já foi escolhido, com atalho para trocar */}
@@ -208,21 +215,78 @@ function PassoCliente(p: Props) {
         ) : p.clients.length === 0 ? (
           <EmptyState variant="compact" icon={<Users />} title={t('prof.novoag.noClients')} />
         ) : (
-          <Lista rotulo={t('novoag.clientTitle')}>
-            {p.clients.map((c) => (
-              <Opcao
-                key={c.id}
-                selecionado={p.selectedClient?.id === c.id}
-                onClick={() => p.onPickClient(c)}
-                midia={<Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />}
-                titulo={c.nomeCompleto}
-                apoio={c.telefone ? phoneMask(c.telefone) : c.email}
-              />
-            ))}
-          </Lista>
+          <div className="flex flex-col gap-6">
+            {daClinica.length > 0 && (
+              <Lista rotulo={t('novoag.clientTitle')}>
+                {daClinica.map((c) => (
+                  <Opcao
+                    key={c.id}
+                    selecionado={p.selectedClient?.id === c.id}
+                    onClick={() => p.onPickClient(c)}
+                    midia={<Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />}
+                    titulo={c.nomeCompleto}
+                    apoio={c.telefone ? phoneMask(c.telefone) : c.email}
+                  />
+                ))}
+              </Lista>
+            )}
+            {deFora.length > 0 && (
+              <div>
+                <p className="meta-label mb-1">{t('novoag.outsideTitle')}</p>
+                <p className="mb-2 text-sm text-ink-muted">{t('novoag.outsideHint')}</p>
+                <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                  {deFora.map((c) => (
+                    <ClienteDeFora key={c.id} cliente={c} onRequestLink={p.onRequestLink} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </section>
     </div>
+  );
+}
+
+/** Cliente de outra clínica: não dá para escolher; a equipe pede a permissão dela. */
+function ClienteDeFora({
+  cliente,
+  onRequestLink,
+}: {
+  cliente: ClienteOpcao;
+  onRequestLink: (c: ClienteOpcao) => Promise<void>;
+}) {
+  const t = useT();
+  const [estado, setEstado] = useState<'livre' | 'enviando' | 'enviado'>('livre');
+  const pedir = async () => {
+    setEstado('enviando');
+    try {
+      await onRequestLink(cliente);
+      setEstado('enviado');
+    } catch {
+      setEstado('livre');
+    }
+  };
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <Avatar src={cliente.avatarUrl} name={cliente.nomeCompleto} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-base font-semibold text-primary">{cliente.nomeCompleto}</span>
+        <span className="num block truncate text-sm text-ink-muted">
+          {cliente.telefone ? phoneMask(cliente.telefone) : cliente.email}
+        </span>
+      </span>
+      {estado === 'enviado' ? (
+        <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
+          <Check className="h-4 w-4" aria-hidden />
+          {t('novoag.requestSent')}
+        </span>
+      ) : (
+        <Button type="button" variant="outline" size="sm" loading={estado === 'enviando'} onClick={pedir}>
+          {t('novoag.requestLink')}
+        </Button>
+      )}
+    </li>
   );
 }
 

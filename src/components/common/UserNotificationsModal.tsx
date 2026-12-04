@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import {
   ArrowLeft,
   Bell,
@@ -335,6 +336,13 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               </>
             )}
             <p className="mt-2 whitespace-pre-line text-base text-ink">{mensagem}</p>
+
+            {/* Pedido de clínica: aceitar ou recusar aqui mesmo (some depois de respondido). */}
+            {n.tipo === 'vinculo_clinica' && typeof (n.metadata as any)?.convite_id === 'string' && (
+              <div className="mt-4">
+                <PedidosVinculoCard pedidoId={(n.metadata as any).convite_id} />
+              </div>
+            )}
 
             {/* Clínica de origem da notificação (nome, endereço, telefone). */}
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (

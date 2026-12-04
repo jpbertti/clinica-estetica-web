@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
-import { clientsRepo } from '@/repositories/clients';
+import { clientsRepo, type ClienteBusca } from '@/repositories/clients';
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
 import { professionalsRepo } from '@/repositories/professionals';
@@ -20,7 +20,7 @@ type Step = NovoAgendamentoStep;
 
 const EMPTY_SERVICES: ServiceModel[] = [];
 const EMPTY_PACKAGES: PacoteTemplateModel[] = [];
-const EMPTY_CLIENTS: ProfileModel[] = [];
+const EMPTY_CLIENTS: ClienteBusca[] = [];
 
 export default function ProfissionalNovoAgendamentoPage() {
   const navigate = useNavigate();
@@ -150,6 +150,15 @@ export default function ProfissionalNovoAgendamentoPage() {
       clients={clients}
       selectedClient={selectedClient}
       onPickClient={setSelectedClient}
+      onRequestLink={async (c) => {
+        try {
+          await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
+          toast.success(t('novoag.requestSentToast'));
+        } catch (e: any) {
+          toast.error(e?.message ?? t('novoag.requestError'));
+          throw e;
+        }
+      }}
     />
   );
 }
