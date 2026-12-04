@@ -6,6 +6,7 @@ import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export default function EsqueciSenhaPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function EsqueciSenhaPage() {
       await requestPasswordRecovery(email.trim());
       setEnviado(true);
     } catch (err: any) {
-      setError(t('pwd.sendLinkError') + (err?.message ?? '').replace('Exception: ', ''));
+      setError(humanizeError(err, t('pwd.sendLinkError')));
     } finally {
       setLoading(false);
     }

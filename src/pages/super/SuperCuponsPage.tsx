@@ -20,6 +20,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 type Duracao = 'primeira' | 'n' | 'todas';
@@ -112,7 +113,7 @@ export default function SuperCuponsPage() {
       toast.success(c.ativo ? t('scp.deactivated') : t('scp.activated'));
       recarregar();
     } catch (e: any) {
-      toast.error(e?.message ?? t('scp.saveError'));
+      toast.error(humanizeError(e, t('scp.saveError')));
     }
   };
 
@@ -129,7 +130,7 @@ export default function SuperCuponsPage() {
       toast.success(t('scp.deleted'));
       recarregar();
     } catch (e: any) {
-      toast.error(e?.message ?? t('scp.saveError'));
+      toast.error(humanizeError(e, t('scp.saveError')));
     }
   };
 
@@ -385,7 +386,7 @@ function CupomModal({
       onSalvo();
     } catch (err: any) {
       if (err?.code === '23505') setErros({ codigo: t('scp.errCodeTaken') });
-      else toast.error(err?.message ?? t('scp.saveError'));
+      else toast.error(humanizeError(err, t('scp.saveError')));
     } finally {
       setSalvando(false);
     }

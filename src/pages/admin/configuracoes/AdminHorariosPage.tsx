@@ -18,6 +18,7 @@ import {
 } from '@/features/horarios/HorariosUI';
 import { diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface ClinicHour extends LinhaDia {
   id?: string;
@@ -66,7 +67,7 @@ export default function AdminHorariosPage() {
       );
       setBlocks(bRes.data as BloqueioRow[]);
     } catch (e: any) {
-      toast.error(e?.message ?? t('chr.loadError'));
+      toast.error(humanizeError(e, t('chr.loadError')));
     } finally {
       setLoading(false);
     }
@@ -98,7 +99,7 @@ export default function AdminHorariosPage() {
       toast.success(t('chr.saved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSavingHours(false);
     }
@@ -113,7 +114,7 @@ export default function AdminHorariosPage() {
       setDeleteBlockId(null);
       toast.success(t('prof.config.blockRemoved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('prof.config.removeError'));
+      toast.error(humanizeError(e, t('prof.config.removeError')));
     }
   };
 

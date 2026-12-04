@@ -8,6 +8,7 @@ import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { NovoAgendamentoForm, type NovoAgendamentoStep } from '@/components/agenda/NovoAgendamentoForm';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Step = NovoAgendamentoStep;
 
@@ -48,7 +49,7 @@ export default function AdminNovoAgendamentoPage() {
         setServices(s);
         setPackages(p);
       } catch (e: any) {
-        toast.error(e?.message ?? t('anovoag.loadProcError'));
+        toast.error(humanizeError(e, t('anovoag.loadProcError')));
       } finally {
         setLoadingProcedures(false);
       }
@@ -88,7 +89,7 @@ export default function AdminNovoAgendamentoPage() {
         const all = await clientsRepo.list(clientSearch.trim() || undefined, clinicaAtivaId);
         setClients(all.slice(0, 30));
       } catch (e: any) {
-        toast.error(e?.message ?? t('anovoag.loadClientsError'));
+        toast.error(humanizeError(e, t('anovoag.loadClientsError')));
       } finally {
         setLoadingClients(false);
       }
@@ -173,7 +174,7 @@ export default function AdminNovoAgendamentoPage() {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
           toast.success(t('novoag.requestSentToast'));
         } catch (e: any) {
-          toast.error(e?.message ?? t('novoag.requestError'));
+          toast.error(humanizeError(e, t('novoag.requestError')));
           throw e;
         }
       }}

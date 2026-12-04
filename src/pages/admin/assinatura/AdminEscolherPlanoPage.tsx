@@ -36,6 +36,7 @@ import {
   useAssinatura,
   type CartaoDigitado,
 } from './assinaturaDados';
+import { humanizeError } from '@/lib/errors';
 
 type Passo = 'plano' | 'pagamento' | 'revisao';
 
@@ -113,7 +114,7 @@ export default function AdminEscolherPlanoPage() {
     subscriptionsRepo
       .previewChange(clinicaId, planoId, ciclo)
       .then((r) => ativo && setPrevia(r))
-      .catch((e) => ativo && setPrevia({ ok: false, message: e?.message }));
+      .catch((e) => ativo && setPrevia({ ok: false, message: humanizeError(e) }));
     return () => {
       ativo = false;
     };
@@ -187,7 +188,7 @@ export default function AdminEscolherPlanoPage() {
   };
 
   const erroDoServidor = (res: { code?: string; message?: string }) =>
-    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'));
+    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : humanizeError(res, t('sub.error')));
 
   const confirmar = async () => {
     setEnviando(true);
@@ -234,7 +235,7 @@ export default function AdminEscolherPlanoPage() {
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
     } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
+      toast.error(humanizeError(e, t('sub.error')));
     } finally {
       setEnviando(false);
     }

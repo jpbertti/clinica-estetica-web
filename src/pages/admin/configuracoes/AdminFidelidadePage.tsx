@@ -25,6 +25,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type EditReward = FidelidadeRecompensaModel & { _key: string; _dirty?: boolean; _new?: boolean };
 
@@ -78,7 +79,7 @@ export default function AdminFidelidadePage() {
         setProducts(prods);
         setPendingDelete([]);
       } catch (e: any) {
-        toast.error(e?.message ?? t('common.errorLoading'));
+        toast.error(humanizeError(e, t('common.errorLoading')));
       } finally {
         setLoading(false);
       }
@@ -153,7 +154,7 @@ export default function AdminFidelidadePage() {
       setRewards(rws.map((r) => ({ ...r, _key: r.id })));
       setPendingDelete([]);
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

@@ -18,6 +18,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
+import { humanizeError } from '@/lib/errors';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -264,7 +265,7 @@ export default function ConfirmacaoAgendamentoPage() {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e: any) {
-      const msg = (e?.message ?? '').replace('Exception: ', '') || t('cfm.errUnexpected');
+      const msg = humanizeError(e, t('cfm.errUnexpected')).replace(/^Exception: /, '');
       setError(msg);
     } finally {
       setLoading(false);

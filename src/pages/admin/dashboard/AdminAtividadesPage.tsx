@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Secao } from '@/features/relatorios/RelatorioUI';
 import { PeriodFilter, buildRange, type PeriodKey } from '@/pages/profissional/relatorios/_periodFilter';
 import { useT, useI18n } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface AdminUser {
   id: string;
@@ -84,7 +85,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markActivityRead(id);
     } catch (e: any) {
-      toast.error(e?.message ?? t('notif.markReadError'));
+      toast.error(humanizeError(e, t('notif.markReadError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }
@@ -98,7 +99,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaAtivaId);
     } catch (e: any) {
-      toast.error(e?.message ?? t('notif.markAllError'));
+      toast.error(humanizeError(e, t('notif.markAllError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }

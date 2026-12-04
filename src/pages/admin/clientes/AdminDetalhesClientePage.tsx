@@ -60,6 +60,7 @@ import { currency, dateBR, dateTimeBR, phoneMask, timeBR } from '@/utils/format'
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
+import { humanizeError } from '@/lib/errors';
 
 type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos' | 'fidelidade';
 
@@ -155,7 +156,7 @@ export default function AdminDetalhesClientePage() {
       setTermos(trms);
       setFotos(fts);
     } catch (e: any) {
-      toast.error(e?.message ?? t('clidet.loadError'));
+      toast.error(humanizeError(e, t('clidet.loadError')));
     } finally {
       setLoading(false);
     }
@@ -173,7 +174,7 @@ export default function AdminDetalhesClientePage() {
       const list = await appointmentsRepo.listByPackageContract(pkg.id);
       setPackageAppts(list);
     } catch (e: any) {
-      toast.error(e?.message ?? t('clidet.loadSessionsError'));
+      toast.error(humanizeError(e, t('clidet.loadSessionsError')));
     } finally {
       setPackageApptsLoading(false);
     }
@@ -806,7 +807,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
       setSaldo(s);
       setTrans(tr);
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.errorLoading'));
+      toast.error(humanizeError(e, t('common.errorLoading')));
     } finally {
       setLoading(false);
     }
@@ -828,7 +829,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
       setMotivo('');
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setBusy(false);
     }

@@ -20,6 +20,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   product?: ProductModel;
@@ -121,7 +122,7 @@ export default function AdminAddEditProdutoPage() {
       toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
     } catch (e: any) {
-      toast.error(planErrorMessage(e) ?? e?.message ?? t('common.saveError'));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

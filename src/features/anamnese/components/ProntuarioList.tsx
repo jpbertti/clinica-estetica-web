@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dateBR } from '@/utils/format';
+import { humanizeError } from '@/lib/errors';
 
 interface Props {
   fichas: FichaAnamneseModel[];
@@ -50,7 +51,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
       setToDelete(null);
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? 'Erro ao excluir.');
+      toast.error(humanizeError(e, 'Erro ao excluir.'));
     } finally {
       setDeleting(false);
     }

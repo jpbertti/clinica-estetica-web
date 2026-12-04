@@ -29,6 +29,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -223,7 +224,7 @@ function ProfessionalCard({
                       toast.success(isActive ? t('profm.inactivated') : t('profm.activated'));
                       onChanged();
                     } catch (e: any) {
-                      toast.error(e?.message ?? t('srv.statusError'));
+                      toast.error(humanizeError(e, t('srv.statusError')));
                     }
                   }}
                 >

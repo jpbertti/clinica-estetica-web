@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { DIA_KEYS, dataBR, hojeIso, toMin, trimSec, type LinhaDia } from './horarioUtils';
+import { humanizeError } from '@/lib/errors';
 
 /**
  * Peças comuns das telas de horário (clínica, expediente, almoço e a agenda do profissional):
@@ -238,7 +239,7 @@ export function NovoBloqueioModal({
     try {
       await onSalvar({ data, diaTodo, horaInicio, horaFim, motivo: motivo.trim() });
     } catch (e: any) {
-      toast.error(e?.message ?? t('prof.config.createBlockError'));
+      toast.error(humanizeError(e, t('prof.config.createBlockError')));
     } finally {
       setSaving(false);
     }

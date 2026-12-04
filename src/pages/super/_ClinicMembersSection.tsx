@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
@@ -44,7 +45,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       const list = await clinicasRepo.listMembersOf(clinicaId);
       setMembers(list);
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.membersLoadError'));
+      toast.error(humanizeError(e, t('sup.membersLoadError')));
     } finally {
       setLoading(false);
     }
@@ -66,7 +67,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       toast.success(t('sup.roleUpdated'));
       load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.roleUpdateError'));
+      toast.error(humanizeError(e, t('sup.roleUpdateError')));
     }
   };
 
@@ -78,7 +79,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       setToRemove(null);
       load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.unlinkError'));
+      toast.error(humanizeError(e, t('sup.unlinkError')));
     }
   };
 
@@ -236,7 +237,7 @@ function AddMemberModal({
         setFound(p);
       }
     } catch (e: any) {
-      setSearchError(e?.message ?? t('sup.searchError'));
+      setSearchError(humanizeError(e, t('sup.searchError')));
     } finally {
       setSearching(false);
     }
@@ -254,7 +255,7 @@ function AddMemberModal({
       toast.success(`${found.nome} ${t('sup.linkedSuffix')}`);
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.linkError'));
+      toast.error(humanizeError(e, t('sup.linkError')));
     } finally {
       setSaving(false);
     }
@@ -287,7 +288,7 @@ function AddMemberModal({
       toast.success(`${novoNome} ${t('sup.createdLinkedSuffix')}`);
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sup.createUserError'));
+      toast.error(humanizeError(e, t('sup.createUserError')));
     } finally {
       setSaving(false);
     }

@@ -37,6 +37,7 @@ import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Tab = 'estoque' | 'historico';
 
@@ -113,7 +114,7 @@ export default function AdminProdutosPage() {
       }
       setSellTarget(prod);
     } catch (e: any) {
-      toast.error(e?.message ?? t('prod.checkCashError'));
+      toast.error(humanizeError(e, t('prod.checkCashError')));
     }
   };
 
@@ -125,7 +126,7 @@ export default function AdminProdutosPage() {
       setDeleteTarget(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('prod.removeError'));
+      toast.error(humanizeError(e, t('prod.removeError')));
     }
   };
 
@@ -528,7 +529,7 @@ function SellProductModal({
       toast.success(t('prod.saleRegistered'));
       onSold();
     } catch (e: any) {
-      toast.error(e?.message ?? t('prod.saleError'));
+      toast.error(humanizeError(e, t('prod.saleError')));
     } finally {
       setSaving(false);
     }

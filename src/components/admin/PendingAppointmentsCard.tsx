@@ -21,6 +21,7 @@ import { dateTimeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -92,7 +93,7 @@ export function PendingAppointmentsCard({
       toast.success(t('dash.pending.updated'));
       await refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? t('srv.statusError'));
+      toast.error(humanizeError(e, t('srv.statusError')));
     } finally {
       setBusyId(null);
     }

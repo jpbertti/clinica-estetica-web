@@ -45,6 +45,7 @@ import {
   useAssinatura,
   type CartaoDigitado,
 } from './assinaturaDados';
+import { humanizeError } from '@/lib/errors';
 
 const TOM_FATURA: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   pago: 'success',
@@ -97,7 +98,7 @@ export default function AdminAssinaturaPage() {
     });
     if (!ok) return;
     const res = await subscriptionsRepo.cancelChange(clinicaId);
-    if (!res.ok) return toast.error(res.message ?? t('sub.error'));
+    if (!res.ok) return toast.error(humanizeError(res, t('sub.error')));
     toast.success(t('as.cancelChangeDone'));
     refetch();
   };
@@ -121,7 +122,7 @@ export default function AdminAssinaturaPage() {
           ? await paymentMethodsRepo.deactivate(clinicaId, f.id)
           : await paymentMethodsRepo.remove(clinicaId, f.id);
     if (!res.ok) {
-      toast.error(res.message ?? t('sub.error'));
+      toast.error(humanizeError(res, t('sub.error')));
       return;
     }
     toast.success(action === 'setDefault' ? t('as.cardDefaultOk') : action === 'deactivate' ? t('as.cardDeactivatedOk') : t('as.cardRemovedOk'));
@@ -139,7 +140,7 @@ export default function AdminAssinaturaPage() {
     if (!ok) return;
     const res = await subscriptionsRepo.cancel(clinicaId);
     if (!res.ok) {
-      toast.error(res.message ?? t('sub.error'));
+      toast.error(humanizeError(res, t('sub.error')));
       return;
     }
     toast.success(res.acessoAte ? t('as.cancelledUntil', { data: data_(res.acessoAte) }) : t('as.cancelled'));
@@ -563,7 +564,7 @@ function NovoCartaoModal({
       setCartao(CARTAO_VAZIO);
       onSalvo();
     } catch (e: any) {
-      toast.error(e?.message ?? t('sub.error'));
+      toast.error(humanizeError(e, t('sub.error')));
     } finally {
       setSalvando(false);
     }

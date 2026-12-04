@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Aba = 'editar' | 'previa';
 
@@ -49,7 +50,7 @@ export default function ModeloTermoEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? t('mod.loadError'));
+        if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -75,7 +76,7 @@ export default function ModeloTermoEditorPage() {
         toast.success(t('mod.saved'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.saveError'));
+      toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);
     }

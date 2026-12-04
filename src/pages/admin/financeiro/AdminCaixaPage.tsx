@@ -33,6 +33,7 @@ import { currency, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PixIcon } from '@/components/icons/MarcaIcons';
+import { humanizeError } from '@/lib/errors';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'forma.dinheiro',
@@ -149,7 +150,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.openError'));
+            toast.error(humanizeError(e, t('caixa.openError')));
           }
         }}
       />
@@ -172,7 +173,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.sangriaError'));
+            toast.error(humanizeError(e, t('caixa.sangriaError')));
           }
         }}
       />
@@ -189,7 +190,7 @@ export default function AdminCaixaPage() {
             setOpenModal(null);
             await load();
           } catch (e: any) {
-            toast.error(e?.message ?? t('caixa.closeError'));
+            toast.error(humanizeError(e, t('caixa.closeError')));
           }
         }}
       />

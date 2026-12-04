@@ -1737,7 +1737,7 @@ const enUS: Dict = {
   'pwd.saveNew': 'Save New Password',
   'pwd.invalidEmail': 'Enter a valid email.',
   'pwd.recoverySent': 'Recovery link sent to your email! Check your inbox.',
-  'pwd.sendLinkError': 'Error sending link: ',
+  'pwd.sendLinkError': 'Error sending link.',
   'pwd.forgotTitle': 'Forgot your password?',
   'pwd.forgotSub': 'Enter your account\'s email. We\'ll send a link to create a new password.',
   'pwd.emailLabel': 'Email',
@@ -1803,7 +1803,7 @@ const enUS: Dict = {
 
   // Cancel appointment (client)
   'cancelAppt.notFound': 'Appointment not found.',
-  'cancelAppt.cancelError': 'Error cancelling: ',
+  'cancelAppt.cancelError': 'Error cancelling.',
   'cancelAppt.title': 'Cancel appointment',
   'cancelAppt.confirmQuestion': 'Are you sure you want to cancel your appointment?',
   'cancelAppt.confirmDesc': "We'll miss you! If there's anything we can do to keep your slot, get in touch.",
@@ -2804,7 +2804,7 @@ const enUS: Dict = {
 
   // Booking — date/time/professional selection
   'bk.bookPrefix': 'Book ',
-  'bk.loadProfsError': 'Error loading professionals: ',
+  'bk.loadProfsError': 'Error loading professionals.',
   'bk.loginToChoose': 'Log in to choose a professional and book.',
   'bk.loginToFinish': 'Log in to complete the booking.',
   'bk.sessionWord': 'Session',
@@ -2922,6 +2922,22 @@ const enUS: Dict = {
   'chk.simulated': 'Simulated payment environment (no real charge).',
   'chk.secure': 'Payment securely processed by the gateway.',
   'chk.pixWaiting': 'Waiting for payment confirmation…',
+  'err.generico': 'Something went wrong. Please try again.',
+  'err.offline': 'No connection. Check your internet and try again.',
+  'err.sessao': 'Your session has expired. Sign in again to continue.',
+  'err.permissao': "You don't have permission to do this.",
+  'err.duplicado': 'A record with these details already exists.',
+  'err.emUso': "Can't delete: this item is in use.",
+  'err.valorInvalido': 'A value is out of the allowed range. Check the fields.',
+  'err.obrigatorio': 'Fill in the required fields.',
+  'err.muitoLongo': 'A text is longer than allowed.',
+  'err.tempo': 'The server took too long to respond. Try again.',
+  'err.limite': 'Too many attempts. Wait a moment and try again.',
+  'err.login': 'Wrong email or password.',
+  'err.emailUsado': 'This email is already registered. Sign in or reset your password.',
+  'err.emailNaoConfirmado': 'Confirm your email with the link we sent before signing in.',
+  'err.emailInvalido': 'Enter a valid email.',
+  'err.senhaFraca': 'The password must have at least 6 characters.',
   'chk.pixCode': 'Copy & paste code',
   'cpf.title': 'Enter your CPF',
   'cpf.subtitle': 'Required for online payments.',
@@ -3152,7 +3168,7 @@ const enUS: Dict = {
   'cli.eval.pickStars': 'Tap the stars to rate',
   'cli.eval.detailsEyebrow': 'Tell us more if you like',
   'cli.eval.detailsTitle': 'Details',
-  'cli.eval.saveError': 'Error saving review: ',
+  'cli.eval.saveError': 'Error saving review.',
 
   // Client — My Schedule
   'cli.agenda.title': 'My Schedule',
@@ -3184,7 +3200,7 @@ const enUS: Dict = {
   'cli.perfil.exportError': 'Error exporting data.',
   'cli.perfil.deleteError': 'Error deleting the account.',
   'cli.perfil.avatarUpdated': 'Profile photo updated!',
-  'cli.perfil.avatarError': 'Error updating image: ',
+  'cli.perfil.avatarError': 'Error updating image.',
   'cli.perfil.invalidEmail': 'Invalid email.',
   'cli.perfil.invalidPhone': 'Invalid phone.',
   'cli.perfil.invalidName': 'Invalid name.',
@@ -3264,7 +3280,7 @@ const enUS: Dict = {
   'cli.pkgd.choose': 'Choose this package',
 
   // Client — Package Confirmation
-  'cli.pkgc.confirmError': 'Error confirming package: ',
+  'cli.pkgc.confirmError': 'Error confirming package.',
   'cli.pkgc.title': 'Get package',
   'cli.pkgc.sessions': 'Sessions',
   'cli.pkgc.units': 'Units',
@@ -3273,7 +3289,7 @@ const enUS: Dict = {
   'cli.pkgc.finePrint': 'Payment is made at the clinic on the day of the first session.',
 
   // Client — Package Session Selection
-  'cli.sess.loadError': 'Error loading sessions: ',
+  'cli.sess.loadError': 'Error loading sessions.',
   'cli.sess.missing': 'Package data missing.',
   'cli.sess.cancelError': 'Error cancelling package: ',
   'cli.sess.title': 'Your sessions',
@@ -3567,7 +3583,7 @@ const enUS: Dict = {
   'reg.slugRule': 'Use only lowercase, numbers and hyphens.',
   'reg.ufRule': 'State code with 2 letters.',
   'reg.choosePlan': 'Choose a plan to continue.',
-  'reg.loadPlansError': 'Error loading plans: ',
+  'reg.loadPlansError': 'Error loading plans.',
   'reg.cepNotFound': 'ZIP code not found.',
   'reg.cepError': 'Could not look up the ZIP code. Fill in City and State manually.',
   'reg.fillRequired': 'Fill in the required fields.',

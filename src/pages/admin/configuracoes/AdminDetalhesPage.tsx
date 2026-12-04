@@ -34,6 +34,7 @@ import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -129,7 +130,7 @@ export default function AdminDetalhesPage() {
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('det.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

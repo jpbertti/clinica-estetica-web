@@ -6,6 +6,7 @@ import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 
+import { humanizeError } from '@/lib/errors';
 
 export default function AlterarSenhaPage() {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ export default function AlterarSenhaPage() {
       setSuccess(t('pwd.changed'));
       setTimeout(() => navigate(-1), 1500);
     } catch (err: any) {
-      setError(err?.message ?? t('pwd.changeError'));
+      setError(humanizeError(err, t('pwd.changeError')));
     } finally {
       setLoading(false);
     }

@@ -11,6 +11,7 @@ import { Loading } from '@/components/common/Loading';
 import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
 import { diaComHorarioInvalido, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export default function AdminProfessionalWorkingHoursPage() {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ export default function AdminProfessionalWorkingHoursPage() {
           }),
         );
       } catch (e: any) {
-        toast.error(e?.message ?? t('pacf.loadError'));
+        toast.error(humanizeError(e, t('pacf.loadError')));
       } finally {
         setLoading(false);
       }
@@ -76,7 +77,7 @@ export default function AdminProfessionalWorkingHoursPage() {
       toast.success(t('prof.config.hoursSaved'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

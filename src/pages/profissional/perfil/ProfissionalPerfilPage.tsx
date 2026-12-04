@@ -22,6 +22,7 @@ import { phoneMask } from '@/utils/format';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Field = 'nome' | 'cargo' | 'email' | 'telefone';
 
@@ -50,7 +51,7 @@ export default function ProfissionalPerfilPage() {
       await uploadAvatar(file);
       toast.success(t('prof.perfil.photoUpdated'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('prof.perfil.photoError'));
+      toast.error(humanizeError(e, t('prof.perfil.photoError')));
     } finally {
       setUploading(false);
     }
@@ -87,7 +88,7 @@ export default function ProfissionalPerfilPage() {
       toast.success(t('prof.perfil.updated'));
       setEdit(null);
     } catch (e: any) {
-      toast.error(e?.message ?? t('prof.perfil.updateError'));
+      toast.error(humanizeError(e, t('prof.perfil.updateError')));
     } finally {
       setSaving(false);
     }

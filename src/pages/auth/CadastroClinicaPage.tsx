@@ -33,6 +33,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Turnstile } from '@/components/auth/Turnstile';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
+import { humanizeError } from '@/lib/errors';
 
 function slugify(s: string) {
   return s
@@ -172,7 +173,7 @@ export default function CadastroClinicaPage() {
         setPrecosCiclo(precos);
         if (list.length > 0) setPlanoId((atual) => (atual && list.some((p) => p.id === atual) ? atual : list[0].id));
       } catch (e: any) {
-        toast.error(t('reg.loadPlansError') + (e?.message ?? ''));
+        toast.error(humanizeError(e, t('reg.loadPlansError')));
       } finally {
         setLoadingPlanos(false);
       }
@@ -346,7 +347,7 @@ export default function CadastroClinicaPage() {
         captchaToken,
       }));
     } catch (e: any) {
-      const msg = e?.message ?? t('reg.submitError');
+      const msg = humanizeError(e, t('reg.submitError'));
       toast.error(msg);
       // O token do CAPTCHA vale uma vez: monta o widget de novo.
       setCaptchaToken(null);

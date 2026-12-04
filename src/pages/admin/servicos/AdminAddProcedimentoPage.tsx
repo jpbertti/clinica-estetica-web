@@ -14,6 +14,7 @@ import {
   type ProcedimentoErrors,
   type ProcedimentoFormValues,
 } from './_ProcedimentoForm';
+import { humanizeError } from '@/lib/errors';
 
 export default function AdminAddProcedimentoPage() {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ export default function AdminAddProcedimentoPage() {
       toast.success(t('procf.registered'));
       navigate('/admin/servicos');
     } catch (e: any) {
-      toast.error(e?.message ?? t('procf.createError'));
+      toast.error(humanizeError(e, t('procf.createError')));
     } finally {
       setSaving(false);
     }

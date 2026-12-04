@@ -15,6 +15,7 @@ import {
   PERMISSOES_PROFISSIONAL,
   type PermissaoProfissional,
 } from '@/features/permissoes/permissoes';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -156,7 +157,7 @@ export default function AdminEditProfissionalPage() {
       toast.success(t('proff.updated'));
       navigate('/admin/profissionais');
     } catch (e: any) {
-      toast.error(e?.message ?? t('proff.updateError'));
+      toast.error(humanizeError(e, t('proff.updateError')));
     } finally {
       setSaving(false);
     }

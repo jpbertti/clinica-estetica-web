@@ -22,6 +22,7 @@ import {
 } from '@/features/horarios/HorariosUI';
 import { DIA_KEYS, dataBR, diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Tab = 0 | 1 | 2;
 
@@ -139,7 +140,7 @@ export default function ProfissionalConfigAgendaPage() {
       } catch {/* não bloqueia */}
       toast.success(tr('prof.config.hoursSaved'));
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.saveError'));
+      toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);
     }
@@ -170,7 +171,7 @@ export default function ProfissionalConfigAgendaPage() {
       } catch {/* não bloqueia */}
       toast.success(tr('prof.config.lunchSaved'));
     } catch (e: any) {
-      toast.error(e?.message ?? tr('common.saveError'));
+      toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);
     }
@@ -184,7 +185,7 @@ export default function ProfissionalConfigAgendaPage() {
       setDeleteBlockId(null);
       toast.success(tr('prof.config.blockRemoved'));
     } catch (e: any) {
-      toast.error(e?.message ?? tr('prof.config.removeError'));
+      toast.error(humanizeError(e, tr('prof.config.removeError')));
     }
   };
 

@@ -21,6 +21,7 @@ import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audien
 import type { FichaAnamneseModel } from '@/types/models';
 import { dataHoraCurta } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 // O cliente só edita as seções de auto-relato.
 const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
@@ -57,7 +58,7 @@ export default function ClienteFichaPage() {
           reset(mergeRespostas(f.respostasCliente, f.respostasProfissional));
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? t('ana.loadError'));
+        if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -77,7 +78,7 @@ export default function ClienteFichaPage() {
       toast.success(t('ana.saved'));
       setEditing(false);
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.saveError'));
+      toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);
     }

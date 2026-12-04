@@ -14,6 +14,7 @@ import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import type { TermoModeloModel } from '@/types/models';
 import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -55,7 +56,7 @@ export default function ModelosTermoPage() {
       toast.success(t('mod.termo.defaultCreated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.termo.defaultError'));
+      toast.error(humanizeError(e, t('mod.termo.defaultError')));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export default function ModelosTermoPage() {
       toast.success(t('mod.copiedToMine'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.duplicateError'));
+      toast.error(humanizeError(e, t('mod.duplicateError')));
     } finally {
       setBusy(false);
     }
@@ -92,7 +93,7 @@ export default function ModelosTermoPage() {
       toast.success(t('mod.inactivated'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.inactivateError'));
+      toast.error(humanizeError(e, t('mod.inactivateError')));
     } finally {
       setBusy(false);
     }

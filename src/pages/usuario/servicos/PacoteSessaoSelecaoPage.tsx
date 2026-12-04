@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
+import { humanizeError } from '@/lib/errors';
 
 interface ServicoItem {
   servicoId: string;
@@ -64,7 +65,7 @@ export default function PacoteSessaoSelecaoPage() {
         setContrato(c);
         setAppointments(a);
       } catch (e: any) {
-        setError(t('cli.sess.loadError') + (e?.message ?? ''));
+        setError(humanizeError(e, t('cli.sess.loadError')));
       } finally {
         setLoading(false);
       }

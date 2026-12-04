@@ -5,13 +5,24 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useI18n } from '@/i18n';
 import { ptBR } from '@/i18n/translations';
+import enUS from '@/i18n/en-US';
+
+// t() lê o idioma de `idioma.atual` (o store real precisa de localStorage).
+const idioma = vi.hoisted(() => ({ atual: 'pt-BR' }));
+vi.mock('@/i18n', async () => {
+  const { ptBR: pt } = await import('@/i18n/translations');
+  const en = (await import('@/i18n/en-US')).default as Record<string, string>;
+  return { t: (k: string) => (idioma.atual === 'en-US' ? en[k] : pt[k]) ?? k };
+});
+
 import { humanizeError, tipoDoErro } from './errors';
 
 const FALLBACK = 'Não foi possível salvar.';
 
-afterEach(() => useI18n.setState({ lang: 'pt-BR' } as never));
+afterEach(() => {
+  idioma.atual = 'pt-BR';
+});
 
 describe('tipoDoErro', () => {
   it.each([
@@ -75,10 +86,11 @@ describe('humanizeError', () => {
     expect(humanizeError(new Error('syntax error at or near "x"'))).toBe(ptBR['err.generico']);
   });
 
-  it('segue o idioma escolhido', async () => {
-    useI18n.getState().setLang('en-US');
-    await vi.waitFor(() => expect(useI18n.getState().lang).toBe('en-US'));
-    expect(humanizeError(new TypeError('Failed to fetch'), FALLBACK)).not.toBe(ptBR['err.offline']);
+  it('segue o idioma escolhido', () => {
+    idioma.atual = 'en-US';
+    expect(humanizeError(new TypeError('Failed to fetch'), FALLBACK)).toBe(
+      (enUS as Record<string, string>)['err.offline'],
+    );
   });
 });
 
@@ -91,7 +103,7 @@ describe('as telas não mostram mais e.message cru', () => {
     });
   }
   it('nenhum toast/setError com `?.message ??` ou `+ e.message`', () => {
-    const cru = /(toast\.error|setError|showToast|setErro)\([^;\n]*\b(e|err|error|erro)\??\.message\b/;
+    const cru = /(toast\.error|set\w*Err\w*|showToast)\([^;\n]*\b(e|err|error|erro)\??\.message\b/;
     const achados = arquivos(join(process.cwd(), 'src'))
       .filter((f) => cru.test(readFileSync(f, 'utf8')))
       .map((f) => f.replace(process.cwd(), ''));

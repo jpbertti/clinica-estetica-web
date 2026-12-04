@@ -7,6 +7,7 @@ import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Erros = Partial<Record<'email' | 'senha', string>>;
 
@@ -75,7 +76,7 @@ export default function LoginPage() {
         raw.includes('invalid credentials') ||
         raw.includes('senha')
           ? t('auth.error.invalidCredentials')
-          : err?.message ?? t('auth.error.generic');
+          : humanizeError(err, t('auth.error.generic'));
       setError(friendly);
     } finally {
       setLoading(false);

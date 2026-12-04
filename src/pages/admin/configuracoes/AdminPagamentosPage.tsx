@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { humanizeError } from '@/lib/errors';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -60,7 +61,7 @@ export default function AdminPagamentosPage() {
         const { clinicaId: _omit, ...rest } = c;
         setCfg(rest);
       })
-      .catch((e: any) => toast.error(e?.message ?? t('pag.loadError')))
+      .catch((e: any) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,7 +73,7 @@ export default function AdminPagamentosPage() {
   const errMsg = (code?: string, message?: string) => {
     const known = ['invalid_key', 'webhook_error', 'forbidden'];
     if (code && known.includes(code)) return t(`pag.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
-    return message ?? t('common.saveError');
+    return humanizeError({ message }, t('common.saveError'));
   };
 
   const handleSave = async () => {
@@ -107,7 +108,7 @@ export default function AdminPagamentosPage() {
       setCfg(savedRest);
       toast.success(t('pag.saved'));
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

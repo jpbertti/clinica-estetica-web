@@ -1820,7 +1820,7 @@ const ptBR: Dict = {
   'pwd.saveNew': 'Salvar Nova Senha',
   'pwd.invalidEmail': 'Digite um e-mail válido.',
   'pwd.recoverySent': 'Link de recuperação enviado para o seu e-mail! Verifique sua caixa de entrada.',
-  'pwd.sendLinkError': 'Erro ao enviar link: ',
+  'pwd.sendLinkError': 'Erro ao enviar link.',
   'pwd.forgotTitle': 'Esqueceu a senha?',
   'pwd.forgotSub': 'Digite o e-mail da sua conta. Enviamos um link para você criar uma senha nova.',
   'pwd.emailLabel': 'E-mail',
@@ -1886,7 +1886,7 @@ const ptBR: Dict = {
 
   // Cancelar agendamento (cliente)
   'cancelAppt.notFound': 'Agendamento não encontrado.',
-  'cancelAppt.cancelError': 'Erro ao cancelar: ',
+  'cancelAppt.cancelError': 'Erro ao cancelar.',
   'cancelAppt.title': 'Cancelar agendamento',
   'cancelAppt.confirmQuestion': 'Você tem certeza que deseja cancelar seu agendamento?',
   'cancelAppt.confirmDesc': 'Sentiremos sua falta! Se houver algo que possamos fazer para manter seu horário, entre em contato.',
@@ -2886,7 +2886,7 @@ const ptBR: Dict = {
 
   // Agendamento — seleção de data/horário/profissional (booking)
   'bk.bookPrefix': 'Reservar ',
-  'bk.loadProfsError': 'Erro ao carregar profissionais: ',
+  'bk.loadProfsError': 'Erro ao carregar profissionais.',
   'bk.loginToChoose': 'Faça login para escolher um profissional e agendar.',
   'bk.loginToFinish': 'Faça login para concluir o agendamento.',
   'bk.sessionWord': 'Sessão',
@@ -3004,6 +3004,22 @@ const ptBR: Dict = {
   'chk.simulated': 'Ambiente de pagamento simulado (sem cobrança real).',
   'chk.secure': 'Pagamento processado com segurança pelo gateway.',
   'chk.pixWaiting': 'Aguardando a confirmação do pagamento…',
+  'err.generico': 'Algo deu errado. Tente de novo.',
+  'err.offline': 'Sem conexão. Confira a internet e tente de novo.',
+  'err.sessao': 'Sua sessão expirou. Entre de novo para continuar.',
+  'err.permissao': 'Você não tem permissão para fazer isso.',
+  'err.duplicado': 'Já existe um registro com esses dados.',
+  'err.emUso': 'Não dá para apagar: este item está em uso.',
+  'err.valorInvalido': 'Algum valor está fora do permitido. Confira os campos.',
+  'err.obrigatorio': 'Preencha os campos obrigatórios.',
+  'err.muitoLongo': 'Algum texto passou do tamanho máximo.',
+  'err.tempo': 'Demorou demais para responder. Tente de novo.',
+  'err.limite': 'Muitas tentativas. Aguarde um pouco e tente de novo.',
+  'err.login': 'E-mail ou senha incorretos.',
+  'err.emailUsado': 'Este e-mail já tem cadastro. Entre ou recupere a senha.',
+  'err.emailNaoConfirmado': 'Confirme seu e-mail pelo link que enviamos antes de entrar.',
+  'err.emailInvalido': 'Digite um e-mail válido.',
+  'err.senhaFraca': 'A senha precisa ter pelo menos 6 caracteres.',
   'chk.pixCode': 'Código copia e cola',
   'cpf.title': 'Informe seu CPF',
   'cpf.subtitle': 'Obrigatório para pagamentos online.',
@@ -3234,7 +3250,7 @@ const ptBR: Dict = {
   'cli.eval.pickStars': 'Toque nas estrelas para dar sua nota',
   'cli.eval.detailsEyebrow': 'Se quiser, conte mais',
   'cli.eval.detailsTitle': 'Detalhes',
-  'cli.eval.saveError': 'Erro ao salvar avaliação: ',
+  'cli.eval.saveError': 'Erro ao salvar avaliação.',
 
   // Cliente — Minha Agenda
   'cli.agenda.title': 'Minha Agenda',
@@ -3266,7 +3282,7 @@ const ptBR: Dict = {
   'cli.perfil.exportError': 'Erro ao exportar dados.',
   'cli.perfil.deleteError': 'Erro ao excluir a conta.',
   'cli.perfil.avatarUpdated': 'Foto de perfil atualizada!',
-  'cli.perfil.avatarError': 'Erro ao atualizar imagem: ',
+  'cli.perfil.avatarError': 'Erro ao atualizar imagem.',
   'cli.perfil.invalidEmail': 'E-mail inválido.',
   'cli.perfil.invalidPhone': 'Telefone inválido.',
   'cli.perfil.invalidName': 'Nome inválido.',
@@ -3346,7 +3362,7 @@ const ptBR: Dict = {
   'cli.pkgd.choose': 'Escolher este pacote',
 
   // Cliente — Confirmação de Pacote
-  'cli.pkgc.confirmError': 'Erro ao confirmar pacote: ',
+  'cli.pkgc.confirmError': 'Erro ao confirmar pacote.',
   'cli.pkgc.title': 'Contratar pacote',
   'cli.pkgc.sessions': 'Sessões',
   'cli.pkgc.units': 'Unidades',
@@ -3355,7 +3371,7 @@ const ptBR: Dict = {
   'cli.pkgc.finePrint': 'O pagamento é feito na clínica, no dia da primeira sessão.',
 
   // Cliente — Seleção de Sessões do Pacote
-  'cli.sess.loadError': 'Erro ao carregar sessões: ',
+  'cli.sess.loadError': 'Erro ao carregar sessões.',
   'cli.sess.missing': 'Dados do pacote ausentes.',
   'cli.sess.cancelError': 'Erro ao cancelar pacote: ',
   'cli.sess.title': 'Suas sessões',
@@ -3649,7 +3665,7 @@ const ptBR: Dict = {
   'reg.slugRule': 'Use apenas minúsculas, números e hífen.',
   'reg.ufRule': 'UF com 2 letras.',
   'reg.choosePlan': 'Escolha um plano para continuar.',
-  'reg.loadPlansError': 'Erro ao carregar planos: ',
+  'reg.loadPlansError': 'Erro ao carregar planos.',
   'reg.cepNotFound': 'CEP não encontrado.',
   'reg.cepError': 'Não foi possível buscar o CEP. Preencha Cidade e UF manualmente.',
   'reg.fillRequired': 'Preencha os campos obrigatórios.',

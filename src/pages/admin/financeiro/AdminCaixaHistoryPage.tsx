@@ -18,6 +18,7 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { currency, dateBR, dateTimeBR, timeBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 const POR_PAGINA = 30;
 const EMPTY_CAIXAS: CaixaModel[] = [];
@@ -79,7 +80,7 @@ export default function AdminCaixaHistoryPage() {
       const s = await caixaRepo.getDetailedStats(c.id);
       setDetailStats(s);
     } catch (e: any) {
-      toast.error(e?.message ?? t('caixahist.loadDetailError'));
+      toast.error(humanizeError(e, t('caixahist.loadDetailError')));
     } finally {
       setDetailLoading(false);
     }
@@ -93,7 +94,7 @@ export default function AdminCaixaHistoryPage() {
       setReopenTarget(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('caixahist.reopenError'));
+      toast.error(humanizeError(e, t('caixahist.reopenError')));
     }
   };
 

@@ -18,6 +18,7 @@ import { normalizeSchema, emptySchema, emptySection, uniqueKey, collectKeys } fr
 import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
 import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Aba = 'editar' | 'previa';
 
@@ -58,7 +59,7 @@ export default function ModeloFichaEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e: any) {
-        if (!cancel) toast.error(e?.message ?? t('mod.loadError'));
+        if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -115,7 +116,7 @@ export default function ModeloFichaEditorPage() {
         toast.success(t('mod.saved'));
       }
     } catch (e: any) {
-      toast.error(e?.message ?? t('mod.saveError'));
+      toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);
     }

@@ -131,12 +131,13 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ### 2C. Mensagens e validações (usuário confuso)
 
-- [ ] **2.15 (C6, S11)** Criar `humanizeError()` em `src/lib/errors.ts`:
+- [x] **2.15 (C6, S11)** Criar `humanizeError()` em `src/lib/errors.ts`:
   - Rede vira "Sem conexão"
   - 401 e JWT vencido viram "Sua sessão expirou"
   - Recusa de RLS vira "Você não tem permissão"
   - Código Postgres conhecido vira texto em PT/EN
   - Aplicar em todas as telas que mostram `e.message` (Confirmação, Caixa, Checkout, Cadastro etc.). Já existe um `humanize` em `utils/format.ts`: unificar com ele
+  - Feito: `humanizeError(e, fallback)` em `src/lib/errors.ts`, aplicado nas 80 telas (≈150 pontos). Mensagem do nosso banco (RAISE) e do próprio app passa como está; texto técnico vira o fallback da tela. O `humanizeKey` de `utils/format.ts` é outra coisa (nome de campo vira rótulo), então ficou separado
 - [ ] **2.16 (C7)** Cadastro de cliente: validar o formato do e-mail e traduzir os erros do Auth (`CadastroPage.tsx:41,56`, `stores/auth.ts:346-356`)
 - [ ] **2.17 (C8)** As consultas de conflito da Confirmação param quando vem `error` (`:102-111, 129-136`)
 - [ ] **2.18 (C9)** Cupom na assinatura:

@@ -14,6 +14,7 @@ import { FotosGaleria } from '@/features/fotos/components/FotosGaleria';
 import { FotosPrint } from '@/features/fotos/components/FotosPrint';
 import { dataCurta } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 export default function ClienteFotoPage() {
   const { sessaoId = '' } = useParams<{ sessaoId: string }>();
@@ -29,7 +30,7 @@ export default function ClienteFotoPage() {
     fotosAntesDepoisRepo
       .getById(sessaoId)
       .then((s) => { if (!cancel) setSessao(s); })
-      .catch((e: any) => { if (!cancel) toast.error(e?.message ?? t('cli.fotoView.loadError')); })
+      .catch((e: any) => { if (!cancel) toast.error(humanizeError(e, t('cli.fotoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

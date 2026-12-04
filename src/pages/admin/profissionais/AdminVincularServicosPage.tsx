@@ -10,6 +10,7 @@ import type { ProfessionalModel, ServiceModel } from '@/types/models';
 import { VincularLista } from '@/components/common/VincularLista';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -49,7 +50,7 @@ export default function AdminVincularServicosPage() {
         setServices(all);
         setLinkedIds(new Set(linked));
       } catch (e: any) {
-        toast.error(e?.message ?? t('vinc.loadServicesError'));
+        toast.error(humanizeError(e, t('vinc.loadServicesError')));
       } finally {
         setLoading(false);
       }
@@ -70,7 +71,7 @@ export default function AdminVincularServicosPage() {
       toast.success(t('vinc.servicesLinked'));
       navigate(-1);
     } catch (e: any) {
-      toast.error(e?.message ?? t('common.saveError'));
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);
     }

@@ -15,6 +15,7 @@ import type {
 } from '@/types/models';
 import { NovoAgendamentoForm, type NovoAgendamentoStep } from '@/components/agenda/NovoAgendamentoForm';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Step = NovoAgendamentoStep;
 
@@ -155,7 +156,7 @@ export default function ProfissionalNovoAgendamentoPage() {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
           toast.success(t('novoag.requestSentToast'));
         } catch (e: any) {
-          toast.error(e?.message ?? t('novoag.requestError'));
+          toast.error(humanizeError(e, t('novoag.requestError')));
           throw e;
         }
       }}

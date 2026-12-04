@@ -5,6 +5,7 @@ import { cpfMask, isValidCpf } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { COLOR_ERROR } from '@/theme/tokens';
+import { humanizeError } from '@/lib/errors';
 
 /**
  * Coleta o CPF do cliente (uma única vez) antes de um pagamento online.
@@ -40,7 +41,7 @@ export function CpfModal({
       await perfilRepo.setCpf(userId, cpf);
       onDone();
     } catch (e: any) {
-      toast.error(e?.message ?? t('cpf.saveError'));
+      toast.error(humanizeError(e, t('cpf.saveError')));
     } finally {
       setSaving(false);
     }

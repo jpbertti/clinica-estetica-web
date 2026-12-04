@@ -24,6 +24,7 @@ import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
 import { dateBR, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
 const DIAS = [0, 1, 2, 3, 4, 5, 6];
@@ -152,7 +153,7 @@ export default function AdminListaEsperaPage() {
       resetForm();
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('wl.addError'));
+      toast.error(humanizeError(e, t('wl.addError')));
     } finally {
       setBusy(false);
     }
@@ -188,7 +189,7 @@ export default function AdminListaEsperaPage() {
         },
       });
     } catch (e: any) {
-      toast.error(e?.message ?? t('wl.fitError'));
+      toast.error(humanizeError(e, t('wl.fitError')));
     } finally {
       setBusy(false);
     }
@@ -203,7 +204,7 @@ export default function AdminListaEsperaPage() {
       setToRemove(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? t('wl.removeError'));
+      toast.error(humanizeError(e, t('wl.removeError')));
     } finally {
       setBusy(false);
     }

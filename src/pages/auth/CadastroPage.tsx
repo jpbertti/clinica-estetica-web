@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
 
 type Campo = 'nome' | 'telefone' | 'email' | 'senha' | 'aceite';
 type Erros = Partial<Record<Campo, string>>;
@@ -53,7 +54,7 @@ export default function CadastroPage() {
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setCriada(true);
     } catch (err: any) {
-      setError((err?.message ?? '').replace('Exception: ', '') || t('auth.register.fail'));
+      setError(humanizeError(err, t('auth.register.fail')));
     } finally {
       setLoading(false);
     }
