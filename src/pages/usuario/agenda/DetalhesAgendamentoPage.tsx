@@ -255,6 +255,7 @@ export default function DetalhesAgendamentoPage() {
         clinicaId: appointment.clinicaId,
         payCfg,
         bookingData: {
+          serviceId: appointment.servicoId,
           serviceName: titulo,
           price: currency(valorAPagar),
           priceValue: valorAPagar,
