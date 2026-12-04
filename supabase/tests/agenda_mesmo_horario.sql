@@ -64,10 +64,10 @@ BEGIN
     SELECT id, COALESCE(duracao_minutos, 60) INTO s1, dur
       FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
     SELECT id INTO s2 FROM public.servicos WHERE clinica_id = c2 AND ativo ORDER BY nome LIMIT 1;
-    -- Cliente que já é da clínica: assim o vínculo não é gravado de novo e a
-    -- única espera possível na parte R é a trava da agenda.
-    SELECT cc.cliente_id INTO cli FROM public.clinica_clientes cc
-     WHERE cc.clinica_id = c1 ORDER BY 1 LIMIT 1;
+    -- O seed não tem clientes: a admin da clínica faz o papel. O vínculo dela
+    -- com a clínica é gravado pela outra conexão na parte R.
+    SELECT pc.profissional_id INTO cli FROM public.profissional_clinicas pc
+     WHERE pc.clinica_id = c1 AND pc.papel = 'admin' AND pc.ativo ORDER BY 1 LIMIT 1;
     IF c1 IS NULL OR c2 IS NULL OR p1 IS NULL OR s1 IS NULL OR s2 IS NULL OR cli IS NULL THEN
         RAISE EXCEPTION 'Rode o seed demo antes (bella-estetica e renova completas).';
     END IF;
@@ -87,6 +87,7 @@ DECLARE
     v_porta TEXT := COALESCE(inet_server_port()::text, '5432');
     v_conn TEXT;
     v_erro TEXT;
+    v_criou BOOLEAN := false;
     v_quando TIMESTAMPTZ := timestamptz '2036-03-10 09:00:00-03';
 BEGIN
     BEGIN
@@ -106,6 +107,13 @@ BEGIN
         RETURN;
     END IF;
 
+    -- O vínculo da cliente com a clínica precisa estar gravado (visível às
+    -- duas conexões). Sem isso, a segunda esperaria pelo vínculo, não pela
+    -- agenda, e o teste passaria mesmo sem a trava.
+    v_criou := extensions.dblink_exec('corrida', format(
+        'INSERT INTO public.clinica_clientes (clinica_id, cliente_id, origem) VALUES (%L, %L, %L) ON CONFLICT DO NOTHING',
+        pg_temp.id('c1'), pg_temp.id('cli'), 'servidor')) = 'INSERT 0 1';
+
     -- A primeira reserva fica aberta na outra conexão.
     PERFORM extensions.dblink_exec('corrida', 'BEGIN');
     PERFORM extensions.dblink_exec('corrida', format(
@@ -122,9 +130,16 @@ BEGIN
 
     -- A primeira desiste: a vaga fica livre de novo.
     PERFORM extensions.dblink_exec('corrida', 'ROLLBACK');
-    PERFORM extensions.dblink_disconnect('corrida');
     v_erro := pg_temp.marcar('c1', 'p1', 's1', v_quando);
     PERFORM pg_temp.ok('R2 sem a outra reserva aberta, a vaga é marcada normalmente', v_erro IS NULL, v_erro);
+
+    -- Desfaz o vínculo gravado só para o teste.
+    IF v_criou THEN
+        PERFORM extensions.dblink_exec('corrida', format(
+            'DELETE FROM public.clinica_clientes WHERE clinica_id = %L AND cliente_id = %L',
+            pg_temp.id('c1'), pg_temp.id('cli')));
+    END IF;
+    PERFORM extensions.dblink_disconnect('corrida');
 END $$;
 
 -- ---------------------------------------------------------------------------
