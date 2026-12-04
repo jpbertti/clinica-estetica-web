@@ -459,7 +459,9 @@ export default function AdminEscolherPlanoPage() {
                           ? t('as.couponWrongPlan')
                           : cupomInfo.motivo === 'ciclo'
                             ? t('as.couponWrongCycle')
-                            : t('as.couponBad')
+                            : cupomInfo.motivo === 'muitas_tentativas'
+                              ? t('as.couponTooMany')
+                              : t('as.couponBad')
                         : undefined
                     }
                   />

@@ -2111,6 +2111,7 @@ const enUS: Dict = {
   'as.selectedLine': '{plano} {ciclo} · {preco}/month',
   'as.apply': 'Apply',
   'as.couponBad': 'Invalid or expired coupon.',
+  'as.couponTooMany': 'Too many coupon attempts. Try again in 15 minutes.',
   'as.couponOk': 'Coupon applied.',
   'as.coupon': 'Discount coupon (optional)',
   'as.noLockIn': 'No lock-in. Change or cancel anytime.',
