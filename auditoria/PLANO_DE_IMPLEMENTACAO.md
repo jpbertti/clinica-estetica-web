@@ -168,13 +168,15 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ## Fase 3: Testes (junto com as Fases 1 e 2)
 
-- [ ] **3.1** Um teste para cada bug das Fases 1 e 2, escrito antes da correção (é a regra 2)
-- [ ] **3.2** Testes SQL que faltam:
-  - INSERT duplicado no mesmo horário
-  - Comissão de serviço avulso
-  - Ganhar pontos de fidelidade
-  - Cupom de serviço
-- [ ] **3.3** Testes de Edge Function (Deno) para `process-payment` e `asaas-webhook`. Cobrem: Pix pendente reaproveitado, preço recalculado, token inválido, evento repetido e erro genérico
+- [x] **3.1** Um teste para cada bug das Fases 1 e 2, escrito antes da correção (é a regra 2)
+  - Seguido em cada PR das Fases 1 e 2: o commit do teste vem antes do commit da correção
+- [x] **3.2** Testes SQL que faltam:
+  - INSERT duplicado no mesmo horário (`agenda_mesmo_horario.sql`). O teste achou uma corrida: duas reservas da mesma vaga ao mesmo tempo passavam. Corrigido com uma trava por profissional (`20261204001300_agenda_trava_profissional.sql`); a corrida é provada com uma segunda conexão (`dblink`)
+  - Comissão de serviço avulso (`comissao_avulso.sql`)
+  - Ganhar pontos de fidelidade (`fidelidade_ganho.sql`)
+  - Cupom: o app não tem cupom de serviço, só o da assinatura. `cupom_regras_resgate.sql` cobre o que faltava no resgate (inativo, vencido, plano, ciclo) e confere que a tela concorda
+- [x] **3.3** Testes de Edge Function para `process-payment` e `asaas-webhook`. Cobrem: Pix pendente reaproveitado, preço recalculado, token inválido, evento repetido e erro genérico
+  - A regra de cada função foi para `handler.ts`, com as dependências injetadas; os testes rodam no vitest (`src/edge/`, com o Supabase falso de `src/test/supabaseFalso.ts`), sem precisar de Deno no CI
 - [ ] **3.4** Testes de tela (Testing Library) para login, cadastro de cliente, cadastro de clínica, reserva, checkout, caixa e os formulários do admin
 - [ ] **3.5** Testes de hooks e do `clinicSelection`
 - [ ] **3.6** Meta de cobertura: sair de 1,21% para pelo menos 40% em `repositories/`, `features/` e `utils/`, depois ligar um limite mínimo no CI
