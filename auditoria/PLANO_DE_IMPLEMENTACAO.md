@@ -272,7 +272,8 @@ Prints de cada tela para aprovação antes do PR (pedido de 06/12).
 
 Cliente:
 
-- [ ] **6.4** Meus agendamentos e Detalhes do agendamento no molde novo
+- [x] **6.4** Meus agendamentos e Detalhes do agendamento no molde novo
+  - Feito em 06/12 (prints aprovados): Meus agendamentos com `Tabs`, dia em sobretítulo + data em Playfair, atendimentos do dia em lista de cartão único (horário `.num` à esquerda, sessão de pacote no título), selos nas cores de status do admin, promoção com raio da escala e setas no canto, avaliação no `Modal`. Detalhes já estava no molde; os rótulos do cartão (Data e horário, Profissional, Local, Telefone, Total, Pagamento) passaram para `.eyebrow-sm`
 - [ ] **6.5** Um único componente de reagendar com `DayStrip` e horários em Manhã/Tarde/Noite. Substitui `_RescheduleSheet` e `AdminRescheduleSheet`, que passam a se chamar `*Modal` (S13)
 - [ ] **6.6** Opções de pagamento, Checkout, Cancelar e Avaliar, com sobretítulo e o botão final na `StickyActionBar`
 - [ ] **6.7** Fluxo de pacote (Detalhes, Escolher sessão, Confirmação) com `FlowSteps` e `StickyActionBar`

@@ -3261,12 +3261,13 @@ const enUS: Dict = {
   'cli.eval.saveError': 'Error saving review.',
 
   // Client — My Schedule
-  'cli.agenda.title': 'My Schedule',
+  'cli.agenda.title': 'My schedule',
   'cli.agenda.upcoming': 'Upcoming',
   'cli.agenda.history': 'History',
   'cli.agenda.emptyUpcoming': 'No upcoming appointments.',
   'cli.agenda.emptyHistory': 'No appointments in history.',
-  'cli.agenda.specialOffer': 'Special Offer',
+  'cli.agenda.offerEyebrow': 'From the clinic, for you',
+  'cli.agenda.specialOffer': 'Special offer',
   'cli.agenda.attended': 'Attended',
   'cli.agenda.missed': 'No-show',
   'cli.agenda.bookAgain': 'Book again',
@@ -3277,10 +3278,10 @@ const enUS: Dict = {
   'cli.agenda.prev': 'Previous',
   'cli.agenda.next': 'Next',
   'cli.agenda.slide': 'Slide',
-  'cli.agenda.yourReview': 'Your Review',
+  'cli.agenda.yourReview': 'Your review',
   'cli.agenda.comment': 'Comment',
   'cli.agenda.noWrittenComment': 'No written comment.',
-  'cli.agenda.sharedPhotos': 'Shared Photos',
+  'cli.agenda.sharedPhotos': 'Shared photos',
 
   // Client — Profile
   'cli.perfil.title': 'Profile',

@@ -3343,12 +3343,13 @@ const ptBR: Dict = {
   'cli.eval.saveError': 'Erro ao salvar avaliação.',
 
   // Cliente — Minha Agenda
-  'cli.agenda.title': 'Minha Agenda',
+  'cli.agenda.title': 'Minha agenda',
   'cli.agenda.upcoming': 'Próximos',
   'cli.agenda.history': 'Histórico',
   'cli.agenda.emptyUpcoming': 'Nenhum agendamento próximo.',
   'cli.agenda.emptyHistory': 'Nenhum agendamento no histórico.',
-  'cli.agenda.specialOffer': 'Promoção Especial',
+  'cli.agenda.offerEyebrow': 'Da clínica para você',
+  'cli.agenda.specialOffer': 'Promoção especial',
   'cli.agenda.attended': 'Compareceu',
   'cli.agenda.missed': 'Faltou',
   'cli.agenda.bookAgain': 'Agendar novamente',
@@ -3359,10 +3360,10 @@ const ptBR: Dict = {
   'cli.agenda.prev': 'Anterior',
   'cli.agenda.next': 'Próxima',
   'cli.agenda.slide': 'Slide',
-  'cli.agenda.yourReview': 'Sua Avaliação',
+  'cli.agenda.yourReview': 'Sua avaliação',
   'cli.agenda.comment': 'Comentário',
   'cli.agenda.noWrittenComment': 'Sem comentário escrito.',
-  'cli.agenda.sharedPhotos': 'Fotos Compartilhadas',
+  'cli.agenda.sharedPhotos': 'Fotos compartilhadas',
 
   // Cliente — Perfil
   'cli.perfil.title': 'Perfil',
