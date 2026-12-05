@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { humanizeError } from '@/lib/errors';
+import { phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 
 const LOTE = 50;
@@ -231,7 +232,7 @@ export default function AdminImportarClientesPage() {
 
             {linhas && mapa && (
               <>
-                <SecaoForm eyebrow={t('imp.passoColunas')} titulo={t('imp.passoColunas')}>
+                <SecaoForm eyebrow={t('imp.passo2')} titulo={t('imp.passoColunas')}>
                   <div className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
                     {CAMPOS.map((campo) => (
                       <div key={campo}>
@@ -275,7 +276,7 @@ export default function AdminImportarClientesPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold text-ink">{l.nome || t('common.naoInformado')}</span>
                           <span className="num block truncate text-ink-muted">
-                            {[l.telefone, l.email].filter(Boolean).join(' · ')}
+                            {[l.telefone && phoneMask(l.telefone), l.email].filter(Boolean).join(' · ')}
                           </span>
                         </span>
                         <span className="w-full sm:w-auto">
