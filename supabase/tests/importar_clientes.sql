@@ -219,6 +219,25 @@ SELECT pg_temp.ok('E6 o app não chama as funções sem login',
     AND NOT has_function_privilege('anon', 'public.definir_email_cliente(uuid, uuid, text)', 'EXECUTE'));
 
 -- ---------------------------------------------------------------------------
+-- M. Cadastro manual sem e-mail (mesmo e-mail interno da importação)
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.como(pg_temp.id('p1'));
+SELECT pg_temp.ok('M1 equipe cadastra cliente sem e-mail',
+    pg_temp.chamar(format('INSERT INTO _ctx SELECT %L, public.cadastrar_cliente_clinica(%L, %L, %L, %L, %L)',
+        'manual', pg_temp.id('c1'), '', 'Senha-Forte-123', 'Manual Sem Email', '11955555430')) IS NULL);
+SELECT pg_temp.ok('M2 e-mail só com espaços também vira o interno',
+    pg_temp.chamar(format('INSERT INTO _ctx SELECT %L, public.cadastrar_cliente_clinica(%L, %L, %L, %L, %L)',
+        'manual2', pg_temp.id('c1'), '   ', 'Senha-Forte-123', 'Manual Dois', '11955555431')) IS NULL);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+SELECT pg_temp.ok('M3 cliente criada com e-mail interno e vinculada à clínica',
+    public.fn_email_importado((SELECT email FROM public.perfis WHERE id = pg_temp.id('manual')))
+    AND public.fn_email_importado((SELECT email FROM public.perfis WHERE id = pg_temp.id('manual2')))
+    AND pg_temp.id('manual') <> pg_temp.id('manual2')
+    AND EXISTS (SELECT 1 FROM public.clinica_clientes
+                 WHERE clinica_id = pg_temp.id('c1') AND cliente_id = pg_temp.id('manual')));
+
+-- ---------------------------------------------------------------------------
 -- Resultado (o erro desfaz tudo)
 -- ---------------------------------------------------------------------------
 DO $$
