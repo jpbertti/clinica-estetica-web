@@ -46,7 +46,7 @@ import type {
   ServiceModel,
 } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { currency } from '@/utils/format';
+import { currency, parseData } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { PageHeader } from '@/components/common/PageHeader';
 import { COLOR_ACCENT, COLOR_ERROR, COLOR_INK, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
@@ -575,7 +575,7 @@ const ServiceCard = ({
               {service.dataFimPromocao && (
                 <span className="text-xs font-semibold text-accent">
                   {t('cli.svcs.offerValidUntil')}
-                  {new Date(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit' })}
+                  {parseData(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit' })}
                 </span>
               )}
             </>
@@ -665,7 +665,7 @@ function PackageCard({
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3 text-accent-bright" />
                   <p className="text-xs font-semibold text-accent">
-                    {t('cli.svcs.offerValidUntil')}{new Date(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    {t('cli.svcs.offerValidUntil')}{parseData(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}

@@ -132,7 +132,7 @@ export default function PacoteConfirmacaoPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-divider px-5 py-4">
-                <span className="text-sm font-semibold text-ink">{t('apd.totalPackage')}</span>
+                <span className="eyebrow-sm">{t('apd.totalPackage')}</span>
                 <span className="flex items-baseline gap-2">
                   {promo && (
                     <span className="num text-sm text-ink-muted line-through">{currency(pacote.valorTotal)}</span>
@@ -188,7 +188,7 @@ export default function PacoteConfirmacaoPage() {
                     >
                       <Avatar src={p.avatarUrl} name={p.nomeCompleto} size={40} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-semibold text-primary">{p.nomeCompleto}</p>
+                        <p className="font-display text-lg font-bold text-primary">{p.nomeCompleto}</p>
                         <p className="text-sm text-ink-muted">{p.cargo ?? t('bk.specialist')}</p>
                       </div>
                       <span

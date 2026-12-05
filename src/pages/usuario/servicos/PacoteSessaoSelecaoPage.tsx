@@ -165,8 +165,8 @@ export default function PacoteSessaoSelecaoPage() {
             <div className="flex items-center gap-3 border-t border-divider px-5 py-3">
               <Avatar src={profissional.avatarUrl} name={profissional.nomeCompleto} size={32} />
               <div className="min-w-0 flex-1">
-                <p className="meta-label">{t('common.profissional')}</p>
-                <p className="truncate text-sm font-semibold text-primary">{profissional.nomeCompleto}</p>
+                <p className="eyebrow-sm">{t('common.profissional')}</p>
+                <p className="truncate font-display text-base font-bold text-primary">{profissional.nomeCompleto}</p>
               </div>
             </div>
           </section>
@@ -344,11 +344,13 @@ function SessionRow({
     const dia = semPonto(dt.toLocaleDateString(lang, { weekday: 'short' }));
     const data = `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${semPonto(dt.toLocaleDateString(lang, { day: 'numeric', month: 'short' }))}`;
     const hora = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-    const prof = appointment!.profissionalNome ?? profissional.nomeCompleto;
+    // O profissional do pacote já está no topo da tela: só aparece aqui se for outro.
+    const prof = appointment!.profissionalNome;
+    const outroProf = prof && prof !== profissional.nomeCompleto;
     subtitulo = (
       <>
-        <span className="num">{data}</span> · <span className="num">{hora}</span> ·{' '}
-        {prof}
+        <span className="num">{data}</span> · <span className="num">{hora}</span>
+        {outroProf && <> · {prof}</>}
       </>
     );
     selo = statusSelo(appointment!.status, t);
@@ -381,31 +383,31 @@ function SessionRow({
         {icone}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn('text-base font-semibold', bloqueada ? 'text-ink-muted' : 'text-primary')}>
+        <p className={cn('font-display text-lg font-bold', bloqueada ? 'text-ink-muted' : 'text-primary')}>
           {t('apd.session')} <span className="num">{sessaoNumero}</span>
         </p>
         <p className="text-sm text-ink-muted">{subtitulo}</p>
+        {selo && (
+          <span className={cn('mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold', selo.cls)}>{selo.texto}</span>
+        )}
       </div>
-      {selo && (
-        <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', selo.cls)}>{selo.texto}</span>
-      )}
       {!disabled && <ChevronRight className="h-5 w-5 shrink-0 text-accent-bright" />}
     </button>
   );
 }
 
-/** Selo do status em caixa normal (sem maiúsculas), na cor do estado. */
+/** Selo do status em caixa normal (sem maiúsculas), nas mesmas cores de Meus agendamentos. */
 function statusSelo(s: string, t: (k: string) => string): { texto: string; cls: string } {
   switch (s.toLowerCase()) {
     case 'reservado':
-      return { texto: t('cli.sess.statusReserved'), cls: 'bg-accent/10 text-accent' };
+      return { texto: t('cli.sess.statusReserved'), cls: 'bg-soft-gold text-accent' };
     case 'pendente':
-      return { texto: t('status.pendente'), cls: 'bg-accent/10 text-accent' };
+      return { texto: t('cli.agenda.waiting'), cls: 'bg-status-warning-light text-status-warning' };
     case 'confirmado':
-      return { texto: t('status.confirmado'), cls: 'bg-status-info-light text-status-info' };
+      return { texto: t('status.confirmado'), cls: 'bg-status-success-light text-status-success' };
     case 'finalizado':
     case 'concluido':
-      return { texto: t('apd.statusFinished'), cls: 'bg-primary/10 text-primary' };
+      return { texto: t('apd.statusFinished'), cls: 'bg-status-info-light text-status-info' };
     case 'cancelado':
       return { texto: t('status.cancelado'), cls: 'bg-status-error-light text-status-error' };
     case 'falta':
