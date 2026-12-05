@@ -150,11 +150,12 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`components/layouts/nav/`). Cada shell só diz quais itens tem. Ninguém monta topo, menu ou barra de baixo à mão. O teste `src/theme/navegacao.test.ts` cobra.
 
 ### Celular: barra de baixo
-- `TabBar`: até 5 posições iguais, ícone de 20px com rótulo curto (`text-xs`). A ativa fica em verde, em seminegrito, com o ponto dourado em cima. As outras ficam em `ink-muted`.
+- `TabBar`: pílula de vidro solta do rodapé (16px de folga nas laterais e embaixo), `rounded-3xl`, branca translúcida com desfoque (`bg-bg-card/75 backdrop-blur-xl`). Atrás dela, uma faixa de vidro leve (`bg-bg/40 backdrop-blur-md`, que some para cima) borra o conteúdo que passa por baixo.
+- Até 5 posições iguais, ícone de 20px com rótulo curto (`text-xs`). A ativa ganha fundo verde (`bg-primary`, `rounded-2xl`) com ícone e rótulo brancos, em seminegrito. As outras ficam em `ink-muted`.
 - Sobrou item? A 5ª posição é **Mais**, que abre um modal centralizado com o resto em blocos de duas colunas (nunca gaveta lateral nem folha que sobe de baixo). Se a tela atual está dentro do "Mais", ele fica ativo.
 - Itens por perfil: **admin** Painel · Agenda · Clientes · Caixa · Mais; **profissional** Início · Agenda · Relatórios · Perfil; **cliente** Clínicas · Agendamentos · Perfil; **super admin** Painel · Clínicas · Clientes · Cupons.
 - A barra **some** no login e no cadastro (que não têm shell) e nas telas de fluxo e de resultado (agendar, pagar, sucesso, avaliar, sair), passadas em `semBarraEm`. Nelas a saída é o botão da própria tela.
-- A barra publica a altura em `--bottom-nav-h`. A `StickyActionBar` e o botão flutuante param logo acima dela.
+- A barra publica a altura em `--bottom-nav-h` (a pílula mais a folga de baixo). A `StickyActionBar` e o botão flutuante param logo acima dela.
 
 ### Tablet e computador: menu lateral
 - `SideNav` a partir de `md`: fechado mostra só os ícones (80px) e abre ao passar o mouse. O ☰ fixa aberto (256px, lembrado no aparelho). O item ativo tem fundo `primary-50` e o mesmo ponto dourado. "Sair" fica no rodapé.

@@ -8,11 +8,15 @@ import { useBottomNavOffset } from '../useBottomNavOffset';
 import { navAtivo, type NavItem } from './types';
 
 /**
- * Barra de baixo do celular (DESIGN.md › Navegação). Até 5 posições, todas iguais:
- * ícone + rótulo curto; a ativa fica em verde com o ponto dourado em cima.
+ * Barra de baixo do celular (DESIGN.md › Navegação): pílula de vidro solta do rodapé,
+ * com uma faixa desfocada atrás. Até 5 posições, todas iguais: ícone + rótulo curto;
+ * a ativa ganha fundo verde e fica branca.
  * Com `mais`, a última posição abre um modal com o resto do menu.
  * Some a partir do tablet (md), onde o menu é lateral.
  */
+/** Some de cima para baixo: o vidro começa transparente e fica cheio perto do rodapé. */
+const FAIXA = 'linear-gradient(in oklch to top, black 45%, transparent)';
+
 export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) {
   const t = useT();
   const { pathname } = useLocation();
@@ -28,16 +32,18 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
       <nav
         ref={navRef}
         aria-label={t('nav.principal')}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-divider bg-bg-card pb-[env(safe-area-inset-bottom)] shadow-nav md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        <div className="mx-auto flex max-w-md items-stretch">
+        {/* Faixa de vidro: borra o que passa por trás, para o olhar ir para a barra. */}
+        <div aria-hidden className="absolute inset-x-0 -top-6 bottom-0 bg-bg/40 backdrop-blur-md" style={{ WebkitMaskImage: FAIXA, maskImage: FAIXA }} />
+        <div className="pointer-events-auto relative mx-auto flex max-w-md items-stretch gap-1 rounded-3xl border border-white/60 bg-bg-card/75 p-1.5 shadow-elev backdrop-blur-xl">
           {items.map((it) => (
-            <NavLink key={it.to} to={it.to} end={it.end} className="flex-1" data-guia={it.to}>
+            <NavLink key={it.to} to={it.to} end={it.end} className="min-w-0 flex-1 rounded-2xl" data-guia={it.to}>
               {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive} />}
             </NavLink>
           ))}
           {mais && (
-            <button type="button" onClick={() => setMaisAberto(true)} className="flex-1" aria-haspopup="dialog" data-guia="mais">
+            <button type="button" onClick={() => setMaisAberto(true)} className="min-w-0 flex-1 rounded-2xl" aria-haspopup="dialog" data-guia="mais">
               <Aba icon={MoreHorizontal} rotulo={t('nav.mais')} ativo={maisAtivo} />
             </button>
           )}
@@ -76,17 +82,10 @@ function Aba({ icon: Icon, rotulo, ativo }: { icon: NavItem['icon']; rotulo: str
   return (
     <span
       className={cn(
-        'press relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors duration-fast',
-        ativo ? 'font-semibold text-primary' : 'font-medium text-ink-muted hover:text-primary',
+        'press flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs transition-colors duration-fast',
+        ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink-muted hover:text-primary',
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'absolute top-1.5 h-1 w-1 rounded-full bg-accent transition-opacity duration-fast',
-          ativo ? 'opacity-100' : 'opacity-0',
-        )}
-      />
       <Icon className="h-5 w-5" />
       <span className="max-w-full truncate px-1">{rotulo}</span>
     </span>
