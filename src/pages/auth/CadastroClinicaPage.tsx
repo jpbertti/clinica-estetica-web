@@ -46,6 +46,19 @@ function slugify(s: string) {
     .slice(0, 60);
 }
 
+/** Como `slugify`, mas mantém o hífen do fim enquanto a pessoa digita: sem
+ *  isso, "bella-pele" digitado letra a letra virava "bellapele". O hífen que
+ *  sobrar sai quando o campo perde o foco. */
+function slugDigitado(s: string) {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-/, '')
+    .slice(0, 60);
+}
+
 type Step = 1 | 2 | 3 | 4;
 
 /** Rascunho do cadastro guardado na aba (sem a senha), para o F5 não apagar tudo. */
@@ -514,9 +527,10 @@ export default function CadastroClinicaPage() {
                     value={clinicaSlug}
                     onChange={(e) => {
                       setSlugManuallyEdited(true);
-                      setClinicaSlug(slugify(e.target.value));
+                      setClinicaSlug(slugDigitado(e.target.value));
                       clearError('clinicaSlug');
                     }}
+                    onBlur={() => setClinicaSlug((s) => slugify(s))}
                     leftIcon={<LinkIcon className="h-4 w-4" />}
                     autoCapitalize="none"
                     hint={`${t('reg.slugHintPrefix')}${window.location.host}/c/${clinicaSlug || t('reg.slugFallback')}`}

@@ -1,0 +1,158 @@
+// Fase 3, item 3.4: checkout do agendamento. Pix com QR e espera da
+// confirmação, cartão pela página do Asaas, sinal, recompensa de fidelidade
+// (desfeita se a cobrança falha) e clínica sem pagamento online.
+import { screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
+const pag = vi.hoisted(() => ({
+  getConfigPublica: vi.fn(),
+  processPayment: vi.fn(),
+  pixPendente: vi.fn(),
+  cartaoPendente: vi.fn(),
+  getTransacaoStatus: vi.fn(),
+}));
+vi.mock('@/repositories/pagamentos', () => ({ pagamentosRepo: pag }));
+const fid = vi.hoisted(() => ({ listRedeemable: vi.fn(), resgatar: vi.fn(), desfazerResgate: vi.fn() }));
+vi.mock('@/repositories/fidelidade', () => ({ fidelidadeRepo: fid }));
+
+import { useAuth } from '@/stores/auth';
+import CheckoutPage from './CheckoutPage';
+
+const CFG = { ativo: true, provedor: 'asaas', aceitaPix: true, aceitaCartao: true, permiteSinal: true, percentualSinal: 30 };
+const RESERVA = { serviceId: 's1', serviceName: 'Limpeza de pele', priceValue: 200 };
+const DEZ_REAIS = { id: 'r1', titulo: 'R$ 50 de crédito', tipo: 'credito_reais', valor: 50, pontosCusto: 100, servicoId: null };
+
+let intervalos: Array<() => void>;
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAuth.setState({ userId: 'cl1' } as never);
+  pag.pixPendente.mockResolvedValue(null);
+  pag.cartaoPendente.mockResolvedValue(null);
+  fid.listRedeemable.mockResolvedValue({ rewards: [], saldo: 0 });
+  // A espera da confirmação é um setInterval de 4 s: o teste dispara na mão.
+  intervalos = [];
+  const real = globalThis.setInterval;
+  vi.spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void, ms?: number) => {
+    if (ms === 4000) {
+      intervalos.push(fn);
+      return 0 as never;
+    }
+    return real(fn, ms);
+  }) as typeof setInterval);
+  window.open = vi.fn() as never;
+});
+afterEach(() => vi.restoreAllMocks());
+
+const abrir = (state: Record<string, unknown> = {}) =>
+  abrirTela(<CheckoutPage />, {
+    caminho: '/c/bella/checkout',
+    state: { bookingData: RESERVA, appointmentId: 'ag1', clinicaId: 'c1', payCfg: CFG, ...state },
+  });
+const pagar = (t: ReturnType<typeof abrirTela>) => t.user.click(screen.getByRole('button', { name: 'Pagar agora' }));
+const total = () => screen.getByText('Total a pagar').parentElement!.textContent!.replace(/\s/g, ' ');
+
+describe('checkout', () => {
+  it('sem agendamento no estado: avisa em vez de abrir a tela', () => {
+    abrirTela(<CheckoutPage />, { state: {} });
+    expect(screen.getByText('Dados do checkout não encontrados.')).toBeInTheDocument();
+  });
+
+  it('Pix: mostra o código e, quando o banco confirma, vai para o sucesso', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx1', pix: { payload: 'PIX-COPIA-E-COLA', qrBase64: 'qr' } });
+    pag.getTransacaoStatus.mockResolvedValue('confirmado');
+    const t = abrir();
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith({ appointmentId: 'ag1', metodo: 'pix', tipo: 'total', parcelas: 1 });
+    expect(await screen.findByText('PIX-COPIA-E-COLA')).toBeInTheDocument();
+    expect(t.onde()).toBeNull();
+    intervalos[0]();
+    await waitFor(() => expect(t.onde()).toBe('/sucesso-agendamento'));
+    expect(t.estado()).toEqual({ paid: true, sinal: false });
+    expect(pag.getTransacaoStatus).toHaveBeenCalledWith('tx1');
+  });
+
+  it('Pix que falhou: some o QR e avisa', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx1', pix: { payload: 'PIX-1', qrBase64: 'qr' } });
+    pag.getTransacaoStatus.mockResolvedValue('falhou');
+    const t = abrir();
+    await pagar(t);
+    await screen.findByText('PIX-1');
+    intervalos[0]();
+    await waitFor(() => expect(screen.queryByText('PIX-1')).toBeNull());
+    expect(toast.error).toHaveBeenCalledWith('Erro ao processar o pagamento.');
+  });
+
+  it('voltou à tela com um Pix de hoje: mostra o mesmo código', async () => {
+    pag.pixPendente.mockResolvedValue({ transacaoId: 'tx9', tipo: 'total', payload: 'PIX-DE-ANTES', qrBase64: 'qr' });
+    abrir();
+    expect(await screen.findByText('PIX-DE-ANTES')).toBeInTheDocument();
+  });
+
+  it('sinal: cobra só a porcentagem da clínica', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'confirmado' });
+    const t = abrir();
+    expect(total()).toContain('200,00');
+    await t.user.click(screen.getByRole('radio', { name: /Sinal/ }));
+    expect(total()).toContain('60,00');
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'sinal' }));
+    await waitFor(() => expect(t.onde()).toBe('/sucesso-agendamento'));
+    expect(t.estado()).toEqual({ paid: false, sinal: true });
+  });
+
+  it('cartão: abre a página do Asaas e espera a confirmação', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx2', linkPagamento: 'https://sandbox.asaas.com/i/abc' });
+    const t = abrir();
+    await t.user.click(screen.getByRole('tab', { name: /Cartão/ }));
+    await t.user.selectOptions(screen.getByRole('combobox'), '3');
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith({ appointmentId: 'ag1', metodo: 'cartao_credito', tipo: 'total', parcelas: 3 });
+    expect(window.open).toHaveBeenCalledWith('https://sandbox.asaas.com/i/abc', '_blank', 'noopener,noreferrer');
+    expect(await screen.findByRole('button', { name: /Abrir página de pagamento/ })).toBeInTheDocument();
+  });
+
+  it('cartão com link fora do Asaas: não abre e avisa', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx2', linkPagamento: 'https://golpe.com/pagar' });
+    const t = abrir();
+    await t.user.click(screen.getByRole('tab', { name: /Cartão/ }));
+    await pagar(t);
+    expect(window.open).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('Erro ao processar o pagamento.');
+  });
+
+  it('recompensa: desconta do total e é desfeita se a cobrança falhar', async () => {
+    fid.listRedeemable.mockResolvedValue({ rewards: [DEZ_REAIS], saldo: 150 });
+    pag.processPayment.mockResolvedValue({ ok: false, code: 'card_refused', message: 'Pagamento recusado.' });
+    const t = abrir();
+    await t.user.selectOptions(await screen.findByLabelText('Recompensa de fidelidade'), 'r1');
+    expect(total()).toContain('150,00');
+    await pagar(t);
+    expect(fid.resgatar).toHaveBeenCalledWith('c1', 'cl1', 'r1', 'ag1');
+    await waitFor(() => expect(fid.desfazerResgate).toHaveBeenCalledWith('ag1'));
+    expect(t.onde()).toBeNull();
+  });
+
+  it('serviço grátis de outro serviço não aparece entre as recompensas', async () => {
+    fid.listRedeemable.mockResolvedValue({
+      rewards: [DEZ_REAIS, { ...DEZ_REAIS, id: 'r2', tipo: 'servico_gratis', servicoId: 'outro', titulo: 'Massagem grátis' }],
+      saldo: 500,
+    });
+    abrir();
+    await screen.findByLabelText('Recompensa de fidelidade');
+    expect(screen.queryByRole('option', { name: /Massagem grátis/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /R\$ 50 de crédito/ })).toBeInTheDocument();
+  });
+
+  it('clínica sem pagamento online: avisa e segue com o pagamento no atendimento', async () => {
+    const t = abrir({ payCfg: { ...CFG, ativo: false } });
+    await t.user.click(screen.getByRole('button', { name: /Já paguei|Pagar agora/ }));
+    expect(pag.processPayment).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('Pagamento online indisponível nesta clínica. Você pode pagar no atendimento.');
+    expect(t.onde()).toBe('/sucesso-agendamento');
+    expect(t.estado()).toEqual({ paid: false, sinal: false });
+  });
+});
