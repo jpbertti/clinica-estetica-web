@@ -684,7 +684,7 @@ export type NfseStatus = 'pendente' | 'processando' | 'emitida' | 'erro' | 'canc
 export interface NfseConfigModel {
   clinicaId: string;
   ativo: boolean;
-  provedor: string; // focus_nfe | nfe_io | enotas | manual
+  provedor: string; // asaas | manual
   ambiente: NfseAmbiente;
   razaoSocial?: string | null;
   cnpj?: string | null;
@@ -693,6 +693,11 @@ export interface NfseConfigModel {
   codigoServico?: string | null;
   aliquotaIss: number;
   descricaoPadrao?: string | null;
+  /** O tomador retém o ISS (Asaas). */
+  reterIss: boolean;
+  /** Id do serviço na lista do Asaas (usa no lugar do código, se houver). */
+  servicoMunicipalId?: string | null;
+  servicoMunicipalNome?: string | null;
 }
 
 // ── Pagamento online (config por clínica — Modelo A) ───────────────────────
@@ -775,6 +780,7 @@ export interface NfseNotaModel {
   numero?: string | null;
   codigoVerificacao?: string | null;
   urlPdf?: string | null;
+  urlXml?: string | null;
   mensagem?: string | null;
   criadoEm?: string | null;
   // joins

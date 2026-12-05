@@ -19,11 +19,10 @@ import { currency, dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
+// Item 5.2: a nota sai pela conta Asaas da clínica (a de pagamentos).
 const PROVEDORES = [
-  { value: 'focus_nfe', label: 'Focus NFe' },
-  { value: 'nfe_io', label: 'NFe.io' },
-  { value: 'enotas', label: 'eNotas' },
-  { value: 'manual', label: 'Manual (sem integração)' },
+  { value: 'asaas', key: 'nfse.providerAsaas' },
+  { value: 'manual', key: 'nfse.providerManual' },
 ];
 const REGIMES = [
   { value: 'simples_nacional', label: 'Simples Nacional' },
@@ -41,7 +40,7 @@ const STATUS: Record<string, { key: string; tone: 'success' | 'warning' | 'error
 
 const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
   ativo: false,
-  provedor: 'focus_nfe',
+  provedor: 'asaas',
   ambiente: 'homologacao',
   razaoSocial: '',
   cnpj: '',
@@ -50,6 +49,9 @@ const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
   codigoServico: '',
   aliquotaIss: 0,
   descricaoPadrao: '',
+  reterIss: false,
+  servicoMunicipalId: '',
+  servicoMunicipalNome: '',
 };
 
 export default function AdminNfsePage() {
@@ -73,7 +75,8 @@ export default function AdminNfsePage() {
         if (cancel) return;
         if (c) {
           const { clinicaId: _omit, ...rest } = c;
-          setCfg(rest);
+          // Provedores antigos (Focus, NFe.io, eNotas) nunca emitiram: viram Asaas.
+          setCfg({ ...rest, provedor: rest.provedor === 'manual' ? 'manual' : 'asaas' });
         }
         setNotas(ns);
       })
@@ -126,23 +129,27 @@ export default function AdminNfsePage() {
                 <select id="nfse-provedor" className="input-field" value={cfg.provedor} onChange={(e) => set('provedor', e.target.value)}>
                   {PROVEDORES.map((p) => (
                     <option key={p.value} value={p.value}>
-                      {p.value === 'manual' ? t('nfse.providerManual') : p.label}
+                      {t(p.key)}
                     </option>
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="label" htmlFor="nfse-ambiente">{t('pag.environment')}</label>
-                <select
-                  id="nfse-ambiente"
-                  className="input-field"
-                  value={cfg.ambiente}
-                  onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}
-                >
-                  <option value="homologacao">{t('nfse.homolog')}</option>
-                  <option value="producao">{t('pag.production')}</option>
-                </select>
-              </div>
+              {cfg.provedor === 'asaas' ? (
+                <p className="self-end text-sm text-ink-muted">{t('nfse.asaasEnvNote')}</p>
+              ) : (
+                <div>
+                  <label className="label" htmlFor="nfse-ambiente">{t('pag.environment')}</label>
+                  <select
+                    id="nfse-ambiente"
+                    className="input-field"
+                    value={cfg.ambiente}
+                    onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}
+                  >
+                    <option value="homologacao">{t('nfse.homolog')}</option>
+                    <option value="producao">{t('pag.production')}</option>
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         </SecaoForm>
@@ -189,6 +196,31 @@ export default function AdminNfsePage() {
               value={String(cfg.aliquotaIss ?? 0)}
               onChange={(e) => set('aliquotaIss', Number(e.target.value) || 0)}
             />
+            <div className="sm:col-span-2">
+              <Input
+                label={t('nfse.serviceName')}
+                value={cfg.servicoMunicipalNome ?? ''}
+                onChange={(e) => set('servicoMunicipalNome', e.target.value)}
+                placeholder={t('nfse.serviceNamePlaceholder')}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Input
+                label={t('nfse.serviceId')}
+                value={cfg.servicoMunicipalId ?? ''}
+                onChange={(e) => set('servicoMunicipalId', e.target.value)}
+                hint={t('nfse.serviceIdHint')}
+              />
+            </div>
+            <div className="sm:col-span-2 overflow-hidden rounded-xl border border-divider">
+              <LinhaInterruptor
+                icone={<FileCheck2 />}
+                titulo={t('nfse.retainIss')}
+                descricao={cfg.reterIss ? t('nfse.retainIssOn') : t('nfse.retainIssOff')}
+                ligado={cfg.reterIss}
+                onToggle={() => set('reterIss', !cfg.reterIss)}
+              />
+            </div>
             <div className="sm:col-span-2">
               <Textarea
                 label={t('nfse.defaultDesc')}

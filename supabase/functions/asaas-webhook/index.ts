@@ -2,7 +2,7 @@
 // Edge Function: asaas-webhook
 // ----------------------------------------------------------------------------
 // Recebe os eventos de pagamento da conta Asaas de CADA clínica e atualiza a
-// transação + agendamento.
+// transação + agendamento. Os de nota fiscal (INVOICE_*) atualizam a NFS-e.
 //
 // O webhook é cadastrado automaticamente pela função payment-config quando o
 // admin salva a chave de API:
@@ -18,12 +18,13 @@
 // A regra está em handler.ts (testada em src/edge/asaasWebhook.test.ts).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { getPayment } from '../_shared/asaas.ts';
+import { consultarNota, getPayment } from '../_shared/asaas.ts';
 import { processarWebhook } from './handler.ts';
 
 Deno.serve((req: Request) =>
   processarWebhook(req, {
     svc: createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!),
     getPayment,
+    getInvoice: consultarNota,
   }),
 );

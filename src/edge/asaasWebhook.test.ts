@@ -16,12 +16,22 @@ type Cenario = {
   eventosJaVistos?: string[];
   erroEvento?: { code?: string; message: string };
   erroRpc?: { message: string };
+  nota?: Record<string, unknown> | null;
 };
 
 let getPayment: ReturnType<typeof vi.fn>;
+let getInvoice: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   getPayment = vi.fn(async () => ({ id: 'pay-1', status: 'RECEIVED', value: 200 }));
+  getInvoice = vi.fn(async () => ({
+    id: 'inv_1',
+    status: 'AUTHORIZED',
+    number: '77',
+    validationCode: 'XYZ',
+    pdfUrl: 'https://asaas.test/n.pdf',
+    xmlUrl: 'https://asaas.test/n.xml',
+  }));
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -30,6 +40,10 @@ function montar(c: Cenario = {}) {
   const banco = supabaseFalso(
     {
       asaas_webhook_eventos: (c.eventosJaVistos ?? []).map((id) => ({ evento_id: id })),
+      nfse_notas:
+        c.nota === null
+          ? []
+          : [{ id: 'nota-1', clinica_id: CLINICA, externo_id: 'inv_1', status: 'processando', ...(c.nota ?? {}) }],
       pagamentos_transacoes:
         c.tx === null
           ? []
@@ -64,7 +78,11 @@ function montar(c: Cenario = {}) {
       },
     },
   );
-  const deps: DepsWebhook = { svc: banco.svc, getPayment: getPayment as unknown as DepsWebhook['getPayment'] };
+  const deps: DepsWebhook = {
+    svc: banco.svc,
+    getPayment: getPayment as unknown as DepsWebhook['getPayment'],
+    getInvoice: getInvoice as unknown as DepsWebhook['getInvoice'],
+  };
   return { banco, deps };
 }
 
@@ -236,5 +254,49 @@ describe('asaas-webhook: erro genérico', () => {
     expect((await processarWebhook(aviso(PAGO), deps)).status).toBe(500);
     expect((await processarWebhook(aviso(PAGO), deps)).status).toBe(200);
     expect(confirmou(banco)).toBe(true);
+  });
+});
+
+// Fase 5, item 5.2: a prefeitura responde depois; o Asaas avisa pelo webhook.
+describe('asaas-webhook: nota fiscal', () => {
+  const NOTA_OK = { id: 'evt-n1', event: 'INVOICE_AUTHORIZED', invoice: { id: 'inv_1', status: 'AUTHORIZED' } };
+
+  it('nota autorizada: grava número, PDF e XML lidos do Asaas', async () => {
+    const { corpo, banco } = await enviar(NOTA_OK);
+    expect(corpo).toEqual({ ok: true, status: 'AUTHORIZED' });
+    expect(getInvoice).toHaveBeenCalledWith('producao', 'chave-secreta', 'inv_1');
+    expect(banco.tabelas.nfse_notas[0]).toMatchObject({
+      status: 'emitida',
+      numero: '77',
+      codigo_verificacao: 'XYZ',
+      url_pdf: 'https://asaas.test/n.pdf',
+      url_xml: 'https://asaas.test/n.xml',
+    });
+    expect(getPayment).not.toHaveBeenCalled();
+  });
+
+  it('o corpo diz autorizada, mas o Asaas diz erro: vale o Asaas', async () => {
+    getInvoice.mockResolvedValueOnce({ id: 'inv_1', status: 'ERROR', statusDescription: 'Alíquota inválida' });
+    const { banco } = await enviar(NOTA_OK);
+    expect(banco.tabelas.nfse_notas[0]).toMatchObject({ status: 'erro', mensagem: 'Alíquota inválida' });
+  });
+
+  it('nota de outra clínica (ou desconhecida) é ignorada', async () => {
+    const { corpo } = await enviar(NOTA_OK, { nota: { clinica_id: '99999999-2222-4333-8444-555555555555' } });
+    expect(corpo).toEqual({ ok: true, skipped: 'nota_not_found' });
+    expect(getInvoice).not.toHaveBeenCalled();
+  });
+
+  it('o mesmo aviso de nota duas vezes é processado uma vez', async () => {
+    const { corpo } = await enviar(NOTA_OK, { eventosJaVistos: ['c:evt-n1'] });
+    expect(corpo).toEqual({ ok: true, duplicate: true });
+    expect(getInvoice).not.toHaveBeenCalled();
+  });
+
+  it('Asaas fora do ar: 500 e o aviso é liberado para o reenvio', async () => {
+    getInvoice.mockRejectedValueOnce(new Error('timeout'));
+    const { res, banco } = await enviar(NOTA_OK);
+    expect(res.status).toBe(500);
+    expect(banco.tabelas.asaas_webhook_eventos).toEqual([]);
   });
 });

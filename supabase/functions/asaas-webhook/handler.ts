@@ -10,6 +10,7 @@ import type { AsaasAmbiente } from '../_shared/asaas.ts';
 import { markAppointmentPaid, markAppointmentRefunded } from '../_shared/appointmentPayment.ts';
 import { valorRecebidoCobre } from '../_shared/pagamentoCliente.ts';
 import { isPaidStatus, isRefundStatus, safeEqual } from '../_shared/asaas.ts';
+import { aplicarNota } from '../_shared/nfse.ts';
 
 /** O que a função usa de fora. */
 export type DepsWebhook = {
@@ -18,6 +19,8 @@ export type DepsWebhook = {
   svc: any;
   /** Consulta da cobrança no Asaas (a de _shared/asaas.ts). */
   getPayment: typeof Asaas.getPayment;
+  /** Consulta da nota fiscal no Asaas (item 5.2). */
+  getInvoice: typeof Asaas.consultarNota;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,6 +58,8 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
   }
 
   const event: string = String(body?.event ?? '');
+  if (event.startsWith('INVOICE_')) return await tratarNota(body, event, clinicaId, ambiente, cfg.chave_api, deps);
+
   const paymentId: string | undefined = body?.payment?.id;
   if (!paymentId) return json({ ok: true, skipped: 'no_payment' });
 
@@ -119,6 +124,55 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
     // Libera o evento para o Asaas reenviar.
     await svc.from('asaas_webhook_eventos').delete().eq('evento_id', `c:${eventoId}`);
     console.error('[asaas-webhook] erro', e);
+    return json({ error: 'processing_failed' }, 500);
+  }
+}
+
+/**
+ * Aviso de nota fiscal (item 5.2): a prefeitura respondeu. Como no pagamento,
+ * o corpo não é confiável: a nota é reconsultada no Asaas.
+ */
+async function tratarNota(
+  // deno-lint-ignore no-explicit-any
+  body: any,
+  event: string,
+  clinicaId: string,
+  ambiente: AsaasAmbiente,
+  chave: string,
+  deps: DepsWebhook,
+): Promise<Response> {
+  const { svc } = deps;
+  const invoiceId: string | undefined = body?.invoice?.id;
+  if (!invoiceId) return json({ ok: true, skipped: 'no_invoice' });
+
+  const eventoId = String(body?.id ?? `${event}:${invoiceId}:${body?.invoice?.status ?? ''}`);
+  const { error: dupErr } = await svc.from('asaas_webhook_eventos').insert({
+    evento_id: `c:${eventoId}`,
+    origem: 'clinica',
+    clinica_id: clinicaId,
+    evento: event,
+    payment_id: invoiceId,
+  });
+  if (dupErr) {
+    if (dupErr.code === '23505') return json({ ok: true, duplicate: true });
+    return json({ error: 'db_error' }, 500);
+  }
+
+  try {
+    const { data: nota } = await svc
+      .from('nfse_notas')
+      .select('id')
+      .eq('clinica_id', clinicaId)
+      .eq('externo_id', invoiceId)
+      .maybeSingle();
+    if (!nota) return json({ ok: true, skipped: 'nota_not_found' });
+
+    const inv = await deps.getInvoice(ambiente, chave, invoiceId);
+    await aplicarNota(svc, nota.id, inv);
+    return json({ ok: true, status: inv.status });
+  } catch (e) {
+    await svc.from('asaas_webhook_eventos').delete().eq('evento_id', `c:${eventoId}`);
+    console.error('[asaas-webhook] nota', e);
     return json({ error: 'processing_failed' }, 500);
   }
 }

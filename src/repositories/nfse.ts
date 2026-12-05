@@ -1,10 +1,12 @@
 import { supabase } from '@/lib/supabase';
 import type { NfseConfigModel, NfseNotaModel, NfseStatus } from '@/types/models';
 
+export type AcaoNfse = 'emitir' | 'consultar' | 'cancelar';
+
 const mapConfig = (row: any): NfseConfigModel => ({
   clinicaId: row.clinica_id,
   ativo: !!row.ativo,
-  provedor: row.provedor ?? 'focus_nfe',
+  provedor: row.provedor ?? 'asaas',
   ambiente: row.ambiente ?? 'homologacao',
   razaoSocial: row.razao_social,
   cnpj: row.cnpj,
@@ -13,6 +15,9 @@ const mapConfig = (row: any): NfseConfigModel => ({
   codigoServico: row.codigo_servico,
   aliquotaIss: Number(row.aliquota_iss ?? 0),
   descricaoPadrao: row.descricao_padrao,
+  reterIss: !!row.reter_iss,
+  servicoMunicipalId: row.servico_municipal_id ?? null,
+  servicoMunicipalNome: row.servico_municipal_nome ?? null,
 });
 
 const mapNota = (row: any): NfseNotaModel => ({
@@ -27,6 +32,7 @@ const mapNota = (row: any): NfseNotaModel => ({
   numero: row.numero,
   codigoVerificacao: row.codigo_verificacao,
   urlPdf: row.url_pdf,
+  urlXml: row.url_xml ?? null,
   mensagem: row.mensagem,
   criadoEm: row.criado_em,
   clienteNome: row.cliente?.nome_completo ?? null,
@@ -55,6 +61,9 @@ export const nfseRepo = {
           codigo_servico: input.codigoServico ?? null,
           aliquota_iss: input.aliquotaIss ?? 0,
           descricao_padrao: input.descricaoPadrao ?? null,
+          reter_iss: !!input.reterIss,
+          servico_municipal_id: input.servicoMunicipalId?.trim() || null,
+          servico_municipal_nome: input.servicoMunicipalNome?.trim() || null,
         },
         { onConflict: 'clinica_id' },
       )
@@ -85,10 +94,10 @@ export const nfseRepo = {
   },
 
   /**
-   * Registra uma nota `pendente` e tenta acionar a Edge Function de emissão do
-   * provedor (`emitir-nfse`). Se a função ainda não estiver implantada, a nota
-   * permanece `pendente` com a mensagem — a emissão de fato será concluída quando
-   * o provedor estiver configurado em produção.
+   * Registra a nota (o banco só aceita com o atendimento pago e grava o valor
+   * pago e o cliente do atendimento) e pede a emissão ao Asaas pela Edge
+   * Function emitir-nfse. Devolve a nota como ficou; se a função recusar, o
+   * motivo sobe (a nota fica pendente e pode ser emitida de novo).
    */
   async emitir(input: {
     clinicaId: string;
@@ -114,14 +123,14 @@ export const nfseRepo = {
       .select('*')
       .single();
     if (error) throw error;
-    const nota = mapNota(data);
+    return nfseRepo.acao(data.id, 'emitir');
+  },
 
-    try {
-      const { error: fnErr } = await supabase.functions.invoke('emitir-nfse', { body: { notaId: nota.id } });
-      if (fnErr) throw fnErr;
-    } catch {
-      // Edge Function ainda não implantada — a nota fica pendente para processamento futuro.
-    }
-    return nota;
+  /** Emite de novo (pendente ou com erro), atualiza com a prefeitura ou cancela (admin). */
+  async acao(notaId: string, acao: AcaoNfse): Promise<NfseNotaModel> {
+    const { data, error } = await supabase.functions.invoke('emitir-nfse', { body: { notaId, acao } });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.message || 'Não foi possível falar com o emissor de notas.');
+    return mapNota(data.nota);
   },
 };

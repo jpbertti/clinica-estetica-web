@@ -1,5 +1,6 @@
 // Supabase falso, em memória, para testar as Edge Functions (handler.ts) sem
 // banco. Cobre o que elas usam: from().select/insert/update/delete com eq/in,
+// (update devolve as linhas mudadas, como com .select()),
 // maybeSingle/single, e rpc(). Guarda cada escrita e cada rpc para o teste
 // conferir.
 
@@ -89,7 +90,8 @@ export function supabaseFalso(tabelas: Record<string, Linha[]> = {}, opcoes: Opc
         const alvo = this.achadas();
         alvo.forEach((l) => Object.assign(l, this.valores));
         escritas.push({ op: 'update', tabela: this.tabela, valores: this.valores!, ids: alvo.map((l) => l.id) });
-        return { data: null, error: null };
+        // Como o update(...).select() do Supabase: devolve as linhas mudadas.
+        return { data: modo === 'um' ? (alvo[0] ?? null) : alvo, error: null };
       }
       if (this.op === 'delete') {
         const alvo = this.achadas();
