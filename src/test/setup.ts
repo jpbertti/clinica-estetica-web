@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+// findBy* e waitFor esperam até 5s (o padrão é 1s). Na suíte completa com
+// cobertura, a primeira tela de um arquivo às vezes passa de 1s e o teste
+// falhava sem bug nenhum (ex.: AdminCaixaPage.test).
+configure({ asyncUtilTimeout: 5000 });
 
 // Limpa o DOM montado após cada teste.
 afterEach(() => {
