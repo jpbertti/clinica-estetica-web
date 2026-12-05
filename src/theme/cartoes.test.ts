@@ -48,7 +48,6 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
 const RAIO_AVULSO_PENDENTE: Record<string, number> = {
   'components/common/LanguageSwitcher.tsx': 2,
   'pages/landing/LandingNovaPage.tsx': 6,
-  'pages/usuario/agenda/AgendaPage.tsx': 7,
   'pages/usuario/servicos/ServicoDetalhesPage.tsx': 3,
   'pages/usuario/servicos/ServicosPage.tsx': 12,
 };
@@ -88,7 +87,6 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'pages/admin/financeiro/AdminCaixaPage.tsx': 3,
   'pages/admin/produtos/AdminProdutosPage.tsx': 4,
   'pages/profissional/agenda/ProfissionalAgendaPage.tsx': 1,
-  'pages/usuario/agenda/AgendaPage.tsx': 1,
   'pages/usuario/agenda/AgendamentoPage.tsx': 3,
   'pages/usuario/agenda/ConfirmacaoAgendamentoPage.tsx': 1,
   'pages/usuario/perfil/AlterarSenhaPage.tsx': 1,

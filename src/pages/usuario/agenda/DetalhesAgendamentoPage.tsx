@@ -429,12 +429,12 @@ export default function DetalhesAgendamentoPage() {
 
               <div className="space-y-3 border-t border-divider px-5 py-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-ink">{totalLabel}</span>
+                  <span className="eyebrow-sm">{totalLabel}</span>
                   <span className="num text-xl font-bold text-primary">{totalValor}</span>
                 </div>
                 {!isPacote && (
                   <div className="flex items-center justify-between gap-3">
-                    <span className="meta-label">{t('apd.payment')}</span>
+                    <span className="eyebrow-sm">{t('apd.payment')}</span>
                     {isPaid ? (
                       <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
                         {formaPaga ? `${t('apd.paid')} · ${formaPaga}` : t('apd.paid')}
@@ -628,7 +628,7 @@ function Linha({
         {icone}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="meta-label">{label}</p>
+        <p className="eyebrow-sm">{label}</p>
         <p className={`text-base font-semibold ${destaque ? 'text-primary' : 'text-ink'} ${num ? 'num' : ''}`}>{valor}</p>
         {apoio && <p className="text-sm text-ink-muted">{apoio}</p>}
       </div>
