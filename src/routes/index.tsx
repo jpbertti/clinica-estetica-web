@@ -113,6 +113,7 @@ export const router = createBrowserRouter([
       { path: '/meus-produtos', element: lazyPage(() => import('@/pages/usuario/perfil/MeusProdutosPage')) },
       { path: '/fidelidade', element: lazyPage(() => import('@/pages/usuario/perfil/ClienteFidelidadePage')) },
       { path: '/perfil', element: lazyPage(() => import('@/pages/usuario/perfil/PerfilPage')) },
+      { path: '/pedidos-clinicas', element: lazyPage(() => import('@/pages/usuario/perfil/PedidosClinicasPage')) },
       { path: '/historico-avaliacoes', element: lazyPage(() => import('@/pages/usuario/perfil/HistoricoAvaliacoesPage')) },
       { path: '/ajuda-suporte', element: lazyPage(() => import('@/pages/usuario/perfil/AjudaSuportePage')) },
       { path: '/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },

@@ -255,6 +255,49 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- Regra de 06/12/2026: a clínica pode pedir até 3 vezes. Depois da 3ª recusa
+-- em 30 dias, só pede de novo quando a mais antiga delas fizer 30 dias.
+SELECT pg_temp.como(pg_temp.id('ar'));
+INSERT INTO _ctx VALUES ('conv3', public.solicitar_vinculo_cliente(pg_temp.id('c2'), pg_temp.id('cli1')));
+RESET ROLE;
+SELECT pg_temp.ok('C4 depois de 1 recusa a clínica pode pedir de novo', pg_temp.id('conv3') IS NOT NULL);
+SELECT pg_temp.como(pg_temp.id('cli1'));
+SELECT public.responder_vinculo_clinica(pg_temp.id('conv3'), false);
+RESET ROLE;
+SELECT pg_temp.como(pg_temp.id('ar'));
+INSERT INTO _ctx VALUES ('conv4', public.solicitar_vinculo_cliente(pg_temp.id('c2'), pg_temp.id('cli1')));
+RESET ROLE;
+SELECT pg_temp.ok('C5 depois de 2 recusas ainda pode pedir (3º pedido)', pg_temp.id('conv4') IS NOT NULL);
+SELECT pg_temp.como(pg_temp.id('cli1'));
+SELECT public.responder_vinculo_clinica(pg_temp.id('conv4'), false);
+RESET ROLE;
+SELECT pg_temp.como(pg_temp.id('ar'));
+DO $$
+DECLARE v_msg TEXT;
+BEGIN
+    BEGIN
+        PERFORM public.solicitar_vinculo_cliente(pg_temp.id('c2'), pg_temp.id('cli1'));
+    EXCEPTION WHEN OTHERS THEN v_msg := SQLERRM;
+    END;
+    PERFORM pg_temp.ok('C6 depois de 3 recusas o 4º pedido é barrado, com a data de liberação',
+                       v_msg LIKE '%3 pedidos%' AND v_msg ~ '[0-9]{2}/[0-9]{2}', v_msg);
+END $$;
+RESET ROLE;
+-- A recusa mais antiga passa de 30 dias: libera de novo.
+UPDATE public.clinica_cliente_pedidos SET respondido_em = now() - interval '31 days'
+ WHERE id = pg_temp.id('conv2');
+SELECT pg_temp.como(pg_temp.id('ar'));
+DO $$
+DECLARE v_ok BOOLEAN := true; v_msg TEXT;
+BEGIN
+    BEGIN
+        PERFORM public.solicitar_vinculo_cliente(pg_temp.id('c2'), pg_temp.id('cli1'));
+    EXCEPTION WHEN OTHERS THEN v_ok := false; v_msg := SQLERRM;
+    END;
+    PERFORM pg_temp.ok('C7 quando a recusa mais antiga faz 30 dias, pode pedir de novo', v_ok, v_msg);
+END $$;
+RESET ROLE;
+
 -- ---------------------------------------------------------------------------
 -- D. Caminhos legítimos que continuam funcionando
 -- ---------------------------------------------------------------------------
