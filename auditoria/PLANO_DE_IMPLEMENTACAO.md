@@ -217,10 +217,16 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [ ] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
   - SMTP do Auth (pré-requisito do 1.2)
   - Edge Function `send-email` com modelos: boas-vindas, confirmação de agendamento, recibo, fatura da assinatura, aviso de inadimplência e trial acabando
-- [ ] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
+- [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço
   - Emitir depois do pagamento e guardar o PDF e o XML
   - A tela `AdminNfsePage` já existe
+  - Feito em 06/12 com o Asaas (a conta de pagamentos da clínica):
+    - Migration `20261206000000_nfse_asaas.sql`: nota só com o atendimento pago, com o valor pago e o cliente do atendimento; uma nota viva por atendimento; id do Asaas único; retenção de ISS e serviço municipal na config.
+    - Edge Function `emitir-nfse` (emitir, consultar e cancelar; cancelar só o admin). Com pagamento online, a nota vai ligada à cobrança do Asaas. O cliente precisa de CPF.
+    - O `asaas-webhook` trata os avisos `INVOICE_*` e grava o número, o PDF e o XML (links do Asaas).
+    - Modal do atendimento com os estados reais: disponível depois do pagamento, tentar de novo, atualizar, PDF e XML.
+    - Para ligar: aplicar a migration, publicar `emitir-nfse` e `asaas-webhook`, preencher os dados fiscais e o certificado no painel do Asaas e salvar de novo a chave em Pagamentos (o webhook passa a receber os avisos de nota). Sem salvar de novo, o botão Atualizar busca o resultado.
 - [ ] **5.3 (AV) WhatsApp oficial:**
   - Terminar o provedor da Meta (Cloud API) com templates aprovados de lembrete, confirmação e cancelamento
   - Migrar `send-whatsapp-reminders` da Evolution API e deixar a Evolution só como opção

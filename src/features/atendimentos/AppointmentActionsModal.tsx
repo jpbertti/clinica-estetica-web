@@ -164,29 +164,53 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
     onChanged();
   };
 
+  // NFS-e (item 5.2): a mais nova manda; cancelada libera emitir de novo.
+  const nota = notas.find((n) => n.status !== 'cancelada') ?? null;
+
+  const avisarNota = (n: NfseNotaModel) => {
+    if (n.status === 'emitida') toast.success('NFS-e emitida.');
+    else if (n.status === 'erro') toast.error(n.mensagem || 'A prefeitura recusou a nota.');
+    else toast.success('NFS-e enviada. A prefeitura pode levar alguns minutos.');
+  };
+
   const emitirNfe = async () => {
     if (!clinicaId) return;
     setBusy(true);
     try {
-      await nfseRepo.emitir({
-        clinicaId,
-        agendamentoId: ag,
-        clienteId: appointment.clienteId,
-        descricao: appointment.servicoNome ?? 'Atendimento',
-        valor: appointment.valorTotal ?? 0,
-        criadoPor: actorId,
-      });
-      toast.success('NFS-e registrada. Processamento pendente do provedor.');
-      loadDocs();
+      const n =
+        nota && (nota.status === 'pendente' || nota.status === 'erro')
+          ? await nfseRepo.acao(nota.id, 'emitir')
+          : await nfseRepo.emitir({
+              clinicaId,
+              agendamentoId: ag,
+              clienteId: appointment.clienteId,
+              descricao: appointment.servicoNome ?? 'Atendimento',
+              valor: appointment.valorTotal ?? 0,
+              criadoPor: actorId,
+            });
+      avisarNota(n);
     } catch (e: any) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, 'Erro ao emitir NFS-e.'));
     } finally {
+      loadDocs();
       setBusy(false);
     }
   };
 
-  const notaEmitida = notas.find((n) => n.status === 'emitida' && n.urlPdf);
-  const notaPendente = notas.find((n) => n.status !== 'emitida');
+  const atualizarNfe = async () => {
+    if (!nota) return;
+    setBusy(true);
+    try {
+      const n = await nfseRepo.acao(nota.id, 'consultar');
+      if (n.status === 'processando') toast('Ainda na prefeitura. Tente de novo em alguns minutos.');
+      else avisarNota(n);
+    } catch (e: any) {
+      toast.error(humanizeError(e, 'Erro ao consultar a NFS-e.'));
+    } finally {
+      loadDocs();
+      setBusy(false);
+    }
+  };
 
   return (
     <>
@@ -279,19 +303,46 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
 
           {/* NFS-e */}
           <Section title="NFS-e">
-            {notaEmitida ? (
-              <a
-                href={notaEmitida.urlPdf ?? '#'}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-bg"
-              >
-                <Download className="h-4 w-4" /> Baixar NFS-e {notaEmitida.numero ? `nº ${notaEmitida.numero}` : ''}
-              </a>
-            ) : notaPendente ? (
-              <p className="px-3 py-2 text-sm text-ink-muted">NFS-e {notaPendente.status} (aguardando provedor).</p>
-            ) : (
+            {nota?.status === 'emitida' ? (
+              <>
+                {nota.urlPdf && (
+                  <a
+                    href={nota.urlPdf}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-bg"
+                  >
+                    <Download className="h-4 w-4" /> Baixar NFS-e {nota.numero ? `nº ${nota.numero}` : ''}
+                  </a>
+                )}
+                {nota.urlXml && (
+                  <a
+                    href={nota.urlXml}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-bg"
+                  >
+                    <Download className="h-4 w-4" /> XML
+                  </a>
+                )}
+                {nota.mensagem && <p className="px-3 py-1 text-xs text-ink-muted">{nota.mensagem}</p>}
+              </>
+            ) : nota?.status === 'processando' ? (
+              <>
+                <p className="px-3 py-2 text-sm text-ink-muted">NFS-e na prefeitura. Pode levar alguns minutos.</p>
+                <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Atualizar" onClick={atualizarNfe} disabled={busy} />
+              </>
+            ) : nota ? (
+              <>
+                <p className={`px-3 py-2 text-sm ${nota.status === 'erro' ? 'text-status-error' : 'text-ink-muted'}`}>
+                  {nota.status === 'erro' ? `Não emitida: ${nota.mensagem ?? 'erro no emissor.'}` : 'NFS-e ainda não enviada.'}
+                </p>
+                <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Tentar de novo" onClick={emitirNfe} disabled={busy} />
+              </>
+            ) : pago ? (
               <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Emitir NFS-e" onClick={emitirNfe} disabled={busy} />
+            ) : (
+              <p className="px-3 py-2 text-sm text-ink-muted">Disponível depois do pagamento.</p>
             )}
           </Section>
         </div>

@@ -35,7 +35,7 @@ async function asaasFetch(
   if (!res.ok) {
     const desc = json?.errors?.[0]?.description ?? `Asaas HTTP ${res.status}`;
     // Etapa que falhou (sem ids) — ajuda a diagnosticar sem expor dados.
-    const etapa = `${init?.method ?? 'GET'} ${path.split('?')[0].replace(/\/(pay|cus|sub|wh)_[A-Za-z0-9]+/g, '/:id')}`;
+    const etapa = `${init?.method ?? 'GET'} ${path.split('?')[0].replace(/\/(pay|cus|sub|wh|inv)_[A-Za-z0-9]+/g, '/:id')}`;
     console.error('[asaas]', res.status, etapa, JSON.stringify(json?.errors ?? json));
     throw new Error(`${desc} [${etapa} → ${res.status}]`);
   }
@@ -514,6 +514,13 @@ export const PAYMENT_WEBHOOK_EVENTS = [
   'PAYMENT_REFUNDED',
   'PAYMENT_REFUND_DENIED',
   'PAYMENT_CHARGEBACK_REQUESTED',
+  // Nota fiscal (item 5.2): a resposta da prefeitura chega depois.
+  'INVOICE_SYNCHRONIZED',
+  'INVOICE_AUTHORIZED',
+  'INVOICE_PROCESSING_CANCELLATION',
+  'INVOICE_CANCELED',
+  'INVOICE_CANCELLATION_DENIED',
+  'INVOICE_ERROR',
 ];
 
 export async function createWebhook(
@@ -552,3 +559,54 @@ export function randomToken(bytes = 32): string {
 /** Comparação de strings em tempo constante (tokens de webhook). */
 export { safeEqual } from './seguranca.ts';
 import { ErroParaUsuario } from './seguranca.ts';
+
+// ---------------------------------------------------------------------------
+// Nota fiscal de serviço (NFS-e), item 5.2. Docs: /v3/invoices
+// ---------------------------------------------------------------------------
+
+/** Nota no Asaas (só o que o app usa). */
+export interface AsaasInvoice {
+  id: string;
+  /** SCHEDULED | SYNCHRONIZED | AUTHORIZED | PROCESSING_CANCELLATION | CANCELED | CANCELLATION_DENIED | ERROR */
+  status: string;
+  statusDescription?: string | null;
+  number?: string | null;
+  validationCode?: string | null;
+  pdfUrl?: string | null;
+  xmlUrl?: string | null;
+}
+
+export interface CreateInvoiceInput {
+  /** Cobrança do Asaas (pagamento online) ou, sem ela, o cliente. */
+  payment?: string;
+  customer?: string;
+  serviceDescription: string;
+  observations: string;
+  value: number;
+  deductions: number;
+  /** YYYY-MM-DD */
+  effectiveDate: string;
+  municipalServiceId?: string;
+  municipalServiceCode?: string;
+  municipalServiceName: string;
+  externalReference: string;
+  taxes: { retainIss: boolean; iss: number; cofins: number; csll: number; inss: number; ir: number; pis: number };
+}
+
+/** Agenda a nota (o Asaas manda para a prefeitura na data informada). */
+export async function criarNota(ambiente: AsaasAmbiente, apiKey: string, input: CreateInvoiceInput): Promise<AsaasInvoice> {
+  return await asaasFetch(ambiente, apiKey, '/invoices', { method: 'POST', body: JSON.stringify(input) });
+}
+
+/** Manda a nota agendada para a prefeitura agora. */
+export async function emitirAgora(ambiente: AsaasAmbiente, apiKey: string, invoiceId: string): Promise<AsaasInvoice> {
+  return await asaasFetch(ambiente, apiKey, `/invoices/${encodeURIComponent(invoiceId)}/authorize`, { method: 'POST' });
+}
+
+export async function consultarNota(ambiente: AsaasAmbiente, apiKey: string, invoiceId: string): Promise<AsaasInvoice> {
+  return await asaasFetch(ambiente, apiKey, `/invoices/${encodeURIComponent(invoiceId)}`);
+}
+
+export async function cancelarNota(ambiente: AsaasAmbiente, apiKey: string, invoiceId: string): Promise<AsaasInvoice> {
+  return await asaasFetch(ambiente, apiKey, `/invoices/${encodeURIComponent(invoiceId)}/cancel`, { method: 'POST' });
+}

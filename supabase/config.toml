@@ -45,3 +45,7 @@ verify_jwt = true
 # ainda não tem login); o CAPTCHA e o limite de tentativas ficam no código.
 [functions.cadastrar-clinica]
 verify_jwt = true
+
+# emitir-nfse: a equipe da clínica emite/consulta/cancela a NFS-e → exige JWT.
+[functions.emitir-nfse]
+verify_jwt = true
