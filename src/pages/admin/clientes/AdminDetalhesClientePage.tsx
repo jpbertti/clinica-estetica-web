@@ -8,6 +8,7 @@ import {
   FileSignature,
   FileText,
   Images,
+  ShieldCheck,
   Layers,
   Mail,
   MessageSquare,
@@ -45,6 +46,7 @@ import type {
 import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
+import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -62,7 +64,7 @@ import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
 
-type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos' | 'fidelidade';
+type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos' | 'fidelidade' | 'acessos';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'forma.dinheiro',
@@ -249,6 +251,10 @@ export default function AdminDetalhesClientePage() {
           { id: 'termos', label: t('clidet.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
           { id: 'fotos', label: t('clidet.tabFotos'), icon: <Images className="h-4 w-4" /> },
           { id: 'fidelidade', label: t('nav.fidelidade'), icon: <Coins className="h-4 w-4" /> },
+          // Quem abriu o prontuário: só o admin vê (LGPD).
+          ...(!isProf && isAdmin()
+            ? [{ id: 'acessos' as const, label: t('clidet.tabAcessos'), icon: <ShieldCheck className="h-4 w-4" /> }]
+            : []),
         ]}
       />
 
@@ -331,6 +337,10 @@ export default function AdminDetalhesClientePage() {
 
       {tab === 'fidelidade' && clinicaAtivaId && id && (
         <ClientLoyaltyTab clinicaId={clinicaAtivaId} clienteId={id} />
+      )}
+
+      {tab === 'acessos' && clinicaAtivaId && id && (
+        <AcessosProntuario clinicaId={clinicaAtivaId} clienteId={id} />
       )}
 
       {actionAppt && (

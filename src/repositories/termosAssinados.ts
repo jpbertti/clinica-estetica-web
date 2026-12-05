@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { TermoAssinadoInput, TermoAssinadoModel } from '@/types/models';
 
 const SELECT = `
@@ -25,6 +26,12 @@ const mapRow = (row: any): TermoAssinadoModel => ({
   dataHora: row.agendamento?.data_hora ?? null,
 });
 
+/** Avisa o log de acesso (LGPD) do que chegou à tela. */
+function lidos<T extends { id: string }>(rows: T[]): T[] {
+  void auditoriaAcessoRepo.registrarLeitura('termo', rows.map((r) => r.id));
+  return rows;
+}
+
 export const termosAssinadosRepo = {
   async listByClient(clienteId: string): Promise<TermoAssinadoModel[]> {
     const { data, error } = await supabase
@@ -33,7 +40,7 @@ export const termosAssinadosRepo = {
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map(mapRow);
+    return lidos((data ?? []).map(mapRow));
   },
 
   async listByAppointment(agendamentoId: string): Promise<TermoAssinadoModel[]> {
@@ -43,13 +50,13 @@ export const termosAssinadosRepo = {
       .eq('agendamento_id', agendamentoId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map(mapRow);
+    return lidos((data ?? []).map(mapRow));
   },
 
   async getById(id: string): Promise<TermoAssinadoModel | null> {
     const { data, error } = await supabase.from('termos_assinados').select(SELECT).eq('id', id).maybeSingle();
     if (error) throw error;
-    return data ? mapRow(data) : null;
+    return data ? lidos([mapRow(data)])[0] : null;
   },
 
   async create(input: TermoAssinadoInput): Promise<TermoAssinadoModel> {
