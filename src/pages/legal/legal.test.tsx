@@ -1,7 +1,9 @@
 // Fase 4, itens 4.2 e 4.3: as páginas dos documentos legais abrem completas.
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 import TermosClinicaPage from './TermosClinicaPage';
 import AcordoDadosPage from './AcordoDadosPage';
 import PoliticaPrivacidadePage from './PoliticaPrivacidadePage';
