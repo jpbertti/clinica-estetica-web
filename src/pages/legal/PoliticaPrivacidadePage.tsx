@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import { CONSENT_VERSION } from '@/features/lgpd/consent';
+import { EMPRESA } from '@/config/empresa';
 import { useT } from '@/i18n';
 
 export default function PoliticaPrivacidadePage() {
@@ -46,15 +47,36 @@ export default function PoliticaPrivacidadePage() {
           <Section title={t('legal.priv.s3t')}>{t('legal.priv.s3b')}</Section>
           <Section title={t('legal.priv.s4t')}>{t('legal.priv.s4b')}</Section>
           <Section title={t('legal.priv.s5t')}>{t('legal.priv.s5b')}</Section>
-          <Section title={t('legal.priv.s6t')}>{t('legal.priv.s6b')}</Section>
+          <Section title={t('legal.priv.s6t')}>
+            <p>{t('legal.priv.s6b')}</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>{t('legal.priv.s6l1')}</li>
+              <li>{t('legal.priv.s6l2')}</li>
+              <li>{t('legal.priv.s6l3')}</li>
+              <li>{t('legal.priv.s6l4')}</li>
+              <li>{t('legal.priv.s6l5')}</li>
+              <li>{t('legal.priv.s6l6')}</li>
+              <li>{t('legal.priv.s6l7')}</li>
+            </ul>
+            <p className="mt-2">{t('legal.priv.s6seg')}</p>
+          </Section>
           <Section title={t('legal.priv.s7t')}>{t('legal.priv.s7b')}</Section>
-          <Section title={t('legal.priv.s8t')}>{t('legal.priv.s8b')}</Section>
+          <Section title={t('legal.priv.s8t')}>
+            {EMPRESA.dpoEmail
+              ? t('legal.priv.s8bDpo', { nome: EMPRESA.dpoNome || t('legal.priv.dpoSemNome'), email: EMPRESA.dpoEmail })
+              : t('legal.priv.s8b')}
+          </Section>
           <Section title={t('legal.priv.s9t')}>{t('legal.priv.s9b')}</Section>
 
           <p className="text-sm text-ink-muted">
             {t('legal.priv.footerA')}
             <Link to="/termos" className="font-semibold text-primary hover:underline">{t('legal.termsTitle')}</Link>
-            {t('legal.priv.footerB')}
+            {t('legal.priv.footerB')}{' '}
+            {t('legal.priv.footerClinics')}
+            <Link to="/termos-clinica" className="font-semibold text-primary hover:underline">{t('reg.acceptClinicTerms')}</Link>
+            {t('legal.priv.footerClinicsMid')}
+            <Link to="/dpa" className="font-semibold text-primary hover:underline">{t('reg.acceptDpa')}</Link>
+            .
           </p>
         </article>
       </main>

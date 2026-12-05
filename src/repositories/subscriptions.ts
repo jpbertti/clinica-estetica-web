@@ -278,6 +278,8 @@ export const subscriptionsRepo = {
     clinicaDescricao?: string;
     planoId: string;
     captchaToken: string | null;
+    /** Versão dos Termos para clínicas e do DPA aceita na revisão. */
+    aceiteVersao: string;
   }): Promise<{ userId: string; clinicaId: string; trialAte: string }> {
     const { data, error } = await supabase.functions.invoke('cadastrar-clinica', { body: input });
     if (error) throw new Error(error.message);

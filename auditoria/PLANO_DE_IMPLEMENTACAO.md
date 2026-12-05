@@ -188,12 +188,20 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 ## Fase 4: Pronto para vender
 
 - [ ] **4.1 (V2, AV)** Trocar o WhatsApp `5511999999999` (`LandingNovaPage.tsx:22`) pelo número real, de preferência numa variável de ambiente
-- [ ] **4.2 (AV)** Termos de uso **do SaaS**, o contrato entre o Vellora e a clínica. É diferente do `TermosUsoPage` atual, que é da cliente final. Inclui plano, cobrança, cancelamento, SLA e responsabilidades. Aceite registrado no cadastro da clínica
-- [ ] **4.3 (V2, LGPD)**
+- [x] **4.2 (AV)** Termos de uso **do SaaS**, o contrato entre o Vellora e a clínica. É diferente do `TermosUsoPage` atual, que é da cliente final. Inclui plano, cobrança, cancelamento, SLA e responsabilidades. Aceite registrado no cadastro da clínica
+  - Feito: página `/termos-clinica`. A clínica cancela sem multa e o acesso vale até o fim do período pago, sem reembolso proporcional. Tem 90 dias para exportar os dados. A meta de disponibilidade é 99,5%, sem crédito. O aceite é obrigatório no cadastro, e a `cadastrar-clinica` grava a versão em `consentimentos` (`termos_clinica_dpa`).
+  - Pendente: nome, CNPJ, endereço e foro vêm de `VITE_EMPRESA_*`, que ainda estão vazias. Sem elas, o texto fica só com o nome "Vellora". Os textos ainda precisam de revisão jurídica.
+- [x] **4.3 (V2, LGPD)**
   - DPA (o Vellora como operador e a clínica como controladora)
   - Encarregado (DPO) publicado
   - **Log de acesso ao prontuário**, em tabela `auditoria_acesso`, gravado por trigger ou RPC
   - Política de retenção e exclusão de dados
+  - Feito:
+    - DPA em `/dpa`.
+    - Encarregado na Política de Privacidade e no DPA, vindo de `VITE_DPO_NOME` e `VITE_DPO_EMAIL`.
+    - Prazos de guarda na Política de Privacidade.
+    - `auditoria_acesso`: trigger nas mudanças e RPC na leitura, com a aba "Acessos" na ficha da cliente (PR #45).
+    - `limpar_dados_vencidos` no cron diário.
 - [ ] **4.4** Atualizar `FEATURES.md`, que ainda descreve o estado de junho
 
 ## Fase 5: Integrações

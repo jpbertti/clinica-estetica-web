@@ -11,6 +11,14 @@ interface ImportMetaEnv {
   readonly VITE_POSTHOG_HOST?: string;
   readonly VITE_APP_ENV?: string;
   readonly VITE_APP_VERSION?: string;
+  // Documentos legais (termos para clínicas, DPA e privacidade). Vazias, o
+  // texto omite o dado. Ver src/config/empresa.ts.
+  readonly VITE_EMPRESA_RAZAO_SOCIAL?: string;
+  readonly VITE_EMPRESA_CNPJ?: string;
+  readonly VITE_EMPRESA_ENDERECO?: string;
+  readonly VITE_EMPRESA_FORO?: string;
+  readonly VITE_DPO_NOME?: string;
+  readonly VITE_DPO_EMAIL?: string;
 }
 
 interface ImportMeta {

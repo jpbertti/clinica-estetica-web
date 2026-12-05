@@ -37,7 +37,7 @@ describe('dados da empresa', () => {
 describe('termos para clínicas', () => {
   it('tem o que o plano pede: plano, cobrança, cancelamento, SLA e responsabilidades', () => {
     const t = texto(termosClinica(SEM_NADA));
-    for (const trecho of ['30 dias de teste grátis', '7 dias depois do vencimento', 'sem multa',
+    for (const trecho of ['30 dias são de teste grátis', '7 dias depois do vencimento', 'sem multa',
       'Não há devolução proporcional', '99,5%', 'não há crédito', '90 dias', 'O que cabe à Clínica',
       'Limite de responsabilidade', 'Acordo de Tratamento de Dados']) {
       expect(t).toContain(trecho);
