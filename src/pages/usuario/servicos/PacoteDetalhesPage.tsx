@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
 import type { PacoteTemplateModel } from '@/types/models';
-import { currency } from '@/utils/format';
+import { currency, parseData } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -29,7 +29,7 @@ export default function PacoteDetalhesPage() {
     );
   }
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(lang);
+  const formatDate = (iso: string) => parseData(iso).toLocaleDateString(lang);
   const promo = pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
   const servicos = pacote.servicos ?? [];
 
@@ -123,7 +123,7 @@ export default function PacoteDetalhesPage() {
                       <Check className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-base font-semibold text-primary">
+                      <p className="font-display text-lg font-bold text-primary">
                         {s.nome ?? t('cli.pkgd.procedureSession')}
                       </p>
                       <p className="text-sm text-ink-muted">
@@ -162,7 +162,7 @@ function Linha({ icone, label, valor }: { icone: React.ReactNode; label: string;
         {icone}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="meta-label">{label}</p>
+        <p className="eyebrow-sm">{label}</p>
         <p className="text-base font-semibold text-ink">{valor}</p>
       </div>
     </div>

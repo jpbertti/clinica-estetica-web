@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
 import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { currency } from '@/utils/format';
+import { currency, parseData } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -31,7 +31,7 @@ export default function ServicoDetalhesPage() {
     );
   }
 
-  const formatDateBR = (iso: string) => new Date(iso).toLocaleDateString(lang);
+  const formatDateBR = (iso: string) => parseData(iso).toLocaleDateString(lang);
 
   const promo = isServicePromo(service);
 
