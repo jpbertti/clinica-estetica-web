@@ -35,6 +35,7 @@ Estes itens ficam parados até existirem um domínio próprio e um número de Wh
 - **5.1** E-mail transacional, que depende das configurações de DNS do domínio (SPF, DKIM e DMARC)
 - **5.3** WhatsApp oficial e conta Meta Business
 - As decisões 1, 3 e 6 da lista do fim
+- **4.5** Variáveis dos documentos legais no Vercel (dependem de abrir a empresa)
 
 Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, usar `auth.signUp`, CAPTCHA, limite, mensagem única e senha de 8 caracteres. O Turnstile funciona no domínio `*.vercel.app`. Só a **confirmação de e-mail obrigatória** fica desligada até o 1.4, porque o SMTP padrão do Supabase só envia para os e-mails da equipe do projeto. O código fica pronto para ligar a confirmação com uma configuração.
 
@@ -204,6 +205,12 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
     - `limpar_dados_vencidos` no cron diário.
 - [x] **4.4** Atualizar `FEATURES.md`, que ainda descreve o estado de junho
   - Feito: reescrito com o estado de 05/12, organizado por perfil, cobrança, segurança e LGPD, engenharia, o que falta e checklist de produção. Saíram afirmações erradas: pagamento simulado e uma `emitir-nfse` que não existe.
+- [ ] **4.5** Criar no Vercel (Production e Preview) as variáveis dos documentos legais e fazer um novo deploy. Sem elas, os textos mostram só "Vellora" e mandam falar com o encarregado pelo canal de suporte:
+  - `VITE_DPO_NOME` e `VITE_DPO_EMAIL`: o encarregado (você). Dá para criar já, com o e-mail atual, e trocar pelo e-mail do domínio quando ele existir
+  - `VITE_EMPRESA_RAZAO_SOCIAL`, `VITE_EMPRESA_CNPJ` e `VITE_EMPRESA_ENDERECO`: quando a empresa for aberta
+  - `VITE_EMPRESA_FORO`, no formato `Cidade/UF`
+  - Depois de criar, abrir `/termos-clinica`, `/dpa` e `/privacidade` e conferir os dados
+  - Levar os textos para revisão jurídica antes da primeira clínica pagante
 
 ## Fase 5: Integrações
 
