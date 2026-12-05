@@ -178,8 +178,10 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [x] **3.3** Testes de Edge Function para `process-payment` e `asaas-webhook`. Cobrem: Pix pendente reaproveitado, preço recalculado, token inválido, evento repetido e erro genérico
   - A regra de cada função foi para `handler.ts`, com as dependências injetadas; os testes rodam no vitest (`src/edge/`, com o Supabase falso de `src/test/supabaseFalso.ts`), sem precisar de Deno no CI
 - [ ] **3.4** Testes de tela (Testing Library) para login, cadastro de cliente, cadastro de clínica, reserva, checkout, caixa e os formulários do admin
-- [ ] **3.5** Testes de hooks e do `clinicSelection`
-- [ ] **3.6** Meta de cobertura: sair de 1,21% para pelo menos 40% em `repositories/`, `features/` e `utils/`, depois ligar um limite mínimo no CI
+- [x] **3.5** Testes de hooks e do `clinicSelection`
+  - Feito: `src/hooks/hooks.test.tsx` (reserva com e sem pagamento online, push liga/desliga/sem login/permissão negada, instalação do PWA) e `clinicSelection` com a memória do aparelho (guarda, restaura, limpa, não busca de novo a mesma clínica).
+- [x] **3.6** Meta de cobertura: sair de 1,21% para pelo menos 40% em `repositories/`, `features/` e `utils/`, depois ligar um limite mínimo no CI
+  - Feito: 44,8% das linhas nessas pastas (antes 8,9%). Cliente Supabase falso em `src/test/supabaseMock.ts`; testes de relatórios, painel, profissionais, agendamentos, clínicas, assinatura, mensalidades, ficha de anamnese, LGPD e status. O `vitest.config.ts` tem o piso de 40% de linhas nessas pastas e o CI falha abaixo disso.
 
 ## Fase 4: Pronto para vender
 

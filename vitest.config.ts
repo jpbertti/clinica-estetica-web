@@ -28,6 +28,12 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/main.tsx',
       ],
+      // Fase 3, item 3.6: piso de cobertura das camadas de dados e regras.
+      // O CI roda com --coverage e falha se ficar abaixo. Suba quando a
+      // cobertura subir; não abaixe para passar.
+      thresholds: {
+        'src/{repositories,features,utils}/**': { lines: 40 },
+      },
     },
   },
 });
