@@ -47,6 +47,7 @@ import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
+import { AdicionarEmailCliente } from '@/features/importacao/AdicionarEmailCliente';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -231,7 +232,7 @@ export default function AdminDetalhesClientePage() {
               {t('clidet.clientSince')} <span className="num">{dateBR(client.criadoEm)}</span>
             </p>
           )}
-          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email ?? t('common.semContato'))}</p>
+          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email || t('common.semContato'))}</p>
           {client.ativo === false && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
         </div>
       </div>
@@ -265,7 +266,17 @@ export default function AdminDetalhesClientePage() {
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.contactData')}</h2>
             <div className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
               <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? phoneMask(client.telefone) : t('common.naoInformado')} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
-              <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email ?? t('common.naoInformado')} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
+              <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email || t('common.naoInformado')} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
+              {/* Importada sem e-mail (item 5.4): a equipe põe o real. */}
+              {!client.email && clinicaAtivaId && (
+                <div className="py-3">
+                  <AdicionarEmailCliente
+                    clinicaId={clinicaAtivaId}
+                    clienteId={client.id}
+                    onSalvo={(email) => setClient((c) => (c ? { ...c, email } : c))}
+                  />
+                </div>
+              )}
               <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
             </div>
           </section>

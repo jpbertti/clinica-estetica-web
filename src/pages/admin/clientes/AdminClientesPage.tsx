@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, Search, UserPlus } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, Plus, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -83,6 +83,17 @@ export default function AdminClientesPage() {
         title={t('nav.clientes')}
         actions={
           <>
+            {/* Importar planilha (item 5.4): só o admin */}
+            {base === '/admin' && (
+              <Button
+                variant="outline"
+                leftIcon={<FileSpreadsheet className="h-4 w-4" />}
+                onClick={() => navigate('/admin/clientes/importar')}
+                aria-label={t('imp.button')}
+              >
+                <span className="hidden sm:inline">{t('imp.button')}</span>
+              </Button>
+            )}
             {/* Celular: só ícone */}
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('cli.new')}>
               <span className="sr-only">{t('cli.new')}</span>

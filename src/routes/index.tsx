@@ -155,6 +155,7 @@ export const router = createBrowserRouter([
       { path: '/admin/servicos/pacotes/editar', element: lazyPage(() => import('@/pages/admin/servicos/AdminAddEditPacotePage')) },
       { path: '/admin/clientes', element: lazyPage(() => import('@/pages/admin/clientes/AdminClientesPage')) },
       { path: '/admin/clientes/novo', element: lazyPage(() => import('@/pages/admin/clientes/AdminAddClientePage')) },
+      { path: '/admin/clientes/importar', element: lazyPage(() => import('@/pages/admin/clientes/AdminImportarClientesPage')) },
       { path: '/admin/clientes/:id', element: lazyPage(() => import('@/pages/admin/clientes/AdminDetalhesClientePage')) },
       { path: '/admin/clientes/:id/anamnese/:fichaId', element: lazyPage(() => import('@/pages/admin/clientes/AnamneseFichaPage')) },
       { path: '/admin/modelos-ficha', element: lazyPage(() => import('@/pages/admin/modelos/ModelosFichaPage')) },

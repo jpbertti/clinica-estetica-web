@@ -1,0 +1,177 @@
+// Fase 5, item 5.4: leitura da planilha de clientes antes de importar.
+import { describe, expect, it } from 'vitest';
+import {
+  adivinharColunas,
+  decodificar,
+  lerCsv,
+  linhasParaImportar,
+  modeloCsv,
+  relatorioCsv,
+  validarLinhas,
+} from './planilhaClientes';
+
+const bytes = (s: string, enc: 'utf8' | 'latin1' = 'utf8') =>
+  enc === 'utf8' ? new TextEncoder().encode(s).buffer : Uint8Array.from([...s].map((c) => c.charCodeAt(0))).buffer;
+
+describe('decodificar', () => {
+  it('UTF-8 (com ou sem BOM)', () => {
+    expect(decodificar(bytes('﻿João;Conceição'))).toBe('João;Conceição');
+    expect(decodificar(bytes('Márcia'))).toBe('Márcia');
+  });
+
+  it('CSV salvo pelo Excel em português (Windows-1252) mantém os acentos', () => {
+    expect(decodificar(bytes('João;Conceição', 'latin1'))).toBe('João;Conceição');
+  });
+});
+
+describe('lerCsv', () => {
+  it('separador ponto e vírgula (Excel em português)', () => {
+    expect(lerCsv('Nome;Telefone\nAna;11 99999-0000\n')).toEqual([
+      ['Nome', 'Telefone'],
+      ['Ana', '11 99999-0000'],
+    ]);
+  });
+
+  it('vírgula, tab, aspas com separador e aspas dentro, quebra de linha Windows', () => {
+    expect(lerCsv('nome,obs\r\n"Lima, Ana","disse ""oi"""\r\n')).toEqual([
+      ['nome', 'obs'],
+      ['Lima, Ana', 'disse "oi"'],
+    ]);
+    expect(lerCsv('nome\ttelefone\nBia\t119\n')).toEqual([
+      ['nome', 'telefone'],
+      ['Bia', '119'],
+    ]);
+  });
+
+  it('quebra de linha dentro de aspas fica no mesmo campo; linhas vazias somem', () => {
+    expect(lerCsv('nome;obs\n\nAna;"linha 1\nlinha 2"\n;\n')).toEqual([
+      ['nome', 'obs'],
+      ['Ana', 'linha 1\nlinha 2'],
+    ]);
+  });
+});
+
+describe('adivinharColunas', () => {
+  it('reconhece os nomes comuns, com e sem acento', () => {
+    expect(adivinharColunas(['Nome completo', 'E-mail', 'Celular/WhatsApp', 'CPF', 'Observações'])).toEqual({
+      nome: 0,
+      email: 1,
+      telefone: 2,
+      cpf: 3,
+      observacoes: 4,
+    });
+    expect(adivinharColunas(['cliente', 'fone', 'mail', 'documento', 'anotacoes'])).toEqual({
+      nome: 0,
+      email: 2,
+      telefone: 1,
+      cpf: 3,
+      observacoes: 4,
+    });
+  });
+
+  it('coluna que não existe fica de fora', () => {
+    expect(adivinharColunas(['Nome', 'Idade'])).toEqual({
+      nome: 0,
+      email: null,
+      telefone: null,
+      cpf: null,
+      observacoes: null,
+    });
+  });
+});
+
+describe('validarLinhas', () => {
+  const MAPA = { nome: 0, email: 1, telefone: 2, cpf: 3, observacoes: null };
+  const cab = ['nome', 'email', 'telefone', 'cpf'];
+
+  it('linha certa, com o número da linha no arquivo', () => {
+    const [l] = validarLinhas([cab, ['Ana Lima', 'ana@x.com', '(11) 99999-0000', '529.982.247-25']], MAPA);
+    expect(l).toMatchObject({
+      linha: 2,
+      nome: 'Ana Lima',
+      email: 'ana@x.com',
+      telefone: '11999990000',
+      cpf: '52998224725',
+      erros: [],
+    });
+  });
+
+  it('telefone com +55 perde o código do país', () => {
+    const [l] = validarLinhas([cab, ['Ana', '', '+55 11 99999-0000', '']], MAPA);
+    expect(l.telefone).toBe('11999990000');
+    expect(l.erros).toEqual([]);
+  });
+
+  it('aponta cada problema', () => {
+    const ls = validarLinhas(
+      [
+        cab,
+        ['', 'a@x.com', '', ''],
+        ['Bia', 'sem-arroba', '', ''],
+        ['Cia', '', '1234', ''],
+        ['Dani', '', '11999990001', '111.111.111-11'],
+        ['Eva', '', '', ''],
+      ],
+      MAPA,
+    );
+    expect(ls.map((l) => l.erros)).toEqual([
+      ['imp.errNome'],
+      ['imp.errEmail'],
+      ['imp.errTelefone'],
+      ['imp.errCpf'],
+      ['imp.errContato'],
+    ]);
+  });
+
+  it('repetida na planilha (telefone, e-mail ou CPF): aponta a primeira', () => {
+    const ls = validarLinhas(
+      [
+        cab,
+        ['Ana', 'ana@x.com', '11999990000', ''],
+        ['Ana de novo', '', '(11) 99999-0000', ''],
+        ['Outra', 'ANA@x.com', '', ''],
+      ],
+      MAPA,
+    );
+    expect(ls[1].repetidaDe).toBe(2);
+    expect(ls[2].repetidaDe).toBe(2);
+    expect(ls[0].repetidaDe).toBeUndefined();
+  });
+});
+
+describe('linhasParaImportar', () => {
+  it('só as sem erro e não repetidas, no formato do banco', () => {
+    const ls = validarLinhas(
+      [
+        ['nome', 'telefone'],
+        ['Ana', '11999990000'],
+        ['', '11999990001'],
+        ['Ana 2', '11999990000'],
+      ],
+      { nome: 0, email: null, telefone: 1, cpf: null, observacoes: null },
+    );
+    expect(linhasParaImportar(ls)).toEqual([
+      { linha: 2, nome: 'Ana', email: null, telefone: '11999990000', cpf: null, observacoes: null },
+    ]);
+  });
+});
+
+describe('arquivos de apoio', () => {
+  it('modelo tem as colunas na ordem e um exemplo', () => {
+    const [cab, ex] = lerCsv(modeloCsv());
+    expect(cab).toEqual(['Nome', 'E-mail', 'Telefone', 'CPF', 'Observações']);
+    expect(ex).toHaveLength(5);
+  });
+
+  it('relatório: uma linha por resultado, com aspas quando precisa', () => {
+    const csv = relatorioCsv([
+      { linha: 2, nome: 'Lima; Ana', resultado: 'Criado', motivo: '' },
+      { linha: 3, nome: 'Bia', resultado: 'Erro', motivo: 'CPF "inválido"' },
+    ]);
+    expect(lerCsv(csv)).toEqual([
+      ['Linha', 'Nome', 'Resultado', 'Motivo'],
+      ['2', 'Lima; Ana', 'Criado', ''],
+      ['3', 'Bia', 'Erro', 'CPF "inválido"'],
+    ]);
+  });
+});
