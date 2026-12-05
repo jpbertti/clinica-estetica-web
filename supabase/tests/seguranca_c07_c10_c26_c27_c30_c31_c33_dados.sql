@@ -116,8 +116,11 @@ BEGIN
     ON CONFLICT (id) DO UPDATE SET nome_completo = EXCLUDED.nome_completo, tipo = EXCLUDED.tipo,
         email = EXCLUDED.email, telefone = EXCLUDED.telefone;
 
-    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status, criado_em)
-    VALUES (c1, cli, p1, s1, timestamptz '2025-03-03 09:00:00-03', 100, 'concluido', timestamptz '2025-03-01 09:00:00-03')
+    -- Pago: a NFS-e só sai depois do pagamento (item 5.2).
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status,
+                                     pago, valor_pago, data_pagamento, criado_em)
+    VALUES (c1, cli, p1, s1, timestamptz '2025-03-03 09:00:00-03', 100, 'concluido',
+            true, 100, timestamptz '2025-03-03 10:00:00-03', timestamptz '2025-03-01 09:00:00-03')
     RETURNING id INTO ag_conc;
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
     VALUES (c1, cli, p1, s1, timestamptz '2033-08-01 09:00:00-03', 100, 'pendente') RETURNING id INTO ag_pend;
