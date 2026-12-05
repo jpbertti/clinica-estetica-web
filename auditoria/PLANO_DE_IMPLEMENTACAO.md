@@ -202,7 +202,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
     - Prazos de guarda na Política de Privacidade.
     - `auditoria_acesso`: trigger nas mudanças e RPC na leitura, com a aba "Acessos" na ficha da cliente (PR #45).
     - `limpar_dados_vencidos` no cron diário.
-- [ ] **4.4** Atualizar `FEATURES.md`, que ainda descreve o estado de junho
+- [x] **4.4** Atualizar `FEATURES.md`, que ainda descreve o estado de junho
+  - Feito: reescrito com o estado de 05/12, organizado por perfil, cobrança, segurança e LGPD, engenharia, o que falta e checklist de produção. Saíram afirmações erradas: pagamento simulado e uma `emitir-nfse` que não existe.
 
 ## Fase 5: Integrações
 
