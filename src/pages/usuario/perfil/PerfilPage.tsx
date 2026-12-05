@@ -1,9 +1,13 @@
 import { Avatar } from '@/components/common/Avatar';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { clientsRepo } from '@/repositories/clients';
+import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
 import {
   Bell,
   BellOff,
+  Building2,
   Camera,
   CalendarClock,
   ClipboardList,
@@ -43,6 +47,13 @@ type EditField = 'nome' | 'email' | 'telefone';
 export default function PerfilPage() {
   const navigate = useNavigate();
   const sairDaConta = useSairDaConta('cliente');
+  // Pedidos de clínicas ainda sem resposta (o número aparece no menu).
+  const { data: pedidos } = useQuery({
+    queryKey: PEDIDOS_VINCULO_KEY,
+    queryFn: () => clientsRepo.meusPedidosVinculo(),
+    staleTime: 60_000,
+  });
+  const pedidosPendentes = pedidos?.length ?? 0;
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const {
@@ -307,6 +318,12 @@ export default function PerfilPage() {
             </MenuList>
 
             <MenuList grupo={t('cli.perfil.grpAccount')}>
+              <MenuItem
+                icone={<Building2 />}
+                titulo={t('vinculo.title')}
+                descricao={pedidosPendentes ? t('vinculo.menuPending', { n: pedidosPendentes }) : t('vinculo.menuSub')}
+                onClick={() => navigate('/pedidos-clinicas')}
+              />
               <MenuItem icone={<Lock />} titulo={t('pwd.changeTitle')} descricao={t('cli.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
               <MenuItem icone={<Download />} titulo={t('cli.perfil.downloadData')} descricao={t('cli.perfil.downloadDataSub')} onClick={handleBaixarDados} />
               <MenuItem perigo icone={<Trash2 />} titulo={t('cli.perfil.deleteAccount')} descricao={t('cli.perfil.deleteAccountSub')} onClick={abrirExclusao} />

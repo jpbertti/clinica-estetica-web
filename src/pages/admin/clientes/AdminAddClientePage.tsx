@@ -38,6 +38,8 @@ export default function AdminAddClientePage() {
   const [password, setPassword] = useState(() => generateTempPassword());
   const [saving, setSaving] = useState(false);
   const [credentialsOpen, setCredentialsOpen] = useState(false);
+  // Cadastrada sem e-mail: não há o que copiar, a equipe põe o e-mail na ficha.
+  const [salvouSemEmail, setSalvouSemEmail] = useState(false);
   const [errors, setErrors] = useState<{ nome?: string; email?: string; telefone?: string }>({});
 
   const onAvatarPick = (file: File | null) => {
@@ -56,7 +58,9 @@ export default function AdminAddClientePage() {
     reader.readAsDataURL(file);
   };
 
-  const isValidEmail = useMemo(() => emailValido(email), [email]);
+  // E-mail é opcional: vazio passa, digitado precisa ser válido.
+  const semEmail = !email.trim();
+  const isValidEmail = useMemo(() => !email.trim() || emailValido(email), [email]);
   const isValidPhone = useMemo(
     () => telefone.replace(/\D/g, '').length >= 10,
     [telefone]
@@ -77,7 +81,7 @@ export default function AdminAddClientePage() {
   const handleSave = async () => {
     const newErrors: { nome?: string; email?: string; telefone?: string } = {};
     if (!isValidNome) newErrors.nome = nome.trim() ? t('cliadd.nameShort') : t('common.requiredField');
-    if (!isValidEmail) newErrors.email = email.trim() ? t('common.invalidEmail') : t('common.requiredField');
+    if (!isValidEmail) newErrors.email = t('common.invalidEmail');
     if (!isValidPhone)
       newErrors.telefone = telefone.trim() ? t('common.invalidPhone') : t('common.requiredField');
     if (newErrors.nome || newErrors.email || newErrors.telefone) {
@@ -96,6 +100,7 @@ export default function AdminAddClientePage() {
         avatarFile,
         observacoes: observacoes.trim(),
       });
+      setSalvouSemEmail(semEmail);
       setCredentialsOpen(true);
     } catch (e: any) {
       toast.error(humanizeError(e, t('cliadd.createError')));
@@ -188,6 +193,7 @@ export default function AdminAddClientePage() {
                 if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
               }}
               placeholder="email@exemplo.com"
+              hint={t('cliadd.emailOptional')}
               leftIcon={<Mail className="h-4 w-4" />}
               error={errors.email ?? (email && !isValidEmail ? t('common.invalidEmail') : undefined)}
             />
@@ -205,7 +211,7 @@ export default function AdminAddClientePage() {
                   readOnly
                   aria-label={t('cliadd.accessPassword')}
                   leftIcon={<Key className="h-4 w-4" />}
-                  hint={t('cliadd.passwordHint')}
+                  hint={semEmail ? t('cliadd.noEmailHint') : t('cliadd.passwordHint')}
                   className="num"
                 />
               </div>
@@ -260,9 +266,11 @@ export default function AdminAddClientePage() {
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={copyAll} leftIcon={<Copy className="h-4 w-4" />}>
-              {t('cliadd.copyCreds')}
-            </Button>
+            {!salvouSemEmail && (
+              <Button variant="outline" onClick={copyAll} leftIcon={<Copy className="h-4 w-4" />}>
+                {t('cliadd.copyCreds')}
+              </Button>
+            )}
             <Button
               onClick={() => {
                 setCredentialsOpen(false);
@@ -274,17 +282,23 @@ export default function AdminAddClientePage() {
           </div>
         }
       >
-        <p className="mb-3 text-sm text-ink-muted">
-          {t('cliadd.keepCreds')}
-        </p>
-        <div className="space-y-2 rounded-lg bg-bg p-3 font-mono text-sm">
-          <p>
-            <span className="text-ink-muted">{t('prof.perfil.email')}:</span> <strong>{email}</strong>
-          </p>
-          <p>
-            <span className="text-ink-muted">{t('common.senha')}:</span> <strong>{password}</strong>
-          </p>
-        </div>
+        {salvouSemEmail ? (
+          <p className="text-sm text-ink-muted">{t('cliadd.noEmailDone')}</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-ink-muted">
+              {t('cliadd.keepCreds')}
+            </p>
+            <div className="space-y-2 rounded-lg bg-bg p-3 font-mono text-sm">
+              <p>
+                <span className="text-ink-muted">{t('prof.perfil.email')}:</span> <strong>{email}</strong>
+              </p>
+              <p>
+                <span className="text-ink-muted">{t('common.senha')}:</span> <strong>{password}</strong>
+              </p>
+            </div>
+          </>
+        )}
       </Modal>
     </div>
   );

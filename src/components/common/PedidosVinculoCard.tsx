@@ -12,9 +12,10 @@ export const PEDIDOS_VINCULO_KEY = ['cliente', 'pedidos-vinculo'] as const;
 /**
  * Pedidos de clínicas que querem a pessoa como cliente (Fase 1, item 1.1).
  * A clínica só vê o contato e agenda depois do "Aceitar". Sem pedidos, não mostra nada.
- * `pedidoId` limita a um pedido (usado no detalhe do aviso).
+ * `pedidoId` limita a um pedido (usado no detalhe do aviso). `semTitulo`: a página
+ * própria (/pedidos-clinicas) já mostra o título.
  */
-export function PedidosVinculoCard({ pedidoId }: { pedidoId?: string }) {
+export function PedidosVinculoCard({ pedidoId, semTitulo }: { pedidoId?: string; semTitulo?: boolean }) {
   const t = useT();
   const { data = [] } = useQuery({
     queryKey: PEDIDOS_VINCULO_KEY,
@@ -26,7 +27,7 @@ export function PedidosVinculoCard({ pedidoId }: { pedidoId?: string }) {
 
   return (
     <section aria-labelledby="pedidos-vinculo-titulo">
-      {!pedidoId && (
+      {!pedidoId && !semTitulo && (
         <p id="pedidos-vinculo-titulo" className="eyebrow mb-2">
           {t('vinculo.title')}
         </p>
