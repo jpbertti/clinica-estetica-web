@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { FichaAnamneseInput, FichaAnamneseModel } from '@/types/models';
 
 const SELECT = `
@@ -27,6 +28,12 @@ const mapRow = (row: any): FichaAnamneseModel => ({
   dataHora: row.agendamento?.data_hora ?? null,
 });
 
+/** Avisa o log de acesso (LGPD) do que chegou à tela. */
+function lidos<T extends { id: string }>(rows: T[]): T[] {
+  void auditoriaAcessoRepo.registrarLeitura('ficha', rows.map((r) => r.id));
+  return rows;
+}
+
 export const anamneseRepo = {
   /** Fichas de um cliente (mais recentes primeiro). */
   async listByClient(clienteId: string): Promise<FichaAnamneseModel[]> {
@@ -36,7 +43,7 @@ export const anamneseRepo = {
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map(mapRow);
+    return lidos((data ?? []).map(mapRow));
   },
 
   /** Fichas vinculadas a um atendimento. */
@@ -47,7 +54,7 @@ export const anamneseRepo = {
       .eq('agendamento_id', agendamentoId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map(mapRow);
+    return lidos((data ?? []).map(mapRow));
   },
 
   async getById(id: string): Promise<FichaAnamneseModel | null> {
@@ -57,7 +64,7 @@ export const anamneseRepo = {
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
-    return data ? mapRow(data) : null;
+    return data ? lidos([mapRow(data)])[0] : null;
   },
 
   async create(input: FichaAnamneseInput): Promise<FichaAnamneseModel> {

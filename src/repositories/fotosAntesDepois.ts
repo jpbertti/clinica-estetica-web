@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import { compressImage, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
   FotoArquivoModel,
@@ -64,6 +65,12 @@ async function signSessoes(sessoes: FotoSessaoModel[]): Promise<FotoSessaoModel[
   return sessoes;
 }
 
+/** Avisa o log de acesso (LGPD) do que chegou à tela. */
+function lidos<T extends { id: string }>(rows: T[]): T[] {
+  void auditoriaAcessoRepo.registrarLeitura('fotos', rows.map((r) => r.id));
+  return rows;
+}
+
 export const fotosAntesDepoisRepo = {
   async listByClient(clienteId: string): Promise<FotoSessaoModel[]> {
     const { data, error } = await supabase
@@ -72,7 +79,7 @@ export const fotosAntesDepoisRepo = {
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return signSessoes((data ?? []).map(mapRow));
+    return signSessoes(lidos((data ?? []).map(mapRow)));
   },
 
   async listByAppointment(agendamentoId: string): Promise<FotoSessaoModel[]> {
@@ -82,14 +89,14 @@ export const fotosAntesDepoisRepo = {
       .eq('agendamento_id', agendamentoId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    return signSessoes((data ?? []).map(mapRow));
+    return signSessoes(lidos((data ?? []).map(mapRow)));
   },
 
   async getById(id: string): Promise<FotoSessaoModel | null> {
     const { data, error } = await supabase.from('fotos_sessoes').select(SELECT).eq('id', id).maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    const [sessao] = await signSessoes([mapRow(data)]);
+    const [sessao] = await signSessoes(lidos([mapRow(data)]));
     return sessao;
   },
 
