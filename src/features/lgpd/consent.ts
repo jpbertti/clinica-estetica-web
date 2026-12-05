@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
  * Versão vigente da Política de Privacidade + Termos de Uso. Ao publicar uma nova
  * versão, atualize esta data — novos aceites passam a registrar a versão nova.
  */
-export const CONSENT_VERSION = '2026-06-04';
+export const CONSENT_VERSION = '2026-12-05';
 export const CONSENT_DOCUMENTO = 'privacidade_termos';
 
 /**

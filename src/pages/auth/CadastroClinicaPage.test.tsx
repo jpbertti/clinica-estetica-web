@@ -145,6 +145,13 @@ describe('cadastro da clínica: criar', () => {
     return t;
   }
 
+  it('a revisão pede o aceite dos termos para clínicas e do DPA', async () => {
+    await ateRevisao();
+    expect(screen.getByRole('link', { name: 'Termos de Uso para clínicas' })).toHaveAttribute('href', '/termos-clinica');
+    expect(screen.getByRole('link', { name: 'Acordo de Tratamento de Dados' })).toHaveAttribute('href', '/dpa');
+    expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade');
+  });
+
   it('sem aceitar os termos o botão fica desligado', async () => {
     await ateRevisao();
     expect(screen.getByRole('button', { name: 'Criar minha conta' })).toBeDisabled();
@@ -164,6 +171,8 @@ describe('cadastro da clínica: criar', () => {
       clinicaCidade: 'São Paulo',
       clinicaUf: 'SP',
       planoId: 'pro',
+      // Versão dos termos para clínicas aceitos: o servidor grava o aceite.
+      aceiteVersao: '2026-12-05',
     });
     expect(login).toHaveBeenCalledWith('bruna@x.com', 'segredo123');
     expect(sb.de('rpc:registrar_consentimento')[0].chamadas[0].a[0]).toMatchObject({ p_contexto: 'cadastro_clinica' });

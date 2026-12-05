@@ -14,6 +14,8 @@ const RULES: { match: RegExp; name: string }[] = [
   { match: /^\/redefinir-senha$/, name: 'Redefinir Senha' },
   { match: /^\/privacidade$/, name: 'Política de Privacidade' },
   { match: /^\/termos$/, name: 'Termos de Uso' },
+  { match: /^\/termos-clinica$/, name: 'Termos de Uso para clínicas' },
+  { match: /^\/dpa$/, name: 'Acordo de Tratamento de Dados' },
   { match: /^\/escolher-clinica$/, name: 'Escolher Clínica' },
   { match: /^\/lembrete\//, name: 'Lembrete' },
 

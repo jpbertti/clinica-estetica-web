@@ -1044,6 +1044,9 @@ function Rodape() {
           <Link to="/termos" className="hover:text-white">
             {t('legal.terms')}
           </Link>
+          <Link to="/termos-clinica" className="hover:text-white">
+            {t('legal.clinicTerms')}
+          </Link>
           <Link to="/status" className="hover:text-white">
             {t('status.title')}
           </Link>

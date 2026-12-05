@@ -28,6 +28,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { cepMask, currency, phoneMask } from '@/utils/format';
 import { PlanoCard } from '@/components/assinatura/PlanoCard';
 import { registrarConsentimento } from '@/features/lgpd/consent';
+import { VERSAO_TERMOS_CLINICA } from '@/features/legal/documentos';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -359,6 +360,7 @@ export default function CadastroClinicaPage() {
         clinicaDescricao: clinicaDescricao.trim(),
         planoId,
         captchaToken,
+        aceiteVersao: VERSAO_TERMOS_CLINICA,
       }));
     } catch (e: any) {
       const msg = humanizeError(e, t('reg.submitError'));
@@ -748,12 +750,16 @@ export default function CadastroClinicaPage() {
               />
               <span>
                 {t('reg.acceptA')}
-                <Link to="/privacidade" target="_blank" className="link-action">
-                  {t('legal.privacyTitle')}
+                <Link to="/termos-clinica" target="_blank" className="link-action">
+                  {t('reg.acceptClinicTerms')}
                 </Link>
                 {t('reg.acceptMid')}
-                <Link to="/termos" target="_blank" className="link-action">
-                  {t('legal.termsTitle')}
+                <Link to="/dpa" target="_blank" className="link-action">
+                  {t('reg.acceptDpa')}
+                </Link>
+                {t('reg.acceptMid2')}
+                <Link to="/privacidade" target="_blank" className="link-action">
+                  {t('legal.privacyTitle')}
                 </Link>
                 {t('reg.acceptB')}
               </span>

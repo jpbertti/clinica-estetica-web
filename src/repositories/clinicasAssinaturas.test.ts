@@ -152,7 +152,7 @@ describe('assinatura da clínica', () => {
   });
 
   it('cadastro de clínica: devolve os ids; recusa vira erro com código', async () => {
-    const input = { ownerEmail: 'a@x', ownerPassword: 'x', ownerNome: 'A', clinicaNome: 'B', clinicaSlug: 'b', planoId: 'p', captchaToken: 't' };
+    const input = { ownerEmail: 'a@x', ownerPassword: 'x', ownerNome: 'A', clinicaNome: 'B', clinicaSlug: 'b', planoId: 'p', captchaToken: 't', aceiteVersao: '2026-12-05' };
     sb.responder({ 'fn:cadastrar-clinica': { data: { ok: true, userId: 'u1', clinicaId: 'c1', trialAte: 'D' } } });
     expect(await subscriptionsRepo.registerClinicOwner(input)).toEqual({ userId: 'u1', clinicaId: 'c1', trialAte: 'D' });
     sb.responder({ 'fn:cadastrar-clinica': { data: { ok: false, code: 'slug_em_uso', message: 'Endereço já usado.' } } });

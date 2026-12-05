@@ -1,212 +1,150 @@
-# FEATURES — Roadmap & Estado do Produto (visão SaaS)
+# FEATURES: o que o Vellora faz hoje e o que falta
 
-> Auditoria viva do **Clínica Estética — Web** (React 18 + TS + Vite + Tailwind +
-> Supabase). Mostra o que já está pronto e o que falta para escalar e faturar.
+Estado em 05/12/2026. Stack: React 18, TypeScript, Vite, Tailwind e Supabase (Postgres, Auth, Storage e Edge Functions), com Asaas para cobrança.
 
-> 📘 **Manual do Administrador:** veja **[MANUAL_ADMIN.md](MANUAL_ADMIN.md)** — guia
-> completo, do cadastro à operação. **Documento vivo: ainda será revisado/expandido**
-> conforme o produto evolui. Ao mexer em qualquer funcionalidade do admin, atualize
-> o manual junto.
+- Manual do administrador: [MANUAL_ADMIN.md](MANUAL_ADMIN.md)
+- Plano de trabalho em andamento, com a origem de cada item: [auditoria/PLANO_DE_IMPLEMENTACAO.md](auditoria/PLANO_DE_IMPLEMENTACAO.md)
 
----
-
-## Estado atual (fundação madura)
-
-- **Multi-tenant real** — clínicas + super-admin + papéis (cliente / profissional / admin).
-- **Self-signup de clínica** com aceite de Política/Termos (LGPD).
-- **Planos / trial** + banner de trial.
-- **Log de auditoria** (`dashboard_atividades` + triggers).
-- **Caixa / financeiro**, **RLS** em todo o Supabase.
-- **Pagamento online do cliente** (Pix/cartão simulado + sinal) com **config de gateway por clínica**.
-- **LGPD completo** (consentimento, exportar e excluir dados, banner de cookies).
-- **Onboarding guiado**, **PWA + Push**, **lembretes WhatsApp**, **NFS-e configurável**.
-- **Dados via TanStack Query** (cache/revalidação) nas telas de leitura.
-- **i18n PT/EN no app inteiro** (UI + componentes compartilhados + notificações bilíngues).
+Ao mudar uma funcionalidade, atualize este arquivo e o manual junto.
 
 ---
 
-## 🔴 P0 — Bloqueiam virar um SaaS de verdade
+## O produto, por perfil
 
-### 1. Cobrança real (gateway + assinatura da clínica) — ✅ IMPLEMENTADO (Asaas)
-Ver a seção **[💳 Cobrança & Assinaturas (Asaas)](#-cobrança--assinaturas-asaas)**
-abaixo para o detalhamento. Resumo:
-- **Fluxo 1 — cliente → clínica** (P0.1): Edge Functions `process-payment` +
-  `asaas-webhook` (PIX/cartão reais, valor no servidor, QR + copia-e-cola, webhook
-  confirma e marca o agendamento pago). Cai no modo **simulado** se a clínica não
-  configurou gateway.
-- **Fluxo 2 — clínica → plataforma** (mensalidade): assinatura recorrente na conta
-  Asaas da plataforma. Ver o checklist v1/futuro logo abaixo.
+### Cliente final
+- Página pública de cada clínica (`/c/:slug`): serviços, pacotes, profissionais e avaliações.
+- Agendamento online com horários livres de verdade. O banco trava a agenda do profissional, e duas reservas simultâneas do mesmo horário não passam.
+- Pagamento online, se a clínica ativar: Pix com QR e copia-e-cola, ou cartão pela página do Asaas. Aceita sinal ou valor total. Também dá para pagar na clínica.
+- Pacotes de sessões e pontos de fidelidade com resgate.
+- Lembrete por WhatsApp com link para confirmar ou cancelar.
+- Perfil:
+  - agendamentos, pacotes, produtos, avaliações e fichas;
+  - termos assinados ("Meus termos");
+  - baixar os próprios dados e excluir a conta (LGPD).
+- Notificações no app e por push (PWA), em português e inglês.
 
-### 2. Enforcement dos limites de plano — ✅ IMPLEMENTADO (P0.2)
-`max_profissionais` / `max_admins` e as **feature flags pagas** (pacotes/produtos,
-NF-e) agora são bloqueados no **backend** (triggers + `fn_clinic_plan_limits` /
-`fn_clinic_has_feature`). Trial expirado e inadimplência cortam o acesso via
-`clinicas.ativo` (`fn_processar_assinaturas_vencidas`). Permissivo quando a clínica
-não tem plano; super_admin sempre passa.
+### Profissional
+- Início com indicadores, agenda, relatórios e perfil.
+- Com permissão dada pela clínica: caixa, clientes, lista de espera, venda de produtos e modelos de ficha e de termo. A permissão é conferida no banco (`has_permissao`), não só na tela.
 
-### 3. Segredos e ambientes
-- Tirar credenciais reais commitadas (placeholders + variáveis do host).
-- Separar **staging × produção** (hoje há um único Supabase).
+### Admin da clínica
+- Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe.
+- Clientes com prontuário:
+  - fichas de anamnese a partir de modelos personalizáveis;
+  - termos de consentimento assinados na tela, que não podem ser alterados depois;
+  - fotos antes e depois em armazenamento privado;
+  - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.
+- Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão.
+- Caixa: abrir, sangria e fechar. O valor esperado na gaveta conta só o dinheiro. Só pode haver um caixa aberto por clínica.
+- Relatórios em CSV e PDF, com a comissão calculada no banco.
+- Configurações:
+  - dados da clínica, horários e lembretes;
+  - pagamentos online (a conta Asaas da clínica, com a chave guardada no Vault);
+  - NFS-e (só a configuração, veja "O que falta");
+  - fidelidade.
+- Assinatura do Vellora (`/admin/assinatura`): plano, ciclo, troca de plano com cálculo proporcional, cupom de desconto e faturas.
+
+### Super admin
+- Painel, clínicas (cadastro e membros), clientes, mensalidades e cupons.
+
+### Entrada e páginas públicas
+- Landing (`/`), cadastro de cliente e cadastro de clínica em 4 passos.
+  - O cadastro da clínica passa por uma Edge Function com CAPTCHA (Turnstile) e limite de tentativas.
+  - A clínica ganha 30 dias de teste.
+- Páginas legais:
+  - `/termos` e `/privacidade`, para as clientes;
+  - `/termos-clinica` (contrato do SaaS) e `/dpa` (acordo de tratamento de dados), para as clínicas.
+- `/status`: situação da plataforma, a partir da Edge Function `health`.
 
 ---
 
-## 💳 Cobrança & Assinaturas (Asaas)
+## Cobrança (Asaas)
 
-São **dois fluxos separados**, em **contas Asaas distintas**:
+São dois fluxos, em contas Asaas diferentes:
 
 | | Fluxo 1 | Fluxo 2 |
 |---|---|---|
-| Quem paga | Cliente da clínica | A **clínica** |
-| Quem recebe | A clínica | **A plataforma (você)** |
-| Conta Asaas | a da clínica (`pagamentos_config`) | a da plataforma (secrets) |
-| Webhook | `asaas-webhook` | `asaas-platform-webhook` |
+| Quem paga | A cliente da clínica | A clínica |
+| Quem recebe | A clínica | O Vellora |
+| Conta Asaas | A da clínica (chave no Vault) | A da plataforma (segredos das funções) |
+| Funções | `process-payment`, `payment-config`, `payment-method`, `asaas-webhook` | `subscription-create`, `subscription-manage`, `asaas-platform-webhook` |
 
-### Mensalidade do SaaS (fluxo 2)
-
-**v1 (implementado):**
-- Assinar (cartão / PIX / boleto), com 3 ciclos (mensal/semestral/anual) — preço em
-  `planos_precos_ciclo` (fonte única).
-- Webhook atualiza status (`ativa` / `inadimplente` / vencimento / valor pago).
-- Tela da clínica (**/admin/assinatura**) + histórico de faturas.
-- Restrição de inadimplente (carência de **7 dias** após o vencimento, depois bloqueia).
-- (super admin vê status — **pendente**, ver follow-ups).
-
-**Futuro:**
-- Cupons, troca de cartão self-service, proração ao mudar de plano, NF-e da mensalidade.
-- Trocar/cancelar plano self-service e troca de cartão.
-- Refatorar a **landing/cadastro** para lerem os preços de `planos_precos_ciclo`
-  (hoje ainda calculam no front).
-- Definir **o que cada plano bloqueia** ao ficar inadimplente (a decidir).
-- Visão de **assinaturas/inadimplência no super admin**.
-
-**Para ativar (quando quiser ligar de verdade):**
-1. Conferir que todas as migrations de `supabase/migrations/` já rodaram no Supabase.
-2. `supabase functions deploy subscription-create asaas-platform-webhook`.
-3. Secrets: `ASAAS_PLATFORM_API_KEY`, `ASAAS_PLATFORM_AMBIENTE`,
-   `ASAAS_PLATFORM_WEBHOOK_TOKEN` (passo a passo no
-   `supabase/functions/subscription-create/README.md`).
-4. Cadastrar o webhook da **conta plataforma** no Asaas.
+- O valor é sempre calculado no servidor. O Pix pendente do dia é reaproveitado, e o webhook ignora evento repetido.
+- Assinatura: o atraso dá 7 dias de carência e depois bloqueia (`fn_processar_assinaturas_vencidas`, no cron diário). Os limites do plano (profissionais, admins e recursos pagos) são conferidos no banco.
+- Para ligar a cobrança, siga o `supabase/functions/subscription-create/README.md`: segredos `ASAAS_PLATFORM_*` e o webhook da conta da plataforma.
 
 ---
 
-## 🟠 P1 — Profissionalização de engenharia ✅ CONCLUÍDO
+## Segurança e LGPD
 
-| Item | Status |
-|---|---|
-| **Testes** (Vitest + Testing Library) | ✅ |
-| **CI/CD** (GitHub Actions: tsc + lint + testes) | ✅ |
-| **Migrations versionadas** (`estrutura_completa.sql` canônico + migrações idempotentes) | ✅ |
-| **Monitoramento de erros** (Sentry + ErrorBoundary raiz e por rota) | ✅ |
-| **Product analytics** (PostHog, com consentimento de cookies) | ✅ |
-| **Fetch via TanStack Query** | ✅ telas de dados/listas (admin, profissional, usuário) |
-
-> *Pendente p/ produção (config, não código):* `VITE_SENTRY_DSN` e `VITE_POSTHOG_KEY` no host.
-> Telas de **formulário/detalhe** e páginas baseadas no store `appConfig` seguem em
-> `useState` por design (ganho de cache baixo) — migração incremental se necessário.
-
----
-
-## 🟡 P2 — Funcionalidades de produto ✅ (essencial entregue)
-
-- ✅ **Lembretes automáticos por WhatsApp** (config por clínica, dedupe, Edge Function com adapter).
-- ✅ **Confirmação de presença pelo cliente** (link no lembrete, RPCs SECURITY DEFINER).
-- ✅ **Lista de espera + encaixe**.
-- ✅ **Prontuário / fichas de anamnese** schema-driven + **modelos personalizáveis** (clínica/meus/de outros).
-- ✅ **Termo de consentimento digital** (assinatura na tela, imutável).
-- ✅ **Fotos antes/depois** (bucket privado + URL assinada).
-- ✅ **Recibo do procedimento** (PDF via impressão).
-- ✅ **Relatórios** exportáveis em **CSV e PDF** (todas as categorias), comissões com
-  filtro por profissional, formas de pagamento com rótulos corretos, **faturamento por
-  origem (online × presencial)**.
-- ✅ **NFS-e configurável por clínica**.
-- ✅ **Central de notificações** (sino) para cliente e profissional — agendamentos,
-  confirmações/cancelamentos, pagamentos (com valor), avaliações e boas-vindas; detalhe
-  mostra a clínica de origem (nome, endereço, telefone). Bilíngue (ver i18n em P3).
-- ✅ **Pagamento de pacote** (cobrança única) + **pacotes** no fluxo de agendamento.
-- ✅ **Pagamento online do cliente**: após confirmar o agendamento, escolhe **pagar na
-  clínica** ou **online** (checkout Pix/cartão), com opção de **sinal (parcial)** ou
-  **valor total**, conforme a config da clínica. Selo "Pago"/"Sinal pago" na agenda e nos detalhes.
-- ⏳ Falta: **pagamento online real** (depende do P0.1 — gateway).
+- RLS em todas as tabelas, com cada clínica isolada. As funções auxiliares não podem ser executadas por `PUBLIC` nem `anon`. Os campos de texto têm tamanho máximo.
+- Buckets privados para fotos, com URL assinada.
+- Fichas, termos e fotos só podem ser de cliente da própria clínica.
+- PostHog sem capturar texto da tela. Sentry e PostHog identificam a pessoa só pelo id.
+- Consentimentos registrados em `consentimentos`: privacidade e termos no cadastro da cliente e da clínica, e o contrato do SaaS e o DPA no cadastro da clínica, gravados pelo servidor.
+- Log de acesso ao prontuário em `auditoria_acesso`:
+  - mudanças entram por trigger, leituras por RPC conferida no banco;
+  - ninguém do app altera o log;
+  - leem o admin da clínica e a própria cliente.
+- Prazos de guarda: `limpar_dados_vencidos`, no cron diário. Os prazos estão na Política de Privacidade.
+- Dados da empresa e do encarregado (DPO) nos documentos legais: variáveis `VITE_EMPRESA_*` e `VITE_DPO_*`.
 
 ---
 
-## 🟢 P3 — Crescimento e operação
+## Engenharia
 
-- ✅ **LGPD** — Política de Privacidade + Termos (`/privacidade`, `/termos`), **aceite no
-  cadastro** com registro de consentimento, **exportar meus dados** (JSON), **excluir
-  minha conta** (desativa o acesso — a clínica mantém o histórico/nome; cliente fica
-  INATIVO — e **libera o e-mail**, permitindo recadastro do zero com o mesmo e-mail)
-  e **banner de cookies** que só liga o PostHog após o aceite.
-- ✅ **Onboarding guiado** — checklist no Dashboard (serviços → profissionais → horários)
-  + passos opcionais (pagamento online, identidade), detecção automática e dispensar.
-- ✅ **Backups com restore testado** — runbook **[database/BACKUP_RESTORE.md](database/BACKUP_RESTORE.md)**
-  + scripts `scripts/db-backup.ps1` e `scripts/db-restore-test.ps1` (restaura num
-  Postgres descartável em Docker e roda validações). *Operacional: agendar o backup
-  diário e registrar os testes de restore.*
-- ✅ **i18n (PT/EN) — COMPLETO (app inteiro)** — infraestrutura leve (`src/i18n`, sem
-  dependência nova) com **interpolação de parâmetros**, seletor de idioma persistido,
-  `<html lang>` dinâmico e datas/horas via `Intl`. Cobertura:
-  - **CLIENTE** completo (`usuario/**`: agenda, serviços/pacotes, perfil, checkout,
-    confirmações/reagendamentos, alterar senha, notificações) + funil de entrada
-    (login, cadastro, **cadastro de clínica**, **escolher clínica**, bottom nav).
-  - **PROFISSIONAL** completo (Início + KPIs, Perfil, Config. da Agenda, Agenda, Novo
-    agendamento, Notificações, Relatórios e Detalhes — incl. PDF/CSV).
-  - **ADMIN** completo (Dashboard, Agendamentos, Lista de espera, Clientes, Caixa,
-    Relatórios, cadastros, **Configurações inteiras**, **Lembretes**, prontuário/anamnese,
-    termo, fotos) + **editores de modelos de ficha/termo**.
-  - **SUPER-ADMIN** (clínicas, formulário, membros) e **páginas legais** (Termos, Política).
-  - **Componentes compartilhados**: visualizações da agenda (lista/grid/mês, menu de ações,
-    badges de status), diálogos de **pagamento** e **seleção de cliente**, **sinos** de
-    notificação (cliente/profissional e atividades do admin), banner de trial, onboarding e
-    shells.
-  - **Notificações bilíngues** — gravadas com `metadata.i18n` (chave + params) e
-    **renderizadas no idioma do usuário** na exibição (datas via `Intl`), com **fallback PT**
-    para notificações antigas.
-- ✅ **Acessibilidade** — foco visível por teclado (`:focus-visible`), **prefers-reduced-motion**,
-  **skip-link "pular para o conteúdo"** ligado em todos os shells, **modais com foco preso
-  (focus trap), `role="dialog"`/`aria-modal` e retorno de foco**, inputs com
-  `aria-invalid`/`aria-describedby`, `aria-label` em botões de ícone. *Decisão de marca:
-  o dourado (`#C7A36B`) é **mantido** como identidade visual (usado sobretudo em títulos
-  e elementos de destaque, não em texto corrido pequeno).*
-- ✅ **Status page** — página pública **`/status`** (in-app, i18n PT/EN) com semáforo por
-  componente (App, Banco/API, Edge Functions), latência e "verificar de novo", + Edge
-  Function **`health`** (sonda pública do banco → `200 ok` / `503 degraded`, CORS liberado)
-  como fonte canônica para a página e para monitores externos. Link no rodapé do login.
-  *Operacional (config, sem domínio):* ligar um monitor externo grátis (UptimeRobot/Better
-  Stack) apontando para `…/functions/v1/health` — ver checklist de produção.
-- ✅ **Feature flags por plano (híbrido)** — `useFeature(key)` + `<FeatureGate feature="…">`
-  com **fonte da verdade no plano** (`planos_assinatura.recursos`, casado por tokens no
-  catálogo `src/features/flags/catalog.ts`) e **override do PostHog por cima** (`featureOverride`
-  → rollout/kill-switch). Exemplo aplicado: seções **avançadas de relatórios** (operacional,
-  vendas) gated por `relatorios_avancados`. ⚠️ **É só UX** (esconde/mostra UI) — o bloqueio
-  real precisa ser **no backend (RLS/RPC) = P0.2**.
-- **Falta:** **Página pública de planos + landing**.
+- **Testes**
+  - Vitest e Testing Library: cerca de 720 testes, com telas, repositórios, hooks e regras.
+  - Testes da regra das Edge Functions de pagamento e de webhook, no vitest (`src/edge/`).
+  - 38 arquivos de teste SQL em `supabase/tests/`, rodados num banco montado do zero no CI.
+- **CI no PR para `main`**
+  - typecheck, lint, testes com cobertura (piso de 40% das linhas em `repositories/`, `features/` e `utils/`) e build;
+  - testes do banco;
+  - prova de que `database/estrutura_completa.sql` monta o mesmo schema das migrations.
+- **Banco**: só por migration em `supabase/migrations/`, cada uma com teste SQL. O `estrutura_completa.sql` repete as migrations, para criar um banco novo.
+- **Observabilidade**: Sentry com ErrorBoundary e PostHog (só depois do aceite de cookies). Ficam desligados sem as chaves.
+- **i18n**: português e inglês no app inteiro. Um teste garante que os dois dicionários têm as mesmas chaves.
+- **Acessibilidade**: foco visível, skip-link, modais com foco preso e `aria-*` nos formulários.
+- **Feature flags por plano** (`useFeature`, `<FeatureGate>`), com override pelo PostHog. É só na tela. O bloqueio de verdade é feito no banco.
 
 ---
 
-## 🔵 P4 — Área do PROFISSIONAL ✅ CONCLUÍDO
+## O que falta
 
-Aba **Início** (hub + KPIs), Agenda, Relatórios, Perfil, e — **gated por permissão da
-clínica** — Caixa, Clientes, Lista de espera, Vender produtos, Modelos de ficha/termo.
-Permissões definidas no Editar Profissional e **enforce no backend** (RLS +
-`has_permissao`). Mantêm-se restritos ao admin: gerenciar profissionais/comissões,
-configurações da clínica, NFS-e, promoções e horários globais.
+Detalhes e ordem estão no [plano](auditoria/PLANO_DE_IMPLEMENTACAO.md).
+
+- **Esperando domínio próprio e número de WhatsApp:**
+  - SMTP próprio no Auth e confirmação de e-mail (1.4);
+  - número real de vendas na landing (4.1);
+  - e-mail transacional (5.1);
+  - WhatsApp oficial pela Meta (5.3).
+- **Cartão na assinatura da clínica** (2.14): tokenizado no navegador, sem o número passar pelo servidor.
+- **NFS-e** (5.2): a tela de configuração existe, mas a emissão (`emitir-nfse`) ainda não foi feita.
+- **Importação** de clientes por planilha (5.4).
+- **Redesenho** das telas que faltam, no molde novo (fase 6).
+- **Refatoração** (fase 7):
+  - tipos gerados do banco e o fim dos `any`;
+  - CORS restrito ao domínio nas Edge Functions;
+  - `unwrap()` nos repositórios;
+  - quebrar as telas gigantes.
+- **Operação**: ambiente de staging separado do de produção (hoje há um Supabase só).
+- **Jurídico**: preencher os dados da empresa e pedir uma revisão de advogado dos textos legais.
 
 ---
 
-## ⚙️ Checklist de produção (config/deploy — não é código)
+## Checklist de produção (configuração, não código)
 
-- **Env no host:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SENTRY_DSN`,
-  `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY`.
-- **Edge Functions:** deploy + secrets de `send-push` (VAPID), `send-whatsapp-reminders`
-  (`WHATSAPP_PROVIDER`, cron, `APP_BASE_URL`) e `emitir-nfse` (token do provedor).
-- **Status page:** deploy da função `health` **pública** —
-  `supabase functions deploy health --no-verify-jwt` (ela não expõe dado, só "ok"). Opcional
-  (sem domínio): criar monitor grátis (UptimeRobot/Better Stack/Instatus) com check HTTP em
-  `…/functions/v1/health` (espera `200`); a página de status hospedada por eles dá histórico
-  de uptime independente. Com domínio depois, apontar `status.seudominio.com` para lá.
-- **Migrações SQL:** só as de `supabase/migrations/`, em ordem (já espelhadas no
-  `estrutura_completa.sql` para bancos novos). Os SQLs avulsos antigos de `database/`
-  foram removidos: recriavam funções sem as correções de segurança.
-- **Backups:** agendar `scripts/db-backup.ps1` (diário, cópia off-site) e executar o
-  **teste de restore** periodicamente (ver runbook), registrando o resultado.
+- **Variáveis no Vercel**
+  - Obrigatórias: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+  - Opcionais: `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY` e `VITE_TURNSTILE_SITE_KEY`.
+  - Legais: `VITE_EMPRESA_RAZAO_SOCIAL`, `VITE_EMPRESA_CNPJ`, `VITE_EMPRESA_ENDERECO`, `VITE_EMPRESA_FORO`, `VITE_DPO_NOME` e `VITE_DPO_EMAIL`.
+- **Edge Functions**
+  - Publicar: `cadastrar-clinica`, `process-payment`, `payment-config`, `payment-method`, `asaas-webhook`, `subscription-create`, `subscription-manage`, `asaas-platform-webhook`, `send-push`, `send-whatsapp-reminders` e `health`.
+  - `health` vai com `--no-verify-jwt`: é pública e não expõe dados.
+  - Segredos: `TURNSTILE_SECRET_KEY`, `ASAAS_PLATFORM_*`, `CRON_SECRET`, VAPID e o provedor de WhatsApp.
+- **Banco**
+  - As migrations de `supabase/migrations/`, em ordem.
+  - Segredos do Vault: `functions_url`, `anon_key` e `cron_secret`. Ver `20261119010000_cron_push_vault.sql`.
+  - Crons criados pelas migrations: lembretes de hora em hora, assinaturas vencidas às 00:07 e limpeza por prazo às 00:17 (horário de Brasília).
+- **Backups**: agendar `scripts/db-backup.ps1` (diário, com cópia fora da máquina) e testar o restore de tempos em tempos. Ver [database/BACKUP_RESTORE.md](database/BACKUP_RESTORE.md).
+- **Monitor externo** (opcional): UptimeRobot ou Better Stack apontando para `…/functions/v1/health`, esperando `200`.

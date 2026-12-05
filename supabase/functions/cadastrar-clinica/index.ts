@@ -6,11 +6,13 @@
 //   1. confere os campos (tamanho, formato do e-mail e do slug, senha de 8+);
 //   2. confere o CAPTCHA (Cloudflare Turnstile) no servidor;
 //   3. conta a tentativa por IP e por e-mail (cadastro_clinica_tentativa);
-//   4. só então chama register_clinic_owner com o service_role.
+//   4. só então chama register_clinic_owner com o service_role;
+//   5. grava o aceite dos Termos para clínicas e do DPA (fase 4, item 4.2)
+//      em consentimentos, com a versão que a tela mostrou.
 //
 // Invocação (sem login): POST { ownerEmail, ownerPassword, ownerNome,
 //   ownerTelefone?, clinicaNome, clinicaSlug, clinicaCidade?, clinicaUf?,
-//   clinicaDescricao?, planoId, captchaToken }
+//   clinicaDescricao?, planoId, captchaToken, aceiteVersao }
 // Resposta: { ok: true, userId, clinicaId, trialAte } ou { ok: false, code, message }
 //
 // Segredos:
@@ -38,6 +40,7 @@ function fail(code: string, message: string): Response {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const VERSAO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Texto aparado e limitado; vazio vira null. */
@@ -94,6 +97,10 @@ Deno.serve(async (req: Request) => {
     return fail('invalid_slug', 'Slug inválido. Use de 3 a 60 letras minúsculas, números e hífens.');
   }
   if (!UUID_RE.test(planoId)) return fail('invalid_plan', 'Plano selecionado inválido.');
+  const aceiteVersao = texto(body?.aceiteVersao, 10) ?? '';
+  if (!VERSAO_RE.test(aceiteVersao)) {
+    return fail('aceite_obrigatorio', 'Aceite os Termos de Uso para clínicas e o Acordo de Tratamento de Dados.');
+  }
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || null;
 
@@ -137,6 +144,18 @@ Deno.serve(async (req: Request) => {
     console.error('register_clinic_owner', msg);
     return fail('server_error', 'Não foi possível cadastrar agora. Tente de novo.');
   }
+
+  // Aceite do contrato. A clínica já existe: se a gravação falhar, fica no log
+  // do servidor em vez de desfazer o cadastro.
+  const { error: errAceite } = await svc.from('consentimentos').insert({
+    user_id: data?.user_id ?? null,
+    email,
+    documento: 'termos_clinica_dpa',
+    versao: aceiteVersao,
+    contexto: 'cadastro_clinica',
+    user_agent: texto(req.headers.get('user-agent'), 400),
+  });
+  if (errAceite) console.error('aceite termos_clinica_dpa', data?.clinica_id, errAceite.message);
 
   return json({ ok: true, userId: data?.user_id, clinicaId: data?.clinica_id, trialAte: data?.trial_ate });
 });
