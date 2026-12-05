@@ -245,7 +245,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 As guardas ficam em `src/theme/`. Elas falham e listam as telas fora do padrão, e essa lista vira o checklist do 6B.
 
-- [ ] **6.1** Guardas novas:
+- [x] **6.1** Guardas novas:
   - Raio avulso (`rounded-[Npx]`, `rounded-md`, `rounded-lg`)
   - `bg-white` em cartão
   - `shadow-sm`
@@ -253,8 +253,20 @@ As guardas ficam em `src/theme/`. Elas falham e listam as telas fora do padrão,
   - `<table>` em página
   - `div` ou `span` com `onClick` sem `role`
   - `e.message` cru em JSX
-- [ ] **6.2** Regra de lint `react/button-has-type` (305 ocorrências) e correção automática
-- [ ] **6.3** Conferir se o `DESIGN.md` já diz "cartão `bg-bg-card` (branco) em todas as áreas"
+  - Feito em 06/12: `bg-white`, `<table>`, `transition-all`, `rounded-[Npx]` e `onClick` sem `role` já tinham guarda (`cartoes.test.ts`, `botoes.test.ts`). Entraram em `cartoes.test.ts`: `rounded-md`/`rounded-lg` (`RAIO_PEQUENO_PENDENTE`, 30 arquivos), `shadow-sm` (`SOMBRA_PEQUENA`: interruptor, balão do WhatsApp e um selo pendente), `hover:-translate-y` (`CARTAO_SOBE_PENDENTE`) e erro cru em JSX ou `toast.error` (só o `ErrorBoundary`, em desenvolvimento). As listas `*_PENDENTE` são o checklist do 6B e só encolhem
+- [x] **6.2** Regra de lint `react/button-has-type` (305 ocorrências) e correção automática
+  - Já coberto: `botoes.test.ts` exige `type` em todo `<button>` (lendo o JSX com o TypeScript) e passa. Não entrou o plugin de lint, que faria o mesmo
+- [x] **6.3** Conferir se o `DESIGN.md` já diz "cartão `bg-bg-card` (branco) em todas as áreas"
+  - Já diz (seção Cartões e raios): cartão branco em todo o app e `bg-white` fora de cartão
+
+### Checklist do 6B gerado pelas guardas
+
+Prints de cada tela para aprovação antes do PR (pedido de 06/12).
+
+- Raio pequeno (`rounded-md`/`rounded-lg`): `RAIO_PEQUENO_PENDENTE` em `src/theme/cartoes.test.ts`. Os maiores: `Loading` (19), `AgendaViews` e `PaymentDialog` (5), `AdminDetalhesClientePage` e `AdminProdutosPage` (4), e as classes `@apply rounded-lg` do `index.css` (2)
+- Raio avulso (`rounded-[Npx]`): `RAIO_AVULSO_PENDENTE` (`ServicosPage`, `AgendaPage`, `ServicoDetalhesPage`, `LandingNovaPage`, `LanguageSwitcher`)
+- `ServicosPage`: cartão que sobe no hover e selo com `shadow-sm`
+- Landing: `vh` e `text-[15px]` (item 6.19)
 
 ### 6B. Telas (lista da V2, seção "Telas que faltou alterar")
 
@@ -283,7 +295,8 @@ Super admin:
 
 Acessibilidade e landing:
 
-- [ ] **6.18** Os 6 elementos clicáveis sem `role` nem teclado (`AdminAssinaturaPage`, `AdminProfissionaisPage`, `CadastroClinicaPage`, `SuperCuponsPage`, `PendingAppointmentsCard`, `UserNotificationsModal`)
+- [x] **6.18** Os 6 elementos clicáveis sem `role` nem teclado (`AdminAssinaturaPage`, `AdminProfissionaisPage`, `CadastroClinicaPage`, `SuperCuponsPage`, `PendingAppointmentsCard`, `UserNotificationsModal`)
+  - Conferido em 06/12: a guarda de `botoes.test.ts` passa, nenhum `div`/`span` com `onClick` sem `role`
 - [ ] **6.19** Landing: `vh` vira `dvh` (10 ocorrências) e `text-[Npx]` vira a escala (9 ocorrências)
 
 ### 6C. Verificação visual
