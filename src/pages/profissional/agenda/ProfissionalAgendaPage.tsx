@@ -32,7 +32,7 @@ import {
 } from '@/components/dialogs/PaymentDialog';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import { packagesRepo } from '@/repositories/packages';
-import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet';
+import { AdminRescheduleModal } from '@/components/agenda/AdminRescheduleModal';
 import { SwitchProfessionalDialog } from '@/components/dialogs/SwitchProfessionalDialog';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { Modal } from '@/components/dialogs/Modal';
@@ -665,7 +665,7 @@ export default function ProfissionalAgendaPage() {
         />
       )}
       {rescheduleTarget && (
-        <AdminRescheduleSheet
+        <AdminRescheduleModal
           appointment={rescheduleTarget}
           actorId={userId}
           onClose={() => setRescheduleTarget(null)}

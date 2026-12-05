@@ -35,7 +35,7 @@ import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
-import { RescheduleSheet } from './_RescheduleSheet';
+import { RescheduleModal } from '@/components/agenda/RescheduleModal';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -525,7 +525,7 @@ export default function DetalhesAgendamentoPage() {
       </div>
 
       {showReschedule && (
-        <RescheduleSheet
+        <RescheduleModal
           appointment={appointment}
           restricted={isRestricted}
           onClose={() => setShowReschedule(false)}
