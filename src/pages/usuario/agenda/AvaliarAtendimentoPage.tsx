@@ -80,8 +80,14 @@ export default function AvaliarAtendimentoPage() {
     if (initial) {
       setRating(initial.nota);
       setComment(initial.comentario ?? '');
-      if (initial.tags) setSelectedTags(new Set(initial.tags));
+      // Avaliação antiga pode ter a sugestão com outras maiúsculas ("Atendimento Excelente"):
+      // casa sem diferenciar, para ela continuar marcada ao editar.
+      if (initial.tags) {
+        setSelectedTags(new Set(initial.tags.map((g) => TAGS.find((x) => x.toLowerCase() === g.toLowerCase()) ?? g)));
+      }
     }
+    // TAGS vem do idioma e muda a cada render; só a avaliação carregada importa aqui.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
   if (loading) {
@@ -232,7 +238,7 @@ export default function AvaliarAtendimentoPage() {
           <div className="flex items-center gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Avatar src={appointment.profissionalAvatar} name={appointment.profissionalNome} size={56} className="text-xl" />
             <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold text-primary">{appointment.servicoNome ?? t('common.procedimento')}</p>
+              <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('common.procedimento')}</p>
               <p className="text-sm text-ink-muted">
                 {appointment.profissionalNome ?? t('common.profissional')} · <span className="num">{quando}</span>
               </p>

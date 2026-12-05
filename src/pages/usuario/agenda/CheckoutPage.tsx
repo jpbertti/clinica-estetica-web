@@ -301,7 +301,7 @@ export default function CheckoutPage() {
           {/* Total */}
           <section className="rounded-2xl bg-bg-card p-5 shadow-card">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-ink">{t('chk.totalToPay')}</span>
+              <span className="eyebrow-sm">{t('chk.totalToPay')}</span>
               <span key={servicePrice} className="anim-swap num text-2xl font-bold text-primary">
                 {servicePrice}
               </span>
@@ -407,7 +407,7 @@ export default function CheckoutPage() {
                   </p>
 
                   {/* Código copia e cola visível para o cliente conferir */}
-                  <p className="meta-label mt-4 self-stretch text-left">{t('chk.pixCode')}</p>
+                  <p className="eyebrow-sm mt-4 self-stretch text-left">{t('chk.pixCode')}</p>
                   <div className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-xl bg-bg p-3 text-left text-xs leading-relaxed text-ink-muted">
                     {pixData.payload}
                   </div>

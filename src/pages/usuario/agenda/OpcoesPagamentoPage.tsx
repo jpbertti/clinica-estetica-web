@@ -78,11 +78,11 @@ export default function OpcoesPagamentoPage() {
           {/* Resumo: o que foi agendado e quanto custa */}
           <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <div className="p-5">
-              <p className="meta-label">{t('opt.confirmedFor')}</p>
-              <p className="text-base font-semibold text-primary">{serviceName}</p>
+              <p className="eyebrow-sm">{t('opt.confirmedFor')}</p>
+              <p className="font-display text-xl font-bold text-primary">{serviceName}</p>
             </div>
             <div className="flex items-center justify-between border-t border-divider px-5 py-4">
-              <span className="text-sm font-semibold text-ink">{t('opt.total')}</span>
+              <span className="eyebrow-sm">{t('opt.total')}</span>
               <span className="num text-xl font-bold text-primary">{servicePrice}</span>
             </div>
           </section>
