@@ -367,7 +367,7 @@ const enUS: Dict = {
   'vinculo.decline': 'Decline',
   'vinculo.accepted': 'Done. You are now a client of {clinica}.',
   'vinculo.declined': 'Request declined.',
-  'vinculo.pageHint': 'Clinics that want you as a client. If you accept, the team sees your contact and can book your appointments. If you decline, the clinic can only ask again after 30 days.',
+  'vinculo.pageHint': 'Clinics that want you as a client. If you accept, the team sees your contact and can book your appointments. A clinic can ask up to 3 times. If you decline all 3, it can only ask again after 30 days.',
   'vinculo.empty': 'No requests right now',
   'vinculo.emptyHint': 'When a clinic asks to add you as a client, the request shows up here.',
   'vinculo.loadError': 'Could not load the requests.',

@@ -403,7 +403,7 @@ const ptBR: Dict = {
   'vinculo.decline': 'Recusar',
   'vinculo.accepted': 'Pronto. Agora você é cliente de {clinica}.',
   'vinculo.declined': 'Pedido recusado.',
-  'vinculo.pageHint': 'Clínicas que querem você como cliente. Se aceitar, a equipe vê seu contato e pode agendar seus atendimentos. Se recusar, a clínica só pode pedir de novo depois de 30 dias.',
+  'vinculo.pageHint': 'Clínicas que querem você como cliente. Se aceitar, a equipe vê seu contato e pode agendar seus atendimentos. A clínica pode pedir até 3 vezes. Se você recusar as 3, ela só pode pedir de novo depois de 30 dias.',
   'vinculo.empty': 'Nenhum pedido no momento',
   'vinculo.emptyHint': 'Quando uma clínica pedir para adicionar você como cliente, o pedido aparece aqui.',
   'vinculo.loadError': 'Não foi possível carregar os pedidos.',
