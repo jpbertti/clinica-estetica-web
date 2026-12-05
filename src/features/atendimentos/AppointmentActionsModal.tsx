@@ -39,7 +39,7 @@ import type {
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { PaymentDialog, type PaymentResult } from '@/components/dialogs/PaymentDialog';
-import { AdminRescheduleSheet } from '@/components/dialogs/AdminRescheduleSheet';
+import { AdminRescheduleModal } from '@/components/agenda/AdminRescheduleModal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { currency, dateTimeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
@@ -377,7 +377,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       )}
 
       {rescheduleOpen && (
-        <AdminRescheduleSheet
+        <AdminRescheduleModal
           appointment={appointment}
           actorId={actorId}
           onClose={() => setRescheduleOpen(false)}

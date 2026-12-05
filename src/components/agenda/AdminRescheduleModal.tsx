@@ -3,7 +3,7 @@ import type { AppointmentModel } from '@/types/models';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { notificationsRepo } from '@/repositories/notifications';
 import { useT } from '@/i18n';
-import { ReagendarModal } from '@/components/agenda/ReagendarModal';
+import { ReagendarModal } from './ReagendarModal';
 import { humanizeError } from '@/lib/errors';
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Reagendar pelo admin ou pela profissional: mesmo modal da cliente, avisando a cliente da troca. */
-export function AdminRescheduleSheet({ appointment, actorId, onClose, onRescheduled }: Props) {
+export function AdminRescheduleModal({ appointment, actorId, onClose, onRescheduled }: Props) {
   const t = useT();
 
   const confirmar = async (nova: Date) => {

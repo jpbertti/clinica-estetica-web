@@ -423,11 +423,12 @@ body {
 
 /* ===== Acessibilidade ===== */
 
-/* Foco visível para navegação por teclado (não aparece em clique de mouse). */
+/* Foco visível para navegação por teclado (não aparece em clique de mouse). O contorno
+   segue o canto do próprio elemento: sem border-radius aqui, que achatava o modal
+   (24px virava 4px quando o painel recebia o foco ao abrir). */
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 /* Campos já mostram o foco na própria borda (DESIGN.md › Campos): sem segundo contorno. */
 input:focus-visible,

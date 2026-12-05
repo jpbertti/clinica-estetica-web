@@ -163,6 +163,22 @@ export function ReagendarModal({
     return fechado || bloqueados.has(isoDia(d));
   };
 
+  // Abriu num dia sem vaga (ex.: amanhã é domingo e a clínica fecha): enquanto a
+  // pessoa não escolheu um dia, pula para o próximo com vaga.
+  const [escolheuDia, setEscolheuDia] = useState(false);
+  const escolherDia = (d: Date) => {
+    setEscolheuDia(true);
+    setDia(d);
+  };
+  useEffect(() => {
+    if (escolheuDia || Object.keys(clinicMap).length === 0 || !indisponivel(dia)) return;
+    let d = dia;
+    for (let i = 0; i < 60 && indisponivel(d); i++) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    if (!indisponivel(d)) setDia(d);
+    // Só reage quando chegam o horário da clínica e os bloqueios: o dia muda aqui dentro.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clinicMap, bloqueados, escolheuDia]);
+
   const podeVoltarMes = ano * 12 + mes > hoje.getFullYear() * 12 + hoje.getMonth();
   const mudarMes = (dir: 1 | -1) => {
     if (dir < 0 && !podeVoltarMes) return;
@@ -172,7 +188,7 @@ export function ReagendarModal({
       d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
     }
     if (d.getMonth() !== alvo.getMonth()) d = alvo < hoje ? new Date(hoje) : alvo;
-    setDia(d);
+    escolherDia(d);
   };
 
   const grupos = [
@@ -290,7 +306,7 @@ export function ReagendarModal({
           </button>
         </div>
         {/* Avança sobre o respiro do modal para caberem 5 dias no celular. */}
-        <DayStrip className="-mx-3 mt-4" value={dia} onChange={setDia} isUnavailable={indisponivel} min={hoje} travar />
+        <DayStrip className="-mx-3 mt-4" value={dia} onChange={escolherDia} isUnavailable={indisponivel} min={hoje} travar />
       </section>
 
       <section className="mt-6">
@@ -309,7 +325,7 @@ export function ReagendarModal({
             <div className="flex flex-col gap-6">
               {grupos.map((g) => (
                 <div key={g.k}>
-                  <p className="meta-label mb-2">{t(`bk.${g.k}`)}</p>
+                  <p className="eyebrow-sm mb-2">{t(`bk.${g.k}`)}</p>
                   <div className="grid grid-cols-4 gap-2">
                     {g.slots.map((s) => {
                       const sel = hora === s.start;

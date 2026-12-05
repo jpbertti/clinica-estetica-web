@@ -11,7 +11,7 @@ import { dateBR, timeBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
-import { ReagendarModal } from '@/components/agenda/ReagendarModal';
+import { ReagendarModal } from './ReagendarModal';
 import { humanizeError } from '@/lib/errors';
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Reagendar pela cliente. Com menos de 24h, a política da clínica manda falar pelo WhatsApp. */
-export function RescheduleSheet({ appointment, restricted, onClose }: Props) {
+export function RescheduleModal({ appointment, restricted, onClose }: Props) {
   const t = useT();
   const navigate = useNavigate();
   const { whatsapp } = useAppConfig() as any;
