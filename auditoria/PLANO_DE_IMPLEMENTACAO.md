@@ -36,6 +36,7 @@ Estes itens ficam parados até existirem um domínio próprio e um número de Wh
 - **5.3** WhatsApp oficial e conta Meta Business
 - As decisões 1, 3 e 6 da lista do fim
 - **4.5** Variáveis dos documentos legais no Vercel (dependem de abrir a empresa)
+- **5.2 (teste real)** Emitir uma NFS-e de teste numa conta sandbox do Asaas antes de usar com clientes (pedido em 06/12: fazer no fim). Passos: aplicar a migration `20261206000000_nfse_asaas.sql`, publicar `emitir-nfse` e `asaas-webhook`, preencher os dados fiscais no sandbox, salvar de novo a chave em Pagamentos, pagar um atendimento e emitir.
 
 Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, usar `auth.signUp`, CAPTCHA, limite, mensagem única e senha de 8 caracteres. O Turnstile funciona no domínio `*.vercel.app`. Só a **confirmação de e-mail obrigatória** fica desligada até o 1.4, porque o SMTP padrão do Supabase só envia para os e-mails da equipe do projeto. O código fica pronto para ligar a confirmação com uma configuração.
 
