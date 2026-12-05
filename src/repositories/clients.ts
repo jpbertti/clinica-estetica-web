@@ -3,6 +3,21 @@ import type { ProfileModel } from '@/types/models';
 import { PERFIL_COLS } from '@/repositories/professionals';
 
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import type { LinhaImportar } from '@/features/importacao/planilhaClientes';
+
+/** Resultado de uma linha da importação (item 5.4). */
+export interface ResultadoImportacao {
+  linha: number;
+  resultado: 'criado' | 'ja_cliente' | 'pedido_enviado' | 'erro';
+  motivo: string | null;
+  clienteId: string | null;
+}
+
+/** Cliente importada sem e-mail tem um interno (@importado.invalid): não é mostrado. */
+export function emailDeVerdade(email: string | null | undefined): string {
+  const e = email ?? '';
+  return /@importado\.invalid$/i.test(e.trim()) ? '' : e;
+}
 
 export interface ClientWithStats extends ProfileModel {
   ativo: boolean;
@@ -38,7 +53,7 @@ const mapClient = (row: any): ProfileModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
   // A busca não traz o e-mail de cliente de outra clínica achado pelo telefone.
-  email: row.email ?? '',
+  email: emailDeVerdade(row.email),
   telefone: row.telefone,
   tipo: row.tipo,
   cargo: row.cargo,
@@ -174,6 +189,28 @@ export const clientsRepo = {
       p_telefone: input.telefone,
       p_avatar_url: avatarUrl,
       p_observacoes: input.observacoes ?? '',
+    });
+    if (error) throw error;
+  },
+
+  /** Importa até 50 linhas da planilha (RPC importar_clientes; só o admin). */
+  async importar(clinicaId: string, linhas: LinhaImportar[]): Promise<ResultadoImportacao[]> {
+    const { data, error } = await supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas });
+    if (error) throw error;
+    return ((data ?? []) as any[]).map((r) => ({
+      linha: r.linha,
+      resultado: r.resultado,
+      motivo: r.motivo ?? null,
+      clienteId: r.cliente_id ?? null,
+    }));
+  },
+
+  /** Põe o e-mail real de quem foi importada sem e-mail. */
+  async definirEmail(clinicaId: string, clienteId: string, email: string) {
+    const { error } = await supabase.rpc('definir_email_cliente', {
+      p_clinica: clinicaId,
+      p_cliente: clienteId,
+      p_email: email,
     });
     if (error) throw error;
   },

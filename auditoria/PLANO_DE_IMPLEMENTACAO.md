@@ -231,7 +231,13 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [ ] **5.3 (AV) WhatsApp oficial:**
   - Terminar o provedor da Meta (Cloud API) com templates aprovados de lembrete, confirmação e cancelamento
   - Migrar `send-whatsapp-reminders` da Evolution API e deixar a Evolution só como opção
-- [ ] **5.4 (AV) Importação de dados:** importar clientes por CSV ou planilha, com prévia, validação de CPF e telefone, aviso de duplicados e relatório de erros. Depois, serviços e histórico
+- [x] **5.4 (AV) Importação de dados:** importar clientes por CSV ou planilha, com prévia, validação de CPF e telefone, aviso de duplicados e relatório de erros. Depois, serviços e histórico
+  - Feito em 06/12 (clientes, por CSV):
+    - Tela `/admin/clientes/importar` (só o admin): modelo para baixar, colunas achadas pelo nome e trocáveis, prévia com os problemas, envio em lotes de 50 e relatório em CSV. Aceita o CSV do Excel em português (`;` e Windows-1252).
+    - Migration `20261206000100_importar_clientes.sql`: `importar_clientes` confere tudo de novo, não duplica (e-mail, telefone ou CPF) e manda o pedido de vínculo para quem já tem conta por outra clínica.
+    - Sem e-mail (decisão de 06/12): a cliente entra com um e-mail interno `@importado.invalid`, que não aparece na tela. A equipe põe o real na ficha ("Adicionar e-mail", `definir_email_cliente`). Para ela entrar no app falta o e-mail de "Esqueci a senha" (depende do 1.4).
+    - Quando existir o envio de e-mails (5.1), ele precisa pular os endereços `@importado.invalid`.
+  - Falta: arquivo .xlsx direto (hoje é salvar como CSV), serviços e histórico de atendimentos.
 
 ## Fase 6: Terminar o redesenho e travar o padrão
 
