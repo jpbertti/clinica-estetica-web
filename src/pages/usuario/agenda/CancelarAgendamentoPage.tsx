@@ -90,7 +90,7 @@ export default function CancelarAgendamentoPage() {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-base font-semibold text-primary">{appointment.servicoNome ?? t('common.servico')}</p>
+                <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('common.servico')}</p>
                 <p className="text-sm text-ink-muted">
                   <span className="num">
                     {quando} · {fmtTime(dt)}
