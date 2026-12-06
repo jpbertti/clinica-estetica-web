@@ -24,7 +24,7 @@ const STATUS_TOM: Record<string, Tom> = {
   ativa: 'success',
   trial: 'info',
   inadimplente: 'error',
-  cancelada: 'neutral',
+  cancelada: 'error',
   expirada: 'warning',
 };
 

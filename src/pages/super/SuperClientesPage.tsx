@@ -48,7 +48,7 @@ export default function SuperClientesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('sac.title')} subtitle={t('sac.subtitle', { count: list.length })} />
+      <PageHeader title={t('sac.title')} subtitle={t(list.length === 1 ? 'sac.subtitleOne' : 'sac.subtitle', { count: list.length })} />
 
       {isLoading ? (
         <Loading variant="lista" />
@@ -104,12 +104,12 @@ export default function SuperClientesPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className={cn('font-semibold text-primary', !c.ativo && 'opacity-60')}>{c.nome}</span>
+                        <span className={cn('font-display text-lg font-bold leading-snug text-primary', !c.ativo && 'opacity-60')}>{c.nome}</span>
                         {!c.ativo && <Badge tone="error">{t('sac.inactive')}</Badge>}
                       </span>
                       <span className="block truncate text-sm text-ink-muted">{c.email}</span>
                       <span className="block truncate text-sm text-ink-muted">
-                        {t('sac.rowUsage', { n: c.totalAgendamentos })}
+                        {t(c.totalAgendamentos === 1 ? 'sac.rowUsageOne' : 'sac.rowUsage', { n: c.totalAgendamentos })}
                         {c.ultimoAgendamento ? ` · ${t('sac.rowLast', { data: dateBR(c.ultimoAgendamento) })}` : ''}
                       </span>
                     </span>

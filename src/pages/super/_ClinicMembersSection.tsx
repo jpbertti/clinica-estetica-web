@@ -113,7 +113,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                   <Avatar src={m.avatarUrl} name={m.nome} size={44} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-primary">{m.nome}</span>
+                      <span className="font-display text-lg font-bold leading-snug text-primary">{m.nome}</span>
                       <Badge tone={papelMeta.tone}>{t(papelMeta.labelKey)}</Badge>
                     </p>
                     <p className="truncate text-sm text-ink-muted">{m.email}</p>

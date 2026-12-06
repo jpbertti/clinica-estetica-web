@@ -26,6 +26,12 @@ export const dataHoraCurta = (input: string | Date, lang = 'pt-BR') => {
   return `${dataCurta(d, lang)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+/** Mês abreviado pelo nome ("jul"), para eixo de gráfico. Aceita "2026-07" ou "2026-07-01". */
+export const mesCurto = (input: string, lang = 'pt-BR') => {
+  const iso = input.length === 7 ? `${input}-01` : input.slice(0, 10);
+  return parseData(iso).toLocaleDateString(lang, { month: 'short' }).replace('.', '');
+};
+
 export const dateBR = (input: string | Date | null | undefined) => {
   if (!input) return '';
   return parseData(input).toLocaleDateString('pt-BR');
