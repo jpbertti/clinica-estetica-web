@@ -35,7 +35,7 @@ const STATUS: Record<string, { key: string; tone: 'success' | 'warning' | 'error
   processando: { key: 'nfse.statusProcessando', tone: 'info' },
   emitida: { key: 'nfse.statusEmitida', tone: 'success' },
   erro: { key: 'nfse.statusErro', tone: 'error' },
-  cancelada: { key: 'nfse.statusCancelada', tone: 'neutral' },
+  cancelada: { key: 'nfse.statusCancelada', tone: 'error' },
 };
 
 const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
@@ -242,7 +242,7 @@ export default function AdminNfsePage() {
                 const conteudo = (
                   <>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-lg font-bold text-primary">
+                      <p className="truncate font-display text-lg font-bold leading-snug text-primary">
                         {n.clienteNome ?? t('common.naoInformado')}
                       </p>
                       <p className="text-sm text-ink-muted">
@@ -251,7 +251,7 @@ export default function AdminNfsePage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="font-semibold text-ink">{currency(n.valor)}</span>
+                      <span className="num font-semibold text-ink">{currency(n.valor)}</span>
                       <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : n.status}</Badge>
                     </div>
                     {n.urlPdf && <ExternalLink className="h-5 w-5 shrink-0 text-accent" />}

@@ -21,6 +21,7 @@ import { LinhaValor } from '@/components/common/LinhaValor';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
@@ -290,11 +291,14 @@ function RecompensaCard({
   return (
     <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
       <div className={cn('flex flex-col gap-4 p-4', !r.ativo && 'opacity-50')}>
-        <div className="flex items-center gap-2">
-          <p className="eyebrow flex-1">{t('fid.rewardN', { n: index + 1 })}</p>
-          {!r.ativo && (
-            <span className="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink-muted">{t('fid.hidden')}</span>
-          )}
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow-sm">{t('fid.rewardN', { n: index + 1 })}</p>
+            <h3 className="truncate font-display text-lg font-bold leading-snug text-primary">
+              {r.titulo.trim() || t('fid.newReward')}
+            </h3>
+          </div>
+          {!r.ativo && <Badge className="self-center">{t('fid.hidden')}</Badge>}
           <button
             type="button"
             onClick={onRemove}

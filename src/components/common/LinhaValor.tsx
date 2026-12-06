@@ -37,7 +37,7 @@ export function LinhaValor({
         <span className="block font-semibold text-primary">{titulo}</span>
         {apoio && <span className="block text-sm text-ink-muted">{apoio}</span>}
       </label>
-      <div className="relative w-24 shrink-0 sm:w-28">
+      <div className="relative w-28 shrink-0">
         <input
           id={id}
           type="number"
@@ -47,7 +47,7 @@ export function LinhaValor({
           step={step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value) || 0)}
-          className={sufixo ? 'input-field pr-10 text-right' : 'input-field text-right'}
+          className={sufixo ? 'input-field pl-3 pr-10 text-right' : 'input-field pl-3 text-right'}
         />
         {sufixo && (
           <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-muted">{sufixo}</span>
