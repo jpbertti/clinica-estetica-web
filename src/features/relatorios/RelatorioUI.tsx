@@ -72,14 +72,14 @@ export function OperationalView({ report }: { report: OperationalReport | null }
   );
 }
 
-/** Linha de taxa: nome em verde, "n de total" em cinza, porcentagem e barra na cor do status. */
+/** Linha de taxa: nome em Playfair verde, "n de total" em cinza, porcentagem e barra na cor do status. */
 export function Taxa({ nome, detalhe, pct, cor }: { nome: string; detalhe: string; pct: number; cor: string }) {
   const lang = useI18n((st) => st.lang);
   return (
     <li className="px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0">
-          <span className="block text-base font-semibold text-primary">{nome}</span>
+          <span className="block font-display text-lg font-bold leading-snug text-primary">{nome}</span>
           <span className="block text-sm text-ink-muted">{detalhe}</span>
         </span>
         <span className="num shrink-0 text-base font-semibold text-ink">{pct.toLocaleString(lang, { maximumFractionDigits: 1 })}%</span>
@@ -180,7 +180,7 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
 }
 
 /**
- * Lista de vendas (produtos ou serviços) em cartão único: nome em verde, detalhe em cinza
+ * Lista de vendas (produtos ou serviços) em cartão único: nome em Playfair verde, detalhe em cinza
  * (quantidade e total vendido), comissão à direita e barra de proporção da comissão.
  * Substitui a tabela, que vazava da tela no celular.
  */
@@ -192,7 +192,7 @@ export function ListaVendas({ itens }: { itens: { id: string; nome: string; valo
         <li key={it.id} className="px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="min-w-0">
-              <span className="block text-base font-semibold text-primary">{it.nome}</span>
+              <span className="block font-display text-lg font-bold leading-snug text-primary">{it.nome}</span>
               <span className="block text-sm text-ink-muted">{it.detalhe}</span>
             </span>
             <span className="num shrink-0 text-base font-semibold text-ink">{currency(it.valor)}</span>
@@ -229,7 +229,7 @@ export function Breakdown({
       {entries.map(([name, value], i) => (
         <li key={name} className="px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate text-base font-semibold text-primary">{name}</span>
+            <span className="min-w-0 truncate font-display text-lg font-bold leading-snug text-primary">{name}</span>
             <span className="num shrink-0 text-base font-semibold text-ink">
               {format === 'currency' ? currency(value) : value}
             </span>

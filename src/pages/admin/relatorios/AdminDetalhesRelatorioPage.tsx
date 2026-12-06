@@ -18,6 +18,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
 import { currency } from '@/utils/format';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
@@ -384,9 +385,9 @@ export default function AdminDetalhesRelatorioPage() {
           title={t('reldet.errorTitle')}
           description={error === '__LOAD_ERR__' ? t('reldet.loadError') : error}
           action={
-            <button type="button" className="btn-outline" onClick={() => setTentativa((n) => n + 1)}>
+            <Button variant="outline" onClick={() => setTentativa((n) => n + 1)}>
               {t('common.tryAgain')}
-            </button>
+            </Button>
           }
         />
       ) : category === 'financeiro' ? (
