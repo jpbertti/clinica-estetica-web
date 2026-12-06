@@ -9,7 +9,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
-import { diaComHorarioInvalido, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
+import { diaComHorarioInvalido, diasAbertos, semanaExpediente, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -28,25 +28,19 @@ export default function AdminProfessionalWorkingHoursPage() {
     (async () => {
       setLoading(true);
       try {
-        const [p, workRows, clinicDays] = await Promise.all([
+        const [p, workRows, clinica] = await Promise.all([
           professionalsRepo.getById(id),
           professionalsRepo.getWorkingHours(id, clinicaAtivaId),
-          professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
+          professionalsRepo.getClinicHours(clinicaAtivaId),
         ]);
         setProf(p);
-        const map = new Map<number, any>();
-        (workRows ?? []).forEach((r: any) => map.set(r.dia_semana, r));
+        const clinicDays = diasAbertos(clinica);
+        // Dia sem registro segue o horário da clínica, como a agenda da cliente faz.
         setRows(
-          Array.from({ length: 7 }, (_, d) => {
-            const r = map.get(d);
-            return {
-              diaSemana: d,
-              inicio: trimSec(r?.hora_inicio ?? '09:00'),
-              fim: trimSec(r?.hora_fim ?? '18:00'),
-              ligado: !(r?.fechado ?? (d === 0 || d === 6)),
-              travado: clinicDays.size > 0 && !clinicDays.has(d) ? t('prof.config.clinicClosed') : null,
-            };
-          }),
+          semanaExpediente(workRows ?? [], clinica).map((l) => ({
+            ...l,
+            travado: clinicDays.size > 0 && !clinicDays.has(l.diaSemana) ? t('prof.config.clinicClosed') : null,
+          })),
         );
       } catch (e: any) {
         toast.error(humanizeError(e, t('pacf.loadError')));

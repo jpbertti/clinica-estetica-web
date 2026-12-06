@@ -34,3 +34,45 @@ export function diaComHorarioInvalido(linhas: LinhaDia[], t: (k: string) => stri
   const ruim = linhas.find((l) => l.ligado && !l.travado && toMin(l.fim) <= toMin(l.inicio));
   return ruim ? t(DIA_KEYS[ruim.diaSemana]) : null;
 }
+
+/** Linha de horário como vem do banco (expediente, almoço ou clínica). */
+export interface HorarioSalvo {
+  dia_semana: number;
+  hora_inicio?: string | null;
+  hora_fim?: string | null;
+  fechado?: boolean | null;
+  ativo?: boolean | null;
+}
+
+/**
+ * Expediente da profissional nos 7 dias (domingo a sábado), como a agenda da cliente usa:
+ * dia salvo vale o que foi salvo; dia sem registro segue o horário da clínica naquele dia
+ * (e fica desligado se a clínica fecha ou não tem horário).
+ */
+export function semanaExpediente(salvos: HorarioSalvo[], clinica: Record<number, HorarioSalvo>): LinhaDia[] {
+  const porDia = new Map(salvos.map((r) => [r.dia_semana, r]));
+  return Array.from({ length: 7 }, (_, d) => {
+    const r = porDia.get(d);
+    if (r) return { diaSemana: d, inicio: trimSec(r.hora_inicio) || '08:00', fim: trimSec(r.hora_fim) || '18:00', ligado: !r.fechado };
+    const c = clinica[d];
+    return {
+      diaSemana: d,
+      inicio: trimSec(c?.hora_inicio) || '08:00',
+      fim: trimSec(c?.hora_fim) || '18:00',
+      ligado: !!c && !c.fechado,
+    };
+  });
+}
+
+/** Almoço nos 7 dias: a agenda só faz pausa no que foi salvo e está ativo; sem registro, sem pausa. */
+export function semanaAlmoco(salvos: HorarioSalvo[]): LinhaDia[] {
+  const porDia = new Map(salvos.map((r) => [r.dia_semana, r]));
+  return Array.from({ length: 7 }, (_, d) => {
+    const r = porDia.get(d);
+    return { diaSemana: d, inicio: trimSec(r?.hora_inicio) || '12:00', fim: trimSec(r?.hora_fim) || '13:00', ligado: !!r?.ativo };
+  });
+}
+
+/** Dias em que a clínica abre, a partir do horário dela. */
+export const diasAbertos = (clinica: Record<number, HorarioSalvo>) =>
+  new Set(Object.values(clinica).filter((c) => c && !c.fechado).map((c) => c.dia_semana));
