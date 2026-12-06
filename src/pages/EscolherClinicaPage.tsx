@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Building2, LogOut, ShieldCheck, UserCog } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -18,8 +19,8 @@ export default function EscolherClinicaPage() {
     setClinicaAtiva,
     userNome,
     isAdmin,
-    logout,
   } = useAuth();
+  const sairDaConta = useSairDaConta('equipe');
   const admin = isAdmin();
 
   const handlePick = (clinicaId: string) => {
@@ -47,7 +48,7 @@ export default function EscolherClinicaPage() {
             </p>
           </div>
           <button type="button"
-            onClick={() => logout().then(() => navigate('/login', { replace: true }))}
+            onClick={() => { void sairDaConta(); }}
             className="inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
           >
             <LogOut className="h-4 w-4" />
