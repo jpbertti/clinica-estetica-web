@@ -147,7 +147,7 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
         value={currency(soma(items))}
         partes={[
           { label: t('admin.detalhe.listProc'), value: currency(soma(proc)) },
-          { label: t('admin.detalhe.listProd'), value: currency(soma(prod)) },
+          { label: t('admin.detalhe.cardProd'), value: currency(soma(prod)) },
           { label: t('admin.detalhe.entries'), value: n(items.length) },
         ]}
       />
