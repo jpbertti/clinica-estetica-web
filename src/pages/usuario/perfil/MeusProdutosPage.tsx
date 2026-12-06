@@ -82,7 +82,7 @@ export default function MeusProdutosPage() {
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-base font-semibold text-primary">
+                      <span className="block font-display text-lg font-bold leading-snug text-primary">
                         {p.produtos?.nome ?? t('cli.prod.product')}
                       </span>
                       <span className="block text-sm text-ink-muted">
@@ -181,8 +181,8 @@ function Linha({
         {icone}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="meta-label">{label}</p>
-        <p className={`text-base font-semibold ${destaque ? 'text-primary' : 'text-ink'}`}>{valor}</p>
+        <p className="eyebrow-sm">{label}</p>
+        <p className={destaque ? 'font-display text-lg font-bold text-primary' : 'text-base font-semibold text-ink'}>{valor}</p>
         {apoio && <p className="text-sm">{apoio}</p>}
       </div>
     </div>
