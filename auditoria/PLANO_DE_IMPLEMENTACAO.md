@@ -320,6 +320,7 @@ Acessibilidade e landing:
 - [ ] **7.6 (S7)** Corrigir os 48 `eslint-disable` de `exhaustive-deps` e proibir o disable
 - [ ] **7.7 (S4)** Mensagens das funções plpgsql numa tabela ou função auxiliar. Funções grandes quebradas em partes, para que cada migration mude só o trecho necessário
 - [ ] **7.8 (S5, V2)** Migrations como fonte única: arquivar `database/estrutura_completa.sql` e `fix_super_admin.sql`, mantendo só o `BACKUP_RESTORE.md`
+  - 06/12: a pasta `database/` mudou para `supabase/database/` (mesmos arquivos) e saíram `BANCO_DE_DADOS.md` e `MANUAL_ADMIN.md`. O arquivamento continua pendente
 - [ ] **7.9 (S13)** Levar os arquivos `_*.tsx` de `pages/` para `components/`
 - [ ] **7.10 (S14)** Um idioma só para identificadores, registrado no README
 - [ ] **7.11 (S15)** Chaves i18n com namespaces de nome inteiro. A paridade é coberta pelo teste do 0.2

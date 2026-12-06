@@ -62,7 +62,7 @@ Os SQLs avulsos que existiam em `database/` foram consolidados na
 repositório: rodar um deles por cima recriava funções sem as correções de
 segurança. Eles continuam no histórico do git, só para consulta.
 
-Em `database/` ficam só:
+O que sobrou de `database/` mudou para `supabase/database/`:
 
 - `estrutura_completa.sql`: schema completo para um banco **novo** (toda
   migration nova também é anexada no fim dele);
@@ -80,5 +80,5 @@ Em `database/` ficam só:
 
 - Nome: `NNNN_descricao_curta.sql` (ex.: `0001_add_codigo_barras_produtos.sql`).
 - SQL idempotente — pode rodar mais de uma vez sem quebrar.
-- Schema canônico de leitura continua sendo `database/estrutura_completa.sql`
+- Schema canônico de leitura continua sendo `supabase/database/estrutura_completa.sql`
   (mantê-lo em sincronia ao criar migrations).

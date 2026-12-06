@@ -107,7 +107,7 @@ jobs:
         env:
           DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
-  # database/estrutura_completa.sql precisa montar do zero o mesmo banco das
+  # supabase/database/estrutura_completa.sql precisa montar do zero o mesmo banco das
   # migrations: roda o arquivo num banco vazio, passa os testes e compara o
   # schema public com o das migrations. Também só no banco local do CI.
   estrutura:
