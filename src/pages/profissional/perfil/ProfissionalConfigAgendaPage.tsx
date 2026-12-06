@@ -20,7 +20,7 @@ import {
   SemanaHorarios,
   type BloqueioRow,
 } from '@/features/horarios/HorariosUI';
-import { DIA_KEYS, dataBR, diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
+import { DIA_KEYS, dataBR, diaComHorarioInvalido, diasAbertos, hojeIso, semanaAlmoco, semanaExpediente, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -48,34 +48,16 @@ export default function ProfissionalConfigAgendaPage() {
     queryFn: async () => {
       const cId = clinicaAtivaId as string;
       const uId = userId as string;
-      const [days, workRows, lunchRows, blockRows] = await Promise.all([
-        professionalsRepo.getClinicAvailabilityDays(cId),
+      const [clinica, workRows, lunchRows, blockRows] = await Promise.all([
+        professionalsRepo.getClinicHours(cId),
         professionalsRepo.getWorkingHours(uId, cId),
         professionalsRepo.getLunchHours(uId, cId),
         professionalsRepo.listAgendaBlocks(cId, uId, hojeIso()),
       ]);
-      const workMap = new Map<number, any>();
-      workRows.forEach((r: any) => workMap.set(r.dia_semana, r));
-      const lunchMap = new Map<number, any>();
-      lunchRows.forEach((r: any) => lunchMap.set(r.dia_semana, r));
-      const work: LinhaDia[] = Array.from({ length: 7 }, (_, d) => {
-        const r = workMap.get(d);
-        return {
-          diaSemana: d,
-          inicio: trimSec(r?.hora_inicio ?? '08:00'),
-          fim: trimSec(r?.hora_fim ?? '18:00'),
-          ligado: !(r?.fechado ?? false),
-        };
-      });
-      const lunchArr: LinhaDia[] = Array.from({ length: 7 }, (_, d) => {
-        const r = lunchMap.get(d);
-        return {
-          diaSemana: d,
-          inicio: trimSec(r?.hora_inicio ?? '12:00'),
-          fim: trimSec(r?.hora_fim ?? '13:00'),
-          ligado: r?.ativo ?? d !== 0,
-        };
-      });
+      // Mesma semana que a agenda usa: expediente sem registro segue a clínica; almoço sem registro não tem pausa.
+      const days = diasAbertos(clinica);
+      const work = semanaExpediente(workRows, clinica);
+      const lunchArr = semanaAlmoco(lunchRows);
       return { days, work, lunchArr, blocks: blockRows as BloqueioRow[] };
     },
   });

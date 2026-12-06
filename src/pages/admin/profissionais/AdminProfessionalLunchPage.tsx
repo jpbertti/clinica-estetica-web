@@ -9,7 +9,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
-import { diaComHorarioInvalido, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
+import { diaComHorarioInvalido, semanaAlmoco, semanaExpediente, diasAbertos, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -28,35 +28,26 @@ export default function AdminProfessionalLunchPage() {
     (async () => {
       setLoading(true);
       try {
-        const [p, lunchRows, workRows, clinicDays] = await Promise.all([
+        const [p, lunchRows, workRows, clinica] = await Promise.all([
           professionalsRepo.getById(id),
           professionalsRepo.getLunchHours(id, clinicaAtivaId),
           professionalsRepo.getWorkingHours(id, clinicaAtivaId),
-          professionalsRepo.getClinicAvailabilityDays(clinicaAtivaId),
+          professionalsRepo.getClinicHours(clinicaAtivaId),
         ]);
         setProf(p);
-        const lunchMap = new Map<number, any>();
-        (lunchRows ?? []).forEach((r: any) => lunchMap.set(r.dia_semana, r));
-        const workMap = new Map<number, any>();
-        (workRows ?? []).forEach((r: any) => workMap.set(r.dia_semana, r));
+        const clinicDays = diasAbertos(clinica);
+        // Mesma semana que a agenda usa: expediente sem registro segue a clínica; almoço sem registro não tem pausa.
+        const expediente = semanaExpediente(workRows ?? [], clinica);
         setRows(
-          Array.from({ length: 7 }, (_, d) => {
-            const r = lunchMap.get(d);
-            const w = workMap.get(d);
-            const clinicaFechada = clinicDays.size > 0 && !clinicDays.has(d);
-            const semExpediente = !!w?.fechado;
-            return {
-              diaSemana: d,
-              inicio: trimSec(r?.hora_inicio ?? '12:00'),
-              fim: trimSec(r?.hora_fim ?? '13:00'),
-              ligado: r?.ativo ?? d !== 0,
-              travado: clinicaFechada
+          semanaAlmoco(lunchRows ?? []).map((l) => ({
+            ...l,
+            travado:
+              clinicDays.size > 0 && !clinicDays.has(l.diaSemana)
                 ? t('prof.config.clinicClosed')
-                : semExpediente
+                : !expediente[l.diaSemana].ligado
                   ? t('prof.config.noExpedient')
                   : null,
-            };
-          }),
+          })),
         );
       } catch (e: any) {
         toast.error(humanizeError(e, t('pacf.loadError')));
