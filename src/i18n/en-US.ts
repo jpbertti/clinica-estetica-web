@@ -663,6 +663,7 @@ const enUS: Dict = {
   'admin.detalhe.listAppts': 'Appointments',
   'admin.detalhe.listProc': 'Procedures',
   'admin.detalhe.listProd': 'Products sold',
+  'admin.detalhe.cardProd': 'Products',
   'admin.detalhe.listReviews': 'Reviews',
   'admin.detalhe.listClients': 'Clients',
   'admin.detalhe.listReminders': 'Reminders',

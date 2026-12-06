@@ -712,6 +712,7 @@ const ptBR: Dict = {
   'admin.detalhe.listAppts': 'Atendimentos',
   'admin.detalhe.listProc': 'Procedimentos',
   'admin.detalhe.listProd': 'Produtos vendidos',
+  'admin.detalhe.cardProd': 'Produtos',
   'admin.detalhe.listReviews': 'Avaliações',
   'admin.detalhe.listClients': 'Clientes',
   'admin.detalhe.listReminders': 'Lembretes',
