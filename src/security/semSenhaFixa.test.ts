@@ -1,12 +1,13 @@
 // Segurança C23: nenhum script versionado pode trazer conta real com senha fixa.
-// O database/fix_super_admin.sql e o seed redefiniam a conta super admin
+// O fix_super_admin.sql (hoje em supabase/database/) e o seed redefiniam a conta super admin
 // (e-mail pessoal) com uma senha escrita no repositório.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const RAIZ = process.cwd();
-const PASTAS = ['database', 'scripts', 'supabase'];
+// supabase/ inclui supabase/database/ (estrutura_completa e fix_super_admin).
+const PASTAS = ['scripts', 'supabase'];
 const EXTENSOES = /\.(sql|sh|ts|js|cjs|mjs|md)$/;
 // Caixas de e-mail de pessoas reais. Contas de teste usam domínios próprios
 // (@demo.com, @fase1.test, @seguranca.test...).
@@ -27,7 +28,7 @@ function arquivos(pasta: string): string[] {
 const ler = (rel: string) => readFileSync(join(RAIZ, rel), 'utf8');
 
 describe('scripts sem conta real nem senha fixa (C23)', () => {
-  it('nenhum arquivo de database/, scripts/ ou supabase/ cita e-mail pessoal', () => {
+  it('nenhum arquivo de scripts/ ou supabase/ cita e-mail pessoal', () => {
     const achados = PASTAS.flatMap((d) => arquivos(join(RAIZ, d)))
       .filter((f) => EMAIL_PESSOAL.test(readFileSync(f, 'utf8')))
       .map((f) => relative(RAIZ, f).replace(/\\/g, '/'));
@@ -36,7 +37,7 @@ describe('scripts sem conta real nem senha fixa (C23)', () => {
 
   it('fix_super_admin.sql não define senha por SQL', () => {
     // Booleanos de propósito: em caso de falha o vitest não imprime o arquivo.
-    const sql = ler('database/fix_super_admin.sql');
+    const sql = ler('supabase/database/fix_super_admin.sql');
     expect({
       encrypted_password: /encrypted_password/i.test(sql),
       crypt: /\bcrypt\s*\(/i.test(sql),

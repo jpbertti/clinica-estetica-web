@@ -21,7 +21,7 @@ describe('formulário de produto', () => {
 
 describe('migration', () => {
   it('cria os CHECKs de estoque', () => {
-    const sql = readFileSync(join(process.cwd(), 'database/estrutura_completa.sql'), 'utf8');
+    const sql = readFileSync(join(process.cwd(), 'supabase/database/estrutura_completa.sql'), 'utf8');
     expect(sql).toMatch(/chk_produtos_estoque_atual CHECK \(estoque_atual IS NULL OR estoque_atual >= 0\)/);
     expect(sql).toMatch(/chk_produtos_estoque_minimo CHECK \(estoque_minimo IS NULL OR estoque_minimo >= 0\)/);
   });

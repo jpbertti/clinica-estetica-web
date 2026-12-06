@@ -1,5 +1,5 @@
 // Segurança: brechas deixadas para depois na auditoria (lado do repositório).
-// Os database/migration_*.sql antigos recriam funções com o corpo de antes das
+// Os database/migration_*.sql antigos (a pasta hoje é supabase/database/) recriam funções com o corpo de antes das
 // correções (CREATE OR REPLACE); a documentação mandava rodá-los. Quem seguisse
 // o passo a passo desfaria a blindagem em produção.
 // O teste do banco fica em supabase/tests/seguranca_brechas_perfil_dados_anon.sql.
@@ -11,7 +11,7 @@ const raiz = process.cwd();
 const ler = (rel: string) => readFileSync(join(raiz, rel), 'utf8');
 
 function arquivosDeDoc(): string[] {
-  const docs = ['FEATURES.md', 'supabase/README.md', 'database/BACKUP_RESTORE.md'];
+  const docs = ['FEATURES.md', 'supabase/README.md', 'supabase/database/BACKUP_RESTORE.md'];
   const funcoes = join(raiz, 'supabase/functions');
   for (const nome of readdirSync(funcoes)) {
     const readme = `supabase/functions/${nome}/README.md`;
@@ -21,8 +21,8 @@ function arquivosDeDoc(): string[] {
 }
 
 describe('SQL legado fora do caminho de produção', () => {
-  it('não há mais database/migration_*.sql no repositório', () => {
-    const legados = readdirSync(join(raiz, 'database')).filter((f) => /^migration_.*\.sql$/.test(f));
+  it('não há mais migration_*.sql avulso em supabase/database/', () => {
+    const legados = readdirSync(join(raiz, 'supabase/database')).filter((f) => /^migration_.*\.sql$/.test(f));
     expect(legados).toEqual([]);
   });
 

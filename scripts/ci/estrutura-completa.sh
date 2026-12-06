@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prova que database/estrutura_completa.sql monta do zero o mesmo banco das
+# Prova que supabase/database/estrutura_completa.sql monta do zero o mesmo banco das
 # migrations. Roda só no banco local do CI (nunca em produção).
 #   1. banco com as migrations  -> dump do schema public (A)
 #   2. banco vazio + estrutura_completa.sql -> seed -> supabase/tests -> dump (B)
@@ -28,7 +28,7 @@ mv supabase/migrations "$OUT/migrations-originais"
 mkdir supabase/migrations
 trap 'rm -rf supabase/migrations; mv "$OUT/migrations-originais" supabase/migrations' EXIT
 supabase db start
-psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f database/estrutura_completa.sql
+psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/database/estrutura_completa.sql
 dump "$OUT/estrutura.sql"
 echo "::endgroup::"
 

@@ -1,6 +1,6 @@
 /**
  * Regra: toda migration nova em supabase/migrations/ também entra no fim de
- * database/estrutura_completa.sql, com o marcador "-- >>> <arquivo>.sql",
+ * supabase/database/estrutura_completa.sql, com o marcador "-- >>> <arquivo>.sql",
  * na mesma ordem e com o mesmo conteúdo. O CI ainda roda o arquivo num banco
  * vazio e compara o schema com o das migrations.
  */
@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const RAIZ = path.resolve(__dirname, '..', '..');
 const PASTA_MIGRATIONS = path.join(RAIZ, 'supabase', 'migrations');
-const ESTRUTURA = readFileSync(path.join(RAIZ, 'database', 'estrutura_completa.sql'), 'utf-8');
+const ESTRUTURA = readFileSync(path.join(RAIZ, 'supabase', 'database', 'estrutura_completa.sql'), 'utf-8');
 
 /** A baseline é o próprio corpo do estrutura_completa. */
 const BASELINE = '20261119000000_baseline.sql';

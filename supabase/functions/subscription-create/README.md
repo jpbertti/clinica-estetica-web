@@ -41,7 +41,7 @@ supabase secrets set ASAAS_PLATFORM_API_KEY="$aact_..." ASAAS_PLATFORM_AMBIENTE=
 
 ## Migration
 As tabelas e funções da cobrança já estão em `supabase/migrations/` (e no
-`database/estrutura_completa.sql` para banco novo); não há SQL avulso para rodar.
+`supabase/database/estrutura_completa.sql` para banco novo); não há SQL avulso para rodar.
 O bloqueio diário usa `pg_cron` se disponível; senão, um cron externo chama
 `select public.fn_processar_assinaturas_vencidas();` com a service role (a
 função não está liberada para `anon` nem `authenticated`).

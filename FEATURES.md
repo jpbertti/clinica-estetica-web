@@ -2,10 +2,9 @@
 
 Estado em 05/12/2026. Stack: React 18, TypeScript, Vite, Tailwind e Supabase (Postgres, Auth, Storage e Edge Functions), com Asaas para cobrança.
 
-- Manual do administrador: [MANUAL_ADMIN.md](MANUAL_ADMIN.md)
 - Plano de trabalho em andamento, com a origem de cada item: [auditoria/PLANO_DE_IMPLEMENTACAO.md](auditoria/PLANO_DE_IMPLEMENTACAO.md)
 
-Ao mudar uma funcionalidade, atualize este arquivo e o manual junto.
+Ao mudar uma funcionalidade, atualize este arquivo junto.
 
 ---
 
@@ -100,7 +99,7 @@ São dois fluxos, em contas Asaas diferentes:
 - **CI no PR para `main`**
   - typecheck, lint, testes com cobertura (piso de 40% das linhas em `repositories/`, `features/` e `utils/`) e build;
   - testes do banco;
-  - prova de que `database/estrutura_completa.sql` monta o mesmo schema das migrations.
+  - prova de que `supabase/database/estrutura_completa.sql` monta o mesmo schema das migrations.
 - **Banco**: só por migration em `supabase/migrations/`, cada uma com teste SQL. O `estrutura_completa.sql` repete as migrations, para criar um banco novo.
 - **Observabilidade**: Sentry com ErrorBoundary e PostHog (só depois do aceite de cookies). Ficam desligados sem as chaves.
 - **i18n**: português e inglês no app inteiro. Um teste garante que os dois dicionários têm as mesmas chaves.
@@ -146,5 +145,5 @@ Detalhes e ordem estão no [plano](auditoria/PLANO_DE_IMPLEMENTACAO.md).
   - As migrations de `supabase/migrations/`, em ordem.
   - Segredos do Vault: `functions_url`, `anon_key` e `cron_secret`. Ver `20261119010000_cron_push_vault.sql`.
   - Crons criados pelas migrations: lembretes de hora em hora, assinaturas vencidas às 00:07 e limpeza por prazo às 00:17 (horário de Brasília).
-- **Backups**: agendar `scripts/db-backup.ps1` (diário, com cópia fora da máquina) e testar o restore de tempos em tempos. Ver [database/BACKUP_RESTORE.md](database/BACKUP_RESTORE.md).
+- **Backups**: agendar `scripts/db-backup.ps1` (diário, com cópia fora da máquina) e testar o restore de tempos em tempos. Ver [supabase/database/BACKUP_RESTORE.md](supabase/database/BACKUP_RESTORE.md).
 - **Monitor externo** (opcional): UptimeRobot ou Better Stack apontando para `…/functions/v1/health`, esperando `200`.
