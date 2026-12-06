@@ -1,5 +1,6 @@
 // 6.11: detalhe do número do Painel (faturamento, atendimentos).
 // - Nome em cada linha (cliente, produto) em Playfair verde; valor em tinta.
+// - No cartão escuro do faturamento, a parte dos produtos se chama só "Produtos".
 // - Selos nas cores de Meus agendamentos: confirmado verde, concluído azul.
 import { screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -39,6 +40,8 @@ describe('detalhe do painel', () => {
     expect(screen.getByText('Sérum vitamina C')).toHaveClass('font-display', 'text-primary');
     const linha = screen.getByText('Maria Lima').closest('li') as HTMLElement;
     expect(within(linha).getByText(/300,00/)).toHaveClass('num', 'text-ink');
+    expect(screen.getByText('Produtos')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Produtos vendidos' })).toBeInTheDocument();
   });
 
   it('atendimentos: confirmado em verde, concluído em azul', async () => {
