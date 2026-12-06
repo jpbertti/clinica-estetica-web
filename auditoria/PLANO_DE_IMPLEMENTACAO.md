@@ -297,7 +297,8 @@ Admin:
   - Feito em 06/12 (prints aprovados, PR #65): as telas já usavam `HorariosUI`. Dia sem registro agora aparece como a agenda usa: expediente segue o horário da clínica, almoço fica sem pausa (`semanaExpediente`, `semanaAlmoco`, `diasAbertos` em `horarioUtils`)
 - [x] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
   - Feito em 06/12 (prints aprovados): as telas já estavam sem tabela e no molde. Campo de valor (`LinhaValor`) mais largo, porque cortava "1,99" no celular (Taxas e Fidelidade); nota cancelada em vermelho e valor em `.num`; data do webhook sem segundos; nome da recompensa em Playfair verde com "Recompensa N" em `.eyebrow-sm` e selo "Oculta" padrão
-- [ ] **6.15** Modelos de ficha e de termo (4 telas), Anamnese, Assinar termo, Vincular serviços e Vincular pacotes
+- [x] **6.15** Modelos de ficha e de termo (4 telas), Anamnese, Assinar termo, Vincular serviços e Vincular pacotes
+  - Feito em 06/12 (prints aprovados): listas de modelos, editor de termo, Assinar termo e Vincular já estavam no molde. Ficha de anamnese: rótulos de "Dados do cliente" em `.eyebrow-sm`, nome do cliente em Playfair verde, celular da ficha nova já formatado, "Cliente preenche"/"Profissional preenche" em `.eyebrow-sm` (vale também para Minhas fichas da cliente). Editor de modelo de ficha: "Seção N" em `.eyebrow-sm`
 - [ ] **6.16** Uma confirmação de saída só, com `ConfirmDialog variant="danger"`, para os três perfis
 
 Super admin:

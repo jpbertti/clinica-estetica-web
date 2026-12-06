@@ -54,8 +54,8 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
           className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition-colors duration-fast hover:bg-bg focus-visible:bg-bg focus-visible:outline-none"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-sm text-accent">Seção {index + 1}</span>
-            <span className="block truncate font-display text-lg font-bold text-primary">{section.title || 'Sem título'}</span>
+            <span className="eyebrow-sm block">Seção {index + 1}</span>
+            <span className="block truncate font-display text-lg font-bold leading-snug text-primary">{section.title || 'Sem título'}</span>
             <span className="block text-sm text-ink-muted">
               {n === 1 ? '1 pergunta' : `${n} perguntas`} · {quem}
             </span>

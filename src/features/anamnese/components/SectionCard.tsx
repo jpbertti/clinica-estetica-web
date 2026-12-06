@@ -16,11 +16,11 @@ export function SectionCard({ section, locked, children }: Props) {
     <section className="rounded-2xl bg-bg-card p-4 shadow-card sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-3 border-b border-divider pb-3">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1 text-sm text-accent">
+          <p className="eyebrow-sm inline-flex items-center gap-1">
             {isCliente ? <User className="h-4 w-4" /> : <Stethoscope className="h-4 w-4" />}
             {isCliente ? 'Cliente preenche' : 'Profissional preenche'}
           </p>
-          <h3 className="font-display text-xl font-bold text-primary">{section.title}</h3>
+          <h3 className="font-display text-xl font-bold leading-snug text-primary">{section.title}</h3>
         </div>
         {locked && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink-muted">
