@@ -282,7 +282,8 @@ Cliente:
   - Feito em 06/12 (prints aprovados): as três telas já tinham `FlowSteps` e `StickyActionBar`. Rótulos em `.eyebrow-sm`; nomes dentro dos cartões (serviços, profissionais, "Sessão N") em Playfair verde; selo de status abaixo da data, nas cores de Meus agendamentos; profissional do pacote não se repete em cada sessão. Corrigida a data da promoção, que voltava um dia (data pura lida como UTC) em Detalhes do pacote, Detalhes do serviço e na lista de serviços
 - [x] **6.8** Perfil: Meus pacotes, Meus produtos, Histórico de avaliações, Minhas fichas, Ajuda e suporte
   - Feito em 06/12 (prints e vídeos aprovados): rótulos em `.eyebrow-sm`, nomes de produto e serviço em Playfair verde, selos de pacote nas cores de Meus agendamentos (em uso verde, concluído azul), "Cartão de crédito/débito" em caixa normal. Ajuda e suporte: perguntas frequentes gerais por assunto (app, agendamentos, pagamentos, pacotes), sem horário nem endereço de uma clínica, e o "Tour guiado" da cliente (`GuiaCliente`, abre em `/clinicas?guia=1`), que reaproveita o desenho do guia do painel (`components/common/Guia`). Ícone oficial do WhatsApp. Minhas fichas segue com a 6.9
-- [ ] **6.9** Ficha, foto e termo da cliente; Lista de clínicas
+- [x] **6.9** Ficha, foto e termo da cliente; Lista de clínicas
+  - Feito em 06/12 (prints aprovados): o cartão do topo (`LinhaResumo`) tem os rótulos em `.eyebrow-sm` e o que é nome (serviço, profissional, região) em Playfair verde; datas seguem em tinta. O mesmo cartão está no detalhe de atividade do admin. "Assinatura" do termo em `.eyebrow-sm`. Meus termos e Minhas fotos com a largura e o carregamento de Minhas fichas. Minhas fichas, o formulário da ficha (o mesmo do painel) e a lista de clínicas já estavam no molde
 
 Admin:
 

@@ -62,9 +62,9 @@ export default function ClienteFotoPage() {
               {sessao.servicoNome && (
                 <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={sessao.servicoNome} destaque />
               )}
-              {sessao.regiao && <LinhaResumo icone={<MapPin />} label={t('cli.fotoView.region')} valor={sessao.regiao} />}
+              {sessao.regiao && <LinhaResumo icone={<MapPin />} label={t('cli.fotoView.region')} valor={sessao.regiao} destaque />}
               {sessao.profissionalNome && (
-                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={sessao.profissionalNome} />
+                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={sessao.profissionalNome} destaque />
               )}
               {quando && <LinhaResumo icone={<CalendarDays />} label={t('apd.session')} valor={dataCurta(quando, lang)} num />}
             </div>

@@ -115,7 +115,7 @@ export default function ClienteFichaPage() {
                   <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={ficha.servicoNome} destaque />
                 )}
                 {ficha.profissionalNome && (
-                  <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={ficha.profissionalNome} />
+                  <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={ficha.profissionalNome} destaque />
                 )}
                 {quando && (
                   <LinhaResumo icone={<CalendarDays />} label={t('cfm.dateLabel')} valor={dataHoraCurta(quando, lang)} num />
