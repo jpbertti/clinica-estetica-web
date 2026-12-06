@@ -27,10 +27,11 @@ const TITLE_KEY: Record<string, string> = {
   fat_produtos: 'admin.detalhe.fatProd',
 };
 
+/** Mesmas cores de Meus agendamentos: pendente amarelo, confirmado verde, concluído azul, cancelado vermelho. */
 const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
   pendente: 'warning',
-  confirmado: 'info',
-  concluido: 'success',
+  confirmado: 'success',
+  concluido: 'info',
   cancelado: 'error',
   no_show: 'warning',
   ausente: 'warning',
@@ -146,7 +147,7 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
         value={currency(soma(items))}
         partes={[
           { label: t('admin.detalhe.listProc'), value: currency(soma(proc)) },
-          { label: t('admin.detalhe.listProd'), value: currency(soma(prod)) },
+          { label: t('admin.detalhe.cardProd'), value: currency(soma(prod)) },
           { label: t('admin.detalhe.entries'), value: n(items.length) },
         ]}
       />
@@ -206,7 +207,7 @@ function Lista({ eyebrow, titulo, items }: { eyebrow: string; titulo: string; it
         {items.map((it) => (
           <li key={it.key} className="flex items-start gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold text-primary">{it.title}</p>
+              <p className="truncate font-display text-lg font-bold leading-snug text-primary">{it.title}</p>
               {it.subtitle && <p className={it.nota != null ? 'line-clamp-2 text-sm text-ink-muted' : 'truncate text-sm text-ink-muted'}>{it.subtitle}</p>}
               {it.date && <p className="num text-sm text-ink-muted">{it.date}</p>}
             </div>

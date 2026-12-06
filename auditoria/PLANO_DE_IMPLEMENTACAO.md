@@ -289,7 +289,8 @@ Admin:
 
 - [x] **6.10** Relatório detalhado no molde do relatório da profissional, sem tabelas e com cartão `Destaque`. Fica unificado com o da profissional (S9)
   - Feito em 06/12 (prints aprovados): o admin já usava as peças da profissional (`features/relatorios/RelatorioUI`), com o cartão escuro em cada visão e sem tabelas (guarda em `admin-celular.test.ts`). Nomes dentro dos cartões (serviço, profissional, forma de pagamento, origem, produto, taxas) em Playfair verde nos dois relatórios; "Tentar de novo" do admin com o `Button`
-- [ ] **6.11** Detalhe do faturamento com o cartão escuro
+- [x] **6.11** Detalhe do faturamento com o cartão escuro
+  - Feito em 06/12 (prints aprovados): a tela de detalhe dos números do Painel (`AdminDashboardDetalhePage`) já abria com o `Destaque`. Nome de cada linha (cliente, produto) em Playfair verde; selos nas cores de Meus agendamentos (confirmado verde, concluído azul; estavam trocados). Em aberto: o "Valor somado" de Atendimentos inclui cancelados e faltas
 - [ ] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
 - [ ] **6.13** As 4 telas de horário num desenho só
 - [ ] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
