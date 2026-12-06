@@ -76,11 +76,11 @@ export function ItemCard({
   );
 }
 
-/** Dado do rodapé: rótulo em cima, valor em tinta embaixo. */
+/** Dado do rodapé: rótulo em sobretítulo em cima, valor em tinta embaixo. */
 export function ItemDado({ rotulo, valor, tom }: { rotulo: string; valor: ReactNode; tom?: 'alerta' | 'erro' }) {
   return (
     <div className="min-w-0">
-      <p className="meta-label">{rotulo}</p>
+      <p className="eyebrow-sm">{rotulo}</p>
       <p
         className={cn(
           'num truncate text-sm font-semibold',

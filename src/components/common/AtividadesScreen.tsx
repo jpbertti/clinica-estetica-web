@@ -459,7 +459,7 @@ function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => voi
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             {!act.isLida && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
-            <span className={cn('min-w-0 text-primary', act.isLida ? 'font-semibold' : 'font-bold')}>
+            <span className="min-w-0 font-display font-bold leading-snug text-primary">
               {!act.isLida && <span className="sr-only">{t('nb.unread')}: </span>}
               {act.titulo}
             </span>
@@ -520,15 +520,15 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {changes.map((c, i) => (
                   <li key={i} className="px-4 py-3">
-                    <p className="font-semibold text-primary">{fieldLabel(c.field, t)}</p>
+                    <p className="font-display text-lg font-bold leading-snug text-primary">{fieldLabel(c.field, t)}</p>
                     <div className="mt-2 flex items-center gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-ink-muted">{t('nb.wasBefore')}</p>
+                        <p className="eyebrow-sm">{t('nb.wasBefore')}</p>
                         <p className="break-words text-ink-muted line-through">{c.old}</p>
                       </div>
                       <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-ink-muted">{t('nb.wasAfter')}</p>
+                        <p className="eyebrow-sm">{t('nb.wasAfter')}</p>
                         <p className="break-words font-semibold text-ink">{c.new}</p>
                       </div>
                     </div>
