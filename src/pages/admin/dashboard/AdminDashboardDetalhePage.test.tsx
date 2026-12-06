@@ -1,0 +1,53 @@
+// 6.11: detalhe do número do Painel (faturamento, atendimentos).
+// - Nome em cada linha (cliente, produto) em Playfair verde; valor em tinta.
+// - Selos nas cores de Meus agendamentos: confirmado verde, concluído azul.
+import { screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+const repo = vi.hoisted(() => ({ listAgendamentos: vi.fn(), listVendasProdutos: vi.fn() }));
+vi.mock('@/repositories/dashboard', () => ({ dashboardRepo: repo }));
+
+import { useAuth } from '@/stores/auth';
+import AdminDashboardDetalhePage from './AdminDashboardDetalhePage';
+
+const abrir = (metric: string) =>
+  abrirTela(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminDashboardDetalhePage />
+    </QueryClientProvider>,
+    { caminho: `/admin/dashboard/detalhes/${metric}`, rota: '/admin/dashboard/detalhes/:metric' },
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAuth.setState({ clinicaAtivaId: 'c1' } as never);
+});
+
+describe('detalhe do painel', () => {
+  it('faturamento: cliente e produto em Playfair verde, valor em tinta', async () => {
+    repo.listAgendamentos.mockResolvedValue([
+      { id: 'a1', cliente: { nome_completo: 'Maria Lima' }, servico: { nome: 'Peeling químico' }, data_pagamento: '2026-12-03T15:00:00Z', valor_total: 300 },
+    ]);
+    repo.listVendasProdutos.mockResolvedValue([
+      { id: 'v1', titulo: 'Venda: Sérum vitamina C', cliente: { nome_completo: 'Joana Reis' }, data_pagamento: '2026-12-04T15:00:00Z', valor: 129.9 },
+    ]);
+    abrir('fat_total');
+    expect(await screen.findByText('Maria Lima')).toHaveClass('font-display', 'font-bold', 'text-primary');
+    expect(screen.getByText('Sérum vitamina C')).toHaveClass('font-display', 'text-primary');
+    const linha = screen.getByText('Maria Lima').closest('li') as HTMLElement;
+    expect(within(linha).getByText(/300,00/)).toHaveClass('num', 'text-ink');
+  });
+
+  it('atendimentos: confirmado em verde, concluído em azul', async () => {
+    repo.listAgendamentos.mockResolvedValue([
+      { id: 'a1', cliente: { nome_completo: 'Maria Lima' }, data_hora: '2026-12-03T15:00:00Z', status: 'confirmado' },
+      { id: 'a2', cliente: { nome_completo: 'Joana Reis' }, data_hora: '2026-12-02T15:00:00Z', status: 'concluido' },
+    ]);
+    abrir('atendimentos');
+    expect(await screen.findByText('Confirmado')).toHaveClass('text-status-success');
+    expect(screen.getByText('Concluído')).toHaveClass('text-status-info');
+  });
+});
