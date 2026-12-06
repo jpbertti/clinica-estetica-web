@@ -287,7 +287,8 @@ Cliente:
 
 Admin:
 
-- [ ] **6.10** Relatório detalhado no molde do relatório da profissional, sem tabelas e com cartão `Destaque`. Fica unificado com o da profissional (S9)
+- [x] **6.10** Relatório detalhado no molde do relatório da profissional, sem tabelas e com cartão `Destaque`. Fica unificado com o da profissional (S9)
+  - Feito em 06/12 (prints aprovados): o admin já usava as peças da profissional (`features/relatorios/RelatorioUI`), com o cartão escuro em cada visão e sem tabelas (guarda em `admin-celular.test.ts`). Nomes dentro dos cartões (serviço, profissional, forma de pagamento, origem, produto, taxas) em Playfair verde nos dois relatórios; "Tentar de novo" do admin com o `Button`
 - [ ] **6.11** Detalhe do faturamento com o cartão escuro
 - [ ] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
 - [ ] **6.13** As 4 telas de horário num desenho só

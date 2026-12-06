@@ -398,14 +398,14 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
         <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
           <li className="flex items-baseline justify-between gap-3 px-4 py-3">
             <span className="min-w-0">
-              <span className="block text-base font-semibold text-primary">{tr('reldet.com.pctAppointments')}</span>
+              <span className="block font-display text-lg font-bold leading-snug text-primary">{tr('reldet.com.pctAppointments')}</span>
               <span className="block text-sm text-ink-muted">{tr('reldet.com.pctAppointmentsSub')}</span>
             </span>
             <span className="num shrink-0 text-base font-semibold text-ink">{report.pctAtendimentos}%</span>
           </li>
           <li className="flex items-baseline justify-between gap-3 px-4 py-3">
             <span className="min-w-0">
-              <span className="block text-base font-semibold text-primary">{tr('reldet.com.pctProducts')}</span>
+              <span className="block font-display text-lg font-bold leading-snug text-primary">{tr('reldet.com.pctProducts')}</span>
               <span className="block text-sm text-ink-muted">{tr('reldet.com.pctProductsSub')}</span>
             </span>
             <span className="num shrink-0 text-base font-semibold text-ink">{report.pctProdutos}%</span>
