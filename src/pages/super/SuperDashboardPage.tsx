@@ -19,7 +19,7 @@ import {
 } from '@/features/mensalidades/mensalidades';
 import { ClinicaMensalidadeModal, LinhaMensalidade } from '@/features/mensalidades/MensalidadesUI';
 import { Destaque, Grafico, Secao } from '@/features/relatorios/RelatorioUI';
-import { currency, dateBR } from '@/utils/format';
+import { currency, dateBR, mesCurto } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { COLOR_ACCENT } from '@/theme/tokens';
@@ -39,7 +39,7 @@ const STATUS_TOM: Record<string, Tom> = {
   ativa: 'success',
   trial: 'info',
   inadimplente: 'error',
-  cancelada: 'neutral',
+  cancelada: 'error',
   expirada: 'warning',
 };
 const STATUS_ORDEM = ['ativa', 'trial', 'inadimplente', 'cancelada', 'expirada'] as const;
@@ -136,7 +136,7 @@ export default function SuperDashboardPage() {
               <GraficoBarras
                 dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.faturamento }))}
                 formatar={currency}
-                rotuloEixo={(m) => m.slice(5)}
+                rotuloEixo={(m) => mesCurto(m)}
                 titulo={t('sad.chart.faturamento')}
               />
             </Grafico>
@@ -148,7 +148,7 @@ export default function SuperDashboardPage() {
                 dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.novasClinicas }))}
                 inteiros
                 cor={COLOR_ACCENT}
-                rotuloEixo={(m) => m.slice(5)}
+                rotuloEixo={(m) => mesCurto(m)}
                 titulo={t('sad.chart.novasClinicas')}
               />
             </Grafico>

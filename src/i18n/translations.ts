@@ -2729,7 +2729,8 @@ const ptBR: Dict = {
 
   // Super-admin — Clientes da plataforma
   'sac.title': 'Clientes da plataforma',
-  'sac.subtitle': '{count} cadastrado(s)',
+  'sac.subtitle': '{count} cadastrados',
+  'sac.subtitleOne': '{count} cadastrado',
   'sac.search': 'Nome, e-mail, telefone ou CPF',
   'sac.empty': 'Nenhum cliente cadastrado ainda.',
   'sac.noResults': 'Nenhum cliente encontrado para a busca.',
@@ -2748,7 +2749,8 @@ const ptBR: Dict = {
   'sac.f.todos': 'Todos',
   'sac.f.ativos': 'Ativos',
   'sac.f.inativos': 'Inativos',
-  'sac.rowUsage': '{n} agendamento(s)',
+  'sac.rowUsage': '{n} agendamentos',
+  'sac.rowUsageOne': '{n} agendamento',
   'sac.rowLast': 'último em {data}',
   'sac.since': 'Cliente desde {data}',
   'sac.eyebrowContact': 'Contato',

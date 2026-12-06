@@ -2648,6 +2648,7 @@ const enUS: Dict = {
   // Super-admin — Platform clients
   'sac.title': 'Platform clients',
   'sac.subtitle': '{count} registered',
+  'sac.subtitleOne': '{count} registered',
   'sac.search': 'Name, e-mail, phone or tax ID',
   'sac.empty': 'No clients registered yet.',
   'sac.noResults': 'No clients found for this search.',
@@ -2666,7 +2667,8 @@ const enUS: Dict = {
   'sac.f.todos': 'All',
   'sac.f.ativos': 'Active',
   'sac.f.inativos': 'Inactive',
-  'sac.rowUsage': '{n} appointment(s)',
+  'sac.rowUsage': '{n} appointments',
+  'sac.rowUsageOne': '{n} appointment',
   'sac.rowLast': 'last on {data}',
   'sac.since': 'Client since {data}',
   'sac.eyebrowContact': 'Contact',

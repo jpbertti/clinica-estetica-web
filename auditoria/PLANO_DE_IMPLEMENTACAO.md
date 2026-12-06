@@ -304,7 +304,8 @@ Admin:
 
 Super admin:
 
-- [ ] **6.17** Clínicas, Clientes, Painel (sem tabela e sem `bg-white`) e formulário de clínica
+- [x] **6.17** Clínicas, Clientes, Painel (sem tabela e sem `bg-white`) e formulário de clínica
+  - Feito em 06/12 (prints aprovados): já sem tabela e sem `bg-white`. Meses dos gráficos do Painel pelo nome (`mesCurto`); assinatura cancelada em vermelho (Painel e Clínicas); nome do cliente e dos membros da clínica em Playfair verde; plural certo em Clientes (sem "(s)"); telefone e WhatsApp do formulário de clínica com máscara
 
 Acessibilidade e landing:
 
