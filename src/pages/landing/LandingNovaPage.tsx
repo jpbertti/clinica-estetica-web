@@ -56,14 +56,14 @@ export default function LandingNovaPage() {
   }, [lang]);
 
   return (
-    <div className="lpn min-h-screen overflow-x-clip text-ink">
+    <div className="lpn min-h-dvh overflow-x-clip text-ink">
       <Cabecalho />
       <main>
         <Capa />
         <Manha />
         {/* Cena principal: fica presa na tela por mais tempo (o maior trecho de rolagem da página); a rolagem conduz a cena. */}
-        <section id="como-funciona" className="relative bg-[#1f3f30] py-24 md:py-32 lg:min-h-[280vh] lg:py-0">
-          <div className="lg:sticky lg:top-0 lg:flex lg:min-h-screen lg:items-center lg:pt-16">
+        <section id="como-funciona" className="relative bg-[#1f3f30] py-24 md:py-32 lg:min-h-[280dvh] lg:py-0">
+          <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:pt-16">
             <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
               <EncaixeDemo />
             </div>
@@ -275,7 +275,7 @@ function Capa() {
       <div className="lpn-hero-veil" aria-hidden />
 
       {/* Plano 2: o texto, entre a sala e o celular */}
-      <div className="relative z-[2] mx-auto flex min-h-[max(640px,100svh)] max-w-6xl flex-col px-4 pb-[46vh] pt-28 md:px-6 lg:justify-center lg:pb-16 lg:pt-24">
+      <div className="relative z-[2] mx-auto flex min-h-[max(640px,100svh)] max-w-6xl flex-col px-4 pb-[46svh] pt-28 md:px-6 lg:justify-center lg:pb-16 lg:pt-24">
         <div data-plano="texto" className="max-w-xl">
           <p data-entra className="lpn-kicker">
             {t('lp2.hero.eyebrow')}
@@ -305,7 +305,7 @@ function Capa() {
       {/* Plano 3: o app no celular */}
       <div
         data-plano="celular"
-        className="lpn-plane inset-x-0 bottom-[-16vh] z-[3] flex justify-center lg:bottom-auto lg:left-auto lg:right-[14%] lg:top-[16vh] lg:block"
+        className="lpn-plane inset-x-0 bottom-[-16svh] z-[3] flex justify-center lg:bottom-auto lg:left-auto lg:right-[14%] lg:top-[16svh] lg:block"
       >
         <div data-mouse="celular" className="w-[min(60vw,270px)] lg:w-[clamp(240px,21vw,310px)]">
           <Celular>
@@ -318,7 +318,7 @@ function Capa() {
       <div
         data-plano="galho"
         aria-hidden
-        className="lpn-plane bottom-[-6vh] right-[-8vw] z-[4] w-[34vw] max-w-[220px] lg:bottom-[-10vh] lg:right-[3vw] lg:w-[13vw] lg:max-w-[260px]"
+        className="lpn-plane bottom-[-6svh] right-[-8vw] z-[4] w-[34vw] max-w-[220px] lg:bottom-[-10svh] lg:right-[3vw] lg:w-[13vw] lg:max-w-[260px]"
       >
         <div data-mouse="galho">
           <img loading="eager" src={`${IMG}/galho.webp`} alt="" className="lpn-leaf w-full rotate-[8deg]" decoding="async" />
@@ -429,7 +429,7 @@ function Manha() {
           {msgs.map((m, i) => (
             <div key={m.k} data-msg className={cn('lpn-bubble', i % 2 === 1 && 'justify-self-end')}>
               <span className="block text-xs font-semibold text-primary">{m.quem}</span>
-              <span className="block text-[15px] text-ink">{t(`lp2.manha.${m.k}`)}</span>
+              <span className="block text-base text-ink">{t(`lp2.manha.${m.k}`)}</span>
               <small>{m.hora}</small>
             </div>
           ))}
@@ -489,7 +489,7 @@ function PorDentro() {
     <section
       ref={raiz}
       id="por-dentro"
-      className="relative scroll-mt-16 overflow-hidden py-24 md:py-28 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:py-0"
+      className="relative scroll-mt-16 overflow-hidden py-24 md:py-28 lg:flex lg:h-dvh lg:flex-col lg:justify-center lg:py-0"
       aria-labelledby="dentro-titulo"
     >
       <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
@@ -524,7 +524,7 @@ function PorDentro() {
             <div className="flex min-w-0 flex-col justify-center">
               <span className="num text-sm font-semibold text-accent">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="mt-2 font-display text-2xl font-bold leading-tight text-primary">{t(`lp2.dentro.${p.k}.t`)}</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink/75">{t(`lp2.dentro.${p.k}.d`)}</p>
+              <p className="mt-3 text-base leading-relaxed text-ink/75">{t(`lp2.dentro.${p.k}.d`)}</p>
             </div>
           </article>
         ))}
@@ -532,7 +532,7 @@ function PorDentro() {
           <h3 className="font-display text-2xl font-bold text-white">{t('lp2.dentro.extrasTitle')}</h3>
           <ul className="mt-5 grid gap-3">
             {EXTRAS.map((e) => (
-              <li key={e} className="flex items-start gap-3 text-[15px] text-white/85">
+              <li key={e} className="flex items-start gap-3 text-base text-white/85">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
                 {t(`lp2.dentro.${e}`)}
               </li>
@@ -604,7 +604,7 @@ function DoisLados() {
             <div className="flex flex-col justify-center">
               <p className="eyebrow-sm">{t('lp2.lados.clientLabel')}</p>
               <p className="mt-2 font-display text-xl font-bold leading-snug text-primary">{t('lp2.lados.clientTitle')}</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink/75">{t('lp2.lados.clientBody')}</p>
+              <p className="mt-3 text-base leading-relaxed text-ink/75">{t('lp2.lados.clientBody')}</p>
               <Link to="/clinicas" className="link-action mt-5 inline-flex items-center gap-1.5 text-sm">
                 {t('lp2.hero.client')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -617,9 +617,9 @@ function DoisLados() {
               </Celular>
             </div>
             <div className="flex flex-col justify-center">
-              <p className="font-display text-[13px] font-medium italic text-accent-bright">{t('lp2.lados.clinicLabel')}</p>
+              <p className="font-display text-sm font-medium italic text-accent-bright">{t('lp2.lados.clinicLabel')}</p>
               <p className="mt-2 font-display text-xl font-bold leading-snug text-white">{t('lp2.lados.clinicTitle')}</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-white/80">{t('lp2.lados.clinicBody')}</p>
+              <p className="mt-3 text-base leading-relaxed text-white/80">{t('lp2.lados.clinicBody')}</p>
             </div>
           </div>
         </div>
@@ -695,7 +695,7 @@ function Planos() {
               >
                 {c.label}
                 {c.badge && (
-                  <span className={cn('text-[10px] font-bold sm:text-[11px]', ciclo === c.key ? 'text-accent-bright' : 'text-accent')}>{c.badge}</span>
+                  <span className={cn('text-xs font-bold', ciclo === c.key ? 'text-accent-bright' : 'text-accent')}>{c.badge}</span>
                 )}
               </button>
             ))}
@@ -935,7 +935,7 @@ function Duvidas() {
                 </h3>
                 <div id={`faq-${q}`} className={cn('grid transition-[grid-template-rows,opacity] duration-300', on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
                   <div className="overflow-hidden">
-                    <p className="max-w-[60ch] pb-6 text-[15px] leading-relaxed text-ink/75">{t(`lp2.faq.${q}.a`)}</p>
+                    <p className="max-w-[60ch] pb-6 text-base leading-relaxed text-ink/75">{t(`lp2.faq.${q}.a`)}</p>
                   </div>
                 </div>
               </div>
@@ -984,7 +984,7 @@ function Fecho() {
         className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_50%]"
       />
       <div className="lpn-close-veil absolute inset-0 -z-10" aria-hidden />
-      <div className="mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-center px-4 py-24 md:px-6">
+      <div className="mx-auto flex min-h-[78dvh] max-w-6xl flex-col justify-center px-4 py-24 md:px-6">
         <p className="lpn-kicker lpn-kicker-dark">{t('lp2.fecho.eyebrow')}</p>
         <h2 id="fecho-titulo" className="mt-4 max-w-2xl font-display text-[clamp(2.2rem,5vw,3.8rem)] font-bold leading-[1.05] text-white [text-wrap:balance]">
           {t('lp2.fecho.title')}
