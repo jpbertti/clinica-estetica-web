@@ -293,8 +293,10 @@ Admin:
   - Feito em 06/12 (prints aprovados): a tela de detalhe dos números do Painel (`AdminDashboardDetalhePage`) já abria com o `Destaque`. Nome de cada linha (cliente, produto) em Playfair verde; selos nas cores de Meus agendamentos (confirmado verde, concluído azul; estavam trocados). Em aberto: o "Valor somado" de Atendimentos inclui cancelados e faltas
 - [x] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
   - Feito em 06/12 (prints aprovados): cantos, `bg-white` e sobretítulos já estavam resolvidos. Título da atividade (`ActivityRow`, também no Painel, e a central de avisos) e, no detalhe, quem fez, o tipo e o campo alterado em Playfair verde; "Como era"/"Como ficou" e o rótulo do `ItemDado` (Serviços, Pacotes, Clientes, Profissionais, Produtos, Lista de espera) em `.eyebrow-sm`. Promoções e dados da clínica são formulários e já estavam no molde. Corrigido `isPromoVigente`: a promoção acabava um dia antes (data pura lida como UTC). Lembretes ficam com o WhatsApp (adiado). Notado: a aba "Categorias" de Serviços aparece cortada no celular (rola)
-- [ ] **6.13** As 4 telas de horário num desenho só
-- [ ] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
+- [x] **6.13** As 4 telas de horário num desenho só
+  - Feito em 06/12 (prints aprovados, PR #65): as telas já usavam `HorariosUI`. Dia sem registro agora aparece como a agenda usa: expediente segue o horário da clínica, almoço fica sem pausa (`semanaExpediente`, `semanaAlmoco`, `diasAbertos` em `horarioUtils`)
+- [x] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
+  - Feito em 06/12 (prints aprovados): as telas já estavam sem tabela e no molde. Campo de valor (`LinhaValor`) mais largo, porque cortava "1,99" no celular (Taxas e Fidelidade); nota cancelada em vermelho e valor em `.num`; data do webhook sem segundos; nome da recompensa em Playfair verde com "Recompensa N" em `.eyebrow-sm` e selo "Oculta" padrão
 - [ ] **6.15** Modelos de ficha e de termo (4 telas), Anamnese, Assinar termo, Vincular serviços e Vincular pacotes
 - [ ] **6.16** Uma confirmação de saída só, com `ConfirmDialog variant="danger"`, para os três perfis
 
