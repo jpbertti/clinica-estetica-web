@@ -280,7 +280,8 @@ Cliente:
   - Feito em 06/12 (prints aprovados, PR #55): rótulos de dado em `.eyebrow-sm`, nome do serviço em Playfair verde, sugestões da avaliação em minúsculas (avaliação antiga continua marcada ao editar). De quebra (PR #56): a barra de baixo do celular virou uma pílula de vidro solta do rodapé, aba ativa verde com ícone branco e faixa de vidro leve atrás (DESIGN.md › Navegação)
 - [x] **6.7** Fluxo de pacote (Detalhes, Escolher sessão, Confirmação) com `FlowSteps` e `StickyActionBar`
   - Feito em 06/12 (prints aprovados): as três telas já tinham `FlowSteps` e `StickyActionBar`. Rótulos em `.eyebrow-sm`; nomes dentro dos cartões (serviços, profissionais, "Sessão N") em Playfair verde; selo de status abaixo da data, nas cores de Meus agendamentos; profissional do pacote não se repete em cada sessão. Corrigida a data da promoção, que voltava um dia (data pura lida como UTC) em Detalhes do pacote, Detalhes do serviço e na lista de serviços
-- [ ] **6.8** Perfil: Meus pacotes, Meus produtos, Histórico de avaliações, Minhas fichas, Ajuda e suporte
+- [x] **6.8** Perfil: Meus pacotes, Meus produtos, Histórico de avaliações, Minhas fichas, Ajuda e suporte
+  - Feito em 06/12 (prints e vídeos aprovados): rótulos em `.eyebrow-sm`, nomes de produto e serviço em Playfair verde, selos de pacote nas cores de Meus agendamentos (em uso verde, concluído azul), "Cartão de crédito/débito" em caixa normal. Ajuda e suporte: perguntas frequentes gerais por assunto (app, agendamentos, pagamentos, pacotes), sem horário nem endereço de uma clínica, e o "Tour guiado" da cliente (`GuiaCliente`, abre em `/clinicas?guia=1`), que reaproveita o desenho do guia do painel (`components/common/Guia`). Ícone oficial do WhatsApp. Minhas fichas segue com a 6.9
 - [ ] **6.9** Ficha, foto e termo da cliente; Lista de clínicas
 
 Admin:

@@ -125,8 +125,8 @@ function PackageCard({
   const status = cancelado
     ? { texto: t('cli.pkg.statusCancelled'), cls: 'bg-status-error-light text-status-error' }
     : concluido
-      ? { texto: t('cli.pkg.statusDone'), cls: 'bg-primary/10 text-primary' }
-      : { texto: t('cli.pkg.statusInUse'), cls: 'bg-accent/10 text-accent' };
+      ? { texto: t('cli.pkg.statusDone'), cls: 'bg-status-info-light text-status-info' }
+      : { texto: t('cli.pkg.statusInUse'), cls: 'bg-status-success-light text-status-success' };
 
   return (
     <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -174,7 +174,7 @@ function PackageCard({
         </div>
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-sm text-ink-muted">{t('cli.pkg.sessionsDone')}</span>
+            <span className="eyebrow-sm">{t('cli.pkg.sessionsDone')}</span>
             <span className="num text-sm font-semibold text-ink">
               {t('cli.pkg.progress', { feitas: realizadas, total: totais })}
             </span>

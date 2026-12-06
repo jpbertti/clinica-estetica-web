@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Building2, CalendarDays, LogIn, SearchX, User, WifiOff } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
+import { GuiaCliente } from '@/components/common/GuiaCliente';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
@@ -40,6 +41,14 @@ export function UsuarioShell() {
   const isAuthenticated = useAuth((s) => s.isAuthenticated);
   const { setFromSlug, id: clinicaId, status, slugPedido } = useClinicSelection();
   const { loadConfig, clinicaId: configClinicaId } = useAppConfig();
+  // Tour guiado: abre com ?guia=1 ("Tour guiado" em Ajuda e suporte).
+  const [busca, setBusca] = useSearchParams();
+  const guiaAberto = busca.get('guia') === '1' && isAuthenticated;
+  const fecharGuia = () => {
+    const p = new URLSearchParams(busca);
+    p.delete('guia');
+    setBusca(p, { replace: true });
+  };
 
   // Quando a URL muda para um slug novo, resolve no banco e carrega config.
   useEffect(() => {
@@ -70,6 +79,7 @@ export function UsuarioShell() {
   const sair = () => { void sairDaConta(); };
 
   return (
+    <>
     <AppShell
       menu={ITENS}
       abas={ITENS}
@@ -101,6 +111,8 @@ export function UsuarioShell() {
       semBarraEm={FLUXO}
       conteudo={indisponivel}
     />
+    {guiaAberto && <GuiaCliente onFim={fecharGuia} />}
+    </>
   );
 }
 

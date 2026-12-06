@@ -2,8 +2,8 @@
 const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
   dinheiro: 'Dinheiro',
   pix: 'PIX',
-  cartao_credito: 'Cartão de Crédito',
-  cartao_debito: 'Cartão de Débito',
+  cartao_credito: 'Cartão de crédito',
+  cartao_debito: 'Cartão de débito',
   convenio: 'Convênio',
   outros: 'Outros',
   outro: 'Outros',

@@ -79,7 +79,7 @@ export default function HistoricoAvaliacoesPage() {
                 <li key={av.id} className="px-5 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-base font-semibold text-primary">
+                      <p className="font-display text-lg font-bold text-primary">
                         {av.serviceName ?? t('common.procedimento')}
                       </p>
                       <p className="text-sm text-ink-muted">

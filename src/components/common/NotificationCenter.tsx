@@ -101,6 +101,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         onFocus={preCarregar}
         onTouchStart={preCarregar}
         className="icon-btn relative text-primary hover:bg-bg"
+        data-guia="sino"
         title={t('common.notificacoes')}
         aria-label={total > 0 ? `${t('common.notificacoes')} (${total})` : t('common.notificacoes')}
       >
