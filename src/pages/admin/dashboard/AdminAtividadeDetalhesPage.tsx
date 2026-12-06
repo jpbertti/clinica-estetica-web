@@ -66,8 +66,9 @@ export default function AdminAtividadeDetalhesPage() {
                 label={tr('admin.actdet.by')}
                 valor={item.actorName ?? tr('nb.system')}
                 apoio={papel ?? undefined}
+                destaque
               />
-              <LinhaResumo icone={<Tag />} label={tr('admin.actdet.type')} valor={tipoLabel(item.tipo, tr)} />
+              <LinhaResumo icone={<Tag />} label={tr('admin.actdet.type')} valor={tipoLabel(item.tipo, tr)} destaque />
             </div>
           </Secao>
 
@@ -76,15 +77,15 @@ export default function AdminAtividadeDetalhesPage() {
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {changes.map((c, i) => (
                   <li key={i} className="px-5 py-4">
-                    <p className="text-base font-semibold text-primary">{metaKeyLabel(c.field, tr)}</p>
+                    <p className="font-display text-lg font-bold leading-snug text-primary">{metaKeyLabel(c.field, tr)}</p>
                     <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-3">
                       <div className="min-w-0">
-                        <p className="meta-label">{tr('nb.wasBefore')}</p>
+                        <p className="eyebrow-sm">{tr('nb.wasBefore')}</p>
                         <p className="break-words text-sm text-ink-muted line-through decoration-ink-muted/40">{c.old}</p>
                       </div>
                       <ArrowRight className="mt-5 h-4 w-4 text-accent-bright" aria-hidden />
                       <div className="min-w-0">
-                        <p className="meta-label">{tr('nb.wasAfter')}</p>
+                        <p className="eyebrow-sm">{tr('nb.wasAfter')}</p>
                         <p className="break-words text-sm font-semibold text-ink">{c.new}</p>
                       </div>
                     </div>
@@ -99,7 +100,7 @@ export default function AdminAtividadeDetalhesPage() {
               <dl className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {detalhes.map(([k, v]) => (
                   <div key={k} className="flex flex-col gap-0.5 px-5 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-                    <dt className="text-sm text-ink-muted sm:w-44 sm:shrink-0">{metaKeyLabel(k, tr)}</dt>
+                    <dt className="eyebrow-sm sm:w-44 sm:shrink-0">{metaKeyLabel(k, tr)}</dt>
                     <dd className={isIdKey(k) ? 'num break-all text-sm text-ink-muted' : 'break-words text-base font-semibold text-ink'}>
                       {formatMetaValue(k, v, tr, lang)}
                     </dd>

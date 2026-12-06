@@ -291,7 +291,8 @@ Admin:
   - Feito em 06/12 (prints aprovados): o admin já usava as peças da profissional (`features/relatorios/RelatorioUI`), com o cartão escuro em cada visão e sem tabelas (guarda em `admin-celular.test.ts`). Nomes dentro dos cartões (serviço, profissional, forma de pagamento, origem, produto, taxas) em Playfair verde nos dois relatórios; "Tentar de novo" do admin com o `Button`
 - [x] **6.11** Detalhe do faturamento com o cartão escuro
   - Feito em 06/12 (prints aprovados): a tela de detalhe dos números do Painel (`AdminDashboardDetalhePage`) já abria com o `Destaque`. Nome de cada linha (cliente, produto) em Playfair verde; selos nas cores de Meus agendamentos (confirmado verde, concluído azul; estavam trocados). Em aberto: o "Valor somado" de Atendimentos inclui cancelados e faltas
-- [ ] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
+- [x] **6.12** Atividades e detalhe da atividade; Lista de serviços; Pacotes e Promoções; Dados da clínica; Lembretes
+  - Feito em 06/12 (prints aprovados): cantos, `bg-white` e sobretítulos já estavam resolvidos. Título da atividade (`ActivityRow`, também no Painel, e a central de avisos) e, no detalhe, quem fez, o tipo e o campo alterado em Playfair verde; "Como era"/"Como ficou" e o rótulo do `ItemDado` (Serviços, Pacotes, Clientes, Profissionais, Produtos, Lista de espera) em `.eyebrow-sm`. Promoções e dados da clínica são formulários e já estavam no molde. Corrigido `isPromoVigente`: a promoção acabava um dia antes (data pura lida como UTC). Lembretes ficam com o WhatsApp (adiado). Notado: a aba "Categorias" de Serviços aparece cortada no celular (rola)
 - [ ] **6.13** As 4 telas de horário num desenho só
 - [ ] **6.14** Pagamentos, NFS-e (sem tabela), Taxas e Fidelidade
 - [ ] **6.15** Modelos de ficha e de termo (4 telas), Anamnese, Assinar termo, Vincular serviços e Vincular pacotes

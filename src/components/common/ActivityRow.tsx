@@ -36,7 +36,7 @@ export function ActivityRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-base font-semibold text-primary">{a.titulo}</p>
+          <p className="font-display text-base font-bold leading-snug text-primary">{a.titulo}</p>
           <span className="inline-flex shrink-0 items-center gap-2">
             {novo && <span className="h-2 w-2 rounded-full bg-accent" role="img" aria-label={t('admin.act.new')} />}
             <span className="num text-xs text-ink-muted">{quando}</span>

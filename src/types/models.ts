@@ -1,3 +1,5 @@
+import { parseData } from '@/utils/format';
+
 // Type definitions mirroring the Flutter models in
 // app_clinica_estetica/lib/core/data/models/*.dart
 // Field names use camelCase in TS but map to snake_case columns in Supabase.
@@ -353,9 +355,10 @@ export const isPromoVigente = (
   now = new Date(),
 ): boolean => {
   if (promo == null || promo >= preco) return false;
-  if (inicio && new Date(inicio) > now) return false;
+  // Data pura ("2026-12-31") é o dia no Brasil, não meia-noite UTC (que cairia no dia anterior).
+  if (inicio && parseData(inicio) > now) return false;
   if (fim) {
-    const end = new Date(fim);
+    const end = new Date(parseData(fim));
     end.setHours(23, 59, 59, 999);
     if (end < now) return false;
   }
