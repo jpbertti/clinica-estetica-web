@@ -56,7 +56,7 @@ export default function ClienteTermoPage() {
                 <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={termo.servicoNome} destaque />
               )}
               {termo.profissionalNome && (
-                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={termo.profissionalNome} />
+                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={termo.profissionalNome} destaque />
               )}
               <LinhaResumo
                 icone={<PenLine />}
@@ -73,7 +73,7 @@ export default function ClienteTermoPage() {
                 <div className="whitespace-pre-wrap text-base leading-relaxed text-ink">{termo.conteudoSnapshot}</div>
 
                 <div className="mt-8 border-t border-divider pt-6">
-                  <p className="meta-label">{t('cli.termoView.signatureAlt')}</p>
+                  <p className="eyebrow-sm">{t('cli.termoView.signatureAlt')}</p>
                   <img
                     loading="lazy"
                     decoding="async"

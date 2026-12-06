@@ -3,7 +3,8 @@ import { cn } from '@/lib/cn';
 
 /**
  * Linha do cartão de resumo: ícone redondo, rótulo e valor.
- * Verde no que é (serviço, produto), tinta no dado. Usar dentro de
+ * Rótulo em sobretítulo; o que é (serviço, produto) em Playfair verde, o dado em tinta.
+ * Usar dentro de
  * `divide-y divide-divider rounded-2xl bg-bg-card shadow-card`.
  */
 export function LinhaResumo({
@@ -27,8 +28,15 @@ export function LinhaResumo({
         {icone}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="meta-label">{label}</p>
-        <p className={cn('text-base font-semibold', destaque ? 'text-primary' : 'text-ink', num && 'num')}>{valor}</p>
+        <p className="eyebrow-sm">{label}</p>
+        <p
+          className={cn(
+            destaque ? 'font-display text-lg font-bold leading-snug text-primary' : 'text-base font-semibold text-ink',
+            num && 'num',
+          )}
+        >
+          {valor}
+        </p>
         {apoio && <p className="text-sm text-ink-muted">{apoio}</p>}
       </div>
     </div>

@@ -6,14 +6,12 @@ import { termosAssinadosRepo } from '@/repositories';
 import type { TermoAssinadoModel } from '@/types/models';
 import { dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: TermoAssinadoModel[] = [];
-
 
 export default function MeusTermosPage() {
   const { userId } = useAuth();
@@ -27,15 +25,23 @@ export default function MeusTermosPage() {
   });
 
   return (
-    <div className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
-      <div className="mx-auto w-full max-w-6xl pb-10">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('cli.termos.title')} className="mb-0" />
-        </div>
+    <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
+      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+        <PageHeader back title={t('cli.termos.title')} className="mb-0" />
 
-        <div className="px-4 py-4 md:px-6 lg:px-8">
+        <div className="py-6">
           {loading ? (
-            <Loading />
+            <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+              {[0, 1].map((i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-32 rounded-full" />
+                    <Skeleton className="h-3 w-48 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : items.length === 0 ? (
             <EmptyState icon={<FileSignature />} title={t('cli.termos.emptyTitle')} description={t('cli.termos.emptyDesc')} />
           ) : (
