@@ -20,6 +20,7 @@ import { FichaPrint } from '@/features/anamnese/components/FichaPrint';
 import { useAnamneseValues } from '@/features/anamnese/components/useAnamneseValues';
 import { mergeRespostas, splitRespostas } from '@/features/anamnese/utils/audience';
 import { dateTimeBR, phoneMask } from '@/utils/format';
+import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -40,9 +41,9 @@ function buildClientPrefill(
   const byKey: Record<string, string> = {
     nome: cliente.nomeCompleto ?? '',
     nome_completo: cliente.nomeCompleto ?? '',
-    celular: cliente.telefone ?? '',
-    telefone: cliente.telefone ?? '',
-    whatsapp: cliente.telefone ?? '',
+    celular: cliente.telefone ? phoneMask(cliente.telefone) : '',
+    telefone: cliente.telefone ? phoneMask(cliente.telefone) : '',
+    whatsapp: cliente.telefone ? phoneMask(cliente.telefone) : '',
     email: cliente.email ?? '',
     e_mail: cliente.email ?? '',
   };
@@ -257,7 +258,7 @@ export default function AnamneseFichaPage() {
         <SecaoForm eyebrow={t('ana.automatic')} titulo={t('ana.clientData')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <dl className="grid gap-4 p-4 sm:grid-cols-2">
-              <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} />
+              <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} destaque={!!clienteNome} />
               <InfoField label={t('prof.perfil.phone')} value={clienteTelefone ? phoneMask(clienteTelefone) : t('common.naoInformado')} />
               <InfoField label={t('ana.email')} value={clienteEmail || t('common.naoInformado')} breakAll />
               {!isNew && (cardServico || cardData) && (
@@ -322,11 +323,11 @@ export default function AnamneseFichaPage() {
   );
 }
 
-function InfoField({ label, value, breakAll }: { label: string; value: string; breakAll?: boolean }) {
+function InfoField({ label, value, breakAll, destaque }: { label: string; value: string; breakAll?: boolean; destaque?: boolean }) {
   return (
     <div>
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className={breakAll ? 'break-all text-ink' : 'text-ink'}>{value}</dd>
+      <dt className="eyebrow-sm">{label}</dt>
+      <dd className={cn(destaque ? 'font-display text-lg font-bold leading-snug text-primary' : 'text-ink', breakAll && 'break-all')}>{value}</dd>
     </div>
   );
 }
