@@ -1,0 +1,321 @@
+// Aba "Detalhes" da tela de serviços: sobre, comodidades, horários, endereço,
+// pagamento, redes e contato da clínica.
+import type { ComponentType } from 'react';
+import {
+  Accessibility,
+  Baby,
+  Banknote,
+  Car,
+  Copy,
+  CreditCard,
+  Facebook,
+  Instagram,
+  Linkedin,
+  MapPin,
+  Music2,
+  Phone,
+  Wifi,
+  Youtube,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { PixIcon } from '@/components/icons/MarcaIcons';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { useAppConfig } from '@/stores/appConfig';
+import type { Comodidades, FormasPagamento, RedeSocial } from '@/stores/appConfig';
+import type { HorarioClinicaRow } from '@/repositories/professionals';
+import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
+import { useT, useI18n } from '@/i18n';
+
+const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
+  wifi: { labelKey: 'Wi-Fi', icon: Wifi },
+  estacionamento: { labelKey: 'det.parking', icon: Car },
+  acessibilidade: { labelKey: 'det.accessibility', icon: Accessibility },
+  atendimento_crianca: { labelKey: 'det.childCare', icon: Baby },
+};
+
+const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
+  pix: { labelKey: 'cli.help.payPix', icon: PixIcon },
+  debito: { labelKey: 'cli.svcs.payDebit', icon: CreditCard },
+  credito: { labelKey: 'cli.svcs.payCredit', icon: CreditCard },
+  dinheiro: { labelKey: 'forma.dinheiro', icon: Banknote },
+};
+
+const REDE_META: Record<string, { label: string; icon: ComponentType<{ className?: string }>; url: (h: string) => string }> = {
+  instagram: { label: 'Instagram', icon: Instagram, url: (h) => `https://instagram.com/${h}` },
+  facebook: { label: 'Facebook', icon: Facebook, url: (h) => `https://facebook.com/${h}` },
+  tiktok: { label: 'TikTok', icon: Music2, url: (h) => `https://www.tiktok.com/@${h}` },
+  youtube: { label: 'YouTube', icon: Youtube, url: (h) => `https://www.youtube.com/@${h}` },
+  linkedin: { label: 'LinkedIn', icon: Linkedin, url: (h) => `https://www.linkedin.com/in/${h}` },
+};
+
+const DIAS_ORDEM = [1, 2, 3, 4, 5, 6, 0];
+
+// Nome do dia da semana no idioma ativo (Dom=0). 2024-01-07 é um domingo.
+function weekdayLabel(dia: number, lang: string): string {
+  const d = new Date(2024, 0, 7 + dia);
+  const s = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(d);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function DetalhesSectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mb-3 font-display text-2xl font-bold md:text-3xl text-primary">
+      {children}
+    </h3>
+  );
+}
+
+export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, HorarioClinicaRow> }) {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const {
+    sobre,
+    comodidades,
+    formasPagamento,
+    redesSociais,
+    whatsapp,
+    telefoneFixo: telefone,
+    endereco,
+    nomeComercial,
+  } = useAppConfig();
+
+  const onWhatsApp = () => {
+    const raw = (whatsapp ?? '').replace(/\D/g, '');
+    if (!raw) return toast.error(t('cli.svcs.noWhatsapp'));
+    const phone = raw.startsWith('55') ? raw : `55${raw}`;
+    const msg = `${t('cli.svcs.waMsgA')}${nomeComercial}.`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
+  const onMap = () => {
+    if (!endereco) return toast.error(t('cli.svcs.noAddress'));
+    const q = encodeURIComponent(endereco);
+    window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank');
+  };
+
+  const onCopy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t('cli.svcs.copied'));
+    } catch {
+      toast.error(t('chk.copyError'));
+    }
+  };
+
+  const comodidadesAtivas = (Object.keys(COMODIDADE_META) as (keyof Comodidades)[]).filter(
+    (k) => comodidades?.[k]
+  );
+  const pagamentosAtivos = (Object.keys(PAGAMENTO_META) as (keyof FormasPagamento)[]).filter(
+    (k) => formasPagamento?.[k]
+  );
+  const redes = (redesSociais ?? []).filter((r: RedeSocial) => r.handle && REDE_META[r.rede]);
+
+  const hhmm = (t?: string | null) => (t ? String(t).slice(0, 5) : '');
+
+  return (
+    <div className="space-y-8 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
+      {/* Sobre */}
+      <section>
+        <DetalhesSectionTitle>{t('det.about')}</DetalhesSectionTitle>
+        <p className="text-sm leading-relaxed text-ink/80">
+          {sobre?.trim() ? sobre : t('cli.svcs.noAbout')}
+        </p>
+      </section>
+
+      {/* Comodidades */}
+      {comodidadesAtivas.length > 0 && (
+        <section>
+          <DetalhesSectionTitle>{t('det.amenities')}</DetalhesSectionTitle>
+          <div className="flex flex-wrap gap-5">
+            {comodidadesAtivas.map((k) => {
+              const meta = COMODIDADE_META[k];
+              const Icon = meta.icon;
+              const estacionamentoPago = k === 'estacionamento' && !!comodidades?.estacionamento_pago;
+              return (
+                <div key={k} className="flex w-20 flex-col items-center gap-2 text-center">
+                  <span
+                    className="relative flex h-14 w-14 items-center justify-center rounded-full bg-bg-card shadow-card text-primary border border-accent/20"
+                  >
+                    <Icon className="h-6 w-6" />
+                    {estacionamentoPago && (
+                      <span
+                        className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm bg-accent"
+                        title={t('cli.svcs.paidParking')}
+                      >
+                        <Banknote className="h-3 w-3" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-semibold text-primary">
+                    {t(meta.labelKey)}
+                    {estacionamentoPago && (
+                      <span className="block text-xs font-normal text-accent">
+                        {t('cli.pkg.paid')}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Horários de atendimento */}
+      <section>
+        <DetalhesSectionTitle>{t('cli.svcs.hours')}</DetalhesSectionTitle>
+        <div className="overflow-hidden rounded-[16px] bg-bg-card shadow-card">
+          {DIAS_ORDEM.map((dia) => {
+            const row = clinicHours?.[dia];
+            const aberto = row && !row.fechado;
+            return (
+              <div
+                key={dia}
+                className="flex items-center justify-between border-b px-4 py-3 last:border-b-0 border-accent/10"
+              >
+                <span className="text-sm font-semibold text-primary">
+                  {weekdayLabel(dia, lang)}
+                </span>
+                <span
+                  className="text-sm font-medium"
+                  style={{ color: aberto ? COLOR_PRIMARY : COLOR_ERROR }}
+                >
+                  {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : t('cli.help.closed')}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Endereço */}
+      <section>
+        <DetalhesSectionTitle>{t('cli.svcs.address')}</DetalhesSectionTitle>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex items-start gap-2">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
+            <p className="text-sm font-medium" style={{ color: COLOR_INK }}>
+              {endereco ?? t('cli.svcs.noAddress')}
+            </p>
+          </div>
+          {endereco && (
+            <button type="button"
+              onClick={onMap}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 h-12 text-base font-semibold text-white sm:w-auto sm:shrink-0 bg-primary"
+            >
+              <MapPin className="h-4 w-4" />
+              {t('cli.svcs.openMaps')}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Formas de pagamento */}
+      {pagamentosAtivos.length > 0 && (
+        <section>
+          <DetalhesSectionTitle>{t('cli.svcs.paymentMethods')}</DetalhesSectionTitle>
+          <div className="flex flex-wrap gap-3">
+            {pagamentosAtivos.map((k) => {
+              const meta = PAGAMENTO_META[k];
+              const Icon = meta.icon;
+              return (
+                <span
+                  key={k}
+                  className="inline-flex items-center gap-2 rounded-full bg-bg-card px-4 py-2 shadow-card text-primary border border-accent/20"
+                >
+                  <Icon className="h-4 w-4 text-accent-bright" />
+                  <span className="text-sm font-semibold">{t(meta.labelKey)}</span>
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Redes sociais */}
+      {redes.length > 0 && (
+        <section>
+          <DetalhesSectionTitle>{t('cli.svcs.socials')}</DetalhesSectionTitle>
+          <div className="flex flex-wrap gap-3">
+            {redes.map((r, i) => {
+              const meta = REDE_META[r.rede];
+              const Icon = meta.icon;
+              return (
+                <a
+                  key={`${r.rede}-${i}`}
+                  href={meta.url(r.handle)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-bg-card px-4 py-2 shadow-card transition hover:shadow-elev text-primary border border-accent/20"
+                >
+                  <Icon className="h-4 w-4 text-accent-bright" />
+                  <span className="text-sm font-semibold">@{r.handle}</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Contato */}
+      {(whatsapp || telefone) && (
+        <section>
+          <DetalhesSectionTitle>{t('cli.svcs.contactUs')}</DetalhesSectionTitle>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {whatsapp && (
+              <ContactItem
+                icon={<WhatsAppIcon className="h-5 w-5 text-accent-bright" />}
+                title="WhatsApp"
+                value={whatsapp}
+                action={{ label: t('cli.svcs.call'), onClick: onWhatsApp }}
+              />
+            )}
+            {telefone && (
+              <ContactItem
+                icon={<Phone className="h-5 w-5 text-accent-bright" />}
+                title={t('cli.svcs.landline')}
+                value={telefone}
+                action={{
+                  label: t('cli.svcs.copy'),
+                  icon: <Copy className="h-3 w-3" />,
+                  onClick: () => onCopy(telefone),
+                }}
+              />
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function ContactItem({
+  icon,
+  title,
+  value,
+  action,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  value: string;
+  action: { label: string; onClick: () => void; icon?: React.ReactNode };
+}) {
+  return (
+    <div
+      className="flex items-center gap-3 rounded-[15px] bg-bg-card p-4 border border-black/5"
+    >
+      <div className="h-6 w-6">{icon}</div>
+      <div className="flex-1">
+        <p className="text-xs font-semibold text-ink/40">{title}</p>
+        <p className="text-sm font-semibold text-ink">{value}</p>
+      </div>
+      <button type="button"
+        onClick={action.onClick}
+        className="link-action inline-flex items-center gap-1 text-xs"
+      >
+        {action.icon}
+        {action.label}
+      </button>
+    </div>
+  );
+}

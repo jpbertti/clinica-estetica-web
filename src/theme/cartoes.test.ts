@@ -47,9 +47,15 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
 /** Telas ainda no visual antigo. Só pode encolher. */
 const RAIO_AVULSO_PENDENTE: Record<string, number> = {
   'components/common/LanguageSwitcher.tsx': 2,
+  'features/servicos/AvaliacoesTab.tsx': 1,
+  'features/servicos/BuscaServicos.tsx': 1,
+  'features/servicos/CartoesServicos.tsx': 2,
+  'features/servicos/DetalhesTab.tsx': 2,
+  'features/servicos/ProcedimentosTab.tsx': 3,
+  'features/servicos/ProfissionaisTab.tsx': 1,
   'pages/landing/LandingNovaPage.tsx': 6,
   'pages/usuario/servicos/ServicoDetalhesPage.tsx': 3,
-  'pages/usuario/servicos/ServicosPage.tsx': 12,
+  'pages/usuario/servicos/ServicosPage.tsx': 2,
 };
 
 /** Tabela de colunas só onde não vaza no celular: impressão A4 e o campo de tabela da ficha. */
@@ -79,6 +85,8 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'features/anamnese/components/fields/YesNoToggle.tsx': 1,
   'features/atendimentos/AppointmentActionsModal.tsx': 3,
   'features/fotos/components/FotosList.tsx': 2,
+  'features/servicos/BuscaServicos.tsx': 2,
+  'features/servicos/CartoesServicos.tsx': 1,
   'features/termos/components/TermosList.tsx': 1,
   'index.css': 2,
   'pages/admin/clientes/AdminAddClientePage.tsx': 1,
@@ -89,19 +97,18 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'pages/usuario/agenda/AgendamentoPage.tsx': 3,
   'pages/usuario/agenda/ConfirmacaoAgendamentoPage.tsx': 1,
   'pages/usuario/perfil/AlterarSenhaPage.tsx': 1,
-  'pages/usuario/servicos/ServicosPage.tsx': 3,
 };
 
 /** `shadow-sm`: cartão usa `shadow-card`. Fica só onde a sombra pequena é de propósito. */
 const SOMBRA_PEQUENA: Record<string, number> = {
   'components/ui/Toggle.tsx': 1, // bolinha do interruptor
   'pages/admin/lembretes/AdminLembretesPage.tsx': 1, // balão da prévia, imita o WhatsApp
-  'pages/usuario/servicos/ServicosPage.tsx': 1, // pendente (6B): selo sobre a foto
+  'features/servicos/DetalhesTab.tsx': 1, // pendente (6B): selo sobre a foto
 };
 
 /** Cartão que sobe no hover: checklist da Fase 6B. Só pode encolher. */
 const CARTAO_SOBE_PENDENTE: Record<string, number> = {
-  'pages/usuario/servicos/ServicosPage.tsx': 1,
+  'features/servicos/CartoesServicos.tsx': 1,
 };
 
 /** Erro cru na tela: só o ErrorBoundary, e só em desenvolvimento (import.meta.env.DEV). */
