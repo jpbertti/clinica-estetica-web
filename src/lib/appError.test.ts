@@ -112,12 +112,18 @@ describe('guardas', () => {
     });
   const rel = (p: string) => path.relative(SRC, p).split(path.sep).join('/');
 
-  it('repositórios, stores, lib e features usam unwrap(): nada de `if (error) throw error`', () => {
-    const com = ['repositories', 'stores', 'lib', 'features']
-      .flatMap((d) => arquivos(path.join(SRC, d)))
+  it('o app todo usa unwrap(): nada de `if (error) throw error`', () => {
+    const com = arquivos(SRC)
       .filter((f) => !f.endsWith(`${path.sep}appError.ts`))
       .filter((f) => /if \(error\) throw error\b/.test(readFileSync(f, 'utf-8')));
     expect(com.map(rel), 'Troque por `const data = await unwrap(consulta)` ou `throw AppError.de(error)`.').toEqual([]);
+  });
+
+  it('páginas e componentes não falam com o banco: a consulta fica no repositório', () => {
+    const com = ['pages', 'components']
+      .flatMap((d) => arquivos(path.join(SRC, d)))
+      .filter((f) => /from '@\/lib\/supabase'/.test(readFileSync(f, 'utf-8')));
+    expect(com.map(rel), 'Mova a consulta para um repositório em src/repositories.').toEqual([]);
   });
 
   /** Catch vazio de propósito: não é falha a registrar. Só pode encolher. */
