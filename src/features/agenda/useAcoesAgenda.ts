@@ -5,7 +5,7 @@ import { useEffect, useReducer } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { appointmentsRepo } from '@/repositories/appointments';
-import { professionalsRepo } from '@/repositories/professionals';
+import { comissaoParaLancamento } from '@/features/atendimentos/comissao';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { caixaRepo } from '@/repositories/caixa';
 import { notificationsRepo } from '@/repositories/notifications';
@@ -130,11 +130,7 @@ export function useAcoesAgenda({
     try {
       let comissao: number | undefined;
       if (novo === 'pagar' || (novo === 'concluido' && pagamento)) {
-        try {
-          comissao = await professionalsRepo.getCommissionPct(appt.profissionalId);
-        } catch {
-          comissao = 0;
-        }
+        comissao = await comissaoParaLancamento(appt.profissionalId);
       }
       await appointmentsRepo.updateStatusOrPayment({
         appointmentId: appt.id,
