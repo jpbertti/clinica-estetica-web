@@ -311,7 +311,8 @@ Acessibilidade e landing:
 
 - [x] **6.18** Os 6 elementos clicáveis sem `role` nem teclado (`AdminAssinaturaPage`, `AdminProfissionaisPage`, `CadastroClinicaPage`, `SuperCuponsPage`, `PendingAppointmentsCard`, `UserNotificationsModal`)
   - Conferido em 06/12: a guarda de `botoes.test.ts` passa, nenhum `div`/`span` com `onClick` sem `role`
-- [ ] **6.19** Landing: `vh` vira `dvh` (10 ocorrências) e `text-[Npx]` vira a escala (9 ocorrências)
+- [x] **6.19** Landing: `vh` vira `dvh` (10 ocorrências) e `text-[Npx]` vira a escala (9 ocorrências)
+  - Feito em 06/12 (prints aprovados): alturas de seção em `dvh`, deslocamentos do topo em `svh` (não pulam quando a barra do navegador some); `text-[15px]`→`text-base`, `text-[13px]`→`text-sm`, `text-[10px]/[11px]`→`text-xs`, e os dois `text-[…rem]` da demonstração para `text-xl`/`text-2xl`. Guarda nova `theme/landing.test.ts`
 
 ### 6C. Verificação visual
 

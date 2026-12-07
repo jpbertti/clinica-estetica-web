@@ -191,7 +191,7 @@ export function EncaixeDemo() {
         <div className="lpn-agenda">
           <div className={cn('lpn-zone', quente && 'hot')} />
           <header className="mb-3 flex items-baseline justify-between gap-3">
-            <h3 className="font-display text-[1.35rem] font-bold text-primary">{t('lp2.virada.day')}</h3>
+            <h3 className="font-display text-xl font-bold text-primary">{t('lp2.virada.day')}</h3>
             <span className="text-sm text-ink-muted">{t('lp2.virada.who')}</span>
           </header>
           <div className="grid">
@@ -273,7 +273,7 @@ export function EncaixeDemo() {
             ✦
           </span>
           <div>
-            <div className="num text-[1.4rem] font-bold text-ink">R$ {valor}</div>
+            <div className="num text-2xl font-bold text-ink">R$ {valor}</div>
             <div className="text-sm text-ink-muted">{t('lp2.virada.result')}</div>
           </div>
         </div>
