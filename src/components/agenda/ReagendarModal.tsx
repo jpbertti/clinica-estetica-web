@@ -14,6 +14,8 @@ import { useT, useI18n } from '@/i18n';
 interface Slot {
   start: string;
   end: string;
+  /** O horário em que o atendimento já está: aparece, mas não dá para escolher. */
+  atual?: boolean;
 }
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -137,13 +139,15 @@ export function ReagendarModal({
         const inicio = professionalsRepo.parseTimeToDate(ini, dia);
         const termino = professionalsRepo.parseTimeToDate(fim, dia);
         const agora = new Date();
+        const marcado = new Date(appointment.dataHora);
         const livres: Slot[] = [];
         for (let cur = new Date(inicio); cur < termino; cur = new Date(cur.getTime() + 30 * 60000)) {
           const s = new Date(cur);
           const e = new Date(s.getTime() + duracao * 60000);
           if (e > termino || s < agora) continue;
           const ocupado = ocupados.some((o) => s < new Date(o.dateTime.getTime() + o.duration * 60000) && e > o.dateTime);
-          if (!ocupado) livres.push({ start: hhmm(s), end: hhmm(e) });
+          if (s.getTime() === marcado.getTime()) livres.push({ start: hhmm(s), end: hhmm(e), atual: true });
+          else if (!ocupado) livres.push({ start: hhmm(s), end: hhmm(e) });
         }
         if (!cancel) setSlots(livres);
       } catch (e) {
@@ -153,7 +157,7 @@ export function ReagendarModal({
       }
     })();
     return () => { cancel = true; };
-  }, [dia, clinicMap, appointment.id, appointment.clinicaId, appointment.profissionalId, duracao]);
+  }, [dia, clinicMap, appointment.id, appointment.dataHora, appointment.clinicaId, appointment.profissionalId, duracao]);
 
   // Dia sem vaga: passado, clínica fechada ou dia bloqueado inteiro.
   const indisponivel = (d: Date) => {
@@ -328,6 +332,20 @@ export function ReagendarModal({
                   <p className="eyebrow-sm mb-2">{t(`bk.${g.k}`)}</p>
                   <div className="grid grid-cols-4 gap-2">
                     {g.slots.map((s) => {
+                      if (s.atual) {
+                        return (
+                          <button
+                            type="button"
+                            key={s.start}
+                            disabled
+                            title={t('resch.currentSlot')}
+                            aria-label={`${s.start}, ${t('resch.currentSlot')}`}
+                            className="num h-11 cursor-not-allowed rounded-xl border border-dashed border-divider bg-bg text-sm font-semibold text-ink-muted line-through"
+                          >
+                            {s.start}
+                          </button>
+                        );
+                      }
                       const sel = hora === s.start;
                       return (
                         <button

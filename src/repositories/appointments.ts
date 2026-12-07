@@ -418,7 +418,7 @@ export const appointmentsRepo = {
 /** Chave de tradução para os erros das RPCs de cancelar/reagendar do cliente. */
 export function clientApptErrorKey(e: unknown): string | null {
   const msg = String((e as any)?.message ?? '');
-  const code = ['prazo_expirado', 'status_invalido', 'horario_bloqueado', 'data_invalida', 'sem_permissao', 'nao_encontrado']
+  const code = ['prazo_expirado', 'status_invalido', 'horario_bloqueado', 'data_invalida', 'mesmo_horario', 'sem_permissao', 'nao_encontrado']
     .find((c) => msg === c || msg.startsWith(c));
   return code ? `apptErr.${code}` : null;
 }

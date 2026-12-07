@@ -10944,3 +10944,55 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.solicitar_vinculo_cliente(UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.solicitar_vinculo_cliente(UUID, UUID) TO authenticated, service_role;
+
+-- ============================================================================
+-- >>> 20261207000100_reagendar_mesmo_horario.sql
+-- ============================================================================
+-- Reagendar para o mesmo dia e horário não é reagendar (pedido de 07/12/2026).
+-- A tela já mostra o horário atual como indisponível; aqui o servidor recusa
+-- com o código `mesmo_horario`, que o app traduz.
+CREATE OR REPLACE FUNCTION public.cliente_reagendar_agendamento(p_agendamento UUID, p_nova_data TIMESTAMPTZ)
+RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    a       public.agendamentos;
+    v_dur   INT;
+    v_local TIMESTAMP;
+    v_ini   TIME;
+    v_fim   TIME;
+BEGIN
+    SELECT * INTO a FROM public.agendamentos WHERE id = p_agendamento;
+    IF NOT FOUND THEN RAISE EXCEPTION 'nao_encontrado'; END IF;
+    IF a.cliente_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'sem_permissao'; END IF;
+    IF p_nova_data IS NULL OR p_nova_data <= now() THEN RAISE EXCEPTION 'data_invalida'; END IF;
+    IF date_trunc('minute', p_nova_data) = date_trunc('minute', a.data_hora) THEN
+        RAISE EXCEPTION 'mesmo_horario';
+    END IF;
+
+    a := public.fn_checar_prazo_cliente(p_agendamento);
+
+    -- Bloqueios de agenda do profissional (dia todo ou faixa de horário).
+    SELECT COALESCE(duracao_minutos, 60) INTO v_dur FROM public.servicos WHERE id = a.servico_id;
+    v_local := p_nova_data AT TIME ZONE 'America/Sao_Paulo';
+    v_ini   := v_local::time;
+    v_fim   := (v_local + make_interval(mins => COALESCE(v_dur, 60)))::time;
+    IF EXISTS (
+        SELECT 1 FROM public.bloqueios_agenda b
+         WHERE b.clinica_id = a.clinica_id
+           AND (b.profissional_id = a.profissional_id OR b.profissional_id IS NULL)
+           AND b.data = v_local::date
+           AND (b.dia_todo OR (b.hora_inicio IS NOT NULL AND b.hora_fim IS NOT NULL
+                               AND v_ini < b.hora_fim AND v_fim > b.hora_inicio))
+    ) THEN
+        RAISE EXCEPTION 'horario_bloqueado';
+    END IF;
+
+    -- Conflito com outro atendimento e almoço: os triggers existentes
+    -- (trg_check_disponibilidade, trg_check_almoco) validam no UPDATE.
+    UPDATE public.agendamentos SET data_hora = p_nova_data WHERE id = a.id;
+
+    RETURN jsonb_build_object('status', a.status, 'data_hora', p_nova_data);
+END;
+$$;
