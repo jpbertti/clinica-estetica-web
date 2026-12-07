@@ -6,11 +6,13 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
+  Building2,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Package,
   Star,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -264,7 +266,6 @@ function LinhaAgendamento({
   const titulo = a.sessaoNumero
     ? `${a.servicoNome ?? t('common.servico')} · ${t('apd.session')} ${a.sessaoNumero}`
     : a.servicoNome ?? t('common.servico');
-  const onde = [a.clinicaNome, a.profissionalNome].filter(Boolean).join(' · ');
 
   const avaliar = () => {
     if (avaliado && a.evaluation) {
@@ -313,14 +314,10 @@ function LinhaAgendamento({
           <span className="num text-xs text-ink-muted">{hhmm(fim)}</span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold text-primary">{titulo}</span>
-          {onde && <span className="block truncate text-sm text-ink-muted">{onde}</span>}
-          {a.pacoteNome && (
-            <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
-              <Package className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{a.pacoteNome}</span>
-            </span>
-          )}
+          <span className="block font-display text-lg font-bold leading-snug text-primary">{titulo}</span>
+          {a.clinicaNome && <LinhaInfo icone={<Building2 />} texto={a.clinicaNome} />}
+          {a.profissionalNome && <LinhaInfo icone={<UserRound />} texto={a.profissionalNome} />}
+          {a.pacoteNome && <LinhaInfo icone={<Package />} texto={a.pacoteNome} />}
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
             {a.pago && !a.caixaId && (
@@ -341,6 +338,16 @@ function LinhaAgendamento({
       </button>
       {acao && <div className="-mt-2 pb-3 pl-20 pr-4">{acao}</div>}
     </li>
+  );
+}
+
+/** Uma informação por linha no card (clínica, profissional, pacote), com o ícone dela. */
+function LinhaInfo({ icone, texto }: { icone: React.ReactElement<{ className?: string }>; texto: string }) {
+  return (
+    <span className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
+      <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{icone}</span>
+      <span className="truncate">{texto}</span>
+    </span>
   );
 }
 

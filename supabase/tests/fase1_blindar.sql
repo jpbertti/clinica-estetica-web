@@ -263,6 +263,14 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN v_erro := SQLERRM;
     END;
     INSERT INTO _res (teste, ok, detalhe) VALUES ('R7 reagendar em horário ocupado é recusado', v_erro LIKE 'Horário indisponível%', v_erro);
+
+    v_erro := NULL;
+    BEGIN
+        PERFORM public.cliente_reagendar_agendamento(pg_temp.id('ag_reagendar'),
+            (SELECT data_hora FROM public.agendamentos WHERE id = pg_temp.id('ag_reagendar')));
+    EXCEPTION WHEN OTHERS THEN v_erro := SQLERRM;
+    END;
+    INSERT INTO _res (teste, ok, detalhe) VALUES ('R8 reagendar para o mesmo dia e horário é recusado', v_erro = 'mesmo_horario', v_erro);
 END $$;
 RESET ROLE;
 

@@ -61,4 +61,15 @@ describe('reagendar', () => {
     expect(nova.getDay()).toBe(1);
     expect(nova.getHours()).toBe(14);
   });
+  it('o horário atual do atendimento aparece, mas não dá para escolher', async () => {
+    const segunda = proximoDomingo();
+    segunda.setDate(segunda.getDate() + 1);
+    const marcado = new Date(segunda);
+    marcado.setHours(10, 0, 0, 0);
+    const appt = { ...(APPT as object), dataHora: marcado.toISOString() } as never;
+    render(<ReagendarModal appointment={appt} title="Novo horário" subtitle="" initialDate={segunda} onClose={() => {}} onConfirm={async () => {}} />);
+    const atual = await screen.findByRole('button', { name: '10:00, horário atual do atendimento' });
+    expect(atual).toBeDisabled();
+    expect(screen.getByRole('button', { name: '10:30' })).toBeEnabled();
+  });
 });
