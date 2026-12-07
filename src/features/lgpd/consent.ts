@@ -21,7 +21,7 @@ export async function registrarConsentimento(
       p_documento: CONSENT_DOCUMENTO,
       p_versao: CONSENT_VERSION,
       p_contexto: contexto,
-      p_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 400) : null,
+      p_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 400) : undefined,
     });
   } catch {
     /* não bloqueia o cadastro */

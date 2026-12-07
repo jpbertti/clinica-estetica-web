@@ -322,14 +322,14 @@ Acessibilidade e landing:
 
 ## Fase 7: Manutenção e refatoração (contínuo, por ordem de retorno)
 
-- [ ] **7.1 (S2, S3)** Gerar os tipos com `supabase gen types` e usar `createClient<Database>`. Os models passam a derivar de `Tables<'x'>`. Depois, `no-explicit-any` como erro (357 hoje)
+- [ ] **7.1 (S2, S3)** ~~Gerar os tipos com `supabase gen types` e usar `createClient<Database>`.~~ *(parte 1 feita: `src/types/database.ts`, `npm run types:gen`)* Os models passam a derivar de `Tables<'x'>`. Depois, `no-explicit-any` como erro (357 hoje)
 - [ ] **7.2 (S10)** Criar `supabase/functions/_shared/http.ts` com `cors`, `json()` e `withAuth()`. Entra junto com o CORS restrito ao domínio do app nas 6 funções (V2)
 - [ ] **7.3 (S8)** Trocar os 44 formatadores locais por `utils/format.ts`
 - [ ] **7.4 (S1, S6)** Um `AgendaScreen` com `escopo` e o hook `useAgenda`. As páginas do admin e da profissional viram cascas. Quebrar os componentes gigantes (`AdminAgendamentosPage`, `ServicosPage`, `AdminDetalhesClientePage`) em subcomponentes e `useReducer`
 - [ ] **7.5 (S11)** Função `unwrap()` + `AppError` nos repositórios. Lint que proíbe importar `lib/supabase` em `pages/` (13 arquivos hoje). Eliminar os 21 `catch {}` vazios
 - [ ] **7.6 (S7)** Corrigir os 48 `eslint-disable` de `exhaustive-deps` e proibir o disable
 - [ ] **7.7 (S4)** Mensagens das funções plpgsql numa tabela ou função auxiliar. Funções grandes quebradas em partes, para que cada migration mude só o trecho necessário
-- [ ] **7.8 (S5, V2)** Migrations como fonte única: arquivar `database/estrutura_completa.sql` e `fix_super_admin.sql`, mantendo só o `BACKUP_RESTORE.md`
+- [x] ~~**7.8 (S5, V2)** Migrations como fonte única: arquivar `database/estrutura_completa.sql` e `fix_super_admin.sql`, mantendo só o `BACKUP_RESTORE.md`~~ *(desconsiderado: cada migration nova continua indo também para o `estrutura_completa.sql`, e o teste de guarda segue cobrando)*
   - 06/12: a pasta `database/` mudou para `supabase/database/` (mesmos arquivos) e saíram `BANCO_DE_DADOS.md` e `MANUAL_ADMIN.md`. O arquivamento continua pendente
 - [ ] **7.9 (S13)** Levar os arquivos `_*.tsx` de `pages/` para `components/`
 - [ ] **7.10 (S14)** Um idioma só para identificadores, registrado no README

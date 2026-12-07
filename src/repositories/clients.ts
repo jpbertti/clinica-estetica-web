@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Json } from '@/types/database';
 import type { ProfileModel } from '@/types/models';
 import { PERFIL_COLS } from '@/repositories/professionals';
 
@@ -70,7 +71,7 @@ export const clientsRepo = {
   async list(search: string | undefined, clinicaId: string): Promise<ClienteBusca[]> {
     const { data, error } = await supabase.rpc('buscar_clientes', {
       p_clinica: clinicaId,
-      p_termo: sanitizeSearch(search) || null,
+      p_termo: sanitizeSearch(search) || undefined,
     });
     if (error) throw error;
     return (data ?? []).map((row: any) => ({ ...mapClient(row), vinculado: row.vinculado !== false }));
@@ -115,21 +116,6 @@ export const clientsRepo = {
     const { data, error } = await supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle();
     if (error) throw error;
     return data ? mapClient(data) : null;
-  },
-
-  async create(input: { nomeCompleto: string; email: string; telefone?: string }) {
-    const { data, error } = await supabase
-      .from('perfis')
-      .insert({
-        nome_completo: input.nomeCompleto,
-        email: input.email,
-        telefone: input.telefone,
-        tipo: 'cliente',
-      })
-      .select(PERFIL_COLS)
-      .single();
-    if (error) throw error;
-    return mapClient(data);
   },
 
   /** Clientes da clínica (quem tem agendamento nela) com último atendimento e se
@@ -187,7 +173,7 @@ export const clientsRepo = {
       p_password: input.password,
       p_nome: input.nomeCompleto,
       p_telefone: input.telefone,
-      p_avatar_url: avatarUrl,
+      p_avatar_url: avatarUrl ?? undefined,
       p_observacoes: input.observacoes ?? '',
     });
     if (error) throw error;
@@ -195,7 +181,7 @@ export const clientsRepo = {
 
   /** Importa até 50 linhas da planilha (RPC importar_clientes; só o admin). */
   async importar(clinicaId: string, linhas: LinhaImportar[]): Promise<ResultadoImportacao[]> {
-    const { data, error } = await supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas });
+    const { data, error } = await supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas as unknown as Json });
     if (error) throw error;
     return ((data ?? []) as any[]).map((r) => ({
       linha: r.linha,
@@ -212,24 +198,6 @@ export const clientsRepo = {
       p_cliente: clienteId,
       p_email: email,
     });
-    if (error) throw error;
-  },
-
-  async setActive(id: string, ativo: boolean) {
-    const { error } = await supabase.from('perfis').update({ ativo }).eq('id', id);
-    if (error) throw error;
-  },
-
-  async update(id: string, input: Partial<ProfileModel> & { observacoes?: string }) {
-    const { error } = await supabase
-      .from('perfis')
-      .update({
-        nome_completo: input.nomeCompleto,
-        telefone: input.telefone,
-        avatar_url: input.avatarUrl,
-        observacoes: (input as any).observacoes,
-      })
-      .eq('id', id);
     if (error) throw error;
   },
 };

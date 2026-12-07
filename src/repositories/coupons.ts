@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type { CicloCobranca, CupomModel, CupomTipo } from '@/types/models';
 
 const map = (row: any): CupomModel => ({
@@ -62,7 +63,7 @@ export const couponsRepo = {
   },
 
   async update(id: string, patch: Partial<CupomInput>): Promise<void> {
-    const row: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
+    const row: TablesUpdate<'cupons'> = { atualizado_em: new Date().toISOString() };
     if (patch.codigo !== undefined) row.codigo = patch.codigo.trim().toUpperCase();
     if (patch.tipo !== undefined) row.tipo = patch.tipo;
     if (patch.valor !== undefined) row.valor = patch.valor;
@@ -86,8 +87,8 @@ export const couponsRepo = {
   async validar(codigo: string, planoId?: string, ciclo?: CicloCobranca): Promise<CupomValidacao> {
     const { data, error } = await supabase.rpc('validar_cupom', {
       p_codigo: codigo,
-      p_plano_id: planoId ?? null,
-      p_ciclo: ciclo ?? null,
+      p_plano_id: planoId,
+      p_ciclo: ciclo,
     });
     if (error) return { ok: false, motivo: 'erro' };
     return data as CupomValidacao;

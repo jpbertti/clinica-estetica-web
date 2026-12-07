@@ -164,7 +164,7 @@ describe('assinatura da clínica', () => {
   it('endereço da clínica nova: UF maiúscula, vazios viram null e sincroniza a lista', async () => {
     await subscriptionsRepo.setClinicEndereco('c1', { endereco: 'Rua A, 1', uf: 'sp', bairro: '' });
     expect(arg(sb.de('configuracoes_clinica')[0], 'update')).toMatchObject({ endereco: 'Rua A, 1', uf: 'SP', bairro: null, cep: null });
-    expect(sb.de('rpc:update_clinic_address')[0].chamadas[0].a[0]).toEqual({ p_clinica: 'c1', p_endereco: 'Rua A, 1', p_cidade: null, p_uf: 'SP' });
+    expect(sb.de('rpc:update_clinic_address')[0].chamadas[0].a[0]).toEqual({ p_clinica: 'c1', p_endereco: 'Rua A, 1', p_cidade: '', p_uf: 'SP' });
   });
 
   it('endereço: erro ao salvar a config sobe e não sincroniza', async () => {

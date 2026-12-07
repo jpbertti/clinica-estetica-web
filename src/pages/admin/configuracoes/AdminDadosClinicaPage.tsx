@@ -168,8 +168,8 @@ export default function AdminDadosClinicaPage() {
         await supabase.rpc('update_clinic_address', {
           p_clinica: clinicaAtivaId,
           p_endereco: montarEndereco(),
-          p_cidade: cidade.trim() || null,
-          p_uf: uf.trim().toUpperCase() || null,
+          p_cidade: cidade.trim(),
+          p_uf: uf.trim().toUpperCase(),
         });
       } catch {
         // não bloqueia o salvamento das configurações

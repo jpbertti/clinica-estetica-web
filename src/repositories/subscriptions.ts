@@ -326,9 +326,9 @@ export const subscriptionsRepo = {
     try {
       await supabase.rpc('update_clinic_address', {
         p_clinica: clinicaId,
-        p_endereco: fields.endereco || null,
-        p_cidade: fields.cidade || null,
-        p_uf: fields.uf ? fields.uf.toUpperCase() : null,
+        p_endereco: fields.endereco ?? '',
+        p_cidade: fields.cidade ?? '',
+        p_uf: fields.uf ? fields.uf.toUpperCase() : '',
       });
     } catch {
       // não bloqueia o cadastro

@@ -170,7 +170,7 @@ export default function AdminAddEditPacotePage() {
       if (imageFile) {
         imagem = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
-      const payload: Partial<PacoteTemplateModel> = {
+      const payload: Partial<PacoteTemplateModel> & Pick<PacoteTemplateModel, 'titulo' | 'valorTotal' | 'quantidadeSessoes'> = {
         titulo: titulo.trim(),
         descricao: descricao.trim() || null,
         valorTotal,

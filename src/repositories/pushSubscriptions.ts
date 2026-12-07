@@ -19,7 +19,7 @@ export const pushSubscriptionsRepo = {
       p_endpoint: input.endpoint,
       p_p256dh: input.p256dh,
       p_auth: input.auth,
-      p_user_agent: input.userAgent ?? null,
+      p_user_agent: input.userAgent ?? undefined,
     });
     if (error) throw error;
   },

@@ -6,7 +6,7 @@ export const superAdminRepo = {
   /** Lista todos os clientes cadastrados na plataforma (+ agregados de uso). */
   async listClientes(busca?: string | null): Promise<SuperAdminClienteRow[]> {
     const { data, error } = await supabase.rpc('super_admin_clientes', {
-      p_busca: busca ?? null,
+      p_busca: busca ?? undefined,
     });
     if (error) throw error;
     return ((data ?? []) as any[]).map((c) => ({
@@ -27,7 +27,7 @@ export const superAdminRepo = {
   },
 
   async getDashboard(desde?: string | null): Promise<SuperAdminDashboard> {
-    const { data, error } = await supabase.rpc('super_admin_dashboard', { p_desde: desde ?? null });
+    const { data, error } = await supabase.rpc('super_admin_dashboard', { p_desde: desde ?? undefined });
     if (error) throw error;
     const d = (data ?? {}) as any;
     const k = d.kpis ?? {};
