@@ -20,7 +20,7 @@ describe('Confirmação: contrato do pacote (2.2)', () => {
   });
 
   it('para com "Pacote indisponível" sem contrato', () => {
-    expect(fonte).toMatch(/if \(errContrato \|\| !\(created as any\)\?\.id\) throw new Error\(t\('cfm\.errPackage'\)\)/);
+    expect(fonte).toMatch(/if \(errContrato \|\| !created\?\.id\) throw new Error\(t\('cfm\.errPackage'\)\)/);
     expect(ptBR['cfm.errPackage']).toBe('Pacote indisponível nesta clínica.');
     expect(enUS['cfm.errPackage']).toBeTruthy();
   });

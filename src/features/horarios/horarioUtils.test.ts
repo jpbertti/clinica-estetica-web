@@ -2,7 +2,7 @@
 // - Expediente sem registro num dia: a agenda usa o horário da clínica (ou fecha, se a clínica fecha).
 // - Almoço sem registro num dia: a agenda não aplica pausa.
 import { describe, expect, it } from 'vitest';
-import { semanaAlmoco, semanaExpediente } from './horarioUtils';
+import { diaAberto, semanaAlmoco, semanaExpediente } from './horarioUtils';
 
 const CLINICA = {
   0: { dia_semana: 0, hora_inicio: '08:00:00', hora_fim: '19:00:00', fechado: true },
@@ -44,5 +44,18 @@ describe('semana de almoço', () => {
 
   it('dia sem registro: sem pausa', () => {
     expect(semanaAlmoco([]).every((l) => !l.ligado)).toBe(true);
+  });
+});
+
+describe('dia aberto', () => {
+  it('só fecha quando está marcado fechado', () => {
+    expect(diaAberto({ fechado: false })).toBe(true);
+    expect(diaAberto({ fechado: null })).toBe(true);
+    expect(diaAberto({ fechado: true })).toBe(false);
+  });
+
+  it('sem configuração do dia não está aberto', () => {
+    expect(diaAberto(null)).toBe(false);
+    expect(diaAberto(undefined)).toBe(false);
   });
 });
