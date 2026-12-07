@@ -1,0 +1,102 @@
+// Dados e ações da ficha da cliente. A tela só compõe.
+import { useEffect, useReducer } from 'react';
+import toast from 'react-hot-toast';
+import {
+  anamneseRepo,
+  appointmentsRepo,
+  caixaRepo,
+  clientsRepo,
+  evaluationsRepo,
+  packagesRepo,
+  productsRepo,
+  termosAssinadosRepo,
+  fotosAntesDepoisRepo,
+} from '@/repositories';
+import type { PaymentResult } from '@/components/dialogs/PaymentDialog';
+import type { PacoteContratadoModel } from '@/types/models';
+import { useT } from '@/i18n';
+import { humanizeError } from '@/lib/errors';
+import { estadoInicialFicha, fichaReducer, type AbaFicha } from './fichaCliente';
+
+export function useFichaCliente({
+  id,
+  clinicaId,
+  abaInicial,
+}: {
+  id: string;
+  clinicaId: string | null;
+  abaInicial: AbaFicha;
+}) {
+  const t = useT();
+  const [estado, dispatch] = useReducer(fichaReducer, abaInicial, estadoInicialFicha);
+
+  const load = async () => {
+    if (!id || !clinicaId) return;
+    dispatch({ type: 'carregando' });
+    try {
+      const [client, appointments, evaluations, packages, products, fichas, termos, fotos] = await Promise.all([
+        clientsRepo.getById(id),
+        appointmentsRepo.listAll({ clinicaId, clienteId: id }),
+        evaluationsRepo.listByClient(id),
+        packagesRepo.listContractedByClient(id),
+        productsRepo.getPurchasesByClient(id),
+        anamneseRepo.listByClient(id).catch(() => []),
+        termosAssinadosRepo.listByClient(id).catch(() => []),
+        fotosAntesDepoisRepo.listByClient(id).catch(() => []),
+      ]);
+      dispatch({
+        type: 'carregado',
+        client,
+        dados: { appointments, evaluations, packages, products: products ?? [], fichas, termos, fotos },
+      });
+    } catch (e) {
+      toast.error(humanizeError(e, t('clidet.loadError')));
+      dispatch({ type: 'falhou' });
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const openPackage = async (contrato: PacoteContratadoModel) => {
+    dispatch({ type: 'abrirPacote', contrato });
+    try {
+      const sessoes = await appointmentsRepo.listByPackageContract(contrato.id);
+      dispatch({ type: 'sessoesPacote', contratoId: contrato.id, sessoes });
+    } catch (e) {
+      toast.error(humanizeError(e, t('clidet.loadSessionsError')));
+      dispatch({ type: 'sessoesPacote', contratoId: contrato.id, sessoes: null });
+    }
+  };
+
+  const handlePackagePayment = async (result: PaymentResult) => {
+    const contrato = estado.payPackage;
+    if (!contrato || !clinicaId) return;
+    const caixa = await caixaRepo.current(clinicaId).catch(() => null);
+    if (!caixa) {
+      toast.error(t('clidet.openCashFirst'));
+      return;
+    }
+    await packagesRepo.registerPayment({
+      contratoId: contrato.id,
+      caixaId: caixa.id,
+      formaPagamento: result.forma_pagamento,
+      parcelas: result.parcelas,
+      valor: result.valor_total,
+    });
+    toast.success(t('clidet.pkgPaymentReceived'));
+    dispatch({ type: 'pacotePago' });
+    await load();
+  };
+
+  const copy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${label} ${t('clidet.copiedSuffix')}`);
+    } catch {/* ignora */}
+  };
+
+  return { estado, dispatch, load, openPackage, handlePackagePayment, copy };
+}
