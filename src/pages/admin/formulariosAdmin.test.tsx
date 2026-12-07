@@ -117,7 +117,7 @@ describe('novo profissional', () => {
     await t.user.type(screen.getByLabelText('Senha de acesso'), '123');
     await salvar(t);
     expect(await screen.findByText('E-mail inválido')).toBeInTheDocument();
-    expect(screen.getByText('A senha deve ter ao menos 6 caracteres.')).toBeInTheDocument();
+    expect(screen.getByText('A senha deve ter ao menos 8 caracteres.')).toBeInTheDocument();
   });
 
   it('cria com acesso, comissão e nível de permissão', async () => {

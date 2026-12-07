@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cpfMask, phoneMask, isValidCpf, currencyInputToCents } from './format';
+import { cnpjMask, cpfMask, phoneMask, isValidCpf, currencyInputToCents } from './format';
 
 // Banca de revisão 28/11 (testador). Os casos com `it.fails` mostram bugs ainda
 // abertos: quando o bug for corrigido, o teste passa e o `it.fails` acusa erro.
@@ -25,6 +25,21 @@ describe('isValidCpf', () => {
     expect(isValidCpf('')).toBe(false);
     expect(isValidCpf('5299822472')).toBe(false);
     expect(isValidCpf('529982247250')).toBe(false);
+  });
+});
+
+describe('cnpjMask', () => {
+  it('formata o CNPJ completo e corta acima de 14 dígitos', () => {
+    expect(cnpjMask('12345678000190')).toBe('12.345.678/0001-90');
+    expect(cnpjMask('12.345.678/0001-9099')).toBe('12.345.678/0001-90');
+  });
+
+  it('formata enquanto digita', () => {
+    expect(cnpjMask('12')).toBe('12');
+    expect(cnpjMask('123')).toBe('12.3');
+    expect(cnpjMask('123456')).toBe('12.345.6');
+    expect(cnpjMask('123456780')).toBe('12.345.678/0');
+    expect(cnpjMask('')).toBe('');
   });
 });
 
