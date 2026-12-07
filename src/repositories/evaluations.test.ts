@@ -1,5 +1,8 @@
 // 7.1: tags e fotos das avaliações ficam em coluna JSON; a tela recebe listas de texto.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
 import { textos } from './evaluations';
 
 describe('textos (tags e fotos da avaliação)', () => {
