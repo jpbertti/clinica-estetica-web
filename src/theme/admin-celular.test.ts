@@ -14,7 +14,19 @@ const PAINEL = 'pages/admin/dashboard/AdminDashboardPage.tsx';
 const AGENDA_ARQUIVOS = ['features/agenda/AgendaScreen.tsx', 'features/agenda/AgendaControles.tsx', 'features/agenda/AgendaConteudo.tsx', 'features/agenda/DialogosAgenda.tsx', 'features/agenda/useAgenda.ts'];
 const AGENDA_VIEWS = 'components/agenda/AgendaViews.tsx';
 const CLIENTES = 'pages/admin/clientes/AdminClientesPage.tsx';
-const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
+// Ficha da cliente: a página compõe; abas, listas e diálogos em features/clientes (item 7.4).
+const FICHA_ARQUIVOS = [
+  'pages/admin/clientes/AdminDetalhesClientePage.tsx',
+  'features/clientes/InfoCliente.tsx',
+  'features/clientes/ListasCliente.tsx',
+  'features/clientes/ModaisCliente.tsx',
+  'features/clientes/FidelidadeCliente.tsx',
+];
+/** Telas em vários arquivos: a guarda lê juntas. */
+const TELAS_MULTIPLAS: [string, string[]][] = [
+  ['features/agenda/*', AGENDA_ARQUIVOS],
+  ['ficha da cliente', FICHA_ARQUIVOS],
+];
 const CAIXA = 'pages/admin/financeiro/AdminCaixaPage.tsx';
 const CAIXA_HIST = 'pages/admin/financeiro/AdminCaixaHistoryPage.tsx';
 const ADD_CLIENTE = 'pages/admin/clientes/AdminAddClientePage.tsx';
@@ -30,7 +42,7 @@ const PERFIL_PROF = 'pages/profissional/perfil/ProfissionalPerfilPage.tsx';
 const RELATORIO_UI = 'features/relatorios/RelatorioUI.tsx';
 const RELATORIO_DET_ADMIN = 'pages/admin/relatorios/AdminDetalhesRelatorioPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, ...AGENDA_ARQUIVOS, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
+const REDESENHADAS = [PAINEL, ...AGENDA_ARQUIVOS, CLIENTES, ...FICHA_ARQUIVOS, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -39,10 +51,11 @@ describe('admin e profissional no celular', () => {
   });
 
   it('seções com sobretítulo + Playfair', () => {
-    // A agenda é uma tela em vários arquivos: conta junta.
+    // Agenda e ficha da cliente são telas em vários arquivos: contam juntas.
+    const partes = TELAS_MULTIPLAS.flatMap(([, fs]) => fs);
     const telas: [string, string][] = [
-      ...REDESENHADAS.filter((f) => !AGENDA_ARQUIVOS.includes(f)).map((f): [string, string] => [f, ler(f)]),
-      ['features/agenda/*', AGENDA_ARQUIVOS.map(ler).join('\n')],
+      ...REDESENHADAS.filter((f) => !partes.includes(f)).map((f): [string, string] => [f, ler(f)]),
+      ...TELAS_MULTIPLAS.map(([nome, fs]): [string, string] => [nome, fs.map(ler).join('\n')]),
     ];
     const sem = telas
       .filter(([, s]) => !/className="eyebrow"/.test(s) || !/<h2 className="[^"]*font-display/.test(s))
@@ -197,7 +210,7 @@ describe('admin e profissional no celular', () => {
   });
 
   it('Ficha da cliente: nome só no título, telefone formatado, histórico', () => {
-    const s = ler(FICHA);
+    const s = FICHA_ARQUIVOS.map(ler).join('\n');
     expect(/<h2[^>]*>\{client\.nomeCompleto\}/.test(s), 'Nome não se repete abaixo do título').toBe(false);
     expect(/phoneMask\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
     expect(/clidet\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
