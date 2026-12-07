@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 import { dateTimeBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 /** Aba de Fidelidade: saldo, extrato e ajuste manual de pontos. */
 export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
@@ -21,7 +22,7 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
   const [motivo, setMotivo] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
+  const load = useEvento(async () => {
     setLoading(true);
     try {
       const [s, tr] = await Promise.all([
@@ -35,12 +36,11 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
     } finally {
       setLoading(false);
     }
-  };
+  });
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId, clienteId]);
+  }, [clinicaId, clienteId, load]);
 
   const adjust = async (sign: 1 | -1) => {
     const n = Math.abs(parseInt(pts, 10) || 0);

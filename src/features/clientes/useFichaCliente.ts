@@ -17,6 +17,7 @@ import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { estadoInicialFicha, fichaReducer, type AbaFicha } from './fichaCliente';
+import { useEvento } from '@/hooks/useEvento';
 
 export function useFichaCliente({
   id,
@@ -30,7 +31,7 @@ export function useFichaCliente({
   const t = useT();
   const [estado, dispatch] = useReducer(fichaReducer, abaInicial, estadoInicialFicha);
 
-  const load = async () => {
+  const load = useEvento(async () => {
     if (!id || !clinicaId) return;
     dispatch({ type: 'carregando' });
     try {
@@ -53,12 +54,11 @@ export function useFichaCliente({
       toast.error(humanizeError(e, t('clidet.loadError')));
       dispatch({ type: 'falhou' });
     }
-  };
+  });
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, load]);
 
   const openPackage = async (contrato: PacoteContratadoModel) => {
     dispatch({ type: 'abrirPacote', contrato });

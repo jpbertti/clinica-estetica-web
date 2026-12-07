@@ -11,6 +11,7 @@ import { DayStrip } from './DayStrip';
 import { cn } from '@/lib/cn';
 import { capitalize, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { useEvento } from '@/hooks/useEvento';
 
 interface Slot {
   start: string;
@@ -174,14 +175,16 @@ export function ReagendarModal({
     setEscolheuDia(true);
     setDia(d);
   };
-  useEffect(() => {
+  const pularDiaSemVaga = useEvento(() => {
     if (escolheuDia || Object.keys(clinicMap).length === 0 || !indisponivel(dia)) return;
     let d = dia;
     for (let i = 0; i < 60 && indisponivel(d); i++) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
     if (!indisponivel(d)) setDia(d);
-    // Só reage quando chegam o horário da clínica e os bloqueios: o dia muda aqui dentro.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicMap, bloqueados, escolheuDia]);
+  });
+  // Só reage quando chegam o horário da clínica e os bloqueios: o dia muda aqui dentro.
+  useEffect(() => {
+    pularDiaSemVaga();
+  }, [clinicMap, bloqueados, escolheuDia, pularDiaSemVaga]);
 
   const podeVoltarMes = ano * 12 + mes > hoje.getFullYear() * 12 + hoje.getMonth();
   const mudarMes = (dir: 1 | -1) => {

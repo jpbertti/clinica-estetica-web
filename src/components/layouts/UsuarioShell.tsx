@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
+import { useEvento } from '@/hooks/useEvento';
 
 const CLINICAS: NavItem = { to: '/clinicas', label: 'nav.clinicas', icon: Building2 };
 const AGENDA: NavItem = { to: '/agenda', label: 'nav.agendamentos', icon: CalendarDays };
@@ -55,16 +56,16 @@ export function UsuarioShell() {
     if (params.slug) {
       setFromSlug(params.slug);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.slug]);
+  }, [params.slug, setFromSlug]);
 
   // Sincroniza appConfig com a clínica selecionada.
+  // Só reage à troca de clínica; a config que já está carregada é lida na hora.
+  const sincronizarConfig = useEvento((id: string | null) => {
+    if (id && id !== configClinicaId) loadConfig(id);
+  });
   useEffect(() => {
-    if (clinicaId && clinicaId !== configClinicaId) {
-      loadConfig(clinicaId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId]);
+    sincronizarConfig(clinicaId);
+  }, [clinicaId, sincronizarConfig]);
 
   // Slug inexistente, clínica inativa ou falha ao buscar (item 2.19).
   const indisponivel =

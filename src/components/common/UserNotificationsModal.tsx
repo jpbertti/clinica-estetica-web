@@ -29,6 +29,7 @@ import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
+import { useEvento } from '@/hooks/useEvento';
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -121,19 +122,18 @@ export function UserNotificationsModal({
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<NotificationModel | null>(null);
 
-  const load = (silent = false) => {
+  const load = useEvento((silent = false) => {
     if (!silent) setLoading(true);
     notificationsRepo
       .listForUser(userId)
       .then(setItems)
       .catch(() => setItems([]))
       .finally(() => { if (!silent) setLoading(false); });
-  };
+  });
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, load]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

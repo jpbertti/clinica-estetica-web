@@ -14,6 +14,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { ReagendarModal } from './ReagendarModal';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface Props {
   appointment: AppointmentModel;
@@ -63,7 +64,7 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
   // O WhatsApp pode não estar carregado no appConfig (telas cross-clínica),
   // então buscamos direto pela clínica do agendamento, com fallback no prop.
   const [wpp, setWpp] = useState(whatsapp ?? '');
-  useEffect(() => {
+  const buscarWhatsapp = useEvento(() => {
     if (wpp || !appointment.clinicaId) return;
     configuracoesRepo
       .infoPublica(appointment.clinicaId)
@@ -72,8 +73,10 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
       })
       // Sem o WhatsApp o botão fica sem número, mas a falha fica registrada.
       .catch((e) => captureError(e, { onde: 'reagendar.whatsappClinica' }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appointment.clinicaId]);
+  });
+  useEffect(() => {
+    buscarWhatsapp();
+  }, [appointment.clinicaId, buscarWhatsapp]);
 
   const phone = (wpp ?? '').replace(/\D/g, '');
   const prof = appointment.profissionalNome ? ` com ${appointment.profissionalNome}` : '';
