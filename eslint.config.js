@@ -23,7 +23,7 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-      // Erro só no app (bloco abaixo); as Edge Functions entram na 7.2.
+      // Erro no app e nas Edge Functions (bloco abaixo); testes ficam de fora.
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': [
         'warn',
@@ -32,8 +32,8 @@ export default tseslint.config(
     },
   },
   {
-    // Sem any no app: os tipos vêm do banco (src/types/database.ts, item 7.1).
-    files: ['src/**/*.{ts,tsx}'],
+    // Sem any: no app os tipos vêm do banco (item 7.1); nas Edge Functions, item 7.2.
+    files: ['src/**/*.{ts,tsx}', 'supabase/functions/**/*.ts'],
     ignores: ['src/test/**', 'src/**/*.test.{ts,tsx}'],
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },

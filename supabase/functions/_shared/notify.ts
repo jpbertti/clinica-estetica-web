@@ -3,6 +3,8 @@
 // Usado pelas funções de cobrança da plataforma (assinatura/pagamentos).
 // ============================================================================
 
+import type { SupabaseClient } from './tipos.ts';
+
 export const BRL = (n: number) =>
   Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -14,8 +16,7 @@ export const brDate = (iso: string | null | undefined) => {
 };
 
 export async function notifyClinicAdmins(
-  // deno-lint-ignore no-explicit-any
-  svc: any,
+  svc: SupabaseClient,
   clinicaId: string,
   n: { titulo: string; mensagem: string; tipo?: string; metadata?: unknown },
 ): Promise<void> {
@@ -27,8 +28,7 @@ export async function notifyClinicAdmins(
     .eq('ativo', true);
   if (!pcs || pcs.length === 0) return;
   const now = new Date().toISOString();
-  // deno-lint-ignore no-explicit-any
-  const rows = pcs.map((p: any) => ({
+  const rows = pcs.map((p: { profissional_id: string }) => ({
     user_id: p.profissional_id,
     clinica_id: clinicaId,
     titulo: n.titulo,

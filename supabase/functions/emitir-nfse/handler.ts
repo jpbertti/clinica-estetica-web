@@ -8,49 +8,30 @@
 import type * as Asaas from '../_shared/asaas.ts';
 import type { AsaasAmbiente, CreateInvoiceInput } from '../_shared/asaas.ts';
 import { aplicarNota, dataFiscal, motivoAsaas } from '../_shared/nfse.ts';
+import { fail, json, lerCorpo, preflight } from '../_shared/http.ts';
+import type { SegredosPagamento, SupabaseClient } from '../_shared/tipos.ts';
 
 /** O que a função usa de fora. */
 export type DepsNfse = {
   /** Usuário do JWT do pedido (null se inválido). */
   usuario: () => Promise<{ id: string } | null>;
   /** Cliente Supabase com a service role. */
-  // deno-lint-ignore no-explicit-any
-  svc: any;
+  svc: SupabaseClient;
   /** Chamadas ao Asaas (as de _shared/asaas.ts). */
   asaas: Pick<typeof Asaas, 'criarNota' | 'emitirAgora' | 'consultarNota' | 'cancelarNota' | 'findOrCreateCustomer'>;
   /** Relógio (os testes fixam a data). */
   agora?: () => Date;
 };
 
-export const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACOES = ['emitir', 'consultar', 'cancelar'] as const;
 type Acao = (typeof ACOES)[number];
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
-  });
-}
-
-// Resultado de negócio volta como HTTP 200 com ok:false, para a tela mostrar
-// a mensagem sem ler o corpo de um erro do functions.invoke.
-function fail(code: string, message?: string): Response {
-  return json({ ok: false, code, message });
-}
-
-// deno-lint-ignore no-explicit-any
-const ok = (nota: any) => json({ ok: true, nota });
+const ok = (nota: unknown) => json({ ok: true, nota });
 
 export async function processarNfse(req: Request, deps: DepsNfse): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const resposta = preflight(req);
+  if (resposta) return resposta;
 
   const { svc, asaas } = deps;
   const agora = deps.agora ?? (() => new Date());
@@ -58,15 +39,12 @@ export async function processarNfse(req: Request, deps: DepsNfse): Promise<Respo
   const user = await deps.usuario();
   if (!user) return fail('unauthorized');
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
-  try {
-    body = await req.json();
-  } catch {
-    return fail('invalid_json');
-  }
-  const notaId = String(body?.notaId ?? '');
-  const acao = body?.acao as Acao;
+  // Resultado de negócio volta como HTTP 200 com ok:false (fail), para a tela
+  // mostrar a mensagem sem ler o corpo de um erro do functions.invoke.
+  const body = await lerCorpo<{ notaId: string; acao: Acao }>(req);
+  if (!body) return fail('invalid_json');
+  const notaId = String(body.notaId ?? '');
+  const acao = body.acao as Acao;
   if (!UUID_RE.test(notaId) || !ACOES.includes(acao)) return fail('invalid_input');
 
   const { data: nota } = await svc.from('nfse_notas').select('*').eq('id', notaId).maybeSingle();
@@ -97,8 +75,7 @@ export async function processarNfse(req: Request, deps: DepsNfse): Promise<Respo
   }
 
   const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: nota.clinica_id }).maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const s = seg as any;
+  const s = seg as SegredosPagamento | null;
   if (!s?.chave_api) {
     return fail('gateway_not_configured', 'Configure a conta do Asaas em Configurações > Pagamentos.');
   }
@@ -180,8 +157,7 @@ export async function processarNfse(req: Request, deps: DepsNfse): Promise<Respo
       .eq('agendamento_id', ag.id)
       .eq('provedor', 'asaas')
       .eq('status', 'confirmado');
-    // deno-lint-ignore no-explicit-any
-    const cobranca = ((txs ?? []) as any[]).find((t) => t.gateway_payment_id)?.gateway_payment_id as string | undefined;
+    const cobranca = ((txs ?? []) as { gateway_payment_id: string | null }[]).find((t) => t.gateway_payment_id)?.gateway_payment_id ?? undefined;
 
     const dados: CreateInvoiceInput = {
       serviceDescription: String(nota.descricao ?? '').trim() || String(cfg.descricao_padrao ?? '').trim() || 'Serviço de estética',

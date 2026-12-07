@@ -16,7 +16,6 @@
 //   4. Guarda chave + token no Vault (rpc pagamento_salvar_segredos).
 // A chave nunca volta para o navegador; o painel mostra só os 4 últimos dígitos.
 // ============================================================================
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
   createWebhook,
   deleteWebhook,
@@ -24,44 +23,16 @@ import {
   validateApiKey,
   type AsaasAmbiente,
 } from '../_shared/asaas.ts';
+import { withAuth } from '../_shared/auth.ts';
+import { fail, json } from '../_shared/http.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+type Corpo = { action: string; clinicaId: string; ambiente: string; chaveApi: string };
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
-  });
-}
-function fail(code: string, message?: string): Response {
-  return json({ ok: false, code, message });
-}
+/** Chave e webhook guardados no Vault (rpc pagamento_segredos). */
+type Segredos = { chave_api: string | null; webhook_id: string | null; ambiente: string | null };
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-
+Deno.serve(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-  const asUser = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-  });
-  const svc = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-
-  const { data: userData } = await asUser.auth.getUser();
-  const user = userData?.user;
-  if (!user) return fail('unauthorized');
-
-  // deno-lint-ignore no-explicit-any
-  let body: any;
-  try {
-    body = await req.json();
-  } catch {
-    return fail('invalid_json');
-  }
   const clinicaId = String(body?.clinicaId ?? '');
   const action = String(body?.action ?? '');
   if (!clinicaId) return fail('invalid_input');
@@ -74,8 +45,7 @@ Deno.serve(async (req: Request) => {
   if (!isAdmin && !isSuper) return fail('forbidden');
 
   const { data: atual } = await svc.rpc('pagamento_segredos', { p_clinica: clinicaId }).maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const old = atual as any;
+  const old = atual as Segredos | null;
 
   if (action === 'remover') {
     if (old?.chave_api && old?.webhook_id) {
@@ -127,4 +97,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return json({ ok: true, chaveFinal: chaveApi.slice(-4) });
-});
+}));

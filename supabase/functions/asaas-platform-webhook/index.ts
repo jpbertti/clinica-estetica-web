@@ -23,6 +23,8 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
+import type { EventoAsaas, SupabaseClient } from '../_shared/tipos.ts';
+import type { AsaasPayment } from '../_shared/asaas.ts';
 import {
   cancelPayment,
   getPayment,
@@ -62,8 +64,7 @@ Deno.serve(async (req: Request) => {
 
   const svc = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
+  let body: EventoAsaas;
   try { body = await req.json(); } catch { return json({ error: 'invalid_json' }, 400); }
 
   const event: string = String(body?.event ?? '');
@@ -89,8 +90,7 @@ Deno.serve(async (req: Request) => {
   }
 });
 
-// deno-lint-ignore no-explicit-any
-async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paymentId: string): Promise<Response> {
+async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: string, paymentId: string): Promise<Response> {
   // Fonte da verdade: a cobrança reconsultada no Asaas, não o corpo recebido.
   const p = await getPayment(ambiente, apiKey, paymentId);
   const st = String(p.status ?? '');
@@ -219,13 +219,11 @@ async function processar(svc: any, ambiente: AsaasAmbiente, apiKey: string, paym
 
 // Cobrança da diferença de um upgrade (Fase 1, item 1.5).
 async function processarTrocaDePlano(
-  // deno-lint-ignore no-explicit-any
-  svc: any,
+  svc: SupabaseClient,
   ambiente: AsaasAmbiente,
   apiKey: string,
   clinicaId: string,
-  // deno-lint-ignore no-explicit-any
-  p: any,
+  p: AsaasPayment,
   troca: { id: string; status: string; plano_id: string; ciclo: string; valor_ciclo: number | string },
   ev: { isPaid: boolean; isOverdue: boolean; isRefund: boolean },
 ): Promise<Response> {

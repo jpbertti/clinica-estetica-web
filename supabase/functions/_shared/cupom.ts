@@ -8,6 +8,7 @@
 // cobrança não é descontada duas vezes.
 // ============================================================================
 import { listSubscriptionPayments, updatePaymentValue, type AsaasAmbiente } from './asaas.ts';
+import type { SupabaseClient } from './tipos.ts';
 
 export type CupomRow = {
   id: string;
@@ -47,8 +48,7 @@ export function calcularDesconto(tipo: string, valorCupom: number, base: number)
  * com desconto. Devolve o novo valor (ou null se não aplicou).
  */
 export async function aplicarCupomNaCobranca(
-  // deno-lint-ignore no-explicit-any
-  svc: any,
+  svc: SupabaseClient,
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: { clinicaId: string; paymentId: string; valorAtual: number },
@@ -100,8 +100,7 @@ export async function aplicarCupomNaCobranca(
  * clínica perdeu o cupom na troca). Melhor esforço: falha não desfaz a troca.
  */
 export async function reaplicarCupomNasPendentes(
-  // deno-lint-ignore no-explicit-any
-  svc: any,
+  svc: SupabaseClient,
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: { clinicaId: string; subscriptionId: string; valorCheio: number },
