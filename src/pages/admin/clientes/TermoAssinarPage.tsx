@@ -18,6 +18,7 @@ import { TermoPrint } from '@/features/termos/components/TermoPrint';
 import { dateTimeBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 export default function TermoAssinarPage() {
   const { id = '', termoId = '' } = useParams<{ id: string; termoId: string }>();
@@ -52,7 +53,7 @@ export default function TermoAssinarPage() {
   // Modo leitura (termo já assinado)
   const [termo, setTermo] = useState<TermoAssinadoModel | null>(null);
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -86,8 +87,8 @@ export default function TermoAssinarPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, termoId]);
+  });
+  useEffect(() => carregar(), [id, termoId, carregar]);
 
   const handleSave = async () => {
     if (!clinicaAtivaId) { toast.error(tr('procf.selectClinic')); return; }

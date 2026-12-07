@@ -36,6 +36,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import type { ComponentType } from 'react';
+import { useEvento } from '@/hooks/useEvento';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -73,20 +74,21 @@ export default function AdminDetalhesPage() {
   const [formasPagamento, setFormasPagamento] = useState<FormasPagamento>(config.formasPagamento ?? {});
   const [redes, setRedes] = useState<RedeSocial[]>(config.redesSociais ?? []);
 
-  useEffect(() => {
+  const carregarConfig = useEvento(() => {
     if (config.loaded) return;
     config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => carregarConfig(), [carregarConfig]);
 
-  useEffect(() => {
+  const preencherDaConfig = useEvento(() => {
     if (!config.loaded) return;
     setSobre(config.sobre ?? '');
     setComodidades(config.comodidades ?? {});
     setFormasPagamento(config.formasPagamento ?? {});
     setRedes(config.redesSociais ?? []);
     setLoading(false);
-  }, [config.loaded]);
+  });
+  useEffect(() => preencherDaConfig(), [config.loaded, preencherDaConfig]);
 
   const toggleComodidade = (k: keyof Comodidades) =>
     setComodidades((c) => {

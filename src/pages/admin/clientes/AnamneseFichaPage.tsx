@@ -23,6 +23,7 @@ import { dateTimeBR, phoneMask } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
@@ -94,7 +95,7 @@ export default function AnamneseFichaPage() {
   // Respostas como estão salvas, para o Cancelar desfazer a edição.
   const [salvos, setSalvos] = useState<Record<string, unknown>>({});
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -153,8 +154,8 @@ export default function AnamneseFichaPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, fichaId]);
+  });
+  useEffect(() => carregar(), [id, fichaId, carregar]);
 
   const handleSave = async () => {
     if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }

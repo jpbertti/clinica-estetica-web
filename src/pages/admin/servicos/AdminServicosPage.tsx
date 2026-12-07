@@ -38,6 +38,7 @@ import {
 import { Tabs } from '@/components/ui/Tabs';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -521,14 +522,15 @@ function CategoriaFormModal({
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  const abrirFormulario = useEvento(() => {
     if (!open) return;
     setNome(initial?.nome ?? '');
     setIconeUrl(initial?.iconeUrl ?? 'spa');
     setPreviewLocal(null);
     setUploadFile(null);
     setSaving(false);
-  }, [open, initial?.id]);
+  });
+  useEffect(() => abrirFormulario(), [open, initial?.id, abrirFormulario]);
 
   const usingImage = isHttpUrl(iconeUrl) || !!previewLocal;
 

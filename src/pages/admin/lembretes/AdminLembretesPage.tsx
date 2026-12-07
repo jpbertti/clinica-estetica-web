@@ -83,8 +83,7 @@ export default function AdminLembretesPage() {
       link: 'app.suaclinica.com/lembrete/…',
     };
     return config.templateMensagem.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, key) => sample[key] ?? `{{${key}}}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, nomeComercial]);
+  }, [config, nomeComercial, t]);
 
   function patch(p: Partial<LembretesConfigModel>) {
     setConfig((c) => (c ? { ...c, ...p } : c));

@@ -65,8 +65,7 @@ export default function ModeloFichaEditorPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeloId, isNew]);
+  }, [modeloId, isNew, t]);
 
   const makeFieldKey = (label: string) => uniqueKey(label, collectKeys(schema));
 

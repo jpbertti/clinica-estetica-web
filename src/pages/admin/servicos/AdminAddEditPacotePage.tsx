@@ -25,6 +25,7 @@ import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -79,7 +80,7 @@ export default function AdminAddEditPacotePage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titulo?: string; valorTotal?: string }>({});
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     if (!clinicaAtivaId) {
       setLoading(false);
       return;
@@ -98,7 +99,8 @@ export default function AdminAddEditPacotePage() {
         setLoading(false);
       }
     })();
-  }, []);
+  });
+  useEffect(() => carregar(), [carregar]);
 
   const onImageFile = (file: File | null) => {
     if (!file) return;

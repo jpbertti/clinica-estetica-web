@@ -19,6 +19,7 @@ import {
 import { diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface ClinicHour extends LinhaDia {
   id?: string;
@@ -36,7 +37,7 @@ export default function AdminHorariosPage() {
   const [newBlockOpen, setNewBlockOpen] = useState(false);
   const [deleteBlockId, setDeleteBlockId] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useEvento(async () => {
     if (!clinicaId) return;
     setLoading(true);
     try {
@@ -65,12 +66,11 @@ export default function AdminHorariosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  });
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId]);
+  }, [clinicaId, load]);
 
   const saveHours = async () => {
     if (!clinicaId) return;

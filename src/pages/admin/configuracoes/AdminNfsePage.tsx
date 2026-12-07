@@ -83,8 +83,7 @@ export default function AdminNfsePage() {
       .catch((e: unknown) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  }, [clinicaAtivaId, t]);
 
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
     setCfg((prev) => ({ ...prev, [key]: value }));

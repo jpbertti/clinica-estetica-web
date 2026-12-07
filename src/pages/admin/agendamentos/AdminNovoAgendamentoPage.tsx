@@ -56,8 +56,7 @@ export default function AdminNovoAgendamentoPage() {
         setLoadingProcedures(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  }, [clinicaAtivaId, t]);
 
   // Aplica o encaixe da lista de espera assim que os procedimentos carregam.
   const waitlistApplied = useRef(false);
@@ -80,8 +79,7 @@ export default function AdminNovoAgendamentoPage() {
       } as ProfileModel);
       setStep('client');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waitlist, loadingProcedures, services]);
+  }, [waitlist, loadingProcedures, services, t]);
 
   useEffect(() => {
     if (step !== 'client' || !clinicaAtivaId) return;
@@ -97,8 +95,7 @@ export default function AdminNovoAgendamentoPage() {
       }
     }, 250);
     return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, clientSearch, clinicaAtivaId]);
+  }, [step, clientSearch, clinicaAtivaId, t]);
 
   const filteredServices = useMemo(() => {
     const q = procedureSearch.trim().toLowerCase();

@@ -20,6 +20,7 @@ import { useAuth } from '@/stores/auth';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useT } from '@/i18n';
+import { useEvento } from '@/hooks/useEvento';
 
 /**
  * Configurações do admin: só atalhos, em grupos. O formulário de logo, endereço e
@@ -32,10 +33,10 @@ export default function AdminConfiguracoesPage() {
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
-  useEffect(() => {
+  const carregarConfig = useEvento(() => {
     if (!config.loaded) config.loadConfig(clinicaAtivaId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => carregarConfig(), [carregarConfig]);
 
   const endereco = [config.cidade, config.uf].filter(Boolean).join(' - ');
 

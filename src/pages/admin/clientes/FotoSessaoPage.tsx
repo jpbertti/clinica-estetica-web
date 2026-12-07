@@ -18,6 +18,7 @@ import { FotosPrint } from '@/features/fotos/components/FotosPrint';
 import { dateBR, dateTimeBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -65,7 +66,7 @@ export default function FotoSessaoPage() {
     return s;
   };
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -98,8 +99,8 @@ export default function FotoSessaoPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, sessaoId]);
+  });
+  useEffect(() => carregar(), [id, sessaoId, carregar]);
 
   const handleCreate = async () => {
     if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }
