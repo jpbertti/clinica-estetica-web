@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { CommissionLineRow } from '@/repositories/reports';
-import { currency } from '@/utils/format';
+import { currency, diaMes } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -13,11 +13,6 @@ interface Props {
   titulo?: string;
   quantidadeLabel?: string;
 }
-
-const fmtDM = (iso: string) => {
-  const [, m, d] = iso.split('-');
-  return `${d}/${m}`;
-};
 
 /** Documento A4 de fechamento de comissão (linhas por profissional + % e período). */
 export function ComissaoPrint({
@@ -67,7 +62,7 @@ export function ComissaoPrint({
               <td style={{ ...td, fontWeight: 700 }}>{currency(r.comissao)}</td>
               <td style={td}>
                 {r.percentual.toFixed(1)}%
-                <span style={{ color: '#888' }}> ({fmtDM(r.dataInicio)} a {fmtDM(r.dataFim)})</span>
+                <span style={{ color: '#888' }}> ({diaMes(r.dataInicio)} a {diaMes(r.dataFim)})</span>
               </td>
             </tr>
           ))}

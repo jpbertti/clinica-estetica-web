@@ -40,7 +40,7 @@ export type { LunchTime, AgendaBlock } from '@/components/agenda/gridLayout';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
-import { capitalize, currency } from '@/utils/format';
+import { capitalize, currency, horaMin } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
@@ -271,14 +271,11 @@ export function AppointmentRow({
   const date = new Date(appt.dataHora);
   const duration = appt.servicoDuracao ?? 60;
   const endDate = new Date(date.getTime() + duration * 60_000);
-  const fmt = (d: Date) =>
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
   return (
     <div className={cn('flex items-center gap-3 md:gap-4', compact && 'gap-2')}>
       <div className="flex shrink-0 flex-col items-center">
-        <span className="num text-base font-semibold text-ink md:text-lg">{fmt(date)}</span>
-        <span className="num text-xs text-ink-muted">{fmt(endDate)}</span>
+        <span className="num text-base font-semibold text-ink md:text-lg">{horaMin(date)}</span>
+        <span className="num text-xs text-ink-muted">{horaMin(endDate)}</span>
       </div>
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -378,9 +375,6 @@ function GridCard({
   const date = new Date(appt.dataHora);
   const duration = appt.servicoDuracao ?? 60;
   const endDate = new Date(date.getTime() + duration * 60_000);
-  const fmt = (d: Date) =>
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
   return (
     <div
       className={cn(
@@ -400,7 +394,7 @@ function GridCard({
             style={tone ? { color: tone.text } : undefined}
           >
             <Clock className="h-3 w-3" />
-            {fmt(date)}–{fmt(endDate)}
+            {horaMin(date)}–{horaMin(endDate)}
           </span>
           <StatusBadge appt={appt} />
         </div>

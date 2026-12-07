@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
+import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 
 type TFunc = (key: string) => string;
 
@@ -114,14 +115,6 @@ function tipoLabel(tipo: string, t: TFunc): string {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const fmtHora = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-const fmtDataHora = (iso: string, lang: string) =>
-  new Intl.DateTimeFormat(lang, {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(iso));
 
 /** "Hoje" / "Ontem" / data por extenso localizada. */
 function fullDateLabel(iso: string, lang: string, t: TFunc): string {
@@ -132,7 +125,7 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   if (day.getTime() === today.getTime()) return t('un.today');
   if (day.getTime() === yest.getTime()) return t('un.yesterday');
-  return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return dataLongaSemana(d, lang);
 }
 
 const dInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -467,7 +460,7 @@ function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => voi
           </span>
           <span className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{activityDisplayDescription(act)}</span>
           <span className="mt-1 block text-sm text-ink-muted">
-            <span className="num">{fmtHora(act.criadoEm)}</span> · {actor}
+            <span className="num">{horaMin(act.criadoEm)}</span> · {actor}
           </span>
         </span>
         <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-accent" aria-hidden />
@@ -500,7 +493,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{atividade.titulo}</h4>
-                <p className="num text-sm text-ink-muted">{fmtDataHora(atividade.criadoEm, lang)}</p>
+                <p className="num text-sm text-ink-muted">{dataHoraNumerica(atividade.criadoEm, lang)}</p>
               </div>
             </div>
             <p className="mt-4 text-base text-ink">{activityDisplayDescription(atividade)}</p>

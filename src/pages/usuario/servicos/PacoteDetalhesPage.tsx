@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
-import { currency, parseData } from '@/utils/format';
+import { currency, dateBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -29,7 +29,6 @@ export default function PacoteDetalhesPage() {
     );
   }
 
-  const formatDate = (iso: string) => parseData(iso).toLocaleDateString(lang);
   const promo = pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
   const servicos = pacote.servicos ?? [];
 
@@ -83,9 +82,9 @@ export default function PacoteDetalhesPage() {
                   label={t('cli.svc.promoPeriod')}
                   valor={
                     <span className="num">
-                      {formatDate(pacote.dataInicioPromocao)}
+                      {dateBR(pacote.dataInicioPromocao, lang)}
                       {t('cli.svc.until')}
-                      {formatDate(pacote.dataFimPromocao)}
+                      {dateBR(pacote.dataFimPromocao, lang)}
                     </span>
                   }
                 />

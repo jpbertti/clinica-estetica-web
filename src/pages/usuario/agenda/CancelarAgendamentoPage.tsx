@@ -4,7 +4,7 @@ import { Sparkles, CalendarX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
-import { capitalize } from '@/utils/format';
+import { capitalize, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,10 +13,6 @@ import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { humanizeError } from '@/lib/errors';
 import type { EstadoAgendamento } from '@/types/navegacao';
-
-function fmtTime(d: Date) {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
 
 export default function CancelarAgendamentoPage() {
   const navigate = useNavigate();
@@ -93,7 +89,7 @@ export default function CancelarAgendamentoPage() {
                 <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('common.servico')}</p>
                 <p className="text-sm text-ink-muted">
                   <span className="num">
-                    {quando} · {fmtTime(dt)}
+                    {quando} · {horaMin(dt)}
                   </span>
                   {appointment.profissionalNome ? ` · ${appointment.profissionalNome}` : ''}
                 </p>

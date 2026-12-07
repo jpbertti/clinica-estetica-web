@@ -20,9 +20,10 @@ import {
   SemanaHorarios,
   type BloqueioRow,
 } from '@/features/horarios/HorariosUI';
-import { DIA_KEYS, dataBR, diaComHorarioInvalido, diasAbertos, hojeIso, semanaAlmoco, semanaExpediente, type LinhaDia } from '@/features/horarios/horarioUtils';
+import { DIA_KEYS, diaComHorarioInvalido, diasAbertos, hojeIso, semanaAlmoco, semanaExpediente, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { dateBR } from '@/utils/format';
 
 type Tab = 0 | 1 | 2;
 
@@ -264,8 +265,8 @@ export default function ProfissionalConfigAgendaPage() {
               userId,
               titulo: tr('prof.config.notifBlockTitle'),
               mensagem: b.motivo
-                ? `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}: ${b.motivo}.`
-                : `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}.`,
+                ? `${tr('prof.config.notifBlockMsg')} ${dateBR(b.data)}: ${b.motivo}.`
+                : `${tr('prof.config.notifBlockMsg')} ${dateBR(b.data)}.`,
               tipo: 'logger',
             });
           } catch {/* não bloqueia */}

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
 import { supabase } from '@/lib/supabase';
-import { currency } from '@/utils/format';
+import { currency, dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
@@ -82,12 +82,6 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
   }
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const fmtHora = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const fmtDataHora = (iso: string, lang: string) =>
-  new Intl.DateTimeFormat(lang, {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(iso));
 
 function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const d = new Date(iso);
@@ -97,7 +91,7 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   if (day.getTime() === today.getTime()) return t('un.today');
   if (day.getTime() === yest.getTime()) return t('un.yesterday');
-  return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return dataLongaSemana(d, lang);
 }
 
 /**
@@ -261,7 +255,7 @@ function NotifRow({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
           </span>
           <span className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{mensagem}</span>
           <span className="mt-1 block text-sm text-ink-muted">
-            <span className="num">{fmtHora(n.dataCriacao)}</span> · {categoryLabel(n.tipo, t)}
+            <span className="num">{horaMin(n.dataCriacao)}</span> · {categoryLabel(n.tipo, t)}
           </span>
         </span>
         <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-accent" aria-hidden />
@@ -320,7 +314,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{titulo}</h4>
-                <p className="num text-sm text-ink-muted">{fmtDataHora(n.dataCriacao, lang)}</p>
+                <p className="num text-sm text-ink-muted">{dataHoraNumerica(n.dataCriacao, lang)}</p>
               </div>
             </div>
 

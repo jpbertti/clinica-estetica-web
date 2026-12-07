@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { dateBR } from '@/utils/format';
 
 const LABEL_KEY: Record<PeriodKey, string> = {
   todos: 'period.todos',
@@ -138,13 +139,9 @@ export function PeriodFilter({
 
   const options: PeriodKey[] = [...(comTodos ? ['todos' as PeriodKey] : []), ...ORDER, ...(onCustomChange ? ['personalizado' as PeriodKey] : [])];
 
-  const fmtBR = (ymd: string) => {
-    const [y, m, d] = ymd.split('-');
-    return `${d}/${m}/${y}`;
-  };
   const buttonLabel =
     value === 'personalizado' && customStart && customEnd
-      ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
+      ? `${dateBR(customStart)} – ${dateBR(customEnd)}`
       : t(LABEL_KEY[value]);
 
   return (

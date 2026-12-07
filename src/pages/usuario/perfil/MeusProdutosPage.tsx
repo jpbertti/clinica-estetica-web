@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, CalendarDays, CreditCard, Package as PackageIcon, ShoppingBag, Sparkles, Tag, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
-import { currency } from '@/utils/format';
+import { currency, dataCurta, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -116,7 +116,7 @@ function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: ()
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const d = new Date(purchase.criado_em);
-  const quando = `${d.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '')} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const quando = `${dataCurta(d, lang)} · ${horaMin(d)}`;
 
   return (
     <Modal

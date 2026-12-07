@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { currency } from '@/utils/format';
+import { currency, dateBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -29,11 +29,6 @@ interface Props extends ReciboData {
   endereco?: string | null;
   cidade?: string | null;
   uf?: string | null;
-}
-
-function fmtData(iso?: string | null): string {
-  const d = iso ? new Date(iso) : new Date();
-  return d.toLocaleDateString('pt-BR');
 }
 
 /** Recibo simples A4 (portal no body; revelado só na impressão / "Salvar como PDF"). */
@@ -85,13 +80,13 @@ export function ReciboPrint({
           </tr>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Data</td>
-            <td style={{ padding: '6px 0', textAlign: 'right' }}>{fmtData(data)}</td>
+            <td style={{ padding: '6px 0', textAlign: 'right' }}>{dateBR(data ?? new Date())}</td>
           </tr>
         </tbody>
       </table>
 
       <div style={{ marginTop: 16, fontSize: 12, color: '#444' }}>
-        {local ? `${local}, ` : ''}{fmtData(data)}.
+        {local ? `${local}, ` : ''}{dateBR(data ?? new Date())}.
       </div>
 
       <div style={{ marginTop: 56, textAlign: 'center' }}>

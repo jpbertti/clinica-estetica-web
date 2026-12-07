@@ -7,7 +7,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
-import { capitalize } from '@/utils/format';
+import { capitalize, diaMes, horaMin } from '@/utils/format';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -159,8 +159,8 @@ export default function AvaliarAtendimentoPage() {
       if (!initial) {
         try {
           const dt = new Date(appointment.dataHora);
-          const fmtDate = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
-          const fmtTime = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+          const fmtDate = diaMes(dt);
+          const fmtTime = horaMin(dt);
           // 1) Agradecimento ao cliente.
           await notificationsRepo.create({
             userId: appointment.clienteId,

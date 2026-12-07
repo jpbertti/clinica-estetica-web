@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { DayStrip } from './DayStrip';
 import { cn } from '@/lib/cn';
-import { capitalize } from '@/utils/format';
+import { capitalize, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 
 interface Slot {
@@ -19,7 +19,6 @@ interface Slot {
   atual?: boolean;
 }
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const isoDia = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -147,8 +146,8 @@ export function ReagendarModal({
           const e = new Date(s.getTime() + duracao * 60000);
           if (e > termino || s < agora) continue;
           const ocupado = ocupados.some((o) => s < new Date(o.dateTime.getTime() + o.duration * 60000) && e > o.dateTime);
-          if (s.getTime() === marcado.getTime()) livres.push({ start: hhmm(s), end: hhmm(e), atual: true });
-          else if (!ocupado) livres.push({ start: hhmm(s), end: hhmm(e) });
+          if (s.getTime() === marcado.getTime()) livres.push({ start: horaMin(s), end: horaMin(e), atual: true });
+          else if (!ocupado) livres.push({ start: horaMin(s), end: horaMin(e) });
         }
         if (!cancel) setSlots(livres);
       } catch (e) {
@@ -255,7 +254,7 @@ export function ReagendarModal({
             )}
           </p>
           <div className="flex items-center gap-3 px-5 py-4">
-            <Quando rotulo={t('resch.previous')} data={curto(atual)} hora={hhmm(atual)} riscado />
+            <Quando rotulo={t('resch.previous')} data={curto(atual)} hora={horaMin(atual)} riscado />
             <ArrowRight className="h-5 w-5 shrink-0 text-accent" />
             <Quando rotulo={t('resch.new')} data={curto(nova)} hora={hora!} />
           </div>
@@ -284,7 +283,7 @@ export function ReagendarModal({
       <p className="text-sm text-ink-muted">{subtitle}</p>
       <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs font-semibold text-ink">
         <Clock className="h-4 w-4 text-ink-muted" />
-        {t('resch.current')} <span className="num">{curto(atual)} · {hhmm(atual)}</span>
+        {t('resch.current')} <span className="num">{curto(atual)} · {horaMin(atual)}</span>
       </p>
 
       <section className="mt-6">

@@ -8,8 +8,9 @@ import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
-import { DIA_KEYS, dataBR, hojeIso, toMin, trimSec, type LinhaDia } from './horarioUtils';
+import { DIA_KEYS, hojeIso, toMin, trimSec, type LinhaDia } from './horarioUtils';
 import { humanizeError } from '@/lib/errors';
+import { dateBR } from '@/utils/format';
 
 /**
  * Peças comuns das telas de horário (clínica, expediente, almoço e a agenda do profissional):
@@ -152,7 +153,7 @@ export function ListaBloqueios({
               type="button"
               onClick={() => onRemover(b.id)}
               className="icon-btn text-status-error hover:text-status-error"
-              aria-label={`${t('common.remover')} ${dataBR(b.data)}`}
+              aria-label={`${t('common.remover')} ${dateBR(b.data)}`}
               title={t('common.remover')}
             >
               <Trash2 className="h-5 w-5" />

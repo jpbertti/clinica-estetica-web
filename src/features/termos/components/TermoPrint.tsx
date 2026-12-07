@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { dateTimeBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -13,15 +14,10 @@ interface Props {
   assinadoEm?: string | null;
 }
 
-function formatDataHora(iso?: string | null): string {
-  const d = iso ? new Date(iso) : new Date();
-  return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-}
-
 /** Layout A4 do termo para impressão (portal no body; revelado só na impressão). */
 export function TermoPrint({ titulo, conteudo, assinanteNome, assinaturaImagem, clinicaNome, logoUrl, assinadoEm }: Props) {
-  const assinadoLabel = formatDataHora(assinadoEm);
-  const impressoLabel = formatDataHora(null);
+  const assinadoLabel = dateTimeBR(assinadoEm ?? new Date());
+  const impressoLabel = dateTimeBR(new Date());
   return createPortal(
     <div className="ficha-print" style={{ color: '#222', fontFamily: 'Inter, sans-serif' }}>
       {/* Cabeçalho */}

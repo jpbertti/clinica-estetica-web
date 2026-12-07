@@ -18,7 +18,7 @@ import type {
   ServiceModel,
 } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { capitalize, currency } from '@/utils/format';
+import { capitalize, currency, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -330,9 +330,7 @@ export default function AgendamentoPage() {
             }
           }
           if (!occupied) {
-            const fmt = (d: Date) =>
-              `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-            slots.push({ start: fmt(slotStart), end: fmt(slotEnd), duration: serviceDuration });
+            slots.push({ start: horaMin(slotStart), end: horaMin(slotEnd), duration: serviceDuration });
           }
         }
 
