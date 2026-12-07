@@ -35,7 +35,7 @@ export default function RedefinirSenhaPage() {
     const password = pw.trim();
     const confirmPassword = confirm.trim();
     const novos: Erros = {};
-    if (password.length < 6) novos.senha = t('pwd.min6Simple');
+    if (password.length < 8) novos.senha = t('pwd.minSimple');
     if (!confirmPassword) novos.confirmacao = t('pwd.confirmRequired');
     else if (password && password !== confirmPassword) novos.confirmacao = t('pwd.mismatchSimple');
     setErros(novos);

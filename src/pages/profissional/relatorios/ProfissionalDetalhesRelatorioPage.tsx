@@ -444,7 +444,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
           <div className="rounded-2xl bg-bg-card px-4 py-3 shadow-card">
             <span className="num block text-2xl font-bold text-ink">{currency(report.aReceber)}</span>
             <span className="block text-sm text-ink-muted">
-              {tr('reldet.com.toReceiveSub', { n: report.aReceberQtd, pct: report.pctAtendimentos })}
+              {tr(report.aReceberQtd === 1 ? 'reldet.com.toReceiveSubOne' : 'reldet.com.toReceiveSub', { n: report.aReceberQtd, pct: report.pctAtendimentos })}
             </span>
           </div>
         )}

@@ -84,7 +84,7 @@ describe('humanizeKey / humanizeValue', () => {
     expect(humanizeKey('taxa_debito')).toBe('Taxa débito');
     expect(humanizeKey('DESCONTO_MAXIMO_PERCENTUAL')).toBe('Desconto máximo percentual');
     expect(humanizeKey('valorPago')).toBe('Valor pago');
-    expect(humanizeKey('chave_pix')).toBe('Chave PIX');
+    expect(humanizeKey('chave_pix')).toBe('Chave Pix');
   });
   it('só mexe em valor que parece nome técnico', () => {
     expect(humanizeValue('OPERACAO')).toBe('Operação');

@@ -146,7 +146,7 @@ export function ProfissionalForm({
             value={values.telefone}
             onChange={(e) => update({ telefone: phoneMask(e.target.value) })}
             leftIcon={<Phone className="h-4 w-4" />}
-            placeholder="(00) 00000-0000"
+            placeholder="(11) 98765-4321"
             error={errors?.telefone}
           />
         </div>

@@ -195,4 +195,9 @@ describe('texto da atividade', () => {
     const r = activityDisplayDescription({ ...base, tipo: 'pagamento', descricao: 'Pago R$ 89.00 via Pix' });
     expect(r.replace(/\s/g, ' ')).toBe('Pago R$ 89,00 via Pix');
   });
+
+  it('atividade sem descrição (coluna nula) não derruba o painel', () => {
+    const semDescricao = { ...base, tipo: 'cliente', descricao: null as unknown as string };
+    expect(activityDisplayDescription(semDescricao)).toBe('');
+  });
 });

@@ -33,6 +33,7 @@ import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Turnstile } from '@/components/auth/Turnstile';
+import { ImagemLateral } from '@/components/auth/AuthLayout';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
@@ -424,7 +425,8 @@ export default function CadastroClinicaPage() {
     c === 'mensal' ? t('lp.plans.monthly') : c === 'semestral' ? t('lp.plans.semestral') : t('lp.plans.annual');
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-2">
+      <div className="flex min-h-dvh flex-col">
       <div className="gutter flex-1 pt-6">
         <div className="mx-auto w-full max-w-xl">
         <div className="mb-6 flex items-center justify-between gap-3">
@@ -501,7 +503,7 @@ export default function CadastroClinicaPage() {
                     clearError('ownerTelefone');
                   }}
                   leftIcon={<Phone className="h-4 w-4" />}
-                  placeholder="(00) 00000-0000"
+                  placeholder="(11) 98765-4321"
                   error={errors.ownerTelefone}
                 />
               </div>
@@ -791,6 +793,9 @@ export default function CadastroClinicaPage() {
           )}
         </div>
       </StickyActionBar>
+      </div>
+
+      <ImagemLateral />
 
       <SkipTrialModal
         open={skipModalOpen}

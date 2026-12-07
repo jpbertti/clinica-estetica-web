@@ -266,8 +266,8 @@ function AddMemberModal({
       toast.error(t('sup.nameEmailPwdRequired'));
       return;
     }
-    if (novoPassword.length < 6) {
-      toast.error(t('sup.pwdMin6'));
+    if (novoPassword.length < 8) {
+      toast.error(t('sup.pwdMin'));
       return;
     }
     setSaving(true);
@@ -402,7 +402,7 @@ function AddMemberModal({
               onChange={(e) => setNovoEmail(e.target.value)}
             />
             <Input
-              label={t('sup.pwdMin6Label')}
+              label={t('sup.pwdMinLabel')}
               type="password"
               value={novoPassword}
               onChange={(e) => setNovoPassword(e.target.value)}

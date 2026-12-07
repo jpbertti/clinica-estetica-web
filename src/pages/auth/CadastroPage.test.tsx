@@ -38,7 +38,7 @@ describe('cadastro da cliente', () => {
       'Digite seu nome.',
       'Digite o telefone com DDD.',
       'Digite um e-mail válido.',
-      'A senha deve ter pelo menos 6 caracteres.',
+      'A senha deve ter pelo menos 8 caracteres.',
       'Para criar a conta, aceite a Política de Privacidade e os Termos de Uso.',
     ])
       expect(await screen.findByText(msg)).toBeInTheDocument();
@@ -53,9 +53,9 @@ describe('cadastro da cliente', () => {
   });
 
   it('telefone sem DDD e senha curta', async () => {
-    await preencher({ ...OK, tel: '98888777', senha: '123' });
+    await preencher({ ...OK, tel: '98888777', senha: '1234567' });
     expect(await screen.findByText('Digite o telefone com DDD.')).toBeInTheDocument();
-    expect(screen.getByText('A senha deve ter pelo menos 6 caracteres.')).toBeInTheDocument();
+    expect(screen.getByText('A senha deve ter pelo menos 8 caracteres.')).toBeInTheDocument();
     expect(register).not.toHaveBeenCalled();
   });
 

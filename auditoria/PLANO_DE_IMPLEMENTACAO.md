@@ -316,7 +316,9 @@ Acessibilidade e landing:
 
 ### 6C. Verificação visual
 
-- [ ] **6.20** Passe com Playwright em 390 px e em 1.280 px, tela por tela, nos quatro perfis. Procurar erros no console, quebra de texto, sobreposição e tela vazando. Guardar as capturas como referência
+- [x] **6.20** Passe com Playwright em 390 px e em 1.280 px, tela por tela, nos quatro perfis. Procurar erros no console, quebra de texto, sobreposição e tela vazando. Guardar as capturas como referência
+  - Feito em 07/12 (prints aprovados): 156 telas × 2 larguras, capturas em `auditoria/capturas-6.20/` (fora do git). Corrigido: Assinatura vazando a 390, painel caindo com descrição nula, cores de status num mapa único (`utils/statusAgendamento`), situação do pacote, máscaras de CNPJ e telefone, plurais com "(s)", ~110 textos em Title Case, `capitalize` do CSS, larguras do cliente. Decisões aplicadas: "Inativo" cinza, cancelado vermelho, senha mínima 8, cabeçalho único nas páginas legais e Status, imagem lateral no cadastro da clínica, aba "Faturas" no Super, "Pix", telefone de exemplo único, dias "Seg"/"Ter", Perfil e Agenda do cliente em 704px. Guarda nova: `theme/textos.test.ts`
+  - Pendente fora do código: subir o mínimo de senha para 8 no painel do Supabase (Auth > Providers > Email)
 
 ## Fase 7: Manutenção e refatoração (contínuo, por ordem de retorno)
 

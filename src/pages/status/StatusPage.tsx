@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Activity, ChevronLeft, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   runAllChecks,
   overallState,
   type ComponentHealth,
   type HealthState,
 } from '@/features/status/health';
+import { PaginaDocumento } from '@/components/common/PaginaDocumento';
 import { useT, useI18n } from '@/i18n';
 
 const DOT: Record<HealthState, string> = {
@@ -53,23 +53,7 @@ export default function StatusPage() {
   const stateLabel = (s: HealthState) => t(`status.state.${s}`);
 
   return (
-    <div className="min-h-dvh bg-bg">
-      <header className="border-b border-divider bg-bg-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-          >
-            <ChevronLeft className="h-4 w-4" /> {t('common.voltar')}
-          </Link>
-          <span className="ml-auto inline-flex items-center gap-2 text-primary">
-            <Activity className="h-5 w-5" />
-            <span className="font-display text-lg font-bold">{t('status.title')}</span>
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+    <PaginaDocumento eyebrow={t('status.eyebrow')} title={t('status.title')}>
         {/* Banner geral */}
         <div className={`flex items-center gap-3 rounded-2xl border px-5 py-4 ${BANNER[overallKey]}`}>
           <span className={`h-3 w-3 shrink-0 rounded-full ${DOT[overallKey]}`} />
@@ -123,7 +107,6 @@ export default function StatusPage() {
 
         {/* Nota honesta sobre limitação */}
         <p className="mt-6 text-xs leading-relaxed text-ink-muted">{t('status.note')}</p>
-      </main>
-    </div>
+      </PaginaDocumento>
   );
 }

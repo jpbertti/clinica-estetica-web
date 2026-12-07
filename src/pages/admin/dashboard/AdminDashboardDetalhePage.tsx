@@ -9,8 +9,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Destaque, Secao } from '@/features/relatorios/RelatorioUI';
-import { currency, dataCurta, dataHoraCurta, capitalize } from '@/utils/format';
+import { currency, dataCurta, dataHoraCurta, capitalize, phoneMask } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 
 const TITLE_KEY: Record<string, string> = {
   atendimentos: 'dash.apptsInPeriod',
@@ -28,15 +29,6 @@ const TITLE_KEY: Record<string, string> = {
 };
 
 /** Mesmas cores de Meus agendamentos: pendente amarelo, confirmado verde, concluído azul, cancelado vermelho. */
-const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
-  pendente: 'warning',
-  confirmado: 'success',
-  concluido: 'info',
-  cancelado: 'error',
-  no_show: 'warning',
-  ausente: 'warning',
-};
-
 const STATUS_KEY: Record<string, string> = {
   pendente: 'status.pendente',
   confirmado: 'status.confirmado',
@@ -220,7 +212,7 @@ function Lista({ eyebrow, titulo, items }: { eyebrow: string; titulo: string; it
                 <span className="num text-base font-semibold text-ink">{currency(it.valor)}</span>
               ) : null}
               {it.status && (
-                <Badge tone={STATUS_TONE[it.status] ?? 'neutral'}>
+                <Badge tone={tomStatusAgendamento(it.status)}>
                   {STATUS_KEY[it.status] ? t(STATUS_KEY[it.status]) : capitalize(it.status)}
                 </Badge>
               )}
@@ -279,7 +271,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       return (await dashboardRepo.listClientesBase(clinicaId)).map((c: any) => ({
         key: c.id,
         title: c.nome_completo ?? t('common.cliente'),
-        subtitle: [c.telefone, c.email].filter(Boolean).join(' · ') || undefined,
+        subtitle: [c.telefone && phoneMask(c.telefone), c.email].filter(Boolean).join(' · ') || undefined,
       }));
     case 'avaliacoes':
       return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a: any) => ({
@@ -294,7 +286,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       const enviados = metric === 'lembretes_enviados';
       return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l: any) => ({
         key: l.id,
-        title: l.agendamento?.cliente?.nome_completo ?? l.telefone ?? t('common.cliente'),
+        title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && phoneMask(l.telefone)) ?? t('common.cliente'),
         subtitle: [l.agendamento?.servicos?.nome, l.erro].filter(Boolean).join(' · ') || undefined,
         date: quando(l.criado_em),
         lembrete: { enviado: enviados, texto: capitalize(String(l.status)) },

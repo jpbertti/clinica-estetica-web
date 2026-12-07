@@ -105,7 +105,7 @@ export default function SuperClientesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className={cn('font-display text-lg font-bold leading-snug text-primary', !c.ativo && 'opacity-60')}>{c.nome}</span>
-                        {!c.ativo && <Badge tone="error">{t('sac.inactive')}</Badge>}
+                        {!c.ativo && <Badge tone="neutral">{t('sac.inactive')}</Badge>}
                       </span>
                       <span className="block truncate text-sm text-ink-muted">{c.email}</span>
                       <span className="block truncate text-sm text-ink-muted">

@@ -44,7 +44,7 @@ const mapActivity = (row: any): DashboardAtividade => ({
   id: row.id,
   tipo: row.tipo,
   titulo: row.titulo,
-  descricao: row.descricao,
+  descricao: row.descricao ?? '',
   criadoEm: row.criado_em,
   isLida: row.is_lida ?? false,
   metadata: parseMetadata(row.metadata),
@@ -58,8 +58,8 @@ const mapActivity = (row: any): DashboardAtividade => ({
  * direto. Mesma lógica do `DashboardAtividade.displayDescription` do Flutter.
  */
 /** Os gatilhos do banco gravam "R$ 89.00"; na tela o valor sai no formato brasileiro. */
-const dinheiroBR = (s: string) =>
-  s.replace(/R\$\s?(\d+(?:\.\d{1,2})?)(?![\d,]|\.\d)/g, (_, n) =>
+const dinheiroBR = (s: string | null | undefined) =>
+  (s ?? '').replace(/R\$\s?(\d+(?:\.\d{1,2})?)(?![\d,]|\.\d)/g, (_, n) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(n)),
   );
 

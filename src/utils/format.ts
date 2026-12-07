@@ -75,6 +75,16 @@ export const cpfMask = (raw: string) => {
   return d.length > 9 ? `${partes}-${d.slice(9)}` : partes;
 };
 
+/** "12.345.678/0001-90", formatando desde o primeiro dígito. */
+export const cnpjMask = (raw: string) => {
+  const d = raw.replace(/\D/g, '').slice(0, 14);
+  if (d.length <= 2) return d;
+  if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
+  if (d.length <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+  if (d.length <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+};
+
 /** Valida um CPF (11 dígitos + dígitos verificadores). */
 export const isValidCpf = (raw: string): boolean => {
   const cpf = raw.replace(/\D/g, '');
@@ -122,7 +132,7 @@ const ACENTOS: Record<string, string> = {
   usuario: 'usuário', telefone: 'telefone', clinica: 'clínica', pagina: 'página', historico: 'histórico',
   periodo: 'período', medio: 'médio', saida: 'saída', mes: 'mês', nao: 'não', sim: 'sim',
 };
-const SIGLAS = new Set(['pix', 'cpf', 'cnpj', 'cep', 'id', 'nfse', 'sms', 'url']);
+const SIGLAS = new Set(['cpf', 'cnpj', 'cep', 'id', 'nfse', 'sms', 'url']);
 
 /**
  * Nome técnico do banco → texto de interface, em caixa de frase:
@@ -138,7 +148,7 @@ export const humanizeKey = (k: string | null | undefined): string => {
     .map((p) => {
       const low = p.toLowerCase();
       if (SIGLAS.has(low)) return low === 'nfse' ? 'NFS-e' : low.toUpperCase();
-      return ACENTOS[low] ?? low;
+      return low === 'pix' ? 'Pix' : (ACENTOS[low] ?? low);
     });
   return capitalize(palavras.join(' '));
 };

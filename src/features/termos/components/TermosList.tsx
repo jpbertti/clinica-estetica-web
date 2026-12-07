@@ -57,7 +57,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-ink-muted">{termos.length} termo(s) assinado(s)</p>
+        <p className="text-sm text-ink-muted">{termos.length} {termos.length === 1 ? 'termo assinado' : 'termos assinados'}</p>
         <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNovaOpen(true)}>
           Novo termo
         </Button>

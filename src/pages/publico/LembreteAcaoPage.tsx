@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
 import { useT, useI18n } from '@/i18n';
+import { capitalize } from '@/utils/format';
 import { Spinner as UiSpinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
@@ -110,7 +111,7 @@ function Detalhes({ appt }: { appt: AgendamentoPublico }) {
   const { data, hora } = useMemo(() => {
     const d = new Date(appt.dataHora);
     return {
-      data: d.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long' }),
+      data: capitalize(d.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long' })),
       hora: d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
     };
   }, [appt.dataHora, lang]);
@@ -129,7 +130,7 @@ function Linha({ Icon, texto }: { Icon: typeof Clock; texto: string }) {
   return (
     <div className="flex items-center gap-3">
       <Icon className="h-4 w-4 shrink-0 text-accent-bright" />
-      <span className="text-sm font-medium capitalize text-ink">{texto}</span>
+      <span className="text-sm font-medium text-ink">{texto}</span>
     </div>
   );
 }

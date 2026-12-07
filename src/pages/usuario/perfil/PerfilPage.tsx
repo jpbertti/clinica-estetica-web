@@ -195,13 +195,13 @@ export default function PerfilPage() {
     <div
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
-      <div className="mx-auto w-full max-w-6xl pb-16">
+      <div className="mx-auto w-full max-w-3xl pb-16">
         <div className="gutter pt-6">
           <PageHeader back={() => navigate('/inicio')} title={t('cli.perfil.title')} className="mb-0" />
         </div>
 
-        {/* Foto + "cliente desde" à esquerda; Informações Pessoais à direita */}
-        <div className="grid grid-cols-1 gap-8 py-6 md:grid-cols-[420px,1fr] md:items-start px-4 md:px-6 lg:px-8">
+        {/* Foto e "cliente desde" em cima; informações pessoais embaixo */}
+        <div className="gutter grid grid-cols-1 gap-8 py-6">
           {/* Esquerda: foto, nome e desde quando é cliente */}
           <div className="flex flex-col items-center text-center">
             <div className="relative">

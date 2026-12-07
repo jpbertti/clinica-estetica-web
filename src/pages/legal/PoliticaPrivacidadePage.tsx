@@ -1,26 +1,13 @@
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import { CONSENT_VERSION } from '@/features/lgpd/consent';
 import { EMPRESA } from '@/config/empresa';
+import { PaginaDocumento } from '@/components/common/PaginaDocumento';
 import { useT } from '@/i18n';
 
 export default function PoliticaPrivacidadePage() {
   const t = useT();
   return (
-    <div className="min-h-dvh bg-bg">
-      <header className="border-b border-divider bg-bg-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
-          <Link to="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-            <ChevronLeft className="h-4 w-4" /> {t('common.voltar')}
-          </Link>
-          <span className="ml-auto inline-flex items-center gap-2 text-primary">
-            <ShieldCheck className="h-5 w-5" />
-            <span className="font-display text-lg font-bold">{t('legal.privacyTitle')}</span>
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+    <PaginaDocumento eyebrow={t('legal.eyebrow')} title={t('legal.privacyTitle')}>
         <p className="mb-6 text-sm text-ink-muted">{t('legal.versionPrefix')}{CONSENT_VERSION}</p>
 
         <article className="space-y-6 text-base leading-relaxed text-ink">
@@ -79,8 +66,7 @@ export default function PoliticaPrivacidadePage() {
             .
           </p>
         </article>
-      </main>
-    </div>
+      </PaginaDocumento>
   );
 }
 

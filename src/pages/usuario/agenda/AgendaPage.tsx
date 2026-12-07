@@ -26,6 +26,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { COLOR_INK } from '@/theme/tokens';
+import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -151,7 +152,7 @@ export default function AgendaPage() {
   const grupos = tab === 'proximos' ? gruposProximos : gruposHistorico;
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-10">
+    <div className="mx-auto w-full max-w-[44rem] pb-10">
       <PageHeader back={() => navigate('/inicio')} title={t('cli.agenda.title')} />
 
       <Tabs<Tab>
@@ -221,15 +222,6 @@ export default function AgendaPage() {
 }
 
 /* =============== Linha do atendimento =============== */
-
-const TOM: Record<string, string> = {
-  pendente: 'bg-status-warning-light text-status-warning',
-  confirmado: 'bg-status-success-light text-status-success',
-  concluido: 'bg-status-info-light text-status-info',
-  cancelado: 'bg-status-error-light text-status-error',
-  ausente: 'bg-status-warning-light text-status-warning',
-  no_show: 'bg-status-warning-light text-status-warning',
-};
 
 function rotuloStatus(status: string, t: (k: string) => string) {
   if (status === 'pendente') return t('cli.agenda.waiting');
@@ -330,7 +322,7 @@ function LinhaAgendamento({
             </span>
           )}
           <span className="mt-2 flex flex-wrap gap-1.5">
-            <Selo className={TOM[status] ?? TOM.pendente}>{rotuloStatus(status, t)}</Selo>
+            <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
             {a.pago && !a.caixaId && (
               <Selo className="bg-primary/10 text-primary">
                 <BadgeCheck />

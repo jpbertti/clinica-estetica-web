@@ -13,6 +13,9 @@ const ITENS: NavItem[] = [
   { to: '/super/cupons', label: 'sas.coupons', icon: Ticket, end: true },
 ];
 
+/** Na barra de baixo do celular, "Mensalidades" não cabe: lá vira "Faturas". */
+const ABAS: NavItem[] = ITENS.map((i) => (i.to === '/super/mensalidades' ? { ...i, label: 'sas.subscriptionsShort' } : i));
+
 export function SuperAdminShell() {
   const t = useT();
   const sairDaConta = useSairDaConta('equipe');
@@ -21,7 +24,7 @@ export function SuperAdminShell() {
   return (
     <AppShell
       menu={ITENS}
-      abas={ITENS}
+      abas={ABAS}
       marca={{
         logo: <Shield className="h-5 w-5 text-primary" />,
         titulo: t('sas.platform'),

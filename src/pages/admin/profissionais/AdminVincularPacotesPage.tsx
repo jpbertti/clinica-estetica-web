@@ -65,7 +65,7 @@ export default function AdminVincularPacotesPage() {
       await professionalsRepo.linkPackages(prof.id, Array.from(linkedIds));
       if (userId) {
         try {
-          await adminLogRepo.log(userId, 'Vincular Pacotes', `${prof.nomeCompleto}: ${linkedIds.size} pacote(s) vinculado(s).`);
+          await adminLogRepo.log(userId, 'Vincular Pacotes', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'pacote vinculado' : 'pacotes vinculados'}.`);
         } catch {/* ignora */}
       }
       toast.success(t('vinc.packagesLinked'));
