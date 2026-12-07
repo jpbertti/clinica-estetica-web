@@ -21,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
-import { currency } from '@/utils/format';
+import { currency, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -44,15 +44,6 @@ const STATUS_CLASS: Record<AppointmentStatus, string> = {
   ausente: 'bg-status-error-light text-status-error',
 };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const fmtHora = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-const fmtDia = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-};
 
 function isSameDay(a: Date, b: Date) {
   return (
@@ -300,8 +291,8 @@ function LinhaAtendimento({ a, hoje, onClick }: { a: AppointmentModel; hoje: boo
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg">
       <span className="w-14 shrink-0">
-        <span className="num block text-base font-bold text-ink">{fmtHora(a.dataHora)}</span>
-        <span className="num block text-xs text-ink-muted">{hoje ? t('prof.home.today') : fmtDia(a.dataHora)}</span>
+        <span className="num block text-base font-bold text-ink">{horaMin(a.dataHora)}</span>
+        <span className="num block text-xs text-ink-muted">{hoje ? t('prof.home.today') : diaMes(a.dataHora)}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</span>

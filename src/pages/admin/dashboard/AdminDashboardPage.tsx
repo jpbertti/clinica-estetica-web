@@ -21,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityRow } from '@/components/common/ActivityRow';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
-import { currency } from '@/utils/format';
+import { currency, dateBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -142,13 +142,9 @@ export default function AdminDashboardPage() {
   const loading = (isLoading && !aguardandoDatas && !!clinicaAtivaId);
 
   const { start: rangeStart, end: rangeEnd } = rangeFor(period, customStart, customEnd);
-  const fmtBR = (ymd: string) => {
-    const [y, m, d] = ymd.split('-');
-    return `${d}/${m}/${y}`;
-  };
   const periodLabel =
     period === 'Personalizado' && customStart && customEnd
-      ? `${fmtBR(customStart)} – ${fmtBR(customEnd)}`
+      ? `${dateBR(customStart)} – ${dateBR(customEnd)}`
       : t(PERIOD_KEY[period]);
   const goDetail = (metric: string) =>
     navigate(
@@ -368,5 +364,5 @@ function relativeTime(d: Date, t: (k: string) => string) {
   const diff = Math.floor((now - d.getTime()) / 60_000);
   if (diff < 60) return `${Math.max(diff, 0)} ${t('dash.minAgo')}`;
   if (diff < 60 * 24) return `${Math.floor(diff / 60)} ${t('dash.hourAgo')}`;
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${diaMes(d)} ${horaMin(d)}`;
 }

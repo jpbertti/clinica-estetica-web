@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Json, Tables } from '@/types/database';
+import { diaMes, horaMin } from '@/utils/format';
 
 export interface DashboardStats {
   /** Faturamento total no período = procedimentos + produtos. */
@@ -82,10 +83,8 @@ function descricaoBase(a: DashboardAtividade): string {
     if (!dh || !dur) return a.descricao;
     const start = new Date(String(dh));
     const end = new Date(start.getTime() + dur * 60_000);
-    const fmtTime = (d: Date) =>
-      `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const dia = `${String(start.getDate()).padStart(2, '0')}/${String(start.getMonth() + 1).padStart(2, '0')}`;
-    const interval = `${fmtTime(start)} - ${fmtTime(end)}`;
+    const dia = diaMes(start);
+    const interval = `${horaMin(start)} - ${horaMin(end)}`;
     const cliente = a.metadata['cliente'] ?? 'Cliente';
     const prof = a.metadata['profissional'] ?? 'Profissional';
     const proc = a.metadata['procedimento'] ?? 'Procedimento';

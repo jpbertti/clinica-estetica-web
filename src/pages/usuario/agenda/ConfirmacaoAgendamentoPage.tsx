@@ -10,7 +10,7 @@ import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
 import type { PagamentoConfigPublico } from '@/types/models';
-import { capitalize } from '@/utils/format';
+import { capitalize, dataLonga, dateBR, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -21,16 +21,10 @@ import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
 import type { DadosAgendamento } from '@/types/navegacao';
 
-function fmtTime(d: Date) {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const formatDateBR = (d: Date) =>
-    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
   const data = (useLocation().state as { bookingData?: DadosAgendamento } | null)?.bookingData;
   const { userId } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
@@ -126,7 +120,7 @@ export default function ConfirmacaoAgendamentoPage() {
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
           throw new Error(
-            `${t('cfm.errConflictA')}${fmtTime(bStart)}${t('cfm.errConflictB')}${fmtTime(bEnd)}${t('cfm.errConflictC')}${sName}${t('cfm.errConflictWith')}${pName}${t('cfm.errConflictD')}`
+            `${t('cfm.errConflictA')}${horaMin(bStart)}${t('cfm.errConflictB')}${horaMin(bEnd)}${t('cfm.errConflictC')}${sName}${t('cfm.errConflictWith')}${pName}${t('cfm.errConflictD')}`
           );
         }
       }
@@ -233,13 +227,13 @@ export default function ConfirmacaoAgendamentoPage() {
       // 5. Admins e profissional são avisados pelo banco (trigger
       //    trg_notificar_evento_cliente). Aqui só o aviso do próprio cliente.
       try {
-        const datStr = `${String(start.getDate()).padStart(2, '0')}/${String(start.getMonth() + 1).padStart(2, '0')}/${start.getFullYear()}`;
+        const datStr = dateBR(start);
         // Notifica o próprio cliente (feed de notificações do usuário).
         await notificationsRepo.create({
           userId: clientId,
           clinicaId,
           titulo: 'Agendamento realizado',
-          mensagem: `Seu agendamento de ${serviceName} foi marcado para o dia ${datStr} às ${fmtTime(start)}.`,
+          mensagem: `Seu agendamento de ${serviceName} foi marcado para o dia ${datStr} às ${horaMin(start)}.`,
           tipo: 'agendamento',
           metadata: {
             agendamentoId: created.id,
@@ -316,11 +310,11 @@ export default function ConfirmacaoAgendamentoPage() {
 
           <dl className="divide-y divide-divider border-t border-divider">
             <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('cfm.dateLabel')}>
-              {capitalize(formatDateBR(date))}
+              {capitalize(dataLonga(date, lang))}
             </Linha>
             <Linha icon={<Clock className="h-4 w-4" />} label={t('cfm.timeLabel')}>
               <span className="num">
-                {fmtTime(start)} – {fmtTime(end)}
+                {horaMin(start)} – {horaMin(end)}
               </span>
             </Linha>
             <Linha icon={<Avatar src={professionalImage} name={professionalName} size={24} className="text-xs" />} label={t('common.profissional')}>

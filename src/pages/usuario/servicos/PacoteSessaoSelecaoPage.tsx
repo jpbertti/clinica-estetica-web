@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
 import { humanizeError } from '@/lib/errors';
+import { horaMin } from '@/utils/format';
 
 interface ServicoItem {
   servicoId: string;
@@ -343,7 +344,7 @@ function SessionRow({
     const semPonto = (x: string) => x.replace(/\./g, '');
     const dia = semPonto(dt.toLocaleDateString(lang, { weekday: 'short' }));
     const data = `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${semPonto(dt.toLocaleDateString(lang, { day: 'numeric', month: 'short' }))}`;
-    const hora = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+    const hora = horaMin(dt);
     // O profissional do pacote já está no topo da tela: só aparece aqui se for outro.
     const prof = appointment!.profissionalNome;
     const outroProf = prof && prof !== profissional.nomeCompleto;

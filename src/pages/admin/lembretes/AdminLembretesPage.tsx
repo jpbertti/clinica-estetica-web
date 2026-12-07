@@ -18,7 +18,7 @@ import { remindersRepo, TEMPLATE_PLACEHOLDERS, DEFAULT_TEMPLATE } from '@/reposi
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
-import { phoneMask } from '@/utils/format';
+import { diaMes, horaMin, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -327,7 +327,7 @@ function LogRow({ log }: { log: LembreteLogModel }) {
           </p>
           <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : log.status}</Badge>
         </div>
-        <p className="text-sm text-ink-muted">{formatDateTime(log.criadoEm)}</p>
+        <p className="text-sm text-ink-muted">{diaMes(log.criadoEm)} · {horaMin(log.criadoEm)}</p>
         {log.mensagem && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{log.mensagem}</p>}
         {log.erro && <p className="mt-1 text-sm text-status-error">{log.erro}</p>}
       </div>
@@ -335,8 +335,3 @@ function LogRow({ log }: { log: LembreteLogModel }) {
   );
 }
 
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)} · ${p(d.getHours())}:${p(d.getMinutes())}`;
-}

@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
 import { isServicePromo } from '@/types/models';
-import { currency, parseData } from '@/utils/format';
+import { currency, dateBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -31,7 +31,6 @@ export default function ServicoDetalhesPage() {
     );
   }
 
-  const formatDateBR = (iso: string) => parseData(iso).toLocaleDateString(lang);
 
   const promo = isServicePromo(service);
 
@@ -109,7 +108,7 @@ export default function ServicoDetalhesPage() {
                     <DetailCard
                       icon={<CalendarRange className="h-5 w-5 text-primary" />}
                       label={t('cli.svc.promoPeriod')}
-                      value={`${formatDateBR(service.dataInicioPromocao)}${t('cli.svc.until')}${formatDateBR(service.dataFimPromocao)}`}
+                      value={`${dateBR(service.dataInicioPromocao, lang)}${t('cli.svc.until')}${dateBR(service.dataFimPromocao, lang)}`}
                     />
                   )}
                   <DetailCard

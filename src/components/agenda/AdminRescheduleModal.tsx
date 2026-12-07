@@ -5,6 +5,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { useT } from '@/i18n';
 import { ReagendarModal } from './ReagendarModal';
 import { humanizeError } from '@/lib/errors';
+import { diaMes, horaMin } from '@/utils/format';
 
 interface Props {
   appointment: AppointmentModel;
@@ -26,8 +27,8 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
       throw e;
     }
 
-    const dateStr = `${String(nova.getDate()).padStart(2, '0')}/${String(nova.getMonth() + 1).padStart(2, '0')}`;
-    const timeStr = `${String(nova.getHours()).padStart(2, '0')}:${String(nova.getMinutes()).padStart(2, '0')}`;
+    const dateStr = diaMes(nova);
+    const timeStr = horaMin(nova);
     const servico = appointment.servicoNome ?? 'procedimento';
 
     // Notifica cliente

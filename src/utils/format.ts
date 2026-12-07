@@ -32,9 +32,38 @@ export const mesCurto = (input: string, lang = 'pt-BR') => {
   return parseData(iso).toLocaleDateString(lang, { month: 'short' }).replace('.', '');
 };
 
-export const dateBR = (input: string | Date | null | undefined) => {
+/** "19/11/2026" (ou no formato do idioma). Vazio sem data. */
+export const dateBR = (input: string | Date | null | undefined, lang = 'pt-BR') => {
   if (!input) return '';
-  return parseData(input).toLocaleDateString('pt-BR');
+  return parseData(input).toLocaleDateString(lang);
+};
+
+/** "19 de novembro de 2026". */
+export const dataLonga = (input: string | Date, lang = 'pt-BR') =>
+  new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(parseData(input));
+
+/** "quinta-feira, 19 de novembro de 2026". */
+export const dataLongaSemana = (input: string | Date, lang = 'pt-BR') =>
+  new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(parseData(input));
+
+/** "19/11/2026 14:05" (dia, mês e ano com dois dígitos e hora). */
+export const dataHoraNumerica = (input: string | Date, lang = 'pt-BR') =>
+  new Intl.DateTimeFormat(lang, {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(parseData(input));
+
+const dois = (n: number) => String(n).padStart(2, '0');
+
+/** "14:05", na hora local. */
+export const horaMin = (input: string | Date) => {
+  const d = parseData(input);
+  return `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+};
+
+/** "19/11", na data local. */
+export const diaMes = (input: string | Date) => {
+  const d = parseData(input);
+  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;
 };
 
 export const dateTimeBR = (input: string | Date | null | undefined) => {

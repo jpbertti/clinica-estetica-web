@@ -9,6 +9,7 @@ import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
+import { dataCurta } from '@/utils/format';
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -26,9 +27,7 @@ export default function HistoricoAvaliacoesPage() {
 
   const formatDate = (iso?: string | null) => {
     if (!iso) return t('cli.aval.unknownDate');
-    return new Date(iso)
-      .toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' })
-      .replace(/\./g, '');
+    return dataCurta(iso, lang);
   };
 
   // A avaliação pode ser editada por 7 dias.

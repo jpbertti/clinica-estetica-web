@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { COLOR_INK } from '@/theme/tokens';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
+import { horaMin } from '@/utils/format';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -37,7 +38,6 @@ type Appt = AppointmentModel & { evaluation?: EvaluationModel | null };
 type Tab = 'proximos' | 'historico';
 type Grupo = { chave: string; sobretitulo: string; titulo: string; items: Appt[] };
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /** Agrupa por dia: sobretítulo "Hoje · sábado" (ou só o dia da semana) e título "5 de dezembro". */
 function agruparPorDia(items: Appt[], t: (k: string) => string, lang: Lang): Grupo[] {
@@ -310,8 +310,8 @@ function LinhaAgendamento({
     <li>
       <button type="button" onClick={onAbrir} className="flex w-full items-start gap-4 px-4 py-4 text-left transition-colors hover:bg-bg">
         <span className="flex w-12 shrink-0 flex-col items-center pt-0.5">
-          <span className="num text-base font-semibold text-ink">{hhmm(inicio)}</span>
-          <span className="num text-xs text-ink-muted">{hhmm(fim)}</span>
+          <span className="num text-base font-semibold text-ink">{horaMin(inicio)}</span>
+          <span className="num text-xs text-ink-muted">{horaMin(fim)}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-bold leading-snug text-primary">{titulo}</span>

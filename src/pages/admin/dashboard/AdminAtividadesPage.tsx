@@ -14,6 +14,7 @@ import { Secao } from '@/features/relatorios/RelatorioUI';
 import { PeriodFilter, buildRange, type PeriodKey } from '@/pages/profissional/relatorios/_periodFilter';
 import { useT, useI18n } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { horaMin } from '@/utils/format';
 
 interface AdminUser {
   id: string;
@@ -26,16 +27,12 @@ const EMPTY_USERS: AdminUser[] = [];
 const POR_PAGINA = 100;
 const EMPTY_ACTS: DashboardAtividade[] = [];
 
-const hora = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
 
 /** Nas novas (sem título de dia): só a hora se for hoje, senão "22 de nov · 03:04". */
 const quandoNova = (iso: string, lang: string) => {
   const d = new Date(iso);
-  if (d.toDateString() === new Date().toDateString()) return hora(iso);
-  return `${d.toLocaleDateString(lang, { day: 'numeric', month: 'short' }).replace(/\./g, '')} · ${hora(iso)}`;
+  if (d.toDateString() === new Date().toDateString()) return horaMin(iso);
+  return `${d.toLocaleDateString(lang, { day: 'numeric', month: 'short' }).replace(/\./g, '')} · ${horaMin(iso)}`;
 };
 
 export default function AdminAtividadesPage() {
@@ -214,7 +211,7 @@ export default function AdminAtividadesPage() {
                   <ActivityRow
                     key={a.id}
                     a={a}
-                    quando={hora(a.criadoEm)}
+                    quando={horaMin(a.criadoEm)}
                     apoio={quem(a)}
                     onClick={() => navigate(`/admin/atividades/${a.id}`)}
                   />

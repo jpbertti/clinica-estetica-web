@@ -5,6 +5,7 @@ import type { AppointmentModel } from '@/types/models';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { ResultScreen } from '@/components/common/ResultScreen';
+import { dataLonga, horaMin } from '@/utils/format';
 
 export default function ReagendamentoSucessoPage() {
   const navigate = useNavigate();
@@ -19,10 +20,6 @@ export default function ReagendamentoSucessoPage() {
 
   const goHome = () => navigate('/agenda', { replace: true });
 
-  const formatDate = (d: Date) =>
-    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  const formatTime = (d: Date) =>
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
   const addToGoogle = () => {
     if (!appointment) return;
@@ -62,8 +59,8 @@ export default function ReagendamentoSucessoPage() {
             {appointment.servicoNome ?? t('common.servico')}
           </h3>
           <div className="mt-4 space-y-3">
-            <InfoRow icon={<CalendarDays className="h-4 w-4" />} text={formatDate(newDateTime)} />
-            <InfoRow icon={<Clock className="h-4 w-4" />} text={formatTime(newDateTime)} />
+            <InfoRow icon={<CalendarDays className="h-4 w-4" />} text={dataLonga(newDateTime, lang)} />
+            <InfoRow icon={<Clock className="h-4 w-4" />} text={horaMin(newDateTime)} />
             <InfoRow icon={<User className="h-4 w-4" />} text={appointment.profissionalNome ?? t('common.profissional')} />
           </div>
         </div>

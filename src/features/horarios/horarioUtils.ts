@@ -28,11 +28,6 @@ export function hojeIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function dataBR(iso: string) {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
-
 /** Confere se algum dia ligado termina antes de começar. Devolve o nome do dia com erro. */
 export function diaComHorarioInvalido(linhas: LinhaDia[], t: (k: string) => string): string | null {
   const ruim = linhas.find((l) => l.ligado && !l.travado && toMin(l.fim) <= toMin(l.inicio));

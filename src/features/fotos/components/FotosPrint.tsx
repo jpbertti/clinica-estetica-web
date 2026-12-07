@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { FotoArquivoModel } from '@/types/models';
+import { dateBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -17,9 +18,8 @@ interface Props {
 
 function formatData(iso?: string | null): string {
   if (!iso) return 'Sem data';
-  // dataSessao vem como 'YYYY-MM-DD'; trata sem fuso para não voltar um dia
-  const d = iso.length === 10 ? new Date(`${iso}T00:00:00`) : new Date(iso);
-  return d.toLocaleDateString('pt-BR');
+  // dataSessao vem como 'YYYY-MM-DD': dateBR lê sem fuso, sem voltar um dia.
+  return dateBR(iso);
 }
 
 function Coluna({ titulo, fotos }: { titulo: string; fotos: FotoArquivoModel[] }) {
@@ -75,7 +75,7 @@ export function FotosPrint({ titulo, regiao, dataSessao, antes, depois, clinicaN
         }}
       >
         <span>{clinicaNome ?? ''}</span>
-        <span>Registrado em {formatData(criadoEm)} · Impresso em {new Date().toLocaleDateString('pt-BR')}</span>
+        <span>Registrado em {formatData(criadoEm)} · Impresso em {dateBR(new Date())}</span>
       </div>
     </div>,
     document.body

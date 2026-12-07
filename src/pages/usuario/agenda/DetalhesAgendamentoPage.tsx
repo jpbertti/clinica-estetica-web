@@ -28,7 +28,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { supabase } from '@/lib/supabase';
-import { currency } from '@/utils/format';
+import { currency, dataLonga, horaMin } from '@/utils/format';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
@@ -44,10 +44,6 @@ import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import type { EstadoAgendamento } from '@/types/navegacao';
 
 
-function fmtTime(d: Date) {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 function toBeginningOfSentenceCase(s: string): string {
   if (!s) return s;
   return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -57,8 +53,6 @@ export default function DetalhesAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const formatFullDate = (d: Date) =>
-    new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
   const { state } = useLocation();
   const stateAppt = (state as EstadoAgendamento | null)?.appointment;
   const [appointment, setAppointment] = useState(stateAppt);
@@ -206,8 +200,8 @@ export default function DetalhesAgendamentoPage() {
   const dt = new Date(appointment.dataHora);
   const duracao = appointment.servicoDuracao ?? 60;
   const endDt = new Date(dt.getTime() + duracao * 60000);
-  const startTime = fmtTime(dt);
-  const endTime = fmtTime(endDt);
+  const startTime = horaMin(dt);
+  const endTime = horaMin(endDt);
 
   const isRestricted = (dt.getTime() - Date.now()) / (1000 * 60 * 60) < 24;
 
@@ -393,7 +387,7 @@ export default function DetalhesAgendamentoPage() {
                 <Linha
                   icone={<CalendarDays />}
                   label={t('apd.dateTime')}
-                  valor={formatFullDate(dt)}
+                  valor={dataLonga(dt, lang)}
                   apoio={
                     <>
                       {t('apd.from')} <span className="num">{startTime}</span> {t('apd.to')}{' '}
