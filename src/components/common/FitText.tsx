@@ -19,23 +19,26 @@ export function FitText({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
+  // Chave em texto: um array novo a cada render (steps={[...]}) não remede à toa.
+  const chaveDegraus = steps.join(' ');
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const degraus = chaveDegraus.split(' ');
     // Mede cada degrau direto no elemento e fica com o maior que cabe.
     const fit = () => {
-      let chosen = steps.length - 1;
-      for (let i = 0; i < steps.length; i++) {
-        el.classList.remove(...steps);
-        el.classList.add(steps[i]);
+      let chosen = degraus.length - 1;
+      for (let i = 0; i < degraus.length; i++) {
+        el.classList.remove(...degraus);
+        el.classList.add(degraus[i]);
         if (el.scrollWidth <= el.clientWidth) {
           chosen = i;
           break;
         }
       }
-      el.classList.remove(...steps);
-      el.classList.add(steps[chosen]);
+      el.classList.remove(...degraus);
+      el.classList.add(degraus[chosen]);
       setStep(chosen);
     };
     fit();
@@ -49,8 +52,7 @@ export function FitText({
     });
     ro.observe(el);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [children, steps.join(' ')]);
+  }, [children, chaveDegraus]);
 
   return (
     <div

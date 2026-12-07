@@ -10,6 +10,7 @@ import type { AppointmentModel, ProfessionalModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface Props {
   open: boolean;
@@ -26,7 +27,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     if (!open || !appointment?.servicoId) return;
     setStep('pick');
     setSelected(null);
@@ -41,8 +42,10 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, appointment?.servicoId, appointment?.profissionalId]);
+  });
+  useEffect(() => {
+    carregar();
+  }, [open, appointment?.servicoId, appointment?.profissionalId, carregar]);
 
   const handlePick = async (prof: ProfessionalModel) => {
     if (!appointment) return;

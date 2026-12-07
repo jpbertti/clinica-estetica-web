@@ -31,6 +31,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import { captureError } from '@/lib/monitoring';
+import { useEvento } from '@/hooks/useEvento';
 
 type TFunc = (key: string) => string;
 
@@ -196,7 +197,7 @@ export function AtividadesScreen({
   const [userId, setUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DashboardAtividade | null>(null);
 
-  const load = (lim = limite) => {
+  const load = useEvento((lim: number = limite) => {
     setLoading(true);
     dashboardRepo
       .getAllActivities(clinicaId, {
@@ -209,7 +210,7 @@ export function AtividadesScreen({
       .then(setActivities)
       .catch(() => setActivities([]))
       .finally(() => setLoading(false));
-  };
+  });
 
   /** Traz mais 100 sem trocar a lista pelo carregamento. */
   const mostrarMais = () => {
@@ -236,8 +237,7 @@ export function AtividadesScreen({
   useEffect(() => {
     setLimite(100);
     load(100);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, end, userId, newestFirst]);
+  }, [start, end, userId, newestFirst, load]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
