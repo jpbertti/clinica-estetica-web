@@ -150,11 +150,13 @@ SELECT pg_temp.ok('I2 linha completa: criada e já cliente da clínica',
     pg_temp.res(2) = 'criado'
     AND EXISTS (SELECT 1 FROM public.clinica_clientes cc JOIN _imp i ON i.cliente_id = cc.cliente_id
                  WHERE i.linha = 2 AND cc.clinica_id = pg_temp.id('c1') AND cc.origem = 'cadastro_clinica'));
-SELECT pg_temp.ok('I3 nome limpo, e-mail minúsculo, telefone só números sem 55, CPF e observação',
+SELECT pg_temp.ok('I3 nome limpo, e-mail minúsculo, telefone só números sem 55, CPF e observação da clínica',
     EXISTS (SELECT 1 FROM public.perfis p JOIN _imp i ON i.cliente_id = p.id
              WHERE i.linha = 2 AND p.nome_completo = 'Ana Lima' AND p.email = 'ana.lima@importa.test'
                AND p.telefone = '11955555410' AND p.cpf = '52998224725'
-               AND p.observacoes_internas = 'Pele sensível' AND p.tipo = 'cliente'));
+               AND p.observacoes_internas IS NULL AND p.tipo = 'cliente')
+    AND EXISTS (SELECT 1 FROM public.clinica_cliente_notas n JOIN _imp i ON i.cliente_id = n.cliente_id
+                 WHERE i.linha = 2 AND n.clinica_id = pg_temp.id('c1') AND n.observacoes = 'Pele sensível'));
 SELECT pg_temp.ok('I4 conta de login criada para a cliente',
     EXISTS (SELECT 1 FROM auth.users u JOIN _imp i ON i.cliente_id = u.id WHERE i.linha = 2));
 SELECT pg_temp.ok('I5 sem e-mail: criada com e-mail interno',
