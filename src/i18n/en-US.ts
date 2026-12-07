@@ -1982,6 +1982,7 @@ const enUS: Dict = {
   'pay.discountReasonReq': 'Enter the discount reason.',
   'pay.convenioReq': 'Enter the insurance name.',
   'pay.saveError': 'Error saving payment.',
+  'pay.commissionError': "Couldn't read the professional's commission. Try again.",
   'pay.receiveNow': 'To receive now',
   'pay.totalToPay': 'Total to pay',
   'pay.confirm': 'Confirm payment',

@@ -3,6 +3,7 @@ import type { Database, Tables, TablesUpdate } from '@/types/database';
 import type { ProfessionalModel, UserType } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { unwrap } from '@/lib/appError';
+import { captureError } from '@/lib/monitoring';
 
 type DadosInternos = Database['public']['Functions']['perfis_dados_internos']['Returns'][number];
 /** Perfil como chega das consultas: colunas públicas, às vezes com os dados internos. */
@@ -58,7 +59,11 @@ async function dadosInternos(ids: string[]): Promise<Map<string, DadosInternos>>
   const map = new Map<string, DadosInternos>();
   if (ids.length === 0) return map;
   const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: ids });
-  if (error) return map;
+  if (error) {
+    // Listas seguem sem os dados internos; a falha fica registrada.
+    captureError(error, { onde: 'profissionais.dadosInternos' });
+    return map;
+  }
   for (const r of data ?? []) map.set(r.id, r);
   return map;
 }
@@ -153,8 +158,10 @@ export const professionalsRepo = {
 
   /** % de comissão por atendimento do profissional (0 se não puder ver). */
   async getCommissionPct(id: string): Promise<number> {
-    const internos = await dadosInternos([id]);
-    return Number(internos.get(id)?.comissao_agendamentos_percentual ?? 0);
+    // Falha lança (vai para o lançamento do pagamento); sem permissão a RPC
+    // não devolve a linha e a comissão fica 0.
+    const data = await unwrap(supabase.rpc('perfis_dados_internos', { p_ids: [id] }));
+    return Number((data ?? []).find((r) => r.id === id)?.comissao_agendamentos_percentual ?? 0);
   },
 
   async getWorkingHours(profId: string, clinicaId: string): Promise<HorarioTrabalhoRow[]> {

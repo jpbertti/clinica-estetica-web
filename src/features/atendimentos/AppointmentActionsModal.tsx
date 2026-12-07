@@ -26,7 +26,7 @@ import {
 } from '@/repositories';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
-import { professionalsRepo } from '@/repositories/professionals';
+import { comissaoParaLancamento } from '@/features/atendimentos/comissao';
 import { useAppConfig } from '@/stores/appConfig';
 import type {
   AppointmentModel,
@@ -44,7 +44,6 @@ import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { currency, dateTimeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
-import { captureError } from '@/lib/monitoring';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -147,10 +146,8 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       }
       return;
     }
-    let comissao = 0;
-    try {
-      comissao = await professionalsRepo.getCommissionPct(appointment.profissionalId);
-    } catch (e) { /* sem comissão: segue, mas fica registrado */ captureError(e, { onde: 'pagamento.comissao' }); }
+    // Sem a comissão o lançamento para; o diálogo de pagamento mostra o erro e fica aberto.
+    const comissao = await comissaoParaLancamento(appointment.profissionalId);
     await appointmentsRepo.updateStatusOrPayment({
       appointmentId: ag,
       newStatus: paymentTarget,

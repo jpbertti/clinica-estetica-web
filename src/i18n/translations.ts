@@ -2065,6 +2065,7 @@ const ptBR: Dict = {
   'pay.discountReasonReq': 'Informe o motivo do desconto.',
   'pay.convenioReq': 'Informe o nome do convênio.',
   'pay.saveError': 'Erro ao salvar pagamento.',
+  'pay.commissionError': 'Não foi possível ler a comissão do profissional. Tente de novo.',
   'pay.receiveNow': 'A receber agora',
   'pay.totalToPay': 'Total a pagar',
   'pay.confirm': 'Confirmar pagamento',
