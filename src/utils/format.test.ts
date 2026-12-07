@@ -9,6 +9,11 @@ import {
   currencyMaskFromCents,
   currencyInputToCents,
   dateBR,
+  dataHoraNumerica,
+  dataLonga,
+  dataLongaSemana,
+  diaMes,
+  horaMin,
   parseData,
 } from './format';
 
@@ -91,5 +96,37 @@ describe('humanizeKey / humanizeValue', () => {
     expect(humanizeValue('cartao_credito')).toBe('Cartão crédito');
     expect(humanizeValue('Maria Silva')).toBe('Maria Silva');
     expect(humanizeValue('150')).toBe('150');
+  });
+});
+
+describe('datas e horas compartilhadas (7.3)', () => {
+  const momento = new Date(2026, 10, 19, 9, 5);
+
+  it('horaMin dá HH:mm local', () => {
+    expect(horaMin(momento)).toBe('09:05');
+    expect(horaMin(momento.toISOString())).toBe('09:05');
+  });
+
+  it('diaMes dá dd/MM local, sem voltar um dia na data pura', () => {
+    expect(diaMes(momento)).toBe('19/11');
+    expect(diaMes('2026-03-01')).toBe('01/03');
+  });
+
+  it('dataLonga escreve o mês por extenso', () => {
+    expect(dataLonga(momento)).toBe('19 de novembro de 2026');
+    expect(dataLonga('2026-03-01')).toBe('1 de março de 2026');
+  });
+
+  it('dataLongaSemana inclui o dia da semana', () => {
+    expect(dataLongaSemana(momento)).toBe('quinta-feira, 19 de novembro de 2026');
+  });
+
+  it('dataHoraNumerica junta data e hora com dois dígitos', () => {
+    expect(dataHoraNumerica(momento)).toBe('19/11/2026, 09:05');
+  });
+
+  it('dateBR aceita o idioma', () => {
+    expect(dateBR('2026-03-01')).toBe('01/03/2026');
+    expect(dateBR('2026-03-01', 'en-US')).toBe('3/1/2026');
   });
 });

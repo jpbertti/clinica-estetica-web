@@ -156,7 +156,7 @@ describe('admin e profissional no celular', () => {
     expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
     expect(/grid-cols-7/.test(s), 'Calendário "Abrir calendário" não volta').toBe(false);
     expect(/matchMedia\?\.\('\(min-width: 768px\)'\)\.matches \? 'grid' : 'list'/.test(s), 'Celular abre na Lista').toBe(true);
-    expect(/className="num [^"]*">\{fmt\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
+    expect(/className="num [^"]*">\{horaMin\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
     expect(/clienteAvatar/.test(ler(AGENDA_VIEWS)), 'Atendimento sem foto da cliente').toBe(false);
   });
 
