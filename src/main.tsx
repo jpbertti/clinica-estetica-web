@@ -9,7 +9,7 @@ import { useAuth } from '@/stores/auth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
-import { initMonitoring } from '@/lib/monitoring';
+import { captureError, initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import { iniciarVitais } from '@/lib/vitais';
 import { idiomaPronto } from '@/i18n';
@@ -83,11 +83,13 @@ function Boot() {
         try {
           const { useClinicSelection } = await import('@/stores/clinicSelection');
           await useClinicSelection.getState().restoreFromStorage();
-        } catch {
-          /* opcional */
+        } catch (e) {
+          // Opcional: segue, mas fica registrado.
+          captureError(e, { onde: 'init.restaurarClinica' });
         }
-      } catch {
-        /* mesmo se a inicialização falhar, renderiza (guard manda p/ login) */
+      } catch (e) {
+        // Mesmo se a inicialização falhar, renderiza (guard manda p/ login): segue, mas fica registrado.
+        captureError(e, { onde: 'init.auth' });
       } finally {
         await idioma;
         finish();

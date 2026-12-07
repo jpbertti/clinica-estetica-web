@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Json, Tables } from '@/types/database';
 import type { NotificationModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const map = (row: Tables<'notificacoes'>): NotificationModel => ({
   id: row.id,
@@ -17,13 +18,12 @@ const map = (row: Tables<'notificacoes'>): NotificationModel => ({
 export const notificationsRepo = {
   /** As `limite` notificações mais recentes (as antigas não fazem falta na tela). */
   async listForUser(userId: string, limite = 100): Promise<NotificationModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('notificacoes')
       .select('*')
       .eq('user_id', userId)
       .order('data_criacao', { ascending: false })
-      .limit(limite);
-    if (error) throw error;
+      .limit(limite));
     return (data ?? []).map(map);
   },
 
@@ -38,17 +38,15 @@ export const notificationsRepo = {
   },
 
   async markRead(id: string) {
-    const { error } = await supabase.from('notificacoes').update({ is_lida: true }).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('notificacoes').update({ is_lida: true }).eq('id', id));
   },
 
   async markAllRead(userId: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('notificacoes')
       .update({ is_lida: true })
       .eq('user_id', userId)
-      .eq('is_lida', false);
-    if (error) throw error;
+      .eq('is_lida', false));
   },
 
   async create(input: {
@@ -59,7 +57,7 @@ export const notificationsRepo = {
     metadata?: Json;
     clinicaId?: string | null;
   }) {
-    const { error } = await supabase.from('notificacoes').insert({
+    await unwrap(supabase.from('notificacoes').insert({
       user_id: input.userId,
       clinica_id: input.clinicaId ?? null,
       titulo: input.titulo,
@@ -68,8 +66,7 @@ export const notificationsRepo = {
       metadata: input.metadata,
       is_lida: false,
       data_criacao: new Date().toISOString(),
-    });
-    if (error) throw error;
+    }));
   },
 
   /**

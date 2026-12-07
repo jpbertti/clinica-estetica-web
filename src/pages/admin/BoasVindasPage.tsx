@@ -8,6 +8,7 @@ import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { useT } from '@/i18n';
+import { gravarLocal } from '@/lib/armazenamento';
 
 /**
  * Primeira tela depois do cadastro da clínica: dá as boas-vindas, mostra até quando
@@ -36,11 +37,7 @@ export default function BoasVindasPage() {
     : null;
 
   const pular = () => {
-    try {
-      if (userId) window.localStorage.setItem(guiaKey(userId), 'pulado');
-    } catch {
-      /* sem armazenamento: só não lembra */
-    }
+    if (userId) gravarLocal(guiaKey(userId), 'pulado'); // sem armazenamento: só não lembra
     navigate('/admin', { replace: true });
   };
 

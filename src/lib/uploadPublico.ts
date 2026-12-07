@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { CACHE_UPLOAD, otimizarImagem } from '@/features/fotos/utils/compressImage';
+import { unwrap } from '@/lib/appError';
 
 /**
  * Upload de imagens nos buckets públicos (item 2.7). O banco só aceita:
@@ -60,11 +61,10 @@ export async function enviarImagemPublica(
   const arquivo = await otimizarImagem(original, opts.maxDim ?? 1200);
   if (!imagemAceita(arquivo)) throw new ImagemInvalidaError();
   const caminho = caminhoPublico(pasta, opts.prefixo, arquivo.type);
-  const { error } = await supabase.storage.from(bucket).upload(caminho, arquivo, {
+  await unwrap(supabase.storage.from(bucket).upload(caminho, arquivo, {
     cacheControl: CACHE_UPLOAD,
     contentType: arquivo.type,
     upsert: false,
-  });
-  if (error) throw error;
+  }));
   return supabase.storage.from(bucket).getPublicUrl(caminho).data.publicUrl;
 }

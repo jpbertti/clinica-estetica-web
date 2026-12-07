@@ -16,6 +16,7 @@ import { cepMask, phoneMask } from '@/utils/format';
 import { useT } from '@/i18n';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -171,8 +172,9 @@ export default function AdminDadosClinicaPage() {
           p_cidade: cidade.trim(),
           p_uf: uf.trim().toUpperCase(),
         });
-      } catch {
-        // não bloqueia o salvamento das configurações
+      } catch (e) {
+        // Não bloqueia o salvamento das configurações: segue, mas fica registrado.
+        captureError(e, { onde: 'config.enderecoClinica' });
       }
 
       await config.loadConfig(clinicaAtivaId);

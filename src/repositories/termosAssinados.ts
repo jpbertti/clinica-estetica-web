@@ -2,6 +2,7 @@ import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { TermoAssinadoInput, TermoAssinadoModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const SELECT = `
   *,
@@ -38,33 +39,30 @@ function lidos<T extends { id: string }>(rows: T[]): T[] {
 
 export const termosAssinadosRepo = {
   async listByClient(clienteId: string): Promise<TermoAssinadoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('termos_assinados')
       .select(SELECT)
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return lidos((data ?? []).map(mapRow));
   },
 
   async listByAppointment(agendamentoId: string): Promise<TermoAssinadoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('termos_assinados')
       .select(SELECT)
       .eq('agendamento_id', agendamentoId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return lidos((data ?? []).map(mapRow));
   },
 
   async getById(id: string): Promise<TermoAssinadoModel | null> {
-    const { data, error } = await supabase.from('termos_assinados').select(SELECT).eq('id', id).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('termos_assinados').select(SELECT).eq('id', id).maybeSingle());
     return data ? lidos([mapRow(data)])[0] : null;
   },
 
   async create(input: TermoAssinadoInput): Promise<TermoAssinadoModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('termos_assinados')
       .insert({
         clinica_id: input.clinicaId,
@@ -78,13 +76,11 @@ export const termosAssinadosRepo = {
         assinatura_imagem: input.assinaturaImagem,
       })
       .select(SELECT)
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from('termos_assinados').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('termos_assinados').delete().eq('id', id));
   },
 };

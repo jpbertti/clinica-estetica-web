@@ -10,6 +10,8 @@ import type {
   PlanoModel,
   PlanoPrecoCicloModel,
 } from '@/types/models';
+import { AppError, unwrap } from '@/lib/appError';
+import { captureError } from '@/lib/monitoring';
 
 /** Resposta da prévia e da troca de plano (subscription-manage). */
 export type TrocaPlanoResultado = {
@@ -104,33 +106,30 @@ type RespostaAssinar = {
 export const subscriptionsRepo = {
   /** Lista planos ATIVOS, pra exibir no /cadastro-clinica e /planos. */
   async listAtivos(): Promise<PlanoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('planos_assinatura')
       .select('*')
       .eq('ativo', true)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(mapPlano);
   },
 
   /** Lista TODOS os planos (super-admin). */
   async listAll(): Promise<PlanoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('planos_assinatura')
       .select('*')
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(mapPlano);
   },
 
   /** Assinatura ativa de uma clínica. */
   async getByClinica(clinicaId: string): Promise<AssinaturaModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('assinaturas_clinicas')
       .select('*, plano:plano_id(nome)')
       .eq('clinica_id', clinicaId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapAssinatura(data) : null;
   },
 
@@ -141,12 +140,11 @@ export const subscriptionsRepo = {
   async getPlanByClinica(
     clinicaId: string
   ): Promise<{ nome: string; recursos: string[] } | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('assinaturas_clinicas')
       .select('plano:plano_id(nome, recursos)')
       .eq('clinica_id', clinicaId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     const plano = data?.plano;
     if (!plano) return null;
     return {
@@ -157,11 +155,10 @@ export const subscriptionsRepo = {
 
   /** Preços por ciclo de todos os planos (fonte única — planos_precos_ciclo). */
   async listPrecosCiclo(): Promise<PlanoPrecoCicloModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('planos_precos_ciclo')
       .select('plano_id, ciclo, preco_mensal, preco_mensal_original')
-      .eq('ativo', true);
-    if (error) throw error;
+      .eq('ativo', true));
     return (data ?? []).map((r) => ({
       planoId: r.plano_id,
       ciclo: r.ciclo as CicloCobranca,
@@ -172,12 +169,11 @@ export const subscriptionsRepo = {
 
   /** Faturas da mensalidade de uma clínica (histórico). */
   async listFaturas(clinicaId: string): Promise<AssinaturaFaturaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('assinaturas_faturas')
       .select('*')
       .eq('clinica_id', clinicaId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapFatura);
   },
 
@@ -234,13 +230,12 @@ export const subscriptionsRepo = {
 
   /** Troca de plano aguardando (upgrade sem pagamento ou agendada), se houver. */
   async getTrocaPendente(clinicaId: string): Promise<TrocaPlanoPendente | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('assinaturas_trocas')
       .select('id, tipo, ciclo, valor_ciclo, diferenca, url_fatura, vale_em, plano:planos_assinatura!plano_id ( nome )')
       .eq('clinica_id', clinicaId)
       .eq('status', 'aguardando')
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     if (!data) return null;
     const row = data;
     return {
@@ -293,11 +288,9 @@ export const subscriptionsRepo = {
     aceiteVersao: string;
   }): Promise<{ userId: string; clinicaId: string; trialAte: string }> {
     const { data, error } = await supabase.functions.invoke('cadastrar-clinica', { body: input });
-    if (error) throw new Error(error.message);
+    if (error) throw AppError.de(error);
     if (!data?.ok) {
-      const e = new Error(data?.message ?? 'Erro ao cadastrar clínica.') as Error & { code?: string };
-      e.code = data?.code;
-      throw e;
+      throw new AppError(data?.message ?? 'Erro ao cadastrar clínica.', { code: data?.code });
     }
     return { userId: data.userId, clinicaId: data.clinicaId, trialAte: data.trialAte };
   },
@@ -319,7 +312,7 @@ export const subscriptionsRepo = {
       uf?: string;
     }
   ): Promise<void> {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('configuracoes_clinica')
       .update({
         endereco: fields.endereco || null,
@@ -330,8 +323,7 @@ export const subscriptionsRepo = {
         cidade: fields.cidade || null,
         uf: fields.uf ? fields.uf.toUpperCase() : null,
       })
-      .eq('clinica_id', clinicaId);
-    if (error) throw error;
+      .eq('clinica_id', clinicaId));
 
     // Sincroniza o endereço na tabela `clinicas` (lista/seleção de clínicas).
     try {
@@ -341,8 +333,9 @@ export const subscriptionsRepo = {
         p_cidade: fields.cidade ?? '',
         p_uf: fields.uf ? fields.uf.toUpperCase() : '',
       });
-    } catch {
-      // não bloqueia o cadastro
+    } catch (e) {
+      // Não bloqueia o cadastro: segue, mas fica registrado.
+      captureError(e, { onde: 'cadastroClinica.endereco' });
     }
   },
 };

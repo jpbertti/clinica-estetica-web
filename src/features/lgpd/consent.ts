@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase';
+import { captureError } from '@/lib/monitoring';
+import { unwrap } from '@/lib/appError';
 
 /**
  * Versão vigente da Política de Privacidade + Termos de Uso. Ao publicar uma nova
@@ -23,15 +25,15 @@ export async function registrarConsentimento(
       p_contexto: contexto,
       p_user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 400) : undefined,
     });
-  } catch {
-    /* não bloqueia o cadastro */
+  } catch (e) {
+    // Não bloqueia o cadastro: segue, mas fica registrado.
+    captureError(e, { onde: 'lgpd.registrarConsentimento' });
   }
 }
 
 /** Exporta todos os dados pessoais do titular autenticado (LGPD) como objeto. */
 export async function exportarMeusDados(): Promise<unknown> {
-  const { data, error } = await supabase.rpc('exportar_meus_dados');
-  if (error) throw error;
+  const data = await unwrap(supabase.rpc('exportar_meus_dados'));
   return data;
 }
 
@@ -51,6 +53,5 @@ export async function baixarMeusDados(): Promise<void> {
 
 /** Exclui (anonimiza) a conta do titular autenticado. Irreversível. */
 export async function excluirMeusDados(): Promise<void> {
-  const { error } = await supabase.rpc('excluir_meus_dados');
-  if (error) throw error;
+  await unwrap(supabase.rpc('excluir_meus_dados'));
 }

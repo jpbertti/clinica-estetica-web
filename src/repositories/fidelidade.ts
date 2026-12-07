@@ -8,6 +8,7 @@ import type {
   FidelidadeResgateResultado,
   FidelidadeTransacaoModel,
 } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const mapConfig = (row: Tables<'fidelidade_config'> | null, clinicaId: string): FidelidadeConfigModel => ({
   clinicaId: row?.clinica_id ?? clinicaId,
@@ -44,17 +45,16 @@ const mapTrans = (row: Tables<'fidelidade_transacoes'>): FidelidadeTransacaoMode
 export const fidelidadeRepo = {
   /** Config da clínica (com defaults quando ainda não existe). */
   async getConfig(clinicaId: string): Promise<FidelidadeConfigModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_config')
       .select('*')
       .eq('clinica_id', clinicaId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return mapConfig(data, clinicaId);
   },
 
   async saveConfig(clinicaId: string, cfg: Omit<FidelidadeConfigModel, 'clinicaId'>): Promise<void> {
-    const { error } = await supabase.from('fidelidade_config').upsert(
+    await unwrap(supabase.from('fidelidade_config').upsert(
       {
         clinica_id: clinicaId,
         ativo: cfg.ativo,
@@ -65,28 +65,25 @@ export const fidelidadeRepo = {
         atualizado_em: new Date().toISOString(),
       },
       { onConflict: 'clinica_id' }
-    );
-    if (error) throw error;
+    ));
   },
 
   async listRewards(clinicaId: string): Promise<FidelidadeRecompensaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_recompensas')
       .select('*')
       .eq('clinica_id', clinicaId)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(mapReward);
   },
 
   async listActiveRewards(clinicaId: string): Promise<FidelidadeRecompensaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_recompensas')
       .select('*')
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(mapReward);
   },
 
@@ -95,13 +92,12 @@ export const fidelidadeRepo = {
     const out: Record<string, FidelidadeRecompensaModel[]> = {};
     clinicaIds.forEach((id) => (out[id] = []));
     if (clinicaIds.length === 0) return out;
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_recompensas')
       .select('*')
       .in('clinica_id', clinicaIds)
       .eq('ativo', true)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     for (const row of data ?? []) (out[row.clinica_id] ??= []).push(mapReward(row));
     return out;
   },
@@ -121,37 +117,33 @@ export const fidelidadeRepo = {
       atualizado_em: new Date().toISOString(),
     };
     if (!input.id) payload.clinica_id = clinicaId;
-    const { error } = await supabase
+    await unwrap(supabase
       .from('fidelidade_recompensas')
-      .upsert(payload as TablesInsert<'fidelidade_recompensas'>);
-    if (error) throw error;
+      .upsert(payload as TablesInsert<'fidelidade_recompensas'>));
   },
 
   async removeReward(id: string): Promise<void> {
-    const { error } = await supabase.from('fidelidade_recompensas').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('fidelidade_recompensas').delete().eq('id', id));
   },
 
   /** Saldo de pontos do cliente naquela clínica. */
   async getSaldo(clinicaId: string, clienteId: string): Promise<number> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('v_fidelidade_saldos')
       .select('saldo')
       .eq('clinica_id', clinicaId)
       .eq('cliente_id', clienteId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return Number(data?.saldo ?? 0);
   },
 
   async listTransacoes(clinicaId: string, clienteId: string): Promise<FidelidadeTransacaoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_transacoes')
       .select('*')
       .eq('clinica_id', clinicaId)
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapTrans);
   },
 
@@ -174,13 +166,12 @@ export const fidelidadeRepo = {
     recompensaId: string,
     agendamentoId?: string | null
   ): Promise<FidelidadeResgateResultado> {
-    const { data, error } = await supabase.rpc('fidelidade_resgatar', {
+    const data = await unwrap(supabase.rpc('fidelidade_resgatar', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_recompensa: recompensaId,
       p_agendamento: agendamentoId ?? undefined,
-    });
-    if (error) throw error;
+    }));
     const row = Array.isArray(data) ? data[0] : data;
     return {
       tipo: row.tipo as FidelidadeRecompensaTipo,
@@ -197,10 +188,9 @@ export const fidelidadeRepo = {
    * fora). Chamado quando a cobrança falha. `false` quando não havia resgate.
    */
   async desfazerResgate(agendamentoId: string): Promise<boolean> {
-    const { data, error } = await supabase.rpc('fidelidade_desfazer_resgate', {
+    const data = await unwrap(supabase.rpc('fidelidade_desfazer_resgate', {
       p_agendamento: agendamentoId,
-    });
-    if (error) throw error;
+    }));
     return data === true;
   },
 
@@ -208,11 +198,10 @@ export const fidelidadeRepo = {
   async listClienteSaldos(
     clienteId: string
   ): Promise<{ clinicaId: string; clinicaNome: string; saldo: number }[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('v_fidelidade_saldos')
       .select('clinica_id, saldo')
-      .eq('cliente_id', clienteId);
-    if (error) throw error;
+      .eq('cliente_id', clienteId));
     const rows = (data ?? []).flatMap((r) =>
       r.clinica_id && Number(r.saldo) !== 0 ? [{ clinica_id: r.clinica_id, saldo: r.saldo }] : [],
     );
@@ -234,24 +223,22 @@ export const fidelidadeRepo = {
 
   /** Extrato recente do cliente (todas as clínicas). */
   async listTransacoesCliente(clienteId: string, limit = 50): Promise<FidelidadeTransacaoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fidelidade_transacoes')
       .select('*')
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
+      .limit(limit));
     return (data ?? []).map(mapTrans);
   },
 
   /** Ajuste manual de pontos (admin). */
   async ajustar(clinicaId: string, clienteId: string, pontos: number, motivo?: string): Promise<void> {
-    const { error } = await supabase.rpc('fidelidade_ajustar', {
+    await unwrap(supabase.rpc('fidelidade_ajustar', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_pontos: pontos,
       p_motivo: motivo,
-    });
-    if (error) throw error;
+    }));
   },
 };

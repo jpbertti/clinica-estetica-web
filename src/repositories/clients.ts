@@ -5,6 +5,7 @@ import { PERFIL_COLS } from '@/repositories/professionals';
 
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import type { LinhaImportar } from '@/features/importacao/planilhaClientes';
+import { unwrap } from '@/lib/appError';
 
 /** Resultado de uma linha da importação (item 5.4). */
 export interface ResultadoImportacao {
@@ -81,11 +82,10 @@ export const clientsRepo = {
    * com e-mail ou telefone exatos (evita listar a base inteira da plataforma).
    */
   async list(search: string | undefined, clinicaId: string): Promise<ClienteBusca[]> {
-    const { data, error } = await supabase.rpc('buscar_clientes', {
+    const data = await unwrap(supabase.rpc('buscar_clientes', {
       p_clinica: clinicaId,
       p_termo: sanitizeSearch(search) || undefined,
-    });
-    if (error) throw error;
+    }));
     return (data ?? []).map((row) => ({ ...mapClient(row), vinculado: row.vinculado !== false }));
   },
 
@@ -94,18 +94,16 @@ export const clientsRepo = {
    * app e aceita ou recusa. Devolve o id do pedido (o mesmo, se já houver um pendente).
    */
   async solicitarVinculo(clinicaId: string, clienteId: string): Promise<string> {
-    const { data, error } = await supabase.rpc('solicitar_vinculo_cliente', {
+    const data = await unwrap(supabase.rpc('solicitar_vinculo_cliente', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
-    });
-    if (error) throw error;
+    }));
     return data as string;
   },
 
   /** Pedidos de clínicas que a cliente logada ainda não respondeu. */
   async meusPedidosVinculo(): Promise<PedidoVinculo[]> {
-    const { data, error } = await supabase.rpc('meus_pedidos_vinculo');
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('meus_pedidos_vinculo'));
     return (data ?? []).map((r) => ({
       id: r.id,
       clinicaId: r.clinica_id,
@@ -117,16 +115,14 @@ export const clientsRepo = {
 
   /** A cliente aceita ou recusa o pedido da clínica. */
   async responderPedidoVinculo(pedidoId: string, aceitar: boolean) {
-    const { error } = await supabase.rpc('responder_vinculo_clinica', {
+    await unwrap(supabase.rpc('responder_vinculo_clinica', {
       p_pedido: pedidoId,
       p_aceitar: aceitar,
-    });
-    if (error) throw error;
+    }));
   },
 
   async getById(id: string) {
-    const { data, error } = await supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle());
     return data ? mapClient(data) : null;
   },
 
@@ -138,10 +134,9 @@ export const clientsRepo = {
     const BLOCO = 1000;
     const rows: ClienteStatsLinha[] = [];
     for (let de = 0; ; de += BLOCO) {
-      const { data, error } = await supabase
+      const data = await unwrap(supabase
         .rpc('listar_clientes_clinica', { p_clinica: clinicaId })
-        .range(de, de + BLOCO - 1);
-      if (error) throw error;
+        .range(de, de + BLOCO - 1));
       rows.push(...(data ?? []));
       if (!data || data.length < BLOCO) break;
     }
@@ -178,7 +173,7 @@ export const clientsRepo = {
       }
     }
     // Cadastra já vinculada à clínica (o banco confere se quem chama é da equipe).
-    const { error } = await supabase.rpc('cadastrar_cliente_clinica', {
+    await unwrap(supabase.rpc('cadastrar_cliente_clinica', {
       p_clinica: input.clinicaId,
       p_email: input.email,
       p_password: input.password,
@@ -186,14 +181,12 @@ export const clientsRepo = {
       p_telefone: input.telefone,
       p_avatar_url: avatarUrl ?? undefined,
       p_observacoes: input.observacoes ?? '',
-    });
-    if (error) throw error;
+    }));
   },
 
   /** Importa até 50 linhas da planilha (RPC importar_clientes; só o admin). */
   async importar(clinicaId: string, linhas: LinhaImportar[]): Promise<ResultadoImportacao[]> {
-    const { data, error } = await supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas as unknown as Json });
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas as unknown as Json }));
     return (data ?? []).map((r) => ({
       linha: r.linha,
       resultado: r.resultado as ResultadoImportacao['resultado'],
@@ -205,33 +198,30 @@ export const clientsRepo = {
   /** Põe o e-mail real de quem foi importada sem e-mail. */
   /** Observações da clínica sobre a cliente (só a equipe da clínica lê). */
   async getObservacoes(clinicaId: string, clienteId: string): Promise<string | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinica_cliente_notas')
       .select('observacoes')
       .eq('clinica_id', clinicaId)
       .eq('cliente_id', clienteId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data?.observacoes ?? null;
   },
 
   /** Grava as observações da clínica; texto vazio apaga. */
   async salvarObservacoes(clinicaId: string, clienteId: string, texto: string) {
-    const { error } = await supabase.rpc('salvar_observacoes_cliente', {
+    await unwrap(supabase.rpc('salvar_observacoes_cliente', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_texto: texto,
-    });
-    if (error) throw error;
+    }));
   },
 
   async definirEmail(clinicaId: string, clienteId: string, email: string) {
-    const { error } = await supabase.rpc('definir_email_cliente', {
+    await unwrap(supabase.rpc('definir_email_cliente', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_email: email,
-    });
-    if (error) throw error;
+    }));
   },
 };
 

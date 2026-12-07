@@ -17,6 +17,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
@@ -177,8 +178,8 @@ export default function AvaliarAtendimentoPage() {
               },
             },
           });
-        } catch {
-          // optional
+        } catch (e) {
+          captureError(e, { onde: 'avaliacao.avisoCliente' });
         }
         // 2) Avisa a equipe que o cliente avaliou.
         const clienteNome = appointment.clienteNome ?? 'Um cliente';

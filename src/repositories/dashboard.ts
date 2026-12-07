@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Json, Tables } from '@/types/database';
 import { diaMes, horaMin } from '@/utils/format';
+import { unwrap } from '@/lib/appError';
 
 export interface DashboardStats {
   /** Faturamento total no período = procedimentos + produtos. */
@@ -238,18 +239,16 @@ export const dashboardRepo = {
         .order('data_hora', { ascending: false });
       if (opts.statuses && opts.statuses.length) q = q.in('status', opts.statuses);
     }
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await unwrap(q);
     return data ?? [];
   },
 
   /** Base de clientes (distintos) com agendamento na clínica. */
   async listClientesBase(clinicaId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('cliente_id, cliente:perfis!cliente_id(nome_completo, telefone, email)')
-      .eq('clinica_id', clinicaId);
-    if (error) throw error;
+      .eq('clinica_id', clinicaId));
     const seen = new Map<string, (typeof data)[number]['cliente']>();
     for (const r of data ?? []) {
       const id = r.cliente_id;
@@ -260,7 +259,7 @@ export const dashboardRepo = {
 
   /** Avaliações do período. */
   async listAvaliacoes(clinicaId: string, start: Date, end: Date) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('avaliacoes')
       .select(
         'id, nota, comentario, criado_em, cliente:perfis!cliente_id(nome_completo), profissional:perfis!profissional_id(nome_completo), agendamentos:agendamento_id(data_hora, servicos(nome))',
@@ -268,14 +267,13 @@ export const dashboardRepo = {
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
       .lte('criado_em', end.toISOString())
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return data ?? [];
   },
 
   /** Lembretes (WhatsApp) do período. `enviados` filtra enviado/simulado×falha. */
   async listLembretes(clinicaId: string, start: Date, end: Date, enviados?: boolean) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('lembretes_log')
       .select(
         'id, status, telefone, criado_em, erro, agendamento:agendamento_id(data_hora, cliente:perfis!cliente_id(nome_completo), servicos(nome))',
@@ -283,8 +281,7 @@ export const dashboardRepo = {
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
       .lte('criado_em', end.toISOString())
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     const rows = data ?? [];
     if (enviados === undefined) return rows;
     return rows.filter((r) => {
@@ -295,20 +292,19 @@ export const dashboardRepo = {
 
   /** Vendas de produtos do período (entradas em `contas`). */
   async listVendasProdutos(clinicaId: string, start: Date, end: Date) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('contas')
       .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:perfis!cliente_id(nome_completo)')
       .eq('clinica_id', clinicaId)
       .eq('categoria', 'venda_produto')
       .gte('data_pagamento', start.toISOString())
       .lte('data_pagamento', end.toISOString())
-      .order('data_pagamento', { ascending: false });
-    if (error) throw error;
+      .order('data_pagamento', { ascending: false }));
     return data ?? [];
   },
 
   async getRecentAppointments(clinicaId: string, limit = 5) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(`
         id, data_hora, status,
@@ -317,19 +313,17 @@ export const dashboardRepo = {
       `)
       .eq('clinica_id', clinicaId)
       .order('data_hora', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
+      .limit(limit));
     return data ?? [];
   },
 
   async getRecentActivities(clinicaId: string, limit = 5): Promise<DashboardAtividade[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('dashboard_atividades')
       .select('*, actor:perfis(nome_completo)')
       .eq('clinica_id', clinicaId)
       .order('criado_em', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
+      .limit(limit));
     return (data ?? []).map(mapActivity);
   },
 
@@ -353,38 +347,34 @@ export const dashboardRepo = {
     if (filters?.end) q = q.lte('criado_em', filters.end.toISOString());
     if (filters?.userId) q = q.eq('user_id', filters.userId);
     if (filters?.tipo) q = q.eq('tipo', filters.tipo);
-    const { data, error } = await q
+    const data = await unwrap(q
       .order('criado_em', { ascending: !(filters?.newestFirst ?? true) })
-      .limit(filters?.limite ?? 100);
-    if (error) throw error;
+      .limit(filters?.limite ?? 100));
     return (data ?? []).map(mapActivity);
   },
 
   async getActivityById(id: string): Promise<DashboardAtividade | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('dashboard_atividades')
       .select('*, actor:perfis(nome_completo)')
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapActivity(data) : null;
   },
 
   async markActivityRead(id: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('dashboard_atividades')
       .update({ is_lida: true })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async markAllActivitiesRead(clinicaId: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('dashboard_atividades')
       .update({ is_lida: true })
       .eq('clinica_id', clinicaId)
-      .eq('is_lida', false);
-    if (error) throw error;
+      .eq('is_lida', false));
   },
 
   async countUnreadActivities(clinicaId: string): Promise<number> {

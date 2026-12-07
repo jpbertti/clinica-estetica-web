@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import type { Json, TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { FichaAnamneseInput, FichaAnamneseModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const SELECT = `
   *,
@@ -42,38 +43,35 @@ function lidos<T extends { id: string }>(rows: T[]): T[] {
 export const anamneseRepo = {
   /** Fichas de um cliente (mais recentes primeiro). */
   async listByClient(clienteId: string): Promise<FichaAnamneseModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fichas_anamnese')
       .select(SELECT)
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return lidos((data ?? []).map(mapRow));
   },
 
   /** Fichas vinculadas a um atendimento. */
   async listByAppointment(agendamentoId: string): Promise<FichaAnamneseModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fichas_anamnese')
       .select(SELECT)
       .eq('agendamento_id', agendamentoId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return lidos((data ?? []).map(mapRow));
   },
 
   async getById(id: string): Promise<FichaAnamneseModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fichas_anamnese')
       .select(SELECT)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? lidos([mapRow(data)])[0] : null;
   },
 
   async create(input: FichaAnamneseInput): Promise<FichaAnamneseModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('fichas_anamnese')
       .insert({
         clinica_id: input.clinicaId,
@@ -89,8 +87,7 @@ export const anamneseRepo = {
         respostas_profissional: input.respostasProfissional as NonNullable<Json>,
       })
       .select(SELECT)
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
@@ -102,12 +99,10 @@ export const anamneseRepo = {
     const payload: TablesUpdate<'fichas_anamnese'> = {};
     if (patch.respostasCliente !== undefined) payload.respostas_cliente = patch.respostasCliente as NonNullable<Json>;
     if (patch.respostasProfissional !== undefined) payload.respostas_profissional = patch.respostasProfissional as NonNullable<Json>;
-    const { error } = await supabase.from('fichas_anamnese').update(payload).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('fichas_anamnese').update(payload).eq('id', id));
   },
 
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from('fichas_anamnese').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('fichas_anamnese').delete().eq('id', id));
   },
 };

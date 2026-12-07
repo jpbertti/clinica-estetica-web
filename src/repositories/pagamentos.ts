@@ -7,6 +7,7 @@ import type {
 } from '@/types/models';
 import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 import type { Tables } from '@/types/database';
+import { unwrap } from '@/lib/appError';
 
 type RespostaChave = { ok: boolean; code?: string; message?: string; chaveFinal?: string };
 type RespostaCobranca = {
@@ -39,12 +40,11 @@ const mapConfig = (row: Tables<'pagamentos_config'>): PagamentoConfigModel => ({
 export const pagamentosRepo = {
   /** Config do admin (sem a chave: ela fica no Vault; só os 4 últimos dígitos). */
   async getConfig(clinicaId: string): Promise<PagamentoConfigModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pagamentos_config')
       .select('*')
       .eq('clinica_id', clinicaId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapConfig(data) : null;
   },
 
@@ -52,7 +52,7 @@ export const pagamentosRepo = {
     clinicaId: string,
     input: Omit<PagamentoConfigModel, 'clinicaId' | 'chaveApiFinal' | 'webhookRegistradoEm'>,
   ): Promise<PagamentoConfigModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pagamentos_config')
       .upsert(
         {
@@ -69,8 +69,7 @@ export const pagamentosRepo = {
         { onConflict: 'clinica_id' },
       )
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return mapConfig(data);
   },
 
@@ -127,7 +126,7 @@ export const pagamentosRepo = {
     appointmentId: string,
   ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; parcelas: number; link: string } | null> {
     const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pagamentos_transacoes')
       .select('id, tipo, parcelas, link_pagamento')
       .eq('agendamento_id', appointmentId)
@@ -136,8 +135,7 @@ export const pagamentosRepo = {
       .gte('criado_em', hojeUtc)
       .order('criado_em', { ascending: false })
       .limit(1)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     const link = linkPagamentoSeguro(data?.link_pagamento as string | null | undefined);
     if (!data || !link) return null;
     return {
@@ -157,7 +155,7 @@ export const pagamentosRepo = {
     appointmentId: string,
   ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; payload: string; qrBase64: string } | null> {
     const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pagamentos_transacoes')
       .select('id, tipo, pix_payload, pix_qr_base64')
       .eq('agendamento_id', appointmentId)
@@ -166,8 +164,7 @@ export const pagamentosRepo = {
       .gte('criado_em', hojeUtc)
       .order('criado_em', { ascending: false })
       .limit(1)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     if (!data?.pix_payload) return null;
     return {
       transacaoId: data.id,
@@ -181,21 +178,19 @@ export const pagamentosRepo = {
   async getTransacaoStatus(
     transacaoId: string,
   ): Promise<StatusTransacao | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pagamentos_transacoes')
       .select('status')
       .eq('id', transacaoId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return (data?.status as StatusTransacao | undefined) ?? null;
   },
 
   /** Subconjunto público (cliente/checkout) — via RPC, sem expor a chave. */
   async getConfigPublica(clinicaId: string): Promise<PagamentoConfigPublico | null> {
-    const { data, error } = await supabase.rpc('get_pagamento_config_publico', {
+    const data = await unwrap(supabase.rpc('get_pagamento_config_publico', {
       p_clinica: clinicaId,
-    });
-    if (error) throw error;
+    }));
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) return null;
     return {

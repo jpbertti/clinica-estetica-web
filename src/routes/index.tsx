@@ -10,6 +10,7 @@ import { UsuarioShell } from '@/components/layouts/UsuarioShell';
 import { AdminShell } from '@/components/layouts/AdminShell';
 import { ProfissionalShell } from '@/components/layouts/ProfissionalShell';
 import { SuperAdminShell } from '@/components/layouts/SuperAdminShell';
+import { gravarSessao, lerSessao } from '@/lib/armazenamento';
 
 /** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
@@ -28,15 +29,11 @@ function importWithReload(
 ): () => Promise<{ default: ComponentType<unknown> }> {
   return () =>
     factory().catch((err) => {
-      try {
-        const last = Number(sessionStorage.getItem('chunkReloadAt') || 0);
-        if (Date.now() - last > 10_000) {
-          sessionStorage.setItem('chunkReloadAt', String(Date.now()));
-          window.location.reload();
-          return new Promise<{ default: ComponentType<unknown> }>(() => {}); // segura até recarregar
-        }
-      } catch {
-        /* sessionStorage indisponível — propaga o erro */
+      // Sem sessionStorage não dá para evitar o loop: não recarrega e propaga o erro.
+      const last = Number(lerSessao('chunkReloadAt') || 0);
+      if (Date.now() - last > 10_000 && gravarSessao('chunkReloadAt', String(Date.now()))) {
+        window.location.reload();
+        return new Promise<{ default: ComponentType<unknown> }>(() => {}); // segura até recarregar
       }
       throw err;
     });

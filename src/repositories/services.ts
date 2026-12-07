@@ -2,6 +2,7 @@ import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import { unwrap } from '@/lib/appError';
 
 const _consulta = () => supabase.from('servicos').select(SERVICE_SELECT);
 type Linha = QueryData<ReturnType<typeof _consulta>>[number];
@@ -26,46 +27,42 @@ const SERVICE_SELECT =
 
 export const servicesRepo = {
   async listActive(clinicaId: string): Promise<ServiceModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('servicos')
       .select(SERVICE_SELECT)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
-      .order('nome');
-    if (error) throw error;
+      .order('nome'));
     return (data ?? []).map(mapService);
   },
 
   async listAll(clinicaId: string): Promise<ServiceModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('servicos')
       .select(SERVICE_SELECT)
       .eq('clinica_id', clinicaId)
-      .order('nome');
-    if (error) throw error;
+      .order('nome'));
     return (data ?? []).map(mapService);
   },
 
   /** Busca um serviço pelo ID (não exige clinica — RLS já filtra). */
   async getById(id: string): Promise<ServiceModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('servicos')
       .select(SERVICE_SELECT)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapService(data) : null;
   },
 
   async listCategories(
     clinicaId: string,
   ): Promise<{ id: string; nome: string; iconeUrl?: string | null; icone?: string | null }[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('categorias')
       .select('id, nome, icone_url, ordem')
       .eq('clinica_id', clinicaId)
-      .order('ordem', { ascending: true });
-    if (error) throw error;
+      .order('ordem', { ascending: true }));
     return (data ?? []).map((r) => ({
       id: r.id,
       nome: r.nome,
@@ -77,19 +74,18 @@ export const servicesRepo = {
   async search(clinicaId: string, query: string): Promise<ServiceModel[]> {
     const q = query.trim();
     if (q.length < 2) return [];
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('servicos')
       .select(SERVICE_SELECT)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .ilike('nome', `%${q}%`)
-      .order('nome');
-    if (error) throw error;
+      .order('nome'));
     return (data ?? []).map(mapService);
   },
 
   async create(clinicaId: string, input: Partial<ServiceModel> & Pick<ServiceModel, 'nome' | 'preco'>) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('servicos')
       .insert({
         clinica_id: clinicaId,
@@ -105,13 +101,12 @@ export const servicesRepo = {
         data_fim_promocao: input.dataFimPromocao,
       })
       .select(SERVICE_SELECT)
-      .single();
-    if (error) throw error;
+      .single());
     return mapService(data);
   },
 
   async update(id: string, input: Partial<ServiceModel>) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('servicos')
       .update({
         nome: input.nome,
@@ -125,20 +120,18 @@ export const servicesRepo = {
         data_inicio_promocao: input.dataInicioPromocao,
         data_fim_promocao: input.dataFimPromocao,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async remove(id: string) {
-    const { error } = await supabase.from('servicos').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('servicos').delete().eq('id', id));
   },
 
   async createCategory(
     clinicaId: string,
     input: { nome: string; iconeUrl?: string | null; ordem?: number },
   ) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('categorias')
       .insert({
         clinica_id: clinicaId,
@@ -147,21 +140,19 @@ export const servicesRepo = {
         ordem: input.ordem ?? 999,
       })
       .select('id, nome, icone_url, ordem')
-      .single();
-    if (error) throw error;
+      .single());
     return data;
   },
 
   async updateCategory(id: string, input: { nome?: string; iconeUrl?: string | null; ordem?: number }) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('categorias')
       .update({
         nome: input.nome,
         icone_url: input.iconeUrl,
         ordem: input.ordem,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async removeCategory(id: string) {
@@ -173,8 +164,7 @@ export const servicesRepo = {
     if ((linked ?? []).length > 0) {
       throw new Error('Categoria tem serviços vinculados.');
     }
-    const { error } = await supabase.from('categorias').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('categorias').delete().eq('id', id));
   },
 
   /** Imagem do serviço ou pacote, na pasta da clínica do bucket `servicos`. */

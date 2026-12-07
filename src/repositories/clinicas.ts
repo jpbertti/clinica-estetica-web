@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/database';
 import type { ClinicaAcesso, ClinicaModel, ClinicaPapel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 type ClinicaLinha = Pick<
   Tables<'clinicas'>,
@@ -50,8 +51,7 @@ export const clinicasRepo = {
     taxaPix: number;
     descontoMaximoPercentual: number;
   } | null> {
-    const { data, error } = await supabase.rpc('config_financeira', { p_clinica: clinicaId });
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('config_financeira', { p_clinica: clinicaId }));
     const r = Array.isArray(data) ? data[0] : data;
     if (!r) return null;
     return {
@@ -67,12 +67,11 @@ export const clinicasRepo = {
    *  O endereço/cidade/uf exibidos vêm de `configuracoes_clinica` (fonte que o
    *  admin edita); cai pro valor de `clinicas` quando ainda não configurado. */
   async listAtivas(): Promise<ClinicaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinicas')
       .select(`${CLINICA_COLS}, configuracoes_clinica(endereco, rua, numero, bairro, cidade, uf, logo_url)`)
       .eq('ativo', true)
-      .order('nome_comercial');
-    if (error) throw error;
+      .order('nome_comercial'));
     return (data ?? []).map((row) => {
       const cfg = Array.isArray(row.configuracoes_clinica)
         ? row.configuracoes_clinica[0]
@@ -98,31 +97,28 @@ export const clinicasRepo = {
 
   /** Lista TODAS as clínicas (uso super-admin). */
   async listAll(): Promise<ClinicaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinicas')
       .select(CLINICA_COLS)
-      .order('nome_comercial');
-    if (error) throw error;
+      .order('nome_comercial'));
     return (data ?? []).map(mapClinica);
   },
 
   async getBySlug(slug: string): Promise<ClinicaModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinicas')
       .select(CLINICA_COLS)
       .eq('slug', slug)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapClinica(data) : null;
   },
 
   async getById(id: string): Promise<ClinicaModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinicas')
       .select(CLINICA_COLS)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapClinica(data) : null;
   },
 
@@ -142,12 +138,11 @@ export const clinicasRepo = {
       capa_url: input.capaUrl ?? null,
       ativo: input.ativo,
     };
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('clinicas')
       .insert(payload)
       .select(CLINICA_COLS)
-      .single();
-    if (error) throw error;
+      .single());
     return mapClinica(data);
   },
 
@@ -166,18 +161,16 @@ export const clinicasRepo = {
     if (input.capaUrl !== undefined) payload.capa_url = input.capaUrl;
     if (input.ativo !== undefined) payload.ativo = input.ativo;
     payload.atualizado_em = new Date().toISOString();
-    const { error } = await supabase.from('clinicas').update(payload).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('clinicas').update(payload).eq('id', id));
   },
 
   /** Lista os vínculos (clínicas + papel) de um profissional/admin. */
   async listAcessosOf(userId: string): Promise<ClinicaAcesso[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('profissional_clinicas')
       .select('papel, clinica:clinica_id(id, slug, nome_comercial, logo_url)')
       .eq('profissional_id', userId)
-      .eq('ativo', true);
-    if (error) throw error;
+      .eq('ativo', true));
     return (data ?? [])
       .map((r) => {
         const c = r.clinica;
@@ -202,7 +195,7 @@ export const clinicasRepo = {
     clinicaId: string;
     papel: ClinicaPapel;
   }) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('profissional_clinicas')
       .upsert(
         {
@@ -212,20 +205,18 @@ export const clinicasRepo = {
           ativo: true,
         },
         { onConflict: 'profissional_id,clinica_id' }
-      );
-    if (error) throw error;
+      ));
 
     // perfis.tipo é sincronizado no banco pelo trigger trg_sync_tipo_por_vinculo
     // (o app não pode mais alterar o próprio papel nem o de outros).
   },
 
   async unlinkProfessional(profissionalId: string, clinicaId: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('profissional_clinicas')
       .update({ ativo: false })
       .eq('profissional_id', profissionalId)
-      .eq('clinica_id', clinicaId);
-    if (error) throw error;
+      .eq('clinica_id', clinicaId));
   },
 
   /** Lista vínculos de profissionais/admins/parceiros de uma clínica. */
@@ -238,12 +229,11 @@ export const clinicasRepo = {
       avatarUrl: string | null;
     }>
   > {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('profissional_clinicas')
       .select('papel, profissional:perfis!profissional_id(id, nome_completo, email, avatar_url)')
       .eq('clinica_id', clinicaId)
-      .eq('ativo', true);
-    if (error) throw error;
+      .eq('ativo', true));
     return (data ?? [])
       .map((r) => {
         const p = r.profissional;
@@ -275,12 +265,11 @@ export const clinicasRepo = {
     tipo: string;
     avatarUrl: string | null;
   } | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('perfis')
       .select('id, nome_completo, email, tipo, avatar_url')
       .ilike('email', email.trim())
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     if (!data) return null;
     return {
       id: data.id,

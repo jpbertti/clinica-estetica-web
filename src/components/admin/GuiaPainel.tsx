@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Guia, type PassoGuia } from '@/components/common/Guia';
 import { guiaKey } from '@/lib/guia';
+import { gravarLocal } from '@/lib/armazenamento';
 
 // No celular, Serviços, Profissionais e Configurações ficam dentro do "Mais".
 const PASSOS_CELULAR: PassoGuia[] = [
@@ -31,11 +32,7 @@ export function GuiaPainel({ userId, onFim }: { userId: string; onFim: () => voi
   const celular = useMemo(() => window.matchMedia('(max-width: 767px)').matches, []);
   const encerrar = useCallback(
     (como: 'feito' | 'pulado') => {
-      try {
-        window.localStorage.setItem(guiaKey(userId), como);
-      } catch {
-        /* sem armazenamento: só não lembra */
-      }
+      gravarLocal(guiaKey(userId), como); // sem armazenamento: só não lembra
       onFim();
     },
     [userId, onFim],

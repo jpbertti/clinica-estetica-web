@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
 import type { EstadoPagamento } from '@/types/navegacao';
+import { captureError } from '@/lib/monitoring';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -136,6 +137,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!transacaoAguardando) return;
     let active = true;
+    let falhaRegistrada = false;
     const iv = setInterval(async () => {
       try {
         const st = await pagamentosRepo.getTransacaoStatus(transacaoAguardando);
@@ -149,8 +151,10 @@ export default function CheckoutPage() {
           setCartaoData(null);
           toast.error(t('chk.payError'));
         }
-      } catch {
-        /* tenta de novo no próximo tick */
+      } catch (e) {
+        // Tenta de novo no próximo tick; registra só a primeira falha desta espera.
+        if (!falhaRegistrada) captureError(e, { onde: 'checkout.statusTransacao' });
+        falhaRegistrada = true;
       }
     }, 4000);
     return () => {
@@ -228,8 +232,9 @@ export default function CheckoutPage() {
       resgatou = false;
       try {
         await fidelidadeRepo.desfazerResgate(appointmentId);
-      } catch {
-        /* fica aplicado; a próxima tentativa reaproveita o mesmo resgate */
+      } catch (e) {
+        // Fica aplicado; a próxima tentativa reaproveita o mesmo resgate: segue, mas fica registrado.
+        captureError(e, { onde: 'checkout.desfazerResgate' });
       }
     };
     try {

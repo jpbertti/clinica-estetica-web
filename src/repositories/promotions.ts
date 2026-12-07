@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import type { TablesInsert } from '@/types/database';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import { unwrap } from '@/lib/appError';
 
 const _consulta = () => supabase.from('promocoes').select(PROMO_SELECT);
 type Linha = QueryData<ReturnType<typeof _consulta>>[number];
@@ -58,23 +59,21 @@ const PROMO_SELECT = `
 
 export const promotionsRepo = {
   async listActive(clinicaId: string): Promise<PromotionModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('promocoes')
       .select(PROMO_SELECT)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(map);
   },
 
   async listAll(clinicaId: string): Promise<PromotionModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('promocoes')
       .select(PROMO_SELECT)
       .eq('clinica_id', clinicaId)
-      .order('ordem');
-    if (error) throw error;
+      .order('ordem'));
     return (data ?? []).map(map);
   },
 
@@ -90,13 +89,11 @@ export const promotionsRepo = {
       ativo: input.ativo,
     };
     if (!input.id) payload.clinica_id = clinicaId;
-    const { error } = await supabase.from('promocoes').upsert(payload as TablesInsert<'promocoes'>);
-    if (error) throw error;
+    await unwrap(supabase.from('promocoes').upsert(payload as TablesInsert<'promocoes'>));
   },
 
   async remove(id: string) {
-    const { error } = await supabase.from('promocoes').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('promocoes').delete().eq('id', id));
   },
 
   /** Imagem da promoção, na pasta da clínica do bucket `promocoes`. */

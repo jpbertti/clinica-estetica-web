@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/database';
 import type { CaixaModel, CaixaStatus } from '@/types/models';
+import { AppError, unwrap } from '@/lib/appError';
 
 const map = (row: Tables<'caixas'> & { usuario?: { nome_completo: string } | null }): CaixaModel => ({
   id: row.id,
@@ -64,15 +65,14 @@ const FORMAS = ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'transfere
 
 export const caixaRepo = {
   async current(clinicaId: string): Promise<CaixaModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('caixas')
       .select(CAIXA_SELECT)
       .eq('clinica_id', clinicaId)
       .eq('status', 'aberto')
       .order('aberto_em', { ascending: false })
       .limit(1)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? map(data) : null;
   },
 
@@ -90,8 +90,7 @@ export const caixaRepo = {
     } else {
       q = q.limit(opts.limite ?? 30);
     }
-    const { data, error } = await q.order('aberto_em', { ascending: false });
-    if (error) throw error;
+    const data = await unwrap(q.order('aberto_em', { ascending: false }));
     return (data ?? []).map(map);
   },
 
@@ -110,12 +109,12 @@ export const caixaRepo = {
       .single();
     // Índice único: um caixa aberto por clínica (outra aba ou outra pessoa abriu antes).
     if (error?.code === '23505') throw new Error(CAIXA_JA_ABERTO);
-    if (error) throw error;
+    if (error) throw AppError.de(error);
     return map(data);
   },
 
   async close(id: string, saldoFinalReal: number, observacoes?: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('caixas')
       .update({
         saldo_final_real: saldoFinalReal,
@@ -123,16 +122,14 @@ export const caixaRepo = {
         status: 'fechado',
         observacoes,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async update(id: string, updates: { saldoFinalReal?: number; observacoes?: string }) {
     const payload: TablesUpdate<'caixas'> = {};
     if (updates.saldoFinalReal !== undefined) payload.saldo_final_real = updates.saldoFinalReal;
     if (updates.observacoes !== undefined) payload.observacoes = updates.observacoes;
-    const { error } = await supabase.from('caixas').update(payload).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('caixas').update(payload).eq('id', id));
   },
 
   /** Reabre caixa fechado — só permite se não houver outro aberto na MESMA clínica. */
@@ -146,7 +143,7 @@ export const caixaRepo = {
       .update({ status: 'aberto', fechado_em: null })
       .eq('id', id);
     if (error?.code === '23505') throw new Error(CAIXA_JA_ABERTO);
-    if (error) throw error;
+    if (error) throw AppError.de(error);
   },
 
   /** Registra retirada/sangria como entrada em `contas` (categoria 'sangria'). */
@@ -159,7 +156,7 @@ export const caixaRepo = {
     usuarioId: string;
   }) {
     const nowIso = new Date().toISOString();
-    const { error } = await supabase.from('contas').insert({
+    await unwrap(supabase.from('contas').insert({
       clinica_id: input.clinicaId,
       titulo: `Sangria: ${input.motivo}`,
       descricao: `Retirada de caixa (${input.meio})`,
@@ -172,8 +169,7 @@ export const caixaRepo = {
       caixa_id: input.caixaId,
       criado_por: input.usuarioId,
       forma_pagamento: input.meio,
-    });
-    if (error) throw error;
+    }));
   },
 
   /** Registra entrada/saída manual em `contas`. */
@@ -188,7 +184,7 @@ export const caixaRepo = {
     usuarioId: string;
   }) {
     const nowIso = new Date().toISOString();
-    const { error } = await supabase.from('contas').insert({
+    await unwrap(supabase.from('contas').insert({
       clinica_id: input.clinicaId,
       titulo: input.titulo,
       descricao: input.descricao,
@@ -201,8 +197,7 @@ export const caixaRepo = {
       caixa_id: input.caixaId,
       criado_por: input.usuarioId,
       forma_pagamento: input.formaPagamento,
-    });
-    if (error) throw error;
+    }));
   },
 
   /** Estatísticas detalhadas: entradas (procedimentos + outras), saídas, sangrias, breakdown por forma.
@@ -218,12 +213,11 @@ export const caixaRepo = {
    * que é o valor cheio e ignoraria o split do sinal).
    */
   async getDetailedStats(caixaId: string): Promise<CaixaDetailedStats> {
-    const { data: contas, error } = await supabase
+    const contas = await unwrap(supabase
       .from('contas')
       .select('*, cliente:perfis!cliente_id(nome_completo), profissional:perfis!profissional_id(nome_completo)')
       .eq('caixa_id', caixaId)
-      .eq('status_pagamento', 'pago');
-    if (error) throw error;
+      .eq('status_pagamento', 'pago'));
 
     const porMeio: CaixaDetailedStats['porMeioPagamento'] = {};
     for (const m of FORMAS) porMeio[m] = { valorTotal: 0, transacoes: [] };

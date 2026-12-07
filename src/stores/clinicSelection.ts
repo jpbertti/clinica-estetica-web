@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { clinicasRepo } from '@/repositories/clinicas';
+import { apagarLocal, gravarLocal, lerLocal } from '@/lib/armazenamento';
 import type { ClinicaModel } from '@/types/models';
 
 const STORAGE_KEY = 'selected_clinic_slug';
@@ -45,11 +46,11 @@ export const useClinicSelection = create<ClinicSelectionState>((set, get) => ({
       const clinica = await clinicasRepo.getBySlug(slug);
       if (!clinica || !clinica.ativo) {
         set({ id: null, slug: null, clinica: null, loading: false, status: 'nao_encontrada' });
-        try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+        apagarLocal(STORAGE_KEY);
         return null;
       }
       set({ id: clinica.id, slug: clinica.slug, clinica, loading: false, status: 'ok' });
-      try { window.localStorage.setItem(STORAGE_KEY, clinica.slug); } catch { /* ignore */ }
+      gravarLocal(STORAGE_KEY, clinica.slug);
       return clinica;
     } catch (e) {
       console.warn('clinicSelection.setFromSlug:', e);
@@ -59,13 +60,12 @@ export const useClinicSelection = create<ClinicSelectionState>((set, get) => ({
   },
 
   clear: () => {
-    try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    apagarLocal(STORAGE_KEY);
     set({ id: null, slug: null, clinica: null, status: null, slugPedido: null });
   },
 
   restoreFromStorage: async () => {
-    let saved: string | null = null;
-    try { saved = window.localStorage.getItem(STORAGE_KEY); } catch { /* ignore */ }
+    const saved = lerLocal(STORAGE_KEY);
     if (!saved) return;
     await get().setFromSlug(saved);
   },

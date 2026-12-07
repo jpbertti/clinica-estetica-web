@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/database';
 import type { CicloCobranca, CupomModel, CupomTipo } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const map = (row: Tables<'cupons'>): CupomModel => ({
   id: row.id,
@@ -41,13 +42,12 @@ const lista = <T,>(v: T[] | null | undefined) => (v && v.length ? v : null);
 export const couponsRepo = {
   /** Lista todos os cupons (super admin). */
   async list(): Promise<CupomModel[]> {
-    const { data, error } = await supabase.from('cupons').select('*').order('criado_em', { ascending: false });
-    if (error) throw error;
+    const data = await unwrap(supabase.from('cupons').select('*').order('criado_em', { ascending: false }));
     return (data ?? []).map(map);
   },
 
   async create(input: CupomInput): Promise<void> {
-    const { error } = await supabase.from('cupons').insert({
+    await unwrap(supabase.from('cupons').insert({
       codigo: input.codigo.trim().toUpperCase(),
       tipo: input.tipo,
       valor: input.valor,
@@ -58,8 +58,7 @@ export const couponsRepo = {
       duracao_cobrancas: input.duracaoCobrancas === undefined ? 1 : input.duracaoCobrancas,
       planos_ids: lista(input.planosIds),
       ciclos: lista(input.ciclos),
-    });
-    if (error) throw error;
+    }));
   },
 
   async update(id: string, patch: Partial<CupomInput>): Promise<void> {
@@ -74,13 +73,11 @@ export const couponsRepo = {
     if (patch.duracaoCobrancas !== undefined) row.duracao_cobrancas = patch.duracaoCobrancas;
     if (patch.planosIds !== undefined) row.planos_ids = lista(patch.planosIds);
     if (patch.ciclos !== undefined) row.ciclos = lista(patch.ciclos);
-    const { error } = await supabase.from('cupons').update(row).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('cupons').update(row).eq('id', id));
   },
 
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from('cupons').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('cupons').delete().eq('id', id));
   },
 
   /** Valida um cupom (preview) via RPC pública, para o plano e o ciclo escolhidos. */

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/appError';
 
 export interface DateRange {
   start: Date;
@@ -188,7 +189,7 @@ const prevPeriod = (range: DateRange): DateRange => {
 /** Soma `valor_comissao` e quebras (por serviço, forma de pagamento, etc) para
  * agendamentos do profissional naquela clínica, pagos no período. */
 async function aggregateProfessionalRevenue(profId: string, clinicaId: string, range: DateRange) {
-  const { data, error } = await supabase
+  const data = await unwrap(supabase
     .from('agendamentos')
     .select(
       'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, servico:servicos(id, nome)'
@@ -198,8 +199,7 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
     .eq('pago', true)
     .not('status', 'in', '(cancelado,ausente,no_show)')
     .gte('data_pagamento', range.start.toISOString())
-    .lte('data_pagamento', range.end.toISOString());
-  if (error) throw error;
+    .lte('data_pagamento', range.end.toISOString()));
 
   let totalRevenue = 0;
   let totalGrossRevenue = 0;
@@ -261,7 +261,7 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
 
 /** Soma faturamento da clínica no período (sem filtro por profissional). */
 async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
-  const { data, error } = await supabase
+  const data = await unwrap(supabase
     .from('agendamentos')
     .select(
       'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, pago, valor_pago, servico:servicos(id, nome), profissional:perfis!profissional_id(id, nome_completo)'
@@ -271,8 +271,7 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     .or('pago.eq.true,valor_pago.gt.0')
     .not('status', 'in', '(cancelado,ausente,no_show)')
     .gte('data_pagamento', range.start.toISOString())
-    .lte('data_pagamento', range.end.toISOString());
-  if (error) throw error;
+    .lte('data_pagamento', range.end.toISOString()));
 
   let totalRevenue = 0;
   let totalDiscounts = 0;
@@ -425,13 +424,12 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<ProfessionalCommissionReport> {
-    const { data, error } = await supabase.rpc('relatorio_comissao_profissional', {
+    const data = await unwrap(supabase.rpc('relatorio_comissao_profissional', {
       p_clinica: clinicaId,
       p_profissional: profId,
       p_inicio: range.start.toISOString(),
       p_fim: range.end.toISOString(),
-    });
-    if (error) throw error;
+    }));
     return mapComissao(data);
   },
 
@@ -440,14 +438,13 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<OperationalReport> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('status, data_hora')
       .eq('clinica_id', clinicaId)
       .eq('profissional_id', profId)
       .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_hora', range.end.toISOString()));
 
     let concluidos = 0;
     let cancelados = 0;
@@ -480,15 +477,14 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<PeakTimeReport> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('data_hora, valor_total, valor_comissao, status, pago')
       .eq('clinica_id', clinicaId)
       .eq('profissional_id', profId)
       .gte('data_hora', range.start.toISOString())
       .lte('data_hora', range.end.toISOString())
-      .neq('status', 'cancelado');
-    if (error) throw error;
+      .neq('status', 'cancelado'));
 
     const hourMap: Record<number, { count: number; revenue: number }> = {};
     const dayMap: Record<number, { count: number; revenue: number }> = {};
@@ -518,7 +514,7 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<ServiceSaleRow[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(
         'valor_total, valor_comissao, servico_id, servico:servicos(id, nome)'
@@ -528,8 +524,7 @@ export const reportsRepo = {
       .eq('pago', true)
       .not('status', 'in', '(cancelado,ausente,no_show)')
       .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_pagamento', range.end.toISOString()));
 
     const map = new Map<string, ServiceSaleRow>();
     for (const row of data ?? []) {
@@ -575,13 +570,12 @@ export const reportsRepo = {
   },
 
   async getAdminOperational(clinicaId: string, range: DateRange): Promise<OperationalReport> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('status, data_hora')
       .eq('clinica_id', clinicaId)
       .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_hora', range.end.toISOString()));
     let concluidos = 0;
     let cancelados = 0;
     let ausentes = 0;
@@ -609,14 +603,13 @@ export const reportsRepo = {
   },
 
   async getAdminPeakTime(clinicaId: string, range: DateRange): Promise<PeakTimeReport> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('data_hora, valor_total, status, pago')
       .eq('clinica_id', clinicaId)
       .gte('data_hora', range.start.toISOString())
       .lte('data_hora', range.end.toISOString())
-      .neq('status', 'cancelado');
-    if (error) throw error;
+      .neq('status', 'cancelado'));
     const hourMap: Record<number, { count: number; revenue: number }> = {};
     const dayMap: Record<number, { count: number; revenue: number }> = {};
     for (let i = 0; i < 24; i++) hourMap[i] = { count: 0, revenue: 0 };
@@ -702,15 +695,14 @@ export const reportsRepo = {
   },
 
   async getAdminServiceSales(clinicaId: string, range: DateRange): Promise<ServiceSaleRow[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('valor_total, valor_comissao, servico_id, servico:servicos(id, nome)')
       .eq('clinica_id', clinicaId)
       .eq('pago', true)
       .not('status', 'in', '(cancelado,ausente,no_show)')
       .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_pagamento', range.end.toISOString()));
     const map = new Map<string, ServiceSaleRow>();
     for (const row of data ?? []) {
       const r = row;
@@ -733,15 +725,14 @@ export const reportsRepo = {
 
   async getAdminProductSales(clinicaId: string, range: DateRange): Promise<ProductSaleRow[]> {
     try {
-      const { data, error } = await supabase
+      const data = await unwrap(supabase
         .from('vendas_produtos')
         .select(
           'produto_id, quantidade, valor_total, valor_comissao_bruta, valor_comissao_liquida, criado_em, produtos(id, nome)'
         )
         .eq('clinica_id', clinicaId)
         .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString());
-      if (error) throw error;
+        .lte('criado_em', range.end.toISOString()));
       const map = new Map<string, ProductSaleRow>();
       for (const row of data ?? []) {
         const r = row;
@@ -770,7 +761,7 @@ export const reportsRepo = {
     clinicaId: string,
     range: DateRange,
   ): Promise<CommissionByProfRow[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(
         'valor_total, valor_comissao, profissional_id, profissional:perfis!profissional_id(id, nome_completo)'
@@ -779,8 +770,7 @@ export const reportsRepo = {
       .eq('pago', true)
       .not('status', 'in', '(cancelado,ausente,no_show)')
       .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_pagamento', range.end.toISOString()));
     const map = new Map<string, CommissionByProfRow>();
     for (const row of data ?? []) {
       const r = row;
@@ -806,15 +796,14 @@ export const reportsRepo = {
     clinicaId: string,
     range: DateRange,
   ): Promise<CommissionLineRow[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select('valor_total, valor_comissao, data_pagamento, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
       .eq('clinica_id', clinicaId)
       .eq('pago', true)
       .not('status', 'in', '(cancelado,ausente,no_show)')
       .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString());
-    if (error) throw error;
+      .lte('data_pagamento', range.end.toISOString()));
     return buildCommissionLines(
       (data ?? []).map((row) => ({
         profId: row.profissional_id ?? 'unknown',
@@ -833,14 +822,13 @@ export const reportsRepo = {
     range: DateRange,
   ): Promise<CommissionLineRow[]> {
     try {
-      const { data, error } = await supabase
+      const data = await unwrap(supabase
         .from('vendas_produtos')
         .select('quantidade, valor_total, valor_comissao_bruta, criado_em, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
         .eq('clinica_id', clinicaId)
         .not('profissional_id', 'is', null)
         .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString());
-      if (error) throw error;
+        .lte('criado_em', range.end.toISOString()));
       return buildCommissionLines(
         (data ?? []).map((row) => ({
           profId: row.profissional_id ?? 'unknown',
@@ -862,7 +850,7 @@ export const reportsRepo = {
     range: DateRange,
   ): Promise<ProductSaleRow[]> {
     try {
-      const { data, error } = await supabase
+      const data = await unwrap(supabase
         .from('vendas_produtos')
         .select(
           'produto_id, quantidade, valor_total, valor_comissao_bruta, valor_comissao_liquida, criado_em, produtos(id, nome)'
@@ -870,8 +858,7 @@ export const reportsRepo = {
         .eq('clinica_id', clinicaId)
         .eq('profissional_id', profId)
         .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString());
-      if (error) throw error;
+        .lte('criado_em', range.end.toISOString()));
 
       const map = new Map<string, ProductSaleRow>();
       for (const row of data ?? []) {

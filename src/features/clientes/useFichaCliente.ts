@@ -95,7 +95,9 @@ export function useFichaCliente({
     try {
       await navigator.clipboard.writeText(text);
       toast.success(`${label} ${t('clidet.copiedSuffix')}`);
-    } catch {/* ignora */}
+    } catch {
+      toast.error(t('chk.copyError'));
+    }
   };
 
   return { estado, dispatch, load, openPackage, handlePackagePayment, copy };

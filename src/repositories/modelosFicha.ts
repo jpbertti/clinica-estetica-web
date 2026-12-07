@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Json, Tables, TablesUpdate } from '@/types/database';
 import type { ModeloFichaInput, ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED } from '@/features/anamnese/schema/seeds';
+import { unwrap } from '@/lib/appError';
 
 const mapRow = (
   row: Tables<'modelos_ficha'> & { criador?: { nome_completo: string } | null },
@@ -25,25 +26,23 @@ const SELECT_COM_CRIADOR = '*, criador:perfis!criado_por( nome_completo )';
 export const modelosFichaRepo = {
   /** Modelos ativos da clínica (ordenados). */
   async listByClinic(clinicaId: string): Promise<ModeloFichaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('modelos_ficha')
       .select(SELECT_COM_CRIADOR)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('ordem', { ascending: true })
-      .order('nome', { ascending: true });
-    if (error) throw error;
+      .order('nome', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async getById(id: string): Promise<ModeloFichaModel | null> {
-    const { data, error } = await supabase.from('modelos_ficha').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('modelos_ficha').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle());
     return data ? mapRow(data) : null;
   },
 
   async create(input: ModeloFichaInput): Promise<ModeloFichaModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('modelos_ficha')
       .insert({
         clinica_id: input.clinicaId,
@@ -55,8 +54,7 @@ export const modelosFichaRepo = {
         compartilhado: input.compartilhado ?? true,
       })
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
@@ -71,14 +69,12 @@ export const modelosFichaRepo = {
     if (patch.ativo !== undefined) payload.ativo = patch.ativo;
     if (patch.ordem !== undefined) payload.ordem = patch.ordem;
     if (patch.compartilhado !== undefined) payload.compartilhado = patch.compartilhado;
-    const { error } = await supabase.from('modelos_ficha').update(payload).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('modelos_ficha').update(payload).eq('id', id));
   },
 
   /** Inativa o modelo (soft-delete) — fichas antigas mantêm o snapshot. */
   async setAtivo(id: string, ativo: boolean): Promise<void> {
-    const { error } = await supabase.from('modelos_ficha').update({ ativo }).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('modelos_ficha').update({ ativo }).eq('id', id));
   },
 
   /** Cria os modelos padrão (Facial/Corporal) na clínica, se ainda não houver nenhum. */
@@ -93,8 +89,7 @@ export const modelosFichaRepo = {
       ativo: true,
       ordem: i,
     }));
-    const { data, error } = await supabase.from('modelos_ficha').insert(rows).select('*');
-    if (error) throw error;
+    const data = await unwrap(supabase.from('modelos_ficha').insert(rows).select('*'));
     return (data ?? []).map(mapRow);
   },
 };
