@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type { TermoModeloInput, TermoModeloModel } from '@/types/models';
 
 const DEFAULT_TERMO = `TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO
@@ -69,7 +70,7 @@ export const termosModeloRepo = {
     id: string,
     patch: { nome?: string; descricao?: string | null; conteudo?: string; ativo?: boolean; ordem?: number; compartilhado?: boolean }
   ): Promise<void> {
-    const payload: Record<string, unknown> = {};
+    const payload: TablesUpdate<'termos_modelo'> = {};
     if (patch.nome !== undefined) payload.nome = patch.nome;
     if (patch.descricao !== undefined) payload.descricao = patch.descricao;
     if (patch.conteudo !== undefined) payload.conteudo = patch.conteudo;

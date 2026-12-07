@@ -84,7 +84,7 @@ export const servicesRepo = {
     return (data ?? []).map(mapService);
   },
 
-  async create(clinicaId: string, input: Partial<ServiceModel>) {
+  async create(clinicaId: string, input: Partial<ServiceModel> & Pick<ServiceModel, 'nome' | 'preco'>) {
     const { data, error } = await supabase
       .from('servicos')
       .insert({

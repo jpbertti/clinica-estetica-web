@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Json, TablesUpdate } from '@/types/database';
 import type { ModeloFichaInput, ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED } from '@/features/anamnese/schema/seeds';
 
@@ -46,7 +47,7 @@ export const modelosFichaRepo = {
         clinica_id: input.clinicaId,
         nome: input.nome,
         descricao: input.descricao ?? null,
-        schema: input.schema,
+        schema: input.schema as NonNullable<Json>,
         ativo: input.ativo ?? true,
         ordem: input.ordem ?? 0,
         compartilhado: input.compartilhado ?? true,
@@ -61,10 +62,10 @@ export const modelosFichaRepo = {
     id: string,
     patch: { nome?: string; descricao?: string | null; schema?: unknown; ativo?: boolean; ordem?: number; compartilhado?: boolean }
   ): Promise<void> {
-    const payload: Record<string, unknown> = {};
+    const payload: TablesUpdate<'modelos_ficha'> = {};
     if (patch.nome !== undefined) payload.nome = patch.nome;
     if (patch.descricao !== undefined) payload.descricao = patch.descricao;
-    if (patch.schema !== undefined) payload.schema = patch.schema;
+    if (patch.schema !== undefined) payload.schema = patch.schema as NonNullable<Json>;
     if (patch.ativo !== undefined) payload.ativo = patch.ativo;
     if (patch.ordem !== undefined) payload.ordem = patch.ordem;
     if (patch.compartilhado !== undefined) payload.compartilhado = patch.compartilhado;
@@ -86,7 +87,7 @@ export const modelosFichaRepo = {
       clinica_id: clinicaId,
       nome: m.nome,
       descricao: m.descricao,
-      schema: m.schema as unknown,
+      schema: m.schema as unknown as NonNullable<Json>,
       ativo: true,
       ordem: i,
     }));

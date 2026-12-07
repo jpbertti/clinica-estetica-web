@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "types:gen": "supabase gen types typescript --linked --schema public > src/types/database.ts",
     "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run",

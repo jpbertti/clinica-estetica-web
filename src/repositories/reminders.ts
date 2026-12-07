@@ -128,6 +128,6 @@ export const remindersRepo = {
       p_acao: acao,
     });
     if (error) throw error;
-    return (data as AcaoResultado) ?? { ok: false, erro: 'desconhecido' };
+    return (data as unknown as AcaoResultado | null) ?? { ok: false, erro: 'desconhecido' };
   },
 };

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import { compressImage, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
@@ -123,7 +124,7 @@ export const fotosAntesDepoisRepo = {
     id: string,
     patch: Partial<Pick<FotoSessaoInput, 'titulo' | 'descricao' | 'regiao' | 'dataSessao' | 'agendamentoId'>>,
   ): Promise<void> {
-    const row: Record<string, unknown> = {};
+    const row: TablesUpdate<'fotos_sessoes'> = {};
     if (patch.titulo !== undefined) row.titulo = patch.titulo;
     if (patch.descricao !== undefined) row.descricao = patch.descricao;
     if (patch.regiao !== undefined) row.regiao = patch.regiao;

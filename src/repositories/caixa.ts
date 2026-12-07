@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type { CaixaModel } from '@/types/models';
 
 const map = (row: any): CaixaModel => ({
@@ -121,7 +122,7 @@ export const caixaRepo = {
   },
 
   async update(id: string, updates: { saldoFinalReal?: number; observacoes?: string }) {
-    const payload: Record<string, any> = {};
+    const payload: TablesUpdate<'caixas'> = {};
     if (updates.saldoFinalReal !== undefined) payload.saldo_final_real = updates.saldoFinalReal;
     if (updates.observacoes !== undefined) payload.observacoes = updates.observacoes;
     const { error } = await supabase.from('caixas').update(payload).eq('id', id);

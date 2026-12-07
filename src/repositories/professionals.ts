@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type { ProfessionalModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 
@@ -500,7 +501,7 @@ export const professionalsRepo = {
   },
 
   async update(id: string, input: Partial<ProfessionalModel>) {
-    const payload: Record<string, any> = {};
+    const payload: TablesUpdate<'perfis'> = {};
     if (input.nomeCompleto !== undefined) payload.nome_completo = input.nomeCompleto;
     if (input.telefone !== undefined) payload.telefone = input.telefone;
     if (input.cargo !== undefined) payload.cargo = input.cargo;
@@ -555,7 +556,7 @@ export const professionalsRepo = {
       p_tipo: input.tipo,
       p_clinica: input.clinicaId,
       p_papel: papel,
-      p_avatar_url: avatarUrl,
+      p_avatar_url: avatarUrl ?? undefined,
       p_observacoes: input.observacoesInternas ?? '',
       p_ativo: input.ativo ?? true,
       p_comissao_agendamentos_percentual: input.comissaoAgendamentosPercentual,

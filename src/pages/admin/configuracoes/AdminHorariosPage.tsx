@@ -28,6 +28,7 @@ export default function AdminHorariosPage() {
   const navigate = useNavigate();
   const t = useT();
   const { userId } = useAuth();
+  const clinicaId = useAuth((s) => s.clinicaAtivaId);
   const [loading, setLoading] = useState(true);
   const [hours, setHours] = useState<ClinicHour[]>([]);
   const [blocks, setBlocks] = useState<BloqueioRow[]>([]);
@@ -36,14 +37,16 @@ export default function AdminHorariosPage() {
   const [deleteBlockId, setDeleteBlockId] = useState<string | null>(null);
 
   const load = async () => {
+    if (!clinicaId) return;
     setLoading(true);
     try {
       const [hRes, bRes] = await Promise.all([
-        supabase.from('horarios_clinica').select('*').order('dia_semana'),
+        supabase.from('horarios_clinica').select('*').eq('clinica_id', clinicaId).order('dia_semana'),
         // Só os bloqueios de hoje em diante; os passados não mudam mais nada na agenda.
         supabase
           .from('bloqueios_agenda')
           .select('*')
+          .eq('clinica_id', clinicaId)
           .is('profissional_id', null)
           .gte('data', hojeIso())
           .order('data', { ascending: true }),
@@ -76,9 +79,10 @@ export default function AdminHorariosPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [clinicaId]);
 
   const saveHours = async () => {
+    if (!clinicaId) return;
     const invalido = diaComHorarioInvalido(hours, t);
     if (invalido) {
       toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
@@ -91,7 +95,7 @@ export default function AdminHorariosPage() {
           const campos = { hora_inicio: h.inicio, hora_fim: h.fim, fechado: !h.ligado };
           return h.id
             ? supabase.from('horarios_clinica').update(campos).eq('id', h.id)
-            : supabase.from('horarios_clinica').insert({ dia_semana: h.diaSemana, ...campos });
+            : supabase.from('horarios_clinica').insert({ clinica_id: clinicaId, dia_semana: h.diaSemana, ...campos });
         }),
       );
       const falha = resultados.find((r) => r.error);
@@ -162,7 +166,9 @@ export default function AdminHorariosPage() {
         motivoPlaceholder={t('chr.reasonPlaceholder')}
         onClose={() => setNewBlockOpen(false)}
         onSalvar={async (b) => {
+          if (!clinicaId) return;
           const { error } = await supabase.from('bloqueios_agenda').insert({
+            clinica_id: clinicaId,
             data: b.data,
             dia_todo: b.diaTodo,
             hora_inicio: b.diaTodo ? null : b.horaInicio,

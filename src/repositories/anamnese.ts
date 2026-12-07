@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Json, TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { FichaAnamneseInput, FichaAnamneseModel } from '@/types/models';
 
@@ -78,10 +79,10 @@ export const anamneseRepo = {
         tipo: input.tipo,
         modelo_id: input.modeloId ?? null,
         modelo_nome: input.modeloNome ?? null,
-        schema_snapshot: input.schemaSnapshot ?? null,
+        schema_snapshot: (input.schemaSnapshot ?? null) as Json,
         schema_versao: input.schemaVersao,
-        respostas_cliente: input.respostasCliente,
-        respostas_profissional: input.respostasProfissional,
+        respostas_cliente: input.respostasCliente as NonNullable<Json>,
+        respostas_profissional: input.respostasProfissional as NonNullable<Json>,
       })
       .select(SELECT)
       .single();
@@ -94,9 +95,9 @@ export const anamneseRepo = {
     id: string,
     patch: { respostasCliente?: Record<string, unknown>; respostasProfissional?: Record<string, unknown> }
   ): Promise<void> {
-    const payload: Record<string, unknown> = {};
-    if (patch.respostasCliente !== undefined) payload.respostas_cliente = patch.respostasCliente;
-    if (patch.respostasProfissional !== undefined) payload.respostas_profissional = patch.respostasProfissional;
+    const payload: TablesUpdate<'fichas_anamnese'> = {};
+    if (patch.respostasCliente !== undefined) payload.respostas_cliente = patch.respostasCliente as NonNullable<Json>;
+    if (patch.respostasProfissional !== undefined) payload.respostas_profissional = patch.respostasProfissional as NonNullable<Json>;
     const { error } = await supabase.from('fichas_anamnese').update(payload).eq('id', id);
     if (error) throw error;
   },

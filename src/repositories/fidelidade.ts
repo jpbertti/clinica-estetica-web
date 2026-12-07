@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/i18n';
 import type {
   FidelidadeConfigModel,
+  FidelidadeRecompensaTipo,
   FidelidadeRecompensaModel,
   FidelidadeResgateResultado,
   FidelidadeTransacaoModel,
@@ -174,12 +175,12 @@ export const fidelidadeRepo = {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_recompensa: recompensaId,
-      p_agendamento: agendamentoId ?? null,
+      p_agendamento: agendamentoId ?? undefined,
     });
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
     return {
-      tipo: row.tipo,
+      tipo: row.tipo as FidelidadeRecompensaTipo,
       valor: row.valor != null ? Number(row.valor) : null,
       servicoId: row.servico_id ?? null,
       produtoId: row.produto_id ?? null,
@@ -244,7 +245,7 @@ export const fidelidadeRepo = {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_pontos: pontos,
-      p_motivo: motivo ?? null,
+      p_motivo: motivo,
     });
     if (error) throw error;
   },

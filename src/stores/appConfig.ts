@@ -10,22 +10,22 @@ import { supabase } from '@/lib/supabase';
  * quando estiver inspecionando uma clínica específica.
  */
 /** Comodidades exibidas na vitrine (chaves fixas). */
-export interface Comodidades {
+export type Comodidades = {
   wifi?: boolean;
   estacionamento?: boolean;
   /** Quando o estacionamento é ativo: true = pago, false/undefined = gratuito. */
   estacionamento_pago?: boolean;
   acessibilidade?: boolean;
   atendimento_crianca?: boolean;
-}
+};
 
 /** Formas de pagamento aceitas e exibidas na vitrine. */
-export interface FormasPagamento {
+export type FormasPagamento = {
   pix?: boolean;
   debito?: boolean;
   credito?: boolean;
   dinheiro?: boolean;
-}
+};
 
 /** Rede social exibida na vitrine. `handle` sem o '@'. */
 export interface RedeSocial {

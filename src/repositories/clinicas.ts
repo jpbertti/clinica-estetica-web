@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type { ClinicaAcesso, ClinicaModel, ClinicaPapel } from '@/types/models';
 
 const mapClinica = (row: any): ClinicaModel => ({
@@ -133,7 +134,7 @@ export const clinicasRepo = {
   },
 
   async update(id: string, input: Partial<ClinicaModel>) {
-    const payload: Record<string, any> = {};
+    const payload: TablesUpdate<'clinicas'> = {};
     if (input.nomeComercial !== undefined) payload.nome_comercial = input.nomeComercial;
     if (input.slug !== undefined) payload.slug = input.slug;
     if (input.endereco !== undefined) payload.endereco = input.endereco;

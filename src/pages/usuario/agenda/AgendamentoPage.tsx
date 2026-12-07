@@ -232,7 +232,7 @@ export default function AgendamentoPage() {
         const profOpen = isOpen(work);
         const clinicOpen = isOpen(clinicConfigMap[dow]);
 
-        if (profOpen) {
+        if (work && profOpen) {
           baseStart = work.hora_inicio;
           baseEnd = work.hora_fim;
         } else if (!work && clinicOpen) {

@@ -190,7 +190,10 @@ export const packagesRepo = {
     return data;
   },
 
-  async createTemplate(clinicaId: string, input: Partial<PacoteTemplateModel>) {
+  async createTemplate(
+    clinicaId: string,
+    input: Partial<PacoteTemplateModel> & Pick<PacoteTemplateModel, 'titulo' | 'valorTotal' | 'quantidadeSessoes'>,
+  ) {
     const { data, error } = await supabase
       .from('pacotes_templates')
       .insert({

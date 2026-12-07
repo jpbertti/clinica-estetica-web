@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesUpdate } from '@/types/database';
 import type {
   AppointmentModel,
   AppointmentStatus,
@@ -330,7 +331,7 @@ export const appointmentsRepo = {
       comissaoPercentualProfissional,
     } = input;
 
-    const updates: Record<string, any> = {};
+    const updates: TablesUpdate<'agendamentos'> = {};
     const nowIso = new Date().toISOString();
 
     if (
