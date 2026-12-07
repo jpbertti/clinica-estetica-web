@@ -35,7 +35,12 @@ export default tseslint.config(
     // Sem any: no app os tipos vêm do banco (item 7.1); nas Edge Functions, item 7.2.
     files: ['src/**/*.{ts,tsx}', 'supabase/functions/**/*.ts'],
     ignores: ['src/test/**', 'src/**/*.test.{ts,tsx}'],
-    rules: { '@typescript-eslint/no-explicit-any': 'error' },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      // Item 7.6: dependências completas. Para rodar um efeito só quando algo
+      // muda, use o useEvento (src/hooks/useEvento); o disable é barrado por teste.
+      'react-hooks/exhaustive-deps': 'error',
+    },
   },
   {
     // Páginas e componentes não falam com o banco: a consulta fica num repositório (item 7.5).

@@ -43,6 +43,7 @@ import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_PRIMARY } from '@/theme/to
 import { Avatar } from '@/components/common/Avatar';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import type { EstadoAgendamento } from '@/types/navegacao';
+import { useEvento } from '@/hooks/useEvento';
 
 
 function toBeginningOfSentenceCase(s: string): string {
@@ -117,7 +118,7 @@ export default function DetalhesAgendamentoPage() {
 
   // Sessão de pacote: carrega o valor do pacote para exibir como total a pagar
   // (a primeira sessão "paga" o pacote inteiro; o valor por sessão é R$ 0).
-  useEffect(() => {
+  const carregarPacote = useEvento(() => {
     if (!appointment?.pacoteContratadoId) {
       setPkgCtx(null);
       return;
@@ -127,7 +128,8 @@ export default function DetalhesAgendamentoPage() {
       .then((ctx) => { if (!cancel) setPkgCtx(ctx); })
       .catch(() => { /* sem acesso / sem contrato */ });
     return () => { cancel = true; };
-  }, [appointment?.id, appointment?.pacoteContratadoId]);
+  });
+  useEffect(() => carregarPacote(), [appointment?.id, appointment?.pacoteContratadoId, carregarPacote]);
 
   useEffect(() => {
     const apptId = appointment?.id;

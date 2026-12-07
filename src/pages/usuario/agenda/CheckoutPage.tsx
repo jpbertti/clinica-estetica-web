@@ -22,6 +22,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
 import type { EstadoPagamento } from '@/types/navegacao';
 import { captureError } from '@/lib/monitoring';
+import { useEvento } from '@/hooks/useEvento';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -134,7 +135,7 @@ export default function CheckoutPage() {
 
   // Pix e cartão do gateway são assíncronos: aguarda a confirmação (webhook)
   // por polling.
-  useEffect(() => {
+  const acompanharPagamento = useEvento(() => {
     if (!transacaoAguardando) return;
     let active = true;
     let falhaRegistrada = false;
@@ -161,8 +162,8 @@ export default function CheckoutPage() {
       active = false;
       clearInterval(iv);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transacaoAguardando]);
+  });
+  useEffect(() => acompanharPagamento(), [transacaoAguardando, acompanharPagamento]);
 
   const priceValue = Number(data?.priceValue ?? 0);
 

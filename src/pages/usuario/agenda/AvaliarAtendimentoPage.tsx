@@ -18,6 +18,7 @@ import { Avatar } from '@/components/common/Avatar';
 
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
+import { useEvento } from '@/hooks/useEvento';
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
@@ -77,7 +78,7 @@ export default function AvaliarAtendimentoPage() {
     };
   }, [appointment, apptId]);
 
-  useEffect(() => {
+  const preencherAvaliacao = useEvento(() => {
     if (initial) {
       setRating(initial.nota);
       setComment(initial.comentario ?? '');
@@ -88,8 +89,8 @@ export default function AvaliarAtendimentoPage() {
       }
     }
     // TAGS vem do idioma e muda a cada render; só a avaliação carregada importa aqui.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initial]);
+  });
+  useEffect(() => preencherAvaliacao(), [initial, preencherAvaliacao]);
 
   if (loading) {
     return (

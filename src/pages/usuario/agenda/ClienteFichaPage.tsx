@@ -22,6 +22,7 @@ import type { FichaAnamneseModel } from '@/types/models';
 import { dataHoraCurta } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 // O cliente só edita as seções de auto-relato.
 const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
@@ -42,7 +43,7 @@ export default function ClienteFichaPage() {
   const [schema, setSchema] = useState<FichaSchema>(emptySchema());
   const { values, setField, reset } = useAnamneseValues(schema, {});
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -64,8 +65,8 @@ export default function ClienteFichaPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fichaId]);
+  });
+  useEffect(() => carregar(), [fichaId, carregar]);
 
   const handleSave = async () => {
     if (!ficha) return;

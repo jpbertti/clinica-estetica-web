@@ -48,8 +48,7 @@ export default function PacoteConfirmacaoPage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pacote]);
+  }, [pacote, t]);
 
   if (!pacote) {
     return (
