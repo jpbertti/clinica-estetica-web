@@ -67,6 +67,16 @@ describe('meus agendamentos', () => {
     expect(screen.getByText('Pacote 10 sessões')).toBeInTheDocument();
   });
 
+  it('card: serviço em Playfair, depois clínica e profissional cada um na sua linha', async () => {
+    abrir();
+    const servico = await screen.findByText('Drenagem · Sessão 3');
+    expect(servico).toHaveClass('font-display', 'text-primary');
+    const item = servico.closest('li')!;
+    expect(within(item).getByText('Bella')).toBeInTheDocument();
+    expect(within(item).getByText('Carla')).toBeInTheDocument();
+    expect(within(item).queryByText('Bella · Carla')).toBeNull();
+  });
+
   it('tocar na linha abre os detalhes com o agendamento', async () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }));
