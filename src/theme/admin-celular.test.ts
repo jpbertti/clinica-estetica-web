@@ -10,7 +10,8 @@ const SRC = path.resolve(__dirname, '..');
 const ler = (rel: string) => readFileSync(path.join(SRC, rel), 'utf-8');
 
 const PAINEL = 'pages/admin/dashboard/AdminDashboardPage.tsx';
-const AGENDA = 'pages/admin/agendamentos/AdminAgendamentosPage.tsx';
+// Agenda do admin e da profissional: uma tela só (item 7.4).
+const AGENDA_ARQUIVOS = ['features/agenda/AgendaScreen.tsx', 'features/agenda/AgendaControles.tsx', 'features/agenda/AgendaConteudo.tsx', 'features/agenda/DialogosAgenda.tsx', 'features/agenda/useAgenda.ts'];
 const AGENDA_VIEWS = 'components/agenda/AgendaViews.tsx';
 const CLIENTES = 'pages/admin/clientes/AdminClientesPage.tsx';
 const FICHA = 'pages/admin/clientes/AdminDetalhesClientePage.tsx';
@@ -22,7 +23,6 @@ const FORM_PROF = 'pages/admin/profissionais/_ProfissionalForm.tsx';
 const EDIT_PROF = 'pages/admin/profissionais/AdminEditProfissionalPage.tsx';
 const FORM_PRODUTO = 'pages/admin/produtos/AdminAddEditProdutoPage.tsx';
 const FORM_PACOTE = 'pages/admin/servicos/AdminAddEditPacotePage.tsx';
-const AGENDA_PROF = 'pages/profissional/agenda/ProfissionalAgendaPage.tsx';
 const INICIO_PROF = 'pages/profissional/inicio/ProfissionalHomePage.tsx';
 const RELATORIOS_PROF = 'pages/profissional/relatorios/ProfissionalRelatoriosPage.tsx';
 const RELATORIO_DET_PROF = 'pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage.tsx';
@@ -30,7 +30,7 @@ const PERFIL_PROF = 'pages/profissional/perfil/ProfissionalPerfilPage.tsx';
 const RELATORIO_UI = 'features/relatorios/RelatorioUI.tsx';
 const RELATORIO_DET_ADMIN = 'pages/admin/relatorios/AdminDetalhesRelatorioPage.tsx';
 const NOVO_AGENDAMENTO = 'components/agenda/NovoAgendamentoForm.tsx';
-const REDESENHADAS = [PAINEL, AGENDA, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, AGENDA_PROF, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
+const REDESENHADAS = [PAINEL, ...AGENDA_ARQUIVOS, CLIENTES, FICHA, CAIXA, CAIXA_HIST, ADD_CLIENTE, FORM_SERVICO, FORM_PROF, EDIT_PROF, FORM_PRODUTO, FORM_PACOTE, NOVO_AGENDAMENTO, INICIO_PROF, RELATORIOS_PROF, PERFIL_PROF];
 
 describe('admin e profissional no celular', () => {
   it('cartões usam bg-bg-card, nunca bg-white', () => {
@@ -39,10 +39,14 @@ describe('admin e profissional no celular', () => {
   });
 
   it('seções com sobretítulo + Playfair', () => {
-    const sem = REDESENHADAS.filter((f) => {
-      const s = ler(f);
-      return !/className="eyebrow"/.test(s) || !/<h2 className="[^"]*font-display/.test(s);
-    });
+    // A agenda é uma tela em vários arquivos: conta junta.
+    const telas: [string, string][] = [
+      ...REDESENHADAS.filter((f) => !AGENDA_ARQUIVOS.includes(f)).map((f): [string, string] => [f, ler(f)]),
+      ['features/agenda/*', AGENDA_ARQUIVOS.map(ler).join('\n')],
+    ];
+    const sem = telas
+      .filter(([, s]) => !/className="eyebrow"/.test(s) || !/<h2 className="[^"]*font-display/.test(s))
+      .map(([f]) => f);
     expect(sem, `Seção sem .eyebrow + título Playfair: ${sem.join(', ')}`).toEqual([]);
   });
 
@@ -149,8 +153,8 @@ describe('admin e profissional no celular', () => {
     expect(/<Pencil\b/.test(s), 'Editar sem lápis, como na cliente').toBe(false);
   });
 
-  it.each([AGENDA, AGENDA_PROF])('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular (%s)', (arquivo) => {
-    const s = ler(arquivo);
+  it('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular', () => {
+    const s = AGENDA_ARQUIVOS.map(ler).join('\n');
     expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Agenda sem subtítulo').toBe(false);
     expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
@@ -158,6 +162,13 @@ describe('admin e profissional no celular', () => {
     expect(/matchMedia\?\.\('\(min-width: 768px\)'\)\.matches \? 'grid' : 'list'/.test(s), 'Celular abre na Lista').toBe(true);
     expect(/className="num [^"]*">\{horaMin\(date\)\}/.test(ler(AGENDA_VIEWS)), 'Horários em .num').toBe(true);
     expect(/clienteAvatar/.test(ler(AGENDA_VIEWS)), 'Atendimento sem foto da cliente').toBe(false);
+  });
+
+  it.each([
+    ['pages/admin/agendamentos/AdminAgendamentosPage.tsx', 'admin'],
+    ['pages/profissional/agenda/ProfissionalAgendaPage.tsx', 'profissional'],
+  ])('Agenda: %s é só a casca da AgendaScreen', (arquivo, escopo) => {
+    expect(ler(arquivo)).toContain(`<AgendaScreen escopo="${escopo}" />`);
   });
 
   it('Clientes: sem subtítulo, sem recarregar, contagem no título', () => {

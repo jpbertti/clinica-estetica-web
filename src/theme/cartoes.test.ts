@@ -86,7 +86,6 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'pages/admin/financeiro/AdminCaixaHistoryPage.tsx': 1,
   'pages/admin/financeiro/AdminCaixaPage.tsx': 3,
   'pages/admin/produtos/AdminProdutosPage.tsx': 4,
-  'pages/profissional/agenda/ProfissionalAgendaPage.tsx': 1,
   'pages/usuario/agenda/AgendamentoPage.tsx': 3,
   'pages/usuario/agenda/ConfirmacaoAgendamentoPage.tsx': 1,
   'pages/usuario/perfil/AlterarSenhaPage.tsx': 1,
