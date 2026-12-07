@@ -1,5 +1,9 @@
 // Item 7.4: partes puras da agenda única (admin e profissional).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Sem .env no CI: os hooks puxam os repositórios, que criam o cliente do Supabase.
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
 import { avisoDeStatus } from './notificacaoStatus';
 import { DIALOGOS_FECHADOS, dialogosReducer, ehDiaFuturo } from './useAcoesAgenda';
 import { lerAlmoco, periodo } from './useAgenda';
