@@ -19,7 +19,7 @@ vi.mock('@/i18n', async () => {
   };
 });
 
-import { humanizeError, tipoDoErro } from './errors';
+import { humanizeError, lerErro, tipoDoErro } from './errors';
 
 const FALLBACK = 'Não foi possível salvar.';
 
@@ -125,5 +125,17 @@ describe('avaliação mostra só a mensagem humana', () => {
     expect(src).toMatch(/humanizeError\(e, t\('cli\.eval\.saveError'\)\)/);
     expect(src).not.toMatch(/t\('cli\.eval\.saveError'\) \+/);
     expect(ptBR['cli.eval.saveError']).not.toMatch(/:\s*$/);
+  });
+});
+
+describe('lerErro', () => {
+  it('lê mensagem e código de qualquer erro', () => {
+    expect(lerErro({ message: 'x', code: 23505 })).toMatchObject({ msg: 'x', code: '23505' });
+    expect(lerErro(new Error('falhou')).msg).toBe('falhou');
+  });
+
+  it('o que não é objeto vira vazio', () => {
+    expect(lerErro(null)).toEqual({ msg: '', code: '', status: 0, name: '' });
+    expect(lerErro('texto')).toEqual({ msg: '', code: '', status: 0, name: '' });
   });
 });

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables } from '@/types/database';
 import type {
   AssinaturaFaturaModel,
   AssinaturaModel,
@@ -38,7 +39,7 @@ export type TrocaPlanoPendente = {
   valeEm: string | null;
 };
 
-const mapPlano = (row: any): PlanoModel => ({
+const mapPlano = (row: Tables<'planos_assinatura'>): PlanoModel => ({
   id: row.id,
   nome: row.nome,
   descricao: row.descricao,
@@ -47,12 +48,14 @@ const mapPlano = (row: any): PlanoModel => ({
   maxProfissionais: row.max_profissionais,
   maxAdmins: row.max_admins,
   maxClientesAtivos: row.max_clientes_ativos,
-  recursos: Array.isArray(row.recursos) ? row.recursos : [],
+  recursos: Array.isArray(row.recursos) ? row.recursos.map(String) : [],
   ordem: row.ordem ?? 0,
   ativo: row.ativo ?? true,
 });
 
-const mapAssinatura = (row: any): AssinaturaModel => ({
+const mapAssinatura = (
+  row: Tables<'assinaturas_clinicas'> & { plano?: { nome: string } | null },
+): AssinaturaModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   planoId: row.plano_id,
@@ -70,7 +73,7 @@ const mapAssinatura = (row: any): AssinaturaModel => ({
   cardExp: row.card_exp ?? null,
 });
 
-const mapFatura = (row: any): AssinaturaFaturaModel => ({
+const mapFatura = (row: Tables<'assinaturas_faturas'>): AssinaturaFaturaModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   descricao: row.descricao ?? null,
@@ -83,6 +86,20 @@ const mapFatura = (row: any): AssinaturaFaturaModel => ({
   urlFatura: row.url_fatura ?? null,
   criadoEm: row.criado_em,
 });
+
+/** Resposta da Edge Function `subscription-create`. */
+type RespostaAssinar = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  subscriptionId?: string;
+  valor?: number;
+  forma?: FormaAssinatura;
+  parcelas?: number;
+  installmentValue?: number;
+  status?: string;
+  fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
+};
 
 export const subscriptionsRepo = {
   /** Lista planos ATIVOS, pra exibir no /cadastro-clinica e /planos. */
@@ -130,11 +147,11 @@ export const subscriptionsRepo = {
       .eq('clinica_id', clinicaId)
       .maybeSingle();
     if (error) throw error;
-    const plano = (data as any)?.plano;
+    const plano = data?.plano;
     if (!plano) return null;
     return {
       nome: plano.nome,
-      recursos: Array.isArray(plano.recursos) ? plano.recursos : [],
+      recursos: Array.isArray(plano.recursos) ? plano.recursos.map(String) : [],
     };
   },
 
@@ -145,7 +162,7 @@ export const subscriptionsRepo = {
       .select('plano_id, ciclo, preco_mensal, preco_mensal_original')
       .eq('ativo', true);
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+    return (data ?? []).map((r) => ({
       planoId: r.plano_id,
       ciclo: r.ciclo as CicloCobranca,
       precoMensal: Number(r.preco_mensal ?? 0),
@@ -178,21 +195,10 @@ export const subscriptionsRepo = {
     parcelas?: number;
     cupom?: string;
     card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
-  }): Promise<{
-    ok: boolean;
-    code?: string;
-    message?: string;
-    subscriptionId?: string;
-    valor?: number;
-    forma?: FormaAssinatura;
-    parcelas?: number;
-    installmentValue?: number;
-    status?: string;
-    fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
-  }> {
-    const { data, error } = await supabase.functions.invoke('subscription-create', { body: input });
+  }): Promise<RespostaAssinar> {
+    const { data, error } = await supabase.functions.invoke<RespostaAssinar>('subscription-create', { body: input });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data ?? { ok: false, code: 'invoke_error' };
   },
 
   /**
@@ -230,13 +236,13 @@ export const subscriptionsRepo = {
   async getTrocaPendente(clinicaId: string): Promise<TrocaPlanoPendente | null> {
     const { data, error } = await supabase
       .from('assinaturas_trocas')
-      .select('id, tipo, ciclo, valor_ciclo, diferenca, url_fatura, vale_em, plano:plano_id ( nome )')
+      .select('id, tipo, ciclo, valor_ciclo, diferenca, url_fatura, vale_em, plano:planos_assinatura!plano_id ( nome )')
       .eq('clinica_id', clinicaId)
       .eq('status', 'aguardando')
       .maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    const row = data as any;
+    const row = data;
     return {
       id: row.id,
       tipo: row.tipo === 'upgrade' ? 'upgrade' : 'agendada',
@@ -253,11 +259,16 @@ export const subscriptionsRepo = {
   async cancel(
     clinicaId: string,
   ): Promise<{ ok: boolean; code?: string; message?: string; acessoAte?: string | null }> {
-    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+    const { data, error } = await supabase.functions.invoke<{
+      ok: boolean;
+      code?: string;
+      message?: string;
+      acessoAte?: string | null;
+    }>('subscription-manage', {
       body: { action: 'cancel', clinicaId },
     });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data ?? { ok: false, code: 'invoke_error' };
   },
 
   /** Auto-cadastro de clínica (público). Chama RPC SECURITY DEFINER. */

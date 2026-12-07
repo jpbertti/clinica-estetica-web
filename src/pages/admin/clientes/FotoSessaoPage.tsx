@@ -91,7 +91,7 @@ export default function FotoSessaoPage() {
             setAgendamentoId(s.agendamentoId ?? '');
           }
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, t('pag.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -130,7 +130,7 @@ export default function FotoSessaoPage() {
         .catch(() => { /* best-effort */ });
       toast.success(t('foto.sessionCreated'));
       navigate(`${basePath}/foto/${created.id}`, { replace: true });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('foto.createError')));
     } finally {
       setSaving(false);
@@ -149,7 +149,7 @@ export default function FotoSessaoPage() {
       }
       await reload();
       toast.success(files.length > 1 ? t('foto.photosAdded') : t('foto.photoAdded'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('foto.uploadError')));
     } finally {
       setUploading(null);
@@ -166,7 +166,7 @@ export default function FotoSessaoPage() {
       setFotoToDelete(null);
       await reload();
       toast.success(t('foto.photoRemoved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prof.config.removeError')));
     } finally {
       setRemoving(false);
@@ -187,7 +187,7 @@ export default function FotoSessaoPage() {
       setEditOpen(false);
       await reload();
       toast.success(t('common.updated'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.updateError')));
     }
   };

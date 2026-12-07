@@ -19,6 +19,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
+import type { DadosAgendamento } from '@/types/navegacao';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -30,7 +31,7 @@ export default function ConfirmacaoAgendamentoPage() {
   const lang = useI18n((s) => s.lang);
   const formatDateBR = (d: Date) =>
     new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  const data = (useLocation().state as any)?.bookingData;
+  const data = (useLocation().state as { bookingData?: DadosAgendamento } | null)?.bookingData;
   const { userId } = useAuth();
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
@@ -75,9 +76,9 @@ export default function ConfirmacaoAgendamentoPage() {
   const serviceImage = data.serviceImage;
   const professionalName = data.professional ?? t('common.profissional');
   const professionalImage = data.professionalImage;
-  const pacoteNome = data.pacoteNome as string | undefined;
-  const procedimentoNome = data.procedimentoNome as string | undefined;
-  const sessaoNumero = data.sessaoNumero as number | undefined;
+  const pacoteNome = data.pacoteNome;
+  const procedimentoNome = data.procedimentoNome;
+  const sessaoNumero = data.sessaoNumero;
 
   const submit = async () => {
     setError(null);
@@ -107,7 +108,7 @@ export default function ConfirmacaoAgendamentoPage() {
       const { data: clientBookings, error: errCliente } = await supabase
         .from('agendamentos')
         .select(
-          'id, data_hora, status, servicos:servico_id(nome, duracao_minutos), perfis:profissional_id(nome_completo)'
+          'id, data_hora, status, servicos:servico_id(nome, duracao_minutos), perfis:perfis!profissional_id(nome_completo)'
         )
         .eq('cliente_id', clientId)
         .neq('status', 'cancelado')
@@ -116,11 +117,11 @@ export default function ConfirmacaoAgendamentoPage() {
       if (errCliente) throw errCliente;
 
       for (const b of clientBookings ?? []) {
-        const bStart = new Date((b as any).data_hora);
-        const sData = (b as any).servicos;
+        const bStart = new Date(b.data_hora);
+        const sData = b.servicos;
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
         const sName = (Array.isArray(sData) ? sData[0]?.nome : sData?.nome) ?? t('common.procedimento');
-        const pData = (b as any).perfis;
+        const pData = b.perfis;
         const pName = (Array.isArray(pData) ? pData[0]?.nome_completo : pData?.nome_completo) ?? t('common.profissional');
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
@@ -141,8 +142,8 @@ export default function ConfirmacaoAgendamentoPage() {
       if (errProf) throw errProf;
 
       for (const b of profBookings ?? []) {
-        const bStart = new Date((b as any).data_hora);
-        const sData = (b as any).servicos;
+        const bStart = new Date(b.data_hora);
+        const sData = b.servicos;
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
@@ -156,7 +157,7 @@ export default function ConfirmacaoAgendamentoPage() {
         data.professionalId,
         date
       );
-      const lunch = profDay.lunch as any;
+      const lunch = profDay.lunch;
       if (lunch?.hora_inicio && lunch?.hora_fim) {
         const lStart = professionalsRepo.parseTimeToDate(lunch.hora_inicio, date);
         const lEnd = professionalsRepo.parseTimeToDate(lunch.hora_fim, date);
@@ -164,7 +165,7 @@ export default function ConfirmacaoAgendamentoPage() {
           throw new Error(t('cfm.errLunch'));
         }
       }
-      for (const b of (profDay.blocks as any[]) ?? []) {
+      for (const b of profDay.blocks) {
         if (b.dia_todo) {
           throw new Error(t('cfm.errBlocked'));
         }
@@ -178,7 +179,7 @@ export default function ConfirmacaoAgendamentoPage() {
       }
 
       // 3. Lógica de pacote (se aplicável)
-      let pacoteContratadoId: string | undefined = data.contratoId;
+      let pacoteContratadoId: string | undefined = data.contratoId ?? undefined;
       if (!pacoteContratadoId && data.pacote) {
         const pacote = data.pacote;
         const { data: existing, error: errExisting } = await supabase
@@ -193,7 +194,7 @@ export default function ConfirmacaoAgendamentoPage() {
         if (errExisting) throw new Error(t('cfm.errPackage'));
 
         if (existing) {
-          pacoteContratadoId = (existing as any).id;
+          pacoteContratadoId = existing.id;
         } else {
           const { data: created, error: errContrato } = await supabase
             .from('pacotes_contratados')
@@ -211,8 +212,8 @@ export default function ConfirmacaoAgendamentoPage() {
             .select('id')
             .single();
           // Sem contrato, a sessão ficaria como avulsa e sem cobrança (item 2.2).
-          if (errContrato || !(created as any)?.id) throw new Error(t('cfm.errPackage'));
-          pacoteContratadoId = (created as any).id;
+          if (errContrato || !created?.id) throw new Error(t('cfm.errPackage'));
+          pacoteContratadoId = created.id;
         }
       }
 
@@ -267,7 +268,7 @@ export default function ConfirmacaoAgendamentoPage() {
       } else {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
-    } catch (e: any) {
+    } catch (e) {
       const msg = humanizeError(e, t('cfm.errUnexpected')).replace(/^Exception: /, '');
       setError(msg);
     } finally {

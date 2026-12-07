@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Json, Tables } from '@/types/database';
 
 export interface DashboardStats {
   /** Faturamento total no período = procedimentos + produtos. */
@@ -27,20 +28,22 @@ export interface DashboardAtividade {
   descricao: string;
   criadoEm: string; // ISO
   isLida: boolean;
-  metadata?: Record<string, any> | null;
+  metadata?: Record<string, unknown> | null;
   actorName?: string | null;
 }
 
-const parseMetadata = (raw: any): Record<string, any> | null => {
+const parseMetadata = (raw: unknown): Record<string, unknown> | null => {
   if (!raw) return null;
   if (typeof raw === 'string') {
     try { return JSON.parse(raw); } catch { return null; }
   }
-  if (typeof raw === 'object') return raw as Record<string, any>;
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, unknown>;
   return null;
 };
 
-const mapActivity = (row: any): DashboardAtividade => ({
+const mapActivity = (
+  row: Tables<'dashboard_atividades'> & { actor?: { nome_completo: string } | null },
+): DashboardAtividade => ({
   id: row.id,
   tipo: row.tipo,
   titulo: row.titulo,
@@ -77,7 +80,7 @@ function descricaoBase(a: DashboardAtividade): string {
     const dh = a.metadata['data_hora'];
     const dur = Number(a.metadata['duracao_minutos']);
     if (!dh || !dur) return a.descricao;
-    const start = new Date(dh);
+    const start = new Date(String(dh));
     const end = new Date(start.getTime() + dur * 60_000);
     const fmtTime = (d: Date) =>
       `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -156,18 +159,18 @@ export const dashboardRepo = {
     ]);
 
     const fatProc = (agAg.data ?? []).reduce(
-      (acc: number, r: any) => acc + Number(r.valor_total ?? 0),
+      (acc: number, r) => acc + Number(r.valor_total ?? 0),
       0
     );
     const fatProd = (contas.data ?? []).reduce(
-      (acc: number, r: any) => acc + Number(r.valor ?? 0),
+      (acc: number, r) => acc + Number(r.valor ?? 0),
       0
     );
 
     // Tabula status dos agendamentos do período.
     let concluidos = 0, confirmados = 0, cancelados = 0, noShow = 0;
     for (const r of agPeriodo.data ?? []) {
-      switch ((r as any).status) {
+      switch (r.status) {
         case 'concluido': concluidos += 1; break;
         case 'confirmado': confirmados += 1; break;
         case 'cancelado': cancelados += 1; break;
@@ -177,13 +180,13 @@ export const dashboardRepo = {
     }
 
     const totalClientes = new Set(
-      (clientesRows.data ?? []).map((r: any) => r.cliente_id).filter(Boolean)
+      (clientesRows.data ?? []).map((r) => r.cliente_id).filter(Boolean)
     ).size;
 
     // Lembretes: enviado/simulado contam como enviados; falha/sem_telefone, não.
     let lembretesEnviados = 0, lembretesNaoEnviados = 0;
     for (const r of lembretes.data ?? []) {
-      const s = (r as any).status;
+      const s = r.status;
       if (s === 'enviado' || s === 'simulado') lembretesEnviados += 1;
       else lembretesNaoEnviados += 1;
     }
@@ -219,7 +222,7 @@ export const dashboardRepo = {
     let q = supabase
       .from('agendamentos')
       .select(
-        'id, data_hora, data_pagamento, status, valor_total, pago, cliente:cliente_id(nome_completo, telefone), servico:servicos(nome), profissional:profissional_id(nome_completo)',
+        'id, data_hora, data_pagamento, status, valor_total, pago, cliente:perfis!cliente_id(nome_completo, telefone), servico:servicos(nome), profissional:perfis!profissional_id(nome_completo)',
       )
       .eq('clinica_id', clinicaId);
     if (opts.byPayment) {
@@ -245,13 +248,13 @@ export const dashboardRepo = {
   async listClientesBase(clinicaId: string) {
     const { data, error } = await supabase
       .from('agendamentos')
-      .select('cliente_id, cliente:cliente_id(nome_completo, telefone, email)')
+      .select('cliente_id, cliente:perfis!cliente_id(nome_completo, telefone, email)')
       .eq('clinica_id', clinicaId);
     if (error) throw error;
-    const seen = new Map<string, any>();
+    const seen = new Map<string, (typeof data)[number]['cliente']>();
     for (const r of data ?? []) {
-      const id = (r as any).cliente_id;
-      if (id && !seen.has(id)) seen.set(id, (r as any).cliente);
+      const id = r.cliente_id;
+      if (id && !seen.has(id)) seen.set(id, r.cliente);
     }
     return Array.from(seen.entries()).map(([id, c]) => ({ id, ...(c ?? {}) }));
   },
@@ -261,7 +264,7 @@ export const dashboardRepo = {
     const { data, error } = await supabase
       .from('avaliacoes')
       .select(
-        'id, nota, comentario, criado_em, cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo), agendamentos:agendamento_id(data_hora, servicos(nome))',
+        'id, nota, comentario, criado_em, cliente:perfis!cliente_id(nome_completo), profissional:perfis!profissional_id(nome_completo), agendamentos:agendamento_id(data_hora, servicos(nome))',
       )
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
@@ -276,7 +279,7 @@ export const dashboardRepo = {
     const { data, error } = await supabase
       .from('lembretes_log')
       .select(
-        'id, status, telefone, criado_em, erro, agendamento:agendamento_id(data_hora, cliente:cliente_id(nome_completo), servicos(nome))',
+        'id, status, telefone, criado_em, erro, agendamento:agendamento_id(data_hora, cliente:perfis!cliente_id(nome_completo), servicos(nome))',
       )
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
@@ -285,7 +288,7 @@ export const dashboardRepo = {
     if (error) throw error;
     const rows = data ?? [];
     if (enviados === undefined) return rows;
-    return rows.filter((r: any) => {
+    return rows.filter((r) => {
       const ok = r.status === 'enviado' || r.status === 'simulado';
       return enviados ? ok : !ok;
     });
@@ -295,7 +298,7 @@ export const dashboardRepo = {
   async listVendasProdutos(clinicaId: string, start: Date, end: Date) {
     const { data, error } = await supabase
       .from('contas')
-      .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:cliente_id(nome_completo)')
+      .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:perfis!cliente_id(nome_completo)')
       .eq('clinica_id', clinicaId)
       .eq('categoria', 'venda_produto')
       .gte('data_pagamento', start.toISOString())
@@ -310,7 +313,7 @@ export const dashboardRepo = {
       .from('agendamentos')
       .select(`
         id, data_hora, status,
-        cliente:cliente_id ( nome_completo ),
+        cliente:perfis!cliente_id( nome_completo ),
         servico:servicos ( nome, preco )
       `)
       .eq('clinica_id', clinicaId)
@@ -401,7 +404,7 @@ export const dashboardRepo = {
     titulo: string;
     descricao: string;
     userId?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, Json>;
   }) {
     try {
       // O servidor grava em nome de quem chamou (input.userId é ignorado).
@@ -423,12 +426,10 @@ export const dashboardRepo = {
   ): Promise<{ id: string; nome_completo: string; tipo: string; email: string }[]> {
     const { data, error } = await supabase
       .from('profissional_clinicas')
-      .select('profissional:profissional_id(id, nome_completo, tipo, email)')
+      .select('profissional:perfis!profissional_id(id, nome_completo, tipo, email)')
       .eq('clinica_id', clinicaId)
       .eq('ativo', true);
     if (error) return [];
-    return (data ?? [])
-      .map((r: any) => r.profissional)
-      .filter(Boolean) as any[];
+    return (data ?? []).flatMap((r) => (r.profissional ? [r.profissional] : []));
   },
 };

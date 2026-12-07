@@ -50,7 +50,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
       toast.success('Ficha excluída.');
       setToDelete(null);
       onChanged();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, 'Erro ao excluir.'));
     } finally {
       setDeleting(false);

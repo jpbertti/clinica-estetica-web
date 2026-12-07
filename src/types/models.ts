@@ -389,7 +389,7 @@ export interface PacoteContratadoModel {
   clienteId: string;
   clinicaId?: string | null;
   clinicaSlug?: string | null;
-  pacoteTemplateId: string;
+  pacoteTemplateId: string | null;
   profissionalId?: string | null;
   dataContratacao: string;
   criadoEm?: string | null;

@@ -214,7 +214,7 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
   const grossConvenio: Record<string, number> = {};
 
   for (const row of data ?? []) {
-    const r: any = row;
+    const r = row;
     const comissao = Number(r.valor_comissao ?? 0);
     const valor = Number(r.valor_total ?? 0);
     totalRevenue += comissao;
@@ -264,7 +264,7 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const { data, error } = await supabase
     .from('agendamentos')
     .select(
-      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, pago, valor_pago, servico:servicos(id, nome), profissional:profissional_id(id, nome_completo)'
+      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, pago, valor_pago, servico:servicos(id, nome), profissional:perfis!profissional_id(id, nome_completo)'
     )
     .eq('clinica_id', clinicaId)
     // Inclui quitados (pago=true) E sinais pagos online ainda não quitados (valor_pago > 0).
@@ -289,7 +289,7 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const commissionByProfessional: Record<string, number> = {};
 
   for (const row of data ?? []) {
-    const r: any = row;
+    const r = row;
     const valorTotal = Number(r.valor_total ?? 0);
     const valorPagoOnline = Number(r.valor_pago ?? 0);
     const fullyPaid = !!r.pago;
@@ -357,8 +357,25 @@ const numeros = (o: unknown): Record<string, number> =>
   Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).map(([k, v]) => [k, Number(v ?? 0)]));
 
 /** JSON de relatorio_comissao_profissional → modelo da tela. */
-export function mapComissao(d: any): ProfessionalCommissionReport {
-  const r = d ?? {};
+type Num = number | string | null | undefined;
+
+/** JSON devolvido por `relatorio_comissao_profissional`. */
+interface ComissaoBruta {
+  total?: Num;
+  atendimentos?: Num;
+  produtos?: Num;
+  atendimentos_pagos?: Num;
+  pct_atendimentos?: Num;
+  pct_produtos?: Num;
+  por_dia?: { date: string; value?: Num }[] | null;
+  por_servico?: unknown;
+  por_produto?: unknown;
+  a_receber?: Num;
+  a_receber_qtd?: Num;
+}
+
+export function mapComissao(d: unknown): ProfessionalCommissionReport {
+  const r = (d ?? {}) as ComissaoBruta;
   return {
     total: Number(r.total ?? 0),
     atendimentos: Number(r.atendimentos ?? 0),
@@ -366,7 +383,7 @@ export function mapComissao(d: any): ProfessionalCommissionReport {
     atendimentosPagos: Number(r.atendimentos_pagos ?? 0),
     pctAtendimentos: Number(r.pct_atendimentos ?? 0),
     pctProdutos: Number(r.pct_produtos ?? 0),
-    porDia: ((r.por_dia ?? []) as any[]).map((p) => ({ date: String(p.date), value: Number(p.value ?? 0) })),
+    porDia: (r.por_dia ?? []).map((p) => ({ date: String(p.date), value: Number(p.value ?? 0) })),
     porServico: numeros(r.por_servico),
     porProduto: numeros(r.por_produto),
     aReceber: Number(r.a_receber ?? 0),
@@ -437,7 +454,7 @@ export const reportsRepo = {
     let ausentes = 0;
     const byDay = new Map<string, number>();
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       if (r.status === 'concluido') concluidos += 1;
       else if (r.status === 'cancelado') cancelados += 1;
       else if (r.status === 'no_show' || r.status === 'ausente') ausentes += 1;
@@ -479,7 +496,7 @@ export const reportsRepo = {
     for (let i = 0; i < 7; i++) dayMap[i] = { count: 0, revenue: 0 };
 
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       const d = new Date(r.data_hora);
       const rev =
         r.status === 'concluido' && r.pago ? Number(r.valor_comissao ?? 0) : 0;
@@ -516,7 +533,7 @@ export const reportsRepo = {
 
     const map = new Map<string, ServiceSaleRow>();
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       const id = r.servico_id ?? 'unknown';
       const nome = r.servico?.nome ?? 'Outros';
       const existing = map.get(id) ?? {
@@ -570,7 +587,7 @@ export const reportsRepo = {
     let ausentes = 0;
     const byDay = new Map<string, number>();
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       if (r.status === 'concluido') concluidos += 1;
       else if (r.status === 'cancelado') cancelados += 1;
       else if (r.status === 'no_show' || r.status === 'ausente') ausentes += 1;
@@ -605,7 +622,7 @@ export const reportsRepo = {
     for (let i = 0; i < 24; i++) hourMap[i] = { count: 0, revenue: 0 };
     for (let i = 0; i < 7; i++) dayMap[i] = { count: 0, revenue: 0 };
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       const d = new Date(r.data_hora);
       const rev = r.status === 'concluido' && r.pago ? Number(r.valor_total ?? 0) : 0;
       const h = d.getHours();
@@ -643,8 +660,8 @@ export const reportsRepo = {
     // Novos clientes na clínica = primeiros agendamentos dentro do período
     const firstByClient = new Map<string, string>();
     for (const r of agAll.data ?? []) {
-      const id = (r as any).cliente_id;
-      const ts = (r as any).criado_em as string;
+      const id = r.cliente_id;
+      const ts = r.criado_em;
       const cur = firstByClient.get(id);
       if (!cur || ts < cur) firstByClient.set(id, ts);
     }
@@ -652,15 +669,15 @@ export const reportsRepo = {
     firstByClient.forEach((ts, id) => {
       if (ts >= range.start.toISOString() && ts <= range.end.toISOString()) novosIds.add(id);
     });
-    const novos = { data: Array.from(novosIds).map((id) => ({ id, criado_em: firstByClient.get(id) })) };
-    const recurrentesRaw = { data: (agAll.data ?? []).filter((r: any) => r.status === 'concluido') };
+    const novos = { data: Array.from(novosIds).map((id) => ({ id, criado_em: firstByClient.get(id) ?? '' })) };
+    const recurrentesRaw = { data: (agAll.data ?? []).filter((r) => r.status === 'concluido') };
 
     const newPatients = novos.data.length;
-    const totalPatients = new Set((totaisAll.data ?? []).map((r: any) => r.cliente_id)).size;
+    const totalPatients = new Set((totaisAll.data ?? []).map((r) => r.cliente_id)).size;
     void agPeriod;
     const countByClient = new Map<string, number>();
     for (const r of recurrentesRaw.data ?? []) {
-      const id = (r as any).cliente_id;
+      const id = r.cliente_id;
       countByClient.set(id, (countByClient.get(id) ?? 0) + 1);
     }
     const recurringCount = Array.from(countByClient.values()).filter((v) => v >= 2).length;
@@ -668,7 +685,7 @@ export const reportsRepo = {
 
     const byDay = new Map<string, number>();
     for (const r of novos.data ?? []) {
-      const d = new Date((r as any).criado_em);
+      const d = new Date(r.criado_em);
       const key = isoDay(d);
       byDay.set(key, (byDay.get(key) ?? 0) + 1);
     }
@@ -696,7 +713,7 @@ export const reportsRepo = {
     if (error) throw error;
     const map = new Map<string, ServiceSaleRow>();
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       const id = r.servico_id ?? 'unknown';
       const nome = r.servico?.nome ?? 'Outros';
       const existing = map.get(id) ?? {
@@ -727,7 +744,7 @@ export const reportsRepo = {
       if (error) throw error;
       const map = new Map<string, ProductSaleRow>();
       for (const row of data ?? []) {
-        const r: any = row;
+        const r = row;
         const id = r.produto_id ?? 'unknown';
         const nome = r.produtos?.nome ?? 'Outros';
         const existing = map.get(id) ?? {
@@ -756,7 +773,7 @@ export const reportsRepo = {
     const { data, error } = await supabase
       .from('agendamentos')
       .select(
-        'valor_total, valor_comissao, profissional_id, profissional:profissional_id(id, nome_completo)'
+        'valor_total, valor_comissao, profissional_id, profissional:perfis!profissional_id(id, nome_completo)'
       )
       .eq('clinica_id', clinicaId)
       .eq('pago', true)
@@ -766,7 +783,7 @@ export const reportsRepo = {
     if (error) throw error;
     const map = new Map<string, CommissionByProfRow>();
     for (const row of data ?? []) {
-      const r: any = row;
+      const r = row;
       const id = r.profissional_id ?? 'unknown';
       const nome = r.profissional?.nome_completo ?? 'Outros';
       const existing = map.get(id) ?? {
@@ -791,7 +808,7 @@ export const reportsRepo = {
   ): Promise<CommissionLineRow[]> {
     const { data, error } = await supabase
       .from('agendamentos')
-      .select('valor_total, valor_comissao, data_pagamento, profissional_id, profissional:profissional_id(id, nome_completo)')
+      .select('valor_total, valor_comissao, data_pagamento, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
       .eq('clinica_id', clinicaId)
       .eq('pago', true)
       .not('status', 'in', '(cancelado,ausente,no_show)')
@@ -799,7 +816,7 @@ export const reportsRepo = {
       .lte('data_pagamento', range.end.toISOString());
     if (error) throw error;
     return buildCommissionLines(
-      (data ?? []).map((row: any) => ({
+      (data ?? []).map((row) => ({
         profId: row.profissional_id ?? 'unknown',
         profNome: row.profissional?.nome_completo ?? 'Sem profissional',
         valor: Number(row.valor_total ?? 0),
@@ -818,14 +835,14 @@ export const reportsRepo = {
     try {
       const { data, error } = await supabase
         .from('vendas_produtos')
-        .select('quantidade, valor_total, valor_comissao_bruta, criado_em, profissional_id, profissional:profissional_id(id, nome_completo)')
+        .select('quantidade, valor_total, valor_comissao_bruta, criado_em, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
         .eq('clinica_id', clinicaId)
         .not('profissional_id', 'is', null)
         .gte('criado_em', range.start.toISOString())
         .lte('criado_em', range.end.toISOString());
       if (error) throw error;
       return buildCommissionLines(
-        (data ?? []).map((row: any) => ({
+        (data ?? []).map((row) => ({
           profId: row.profissional_id ?? 'unknown',
           profNome: row.profissional?.nome_completo ?? 'Sem profissional',
           valor: Number(row.valor_total ?? 0),
@@ -858,7 +875,7 @@ export const reportsRepo = {
 
       const map = new Map<string, ProductSaleRow>();
       for (const row of data ?? []) {
-        const r: any = row;
+        const r = row;
         const id = r.produto_id ?? 'unknown';
         const nome = r.produtos?.nome ?? 'Outros';
         const existing = map.get(id) ?? {

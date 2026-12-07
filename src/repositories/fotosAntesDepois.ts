@@ -1,5 +1,6 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
+import type { Tables, TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import { compressImage, CACHE_UPLOAD } from '@/features/fotos/utils/compressImage';
 import type {
@@ -15,12 +16,12 @@ const SIGN_TTL = 60 * 60;
 
 const SELECT = `
   *,
-  profissional:profissional_id ( nome_completo ),
+  profissional:perfis!profissional_id( nome_completo ),
   agendamento:agendamento_id ( data_hora, servicos:servico_id ( nome ) ),
   arquivos:fotos_arquivos ( * )
 `;
 
-const mapArquivo = (row: any): FotoArquivoModel => ({
+const mapArquivo = (row: Tables<'fotos_arquivos'>): FotoArquivoModel => ({
   id: row.id,
   sessaoId: row.sessao_id,
   momento: row.momento as FotoMomento,
@@ -30,7 +31,10 @@ const mapArquivo = (row: any): FotoArquivoModel => ({
   criadoEm: row.criado_em,
 });
 
-const mapRow = (row: any): FotoSessaoModel => ({
+const _consulta = () => supabase.from('fotos_sessoes').select(SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapRow = (row: Linha): FotoSessaoModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   clienteId: row.cliente_id,

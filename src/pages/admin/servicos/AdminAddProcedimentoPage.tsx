@@ -72,7 +72,7 @@ export default function AdminAddProcedimentoPage() {
       });
       toast.success(t('procf.registered'));
       navigate('/admin/servicos');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('procf.createError')));
     } finally {
       setSaving(false);

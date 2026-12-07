@@ -105,7 +105,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       toast.success('Status atualizado.');
       setStatusOpen(false);
       onChanged();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, 'Erro ao alterar status.'));
     } finally {
       setBusy(false);
@@ -141,7 +141,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
         setPaymentTarget(null);
         setPkgCtx(null);
         onChanged();
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, 'Erro ao lançar pagamento do pacote.'));
       }
       return;
@@ -154,7 +154,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       appointmentId: ag,
       newStatus: paymentTarget,
       appointmentSnapshot: appointment,
-      paymentData: result as unknown as Record<string, any>,
+      paymentData: result,
       descontoAplicadoPor: actorId ?? undefined,
       activeCaixaId: caixa?.id ?? null,
       comissaoPercentualProfissional: comissao,
@@ -189,7 +189,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
               criadoPor: actorId,
             });
       avisarNota(n);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, 'Erro ao emitir NFS-e.'));
     } finally {
       loadDocs();
@@ -204,7 +204,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       const n = await nfseRepo.acao(nota.id, 'consultar');
       if (n.status === 'processando') toast('Ainda na prefeitura. Tente de novo em alguns minutos.');
       else avisarNota(n);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, 'Erro ao consultar a NFS-e.'));
     } finally {
       loadDocs();

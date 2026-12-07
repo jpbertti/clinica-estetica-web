@@ -176,7 +176,7 @@ export default function AdminAgendamentosPage() {
         selectedDate.getMonth() + 1,
       );
       const set = new Set<string>();
-      blocks.forEach((b: any) => { if (b.dia_todo) set.add(b.data); });
+      blocks.forEach((b) => { if (b.dia_todo) set.add(b.data); });
       return { days, blockedDays: set };
     },
   });
@@ -200,7 +200,7 @@ export default function AdminAgendamentosPage() {
       let caixaId: string | null = null;
       try { const caixa = await caixaRepo.current(cId); caixaId = caixa?.id ?? null; } catch { /* opcional */ }
 
-      const parseLunch = (lunchRaw: any): LunchTime | null => {
+      const parseLunch = (lunchRaw: { hora_inicio: string; hora_fim: string } | null | undefined): LunchTime | null => {
         if (!lunchRaw?.hora_inicio || !lunchRaw?.hora_fim) return null;
         const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
         const [fh, fm] = lunchRaw.hora_fim.split(':').map((n: string) => parseInt(n, 10));
@@ -234,12 +234,12 @@ export default function AdminAgendamentosPage() {
         );
         for (const p of professionals) {
           const b = porProf[p.id];
-          lunchByProfVal[p.id] = parseLunch(b?.lunch as any);
+          lunchByProfVal[p.id] = parseLunch(b?.lunch);
           blocksByProfVal[p.id] = (b?.blocks ?? []) as AgendaBlock[];
         }
       } else if (selectedProfId !== ALL_PROFS) {
         const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, selectedProfId, selectedDate);
-        lunchVal = parseLunch(blocks.lunch as any);
+        lunchVal = parseLunch(blocks.lunch);
         agendaBlocksVal = blocks.blocks as AgendaBlock[];
       }
 
@@ -364,7 +364,7 @@ export default function AdminAgendamentosPage() {
         appointmentId: appt.id,
         newStatus,
         appointmentSnapshot: appt,
-        paymentData: paymentData as Record<string, any> | undefined,
+        paymentData,
         descontoAplicadoPor: userId,
         activeCaixaId,
         comissaoPercentualProfissional: comissao,
@@ -372,7 +372,7 @@ export default function AdminAgendamentosPage() {
       await sendNotifications(appt, newStatus, paymentData);
       toast.success(tr('common.updated'));
       await loadAppointments();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
@@ -485,7 +485,7 @@ export default function AdminAgendamentosPage() {
         await sendNotifications(appt, newStatus, result);
         toast.success(tr('agenda.pkgPaid'));
         await loadAppointments();
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, tr('agenda.pkgPayError')));
       }
     } else {
@@ -520,7 +520,7 @@ export default function AdminAgendamentosPage() {
       toast.success(tr('agenda.markedUnpaid'));
       setUnpaidTarget(null);
       await loadAppointments();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
@@ -613,7 +613,7 @@ export default function AdminAgendamentosPage() {
         criadoPor: userId,
       });
       toast.success(tr('agenda.nfseRegistered'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('agenda.nfseError')));
     }
   }

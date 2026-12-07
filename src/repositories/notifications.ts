@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
+import type { Json, Tables } from '@/types/database';
 import type { NotificationModel } from '@/types/models';
 
-const map = (row: any): NotificationModel => ({
+const map = (row: Tables<'notificacoes'>): NotificationModel => ({
   id: row.id,
   userId: row.user_id,
   clinicaId: row.clinica_id ?? null,
@@ -9,8 +10,8 @@ const map = (row: any): NotificationModel => ({
   mensagem: row.mensagem,
   tipo: row.tipo,
   isLida: row.is_lida ?? false,
-  dataCriacao: row.data_criacao,
-  metadata: row.metadata,
+  dataCriacao: row.data_criacao ?? '',
+  metadata: row.metadata as Record<string, unknown> | null,
 });
 
 export const notificationsRepo = {
@@ -55,7 +56,7 @@ export const notificationsRepo = {
     titulo: string;
     mensagem: string;
     tipo?: string;
-    metadata?: any;
+    metadata?: Json;
     clinicaId?: string | null;
   }) {
     const { error } = await supabase.from('notificacoes').insert({
@@ -141,7 +142,7 @@ export const notificationsRepo = {
       .eq('papel', 'admin')
       .eq('ativo', true);
     if (!pcs || pcs.length === 0) return;
-    const rows = pcs.map((p: any) => ({
+    const rows = pcs.map((p) => ({
       user_id: p.profissional_id,
       clinica_id: clinicaId,
       titulo: input.titulo,

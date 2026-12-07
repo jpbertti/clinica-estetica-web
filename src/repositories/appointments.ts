@@ -1,5 +1,8 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
+import type { Tables, TablesInsert, TablesUpdate } from '@/types/database';
+import { lerErro } from '@/lib/errors';
+import { textos } from './evaluations';
 import type {
   AppointmentModel,
   AppointmentStatus,
@@ -16,15 +19,22 @@ const APPT_SELECT = `
   data_pagamento, caixa_id, valor_comissao, reembolso_pendente, pacote_contratado_id, sessao_numero,
   clinica:clinica_id (nome_comercial),
   servicos:servico_id (nome, imagem_url, duracao_minutos, preco),
-  cliente:cliente_id (nome_completo, avatar_url),
-  profissional:profissional_id (nome_completo, avatar_url, cargo),
+  cliente:perfis!cliente_id(nome_completo, avatar_url),
+  profissional:perfis!profissional_id(nome_completo, avatar_url, cargo),
   evaluation:avaliacoes!agendamento_id (id, agendamento_id, cliente_id, profissional_id, nota, comentario, tags, fotos, criado_em),
   pacote_contratado:pacote_contratado_id ( pacotes_templates!template_id ( titulo ) )
 `;
 
 // O embed `evaluation:avaliacoes!agendamento_id` vem como OBJETO (avaliacoes.agendamento_id
 // é UNIQUE → relação 1-1 no PostgREST) ou, em outras versões, como array. Normaliza ambos.
-const mapEvaluation = (raw: any): EvaluationModel | undefined => {
+type AvaliacaoEmbed = Pick<
+  Tables<'avaliacoes'>,
+  'id' | 'agendamento_id' | 'cliente_id' | 'profissional_id' | 'nota' | 'comentario' | 'tags' | 'fotos' | 'criado_em'
+>;
+const _consulta = () => supabase.from('agendamentos').select(APPT_SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapEvaluation = (raw: AvaliacaoEmbed | AvaliacaoEmbed[] | null | undefined): EvaluationModel | undefined => {
   const ev = Array.isArray(raw) ? raw[0] : raw;
   if (!ev) return undefined;
   return {
@@ -34,13 +44,13 @@ const mapEvaluation = (raw: any): EvaluationModel | undefined => {
     profissionalId: ev.profissional_id,
     nota: ev.nota,
     comentario: ev.comentario,
-    tags: ev.tags ?? [],
-    fotos: ev.fotos ?? [],
+    tags: textos(ev.tags),
+    fotos: textos(ev.fotos),
     criadoEm: ev.criado_em,
   };
 };
 
-const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | null } => ({
+const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel | null } => ({
   id: row.id,
   clinicaId: row.clinica_id ?? undefined,
   clinicaNome: row.clinica?.nome_comercial ?? undefined,
@@ -60,7 +70,7 @@ const mapRow = (row: any): AppointmentModel & { evaluation?: EvaluationModel | n
   descontoAplicadoEm: row.desconto_aplicado_em,
   pago: row.pago,
   valorPago: row.valor_pago,
-  pagamentoTipo: row.pagamento_tipo,
+  pagamentoTipo: row.pagamento_tipo as AppointmentModel['pagamentoTipo'],
   formaPagamento: row.forma_pagamento,
   parcelas: row.parcelas,
   convenioNome: row.convenio_nome,
@@ -235,7 +245,8 @@ export const appointmentsRepo = {
       p_agendamento: id,
     });
     if (error) throw error;
-    return { reembolsoPendente: !!(data as any)?.reembolso_pendente };
+    const r = data as { reembolso_pendente?: boolean } | null;
+    return { reembolsoPendente: !!r?.reembolso_pendente };
   },
 
   /** Reagendamento pelo próprio cliente (RPC; valida prazo, bloqueios e conflitos). */
@@ -260,7 +271,7 @@ export const appointmentsRepo = {
   },
 
   async saveEvaluation(ev: Partial<EvaluationModel> & { agendamentoId: string }) {
-    const payload: any = {
+    const payload: Partial<TablesInsert<'avaliacoes'>> = {
       agendamento_id: ev.agendamentoId,
       cliente_id: ev.clienteId,
       profissional_id: ev.profissionalId,
@@ -281,7 +292,7 @@ export const appointmentsRepo = {
         .maybeSingle();
       if (agErr) throw agErr;
       payload.clinica_id = agRow?.clinica_id;
-      const { error } = await supabase.from('avaliacoes').insert(payload);
+      const { error } = await supabase.from('avaliacoes').insert(payload as TablesInsert<'avaliacoes'>);
       if (error) throw error;
     }
   },
@@ -316,7 +327,7 @@ export const appointmentsRepo = {
     appointmentId: string;
     newStatus: AppointmentStatus | 'pagar';
     appointmentSnapshot: AppointmentModel;
-    paymentData?: Record<string, any>;
+    paymentData?: TablesUpdate<'agendamentos'>;
     descontoAplicadoPor?: string;
     activeCaixaId?: string | null;
     comissaoPercentualProfissional?: number;
@@ -418,7 +429,7 @@ export const appointmentsRepo = {
 
 /** Chave de tradução para os erros das RPCs de cancelar/reagendar do cliente. */
 export function clientApptErrorKey(e: unknown): string | null {
-  const msg = String((e as any)?.message ?? '');
+  const msg = lerErro(e).msg;
   const code = ['prazo_expirado', 'status_invalido', 'horario_bloqueado', 'data_invalida', 'mesmo_horario', 'sem_permissao', 'nao_encontrado']
     .find((c) => msg === c || msg.startsWith(c));
   return code ? `apptErr.${code}` : null;

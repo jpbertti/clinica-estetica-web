@@ -155,7 +155,7 @@ export default function ProfissionalNovoAgendamentoPage() {
         try {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
           toast.success(t('novoag.requestSentToast'));
-        } catch (e: any) {
+        } catch (e) {
           toast.error(humanizeError(e, t('novoag.requestError')));
           throw e;
         }

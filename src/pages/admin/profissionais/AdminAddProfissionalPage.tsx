@@ -116,7 +116,7 @@ export default function AdminAddProfissionalPage() {
       });
       toast.success(t('proff.created'));
       navigate('/admin/profissionais');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('proff.createError')));
     } finally {
       setSaving(false);

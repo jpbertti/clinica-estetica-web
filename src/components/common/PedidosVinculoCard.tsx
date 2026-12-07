@@ -52,7 +52,7 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
       await clientsRepo.responderPedidoVinculo(pedido.id, aceitar);
       toast.success(aceitar ? t('vinculo.accepted', { clinica: pedido.clinicaNome }) : t('vinculo.declined'));
       await qc.invalidateQueries({ queryKey: PEDIDOS_VINCULO_KEY });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setRespondendo(null);

@@ -19,6 +19,7 @@ import {
 import { diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import type { HorarioClinicaRow } from '@/repositories/professionals';
 
 interface ClinicHour extends LinhaDia {
   id?: string;
@@ -54,8 +55,8 @@ export default function AdminHorariosPage() {
       if (hRes.error) throw hRes.error;
       if (bRes.error) throw bRes.error;
 
-      const map = new Map<number, any>();
-      (hRes.data ?? []).forEach((r: any) => map.set(r.dia_semana, r));
+      const map = new Map<number, HorarioClinicaRow>();
+      (hRes.data ?? []).forEach((r) => map.set(r.dia_semana, r));
       setHours(
         Array.from({ length: 7 }, (_, d) => {
           const r = map.get(d);
@@ -69,7 +70,7 @@ export default function AdminHorariosPage() {
         }),
       );
       setBlocks(bRes.data as BloqueioRow[]);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('chr.loadError')));
     } finally {
       setLoading(false);
@@ -102,7 +103,7 @@ export default function AdminHorariosPage() {
       if (falha?.error) throw falha.error;
       toast.success(t('chr.saved'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSavingHours(false);
@@ -117,7 +118,7 @@ export default function AdminHorariosPage() {
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
       toast.success(t('prof.config.blockRemoved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prof.config.removeError')));
     }
   };

@@ -226,9 +226,30 @@ function Lista({ eyebrow, titulo, items }: { eyebrow: string; titulo: string; it
 }
 
 // ====== Dados ====================================================
+type Nome = { nome_completo: string } | null | undefined;
+/** Agendamento como as listas do dashboard trazem (cada uma com as colunas dela). */
+type ApptLinha = {
+  id: string;
+  data_hora: string;
+  data_pagamento?: string | null;
+  valor_total?: number | null;
+  status?: string;
+  cliente?: Nome;
+  servico?: { nome: string } | null;
+  profissional?: Nome;
+};
+/** Venda de produto (conta) das listas de faturamento. */
+type VendaLinha = {
+  id: string;
+  titulo?: string | null;
+  descricao?: string | null;
+  data_pagamento?: string | null;
+  valor?: number | null;
+  cliente?: Nome;
+};
 async function loadItems(clinicaId: string, metric: string, start: Date, end: Date, lang: string, t: (k: string) => string): Promise<Item[]> {
   const quando = (iso?: string | null) => (iso ? dataHoraCurta(iso, lang) : undefined);
-  const apptItem = (a: any): Item => ({
+  const apptItem = (a: ApptLinha): Item => ({
     key: a.id,
     title: a.cliente?.nome_completo ?? t('common.cliente'),
     subtitle: [a.servico?.nome, a.profissional?.nome_completo].filter(Boolean).join(' · ') || undefined,
@@ -237,7 +258,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     status: a.status,
   });
 
-  const fatApptItem = (a: any): Item => ({
+  const fatApptItem = (a: ApptLinha): Item => ({
     key: a.id,
     title: a.cliente?.nome_completo ?? t('common.cliente'),
     subtitle: a.servico?.nome ?? undefined,
@@ -246,7 +267,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     grupo: 'proc',
   });
 
-  const prodItem = (v: any): Item => ({
+  const prodItem = (v: VendaLinha): Item => ({
     key: `prod-${v.id}`,
     // "Venda: Sérum" vira "Sérum": a seção já diz que são produtos.
     title: String(v.titulo ?? t('common.vendaProduto')).replace(/^Venda:\s*/i, ''),
@@ -268,13 +289,13 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     case 'no_show':
       return (await dashboardRepo.listAgendamentos(clinicaId, start, end, { statuses: ['no_show', 'ausente'] })).map(apptItem);
     case 'clientes':
-      return (await dashboardRepo.listClientesBase(clinicaId)).map((c: any) => ({
+      return (await dashboardRepo.listClientesBase(clinicaId)).map((c) => ({
         key: c.id,
         title: c.nome_completo ?? t('common.cliente'),
         subtitle: [c.telefone && phoneMask(c.telefone), c.email].filter(Boolean).join(' · ') || undefined,
       }));
     case 'avaliacoes':
-      return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a: any) => ({
+      return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a) => ({
         key: a.id,
         title: a.cliente?.nome_completo ?? t('common.cliente'),
         subtitle: [a.agendamentos?.servicos?.nome, a.comentario ? `"${a.comentario}"` : null].filter(Boolean).join(': ') || undefined,
@@ -284,7 +305,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     case 'lembretes_enviados':
     case 'lembretes_nao_enviados': {
       const enviados = metric === 'lembretes_enviados';
-      return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l: any) => ({
+      return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l) => ({
         key: l.id,
         title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && phoneMask(l.telefone)) ?? t('common.cliente'),
         subtitle: [l.agendamento?.servicos?.nome, l.erro].filter(Boolean).join(' · ') || undefined,

@@ -9,6 +9,7 @@ import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
 import { disablePush } from '@/lib/push';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { t } from '@/i18n';
+import type { TablesUpdate } from '@/types/database';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -281,7 +282,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   updateProfile: async (input) => {
     const userId = get().userId;
     if (!userId) throw new Error(t('err.sessao'));
-    const updates: any = {};
+    const updates: TablesUpdate<'perfis'> = {};
     if (input.nome !== undefined) updates.nome_completo = input.nome;
     if (input.telefone !== undefined) updates.telefone = input.telefone;
     if (input.cargo !== undefined) updates.cargo = input.cargo;

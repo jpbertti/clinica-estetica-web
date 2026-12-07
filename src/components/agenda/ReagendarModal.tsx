@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, RefreshCw } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
-import { professionalsRepo, type OccupiedTime } from '@/repositories/professionals';
+import { professionalsRepo, type HorarioClinicaRow, type OccupiedTime } from '@/repositories/professionals';
+import { diaAberto } from '@/features/horarios/horarioUtils';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -57,7 +58,7 @@ export function ReagendarModal({
   const [carregando, setCarregando] = useState(true);
   const [revisando, setRevisando] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [clinicMap, setClinicMap] = useState<Record<number, any>>({});
+  const [clinicMap, setClinicMap] = useState<Record<number, HorarioClinicaRow>>({});
   const [bloqueados, setBloqueados] = useState<Set<string>>(new Set());
   const duracao = appointment.servicoDuracao ?? 60;
 
@@ -77,7 +78,7 @@ export function ReagendarModal({
       .then((blocks) => {
         if (cancel) return;
         const set = new Set<string>();
-        blocks.forEach((b: any) => {
+        blocks.forEach((b) => {
           if (b.dia_todo || !b.hora_inicio) set.add(b.data);
         });
         setBloqueados(set);
@@ -104,8 +105,8 @@ export function ReagendarModal({
         if (isBlocked) return;
 
         // Horário da profissional cruzado com o da clínica; sem horário dela, vale o da clínica.
-        const aberto = (cfg: any) => !!cfg && cfg.fechado !== true;
-        const work = profData.work as any;
+        const aberto = diaAberto;
+        const work = profData.work;
         const ch = clinicMap[dia.getDay()];
         let ini: string | undefined;
         let fim: string | undefined;
@@ -123,13 +124,13 @@ export function ReagendarModal({
         if (!ini || !fim || ini.localeCompare(fim) >= 0) return;
 
         const ocupados: OccupiedTime[] = await ocupadosP;
-        (profData.blocks as any[]).forEach((b) => {
+        profData.blocks.forEach((b) => {
           if (b.dia_todo || !b.hora_inicio || !b.hora_fim) return;
           const s = professionalsRepo.parseTimeToDate(b.hora_inicio, dia);
           const e = professionalsRepo.parseTimeToDate(b.hora_fim, dia);
           ocupados.push({ dateTime: s, duration: (e.getTime() - s.getTime()) / 60000, type: 'block' });
         });
-        const almoco = profData.lunch as any;
+        const almoco = profData.lunch;
         if (almoco?.hora_inicio && almoco?.hora_fim) {
           const s = professionalsRepo.parseTimeToDate(almoco.hora_inicio, dia);
           const e = professionalsRepo.parseTimeToDate(almoco.hora_fim, dia);

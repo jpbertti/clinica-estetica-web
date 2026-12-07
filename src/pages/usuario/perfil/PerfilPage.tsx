@@ -92,7 +92,7 @@ export default function PerfilPage() {
     try {
       await baixarMeusDados();
       showToast(t('cli.perfil.dataDownloaded'));
-    } catch (e: any) {
+    } catch (e) {
       showToast(humanizeError(e, t('cli.perfil.exportError')), false);
     } finally {
       setUpdating(false);
@@ -105,7 +105,7 @@ export default function PerfilPage() {
       await excluirMeusDados();
       await logout();
       navigate('/login', { replace: true });
-    } catch (e: any) {
+    } catch (e) {
       setDeleting(false);
       fecharExclusao();
       showToast(humanizeError(e, t('cli.perfil.deleteError')), false);
@@ -135,7 +135,7 @@ export default function PerfilPage() {
     try {
       await uploadAvatar(file);
       showToast(t('cli.perfil.avatarUpdated'));
-    } catch (err: any) {
+    } catch (err) {
       showToast(humanizeError(err, t('cli.perfil.avatarError')), false);
     } finally {
       setUpdating(false);
@@ -184,7 +184,7 @@ export default function PerfilPage() {
       }
       showToast(t('cli.perfil.updated'));
       setEditing(null);
-    } catch (err: any) {
+    } catch (err) {
       setEditError(humanizeError(err, t('cli.perfil.updateError')));
     } finally {
       setUpdating(false);

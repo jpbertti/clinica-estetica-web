@@ -51,7 +51,7 @@ export default function ProfissionalPerfilPage() {
     try {
       await uploadAvatar(file);
       toast.success(t('prof.perfil.photoUpdated'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prof.perfil.photoError')));
     } finally {
       setUploading(false);
@@ -88,7 +88,7 @@ export default function ProfissionalPerfilPage() {
       await updateProfile(updates);
       toast.success(t('prof.perfil.updated'));
       setEdit(null);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prof.perfil.updateError')));
     } finally {
       setSaving(false);

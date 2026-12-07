@@ -8,6 +8,7 @@ import {
   isSubscribed,
 } from '@/lib/push';
 import { useAuth } from '@/stores/auth';
+import { lerErro } from '@/lib/errors';
 
 /**
  * Estado + ações das notificações push deste dispositivo.
@@ -47,8 +48,8 @@ export function usePushNotifications() {
         setEnabled(true);
         toast.success('Notificações ativadas!');
       }
-    } catch (e: any) {
-      toast.error(e?.message ?? 'Não foi possível alterar as notificações.');
+    } catch (e) {
+      toast.error(lerErro(e).msg || 'Não foi possível alterar as notificações.');
     } finally {
       setBusy(false);
     }

@@ -41,7 +41,7 @@ const REPORTS: {
   sectionKey: string;
   titleKey: string;
   descKey: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'financeiro', sectionKey: 'report.section.financeiro', titleKey: 'arep.fin.title', descKey: 'arep.fin.desc', icon: Wallet },
   { id: 'comissoes', sectionKey: 'report.section.financeiro', titleKey: 'arep.com.title', descKey: 'arep.com.desc', icon: PiggyBank },

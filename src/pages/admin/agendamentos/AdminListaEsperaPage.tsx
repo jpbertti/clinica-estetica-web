@@ -152,7 +152,7 @@ export default function AdminListaEsperaPage() {
       setAddOpen(false);
       resetForm();
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('wl.addError')));
     } finally {
       setBusy(false);
@@ -188,7 +188,7 @@ export default function AdminListaEsperaPage() {
           },
         },
       });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('wl.fitError')));
     } finally {
       setBusy(false);
@@ -203,7 +203,7 @@ export default function AdminListaEsperaPage() {
       toast.success(t('wl.removed'));
       setToRemove(null);
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('wl.removeError')));
     } finally {
       setBusy(false);

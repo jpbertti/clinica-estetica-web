@@ -123,7 +123,7 @@ export default function AdminServicosPage() {
         toast.success(t('srv.pkgDeactivated'));
       }
       await load();
-    } catch (e: any) {
+    } catch (e) {
       // Fecha o diálogo SEMPRE para que o toast de erro fique visível —
       // sem isso a modal ficava sobreposta ao toast e parecia que o botão
       // "Remover" não fazia nada.
@@ -216,7 +216,7 @@ export default function AdminServicosPage() {
             try {
               await servicesRepo.update(s.id, { ativo: !s.ativo });
               await load();
-            } catch (e: any) {
+            } catch (e) {
               toast.error(humanizeError(e, t('srv.statusError')));
             }
           }}
@@ -231,7 +231,7 @@ export default function AdminServicosPage() {
             try {
               await packagesRepo.updateTemplate(p.id, { ativo: !p.ativo });
               await load();
-            } catch (e: any) {
+            } catch (e) {
               toast.error(humanizeError(e, t('srv.statusError')));
             }
           }}
@@ -591,7 +591,7 @@ function CategoriaFormModal({
         toast.success(t('srv.catCreated'));
       }
       onSaved();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

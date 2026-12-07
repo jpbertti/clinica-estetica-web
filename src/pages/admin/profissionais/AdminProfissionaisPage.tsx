@@ -223,7 +223,7 @@ function ProfessionalCard({
                       await professionalsRepo.update(prof.id, { ativo: !isActive });
                       toast.success(isActive ? t('profm.inactivated') : t('profm.activated'));
                       onChanged();
-                    } catch (e: any) {
+                    } catch (e) {
                       toast.error(humanizeError(e, t('srv.statusError')));
                     }
                   }}

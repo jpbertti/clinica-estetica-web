@@ -38,11 +38,12 @@ import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import type { MovimentoProduto } from '@/repositories/products';
 
 type Tab = 'estoque' | 'historico';
 
 const EMPTY_PRODUCTS: ProductModel[] = [];
-const EMPTY_MOVEMENTS: any[] = [];
+const EMPTY_MOVEMENTS: MovimentoProduto[] = [];
 const LIMITE_HIST = 50;
 
 export default function AdminProdutosPage() {
@@ -113,7 +114,7 @@ export default function AdminProdutosPage() {
         return;
       }
       setSellTarget(prod);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prod.checkCashError')));
     }
   };
@@ -125,7 +126,7 @@ export default function AdminProdutosPage() {
       toast.success(t('prod.removed'));
       setDeleteTarget(null);
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prod.removeError')));
     }
   };
@@ -393,7 +394,7 @@ function HistoryView({
   carregandoMais,
   onMais,
 }: {
-  movements: any[];
+  movements: MovimentoProduto[];
   loading: boolean;
   temMais: boolean;
   carregandoMais: boolean;
@@ -401,7 +402,7 @@ function HistoryView({
 }) {
   const t = useT();
   const grouped = useMemo(() => {
-    const map = new Map<string, any[]>();
+    const map = new Map<string, MovimentoProduto[]>();
     for (const m of movements) {
       const d = new Date(m.criado_em);
       const key = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -528,7 +529,7 @@ function SellProductModal({
       });
       toast.success(t('prod.saleRegistered'));
       onSold();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prod.saleError')));
     } finally {
       setSaving(false);

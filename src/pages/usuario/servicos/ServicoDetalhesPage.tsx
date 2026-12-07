@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
-import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
 import { currency, parseData } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -9,6 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import type { EstadoServico } from '@/types/navegacao';
 
 
 export default function ServicoDetalhesPage() {
@@ -17,7 +17,7 @@ export default function ServicoDetalhesPage() {
   const lang = useI18n((s) => s.lang);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
-  const service = (useLocation().state as any)?.service as ServiceModel | undefined;
+  const service = (useLocation().state as EstadoServico | null)?.service;
 
   if (!service) {
     return (

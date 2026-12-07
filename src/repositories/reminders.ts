@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables } from '@/types/database';
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
 
 /** Texto padrão do lembrete — mesmo default da migration (mantenha em sincronia). */
@@ -29,6 +30,18 @@ export interface AgendamentoPublico {
   clinicaWhatsapp: string | null;
 }
 
+/** JSON de `agendamento_por_token` (ou `{ erro }` quando o token não vale). */
+type AgendamentoTokenBruto = {
+  erro?: string;
+  cliente_nome: string;
+  servico_nome: string | null;
+  profissional_nome: string | null;
+  data_hora: string;
+  status: string;
+  clinica_nome: string;
+  clinica_whatsapp: string | null;
+};
+
 export type AcaoLembrete = 'confirmar' | 'cancelar';
 
 export interface AcaoResultado {
@@ -46,14 +59,14 @@ function defaults(clinicaId: string): LembretesConfigModel {
   };
 }
 
-const mapConfig = (row: any): LembretesConfigModel => ({
+const mapConfig = (row: Tables<'lembretes_config'>): LembretesConfigModel => ({
   clinicaId: row.clinica_id,
   ativo: !!row.ativo,
   antecedenciaHoras: row.antecedencia_horas ?? 24,
   templateMensagem: row.template_mensagem ?? DEFAULT_TEMPLATE,
 });
 
-const mapLog = (row: any): LembreteLogModel => ({
+const mapLog = (row: Tables<'lembretes_log'>): LembreteLogModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   agendamentoId: row.agendamento_id,
@@ -108,7 +121,7 @@ export const remindersRepo = {
   async getByToken(token: string): Promise<AgendamentoPublico | null> {
     const { data, error } = await supabase.rpc('agendamento_por_token', { p_token: token });
     if (error) throw error;
-    const r = data as any;
+    const r = data as unknown as AgendamentoTokenBruto | null;
     if (!r || r.erro) return null;
     return {
       clienteNome: r.cliente_nome,

@@ -120,7 +120,7 @@ export default function SuperClinicaFormPage() {
         return;
       }
       navigate('/super/clinicas');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);

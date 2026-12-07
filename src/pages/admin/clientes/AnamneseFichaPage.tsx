@@ -146,7 +146,7 @@ export default function AnamneseFichaPage() {
           setSalvos(resp);
           reset(resp);
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -199,7 +199,7 @@ export default function AnamneseFichaPage() {
         setSalvos(values);
         setEditing(false);
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

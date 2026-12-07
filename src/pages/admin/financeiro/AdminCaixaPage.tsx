@@ -35,6 +35,7 @@ import { useT } from '@/i18n';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { humanizeError } from '@/lib/errors';
 import { errosSangria } from '@/utils/validacao';
+import type { ContaCaixa } from '@/repositories/caixa';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'forma.dinheiro',
@@ -71,7 +72,7 @@ interface TxRow {
 }
 
 /** Normaliza uma conta para o formato exibido nos modais. */
-function rowFromConta(c: any, saida = false): TxRow {
+function rowFromConta(c: ContaCaixa, saida = false): TxRow {
   return {
     id: String(c.id),
     titulo: c.titulo ?? (saida ? 'Saída' : 'Entrada'),
@@ -150,7 +151,7 @@ export default function AdminCaixaPage() {
             toast.success(t('caixa.cashOpened'));
             setOpenModal(null);
             await load();
-          } catch (e: any) {
+          } catch (e) {
             toast.error(humanizeError(e, t('caixa.openError')));
           }
         }}
@@ -173,7 +174,7 @@ export default function AdminCaixaPage() {
             toast.success(t('caixa.sangriaDone'));
             setOpenModal(null);
             await load();
-          } catch (e: any) {
+          } catch (e) {
             toast.error(humanizeError(e, t('caixa.sangriaError')));
           }
         }}
@@ -190,7 +191,7 @@ export default function AdminCaixaPage() {
             toast.success(t('caixa.cashClosed'));
             setOpenModal(null);
             await load();
-          } catch (e: any) {
+          } catch (e) {
             toast.error(humanizeError(e, t('caixa.closeError')));
           }
         }}

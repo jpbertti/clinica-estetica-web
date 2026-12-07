@@ -63,7 +63,7 @@ export default function RedefinirSenhaPage() {
       // Desloga para garantir que o usuário entre com a nova senha
       await logout();
       setPronto(true);
-    } catch (err: any) {
+    } catch (err) {
       setError(humanizeError(err, t('pwd.resetError')));
     } finally {
       setLoading(false);

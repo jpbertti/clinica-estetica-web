@@ -6,8 +6,23 @@ import type {
   PagamentoAmbiente,
 } from '@/types/models';
 import { linkPagamentoSeguro } from '@/utils/linkPagamento';
+import type { Tables } from '@/types/database';
 
-const mapConfig = (row: any): PagamentoConfigModel => ({
+type RespostaChave = { ok: boolean; code?: string; message?: string; chaveFinal?: string };
+type RespostaCobranca = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  status?: 'pendente' | 'confirmado';
+  transacaoId?: string;
+  pix?: { payload: string; qrBase64: string };
+  linkPagamento?: string;
+};
+type StatusTransacao = 'pendente' | 'confirmado' | 'falhou' | 'estornado';
+/** Sem resposta da função (não deveria acontecer): erro genérico. */
+const SEM_RESPOSTA = { ok: false, code: 'invoke_error' } as const;
+
+const mapConfig = (row: Tables<'pagamentos_config'>): PagamentoConfigModel => ({
   clinicaId: row.clinica_id,
   ativo: !!row.ativo,
   provedor: (row.provedor ?? 'manual') as PagamentoProvedor,
@@ -67,21 +82,21 @@ export const pagamentosRepo = {
     clinicaId: string,
     ambiente: PagamentoAmbiente,
     chaveApi: string,
-  ): Promise<{ ok: boolean; code?: string; message?: string; chaveFinal?: string }> {
-    const { data, error } = await supabase.functions.invoke('payment-config', {
+  ): Promise<RespostaChave> {
+    const { data, error } = await supabase.functions.invoke<RespostaChave>('payment-config', {
       body: { action: 'salvar', clinicaId, ambiente, chaveApi },
     });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data ?? SEM_RESPOSTA;
   },
 
   /** Remove a chave Asaas do Vault, o webhook no Asaas e desativa o gateway. */
-  async removerChaveAsaas(clinicaId: string): Promise<{ ok: boolean; code?: string; message?: string }> {
-    const { data, error } = await supabase.functions.invoke('payment-config', {
+  async removerChaveAsaas(clinicaId: string): Promise<RespostaChave> {
+    const { data, error } = await supabase.functions.invoke<RespostaChave>('payment-config', {
       body: { action: 'remover', clinicaId },
     });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data ?? SEM_RESPOSTA;
   },
 
   /**
@@ -98,18 +113,10 @@ export const pagamentosRepo = {
     tipo: 'total' | 'sinal';
     parcelas?: number;
     cpf?: string;
-  }): Promise<{
-    ok: boolean;
-    code?: string;
-    message?: string;
-    status?: 'pendente' | 'confirmado';
-    transacaoId?: string;
-    pix?: { payload: string; qrBase64: string };
-    linkPagamento?: string;
-  }> {
-    const { data, error } = await supabase.functions.invoke('process-payment', { body: input });
+  }): Promise<RespostaCobranca> {
+    const { data, error } = await supabase.functions.invoke<RespostaCobranca>('process-payment', { body: input });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
-    return data as any;
+    return data ?? SEM_RESPOSTA;
   },
 
   /**
@@ -173,14 +180,14 @@ export const pagamentosRepo = {
   /** Status atual de uma transação (polling do PIX). */
   async getTransacaoStatus(
     transacaoId: string,
-  ): Promise<'pendente' | 'confirmado' | 'falhou' | 'estornado' | null> {
+  ): Promise<StatusTransacao | null> {
     const { data, error } = await supabase
       .from('pagamentos_transacoes')
       .select('status')
       .eq('id', transacaoId)
       .maybeSingle();
     if (error) throw error;
-    return (data?.status as any) ?? null;
+    return (data?.status as StatusTransacao | undefined) ?? null;
   },
 
   /** Subconjunto público (cliente/checkout) — via RPC, sem expor a chave. */

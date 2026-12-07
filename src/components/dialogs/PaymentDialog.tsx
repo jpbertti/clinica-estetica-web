@@ -209,7 +209,7 @@ export function PaymentDialog({
         resgatou = true;
       }
       await onConfirm(payload);
-    } catch (e: any) {
+    } catch (e) {
       if (resgatou && appointment) {
         await fidelidadeRepo.desfazerResgate(appointment.id).catch(() => {});
       }

@@ -35,7 +35,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Turnstile } from '@/components/auth/Turnstile';
 import { ImagemLateral } from '@/components/auth/AuthLayout';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
-import { humanizeError } from '@/lib/errors';
+import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 
 function slugify(s: string) {
@@ -188,7 +188,7 @@ export default function CadastroClinicaPage() {
         setPlanos(list);
         setPrecosCiclo(precos);
         if (list.length > 0) setPlanoId((atual) => (atual && list.some((p) => p.id === atual) ? atual : list[0].id));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('reg.loadPlansError')));
       } finally {
         setLoadingPlanos(false);
@@ -363,17 +363,18 @@ export default function CadastroClinicaPage() {
         captchaToken,
         aceiteVersao: VERSAO_TERMOS_CLINICA,
       }));
-    } catch (e: any) {
+    } catch (e) {
       const msg = humanizeError(e, t('reg.submitError'));
       toast.error(msg);
       // O token do CAPTCHA vale uma vez: monta o widget de novo.
       setCaptchaToken(null);
       setCaptchaKey((k) => k + 1);
       // E-mail ou slug em uso: volta ao passo do campo, com o erro nele.
-      if (e?.code === 'invalid_email' || e?.code === 'weak_password' || msg.includes('E-mail')) {
-        setErrors({ [e?.code === 'weak_password' ? 'ownerPassword' : 'ownerEmail']: msg });
+      const { code } = lerErro(e);
+      if (code === 'invalid_email' || code === 'weak_password' || msg.includes('E-mail')) {
+        setErrors({ [code === 'weak_password' ? 'ownerPassword' : 'ownerEmail']: msg });
         setStep(1);
-      } else if (e?.code === 'invalid_slug' || msg.includes('Slug')) {
+      } else if (code === 'invalid_slug' || msg.includes('Slug')) {
         setErrors({ clinicaSlug: msg });
         setStep(2);
       }

@@ -20,6 +20,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
+import type { EstadoPagamento } from '@/types/navegacao';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -35,18 +36,18 @@ function abrirPagina(link: string) {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const t = useT();
-  const stateData = (useLocation().state as any) ?? {};
+  const stateData: EstadoPagamento = (useLocation().state as EstadoPagamento | null) ?? {};
   const data = stateData.bookingData;
-  const appointmentId = stateData.appointmentId as string | undefined;
+  const appointmentId = stateData.appointmentId;
   // Para onde ir após aprovar (ex.: vindo do /detalhes-agendamento → /agenda).
   // Sem isso, segue o fluxo padrão de novo agendamento (tela de sucesso).
-  const successTo = stateData.successTo as string | undefined;
-  const clinicaId = stateData.clinicaId as string | undefined;
+  const successTo = stateData.successTo;
+  const clinicaId = stateData.clinicaId;
 
   // Config de pagamento da clínica (meios aceitos + sinal). Vem no state ou é
   // buscada via RPC público; fallback permissivo se indisponível.
   const [cfg, setCfg] = useState<PagamentoConfigPublico | null>(
-    (stateData.payCfg as PagamentoConfigPublico | undefined) ?? null,
+    stateData.payCfg ?? null,
   );
   useEffect(() => {
     if (cfg || !clinicaId) return;
@@ -279,7 +280,7 @@ export default function CheckoutPage() {
       }
 
       semPagamentoOnline();
-    } catch (e: any) {
+    } catch (e) {
       await desfazerResgate();
       toast.error(humanizeError(e, t('chk.payError')));
     } finally {

@@ -41,7 +41,7 @@ export default function AdminEditProcedimentoPage() {
       if (!model && id) {
         try {
           model = await servicesRepo.getById(id);
-        } catch (e: any) {
+        } catch (e) {
           toast.error(humanizeError(e, t('procf.loadError')));
         }
       }
@@ -99,7 +99,7 @@ export default function AdminEditProcedimentoPage() {
       });
       toast.success(t('procf.updated'));
       navigate('/admin/servicos');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.updateError')));
     } finally {
       setSaving(false);

@@ -126,7 +126,7 @@ export default function AdminLembretesPage() {
         antecedencia_horas: config.antecedenciaHoras,
       });
       toast.success(t('lem.saved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);

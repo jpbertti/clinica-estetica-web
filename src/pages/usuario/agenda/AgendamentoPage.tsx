@@ -4,7 +4,13 @@ import { Check, ChevronLeft, ChevronRight, Clock, Search, UserX } from 'lucide-r
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
-import { professionalsRepo, type OccupiedTime } from '@/repositories/professionals';
+import {
+  professionalsRepo,
+  type HorarioClinicaRow,
+  type HorarioTrabalhoRow,
+  type OccupiedTime,
+} from '@/repositories/professionals';
+import { diaAberto } from '@/features/horarios/horarioUtils';
 import type {
   PacoteTemplateModel,
   ProfessionalModel,
@@ -63,8 +69,8 @@ export default function AgendamentoPage() {
   const [loadingTimes, setLoadingTimes] = useState(false);
   const [timeSlots, setTimeSlots] = useState<Slot[]>([]);
 
-  const [clinicConfigMap, setClinicConfigMap] = useState<Record<number, any>>({});
-  const [profWorkMap, setProfWorkMap] = useState<Record<number, any> | null>(null);
+  const [clinicConfigMap, setClinicConfigMap] = useState<Record<number, HorarioClinicaRow>>({});
+  const [profWorkMap, setProfWorkMap] = useState<Record<number, HorarioTrabalhoRow> | null>(null);
   const [blockedDaysInMonth, setBlockedDaysInMonth] = useState<Set<number>>(new Set());
   // Validação: precisa escolher o profissional ANTES de selecionar a data.
   const [profError, setProfError] = useState(false);
@@ -92,7 +98,7 @@ export default function AgendamentoPage() {
     if (selectedDate.toDateString() !== now.toDateString()) return;
 
     const duration = state.service?.duracaoMinutos ?? 60;
-    const isOpen = (cfg: any) => !!cfg && cfg.fechado !== true;
+    const isOpen = diaAberto;
 
     for (let offset = 0; offset <= 7; offset++) {
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
@@ -140,7 +146,7 @@ export default function AgendamentoPage() {
         } else if (clinicaId) {
           setProfessionals(await professionalsRepo.list(clinicaId));
         }
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('bk.loadProfsError')));
       } finally {
         setLoadingProfs(false);
@@ -157,8 +163,8 @@ export default function AgendamentoPage() {
     (async () => {
       try {
         const hours = await professionalsRepo.getWorkingHours(selectedProf.id, clinicaId);
-        const map: Record<number, any> = {};
-        hours.forEach((h: any) => {
+        const map: Record<number, HorarioTrabalhoRow> = {};
+        hours.forEach((h) => {
           map[h.dia_semana] = h;
         });
         setProfWorkMap(map);
@@ -182,7 +188,7 @@ export default function AgendamentoPage() {
           selectedDate.getMonth() + 1
         );
         const days = new Set<number>();
-        blocks.forEach((b: any) => {
+        blocks.forEach((b) => {
           if (b.dia_todo) {
             const d = new Date(b.data + 'T00:00:00');
             days.add(d.getDate());
@@ -221,14 +227,14 @@ export default function AgendamentoPage() {
         );
         const work = profData.work;
         const lunchData = profData.lunch;
-        const blocks = profData.blocks as any[];
+        const blocks = profData.blocks;
 
         let baseStart: string | undefined;
         let baseEnd: string | undefined;
 
         // Dia aberto = config existe e NÃO está explicitamente fechada
         // (`fechado === true`). null/undefined/false → aberto.
-        const isOpen = (cfg: any) => !!cfg && cfg.fechado !== true;
+        const isOpen = diaAberto;
         const profOpen = isOpen(work);
         const clinicOpen = isOpen(clinicConfigMap[dow]);
 
@@ -269,7 +275,7 @@ export default function AgendamentoPage() {
 
         const allOccupied: OccupiedTime[] = await occupiedPromise;
 
-        blocks.forEach((b: any) => {
+        blocks.forEach((b) => {
           if (b.dia_todo) return;
           if (b.hora_inicio && b.hora_fim) {
             const start = professionalsRepo.parseTimeToDate(b.hora_inicio, selectedDate);
@@ -446,7 +452,7 @@ export default function AgendamentoPage() {
   const diaIndisponivel = (d: Date) => {
     if (d < today) return true;
     const dow = d.getDay();
-    const fechado = (cfg: any) => !!cfg && cfg.fechado === true;
+    const fechado = (cfg: { fechado: boolean | null } | null | undefined) => !!cfg && cfg.fechado === true;
     const profHasData = !!selectedProf && !!profWorkMap && Object.keys(profWorkMap).length > 0;
     const clinicHasData = Object.keys(clinicConfigMap).length > 0;
     let isClosed = false;

@@ -17,8 +17,6 @@ import {
   Star,
   XCircle, CalendarX } from 'lucide-react';
 import type {
-  AppointmentModel,
-  EvaluationModel,
   FichaAnamneseModel,
   FotoSessaoModel,
   TermoAssinadoModel,
@@ -43,6 +41,7 @@ import { Button } from '@/components/ui/Button';
 import { COLOR_ACCENT, COLOR_ERROR, COLOR_INFO, COLOR_PRIMARY } from '@/theme/tokens';
 import { Avatar } from '@/components/common/Avatar';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
+import type { EstadoAgendamento } from '@/types/navegacao';
 
 
 function fmtTime(d: Date) {
@@ -61,9 +60,7 @@ export default function DetalhesAgendamentoPage() {
   const formatFullDate = (d: Date) =>
     new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
   const { state } = useLocation();
-  const stateAppt = (state as any)?.appointment as
-    | (AppointmentModel & { evaluation?: EvaluationModel | null })
-    | undefined;
+  const stateAppt = (state as EstadoAgendamento | null)?.appointment;
   const [appointment, setAppointment] = useState(stateAppt);
   const { nomeComercial, endereco, cidade, uf, logoUrl, telefoneFixo, whatsapp } = useAppConfig();
   // Contato da clínica DO agendamento (pode diferir da clínica ativa). Sempre

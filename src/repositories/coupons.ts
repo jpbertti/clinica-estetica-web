@@ -1,8 +1,8 @@
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
+import type { Tables, TablesUpdate } from '@/types/database';
 import type { CicloCobranca, CupomModel, CupomTipo } from '@/types/models';
 
-const map = (row: any): CupomModel => ({
+const map = (row: Tables<'cupons'>): CupomModel => ({
   id: row.id,
   codigo: row.codigo,
   tipo: row.tipo as CupomTipo,
@@ -14,7 +14,7 @@ const map = (row: any): CupomModel => ({
   usos: row.usos ?? 0,
   duracaoCobrancas: row.duracao_cobrancas === undefined ? 1 : row.duracao_cobrancas,
   planosIds: row.planos_ids?.length ? row.planos_ids : null,
-  ciclos: row.ciclos?.length ? row.ciclos : null,
+  ciclos: row.ciclos?.length ? (row.ciclos as CicloCobranca[]) : null,
   criadoEm: row.criado_em,
 });
 

@@ -79,7 +79,7 @@ export default function AdminFidelidadePage() {
         setServices(svcs);
         setProducts(prods);
         setPendingDelete([]);
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('common.errorLoading')));
       } finally {
         setLoading(false);
@@ -154,7 +154,7 @@ export default function AdminFidelidadePage() {
       const rws = await fidelidadeRepo.listRewards(clinicaAtivaId);
       setRewards(rws.map((r) => ({ ...r, _key: r.id })));
       setPendingDelete([]);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

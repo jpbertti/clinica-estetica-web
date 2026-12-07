@@ -44,7 +44,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
     try {
       const list = await clinicasRepo.listMembersOf(clinicaId);
       setMembers(list);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.membersLoadError')));
     } finally {
       setLoading(false);
@@ -66,7 +66,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       });
       toast.success(t('sup.roleUpdated'));
       load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.roleUpdateError')));
     }
   };
@@ -78,7 +78,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       toast.success(`${toRemove.nome} ${t('sup.unlinkedSuffix')}`);
       setToRemove(null);
       load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.unlinkError')));
     }
   };
@@ -236,7 +236,7 @@ function AddMemberModal({
       } else {
         setFound(p);
       }
-    } catch (e: any) {
+    } catch (e) {
       setSearchError(humanizeError(e, t('sup.searchError')));
     } finally {
       setSearching(false);
@@ -254,7 +254,7 @@ function AddMemberModal({
       });
       toast.success(`${found.nome} ${t('sup.linkedSuffix')}`);
       onSaved();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.linkError')));
     } finally {
       setSaving(false);
@@ -287,7 +287,7 @@ function AddMemberModal({
       });
       toast.success(`${novoNome} ${t('sup.createdLinkedSuffix')}`);
       onSaved();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.createUserError')));
     } finally {
       setSaving(false);

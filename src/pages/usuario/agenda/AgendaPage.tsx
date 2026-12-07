@@ -138,7 +138,7 @@ export default function AgendaPage() {
   const updateStatus = async (id: string, status: 'concluido' | 'ausente') => {
     setUpdating(id);
     try {
-      await appointmentsRepo.updateStatus(id, status as any);
+      await appointmentsRepo.updateStatus(id, status);
       await refetch();
     } catch {
       // a linha continua como estava

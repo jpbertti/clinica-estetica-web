@@ -295,10 +295,9 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
     return () => { cancel = true; };
   }, [n.clinicaId]);
 
-  const valorPago =
-    n.tipo === 'pagamento' && n.metadata && typeof (n.metadata as any).valor === 'number'
-      ? ((n.metadata as any).valor as number)
-      : null;
+  const valor = n.metadata?.valor;
+  const valorPago = n.tipo === 'pagamento' && typeof valor === 'number' ? valor : null;
+  const conviteId = n.metadata?.convite_id;
 
   const { titulo, mensagem } = renderNotif(n, lang, t);
 
@@ -338,9 +337,9 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
             <p className="mt-2 whitespace-pre-line text-base text-ink">{mensagem}</p>
 
             {/* Pedido de clínica: aceitar ou recusar aqui mesmo (some depois de respondido). */}
-            {n.tipo === 'vinculo_clinica' && typeof (n.metadata as any)?.convite_id === 'string' && (
+            {n.tipo === 'vinculo_clinica' && typeof conviteId === 'string' && (
               <div className="mt-4">
-                <PedidosVinculoCard pedidoId={(n.metadata as any).convite_id} />
+                <PedidosVinculoCard pedidoId={conviteId} />
               </div>
             )}
 

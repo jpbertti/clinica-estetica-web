@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import type { Json } from '@/types/database';
-import type { ProfileModel } from '@/types/models';
+import type { Database, Json } from '@/types/database';
+import type { ProfileModel, UserType } from '@/types/models';
 import { PERFIL_COLS } from '@/repositories/professionals';
 
 import { enviarImagemPublica } from '@/lib/uploadPublico';
@@ -50,13 +50,26 @@ function sanitizeSearch(search?: string): string {
   return (search ?? '').trim().replace(/[,()]/g, ' ').trim();
 }
 
-const mapClient = (row: any): ProfileModel => ({
+/** Cliente como chega da tabela `perfis` ou das RPCs de busca e listagem. */
+type ClienteLinha = {
+  id: string;
+  nome_completo: string;
+  email?: string | null;
+  telefone?: string | null;
+  tipo?: string | null;
+  cargo?: string | null;
+  avatar_url?: string | null;
+  criado_em?: string | null;
+};
+type ClienteStatsLinha = Database['public']['Functions']['listar_clientes_clinica']['Returns'][number];
+
+const mapClient = (row: ClienteLinha): ProfileModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
   // A busca não traz o e-mail de cliente de outra clínica achado pelo telefone.
   email: emailDeVerdade(row.email),
   telefone: row.telefone,
-  tipo: row.tipo,
+  tipo: row.tipo as UserType,
   cargo: row.cargo,
   avatarUrl: row.avatar_url,
   criadoEm: row.criado_em,
@@ -74,7 +87,7 @@ export const clientsRepo = {
       p_termo: sanitizeSearch(search) || undefined,
     });
     if (error) throw error;
-    return (data ?? []).map((row: any) => ({ ...mapClient(row), vinculado: row.vinculado !== false }));
+    return (data ?? []).map((row) => ({ ...mapClient(row), vinculado: row.vinculado !== false }));
   },
 
   /**
@@ -94,7 +107,7 @@ export const clientsRepo = {
   async meusPedidosVinculo(): Promise<PedidoVinculo[]> {
     const { data, error } = await supabase.rpc('meus_pedidos_vinculo');
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+    return (data ?? []).map((r) => ({
       id: r.id,
       clinicaId: r.clinica_id,
       clinicaNome: r.clinica_nome,
@@ -124,7 +137,7 @@ export const clientsRepo = {
    * Usado em AdminClientesPage. */
   async listWithStats(clinicaId: string): Promise<ClientWithStats[]> {
     const BLOCO = 1000;
-    const rows: any[] = [];
+    const rows: ClienteStatsLinha[] = [];
     for (let de = 0; ; de += BLOCO) {
       const { data, error } = await supabase
         .rpc('listar_clientes_clinica', { p_clinica: clinicaId })
@@ -133,10 +146,9 @@ export const clientsRepo = {
       rows.push(...(data ?? []));
       if (!data || data.length < BLOCO) break;
     }
-    return rows.map((row: any) => ({
+    return rows.map((row) => ({
       ...mapClient(row),
       ativo: row.ativo ?? true,
-      observacoes: row.observacoes,
       ultimoAgendamento: row.ultimo_agendamento ?? null,
       temConcluido: !!row.tem_concluido,
     }));
@@ -183,9 +195,9 @@ export const clientsRepo = {
   async importar(clinicaId: string, linhas: LinhaImportar[]): Promise<ResultadoImportacao[]> {
     const { data, error } = await supabase.rpc('importar_clientes', { p_clinica: clinicaId, p_linhas: linhas as unknown as Json });
     if (error) throw error;
-    return ((data ?? []) as any[]).map((r) => ({
+    return (data ?? []).map((r) => ({
       linha: r.linha,
-      resultado: r.resultado,
+      resultado: r.resultado as ResultadoImportacao['resultado'],
       motivo: r.motivo ?? null,
       clienteId: r.cliente_id ?? null,
     }));

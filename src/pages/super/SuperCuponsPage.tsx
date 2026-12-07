@@ -20,7 +20,7 @@ import { Toggle } from '@/components/ui/Toggle';
 import { currency, dateBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import { humanizeError } from '@/lib/errors';
+import { humanizeError, lerErro } from '@/lib/errors';
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 type Duracao = 'primeira' | 'n' | 'todas';
@@ -112,7 +112,7 @@ export default function SuperCuponsPage() {
       await couponsRepo.update(c.id, { ativo: !c.ativo });
       toast.success(c.ativo ? t('scp.deactivated') : t('scp.activated'));
       recarregar();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('scp.saveError')));
     }
   };
@@ -129,7 +129,7 @@ export default function SuperCuponsPage() {
       await couponsRepo.remove(c.id);
       toast.success(t('scp.deleted'));
       recarregar();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('scp.saveError')));
     }
   };
@@ -384,8 +384,8 @@ function CupomModal({
       toast.success(t('scp.saved'));
       setForm(null);
       onSalvo();
-    } catch (err: any) {
-      if (err?.code === '23505') setErros({ codigo: t('scp.errCodeTaken') });
+    } catch (err) {
+      if (lerErro(err).code === '23505') setErros({ codigo: t('scp.errCodeTaken') });
       else toast.error(humanizeError(err, t('scp.saveError')));
     } finally {
       setSalvando(false);

@@ -322,8 +322,8 @@ Acessibilidade e landing:
 
 ## Fase 7: Manutenção e refatoração (contínuo, por ordem de retorno)
 
-- [ ] **7.1 (S2, S3)** ~~Gerar os tipos com `supabase gen types` e usar `createClient<Database>`.~~ *(parte 1 feita: `src/types/database.ts`, `npm run types:gen`)* Os models passam a derivar de `Tables<'x'>`. Depois, `no-explicit-any` como erro (357 hoje)
-- [ ] **7.2 (S10)** Criar `supabase/functions/_shared/http.ts` com `cors`, `json()` e `withAuth()`. Entra junto com o CORS restrito ao domínio do app nas 6 funções (V2)
+- [x] **7.1 (S2, S3)** ~~Gerar os tipos com `supabase gen types` e usar `createClient<Database>`. Os models passam a derivar de `Tables<'x'>`. Depois, `no-explicit-any` como erro (357 hoje)~~ *(feito: `src/types/database.ts` com `npm run types:gen`; os conversores dos repositórios recebem `Tables<'x'>` ou o tipo do próprio select (`QueryData`); `no-explicit-any` é erro em `src/`, fora testes. As Edge Functions (34 `any`) entram na 7.2)*
+- [ ] **7.2 (S10)** Criar `supabase/functions/_shared/http.ts` com `cors`, `json()` e `withAuth()`. Junto, tirar os `any` das funções e ligar o `no-explicit-any` nelas. Entra junto com o CORS restrito ao domínio do app nas 6 funções (V2)
 - [ ] **7.3 (S8)** Trocar os 44 formatadores locais por `utils/format.ts`
 - [ ] **7.4 (S1, S6)** Um `AgendaScreen` com `escopo` e o hook `useAgenda`. As páginas do admin e da profissional viram cascas. Quebrar os componentes gigantes (`AdminAgendamentosPage`, `ServicosPage`, `AdminDetalhesClientePage`) em subcomponentes e `useReducer`
 - [ ] **7.5 (S11)** Função `unwrap()` + `AppError` nos repositórios. Lint que proíbe importar `lib/supabase` em `pages/` (13 arquivos hoje). Eliminar os 21 `catch {}` vazios

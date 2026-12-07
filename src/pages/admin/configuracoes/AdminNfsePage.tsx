@@ -80,7 +80,7 @@ export default function AdminNfsePage() {
         }
         setNotas(ns);
       })
-      .catch((e: any) => toast.error(humanizeError(e, t('pag.loadError'))))
+      .catch((e: unknown) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,7 +95,7 @@ export default function AdminNfsePage() {
     try {
       await nfseRepo.saveConfig(clinicaAtivaId, cfg);
       toast.success(t('nfse.saved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

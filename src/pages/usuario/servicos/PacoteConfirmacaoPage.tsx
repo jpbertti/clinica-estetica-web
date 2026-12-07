@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
 import { professionalsRepo } from '@/repositories/professionals';
-import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
+import type { ProfessionalModel } from '@/types/models';
 import { currency } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
+import type { EstadoServico } from '@/types/navegacao';
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function PacoteConfirmacaoPage() {
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const location = useLocation();
-  const pacote = (location.state as any)?.pacote as PacoteTemplateModel | undefined;
+  const pacote = (location.state as EstadoServico | null)?.pacote;
 
   const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProf, setSelectedProf] = useState<ProfessionalModel | null>(null);
@@ -41,7 +42,7 @@ export default function PacoteConfirmacaoPage() {
       try {
         const list = await professionalsRepo.listByPackage(pacote.id);
         setProfessionals(list);
-      } catch (e: any) {
+      } catch (e) {
         setError(humanizeError(e, t('bk.loadProfsError')));
       } finally {
         setLoading(false);
@@ -92,7 +93,7 @@ export default function PacoteConfirmacaoPage() {
           doFluxo: true,
         },
       });
-    } catch (e: any) {
+    } catch (e) {
       setError(humanizeError(e, t('cli.pkgc.confirmError')));
     } finally {
       setSaving(false);

@@ -21,7 +21,7 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
   const confirmar = async (nova: Date) => {
     try {
       await appointmentsRepo.reschedule(appointment.id, nova.toISOString());
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('resch.error')));
       throw e;
     }

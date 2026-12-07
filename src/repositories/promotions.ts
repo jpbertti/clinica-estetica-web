@@ -1,8 +1,13 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import type { TablesInsert } from '@/types/database';
 import type { PacoteTemplateModel, PromotionModel, ServiceModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 
-const mapService = (row: any): ServiceModel => ({
+const _consulta = () => supabase.from('promocoes').select(PROMO_SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapService = (row: NonNullable<Linha['servico']>): ServiceModel => ({
   id: row.id,
   nome: row.nome,
   descricao: row.descricao,
@@ -16,7 +21,7 @@ const mapService = (row: any): ServiceModel => ({
   dataFimPromocao: row.data_fim_promocao,
 });
 
-const mapPacote = (row: any): PacoteTemplateModel => ({
+const mapPacote = (row: NonNullable<Linha['pacote']>): PacoteTemplateModel => ({
   id: row.id,
   titulo: row.titulo,
   descricao: row.descricao,
@@ -32,7 +37,7 @@ const mapPacote = (row: any): PacoteTemplateModel => ({
   servicos: [],
 });
 
-const map = (row: any): PromotionModel => ({
+const map = (row: Linha): PromotionModel => ({
   id: row.id,
   titulo: row.titulo,
   subtitulo: row.subtitulo,
@@ -74,18 +79,18 @@ export const promotionsRepo = {
   },
 
   async upsert(clinicaId: string, input: Partial<PromotionModel>) {
-    const payload: Record<string, any> = {
+    const payload: Partial<TablesInsert<'promocoes'>> = {
       id: input.id,
       titulo: input.titulo,
-      subtitulo: input.subtitulo,
-      imagem_url: input.imagemUrl,
+      subtitulo: input.subtitulo ?? undefined,
+      imagem_url: input.imagemUrl ?? undefined,
       servico_id: input.servicoId,
       pacote_id: input.pacoteId,
       ordem: input.ordem,
       ativo: input.ativo,
     };
     if (!input.id) payload.clinica_id = clinicaId;
-    const { error } = await supabase.from('promocoes').upsert(payload);
+    const { error } = await supabase.from('promocoes').upsert(payload as TablesInsert<'promocoes'>);
     if (error) throw error;
   },
 

@@ -131,7 +131,7 @@ export default function AdminAddEditProdutoPage() {
       });
       toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
       navigate('/admin/produtos');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

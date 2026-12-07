@@ -49,7 +49,7 @@ export default function ModeloTermoEditorPage() {
           setConteudo(m.conteudo);
           setCompartilhado(m.compartilhado ?? true);
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -75,7 +75,7 @@ export default function ModeloTermoEditorPage() {
         await termosModeloRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado });
         toast.success(t('mod.saved'));
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);

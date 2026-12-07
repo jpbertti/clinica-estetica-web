@@ -121,7 +121,7 @@ export default function ProfissionalConfigAgendaPage() {
         });
       } catch {/* não bloqueia */}
       toast.success(tr('prof.config.hoursSaved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);
@@ -152,7 +152,7 @@ export default function ProfissionalConfigAgendaPage() {
         });
       } catch {/* não bloqueia */}
       toast.success(tr('prof.config.lunchSaved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);
@@ -166,7 +166,7 @@ export default function ProfissionalConfigAgendaPage() {
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
       toast.success(tr('prof.config.blockRemoved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('prof.config.removeError')));
     }
   };

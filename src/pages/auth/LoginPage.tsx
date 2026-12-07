@@ -7,8 +7,9 @@ import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
-import { humanizeError } from '@/lib/errors';
+import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import type { EstadoLogin } from '@/types/navegacao';
 
 type Erros = Partial<Record<'email' | 'senha', string>>;
 
@@ -17,8 +18,8 @@ export default function LoginPage() {
   const location = useLocation();
   // Quando o login foi acionado a partir de outra tela (ex.: agendamento),
   // voltamos pra lá após autenticar, preservando o estado de navegação.
-  const from = (location.state as any)?.from as string | undefined;
-  const fromState = (location.state as any)?.fromState;
+  const from = (location.state as EstadoLogin | null)?.from;
+  const fromState = (location.state as EstadoLogin | null)?.fromState;
   const login = useAuth((s) => s.login);
   const isAdmin = useAuth((s) => s.isAdmin);
   const isProfissional = useAuth((s) => s.isProfissional);
@@ -70,8 +71,8 @@ export default function LoginPage() {
         // lista de clínicas (a raiz `/` agora é a landing pública).
         navigate(from ?? '/clinicas', { replace: true, state: fromState });
       }
-    } catch (err: any) {
-      const raw = (err?.message ?? '').toLowerCase();
+    } catch (err) {
+      const raw = lerErro(err).msg.toLowerCase();
       const friendly =
         raw.includes('invalid login credentials') ||
         raw.includes('invalid credentials') ||

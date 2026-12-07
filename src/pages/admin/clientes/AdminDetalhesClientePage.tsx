@@ -30,6 +30,7 @@ import {
   termosAssinadosRepo,
   fotosAntesDepoisRepo,
 } from '@/repositories';
+import type { CompraCliente } from '@/repositories/products';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
@@ -119,7 +120,7 @@ export default function AdminDetalhesClientePage() {
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<(ProfileModel & { observacoes?: string | null; ativo?: boolean }) | null>(null);
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<CompraCliente[]>([]);
   const [packages, setPackages] = useState<PacoteContratadoModel[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationModel[]>([]);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
@@ -129,7 +130,7 @@ export default function AdminDetalhesClientePage() {
   // dialogs
   const [actionAppt, setActionAppt] = useState<AppointmentModel | null>(null);
   const [evaluationDetail, setEvaluationDetail] = useState<EvaluationModel | null>(null);
-  const [productDetail, setProductDetail] = useState<any | null>(null);
+  const [productDetail, setProductDetail] = useState<CompraCliente | null>(null);
   const [packageDetail, setPackageDetail] = useState<PacoteContratadoModel | null>(null);
   const [packageAppts, setPackageAppts] = useState<AppointmentModel[]>([]);
   const [packageApptsLoading, setPackageApptsLoading] = useState(false);
@@ -150,7 +151,7 @@ export default function AdminDetalhesClientePage() {
         termosAssinadosRepo.listByClient(id).catch(() => []),
         fotosAntesDepoisRepo.listByClient(id).catch(() => []),
       ]);
-      setClient(c as any);
+      setClient(c);
       setAppointments(ags);
       setEvaluations(evs);
       setPackages(pks);
@@ -158,7 +159,7 @@ export default function AdminDetalhesClientePage() {
       setFichas(fchs);
       setTermos(trms);
       setFotos(fts);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('clidet.loadError')));
     } finally {
       setLoading(false);
@@ -176,7 +177,7 @@ export default function AdminDetalhesClientePage() {
     try {
       const list = await appointmentsRepo.listByPackageContract(pkg.id);
       setPackageAppts(list);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('clidet.loadSessionsError')));
     } finally {
       setPackageApptsLoading(false);
@@ -506,7 +507,7 @@ function ApptInfo({ label, value, children }: { label: string; value?: string; c
   );
 }
 
-function ProductsList({ products, onOpenDetail }: { products: any[]; onOpenDetail: (p: any) => void }) {
+function ProductsList({ products, onOpenDetail }: { products: CompraCliente[]; onOpenDetail: (p: CompraCliente) => void }) {
   const t = useT();
   if (products.length === 0)
     return <EmptyState icon={<ShoppingBag className="h-10 w-10" />} title={t('clidet.noProducts')} />;
@@ -698,7 +699,7 @@ function EvaluationDetailModal({
   );
 }
 
-function ProductDetailModal({ product, onClose }: { product: any | null; onClose: () => void }) {
+function ProductDetailModal({ product, onClose }: { product: CompraCliente | null; onClose: () => void }) {
   const t = useT();
   return (
     <Modal
@@ -823,7 +824,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
       ]);
       setSaldo(s);
       setTrans(tr);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.errorLoading')));
     } finally {
       setLoading(false);
@@ -845,7 +846,7 @@ function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; cliente
       setPts('');
       setMotivo('');
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setBusy(false);

@@ -184,13 +184,14 @@ function metaEntries(meta: Record<string, unknown>): [string, unknown][] {
 }
 
 type ChangeItem = { field: string; old: string; new: string };
-function extractChanges(meta: Record<string, any> | null): ChangeItem[] {
+function extractChanges(meta: Record<string, unknown> | null): ChangeItem[] {
   if (!meta) return [];
-  const raw = (meta['changes'] ?? meta['alteracoes']) as any[];
+  const raw: unknown = meta['changes'] ?? meta['alteracoes'];
   if (!Array.isArray(raw)) return [];
   return raw
-    .map((c) => {
-      if (!c || typeof c !== 'object') return null;
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null;
+      const c = item as Record<string, unknown>;
       const oldV = c.old ?? c.antigo ?? c.de;
       const newV = c.new ?? c.novo ?? c.para;
       if (String(oldV) === String(newV)) return null;

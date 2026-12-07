@@ -67,7 +67,7 @@ export default function AdminPagamentosPage() {
         setCfg(rest);
         setSinalTexto(String(rest.percentualSinal ?? 50));
       })
-      .catch((e: any) => toast.error(humanizeError(e, t('pag.loadError'))))
+      .catch((e: unknown) => toast.error(humanizeError(e, t('pag.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,7 +120,7 @@ export default function AdminPagamentosPage() {
       setCfg(savedRest);
       setSinalTexto(String(savedRest.percentualSinal ?? 50));
       toast.success(t('pag.saved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

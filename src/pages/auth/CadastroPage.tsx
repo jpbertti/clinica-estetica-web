@@ -54,7 +54,7 @@ export default function CadastroPage() {
       await register({ nome, email: email.trim(), telefone: unmasked, password });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setCriada(true);
-    } catch (err: any) {
+    } catch (err) {
       setError(humanizeError(err, t('auth.register.fail')));
     } finally {
       setLoading(false);

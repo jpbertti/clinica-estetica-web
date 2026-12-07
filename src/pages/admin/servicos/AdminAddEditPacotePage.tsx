@@ -92,7 +92,7 @@ export default function AdminAddEditPacotePage() {
         ]);
         setServices(s);
         setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome })));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('pacf.loadError')));
       } finally {
         setLoading(false);
@@ -196,7 +196,7 @@ export default function AdminAddEditPacotePage() {
           return;
         }
         const created = await packagesRepo.createTemplate(clinicaAtivaId, payload);
-        const newId = (created as any).id;
+        const newId = created.id;
         if (newId) {
           await packagesRepo.replaceTemplateServices(
             newId,
@@ -206,7 +206,7 @@ export default function AdminAddEditPacotePage() {
         toast.success(t('pacf.created'));
       }
       navigate('/admin/servicos?aba=pacotes');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacf.saveError')));
     } finally {
       setSaving(false);

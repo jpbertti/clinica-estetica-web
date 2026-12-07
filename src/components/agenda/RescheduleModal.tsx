@@ -24,7 +24,7 @@ interface Props {
 export function RescheduleModal({ appointment, restricted, onClose }: Props) {
   const t = useT();
   const navigate = useNavigate();
-  const { whatsapp } = useAppConfig() as any;
+  const whatsapp = useAppConfig((s) => s.whatsapp) ?? undefined;
 
   if (restricted) {
     return <RestrictedPanel appointment={appointment} whatsapp={whatsapp} onClose={onClose} />;
@@ -44,7 +44,7 @@ export function RescheduleModal({ appointment, restricted, onClose }: Props) {
       onConfirm={async (nova) => {
         try {
           await appointmentsRepo.reagendarComoCliente(appointment.id, nova.toISOString());
-        } catch (e: any) {
+        } catch (e) {
           const key = clientApptErrorKey(e);
           toast.error(key ? t(key) : humanizeError(e, t('resch.error')));
           throw e;

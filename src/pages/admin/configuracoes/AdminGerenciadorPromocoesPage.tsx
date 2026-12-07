@@ -80,7 +80,7 @@ export default function AdminGerenciadorPromocoesPage() {
       setServices(svcs);
       setPacotes(pkgs);
       setPendingDeletions(new Set());
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('promo.loadError')));
     } finally {
       setLoading(false);
@@ -179,7 +179,7 @@ export default function AdminGerenciadorPromocoesPage() {
       }
       toast.success(t('promo.saved'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

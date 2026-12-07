@@ -55,7 +55,7 @@ export default function ModelosTermoPage() {
       await termosModeloRepo.seedDefault(clinicaAtivaId);
       toast.success(t('mod.termo.defaultCreated'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.termo.defaultError')));
     } finally {
       setBusy(false);
@@ -72,7 +72,7 @@ export default function ModelosTermoPage() {
       });
       toast.success(t('mod.copiedToMine'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.duplicateError')));
     } finally {
       setBusy(false);
@@ -92,7 +92,7 @@ export default function ModelosTermoPage() {
       await termosModeloRepo.setAtivo(m.id, false);
       toast.success(t('mod.inactivated'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.inactivateError')));
     } finally {
       setBusy(false);

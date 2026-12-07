@@ -145,7 +145,7 @@ export default function ProfissionalAgendaPage() {
         ),
       ]);
       const set = new Set<string>();
-      blocks.forEach((b: any) => { if (b.dia_todo) set.add(b.data); });
+      blocks.forEach((b) => { if (b.dia_todo) set.add(b.data); });
       return { days, blockedDays: set };
     },
   });
@@ -173,7 +173,7 @@ export default function ProfissionalAgendaPage() {
       }
 
       const blocks = await professionalsRepo.getProfessionalBlocksAndLunch(cId, uId, selectedDate);
-      const lunchRaw = blocks.lunch as any;
+      const lunchRaw = blocks.lunch;
       let lunchVal: LunchTime | null = null;
       if (lunchRaw?.hora_inicio && lunchRaw?.hora_fim) {
         const [ih, im] = lunchRaw.hora_inicio.split(':').map((n: string) => parseInt(n, 10));
@@ -300,7 +300,7 @@ export default function ProfissionalAgendaPage() {
         appointmentId: appt.id,
         newStatus,
         appointmentSnapshot: appt,
-        paymentData: paymentData as Record<string, any> | undefined,
+        paymentData,
         descontoAplicadoPor: userId,
         activeCaixaId,
         comissaoPercentualProfissional: comissao,
@@ -311,7 +311,7 @@ export default function ProfissionalAgendaPage() {
 
       toast.success(tr('common.updated'));
       await loadAppointments();
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
       toast.error(humanizeError(e, tr('common.updateError')));
     }
@@ -420,7 +420,7 @@ export default function ProfissionalAgendaPage() {
         await sendStatusNotifications(appt, newStatus, result);
         toast.success(tr('agenda.pkgPaid'));
         await loadAppointments();
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, tr('agenda.pkgPayError')));
       }
       setPaymentTarget(null);
@@ -439,7 +439,7 @@ export default function ProfissionalAgendaPage() {
       toast.success(tr('agenda.markedUnpaid'));
       setUnpaidTarget(null);
       await loadAppointments();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.updateError')));
     }
   };
@@ -807,7 +807,7 @@ export default function ProfissionalAgendaPage() {
         criadoPor: userId,
       });
       toast.success(tr('agenda.nfseRegistered'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('agenda.nfseError')));
     }
   }
