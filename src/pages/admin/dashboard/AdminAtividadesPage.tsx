@@ -84,7 +84,7 @@ export default function AdminAtividadesPage() {
     );
     try {
       await dashboardRepo.markActivityRead(id);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('notif.markReadError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
@@ -98,7 +98,7 @@ export default function AdminAtividadesPage() {
     );
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaAtivaId);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('notif.markAllError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });

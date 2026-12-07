@@ -1,15 +1,24 @@
 import { supabase } from '@/lib/supabase';
+import type { Json, Tables, TablesInsert } from '@/types/database';
 import type { EvaluationModel } from '@/types/models';
 
-const map = (row: any): EvaluationModel => ({
+/** Lista de textos guardada em coluna JSON (tags, fotos). */
+export const textos = (j: Json | null | undefined): string[] => (Array.isArray(j) ? j.map(String) : []);
+
+type AvaliacaoLinha = Tables<'avaliacoes'> & {
+  agendamentos?: { data_hora: string; servicos: { nome: string } | null } | null;
+  profissional?: { nome_completo: string } | null;
+};
+
+const map = (row: AvaliacaoLinha): EvaluationModel => ({
   id: row.id,
   agendamentoId: row.agendamento_id,
   clienteId: row.cliente_id,
   profissionalId: row.profissional_id,
   nota: row.nota,
   comentario: row.comentario,
-  tags: row.tags ?? [],
-  fotos: row.fotos ?? [],
+  tags: textos(row.tags),
+  fotos: textos(row.fotos),
   criadoEm: row.criado_em,
   serviceName: row.agendamentos?.servicos?.nome,
   appointmentDate: row.agendamentos?.data_hora,
@@ -23,7 +32,7 @@ export const evaluationsRepo = {
       .select(`
         *,
         agendamentos:agendamento_id ( data_hora, servicos ( nome ) ),
-        profissional:profissional_id ( nome_completo )
+        profissional:perfis!profissional_id( nome_completo )
       `)
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false });
@@ -37,7 +46,7 @@ export const evaluationsRepo = {
       .select(`
         *,
         agendamentos:agendamento_id ( data_hora, servicos ( nome ) ),
-        cliente:cliente_id ( nome_completo )
+        cliente:perfis!cliente_id( nome_completo )
       `)
       .eq('profissional_id', profissionalId)
       .order('criado_em', { ascending: false });
@@ -52,14 +61,14 @@ export const evaluationsRepo = {
       p_limit: limit,
     });
     if (error) throw error;
-    return (data ?? []).map((row: any) => ({
+    return (data ?? []).map((row) => ({
       id: row.id,
       agendamentoId: '',
       clienteId: '',
       profissionalId: '',
       nota: row.nota,
       comentario: row.comentario,
-      tags: row.tags ?? [],
+      tags: textos(row.tags),
       fotos: [],
       criadoEm: row.criado_em,
       serviceName: row.servico_nome,
@@ -80,7 +89,7 @@ export const evaluationsRepo = {
   },
 
   async upsert(input: Partial<EvaluationModel>) {
-    const payload: Record<string, any> = {
+    const payload: Partial<TablesInsert<'avaliacoes'>> = {
       id: input.id,
       agendamento_id: input.agendamentoId,
       cliente_id: input.clienteId,
@@ -99,7 +108,7 @@ export const evaluationsRepo = {
         .maybeSingle();
       if (ag?.clinica_id) payload.clinica_id = ag.clinica_id;
     }
-    const { error } = await supabase.from('avaliacoes').upsert(payload);
+    const { error } = await supabase.from('avaliacoes').upsert(payload as TablesInsert<'avaliacoes'>);
     if (error) throw error;
   },
 };

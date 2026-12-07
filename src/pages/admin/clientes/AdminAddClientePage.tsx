@@ -102,7 +102,7 @@ export default function AdminAddClientePage() {
       });
       setSalvouSemEmail(semEmail);
       setCredentialsOpen(true);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('cliadd.createError')));
     } finally {
       setSaving(false);

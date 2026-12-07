@@ -79,7 +79,7 @@ export default function TermoAssinarPage() {
           if (!found) { if (!cancel) setErro(tr('termo.notFound')); return; }
           if (!cancel) setTermo(found);
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, tr('pag.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -129,7 +129,7 @@ export default function TermoAssinarPage() {
         .catch(() => { /* best-effort */ });
       toast.success(tr('termo.saved'));
       navigate(`${basePath}/termo/${created.id}`, { replace: true });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('common.saveError')));
     } finally {
       setSaving(false);

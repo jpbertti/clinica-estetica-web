@@ -49,7 +49,7 @@ export default function AdminProfessionalLunchPage() {
                   : null,
           })),
         );
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('pacf.loadError')));
       } finally {
         setLoading(false);
@@ -78,7 +78,7 @@ export default function AdminProfessionalLunchPage() {
       );
       toast.success(t('profl.saved'));
       navigate(-1);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

@@ -16,9 +16,11 @@ export default function AdminNovoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   // Encaixe vindo da Lista de espera: pré-seleciona cliente e serviço.
-  const waitlist = (useLocation().state as any)?.waitlist as
-    | { clienteId?: string; clienteNome?: string; servicoId?: string | null; profissionalId?: string | null }
-    | undefined;
+  const waitlist = (
+    useLocation().state as {
+      waitlist?: { clienteId?: string; clienteNome?: string; servicoId?: string | null; profissionalId?: string | null };
+    } | null
+  )?.waitlist;
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const clinicasAcessiveis = useAuth((s) => s.clinicasAcessiveis);
   const [step, setStep] = useState<Step>('procedure');
@@ -48,7 +50,7 @@ export default function AdminNovoAgendamentoPage() {
         ]);
         setServices(s);
         setPackages(p);
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('anovoag.loadProcError')));
       } finally {
         setLoadingProcedures(false);
@@ -88,7 +90,7 @@ export default function AdminNovoAgendamentoPage() {
       try {
         const all = await clientsRepo.list(clientSearch.trim() || undefined, clinicaAtivaId);
         setClients(all.slice(0, 30));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('anovoag.loadClientsError')));
       } finally {
         setLoadingClients(false);
@@ -173,7 +175,7 @@ export default function AdminNovoAgendamentoPage() {
         try {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
           toast.success(t('novoag.requestSentToast'));
-        } catch (e: any) {
+        } catch (e) {
           toast.error(humanizeError(e, t('novoag.requestError')));
           throw e;
         }

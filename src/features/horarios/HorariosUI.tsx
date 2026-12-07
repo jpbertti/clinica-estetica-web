@@ -238,7 +238,7 @@ export function NovoBloqueioModal({
     setSaving(true);
     try {
       await onSalvar({ data, diaTodo, horaInicio, horaFim, motivo: motivo.trim() });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('prof.config.createBlockError')));
     } finally {
       setSaving(false);

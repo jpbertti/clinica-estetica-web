@@ -157,13 +157,14 @@ function fieldLabel(field: string, t: TFunc): string {
 }
 
 type ChangeItem = { field: string; old: string; new: string };
-function extractChanges(metadata?: Record<string, any> | null): ChangeItem[] {
+function extractChanges(metadata?: Record<string, unknown> | null): ChangeItem[] {
   if (!metadata) return [];
-  const raw = (metadata['changes'] ?? metadata['alteracoes']) as any[];
+  const raw: unknown = metadata['changes'] ?? metadata['alteracoes'];
   if (!Array.isArray(raw)) return [];
   return raw
-    .map((c) => {
-      if (!c || typeof c !== 'object') return null;
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return null;
+      const c = item as Record<string, unknown>;
       const oldV = c.old ?? c.antigo ?? c.de ?? '-';
       const newV = c.new ?? c.novo ?? c.para ?? '-';
       if (String(oldV) === String(newV)) return null;

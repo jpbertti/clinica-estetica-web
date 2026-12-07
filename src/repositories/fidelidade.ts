@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables, TablesInsert } from '@/types/database';
 import { t } from '@/i18n';
 import type {
   FidelidadeConfigModel,
@@ -8,7 +9,7 @@ import type {
   FidelidadeTransacaoModel,
 } from '@/types/models';
 
-const mapConfig = (row: any, clinicaId: string): FidelidadeConfigModel => ({
+const mapConfig = (row: Tables<'fidelidade_config'> | null, clinicaId: string): FidelidadeConfigModel => ({
   clinicaId: row?.clinica_id ?? clinicaId,
   ativo: row?.ativo ?? false,
   pontosPorReal: Number(row?.pontos_por_real ?? 0),
@@ -17,13 +18,13 @@ const mapConfig = (row: any, clinicaId: string): FidelidadeConfigModel => ({
   incluiPacotes: row?.inclui_pacotes ?? false,
 });
 
-const mapReward = (row: any): FidelidadeRecompensaModel => ({
+const mapReward = (row: Tables<'fidelidade_recompensas'>): FidelidadeRecompensaModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   titulo: row.titulo,
   descricao: row.descricao ?? null,
   pontosCusto: Number(row.pontos_custo ?? 0),
-  tipo: row.tipo,
+  tipo: row.tipo as FidelidadeRecompensaTipo,
   valor: row.valor != null ? Number(row.valor) : null,
   servicoId: row.servico_id ?? null,
   produtoId: row.produto_id ?? null,
@@ -31,10 +32,10 @@ const mapReward = (row: any): FidelidadeRecompensaModel => ({
   ordem: Number(row.ordem ?? 0),
 });
 
-const mapTrans = (row: any): FidelidadeTransacaoModel => ({
+const mapTrans = (row: Tables<'fidelidade_transacoes'>): FidelidadeTransacaoModel => ({
   id: row.id,
   pontos: Number(row.pontos ?? 0),
-  tipo: row.tipo,
+  tipo: row.tipo as FidelidadeTransacaoModel['tipo'],
   origem: row.origem,
   descricao: row.descricao ?? null,
   criadoEm: row.criado_em,
@@ -106,7 +107,7 @@ export const fidelidadeRepo = {
   },
 
   async upsertReward(clinicaId: string, input: Partial<FidelidadeRecompensaModel>): Promise<void> {
-    const payload: Record<string, any> = {
+    const payload: Partial<TablesInsert<'fidelidade_recompensas'>> = {
       id: input.id,
       titulo: input.titulo,
       descricao: input.descricao ?? null,
@@ -120,7 +121,9 @@ export const fidelidadeRepo = {
       atualizado_em: new Date().toISOString(),
     };
     if (!input.id) payload.clinica_id = clinicaId;
-    const { error } = await supabase.from('fidelidade_recompensas').upsert(payload);
+    const { error } = await supabase
+      .from('fidelidade_recompensas')
+      .upsert(payload as TablesInsert<'fidelidade_recompensas'>);
     if (error) throw error;
   },
 
@@ -210,16 +213,18 @@ export const fidelidadeRepo = {
       .select('clinica_id, saldo')
       .eq('cliente_id', clienteId);
     if (error) throw error;
-    const rows = (data ?? []).filter((r: any) => Number(r.saldo) !== 0);
+    const rows = (data ?? []).flatMap((r) =>
+      r.clinica_id && Number(r.saldo) !== 0 ? [{ clinica_id: r.clinica_id, saldo: r.saldo }] : [],
+    );
     if (rows.length === 0) return [];
-    const ids = rows.map((r: any) => r.clinica_id);
+    const ids = rows.map((r) => r.clinica_id);
     const { data: clinicas } = await supabase
       .from('clinicas')
       .select('id, nome_comercial')
       .in('id', ids);
-    const nameById = new Map((clinicas ?? []).map((c: any) => [c.id, c.nome_comercial]));
+    const nameById = new Map((clinicas ?? []).map((c) => [c.id, c.nome_comercial]));
     return rows
-      .map((r: any) => ({
+      .map((r) => ({
         clinicaId: r.clinica_id,
         clinicaNome: nameById.get(r.clinica_id) ?? t('common.clinica'),
         saldo: Number(r.saldo ?? 0),

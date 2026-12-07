@@ -1,13 +1,14 @@
 import { supabase } from '@/lib/supabase';
-import type { NfseConfigModel, NfseNotaModel, NfseStatus } from '@/types/models';
+import type { Tables } from '@/types/database';
+import type { NfseAmbiente, NfseConfigModel, NfseNotaModel, NfseStatus } from '@/types/models';
 
 export type AcaoNfse = 'emitir' | 'consultar' | 'cancelar';
 
-const mapConfig = (row: any): NfseConfigModel => ({
+const mapConfig = (row: Tables<'nfse_config'>): NfseConfigModel => ({
   clinicaId: row.clinica_id,
   ativo: !!row.ativo,
   provedor: row.provedor ?? 'asaas',
-  ambiente: row.ambiente ?? 'homologacao',
+  ambiente: (row.ambiente ?? 'homologacao') as NfseAmbiente,
   razaoSocial: row.razao_social,
   cnpj: row.cnpj,
   inscricaoMunicipal: row.inscricao_municipal,
@@ -20,7 +21,9 @@ const mapConfig = (row: any): NfseConfigModel => ({
   servicoMunicipalNome: row.servico_municipal_nome ?? null,
 });
 
-const mapNota = (row: any): NfseNotaModel => ({
+const mapNota = (
+  row: Tables<'nfse_notas'> & { cliente?: { nome_completo: string } | null },
+): NfseNotaModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   agendamentoId: row.agendamento_id,

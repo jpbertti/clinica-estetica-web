@@ -40,7 +40,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
       toast.success('Sessão de fotos excluída.');
       setToDelete(null);
       onChanged();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, 'Erro ao excluir.'));
     } finally {
       setDeleting(false);

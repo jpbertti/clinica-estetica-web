@@ -54,7 +54,8 @@ const CHAVE: Partial<Record<TipoErro, string>> = {
 const TECNICO =
   /\b(relation|column|syntax|constraint|violates|function\s+\S+\(|undefined|null value|JSON|PGRST|schema|uuid|operator|cannot read|is not a function|unexpected token|stack|fetch|edge function|non-2xx|status code)\b|[{}<>]|^\w*Error\b/i;
 
-function ler(e: unknown): { msg: string; code: string; status: number; name: string } {
+/** Mensagem, código, status e nome de um erro qualquer (vazios se não houver). */
+export function lerErro(e: unknown): { msg: string; code: string; status: number; name: string } {
   if (!e || typeof e !== 'object') return { msg: '', code: '', status: 0, name: '' };
   const x = e as ErroLike;
   return {
@@ -67,7 +68,7 @@ function ler(e: unknown): { msg: string; code: string; status: number; name: str
 
 /** Classifica o erro (exportado para teste e para quem precisa ramificar). */
 export function tipoDoErro(e: unknown): TipoErro {
-  const { msg, code, status, name } = ler(e);
+  const { msg, code, status, name } = lerErro(e);
   const m = msg.toLowerCase();
 
   // Rede
@@ -126,11 +127,11 @@ export function tipoDoErro(e: unknown): TipoErro {
  */
 export function humanizeError(e: unknown, fallback?: string): string {
   const tipo = tipoDoErro(e);
-  if (tipo === 'humano') return ler(e).msg.trim();
+  if (tipo === 'humano') return lerErro(e).msg.trim();
   if (tipo === 'tecnico') return fallback || t('err.generico');
   if (tipo === 'senhaFraca') {
     // "Password should be at least 8 characters": usa o mínimo informado.
-    const n = /at least (\d+)/i.exec(ler(e).msg)?.[1] ?? '6';
+    const n = /at least (\d+)/i.exec(lerErro(e).msg)?.[1] ?? '6';
     return t('err.senhaFraca', { n });
   }
   return t(CHAVE[tipo]!);

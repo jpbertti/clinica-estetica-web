@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables } from '@/types/database';
 import type { AdminLogModel } from '@/types/models';
 
-const map = (row: any): AdminLogModel => ({
+const map = (row: Tables<'logs_admin'>): AdminLogModel => ({
   id: row.id,
   adminId: row.admin_id,
   acao: row.acao,

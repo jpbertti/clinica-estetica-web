@@ -1,9 +1,11 @@
 import { supabase } from '@/lib/supabase';
-import type { Json, TablesUpdate } from '@/types/database';
+import type { Json, Tables, TablesUpdate } from '@/types/database';
 import type { ModeloFichaInput, ModeloFichaModel } from '@/types/models';
 import { MODELOS_SEED } from '@/features/anamnese/schema/seeds';
 
-const mapRow = (row: any): ModeloFichaModel => ({
+const mapRow = (
+  row: Tables<'modelos_ficha'> & { criador?: { nome_completo: string } | null },
+): ModeloFichaModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   nome: row.nome,
@@ -18,7 +20,7 @@ const mapRow = (row: any): ModeloFichaModel => ({
   atualizadoEm: row.atualizado_em,
 });
 
-const SELECT_COM_CRIADOR = '*, criador:criado_por ( nome_completo )';
+const SELECT_COM_CRIADOR = '*, criador:perfis!criado_por( nome_completo )';
 
 export const modelosFichaRepo = {
   /** Modelos ativos da clínica (ordenados). */

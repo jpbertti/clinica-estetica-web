@@ -1,8 +1,8 @@
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
-import type { CaixaModel } from '@/types/models';
+import type { Tables, TablesUpdate } from '@/types/database';
+import type { CaixaModel, CaixaStatus } from '@/types/models';
 
-const map = (row: any): CaixaModel => ({
+const map = (row: Tables<'caixas'> & { usuario?: { nome_completo: string } | null }): CaixaModel => ({
   id: row.id,
   saldoInicial: Number(row.saldo_inicial ?? 0),
   saldoFinalReal: row.saldo_final_real,
@@ -10,14 +10,20 @@ const map = (row: any): CaixaModel => ({
   abertoPorNome: row.usuario?.nome_completo ?? null,
   abertoEm: row.aberto_em,
   fechadoEm: row.fechado_em,
-  status: row.status,
+  status: row.status as CaixaStatus,
   observacoes: row.observacoes,
 });
 
 /** O banco só deixa um caixa aberto por clínica (índice único). */
 const CAIXA_JA_ABERTO = 'Já existe um caixa aberto nesta clínica. Atualize a tela para usar o caixa aberto, ou feche-o antes de abrir outro.';
 
-const CAIXA_SELECT = '*, usuario:usuario_id ( nome_completo )';
+const CAIXA_SELECT = '*, usuario:perfis!usuario_id( nome_completo )';
+
+/** Lançamento de `contas` com os nomes de cliente e profissional. */
+export type ContaCaixa = Tables<'contas'> & {
+  cliente: { nome_completo: string } | null;
+  profissional: { nome_completo: string } | null;
+};
 
 export interface CaixaDetailedStats {
   totalEntradas: number;
@@ -31,12 +37,12 @@ export interface CaixaDetailedStats {
   numMovimentacoes: number;
   porMeioPagamento: Record<
     string,
-    { valorTotal: number; transacoes: any[] }
+    { valorTotal: number; transacoes: (ContaCaixa & { _origem: 'conta' })[] }
   >;
-  saidasDetalhes: any[];
-  sangriasDetalhes: any[];
-  entradasOutras: any[];
-  entradasAgendamentos: any[];
+  saidasDetalhes: ContaCaixa[];
+  sangriasDetalhes: ContaCaixa[];
+  entradasOutras: ContaCaixa[];
+  entradasAgendamentos: ContaCaixa[];
 }
 
 /**
@@ -214,12 +220,12 @@ export const caixaRepo = {
   async getDetailedStats(caixaId: string): Promise<CaixaDetailedStats> {
     const { data: contas, error } = await supabase
       .from('contas')
-      .select('*, cliente:cliente_id(nome_completo), profissional:profissional_id(nome_completo)')
+      .select('*, cliente:perfis!cliente_id(nome_completo), profissional:perfis!profissional_id(nome_completo)')
       .eq('caixa_id', caixaId)
       .eq('status_pagamento', 'pago');
     if (error) throw error;
 
-    const porMeio: Record<string, { valorTotal: number; transacoes: any[] }> = {};
+    const porMeio: CaixaDetailedStats['porMeioPagamento'] = {};
     for (const m of FORMAS) porMeio[m] = { valorTotal: 0, transacoes: [] };
 
     let totalEntradas = 0;
@@ -229,10 +235,10 @@ export const caixaRepo = {
     let entradasDinheiro = 0;
     let saidasDinheiro = 0;
     let numMovimentacoes = 0;
-    const saidasDetalhes: any[] = [];
-    const sangriasDetalhes: any[] = [];
-    const entradasOutras: any[] = [];
-    const entradasAgendamentos: any[] = [];
+    const saidasDetalhes: ContaCaixa[] = [];
+    const sangriasDetalhes: ContaCaixa[] = [];
+    const entradasOutras: ContaCaixa[] = [];
+    const entradasAgendamentos: ContaCaixa[] = [];
 
     for (const c of contas ?? []) {
       const valor = Number(c.valor ?? 0);
@@ -257,7 +263,7 @@ export const caixaRepo = {
         if (forma === 'dinheiro') entradasDinheiro += valor;
         const bucket = porMeio[forma] ?? porMeio['outro'];
         bucket.valorTotal += valor;
-        bucket.transacoes.push({ ...c, _origem: 'conta' });
+        bucket.transacoes.push({ ...c, _origem: 'conta' as const });
         // Procedimentos (atendimentos) e demais entradas vão em listas separadas
         // só para exibição — ambos já contam no total acima.
         if (cat === 'procedimento') entradasAgendamentos.push(c);

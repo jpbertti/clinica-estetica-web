@@ -241,7 +241,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
       } else {
         toast.error(tr('reldet.exportUnavailable'));
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, tr('reldet.exportError')));
     }
   };

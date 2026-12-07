@@ -25,7 +25,7 @@ const REPORTS: {
   sectionKey: string;
   titleKey: string;
   descKey: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
 }[] = [
   {
     id: 'financeiro',

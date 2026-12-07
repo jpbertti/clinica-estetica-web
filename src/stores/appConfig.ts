@@ -117,18 +117,18 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       supabase
         .from('configuracoes_clinica')
         .select(
-          'id, clinica_id, nome_comercial, endereco, cep, rua, numero, bairro, cidade, uf, sobre, ' +
-            'comodidades, formas_pagamento, redes_sociais, telefone_fixo, telefone_fixo_ativo, ' +
-            'whatsapp, email_contato, logo_url, descricao, prazo_cancelamento_horas',
+          `id, clinica_id, nome_comercial, endereco, cep, rua, numero, bairro, cidade, uf, sobre,
+           comodidades, formas_pagamento, redes_sociais, telefone_fixo, telefone_fixo_ativo,
+           whatsapp, email_contato, logo_url, descricao, prazo_cancelamento_horas`,
         )
         .eq('clinica_id', clinicaId)
-        .maybeSingle<Record<string, any>>(),
+        .maybeSingle(),
       supabase.rpc('config_financeira', { p_clinica: clinicaId }).then(
         (r) => r,
         () => ({ data: null }),
       ),
     ]);
-    const fin: Record<string, any> = (Array.isArray(finRows) ? finRows[0] : finRows) ?? {};
+    const fin: Partial<NonNullable<typeof finRows>[number]> = (Array.isArray(finRows) ? finRows[0] : finRows) ?? {};
     if (error || !data) {
       // Não há linha de config para esta clínica — usa defaults mas preserva o id.
       set({ ...DEFAULT_CONFIG, clinicaId, loaded: true });
@@ -146,9 +146,9 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       cidade: data.cidade ?? null,
       uf: data.uf ?? null,
       sobre: data.sobre ?? null,
-      comodidades: (data.comodidades as Comodidades) ?? {},
-      formasPagamento: (data.formas_pagamento as FormasPagamento) ?? {},
-      redesSociais: Array.isArray(data.redes_sociais) ? (data.redes_sociais as RedeSocial[]) : [],
+      comodidades: ((data.comodidades ?? {}) as Comodidades),
+      formasPagamento: ((data.formas_pagamento ?? {}) as FormasPagamento),
+      redesSociais: Array.isArray(data.redes_sociais) ? (data.redes_sociais as unknown as RedeSocial[]) : [],
       telefoneFixo: data.telefone_fixo,
       telefoneFixoAtivo: data.telefone_fixo_ativo ?? true,
       whatsapp: data.whatsapp,

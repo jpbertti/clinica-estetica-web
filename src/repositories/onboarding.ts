@@ -54,8 +54,8 @@ export const onboardingRepo = {
     const temProfissional = profissionais.length > 0;
     // Considera configurado se há ao menos um dia da semana com horário definido.
     const temHorario = Object.keys(horarios).length > 0;
-    const temPagamento = !!(pagCfg as any)?.ativo;
-    const temIdentidade = !!(cfg as any)?.logo_url;
+    const temPagamento = !!pagCfg?.ativo;
+    const temIdentidade = !!cfg?.logo_url;
 
     const feitos = [temServico, temProfissional, temHorario].filter(Boolean).length;
 

@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
-import type { PacoteTemplateModel } from '@/types/models';
 import { currency, parseData } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
@@ -8,6 +7,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import type { EstadoServico } from '@/types/navegacao';
 
 export default function PacoteDetalhesPage() {
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ export default function PacoteDetalhesPage() {
   const lang = useI18n((s) => s.lang);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
-  const pacote = (useLocation().state as any)?.pacote as PacoteTemplateModel | undefined;
+  const pacote = (useLocation().state as EstadoServico | null)?.pacote;
 
   if (!pacote) {
     return (

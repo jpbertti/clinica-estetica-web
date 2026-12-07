@@ -1,8 +1,26 @@
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
+import type { Tables, TablesUpdate } from '@/types/database';
 import type { ClinicaAcesso, ClinicaModel, ClinicaPapel } from '@/types/models';
 
-const mapClinica = (row: any): ClinicaModel => ({
+type ClinicaLinha = Pick<
+  Tables<'clinicas'>,
+  | 'id'
+  | 'nome_comercial'
+  | 'slug'
+  | 'endereco'
+  | 'cidade'
+  | 'uf'
+  | 'telefone'
+  | 'whatsapp'
+  | 'email_contato'
+  | 'descricao'
+  | 'logo_url'
+  | 'capa_url'
+  | 'ativo'
+  | 'criado_em'
+>;
+
+const mapClinica = (row: ClinicaLinha): ClinicaModel => ({
   id: row.id,
   nomeComercial: row.nome_comercial,
   slug: row.slug,
@@ -55,7 +73,7 @@ export const clinicasRepo = {
       .eq('ativo', true)
       .order('nome_comercial');
     if (error) throw error;
-    return (data ?? []).map((row: any) => {
+    return (data ?? []).map((row) => {
       const cfg = Array.isArray(row.configuracoes_clinica)
         ? row.configuracoes_clinica[0]
         : row.configuracoes_clinica;
@@ -161,7 +179,7 @@ export const clinicasRepo = {
       .eq('ativo', true);
     if (error) throw error;
     return (data ?? [])
-      .map((r: any) => {
+      .map((r) => {
         const c = r.clinica;
         if (!c) return null;
         return {
@@ -222,12 +240,12 @@ export const clinicasRepo = {
   > {
     const { data, error } = await supabase
       .from('profissional_clinicas')
-      .select('papel, profissional:profissional_id(id, nome_completo, email, avatar_url)')
+      .select('papel, profissional:perfis!profissional_id(id, nome_completo, email, avatar_url)')
       .eq('clinica_id', clinicaId)
       .eq('ativo', true);
     if (error) throw error;
     return (data ?? [])
-      .map((r: any) => {
+      .map((r) => {
         const p = r.profissional;
         if (!p) return null;
         return {

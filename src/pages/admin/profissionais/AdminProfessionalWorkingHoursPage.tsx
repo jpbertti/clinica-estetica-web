@@ -42,7 +42,7 @@ export default function AdminProfessionalWorkingHoursPage() {
             travado: clinicDays.size > 0 && !clinicDays.has(l.diaSemana) ? t('prof.config.clinicClosed') : null,
           })),
         );
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('pacf.loadError')));
       } finally {
         setLoading(false);
@@ -70,7 +70,7 @@ export default function AdminProfessionalWorkingHoursPage() {
       );
       toast.success(t('prof.config.hoursSaved'));
       navigate(-1);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

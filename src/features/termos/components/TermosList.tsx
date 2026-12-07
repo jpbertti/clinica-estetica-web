@@ -47,7 +47,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
       toast.success('Termo excluído.');
       setToDelete(null);
       onChanged();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, 'Erro ao excluir.'));
     } finally {
       setDeleting(false);

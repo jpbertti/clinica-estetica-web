@@ -65,7 +65,7 @@ export default function ModelosFichaPage() {
       });
       toast.success(`${t('mod.ficha.copiedPrefix')}"${seed.nome}"${t('mod.ficha.copiedSuffix')}`);
       navigate(`${base}/${created.id}`);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.ficha.copyExampleError')));
     } finally {
       setBusy(false);
@@ -83,7 +83,7 @@ export default function ModelosFichaPage() {
       });
       toast.success(t('mod.copiedToMine'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.duplicateError')));
     } finally {
       setBusy(false);
@@ -103,7 +103,7 @@ export default function ModelosFichaPage() {
       await modelosFichaRepo.setAtivo(m.id, false);
       toast.success(t('mod.inactivated'));
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.inactivateError')));
     } finally {
       setBusy(false);

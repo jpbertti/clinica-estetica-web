@@ -1,3 +1,4 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Json, TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
@@ -5,11 +6,14 @@ import type { FichaAnamneseInput, FichaAnamneseModel } from '@/types/models';
 
 const SELECT = `
   *,
-  profissional:profissional_id ( nome_completo ),
+  profissional:perfis!profissional_id( nome_completo ),
   agendamento:agendamento_id ( data_hora, servicos:servico_id ( nome ) )
 `;
 
-const mapRow = (row: any): FichaAnamneseModel => ({
+const _consulta = () => supabase.from('fichas_anamnese').select(SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapRow = (row: Linha): FichaAnamneseModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   clienteId: row.cliente_id,
@@ -20,8 +24,8 @@ const mapRow = (row: any): FichaAnamneseModel => ({
   modeloNome: row.modelo_nome,
   schemaSnapshot: row.schema_snapshot ?? null,
   schemaVersao: row.schema_versao ?? 1,
-  respostasCliente: row.respostas_cliente ?? {},
-  respostasProfissional: row.respostas_profissional ?? {},
+  respostasCliente: (row.respostas_cliente ?? {}) as Record<string, unknown>,
+  respostasProfissional: (row.respostas_profissional ?? {}) as Record<string, unknown>,
   criadoEm: row.criado_em,
   atualizadoEm: row.atualizado_em,
   profissionalNome: row.profissional?.nome_completo ?? null,

@@ -58,7 +58,7 @@ export default function ModeloFichaEditorPage() {
           setSchema(normalizeSchema(m.schema, m.nome));
           setCompartilhado(m.compartilhado ?? true);
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -115,7 +115,7 @@ export default function ModeloFichaEditorPage() {
         await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado });
         toast.success(t('mod.saved'));
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);

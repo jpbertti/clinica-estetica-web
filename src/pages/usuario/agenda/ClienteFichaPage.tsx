@@ -57,7 +57,7 @@ export default function ClienteFichaPage() {
           setSchema(sc);
           reset(mergeRespostas(f.respostasCliente, f.respostasProfissional));
         }
-      } catch (e: any) {
+      } catch (e) {
         if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
       } finally {
         if (!cancel) setLoading(false);
@@ -77,7 +77,7 @@ export default function ClienteFichaPage() {
       setFicha({ ...ficha, respostasCliente: cliente });
       toast.success(t('ana.saved'));
       setEditing(false);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('mod.saveError')));
     } finally {
       setSaving(false);

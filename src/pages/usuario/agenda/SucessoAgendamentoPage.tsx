@@ -4,12 +4,13 @@ import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { ResultScreen } from '@/components/common/ResultScreen';
+import type { EstadoSucesso } from '@/types/navegacao';
 
 export default function SucessoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   const isAdmin = useAuth((s) => s.isAdmin)();
-  const navState = (useLocation().state as any) ?? {};
+  const navState: EstadoSucesso = (useLocation().state as EstadoSucesso | null) ?? {};
   const paid = Boolean(navState.paid);
   const sinal = Boolean(navState.sinal);
 

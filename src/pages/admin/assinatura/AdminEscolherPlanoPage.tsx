@@ -257,7 +257,7 @@ export default function AdminEscolherPlanoPage() {
         setFeito(forma === 'cartao' ? { tipo: 'cartao' } : { tipo: 'fatura', fatura: res.fatura ?? null });
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sub.error')));
     } finally {
       setEnviando(false);

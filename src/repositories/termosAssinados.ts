@@ -1,14 +1,18 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import type { TermoAssinadoInput, TermoAssinadoModel } from '@/types/models';
 
 const SELECT = `
   *,
-  profissional:profissional_id ( nome_completo ),
+  profissional:perfis!profissional_id( nome_completo ),
   agendamento:agendamento_id ( data_hora, servicos:servico_id ( nome ) )
 `;
 
-const mapRow = (row: any): TermoAssinadoModel => ({
+const _consulta = () => supabase.from('termos_assinados').select(SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapRow = (row: Linha): TermoAssinadoModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   clienteId: row.cliente_id,

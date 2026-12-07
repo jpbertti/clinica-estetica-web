@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sparkles, CalendarX } from 'lucide-react';
-import type { AppointmentModel } from '@/types/models';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
@@ -13,6 +12,7 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { humanizeError } from '@/lib/errors';
+import type { EstadoAgendamento } from '@/types/navegacao';
 
 function fmtTime(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -23,7 +23,7 @@ export default function CancelarAgendamentoPage() {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const REASONS = [t('cancelAppt.reason1'), t('cancelAppt.reason2'), t('cancelAppt.reason3'), t('cancelAppt.reason4')];
-  const appointment = (useLocation().state as any)?.appointment as AppointmentModel | undefined;
+  const appointment = (useLocation().state as EstadoAgendamento | null)?.appointment;
   const [reason, setReason] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -55,7 +55,7 @@ export default function CancelarAgendamentoPage() {
       if (reembolsoPendente) toast(t('cancelAppt.refundPending'));
       // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
       navigate('/sucesso-cancelamento');
-    } catch (e: any) {
+    } catch (e) {
       const key = clientApptErrorKey(e);
       setError(key ? t(key) : humanizeError(e, t('cancelAppt.cancelError')));
     } finally {

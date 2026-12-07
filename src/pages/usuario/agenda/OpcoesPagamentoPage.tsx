@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import type { EstadoPagamento } from '@/types/navegacao';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
@@ -18,9 +19,9 @@ import { Button } from '@/components/ui/Button';
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
   const t = useT();
-  const stateData = (useLocation().state as any) ?? {};
+  const stateData: EstadoPagamento = (useLocation().state as EstadoPagamento | null) ?? {};
   const data = stateData.bookingData;
-  const appointmentId = stateData.appointmentId as string | undefined;
+  const appointmentId = stateData.appointmentId;
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const userId = useAuth((s) => s.userId);

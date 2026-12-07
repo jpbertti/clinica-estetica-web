@@ -11,6 +11,10 @@ export interface LinhaDia {
   travado?: string | null;
 }
 
+/** Dia aberto: a config existe e não está marcada `fechado === true` (null/false = aberto). */
+export const diaAberto = <T extends { fechado?: boolean | null }>(cfg: T | null | undefined): cfg is T =>
+  !!cfg && cfg.fechado !== true;
+
 export const trimSec = (t: string | null | undefined) => (t ?? '').slice(0, 5);
 
 export const toMin = (t: string) => {

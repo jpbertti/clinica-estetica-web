@@ -49,7 +49,7 @@ export default function AdminVincularPacotesPage() {
         ]);
         setPackages(all);
         setLinkedIds(new Set(linked));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('vinc.loadPackagesError')));
       } finally {
         setLoading(false);
@@ -70,7 +70,7 @@ export default function AdminVincularPacotesPage() {
       }
       toast.success(t('vinc.packagesLinked'));
       navigate(-1);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

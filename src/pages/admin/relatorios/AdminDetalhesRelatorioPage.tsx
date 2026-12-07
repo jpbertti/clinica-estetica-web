@@ -257,7 +257,7 @@ export default function AdminDetalhesRelatorioPage() {
       } else {
         toast.error(t('reldet.exportUnavailable'));
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('reldet.exportError')));
     }
   };
@@ -289,7 +289,7 @@ export default function AdminDetalhesRelatorioPage() {
         } else if (category === 'vendas_produtos') {
           setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
         }
-      } catch (e: any) {
+      } catch (e) {
         setError(humanizeError(e, '__LOAD_ERR__'));
       } finally {
         setLoading(false);

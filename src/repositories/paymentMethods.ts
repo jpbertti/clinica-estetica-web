@@ -1,7 +1,13 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables } from '@/types/database';
 import type { FormaPagamentoModel } from '@/types/models';
 
-const map = (row: any): FormaPagamentoModel => ({
+const map = (
+  row: Pick<
+    Tables<'formas_pagamento_clinica'>,
+    'id' | 'clinica_id' | 'brand' | 'last4' | 'exp' | 'principal' | 'ativo' | 'criado_em'
+  >,
+): FormaPagamentoModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   brand: row.brand ?? null,

@@ -178,7 +178,7 @@ export default function AdminDadosClinicaPage() {
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('cfg.saved'));
       navigate('/admin/configuracoes');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

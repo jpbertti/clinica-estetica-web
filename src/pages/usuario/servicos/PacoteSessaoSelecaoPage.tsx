@@ -64,7 +64,7 @@ export default function PacoteSessaoSelecaoPage() {
         ]);
         setContrato(c);
         setAppointments(a);
-      } catch (e: any) {
+      } catch (e) {
         setError(humanizeError(e, t('cli.sess.loadError')));
       } finally {
         setLoading(false);

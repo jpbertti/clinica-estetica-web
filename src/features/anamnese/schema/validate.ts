@@ -64,7 +64,7 @@ function normalizeField(raw: unknown): FieldDef {
   if (Array.isArray(f.options)) {
     out.options = f.options
       .filter((o) => o && typeof o === 'object')
-      .map((o: any) => ({ value: String(o.value), label: String(o.label ?? o.value) }));
+      .map((o) => ({ value: String(o.value), label: String(o.label ?? o.value) }));
   }
   if (Array.isArray(f.rows)) out.rows = f.rows as FieldDef['rows'];
   if (Array.isArray(f.columns)) out.columns = f.columns as FieldDef['columns'];

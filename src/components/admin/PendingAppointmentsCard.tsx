@@ -92,7 +92,7 @@ export function PendingAppointmentsCard({
       await appointmentsRepo.updateStatus(id, status);
       toast.success(t('dash.pending.updated'));
       await refetch();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('srv.statusError')));
     } finally {
       setBusyId(null);

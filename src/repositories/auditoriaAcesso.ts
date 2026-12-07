@@ -35,13 +35,13 @@ export const auditoriaAcessoRepo = {
       p_limite: limite,
     });
     if (error) throw error;
-    return ((data ?? []) as any[]).map((r) => ({
+    return (data ?? []).map((r) => ({
       criadoEm: r.criado_em,
       usuarioId: r.usuario_id ?? null,
       usuarioNome: r.usuario_nome ?? null,
-      recurso: r.recurso,
+      recurso: r.recurso as RecursoProntuario,
       recursoId: r.recurso_id ?? null,
-      acao: r.acao,
+      acao: r.acao as AcaoProntuario,
     }));
   },
 };

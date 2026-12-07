@@ -55,7 +55,7 @@ export default function AlterarSenhaPage() {
       await changePassword(current, next);
       setSuccess(t('pwd.changed'));
       setTimeout(() => navigate(-1), 1500);
-    } catch (err: any) {
+    } catch (err) {
       setError(humanizeError(err, t('pwd.changeError')));
     } finally {
       setLoading(false);

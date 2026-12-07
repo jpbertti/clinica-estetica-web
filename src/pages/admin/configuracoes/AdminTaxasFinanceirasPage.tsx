@@ -77,7 +77,7 @@ export default function AdminTaxasFinanceirasPage() {
       if (error) throw error;
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('taxa.saved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

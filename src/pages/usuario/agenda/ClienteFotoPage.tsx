@@ -30,7 +30,7 @@ export default function ClienteFotoPage() {
     fotosAntesDepoisRepo
       .getById(sessaoId)
       .then((s) => { if (!cancel) setSessao(s); })
-      .catch((e: any) => { if (!cancel) toast.error(humanizeError(e, t('cli.fotoView.loadError'))); })
+      .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('cli.fotoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

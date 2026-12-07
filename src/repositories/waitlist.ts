@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Tables } from '@/types/database';
 import type { WaitlistInput, WaitlistModel, WaitlistStatus } from '@/types/models';
 
 const SELECT = `
@@ -8,14 +9,20 @@ const SELECT = `
   servico:servicos ( nome )
 `;
 
-const mapRow = (row: any): WaitlistModel => ({
+type EsperaLinha = Tables<'lista_espera'> & {
+  cliente?: { nome_completo: string; telefone: string | null } | null;
+  profissional?: { nome_completo: string } | null;
+  servico?: { nome: string } | null;
+};
+
+const mapRow = (row: EsperaLinha): WaitlistModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   clienteId: row.cliente_id,
   servicoId: row.servico_id,
   profissionalId: row.profissional_id,
   preferencia: row.preferencia,
-  diasSemana: (row.dias_semana ?? []).map((d: any) => Number(d)),
+  diasSemana: (row.dias_semana ?? []).map((d) => Number(d)),
   horaInicio: row.hora_inicio ? String(row.hora_inicio).slice(0, 5) : null,
   horaFim: row.hora_fim ? String(row.hora_fim).slice(0, 5) : null,
   observacoes: row.observacoes,

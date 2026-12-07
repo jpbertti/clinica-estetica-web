@@ -1,14 +1,26 @@
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
-import type { ProfessionalModel } from '@/types/models';
+import type { Database, Tables, TablesUpdate } from '@/types/database';
+import type { ProfessionalModel, UserType } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 
-const mapProfessional = (row: any): ProfessionalModel => ({
+type DadosInternos = Database['public']['Functions']['perfis_dados_internos']['Returns'][number];
+/** Perfil como chega das consultas: colunas públicas, às vezes com os dados internos. */
+type PerfilLinha = Pick<Tables<'perfis'>, 'id' | 'nome_completo' | 'tipo'> &
+  Partial<Omit<Tables<'perfis'>, 'id' | 'nome_completo' | 'tipo'>> &
+  Partial<DadosInternos>;
+
+/** Horários de um dia da semana, como estão no banco. */
+export type HorarioClinicaRow = Tables<'horarios_clinica'>;
+export type HorarioTrabalhoRow = Tables<'horarios_trabalho_profissional'>;
+export type HorarioAlmocoRow = Tables<'horarios_almoco_profissional'>;
+export type BloqueioAgendaRow = Tables<'bloqueios_agenda'>;
+
+const mapProfessional = (row: PerfilLinha): ProfessionalModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
-  email: row.email,
+  email: row.email ?? '',
   telefone: row.telefone,
-  tipo: row.tipo,
+  tipo: row.tipo as UserType,
   cargo: row.cargo,
   avatarUrl: row.avatar_url,
   criadoEm: row.criado_em,
@@ -41,16 +53,16 @@ export const PERFIL_COLS = 'id, nome_completo, email, telefone, tipo, cargo, ava
 
 /** CPF, comissões e observações internas — só o próprio, super admin ou quem
  *  tem permissão "caixa" numa clínica do profissional (RPC no servidor). */
-async function dadosInternos(ids: string[]): Promise<Map<string, any>> {
-  const map = new Map<string, any>();
+async function dadosInternos(ids: string[]): Promise<Map<string, DadosInternos>> {
+  const map = new Map<string, DadosInternos>();
   if (ids.length === 0) return map;
   const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: ids });
   if (error) return map;
-  for (const r of (data ?? []) as any[]) map.set(r.id, r);
+  for (const r of data ?? []) map.set(r.id, r);
   return map;
 }
 
-const comInternos = async (rows: any[]): Promise<any[]> => {
+const comInternos = async <T extends { id: string }>(rows: T[]): Promise<(T & Partial<DadosInternos>)[]> => {
   const internos = await dadosInternos(rows.map((r) => r.id));
   return rows.map((r) => ({ ...r, ...(internos.get(r.id) ?? {}) }));
 };
@@ -80,12 +92,12 @@ export const professionalsRepo = {
     const { data, error } = await supabase
       .from('profissional_clinicas')
       .select(
-`papel, profissional:profissional_id(${PERFIL_COLS})`)
+`papel, profissional:perfis!profissional_id(${PERFIL_COLS})`)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .in('papel', papeis);
     if (error) throw error;
-    const rows = await comInternos((data ?? []).map((r: any) => r.profissional).filter(Boolean));
+    const rows = await comInternos((data ?? []).flatMap((r) => (r.profissional ? [r.profissional] : [])));
     const list = rows
       .map(mapProfessional)
       .filter((p) => includeInactive || p.ativo !== false)
@@ -103,7 +115,7 @@ export const professionalsRepo = {
       p_clinica: clinicaId,
     });
     if (error) throw error;
-    return (data ?? []).map((row: any) => ({
+    return (data ?? []).map((row) => ({
       id: row.id,
       nomeCompleto: row.nome,
       email: '',
@@ -121,7 +133,7 @@ export const professionalsRepo = {
       .eq('servico_id', servicoId);
     if (e1) throw e1;
     if (!links || links.length === 0) return [];
-    return perfisPublicos(links.map((r: any) => r.profissional_id));
+    return perfisPublicos(links.map((r) => r.profissional_id));
   },
 
   async listByPackage(packageId: string): Promise<ProfessionalModel[]> {
@@ -131,7 +143,7 @@ export const professionalsRepo = {
       .eq('pacote_id', packageId);
     if (e1) throw e1;
     if (!links || links.length === 0) return [];
-    return perfisPublicos(links.map((r: any) => r.profissional_id));
+    return perfisPublicos(links.map((r) => r.profissional_id));
   },
 
   async getById(id: string): Promise<ProfessionalModel | null> {
@@ -148,7 +160,7 @@ export const professionalsRepo = {
     return Number(internos.get(id)?.comissao_agendamentos_percentual ?? 0);
   },
 
-  async getWorkingHours(profId: string, clinicaId: string): Promise<any[]> {
+  async getWorkingHours(profId: string, clinicaId: string): Promise<HorarioTrabalhoRow[]> {
     const { data, error } = await supabase
       .from('horarios_trabalho_profissional')
       .select('*')
@@ -159,7 +171,7 @@ export const professionalsRepo = {
     return data ?? [];
   },
 
-  async getLunchHours(profId: string, clinicaId: string): Promise<any[]> {
+  async getLunchHours(profId: string, clinicaId: string): Promise<HorarioAlmocoRow[]> {
     const { data, error } = await supabase
       .from('horarios_almoco_profissional')
       .select('*')
@@ -170,14 +182,14 @@ export const professionalsRepo = {
     return data ?? [];
   },
 
-  async getClinicHours(clinicaId: string): Promise<Record<number, any>> {
+  async getClinicHours(clinicaId: string): Promise<Record<number, HorarioClinicaRow>> {
     const { data, error } = await supabase
       .from('horarios_clinica')
       .select('*')
       .eq('clinica_id', clinicaId);
     if (error) throw error;
-    const map: Record<number, any> = {};
-    (data ?? []).forEach((row: any) => {
+    const map: Record<number, HorarioClinicaRow> = {};
+    (data ?? []).forEach((row) => {
       map[row.dia_semana] = row;
     });
     return map;
@@ -221,7 +233,7 @@ export const professionalsRepo = {
 
     for (const row of data ?? []) {
       const otherStart = new Date(row.data_hora).getTime();
-      const otherDuration = (row.servicos as any)?.duracao_minutos ?? 60;
+      const otherDuration = row.servicos?.duracao_minutos ?? 60;
       const otherEnd = otherStart + otherDuration * 60 * 1000;
       if (newStart < otherEnd && newEnd > otherStart) return false;
     }
@@ -291,7 +303,7 @@ export const professionalsRepo = {
    * 3 consultas no total (antes eram 3 por profissional). Devolve um mapa por id.
    */
   async getBlocksAndLunchForProfessionals(clinicaId: string, profIds: string[], date: Date) {
-    const out: Record<string, { blocks: any[]; work: any | null; lunch: any | null }> = {};
+    const out: Record<string, { blocks: BloqueioAgendaRow[]; work: HorarioTrabalhoRow | null; lunch: HorarioAlmocoRow | null }> = {};
     if (profIds.length === 0) return out;
     const dateStr = isoDate(date);
     const dow = date.getDay();
@@ -321,9 +333,9 @@ export const professionalsRepo = {
     for (const id of profIds) {
       out[id] = {
         // Bloqueio sem profissional vale para todos (igual à consulta individual).
-        blocks: blocks.filter((b: any) => b.profissional_id === id || b.profissional_id == null),
-        work: (workRes.data ?? []).find((w: any) => w.profissional_id === id) ?? null,
-        lunch: (lunchRes.data ?? []).find((l: any) => l.profissional_id === id) ?? null,
+        blocks: blocks.filter((b) => b.profissional_id === id || b.profissional_id == null),
+        work: (workRes.data ?? []).find((w) => w.profissional_id === id) ?? null,
+        lunch: (lunchRes.data ?? []).find((l) => l.profissional_id === id) ?? null,
       };
     }
     return out;
@@ -361,7 +373,7 @@ export const professionalsRepo = {
     });
     if (error) throw error;
 
-    const results: OccupiedTime[] = (data ?? []).map((r: any) => ({
+    const results: OccupiedTime[] = (data ?? []).map((r) => ({
       dateTime: new Date(r.data_hora),
       duration: r.duracao_minutos ?? 60,
       type: 'appointment',
@@ -377,7 +389,7 @@ export const professionalsRepo = {
         .neq('status', 'cancelado');
       if (opts.excludeId) cq = cq.neq('id', opts.excludeId);
       const { data: clientData } = await cq;
-      (clientData ?? []).forEach((r: any) => {
+      (clientData ?? []).forEach((r) => {
         const dt = new Date(r.data_hora);
         if (!results.some((x) => x.dateTime.getTime() === dt.getTime())) {
           results.push({
@@ -405,7 +417,7 @@ export const professionalsRepo = {
     if (excludeId) q = q.neq('id', excludeId);
     const { data, error } = await q;
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+    return (data ?? []).map((r) => ({
       dateTime: new Date(r.data_hora),
       duration: r.servicos?.duracao_minutos ?? 60,
     }));
@@ -420,7 +432,7 @@ export const professionalsRepo = {
       .eq('papel', 'admin')
       .eq('ativo', true);
     if (error) throw error;
-    return (data ?? []).map((r: any) => r.profissional_id);
+    return (data ?? []).map((r) => r.profissional_id);
   },
 
   /** Permissões granulares do profissional nesta clínica (mapa de flags). */
@@ -488,7 +500,7 @@ export const professionalsRepo = {
       .select('servico_id')
       .eq('profissional_id', profId);
     if (error) throw error;
-    return (data ?? []).map((r: any) => r.servico_id);
+    return (data ?? []).map((r) => r.servico_id);
   },
 
   async getLinkedPackageIds(profId: string): Promise<string[]> {
@@ -497,7 +509,7 @@ export const professionalsRepo = {
       .select('pacote_id')
       .eq('profissional_id', profId);
     if (error) throw error;
-    return (data ?? []).map((r: any) => r.pacote_id);
+    return (data ?? []).map((r) => r.pacote_id);
   },
 
   async update(id: string, input: Partial<ProfessionalModel>) {

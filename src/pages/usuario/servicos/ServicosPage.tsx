@@ -53,6 +53,8 @@ import { COLOR_ACCENT, COLOR_ERROR, COLOR_INK, COLOR_PRIMARY, SHADOW_CARD } from
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import type { ComponentType } from 'react';
+import type { HorarioClinicaRow } from '@/repositories/professionals';
 
 type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
 
@@ -80,7 +82,7 @@ export default function ServicosPage() {
   const [pacotePromoIds, setPacotePromoIds] = useState<Set<string>>(new Set());
   const [profissionais, setProfissionais] = useState<ProfessionalModel[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<EvaluationModel[]>([]);
-  const [clinicHours, setClinicHours] = useState<Record<number, any>>({});
+  const [clinicHours, setClinicHours] = useState<Record<number, HorarioClinicaRow>>({});
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(
     initialState.initialCategory ?? null
   );
@@ -115,7 +117,7 @@ export default function ServicosPage() {
         promotionsRepo.listActive(cId),
         professionalsRepo.listClinicPublic(cId).catch(() => [] as ProfessionalModel[]),
         evaluationsRepo.listByClinic(cId).catch(() => [] as EvaluationModel[]),
-        professionalsRepo.getClinicHours(cId).catch(() => ({} as Record<number, any>)),
+        professionalsRepo.getClinicHours(cId).catch(() => ({}) as Record<number, HorarioClinicaRow>),
       ]);
       return { srvs, cats, pkgs, promos, profs, avals, hours };
     },
@@ -128,7 +130,7 @@ export default function ServicosPage() {
     setPacotes(pkgs);
     setProfissionais(profs as ProfessionalModel[]);
     setAvaliacoes(avals as EvaluationModel[]);
-    setClinicHours(hours as Record<number, any>);
+    setClinicHours(hours);
     const sIds = new Set<string>();
     const pIds = new Set<string>();
     promos.forEach((p) => {
@@ -703,21 +705,21 @@ function PackageCard({
 
 /* =================== Detalhes / Profissionais / Avaliações =================== */
 
-const COMODIDADE_META: Record<string, { labelKey: string; icon: any }> = {
+const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   wifi: { labelKey: 'Wi-Fi', icon: Wifi },
   estacionamento: { labelKey: 'det.parking', icon: Car },
   acessibilidade: { labelKey: 'det.accessibility', icon: Accessibility },
   atendimento_crianca: { labelKey: 'det.childCare', icon: Baby },
 };
 
-const PAGAMENTO_META: Record<string, { labelKey: string; icon: any }> = {
+const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   pix: { labelKey: 'cli.help.payPix', icon: PixIcon },
   debito: { labelKey: 'cli.svcs.payDebit', icon: CreditCard },
   credito: { labelKey: 'cli.svcs.payCredit', icon: CreditCard },
   dinheiro: { labelKey: 'forma.dinheiro', icon: Banknote },
 };
 
-const REDE_META: Record<string, { label: string; icon: any; url: (h: string) => string }> = {
+const REDE_META: Record<string, { label: string; icon: ComponentType<{ className?: string }>; url: (h: string) => string }> = {
   instagram: { label: 'Instagram', icon: Instagram, url: (h) => `https://instagram.com/${h}` },
   facebook: { label: 'Facebook', icon: Facebook, url: (h) => `https://facebook.com/${h}` },
   tiktok: { label: 'TikTok', icon: Music2, url: (h) => `https://www.tiktok.com/@${h}` },
@@ -751,7 +753,7 @@ function DetalhesTab({
   onMap,
   onCopy,
 }: {
-  clinicHours: Record<number, any>;
+  clinicHours: Record<number, HorarioClinicaRow>;
   endereco: string | null;
   whatsapp: string | null;
   telefone: string | null;

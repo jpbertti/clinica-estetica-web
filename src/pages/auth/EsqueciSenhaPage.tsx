@@ -31,7 +31,7 @@ export default function EsqueciSenhaPage() {
     try {
       await requestPasswordRecovery(email.trim());
       setEnviado(true);
-    } catch (err: any) {
+    } catch (err) {
       setError(humanizeError(err, t('pwd.sendLinkError')));
     } finally {
       setLoading(false);

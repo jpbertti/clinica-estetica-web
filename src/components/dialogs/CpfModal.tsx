@@ -40,7 +40,7 @@ export function CpfModal({
     try {
       await perfilRepo.setCpf(userId, cpf);
       onDone();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('cpf.saveError')));
     } finally {
       setSaving(false);

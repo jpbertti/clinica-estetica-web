@@ -563,7 +563,7 @@ function NovoCartaoModal({
       toast.success(t('as.cardSavedOk'));
       setCartao(CARTAO_VAZIO);
       onSalvo();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sub.error')));
     } finally {
       setSalvando(false);

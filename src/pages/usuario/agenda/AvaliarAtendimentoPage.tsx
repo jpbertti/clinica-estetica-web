@@ -216,7 +216,7 @@ export default function AvaliarAtendimentoPage() {
       } else {
         navigate('/avaliar-sucesso', { state: { appointment, nota: rating }, replace: true });
       }
-    } catch (e: any) {
+    } catch (e) {
       setError(humanizeError(e, t('cli.eval.saveError')));
     } finally {
       setSubmitting(false);

@@ -1,7 +1,17 @@
 import { supabase } from '@/lib/supabase';
-import type { PacoteContratadoModel, PacoteTemplateModel } from '@/types/models';
+import type { Tables } from '@/types/database';
+import type { PacoteContratadoModel, PacoteTemplateModel, UserType } from '@/types/models';
 
-const mapTemplate = (row: any): PacoteTemplateModel => ({
+type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id'> & {
+  pacote_servicos?: { servico_id: string; quantidade_sessoes: number | null; servicos: { nome: string } | null }[];
+};
+type ContratoLinha = Tables<'pacotes_contratados'> & {
+  pacotes_templates?: TemplateLinha | null;
+  profissional?: Pick<Tables<'perfis'>, 'id' | 'nome_completo' | 'avatar_url' | 'tipo' | 'cargo'> | null;
+  clinica?: { slug: string } | null;
+};
+
+const mapTemplate = (row: TemplateLinha): PacoteTemplateModel => ({
   id: row.id,
   titulo: row.titulo,
   descricao: row.descricao,
@@ -14,7 +24,7 @@ const mapTemplate = (row: any): PacoteTemplateModel => ({
   precoPromocional: row.valor_promocional,
   dataInicioPromocao: row.data_inicio_promocao,
   dataFimPromocao: row.data_fim_promocao,
-  servicos: (row.pacote_servicos ?? []).map((ps: any) => ({
+  servicos: (row.pacote_servicos ?? []).map((ps) => ({
     servicoId: ps.servico_id,
     quantidade: ps.quantidade_sessoes ?? 1,
     nome: ps.servicos?.nome,
@@ -28,7 +38,7 @@ const TEMPLATE_SELECT = `
 
 const CONTRACT_SELECT = `*, pacotes_templates!template_id ( id, titulo, descricao, valor_total, quantidade_sessoes, imagem_url, categoria_id, ativo, comissao_percentual, valor_promocional, data_inicio_promocao, data_fim_promocao, pacote_servicos ( servico_id, quantidade_sessoes, servicos ( id, nome ) ) ), profissional:perfis!profissional_id ( id, nome_completo, avatar_url, tipo, cargo ), clinica:clinicas!clinica_id ( id, slug )`;
 
-const mapContract = (row: any): PacoteContratadoModel => ({
+const mapContract = (row: ContratoLinha): PacoteContratadoModel => ({
   id: row.id,
   clienteId: row.cliente_id,
   clinicaId: row.clinica_id,
@@ -37,7 +47,7 @@ const mapContract = (row: any): PacoteContratadoModel => ({
   profissionalId: row.profissional_id,
   dataContratacao: row.criado_em,
   criadoEm: row.criado_em,
-  status: row.status,
+  status: row.status as PacoteContratadoModel['status'],
   sessoesSaldo: Math.max(
     Number(row.sessoes_totais ?? 0) - Number(row.sessoes_realizadas ?? 0),
     0
@@ -57,7 +67,7 @@ const mapContract = (row: any): PacoteContratadoModel => ({
         id: row.profissional.id,
         nomeCompleto: row.profissional.nome_completo,
         email: '',
-        tipo: row.profissional.tipo,
+        tipo: row.profissional.tipo as UserType,
         cargo: row.profissional.cargo,
         avatarUrl: row.profissional.avatar_url,
       }

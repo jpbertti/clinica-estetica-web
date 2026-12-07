@@ -147,24 +147,23 @@ export async function listarMensalidades(): Promise<MensalidadeClinica[]> {
       .order('vencimento', { ascending: false, nullsFirst: false }),
     supabase
       .from('profissional_clinicas')
-      .select('clinica_id, perfil:profissional_id ( nome_completo, email, telefone )')
+      .select('clinica_id, perfil:perfis!profissional_id( nome_completo, email, telefone )')
       .eq('papel', 'admin')
       .eq('ativo', true),
   ]);
   for (const r of [cli, ass, fat, adm]) if (r.error) throw r.error;
 
-  const assPor = new Map<string, any>();
-  for (const a of (ass.data ?? []) as any[]) assPor.set(a.clinica_id, a);
+  const assPor = new Map((ass.data ?? []).map((a) => [a.clinica_id, a]));
 
   const fatPor = new Map<string, MensalidadeFatura[]>();
-  for (const f of (fat.data ?? []) as any[]) {
+  for (const f of fat.data ?? []) {
     const lista = fatPor.get(f.clinica_id) ?? [];
     lista.push({
       id: f.id,
       clinicaId: f.clinica_id,
       descricao: f.descricao ?? null,
       valor: Number(f.valor ?? 0),
-      status: f.status,
+      status: f.status as MensalidadeFatura['status'],
       vencimento: f.vencimento ?? null,
       pagoEm: f.pago_em ?? null,
       formaPagamento: f.forma_pagamento ?? null,
@@ -174,14 +173,14 @@ export async function listarMensalidades(): Promise<MensalidadeClinica[]> {
   }
 
   const admPor = new Map<string, Responsavel[]>();
-  for (const r of (adm.data ?? []) as any[]) {
+  for (const r of adm.data ?? []) {
     if (!r.perfil) continue;
     const lista = admPor.get(r.clinica_id) ?? [];
     lista.push({ nome: r.perfil.nome_completo ?? '', email: r.perfil.email ?? null, telefone: r.perfil.telefone ?? null });
     admPor.set(r.clinica_id, lista);
   }
 
-  return ((cli.data ?? []) as any[]).map((c) => {
+  return (cli.data ?? []).map((c) => {
     const a = assPor.get(c.id);
     return {
       id: c.id,

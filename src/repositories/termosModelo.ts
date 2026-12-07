@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { TablesUpdate } from '@/types/database';
+import type { Tables, TablesUpdate } from '@/types/database';
 import type { TermoModeloInput, TermoModeloModel } from '@/types/models';
 
 const DEFAULT_TERMO = `TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO
@@ -12,7 +12,9 @@ Estou ciente de que os resultados podem variar de acordo com as características
 
 Autorizo livremente a realização do procedimento e assumo o compromisso de seguir todas as orientações recomendadas.`;
 
-const mapRow = (row: any): TermoModeloModel => ({
+const mapRow = (
+  row: Tables<'termos_modelo'> & { criador?: { nome_completo: string } | null },
+): TermoModeloModel => ({
   id: row.id,
   clinicaId: row.clinica_id,
   nome: row.nome,
@@ -27,7 +29,7 @@ const mapRow = (row: any): TermoModeloModel => ({
   atualizadoEm: row.atualizado_em,
 });
 
-const SELECT_COM_CRIADOR = '*, criador:criado_por ( nome_completo )';
+const SELECT_COM_CRIADOR = '*, criador:perfis!criado_por( nome_completo )';
 
 export const termosModeloRepo = {
   async listByClinic(clinicaId: string): Promise<TermoModeloModel[]> {

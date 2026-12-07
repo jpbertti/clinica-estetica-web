@@ -1,8 +1,12 @@
+import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 
-const mapService = (row: any): ServiceModel => ({
+const _consulta = () => supabase.from('servicos').select(SERVICE_SELECT);
+type Linha = QueryData<ReturnType<typeof _consulta>>[number];
+
+const mapService = (row: Linha): ServiceModel => ({
   id: row.id,
   nome: row.nome,
   descricao: row.descricao,
@@ -62,7 +66,7 @@ export const servicesRepo = {
       .eq('clinica_id', clinicaId)
       .order('ordem', { ascending: true });
     if (error) throw error;
-    return (data ?? []).map((r: any) => ({
+    return (data ?? []).map((r) => ({
       id: r.id,
       nome: r.nome,
       iconeUrl: r.icone_url,

@@ -35,7 +35,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       try {
         const all = await professionalsRepo.listByService(appointment.servicoId);
         setProfs(all.filter((p) => p.id !== appointment.profissionalId));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('spd.loadError')));
       } finally {
         setLoading(false);
@@ -75,7 +75,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       toast.success(t('spd.switched'));
       onSwitched?.();
       onClose();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('spd.switchError')));
     } finally {
       setSaving(false);

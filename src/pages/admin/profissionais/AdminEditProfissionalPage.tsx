@@ -156,7 +156,7 @@ export default function AdminEditProfissionalPage() {
       }
       toast.success(t('proff.updated'));
       navigate('/admin/profissionais');
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('proff.updateError')));
     } finally {
       setSaving(false);

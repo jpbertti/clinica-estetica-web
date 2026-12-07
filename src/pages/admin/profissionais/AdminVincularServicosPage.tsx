@@ -49,7 +49,7 @@ export default function AdminVincularServicosPage() {
         ]);
         setServices(all);
         setLinkedIds(new Set(linked));
-      } catch (e: any) {
+      } catch (e) {
         toast.error(humanizeError(e, t('vinc.loadServicesError')));
       } finally {
         setLoading(false);
@@ -70,7 +70,7 @@ export default function AdminVincularServicosPage() {
       }
       toast.success(t('vinc.servicesLinked'));
       navigate(-1);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

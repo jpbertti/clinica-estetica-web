@@ -35,22 +35,23 @@ import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import type { ComponentType } from 'react';
 
-const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }> = [
+const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
   { key: 'estacionamento', labelKey: 'det.parking', icon: Car },
   { key: 'acessibilidade', labelKey: 'det.accessibility', icon: Accessibility },
   { key: 'atendimento_crianca', labelKey: 'det.childCare', icon: Baby },
 ];
 
-const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: any }> = [
+const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'pix', labelKey: 'Pix', icon: PixIcon },
   { key: 'debito', labelKey: 'forma.cartao_debito', icon: CreditCard },
   { key: 'credito', labelKey: 'forma.cartao_credito', icon: CreditCard },
   { key: 'dinheiro', labelKey: 'forma.dinheiro', icon: Banknote },
 ];
 
-export const REDES_OPCOES: Array<{ value: string; label: string; icon: any }> = [
+export const REDES_OPCOES: Array<{ value: string; label: string; icon: ComponentType<{ className?: string }> }> = [
   { value: 'instagram', label: 'Instagram', icon: Instagram },
   { value: 'facebook', label: 'Facebook', icon: Facebook },
   { value: 'tiktok', label: 'TikTok', icon: Music2 },
@@ -129,7 +130,7 @@ export default function AdminDetalhesPage() {
       }
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('det.saved'));
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setSaving(false);

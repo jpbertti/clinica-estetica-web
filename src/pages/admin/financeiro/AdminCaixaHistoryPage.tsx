@@ -79,7 +79,7 @@ export default function AdminCaixaHistoryPage() {
     try {
       const s = await caixaRepo.getDetailedStats(c.id);
       setDetailStats(s);
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('caixahist.loadDetailError')));
     } finally {
       setDetailLoading(false);
@@ -93,7 +93,7 @@ export default function AdminCaixaHistoryPage() {
       toast.success(t('caixahist.reopened'));
       setReopenTarget(null);
       await load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('caixahist.reopenError')));
     }
   };

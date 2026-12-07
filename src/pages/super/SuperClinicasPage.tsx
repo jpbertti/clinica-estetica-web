@@ -65,7 +65,7 @@ export default function SuperClinicasPage() {
       await clinicasRepo.update(c.id, { ativo: !c.ativo });
       toast.success(c.ativo ? t('sup.deactivated') : t('sup.activated'));
       await refetch();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(humanizeError(e, t('sup.statusError')));
     }
   };
