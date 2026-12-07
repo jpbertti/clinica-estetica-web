@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, Clock, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
-import { supabase } from '@/lib/supabase';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
+import { packagesRepo } from '@/repositories/packages';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
@@ -100,16 +100,7 @@ export default function ConfirmacaoAgendamentoPage() {
 
       // 1. Verifica overlap com agendamentos do cliente
       // Sem a resposta (rede, permissão) não dá para saber se há conflito: para.
-      const { data: clientBookings, error: errCliente } = await supabase
-        .from('agendamentos')
-        .select(
-          'id, data_hora, status, servicos:servico_id(nome, duracao_minutos), perfis:perfis!profissional_id(nome_completo)'
-        )
-        .eq('cliente_id', clientId)
-        .neq('status', 'cancelado')
-        .gte('data_hora', startOfDay)
-        .lte('data_hora', endOfDay);
-      if (errCliente) throw errCliente;
+      const clientBookings = await appointmentsRepo.doClienteNoPeriodo(clientId, startOfDay, endOfDay);
 
       for (const b of clientBookings ?? []) {
         const bStart = new Date(b.data_hora);
@@ -127,14 +118,7 @@ export default function ConfirmacaoAgendamentoPage() {
       }
 
       // 2. Verifica overlap com agendamentos do profissional
-      const { data: profBookings, error: errProf } = await supabase
-        .from('agendamentos')
-        .select('id, data_hora, status, servicos:servico_id(nome, duracao_minutos)')
-        .eq('profissional_id', data.professionalId)
-        .neq('status', 'cancelado')
-        .gte('data_hora', startOfDay)
-        .lte('data_hora', endOfDay);
-      if (errProf) throw errProf;
+      const profBookings = await appointmentsRepo.doProfissionalNoPeriodo(data.professionalId, startOfDay, endOfDay);
 
       for (const b of profBookings ?? []) {
         const bStart = new Date(b.data_hora);
@@ -177,38 +161,18 @@ export default function ConfirmacaoAgendamentoPage() {
       let pacoteContratadoId: string | undefined = data.contratoId ?? undefined;
       if (!pacoteContratadoId && data.pacote) {
         const pacote = data.pacote;
-        const { data: existing, error: errExisting } = await supabase
-          .from('pacotes_contratados')
-          .select('id')
-          .eq('clinica_id', clinicaId)
-          .eq('cliente_id', clientId)
-          .eq('template_id', pacote.id)
-          .eq('status', 'ativo')
-          .limit(1)
-          .maybeSingle();
-        if (errExisting) throw new Error(t('cfm.errPackage'));
-
-        if (existing) {
-          pacoteContratadoId = existing.id;
-        } else {
-          const { data: created, error: errContrato } = await supabase
-            .from('pacotes_contratados')
-            .insert({
-              clinica_id: clinicaId,
-              cliente_id: clientId,
-              template_id: pacote.id,
-              profissional_id: data.professionalId,
-              // Para o cliente, o banco recalcula (fn_guard_pacote_contratado).
-              valor_pago: pacotePrecoVigente(pacote),
-              sessoes_totais: pacote.quantidadeSessoes,
-              sessoes_realizadas: 0,
-              status: 'ativo',
-            })
-            .select('id')
-            .single();
+        try {
+          pacoteContratadoId = await packagesRepo.contratoAtivoOuNovo({
+            clinicaId,
+            clienteId: clientId,
+            templateId: pacote.id,
+            profissionalId: data.professionalId,
+            valorPago: pacotePrecoVigente(pacote),
+            sessoesTotais: pacote.quantidadeSessoes,
+          });
+        } catch (e) {
           // Sem contrato, a sessão ficaria como avulsa e sem cobrança (item 2.2).
-          if (errContrato || !created?.id) throw new Error(t('cfm.errPackage'));
-          pacoteContratadoId = created.id;
+          throw new Error(t('cfm.errPackage'), { cause: e });
         }
       }
 

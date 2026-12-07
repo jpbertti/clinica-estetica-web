@@ -27,7 +27,8 @@ import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/p
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
+import { captureError } from '@/lib/monitoring';
 import { currency, dataLonga, horaMin } from '@/utils/format';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
@@ -99,19 +100,18 @@ export default function DetalhesAgendamentoPage() {
     const cid = appointment?.clinicaId;
     if (!cid) { setClinicInfo(null); return; }
     let cancel = false;
-    supabase
-      .from('configuracoes_clinica')
-      .select('nome_comercial, endereco, telefone_fixo, whatsapp')
-      .eq('clinica_id', cid)
-      .maybeSingle()
-      .then(({ data }) => {
+    configuracoesRepo
+      .infoPublica(cid)
+      .then((data) => {
         if (cancel || !data) return;
         setClinicInfo({
           nome: data.nome_comercial ?? null,
           endereco: data.endereco ?? null,
           telefone: data.telefone_fixo || data.whatsapp || null,
         });
-      });
+      })
+      // Informativo: sem os dados da clínica a tela segue, mas a falha fica registrada.
+      .catch((e) => captureError(e, { onde: 'detalhesAgendamento.infoClinica' }));
     return () => { cancel = true; };
   }, [appointment?.clinicaId]);
 

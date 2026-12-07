@@ -17,7 +17,6 @@ const TENTA_E_SEGUE = new Set([
   'repositories/subscriptions.ts', // sincroniza endereço na lista de clínicas
   'features/lgpd/consent.ts', // registro de consentimento no cadastro
   'repositories/auditoriaAcesso.ts', // aviso de leitura do prontuário (o log não trava o atendimento)
-  'pages/admin/configuracoes/AdminDadosClinicaPage.tsx', // sincroniza endereço na lista de clínicas
 ]);
 
 function arquivos(dir: string): string[] {

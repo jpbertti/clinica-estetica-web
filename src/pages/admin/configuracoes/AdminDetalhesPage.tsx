@@ -20,7 +20,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig, type Comodidades, type FormasPagamento, type RedeSocial } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -120,13 +120,13 @@ export default function AdminDetalhesPage() {
       };
 
       if (config.id == null) {
-        const { error } = await supabase
-          .from('configuracoes_clinica')
-          .insert({ clinica_id: clinicaAtivaId, nome_comercial: config.nomeComercial || 'Clínica', ...payload });
-        if (error) throw error;
+        await configuracoesRepo.criar({
+          clinica_id: clinicaAtivaId,
+          nome_comercial: config.nomeComercial || 'Clínica',
+          ...payload,
+        });
       } else {
-        const { error } = await supabase.from('configuracoes_clinica').update(payload).eq('id', config.id);
-        if (error) throw error;
+        await configuracoesRepo.atualizar(config.id, payload);
       }
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('det.saved'));

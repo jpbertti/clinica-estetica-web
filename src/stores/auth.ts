@@ -48,6 +48,8 @@ interface AuthState {
   requestPasswordRecovery: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** Diz se `password` é a senha atual da conta logada (tenta entrar com ela). */
+  senhaConfere: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshProfile: (presetUser?: User) => Promise<boolean>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
@@ -350,15 +352,17 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ recoveryMode: false });
   },
 
-  changePassword: async (currentPassword, newPassword) => {
+  senhaConfere: async (password) => {
     const email = get().userEmail;
-    if (!email) throw new Error(t('err.sessao'));
+    if (!email) return false;
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return !error;
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    if (!get().userEmail) throw new Error(t('err.sessao'));
     // Valida senha atual tentando logar
-    const { error: loginErr } = await supabase.auth.signInWithPassword({
-      email,
-      password: currentPassword,
-    });
-    if (loginErr) {
+    if (!(await get().senhaConfere(currentPassword))) {
       throw new Error(t('err.senhaAtual'));
     }
     // Atualiza para nova senha

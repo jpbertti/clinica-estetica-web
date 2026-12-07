@@ -20,7 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
+import { captureError } from '@/lib/monitoring';
 import { currency, dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
@@ -273,19 +274,18 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
   useEffect(() => {
     if (!n.clinicaId) { setClinica(null); return; }
     let cancel = false;
-    supabase
-      .from('configuracoes_clinica')
-      .select('nome_comercial, endereco, telefone_fixo, whatsapp')
-      .eq('clinica_id', n.clinicaId)
-      .maybeSingle()
-      .then(({ data }) => {
+    configuracoesRepo
+      .infoPublica(n.clinicaId)
+      .then((data) => {
         if (cancel || !data) return;
         setClinica({
           nome: data.nome_comercial ?? null,
           endereco: data.endereco ?? null,
           telefone: data.telefone_fixo || data.whatsapp || null,
         });
-      });
+      })
+      // Informativo: sem os dados da clínica a tela segue, mas a falha fica registrada.
+      .catch((e) => captureError(e, { onde: 'notificacoes.infoClinica' }));
     return () => { cancel = true; };
   }, [n.clinicaId]);
 

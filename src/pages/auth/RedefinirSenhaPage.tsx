@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { supabase } from '@/lib/supabase';
 import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
 import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +17,7 @@ export default function RedefinirSenhaPage() {
   const logout = useAuth((s) => s.logout);
   const clearRecoveryMode = useAuth((s) => s.clearRecoveryMode);
   const userEmail = useAuth((s) => s.userEmail);
+  const senhaConfere = useAuth((s) => s.senhaConfere);
 
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -45,11 +45,7 @@ export default function RedefinirSenhaPage() {
     try {
       // Verifica se a nova senha é igual à atual tentando logar com ela
       if (userEmail) {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({
-          email: userEmail,
-          password,
-        });
-        if (!loginErr) {
+        if (await senhaConfere(password)) {
           // Login funcionou → senha igual
           setErros({ senha: t('pwd.mustDifferPrev') });
           focarErro();

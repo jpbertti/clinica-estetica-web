@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { BadgePercent, CalendarX, CreditCard, Layers } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -70,11 +70,7 @@ export default function AdminTaxasFinanceirasPage() {
         toast.error(t('taxa.notInitialized'));
         return;
       }
-      const { error } = await supabase
-        .from('configuracoes_clinica')
-        .update(payload)
-        .eq('id', config.id);
-      if (error) throw error;
+      await configuracoesRepo.atualizar(config.id, payload);
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('taxa.saved'));
     } catch (e) {

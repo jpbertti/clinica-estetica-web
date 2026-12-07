@@ -38,6 +38,24 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
+    // Páginas e componentes não falam com o banco: a consulta fica num repositório (item 7.5).
+    files: ['src/pages/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/lib/supabase',
+              message: 'Mova a consulta para um repositório em src/repositories.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Scripts de Node; o rede-lenta.mjs também roda trechos dentro da página.
     files: ['scripts/**/*.mjs'],
     languageOptions: {
