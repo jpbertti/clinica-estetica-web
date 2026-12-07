@@ -79,7 +79,7 @@ function montar(c: Cenario = {}) {
     },
   );
   const deps: DepsWebhook = {
-    svc: banco.svc,
+    svc: banco.svc as unknown as DepsWebhook['svc'],
     getPayment: getPayment as unknown as DepsWebhook['getPayment'],
     getInvoice: getInvoice as unknown as DepsWebhook['getInvoice'],
   };

@@ -3,6 +3,7 @@
 // Sem dependência de Deno (testado pelo vitest em src/edge/emitirNfse.test.ts).
 // ============================================================================
 import type { AsaasInvoice } from './asaas.ts';
+import type { SupabaseClient } from './tipos.ts';
 
 export type StatusNota = 'pendente' | 'processando' | 'emitida' | 'erro' | 'cancelada';
 
@@ -54,8 +55,7 @@ export function estadoDaNota(inv: AsaasInvoice): EstadoNota {
 }
 
 /** Grava a resposta do Asaas na nota e devolve a linha atualizada. */
-// deno-lint-ignore no-explicit-any
-export async function aplicarNota(svc: any, notaId: string, inv: AsaasInvoice): Promise<any> {
+export async function aplicarNota(svc: SupabaseClient, notaId: string, inv: AsaasInvoice): Promise<unknown> {
   const estado = estadoDaNota(inv);
   const { data, error } = await svc
     .from('nfse_notas')

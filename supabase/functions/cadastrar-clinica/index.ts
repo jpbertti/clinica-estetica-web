@@ -21,22 +21,7 @@
 //   CADASTRO_SEM_CAPTCHA  seja "true" (só para desenvolvimento local).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
-  });
-}
-function fail(code: string, message: string): Response {
-  return json({ ok: false, code, message });
-}
+import { fail, json, lerCorpo, preflight } from '../_shared/http.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -72,16 +57,11 @@ async function captchaValido(token: string, ip: string | null): Promise<boolean 
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const resposta = preflight(req);
+  if (resposta) return resposta;
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
-  try {
-    body = await req.json();
-  } catch {
-    return fail('invalid_json', 'Dados inválidos.');
-  }
+  const body = await lerCorpo(req);
+  if (!body) return fail('invalid_json', 'Dados inválidos.');
 
   const email = (texto(body?.ownerEmail, 254) ?? '').toLowerCase();
   const senha = typeof body?.ownerPassword === 'string' ? body.ownerPassword : '';

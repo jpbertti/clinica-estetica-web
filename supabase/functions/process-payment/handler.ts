@@ -17,14 +17,15 @@ import {
   pixPendenteServe,
 } from '../_shared/pagamentoCliente.ts';
 import { mensagemPublica } from '../_shared/seguranca.ts';
+import { fail, json, lerCorpo, preflight } from '../_shared/http.ts';
+import type { SegredosPagamento, SupabaseClient } from '../_shared/tipos.ts';
 
 /** O que a função usa de fora. */
 export type DepsPagamento = {
   /** Usuário do JWT do pedido (null se inválido). */
   usuario: () => Promise<{ id: string; email?: string | null } | null>;
   /** Cliente Supabase com a service role. */
-  // deno-lint-ignore no-explicit-any
-  svc: any;
+  svc: SupabaseClient;
   /** Chamadas ao Asaas (as de _shared/asaas.ts). */
   asaas: Pick<
     typeof Asaas,
@@ -34,28 +35,9 @@ export type DepsPagamento = {
   agora?: () => Date;
 };
 
-export const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
-  });
-}
-
-// Resultados de negócio voltam como HTTP 200 com `ok:false` para o frontend
-// poder ramificar sem precisar ler o corpo de um erro do functions.invoke.
-function fail(code: string, message?: string): Response {
-  return json({ ok: false, code, message });
-}
-
 export async function processarPagamento(req: Request, deps: DepsPagamento): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const resposta = preflight(req);
+  if (resposta) return resposta;
 
   const { svc, asaas } = deps;
   const agora = deps.agora ?? (() => new Date());
@@ -64,15 +46,19 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   const user = await deps.usuario();
   if (!user) return fail('unauthorized');
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
-  try {
-    body = await req.json();
-  } catch {
-    return fail('invalid_json');
-  }
+  // Resultados de negócio voltam como HTTP 200 com `ok:false` (fail) para o
+  // frontend ramificar sem ler o corpo de um erro do functions.invoke.
+  const body = await lerCorpo<{
+    appointmentId: string;
+    metodo: 'pix' | 'cartao_credito';
+    tipo: 'total' | 'sinal';
+    parcelas: number;
+    /** CPF digitado no checkout (quando o perfil não tem). */
+    cpf: string;
+  }>(req);
+  if (!body) return fail('invalid_json');
 
-  const { appointmentId, metodo, tipo = 'total', parcelas = 1 } = body ?? {};
+  const { appointmentId, metodo, tipo = 'total', parcelas = 1 } = body;
   if (
     !appointmentId ||
     (metodo !== 'pix' && metodo !== 'cartao_credito') ||
@@ -105,8 +91,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     .eq('clinica_id', ag.clinica_id)
     .maybeSingle();
   const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: ag.clinica_id }).maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const s = seg as any;
+  const s = seg as SegredosPagamento | null;
   if (!cfgRow || !s || !s.ativo || s.provedor !== 'asaas' || !s.chave_api) {
     return fail('gateway_not_configured');
   }
@@ -200,7 +185,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     .maybeSingle();
   const cpfCnpj =
     (perfil?.cpf as string | undefined)?.replace(/\D/g, '') ||
-    (body?.cpf as string | undefined)?.replace(/\D/g, '') ||
+    (typeof body.cpf === 'string' ? body.cpf.replace(/\D/g, '') : '') ||
     null;
   if (!cpfCnpj) return fail('cpf_required');
 

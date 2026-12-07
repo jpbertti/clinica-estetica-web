@@ -11,12 +11,12 @@ import { markAppointmentPaid, markAppointmentRefunded } from '../_shared/appoint
 import { valorRecebidoCobre } from '../_shared/pagamentoCliente.ts';
 import { isPaidStatus, isRefundStatus, safeEqual } from '../_shared/asaas.ts';
 import { aplicarNota } from '../_shared/nfse.ts';
+import type { EventoAsaas, SegredosPagamento, SupabaseClient } from '../_shared/tipos.ts';
 
 /** O que a função usa de fora. */
 export type DepsWebhook = {
   /** Cliente Supabase com a service role. */
-  // deno-lint-ignore no-explicit-any
-  svc: any;
+  svc: SupabaseClient;
   /** Consulta da cobrança no Asaas (a de _shared/asaas.ts). */
   getPayment: typeof Asaas.getPayment;
   /** Consulta da nota fiscal no Asaas (item 5.2). */
@@ -41,16 +41,14 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
   const { svc } = deps;
 
   const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: clinicaId }).maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const cfg = seg as any;
+  const cfg = seg as SegredosPagamento | null;
   if (!cfg?.webhook_token || !safeEqual(req.headers.get('asaas-access-token'), cfg.webhook_token)) {
     return json({ error: 'unauthorized' }, 401);
   }
   if (!cfg.chave_api) return json({ error: 'gateway_not_configured' }, 503);
   const ambiente = (cfg.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
+  let body: EventoAsaas;
   try {
     body = await req.json();
   } catch {
@@ -133,8 +131,7 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
  * o corpo não é confiável: a nota é reconsultada no Asaas.
  */
 async function tratarNota(
-  // deno-lint-ignore no-explicit-any
-  body: any,
+  body: EventoAsaas,
   event: string,
   clinicaId: string,
   ambiente: AsaasAmbiente,

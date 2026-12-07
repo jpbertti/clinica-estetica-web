@@ -15,12 +15,38 @@ export function asaasBase(ambiente: AsaasAmbiente): string {
 
 const ASAAS_TIMEOUT_MS = 15_000;
 
-async function asaasFetch(
+/** Erro que o Asaas devolve no corpo. */
+type AsaasErro = { errors?: { description?: string }[] };
+
+/** Lista paginada do Asaas. */
+type AsaasLista<T> = { data?: T[] };
+
+/** Cartão como o Asaas devolve (só bandeira e 4 finais). */
+type AsaasCartao = { creditCardBrand?: string | null; creditCardNumber?: string | null };
+
+/** Cobrança no Asaas (só os campos que o app lê). */
+export interface AsaasPayment {
+  id: string;
+  status: string;
+  value: number;
+  deleted?: boolean;
+  externalReference?: string | null;
+  subscription?: string | null;
+  installment?: string | null;
+  installmentValue?: number | null;
+  dueDate?: string | null;
+  invoiceUrl?: string | null;
+  bankSlipUrl?: string | null;
+  creditCard?: AsaasCartao | null;
+}
+
+/** Chama a API do Asaas. `T` é o formato que quem chama lê da resposta. */
+async function asaasFetch<T = unknown>(
   ambiente: AsaasAmbiente,
   apiKey: string,
   path: string,
   init?: RequestInit,
-): Promise<any> {
+): Promise<T> {
   const res = await fetch(asaasBase(ambiente) + path, {
     ...init,
     // Asaas fora do ar não pode travar a função: desiste em 15s.
@@ -31,7 +57,7 @@ async function asaasFetch(
       ...(init?.headers ?? {}),
     },
   });
-  const json = await res.json().catch(() => ({}));
+  const json = (await res.json().catch(() => ({}))) as T & AsaasErro;
   if (!res.ok) {
     const desc = json?.errors?.[0]?.description ?? `Asaas HTTP ${res.status}`;
     // Etapa que falhou (sem ids) — ajuda a diagnosticar sem expor dados.
@@ -69,22 +95,22 @@ export async function findOrCreateCustomer(
   input: CustomerInput,
 ): Promise<string> {
   if (input.externalReference) {
-    const own = await asaasFetch(
+    const own = await asaasFetch<AsaasLista<{ id: string }>>(
       ambiente,
       apiKey,
       `/customers?externalReference=${encodeURIComponent(input.externalReference)}`,
     );
-    if (Array.isArray(own?.data) && own.data.length > 0) return own.data[0].id;
+    if (Array.isArray(own.data) && own.data.length > 0) return own.data[0].id;
   } else if (input.cpfCnpj) {
     // Sem dono informado (uso antigo): procura pelo documento para não duplicar.
-    const found = await asaasFetch(
+    const found = await asaasFetch<AsaasLista<{ id: string }>>(
       ambiente,
       apiKey,
       `/customers?cpfCnpj=${encodeURIComponent(input.cpfCnpj)}`,
     );
-    if (Array.isArray(found?.data) && found.data.length > 0) return found.data[0].id;
+    if (Array.isArray(found.data) && found.data.length > 0) return found.data[0].id;
   }
-  const created = await asaasFetch(ambiente, apiKey, '/customers', {
+  const created = await asaasFetch<{ id: string }>(ambiente, apiKey, '/customers', {
     method: 'POST',
     body: JSON.stringify({
       name: input.name,
@@ -155,7 +181,7 @@ export async function createPayment(
     }
   }
 
-  const payment = await asaasFetch(ambiente, apiKey, '/payments', {
+  const payment = await asaasFetch<AsaasPayment>(ambiente, apiKey, '/payments', {
     method: 'POST',
     body: JSON.stringify(body),
   });
@@ -170,7 +196,7 @@ export async function createPayment(
 
   if (input.metodo === 'pix') {
     try {
-      const qr = await asaasFetch(ambiente, apiKey, `/payments/${payment.id}/pixQrCode`);
+      const qr = await getPixQrCode(ambiente, apiKey, payment.id);
       result.pixPayload = qr.payload;
       result.pixQrBase64 = qr.encodedImage;
     } catch (e) {
@@ -193,7 +219,13 @@ export async function createPaymentComCartao(
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: CreatePaymentInput & { card: CardInput; holder?: CustomerInput; remoteIp?: string },
-): Promise<{ id: string; status: string; cardBrand: string | null; cardLast4: string | null }> {
+): Promise<{
+  id: string;
+  status: string;
+  cardBrand: string | null;
+  cardLast4: string | null;
+  installmentValue: number | null;
+}> {
   const body: Record<string, unknown> = {
     customer: input.customerId,
     billingType: 'CREDIT_CARD',
@@ -223,12 +255,13 @@ export async function createPaymentComCartao(
     body.value = Number(input.valor.toFixed(2));
   }
   if (input.remoteIp) body.remoteIp = input.remoteIp;
-  const payment = await asaasFetch(ambiente, apiKey, '/payments', { method: 'POST', body: JSON.stringify(body) });
+  const payment = await asaasFetch<AsaasPayment>(ambiente, apiKey, '/payments', { method: 'POST', body: JSON.stringify(body) });
   return {
     id: payment.id,
     status: payment.status,
     cardBrand: payment.creditCard?.creditCardBrand ?? null,
     cardLast4: payment.creditCard?.creditCardNumber ?? null,
+    installmentValue: payment.installmentValue ?? null,
   };
 }
 
@@ -308,7 +341,7 @@ export async function createSubscription(
     if (input.remoteIp) body.remoteIp = input.remoteIp;
   }
 
-  const sub = await asaasFetch(ambiente, apiKey, '/subscriptions', {
+  const sub = await asaasFetch<{ id: string; status: string; creditCard?: AsaasCartao | null }>(ambiente, apiKey, '/subscriptions', {
     method: 'POST',
     body: JSON.stringify(body),
   });
@@ -334,7 +367,7 @@ export async function tokenizeCard(
   apiKey: string,
   input: { customerId: string; card: CardInput; holder?: CustomerInput; remoteIp?: string },
 ): Promise<{ token: string; brand: string | null; last4: string | null }> {
-  const res = await asaasFetch(ambiente, apiKey, '/creditCard/tokenize', {
+  const res = await asaasFetch<{ creditCardToken: string } & AsaasCartao>(ambiente, apiKey, '/creditCard/tokenize', {
     method: 'POST',
     body: JSON.stringify({
       customer: input.customerId,
@@ -411,7 +444,7 @@ export async function createCobrancaAvulsa(
   apiKey: string,
   input: { customerId: string; valor: number; dueDate: string; description: string; externalReference: string },
 ): Promise<{ id: string; invoiceUrl: string | null }> {
-  const p = await asaasFetch(ambiente, apiKey, '/payments', {
+  const p = await asaasFetch<AsaasPayment>(ambiente, apiKey, '/payments', {
     method: 'POST',
     body: JSON.stringify({
       customer: input.customerId,
@@ -443,9 +476,9 @@ export async function listSubscriptionPayments(
   ambiente: AsaasAmbiente,
   apiKey: string,
   subscriptionId: string,
-): Promise<any[]> {
-  const res = await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}/payments`);
-  return Array.isArray(res?.data) ? res.data : [];
+): Promise<AsaasPayment[]> {
+  const res = await asaasFetch<AsaasLista<AsaasPayment>>(ambiente, apiKey, `/subscriptions/${subscriptionId}/payments`);
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 /** QR/copia-e-cola do PIX de uma cobrança específica. */
@@ -466,7 +499,7 @@ export async function getPayment(
   ambiente: AsaasAmbiente,
   apiKey: string,
   paymentId: string,
-): Promise<{ id: string; status: string; value: number; deleted?: boolean; externalReference?: string | null; subscription?: string | null; dueDate?: string | null; invoiceUrl?: string | null; bankSlipUrl?: string | null }> {
+): Promise<AsaasPayment> {
   return await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`);
 }
 
@@ -477,7 +510,7 @@ export async function cancelPayment(
   paymentId: string,
 ): Promise<void> {
   // Cobrança parcelada: remove o parcelamento inteiro, não só a 1ª parcela.
-  const p = await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`).catch(() => null);
+  const p = await getPayment(ambiente, apiKey, paymentId).catch(() => null);
   if (p?.installment) {
     await asaasFetch(ambiente, apiKey, `/installments/${encodeURIComponent(p.installment)}`, { method: 'DELETE' });
     return;
@@ -528,7 +561,7 @@ export async function createWebhook(
   apiKey: string,
   input: { name: string; url: string; email: string; authToken: string; events?: string[] },
 ): Promise<string> {
-  const res = await asaasFetch(ambiente, apiKey, '/webhooks', {
+  const res = await asaasFetch<{ id: string }>(ambiente, apiKey, '/webhooks', {
     method: 'POST',
     body: JSON.stringify({
       name: input.name,
@@ -542,7 +575,7 @@ export async function createWebhook(
       events: input.events ?? PAYMENT_WEBHOOK_EVENTS,
     }),
   });
-  return res.id as string;
+  return res.id;
 }
 
 export async function deleteWebhook(ambiente: AsaasAmbiente, apiKey: string, webhookId: string): Promise<void> {

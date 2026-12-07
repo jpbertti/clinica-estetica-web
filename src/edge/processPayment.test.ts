@@ -93,7 +93,7 @@ function montar(c: Cenario = {}) {
   );
   const deps: DepsPagamento = {
     usuario: async () => (c.usuario === undefined ? CLIENTE : c.usuario),
-    svc: banco.svc,
+    svc: banco.svc as unknown as DepsPagamento['svc'],
     asaas: { ...asaas, isPaidStatus } as unknown as DepsPagamento['asaas'],
     agora: () => AGORA,
   };

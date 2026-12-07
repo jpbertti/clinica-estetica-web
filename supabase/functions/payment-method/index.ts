@@ -8,56 +8,37 @@
 //           'deactivate' → inativa um cartão
 // JWT do admin da clínica exigido. Secrets: ASAAS_PLATFORM_API_KEY, ASAAS_PLATFORM_AMBIENTE.
 // ============================================================================
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
+import { fail, json } from '../_shared/http.ts';
 import {
   findOrCreateCustomer,
   tokenizeCard,
   updateSubscriptionCard,
   type AsaasAmbiente,
+  type CardInput,
 } from '../_shared/asaas.ts';
 import { mensagemPublica } from '../_shared/seguranca.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+type Corpo = {
+  action: string;
+  clinicaId: string;
+  id: string;
+  card: CardInput;
+  cpfCnpj: string;
+  holderPhone: string;
+  principal: boolean;
 };
-const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
-const fail = (code: string, message?: string) => json({ ok: false, code, message });
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-
-  const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-  const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
   if (!apiKey) return fail('platform_not_configured');
 
-  const asUser = createClient(SUPABASE_URL, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
-  const svc = createClient(SUPABASE_URL, SERVICE);
-
-  const { data: userData } = await asUser.auth.getUser();
-  const user = userData?.user;
-  if (!user) return fail('unauthorized');
-
-  let body: any;
-  try { body = await req.json(); } catch { return fail('invalid_json'); }
   const { action, clinicaId, id } = body ?? {};
-  if (!clinicaId || !['add', 'setDefault', 'remove', 'deactivate', 'clearCurrent'].includes(action)) return fail('invalid_input');
+  if (!clinicaId || !['add', 'setDefault', 'remove', 'deactivate', 'clearCurrent'].includes(action ?? '')) return fail('invalid_input');
 
   // Admin ativo da clínica?
-  const { data: vinculo } = await svc
-    .from('profissional_clinicas')
-    .select('id')
-    .eq('profissional_id', user.id)
-    .eq('clinica_id', clinicaId)
-    .eq('papel', 'admin')
-    .eq('ativo', true)
-    .maybeSingle();
+  const vinculo = await ehAdminAtivo(svc, user.id, clinicaId);
   if (!vinculo) return fail('forbidden');
 
   const { data: ass } = await svc
@@ -69,7 +50,10 @@ Deno.serve(async (req: Request) => {
 
   // Aplica um cartão como principal: desmarca os outros, marca este, atualiza a
   // assinatura no Asaas (se houver) e os dados de exibição em assinaturas_clinicas.
-  async function aplicarPrincipal(forma: any): Promise<{ ok: boolean; code?: string; message?: string }> {
+  /** Cartão salvo (linha de formas_pagamento_clinica). */
+  type FormaCartao = { id: string; gateway_token: string | null; brand: string | null; last4: string | null; exp: string | null };
+
+  async function aplicarPrincipal(forma: FormaCartao): Promise<{ ok: boolean; code?: string; message?: string }> {
     if (subId && forma.gateway_token) {
       try {
         await updateSubscriptionCard(ambiente, apiKey!, subId, forma.gateway_token);
@@ -231,4 +215,4 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     return fail('gateway_error', mensagemPublica(e, 'payment-method'));
   }
-});
+}));

@@ -13,17 +13,17 @@
 // valor_total/desconto no agendamento antes da cobrança.
 // ============================================================================
 
+import type { SupabaseClient } from './tipos.ts';
+
 /** Devolve true se o agendamento ficou com o pagamento. */
-// deno-lint-ignore no-explicit-any
-export async function markAppointmentPaid(svc: any, transacaoId: string): Promise<boolean> {
+export async function markAppointmentPaid(svc: SupabaseClient, transacaoId: string): Promise<boolean> {
   const { data, error } = await svc.rpc('fn_pagamento_confirmar', { p_transacao: transacaoId });
   if (error) throw error;
   return data === true;
 }
 
 /** Estorno ou chargeback: desfaz o pagamento do agendamento. */
-// deno-lint-ignore no-explicit-any
-export async function markAppointmentRefunded(svc: any, transacaoId: string): Promise<void> {
+export async function markAppointmentRefunded(svc: SupabaseClient, transacaoId: string): Promise<void> {
   const { error } = await svc.rpc('fn_pagamento_estornar', { p_transacao: transacaoId });
   if (error) throw error;
 }

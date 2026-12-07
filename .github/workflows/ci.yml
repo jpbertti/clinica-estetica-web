@@ -38,6 +38,15 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # As Edge Functions rodam no Deno: o tsc do app não as cobre inteiras.
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check das Edge Functions
+        run: deno check --quiet --node-modules-dir=none --no-lock supabase/functions/*/index.ts
+
       # Roda os testes uma vez só, já medindo a cobertura. Por enquanto só
       # acompanha (sem nota mínima): o resumo aparece na página da execução e o
       # relatório completo fica como artefato "cobertura".

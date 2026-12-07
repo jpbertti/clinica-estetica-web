@@ -123,7 +123,7 @@ function montar(c: Cenario = {}) {
   );
   const deps: DepsNfse = {
     usuario: async () => (c.usuario === undefined ? PROF : c.usuario),
-    svc: banco.svc,
+    svc: banco.svc as unknown as DepsNfse['svc'],
     asaas: asaas as unknown as DepsNfse['asaas'],
     agora: () => AGORA,
   };
