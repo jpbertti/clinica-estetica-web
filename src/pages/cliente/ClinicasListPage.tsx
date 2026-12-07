@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
+import { gravarLocal } from '@/lib/armazenamento';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
 
@@ -69,9 +70,8 @@ async function geocodeAddress(query: string): Promise<Coord | null> {
     const data = await res.json();
     const coord =
       Array.isArray(data) && data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
-    try {
-      localStorage.setItem(GEO_CACHE, JSON.stringify({ ...lerGeoCache(), [query]: coord }));
-    } catch {/* sem armazenamento: só não guarda */}
+    // Sem armazenamento: só não guarda.
+    gravarLocal(GEO_CACHE, JSON.stringify({ ...lerGeoCache(), [query]: coord }));
     return coord;
   } catch {
     return null;

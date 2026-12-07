@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Tables, TablesInsert } from '@/types/database';
 import type { ProductModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
+import { unwrap } from '@/lib/appError';
 
 const mapProduct = (row: Tables<'produtos'>): ProductModel => ({
   id: row.id,
@@ -29,14 +30,12 @@ export const productsRepo = {
       .eq('clinica_id', clinicaId)
       .order('nome');
     if (activeOnly) q = q.eq('ativo', true);
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await unwrap(q);
     return (data ?? []).map(mapProduct);
   },
 
   async getById(id: string) {
-    const { data, error } = await supabase.from('produtos').select('*').eq('id', id).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('produtos').select('*').eq('id', id).maybeSingle());
     return data ? mapProduct(data) : null;
   },
 
@@ -62,24 +61,21 @@ export const productsRepo = {
     // (WITH CHECK is_clinic_admin(clinica_id)) é avaliada sobre a linha proposta —
     // sem clinica_id ela fica NULL e o INSERT é negado (bug ao editar/adicionar foto).
     payload.clinica_id = clinicaId;
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('produtos')
       .upsert(payload as TablesInsert<'produtos'>)
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return mapProduct(data);
   },
 
   async remove(id: string) {
-    const { error } = await supabase.from('produtos').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('produtos').delete().eq('id', id));
   },
 
   /** Compras do próprio cliente logado (sem custo nem comissão do produto). */
   async getMyPurchases() {
-    const { data, error } = await supabase.rpc('minhas_compras_produtos');
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('minhas_compras_produtos'));
     return (data ?? []).map((r) => ({
       id: r.id,
       criado_em: r.criado_em,
@@ -97,29 +93,27 @@ export const productsRepo = {
 
   /** Compras de um cliente na clínica (tela da equipe). */
   async getPurchasesByClient(clienteId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('vendas_produtos')
       .select(
         '*, produtos ( id, nome, imagem_url ), profissional:perfis!vendas_produtos_profissional_id_fkey ( id, nome_completo )'
       )
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return data ?? [];
   },
 
   /** Histórico de vendas (entradas/saídas de estoque). Filtra por tipo. */
   /** As `limite` vendas mais recentes (a tela pede mais com "Mostrar mais"). */
   async listMovements(clinicaId: string, filter?: { tipo?: 'todos' | 'entrada' | 'saida'; limite?: number }) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('vendas_produtos')
       .select(
         'id, produto_id, quantidade, valor_total, valor_unitario, forma_pagamento, criado_em, cliente_id, profissional_id, produtos ( id, nome, imagem_url ), cliente:perfis!vendas_produtos_cliente_id_fkey ( id, nome_completo ), profissional:perfis!vendas_produtos_profissional_id_fkey ( id, nome_completo )'
       )
       .eq('clinica_id', clinicaId)
       .order('criado_em', { ascending: false })
-      .limit(filter?.limite ?? 50);
-    if (error) throw error;
+      .limit(filter?.limite ?? 50));
     let rows = data ?? [];
     if (filter?.tipo === 'saida') rows = rows.filter((r) => Number(r.quantidade) > 0);
     if (filter?.tipo === 'entrada') rows = rows.filter((r) => Number(r.quantidade) < 0);
@@ -142,7 +136,7 @@ export const productsRepo = {
     parcelas?: number;
   }) {
     const valorTotal = Number((input.quantidade * input.valorUnitario).toFixed(2));
-    const { error } = await supabase.from('vendas_produtos').insert({
+    await unwrap(supabase.from('vendas_produtos').insert({
       clinica_id: input.clinicaId,
       produto_id: input.produtoId,
       quantidade: input.quantidade,
@@ -153,8 +147,7 @@ export const productsRepo = {
       profissional_id: input.profissionalId ?? null,
       forma_pagamento: input.formaPagamento,
       parcelas: input.formaPagamento === 'cartao_credito' ? Math.max(1, input.parcelas ?? 1) : 1,
-    });
-    if (error) throw error;
+    }));
     // NÃO baixar estoque aqui: o trigger `fn_processar_venda_produto` (AFTER INSERT
     // em vendas_produtos) já decrementa `produtos.estoque_atual` e registra em
     // `historico_estoque`. Baixar aqui também causava baixa DOBRADA do estoque.
@@ -162,14 +155,13 @@ export const productsRepo = {
   },
 
   async getSaleDetails(saleId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('vendas_produtos')
       .select(
         '*, produtos ( id, nome, imagem_url ), cliente:perfis!vendas_produtos_cliente_id_fkey ( id, nome_completo ), profissional:perfis!vendas_produtos_profissional_id_fkey ( id, nome_completo )'
       )
       .eq('id', saleId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data;
   },
 

@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { WaitlistInput, WaitlistModel, WaitlistStatus } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const SELECT = `
   *,
@@ -36,18 +37,17 @@ const mapRow = (row: EsperaLinha): WaitlistModel => ({
 
 export const waitlistRepo = {
   async listByClinic(clinicaId: string, status: WaitlistStatus = 'aguardando'): Promise<WaitlistModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('lista_espera')
       .select(SELECT)
       .eq('clinica_id', clinicaId)
       .eq('status', status)
-      .order('criado_em', { ascending: true });
-    if (error) throw error;
+      .order('criado_em', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async create(input: WaitlistInput): Promise<WaitlistModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('lista_espera')
       .insert({
         clinica_id: input.clinicaId,
@@ -62,18 +62,15 @@ export const waitlistRepo = {
         criado_por: input.criadoPor ?? null,
       })
       .select(SELECT)
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
   async updateStatus(id: string, status: WaitlistStatus): Promise<void> {
-    const { error } = await supabase.from('lista_espera').update({ status }).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('lista_espera').update({ status }).eq('id', id));
   },
 
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from('lista_espera').delete().eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('lista_espera').delete().eq('id', id));
   },
 };

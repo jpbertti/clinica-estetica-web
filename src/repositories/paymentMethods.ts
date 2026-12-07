@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { FormaPagamentoModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const map = (
   row: Pick<
@@ -23,15 +24,14 @@ type Result = { ok: boolean; code?: string; message?: string; id?: string };
 export const paymentMethodsRepo = {
   /** Cartões ativos da clínica (principal primeiro). */
   async list(clinicaId: string): Promise<FormaPagamentoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('formas_pagamento_clinica')
       // Só colunas liberadas ao app (o token do cartão fica restrito ao servidor).
       .select('id, clinica_id, brand, last4, exp, principal, ativo, criado_em')
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('principal', { ascending: false })
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(map);
   },
 

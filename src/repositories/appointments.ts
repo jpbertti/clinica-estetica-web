@@ -9,6 +9,7 @@ import type {
   EvaluationModel,
 } from '@/types/models';
 import { enviarImagemPublica, pastaDoUsuario } from '@/lib/uploadPublico';
+import { unwrap } from '@/lib/appError';
 
 // Só as colunas que o mapRow lê (item 24). Fica de fora o acao_token, o token do
 // link de confirmação do WhatsApp, que não precisa ir para o navegador.
@@ -116,68 +117,62 @@ export const appointmentsRepo = {
     if (filters.status) q = q.eq('status', filters.status);
     if (filters.fromIso) q = q.gte('data_hora', filters.fromIso);
     if (filters.toIso) q = q.lte('data_hora', filters.toIso);
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await unwrap(q);
     return (data ?? []).map(mapRow);
   },
 
   async getPastForUser(userId: string): Promise<AppointmentModel[]> {
     const nowIso = new Date().toISOString();
     // Histórico: cancelados, concluídos, ausentes, OU passados (data_hora < now) que não estejam confirmados ativos
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
       .or(
         `status.eq.cancelado,status.eq.concluido,status.eq.ausente,and(data_hora.lt.${nowIso},status.neq.confirmado)`
       )
-      .order('data_hora', { ascending: false });
-    if (error) throw error;
+      .order('data_hora', { ascending: false }));
     return (data ?? []).map(mapRow);
   },
 
   async listByPackageContract(contratoId: string): Promise<AppointmentModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .eq('pacote_contratado_id', contratoId)
-      .order('sessao_numero', { ascending: true });
-    if (error) throw error;
+      .order('sessao_numero', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async getUpcoming(userId: string): Promise<AppointmentModel[]> {
     const nowIso = new Date().toISOString();
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
       .gte('data_hora', nowIso)
       .neq('status', 'cancelado')
       .neq('status', 'concluido')
-      .order('data_hora', { ascending: true });
-    if (error) throw error;
+      .order('data_hora', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async getUserAppointments(userId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
       .neq('status', 'cancelado')
-      .order('data_hora', { ascending: true });
-    if (error) throw error;
+      .order('data_hora', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async getById(id: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapRow(data) : null;
   },
 
@@ -193,7 +188,7 @@ export const appointmentsRepo = {
     status?: AppointmentStatus;
     valorTotal?: number;
   }) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('agendamentos')
       .insert({
         clinica_id: input.clinicaId,
@@ -208,30 +203,26 @@ export const appointmentsRepo = {
         status: input.status ?? 'pendente',
       })
       .select(APPT_SELECT)
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
   async updateStatus(id: string, status: AppointmentStatus, observacoes?: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update({ status, observacoes })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async cancel(id: string) {
-    const { error } = await supabase.from('agendamentos').update({ status: 'cancelado' }).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('agendamentos').update({ status: 'cancelado' }).eq('id', id));
   },
 
   async reschedule(id: string, newDateTimeIso: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update({ data_hora: newDateTimeIso, status: 'confirmado' })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   /**
@@ -241,33 +232,30 @@ export const appointmentsRepo = {
    * com `clientApptErrorKey`.
    */
   async cancelarComoCliente(id: string): Promise<{ reembolsoPendente: boolean }> {
-    const { data, error } = await supabase.rpc('cliente_cancelar_agendamento', {
+    const data = await unwrap(supabase.rpc('cliente_cancelar_agendamento', {
       p_agendamento: id,
-    });
-    if (error) throw error;
+    }));
     const r = data as { reembolso_pendente?: boolean } | null;
     return { reembolsoPendente: !!r?.reembolso_pendente };
   },
 
   /** Reagendamento pelo próprio cliente (RPC; valida prazo, bloqueios e conflitos). */
   async reagendarComoCliente(id: string, newDateTimeIso: string) {
-    const { error } = await supabase.rpc('cliente_reagendar_agendamento', {
+    await unwrap(supabase.rpc('cliente_reagendar_agendamento', {
       p_agendamento: id,
       p_nova_data: newDateTimeIso,
-    });
-    if (error) throw error;
+    }));
   },
 
   async applyDiscount(id: string, valorOriginal: number, descontoValor: number, motivo: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update({
         valor_original: valorOriginal,
         desconto_valor: descontoValor,
         desconto_motivo: motivo,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async saveEvaluation(ev: Partial<EvaluationModel> & { agendamentoId: string }) {
@@ -281,8 +269,7 @@ export const appointmentsRepo = {
       fotos: ev.fotos,
     };
     if (ev.id) {
-      const { error } = await supabase.from('avaliacoes').update(payload).eq('id', ev.id);
-      if (error) throw error;
+      await unwrap(supabase.from('avaliacoes').update(payload).eq('id', ev.id));
     } else {
       // Resolve `clinica_id` a partir do agendamento (campo NOT NULL no banco).
       const { data: agRow, error: agErr } = await supabase
@@ -292,8 +279,7 @@ export const appointmentsRepo = {
         .maybeSingle();
       if (agErr) throw agErr;
       payload.clinica_id = agRow?.clinica_id;
-      const { error } = await supabase.from('avaliacoes').insert(payload as TablesInsert<'avaliacoes'>);
-      if (error) throw error;
+      await unwrap(supabase.from('avaliacoes').insert(payload as TablesInsert<'avaliacoes'>));
     }
   },
 
@@ -311,8 +297,7 @@ export const appointmentsRepo = {
       .lte('data_hora', toIso)
       .order('data_hora', { ascending: true });
     if (status && status !== 'todos') q = q.eq('status', status);
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await unwrap(q);
     return (data ?? []).map(mapRow);
   },
 
@@ -382,17 +367,16 @@ export const appointmentsRepo = {
       updates.caixa_id = activeCaixaId;
     }
 
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update(updates)
-      .eq('id', appointmentId);
-    if (error) throw error;
+      .eq('id', appointmentId));
   },
 
   /** Reverte o pagamento de um agendamento — usado quando o profissional/admin
    * desfaz uma cobrança. Apaga vínculo com caixa, comissão e dados financeiros. */
   async markAsUnpaid(id: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update({
         pago: false,
@@ -403,17 +387,15 @@ export const appointmentsRepo = {
         convenio_nome: null,
         valor_comissao: 0,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   /** Troca o profissional responsável por um agendamento. */
   async switchProfessional(id: string, newProfId: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('agendamentos')
       .update({ profissional_id: newProfId })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async uploadEvaluationPhotos(files: File[]): Promise<string[]> {

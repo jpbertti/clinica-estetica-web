@@ -30,6 +30,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
+import { captureError } from '@/lib/monitoring';
 
 type TFunc = (key: string) => string;
 
@@ -257,8 +258,8 @@ export function AtividadesScreen({
     setActivities((arr) => arr.map((a) => ({ ...a, isLida: true })));
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaId);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      captureError(e, { onde: 'atividades.marcarTodasLidas' });
     }
   };
 

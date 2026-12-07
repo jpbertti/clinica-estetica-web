@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Secao } from '@/features/relatorios/RelatorioUI';
 import { currency, dataHoraCurta, humanizeKey, humanizeValue } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
+import { captureError } from '@/lib/monitoring';
 
 export default function AdminAtividadeDetalhesPage() {
   const tr = useT();
@@ -25,7 +26,7 @@ export default function AdminAtividadeDetalhesPage() {
     queryFn: async () => {
       const a = await dashboardRepo.getActivityById(id);
       if (a && !a.isLida) {
-        try { await dashboardRepo.markActivityRead(id); } catch { /* ignora */ }
+        try { await dashboardRepo.markActivityRead(id); } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'atividade.marcarLida' }); }
       }
       return a;
     },

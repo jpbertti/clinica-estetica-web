@@ -9,6 +9,7 @@ import { caixaRepo } from '@/repositories/caixa';
 import type { AppointmentModel, AppointmentStatus, ProfessionalModel } from '@/types/models';
 import { groupByDay, type AgendaBlock, type LunchTime } from '@/components/agenda/AgendaViews';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 import { useT } from '@/i18n';
 
 export type EscopoAgenda = 'admin' | 'profissional';
@@ -106,7 +107,7 @@ export function useAgenda({
       const cId = clinicaId as string;
       // O caixa é opcional: não impede a agenda de carregar.
       let caixaId: string | null = null;
-      try { caixaId = (await caixaRepo.current(cId))?.id ?? null; } catch { /* opcional */ }
+      try { caixaId = (await caixaRepo.current(cId))?.id ?? null; } catch (e) { /* opcional: segue, mas fica registrado */ captureError(e, { onde: 'agenda.caixaAtual' }); }
 
       let lunch: LunchTime | null = null;
       let agendaBlocks: AgendaBlock[] = [];
@@ -124,7 +125,7 @@ export function useAgenda({
             const [fh, fm] = String(row.hora_fim).split(':').map((n) => parseInt(n, 10));
             closeHour = fh + (fm > 0 ? 1 : 0);
           }
-        } catch { /* faixa padrão */ }
+        } catch (e) { /* faixa padrão: segue, mas fica registrado */ captureError(e, { onde: 'agenda.horarioClinica' }); }
         const porProf = await professionalsRepo.getBlocksAndLunchForProfessionals(
           cId,
           professionals.map((p) => p.id),

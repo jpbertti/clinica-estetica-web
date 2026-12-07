@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { PacoteContratadoModel, PacoteTemplateModel, UserType } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id'> & {
   pacote_servicos?: { servico_id: string; quantidade_sessoes: number | null; servicos: { nome: string } | null }[];
@@ -82,28 +83,25 @@ export const packagesRepo = {
       .eq('clinica_id', clinicaId)
       .order('titulo');
     if (activeOnly) q = q.eq('ativo', true);
-    const { data, error } = await q;
-    if (error) throw error;
+    const data = await unwrap(q);
     return (data ?? []).map(mapTemplate);
   },
 
   async getTemplate(id: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pacotes_templates')
       .select(TEMPLATE_SELECT)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapTemplate(data) : null;
   },
 
   async getContractById(id: string): Promise<PacoteContratadoModel | null> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pacotes_contratados')
       .select(CONTRACT_SELECT)
       .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapContract(data) : null;
   },
 
@@ -119,7 +117,7 @@ export const packagesRepo = {
     parcelas: number;
     valor: number;
   }) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('pacotes_contratados')
       .update({
         pago: true,
@@ -129,8 +127,7 @@ export const packagesRepo = {
         parcelas: Math.max(1, input.parcelas),
         valor_pago: input.valor,
       })
-      .eq('id', input.contratoId);
-    if (error) throw error;
+      .eq('id', input.contratoId));
   },
 
   /**
@@ -139,8 +136,7 @@ export const packagesRepo = {
    * Devolve `pago` para a tela avisar sobre o reembolso; erro vem com `code`.
    */
   async cancelarPeloCliente(id: string): Promise<{ pago: boolean }> {
-    const { data, error } = await supabase.rpc('cliente_cancelar_pacote', { p_contrato: id });
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('cliente_cancelar_pacote', { p_contrato: id }));
     const r = (data ?? {}) as { ok?: boolean; erro?: string; pago?: boolean };
     if (!r.ok) throw Object.assign(new Error(r.erro ?? 'erro'), { code: r.erro ?? 'erro' });
     return { pago: !!r.pago };
@@ -154,20 +150,18 @@ export const packagesRepo = {
       .eq('pacote_contratado_id', id)
       .in('status', ['reservado', 'pendente', 'confirmado']);
     if (apptErr) throw apptErr;
-    const { error } = await supabase
+    await unwrap(supabase
       .from('pacotes_contratados')
       .update({ status: 'cancelado' })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 
   async listContractedByClient(clienteId: string): Promise<PacoteContratadoModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pacotes_contratados')
       .select(CONTRACT_SELECT)
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapContract);
   },
 
@@ -181,7 +175,7 @@ export const packagesRepo = {
       template.precoPromocional != null && template.precoPromocional < template.valorTotal
         ? template.precoPromocional
         : template.valorTotal;
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pacotes_contratados')
       .insert({
         clinica_id: clinicaId,
@@ -195,8 +189,7 @@ export const packagesRepo = {
         status: 'ativo',
       })
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return data;
   },
 
@@ -204,7 +197,7 @@ export const packagesRepo = {
     clinicaId: string,
     input: Partial<PacoteTemplateModel> & Pick<PacoteTemplateModel, 'titulo' | 'valorTotal' | 'quantidadeSessoes'>,
   ) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('pacotes_templates')
       .insert({
         clinica_id: clinicaId,
@@ -221,23 +214,21 @@ export const packagesRepo = {
         data_fim_promocao: input.dataFimPromocao,
       })
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return data;
   },
 
   async replaceTemplateServices(pacoteId: string, items: { servicoId: string; quantidade: number }[]) {
     // Grava primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
     if (items.length > 0) {
-      const { error } = await supabase.from('pacote_servicos').upsert(
+      await unwrap(supabase.from('pacote_servicos').upsert(
         items.map((i) => ({
           pacote_id: pacoteId,
           servico_id: i.servicoId,
           quantidade_sessoes: i.quantidade,
         })),
         { onConflict: 'pacote_id,servico_id' },
-      );
-      if (error) throw error;
+      ));
     }
     let remover = supabase.from('pacote_servicos').delete().eq('pacote_id', pacoteId);
     if (items.length > 0) remover = remover.not('servico_id', 'in', `(${items.map((i) => i.servicoId).join(',')})`);
@@ -246,7 +237,7 @@ export const packagesRepo = {
   },
 
   async updateTemplate(id: string, input: Partial<PacoteTemplateModel>) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('pacotes_templates')
       .update({
         titulo: input.titulo,
@@ -261,7 +252,6 @@ export const packagesRepo = {
         data_inicio_promocao: input.dataInicioPromocao,
         data_fim_promocao: input.dataFimPromocao,
       })
-      .eq('id', id);
-    if (error) throw error;
+      .eq('id', id));
   },
 };

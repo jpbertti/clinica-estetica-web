@@ -1,15 +1,17 @@
 import { create } from 'zustand';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { apagarLocal, gravarLocal, lerLocal } from '@/lib/armazenamento';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { notificationsRepo } from '@/repositories/notifications';
 import type { ClinicaAcesso, UserType } from '@/types/models';
-import { setMonitoringUser } from '@/lib/monitoring';
+import { captureError, setMonitoringUser } from '@/lib/monitoring';
 import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
 import { disablePush } from '@/lib/push';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { t } from '@/i18n';
 import type { TablesUpdate } from '@/types/database';
+import { unwrap } from '@/lib/appError';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -120,7 +122,7 @@ export const useAuth = create<AuthState>((set, get) => ({
           clinicaAtivaId: null,
           permissoesAtivas: {},
         });
-        try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+        apagarLocal(ACTIVE_CLINIC_KEY);
         return;
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -172,7 +174,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     // Conta excluída/anonimizada (ativo=false) ou sem perfil → encerra a sessão.
     // Evita "entrar" num perfil vazio depois da autoexclusão (LGPD).
     if (!profile || profile.ativo === false) {
-      try { await supabase.auth.signOut(); } catch { /* ignore */ }
+      await supabase.auth.signOut().catch((e) => captureError(e, { onde: 'auth.perfilInativo.signOut' }));
       set({
         isAuthenticated: false,
         userId: null,
@@ -225,8 +227,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       const lista = await clinicasRepo.listAcessosOf(uid);
       // Restaura clínica ativa do storage se ainda for válida; senão pega a
       // primeira (ou null se nenhum vínculo).
-      let saved: string | null = null;
-      try { saved = window.localStorage.getItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+      const saved = lerLocal(ACTIVE_CLINIC_KEY);
       const active =
         (saved && lista.find((c) => c.clinicaId === saved)?.clinicaId) ??
         lista[0]?.clinicaId ??
@@ -266,10 +267,8 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   setClinicaAtiva: (clinicaId) => {
     set({ clinicaAtivaId: clinicaId });
-    try {
-      if (clinicaId) window.localStorage.setItem(ACTIVE_CLINIC_KEY, clinicaId);
-      else window.localStorage.removeItem(ACTIVE_CLINIC_KEY);
-    } catch { /* ignore */ }
+    if (clinicaId) gravarLocal(ACTIVE_CLINIC_KEY, clinicaId);
+    else apagarLocal(ACTIVE_CLINIC_KEY);
     void get().refreshPermissoes();
   },
 
@@ -287,12 +286,10 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (input.telefone !== undefined) updates.telefone = input.telefone;
     if (input.cargo !== undefined) updates.cargo = input.cargo;
     if (Object.keys(updates).length > 0) {
-      const { error } = await supabase.from('perfis').update(updates).eq('id', userId);
-      if (error) throw error;
+      await unwrap(supabase.from('perfis').update(updates).eq('id', userId));
     }
     if (input.email !== undefined) {
-      const { error } = await supabase.auth.updateUser({ email: input.email });
-      if (error) throw error;
+      await unwrap(supabase.auth.updateUser({ email: input.email }));
     }
     await get().refreshProfile();
   },
@@ -308,8 +305,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   login: async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    const data = await unwrap(supabase.auth.signInWithPassword({ email, password }));
     // refreshProfile bloqueia conta inativa/excluída (desloga e retorna false).
     const ok = await get().refreshProfile(data.user ?? undefined);
     if (!ok) {
@@ -332,7 +328,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   register: async ({ nome, email, telefone, password }) => {
     // O tipo não vai no cadastro: o banco cria toda conta nova como cliente.
-    const { error } = await supabase.auth.signUp({
+    await unwrap(supabase.auth.signUp({
       email,
       password,
       options: {
@@ -341,19 +337,16 @@ export const useAuth = create<AuthState>((set, get) => ({
           telefone,
         },
       },
-    });
-    if (error) throw error;
+    }));
   },
 
   requestPasswordRecovery: async (email) => {
     const redirectTo = `${window.location.origin}/redefinir-senha`;
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-    if (error) throw error;
+    await unwrap(supabase.auth.resetPasswordForEmail(email, { redirectTo }));
   },
 
   updatePassword: async (newPassword) => {
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    await unwrap(supabase.auth.updateUser({ password: newPassword }));
     set({ recoveryMode: false });
   },
 
@@ -369,15 +362,15 @@ export const useAuth = create<AuthState>((set, get) => ({
       throw new Error(t('err.senhaAtual'));
     }
     // Atualiza para nova senha
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    await unwrap(supabase.auth.updateUser({ password: newPassword }));
   },
 
   logout: async () => {
     // Desliga o push deste aparelho enquanto a sessão ainda vale (a exclusão
     // da inscrição passa pela RLS da própria conta). Sem isso, os avisos da
     // pessoa seguiriam chegando a quem usar o navegador depois (C22).
-    try { await disablePush(); } catch { /* segue saindo mesmo assim */ }
+    // Segue saindo mesmo se falhar; o erro fica registrado.
+    await disablePush().catch((e) => captureError(e, { onde: 'logout.disablePush' }));
     // SEMPRE limpa o estado local primeiro — assim, mesmo que signOut falhe (rede,
     // sessão expirada, etc.) o usuário sai da conta no app.
     set({
@@ -395,7 +388,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       clinicaAtivaId: null,
       permissoesAtivas: {},
     });
-    try { window.localStorage.removeItem(ACTIVE_CLINIC_KEY); } catch { /* ignore */ }
+    apagarLocal(ACTIVE_CLINIC_KEY);
     track('logout');
     setMonitoringUser(null);
     resetAnalytics();

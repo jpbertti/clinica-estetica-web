@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { AssinaturaStatus, CicloCobranca, SuperAdminClienteRow, SuperAdminDashboard } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 type Num = number | string | null | undefined;
 
@@ -54,10 +55,9 @@ interface DashboardBruto {
 export const superAdminRepo = {
   /** Lista todos os clientes cadastrados na plataforma (+ agregados de uso). */
   async listClientes(busca?: string | null): Promise<SuperAdminClienteRow[]> {
-    const { data, error } = await supabase.rpc('super_admin_clientes', {
+    const data = await unwrap(supabase.rpc('super_admin_clientes', {
       p_busca: busca ?? undefined,
-    });
-    if (error) throw error;
+    }));
     return ((data ?? []) as unknown as ClienteBruto[]).map((c) => ({
       id: c.id,
       nome: c.nome_completo ?? '',
@@ -76,8 +76,7 @@ export const superAdminRepo = {
   },
 
   async getDashboard(desde?: string | null): Promise<SuperAdminDashboard> {
-    const { data, error } = await supabase.rpc('super_admin_dashboard', { p_desde: desde ?? undefined });
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('super_admin_dashboard', { p_desde: desde ?? undefined }));
     const d = (data ?? {}) as unknown as DashboardBruto;
     const k = d.kpis ?? {};
     const a = k.assinaturas ?? {};

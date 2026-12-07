@@ -2,6 +2,8 @@
 // log por trigger; a leitura é avisada daqui. O banco confere de qual clínica
 // e cliente é cada id e se quem chama é da equipe, e ignora o próprio cliente.
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/appError';
+import { captureError } from '@/lib/monitoring';
 
 export type RecursoProntuario = 'ficha' | 'termo' | 'fotos';
 export type AcaoProntuario = 'ver' | 'criar' | 'editar' | 'excluir';
@@ -22,19 +24,19 @@ export const auditoriaAcessoRepo = {
     if (!validos.length) return;
     try {
       await supabase.rpc('registrar_acesso_prontuario', { p_recurso: recurso, p_ids: validos });
-    } catch {
-      /* o log não pode impedir o atendimento */
+    } catch (e) {
+      // O log não pode impedir o atendimento: segue, mas fica registrado.
+      captureError(e, { onde: 'lgpd.registrarAcessoProntuario' });
     }
   },
 
   /** Quem acessou o prontuário do cliente (só o admin da clínica). */
   async listar(clinicaId: string, clienteId: string, limite = 100): Promise<AcessoProntuario[]> {
-    const { data, error } = await supabase.rpc('listar_acessos_prontuario', {
+    const data = await unwrap(supabase.rpc('listar_acessos_prontuario', {
       p_clinica: clinicaId,
       p_cliente: clienteId,
       p_limite: limite,
-    });
-    if (error) throw error;
+    }));
     return (data ?? []).map((r) => ({
       criadoEm: r.criado_em,
       usuarioId: r.usuario_id ?? null,

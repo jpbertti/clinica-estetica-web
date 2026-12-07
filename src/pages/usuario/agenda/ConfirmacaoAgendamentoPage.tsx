@@ -20,6 +20,7 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
 import type { DadosAgendamento } from '@/types/navegacao';
+import { captureError } from '@/lib/monitoring';
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
@@ -245,8 +246,8 @@ export default function ConfirmacaoAgendamentoPage() {
             },
           },
         });
-      } catch {
-        // optional
+      } catch (e) {
+        captureError(e, { onde: 'agendamento.avisoCliente' });
       }
 
       // 6. Oferece o pagamento online quando faz sentido: cliente agendando para

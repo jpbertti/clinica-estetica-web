@@ -11,6 +11,7 @@ import { VincularLista } from '@/components/common/VincularLista';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -66,7 +67,7 @@ export default function AdminVincularServicosPage() {
       if (userId) {
         try {
           await adminLogRepo.log(userId, 'Vincular Serviços', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'serviço vinculado' : 'serviços vinculados'}.`);
-        } catch {/* ignora */}
+        } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'adminLog.vincularServicos' }); }
       }
       toast.success(t('vinc.servicesLinked'));
       navigate(-1);

@@ -4,6 +4,7 @@ import { LogOut, Menu } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import type { NavItem } from './types';
+import { gravarLocal } from '@/lib/armazenamento';
 
 const STORAGE_KEY = 'sidebar-pinned';
 
@@ -35,11 +36,7 @@ export function SideNav({
   const aberto = fixado || hover;
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, fixado ? '1' : '0');
-    } catch {
-      /* sem armazenamento: só não lembra */
-    }
+    gravarLocal(STORAGE_KEY, fixado ? '1' : '0'); // sem armazenamento: só não lembra
   }, [fixado]);
 
   return (

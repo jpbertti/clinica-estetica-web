@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { NfseAmbiente, NfseConfigModel, NfseNotaModel, NfseStatus } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 export type AcaoNfse = 'emitir' | 'consultar' | 'cancelar';
 
@@ -43,13 +44,12 @@ const mapNota = (
 
 export const nfseRepo = {
   async getConfig(clinicaId: string): Promise<NfseConfigModel | null> {
-    const { data, error } = await supabase.from('nfse_config').select('*').eq('clinica_id', clinicaId).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('nfse_config').select('*').eq('clinica_id', clinicaId).maybeSingle());
     return data ? mapConfig(data) : null;
   },
 
   async saveConfig(clinicaId: string, input: Omit<NfseConfigModel, 'clinicaId'>): Promise<NfseConfigModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('nfse_config')
       .upsert(
         {
@@ -71,28 +71,25 @@ export const nfseRepo = {
         { onConflict: 'clinica_id' },
       )
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return mapConfig(data);
   },
 
   async listNotas(clinicaId: string): Promise<NfseNotaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('nfse_notas')
       .select('*, cliente:perfis!nfse_notas_cliente_id_fkey ( nome_completo )')
       .eq('clinica_id', clinicaId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapNota);
   },
 
   async listByAppointment(agendamentoId: string): Promise<NfseNotaModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('nfse_notas')
       .select('*')
       .eq('agendamento_id', agendamentoId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapNota);
   },
 
@@ -111,7 +108,7 @@ export const nfseRepo = {
     valor: number;
     criadoPor?: string | null;
   }): Promise<NfseNotaModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('nfse_notas')
       .insert({
         clinica_id: input.clinicaId,
@@ -124,15 +121,13 @@ export const nfseRepo = {
         criado_por: input.criadoPor ?? null,
       })
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return nfseRepo.acao(data.id, 'emitir');
   },
 
   /** Emite de novo (pendente ou com erro), atualiza com a prefeitura ou cancela (admin). */
   async acao(notaId: string, acao: AcaoNfse): Promise<NfseNotaModel> {
-    const { data, error } = await supabase.functions.invoke('emitir-nfse', { body: { notaId, acao } });
-    if (error) throw error;
+    const data = await unwrap(supabase.functions.invoke('emitir-nfse', { body: { notaId, acao } }));
     if (!data?.ok) throw new Error(data?.message || 'Não foi possível falar com o emissor de notas.');
     return mapNota(data.nota);
   },

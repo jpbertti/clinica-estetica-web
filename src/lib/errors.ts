@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { AppError } from './appError';
 
 /**
  * Mensagens de erro humanas (item 2.15). As telas mostravam `e.message` cru,
@@ -54,15 +55,19 @@ const CHAVE: Partial<Record<TipoErro, string>> = {
 const TECNICO =
   /\b(relation|column|syntax|constraint|violates|function\s+\S+\(|undefined|null value|JSON|PGRST|schema|uuid|operator|cannot read|is not a function|unexpected token|stack|fetch|edge function|non-2xx|status code)\b|[{}<>]|^\w*Error\b/i;
 
-/** Mensagem, código, status e nome de um erro qualquer (vazios se não houver). */
+/**
+ * Mensagem, código, status e nome de um erro qualquer (vazios se não houver).
+ * No `AppError` dos repositórios, o nome é o do erro original (`origem`).
+ */
 export function lerErro(e: unknown): { msg: string; code: string; status: number; name: string } {
   if (!e || typeof e !== 'object') return { msg: '', code: '', status: 0, name: '' };
   const x = e as ErroLike;
+  const name = e instanceof AppError ? e.origem : typeof x.name === 'string' ? x.name : '';
   return {
     msg: typeof x.message === 'string' ? x.message : '',
     code: x.code != null ? String(x.code) : '',
     status: Number(x.status ?? 0) || 0,
-    name: typeof x.name === 'string' ? x.name : '',
+    name,
   };
 }
 

@@ -7,6 +7,7 @@ import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { useAuth } from '@/stores/auth';
 import { track } from '@/lib/analytics';
 import { useT } from '@/i18n';
+import { gravarLocal, lerLocal } from '@/lib/armazenamento';
 
 /** Marca de "fechado" por clínica: a lista some até tudo ficar pronto. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
@@ -41,11 +42,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
 
   useEffect(() => {
     let cancel = false;
-    try {
-      setFechado(window.localStorage.getItem(dismissKey(clinicaId)) === '1');
-    } catch {
-      /* sem armazenamento: mostra a lista */
-    }
+    setFechado(lerLocal(dismissKey(clinicaId)) === '1'); // sem armazenamento: mostra a lista
     onboardingRepo
       .getStatus(clinicaId)
       .then((s) => {
@@ -73,11 +70,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   if (feitos === passos.length) return null;
 
   const fechar = () => {
-    try {
-      window.localStorage.setItem(dismissKey(clinicaId), '1');
-    } catch {
-      /* sem armazenamento: só não lembra */
-    }
+    gravarLocal(dismissKey(clinicaId), '1'); // sem armazenamento: só não lembra
     setFechado(true);
     track('onboarding_dispensado', { feitos, total: passos.length });
   };

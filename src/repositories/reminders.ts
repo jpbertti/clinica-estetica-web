@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 /** Texto padrão do lembrete — mesmo default da migration (mantenha em sincronia). */
 export const DEFAULT_TEMPLATE =
@@ -81,18 +82,17 @@ const mapLog = (row: Tables<'lembretes_log'>): LembreteLogModel => ({
 export const remindersRepo = {
   /** Lê a config da clínica; se ainda não existe, devolve os defaults (não grava). */
   async getConfig(clinicaId: string): Promise<LembretesConfigModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('lembretes_config')
       .select('*')
       .eq('clinica_id', clinicaId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? mapConfig(data) : defaults(clinicaId);
   },
 
   /** Cria/atualiza a config da clínica (upsert por clinica_id). */
   async saveConfig(cfg: LembretesConfigModel): Promise<void> {
-    const { error } = await supabase.from('lembretes_config').upsert(
+    await unwrap(supabase.from('lembretes_config').upsert(
       {
         clinica_id: cfg.clinicaId,
         ativo: cfg.ativo,
@@ -101,26 +101,23 @@ export const remindersRepo = {
         atualizado_em: new Date().toISOString(),
       },
       { onConflict: 'clinica_id' }
-    );
-    if (error) throw error;
+    ));
   },
 
   /** Histórico de lembretes da clínica (mais recentes primeiro). */
   async listLog(clinicaId: string, limit = 50): Promise<LembreteLogModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('lembretes_log')
       .select('*')
       .eq('clinica_id', clinicaId)
       .order('criado_em', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
+      .limit(limit));
     return (data ?? []).map(mapLog);
   },
 
   /** Lê (sem login) os dados de um agendamento pelo token público do lembrete. */
   async getByToken(token: string): Promise<AgendamentoPublico | null> {
-    const { data, error } = await supabase.rpc('agendamento_por_token', { p_token: token });
-    if (error) throw error;
+    const data = await unwrap(supabase.rpc('agendamento_por_token', { p_token: token }));
     const r = data as unknown as AgendamentoTokenBruto | null;
     if (!r || r.erro) return null;
     return {
@@ -136,11 +133,10 @@ export const remindersRepo = {
 
   /** Confirma ou cancela (sem login) um agendamento pelo token público. */
   async acaoByToken(token: string, acao: AcaoLembrete): Promise<AcaoResultado> {
-    const { data, error } = await supabase.rpc('agendamento_acao_token', {
+    const data = await unwrap(supabase.rpc('agendamento_acao_token', {
       p_token: token,
       p_acao: acao,
-    });
-    if (error) throw error;
+    }));
     return (data as unknown as AcaoResultado | null) ?? { ok: false, erro: 'desconhecido' };
   },
 };

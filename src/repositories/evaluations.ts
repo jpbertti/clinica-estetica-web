@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Json, Tables, TablesInsert } from '@/types/database';
 import type { EvaluationModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 /** Lista de textos guardada em coluna JSON (tags, fotos). */
 export const textos = (j: Json | null | undefined): string[] => (Array.isArray(j) ? j.map(String) : []);
@@ -27,7 +28,7 @@ const map = (row: AvaliacaoLinha): EvaluationModel => ({
 
 export const evaluationsRepo = {
   async listByClient(clienteId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('avaliacoes')
       .select(`
         *,
@@ -35,13 +36,12 @@ export const evaluationsRepo = {
         profissional:perfis!profissional_id( nome_completo )
       `)
       .eq('cliente_id', clienteId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(map);
   },
 
   async listByProfessional(profissionalId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('avaliacoes')
       .select(`
         *,
@@ -49,18 +49,16 @@ export const evaluationsRepo = {
         cliente:perfis!cliente_id( nome_completo )
       `)
       .eq('profissional_id', profissionalId)
-      .order('criado_em', { ascending: false });
-    if (error) throw error;
+      .order('criado_em', { ascending: false }));
     return (data ?? []).map(map);
   },
 
   /** Avaliações da clínica (vitrine pública) — nome/avatar do cliente via RPC. */
   async listByClinic(clinicaId: string, limit = 50): Promise<EvaluationModel[]> {
-    const { data, error } = await supabase.rpc('get_clinic_reviews', {
+    const data = await unwrap(supabase.rpc('get_clinic_reviews', {
       p_clinica: clinicaId,
       p_limit: limit,
-    });
-    if (error) throw error;
+    }));
     return (data ?? []).map((row) => ({
       id: row.id,
       agendamentoId: '',
@@ -79,12 +77,11 @@ export const evaluationsRepo = {
   },
 
   async getByAppointment(agendamentoId: string) {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('avaliacoes')
       .select('*')
       .eq('agendamento_id', agendamentoId)
-      .maybeSingle();
-    if (error) throw error;
+      .maybeSingle());
     return data ? map(data) : null;
   },
 
@@ -108,7 +105,6 @@ export const evaluationsRepo = {
         .maybeSingle();
       if (ag?.clinica_id) payload.clinica_id = ag.clinica_id;
     }
-    const { error } = await supabase.from('avaliacoes').upsert(payload as TablesInsert<'avaliacoes'>);
-    if (error) throw error;
+    await unwrap(supabase.from('avaliacoes').upsert(payload as TablesInsert<'avaliacoes'>));
   },
 };

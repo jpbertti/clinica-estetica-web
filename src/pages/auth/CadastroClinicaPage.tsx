@@ -37,6 +37,8 @@ import { ImagemLateral } from '@/components/auth/AuthLayout';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import { apagarSessao, gravarSessao } from '@/lib/armazenamento';
+import { captureError } from '@/lib/monitoring';
 
 function slugify(s: string) {
   return s
@@ -157,11 +159,7 @@ export default function CadastroClinicaPage() {
       clinicaCep, clinicaRua, clinicaNumero, clinicaBairro, clinicaCidade, clinicaUf, clinicaDescricao,
       planoId, cycle, planSkipped,
     };
-    try {
-      sessionStorage.setItem(RASCUNHO_KEY, JSON.stringify(r));
-    } catch {
-      /* aba sem armazenamento: segue sem rascunho */
-    }
+    gravarSessao(RASCUNHO_KEY, JSON.stringify(r)); // aba sem armazenamento: segue sem rascunho
   }, [step, ownerNome, ownerEmail, ownerTelefone, clinicaNome, clinicaSlug, slugManuallyEdited,
       clinicaCep, clinicaRua, clinicaNumero, clinicaBairro, clinicaCidade, clinicaUf, clinicaDescricao,
       planoId, cycle, planSkipped]);
@@ -384,11 +382,7 @@ export default function CadastroClinicaPage() {
 
     // A clínica já existe daqui para baixo. Uma falha agora não pode voltar ao
     // passo 1 (o e-mail apareceria como "já cadastrado"): manda para o login.
-    try {
-      sessionStorage.removeItem(RASCUNHO_KEY);
-    } catch {
-      /* sem armazenamento */
-    }
+    apagarSessao(RASCUNHO_KEY);
     try {
       await login(ownerEmail.trim(), ownerPassword);
     } catch {
@@ -412,8 +406,9 @@ export default function CadastroClinicaPage() {
           uf: clinicaUf.trim().toUpperCase(),
         });
       }
-    } catch {
-      // Não bloqueia o cadastro; o endereço pode ser ajustado depois nas configurações.
+    } catch (e) {
+      // Não bloqueia o cadastro; o endereço pode ser ajustado depois nas configurações: segue, mas fica registrado.
+      captureError(e, { onde: 'cadastroClinica.endereco' });
     }
     // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
     await setFromSlug(clinicaSlug.trim()).catch(() => undefined);

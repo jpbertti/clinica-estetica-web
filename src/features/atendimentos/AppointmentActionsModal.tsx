@@ -44,6 +44,7 @@ import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { currency, dateTimeBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -149,7 +150,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
     let comissao = 0;
     try {
       comissao = await professionalsRepo.getCommissionPct(appointment.profissionalId);
-    } catch { /* sem comissão */ }
+    } catch (e) { /* sem comissão: segue, mas fica registrado */ captureError(e, { onde: 'pagamento.comissao' }); }
     await appointmentsRepo.updateStatusOrPayment({
       appointmentId: ag,
       newStatus: paymentTarget,

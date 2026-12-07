@@ -3,6 +3,7 @@
 // atendimentos do dia numa lista de cartão único, horário em .num à esquerda.
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
@@ -30,6 +31,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { COLOR_INK } from '@/theme/tokens';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { horaMin } from '@/utils/format';
+import { humanizeError } from '@/lib/errors';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -140,8 +142,9 @@ export default function AgendaPage() {
     try {
       await appointmentsRepo.updateStatus(id, status);
       await refetch();
-    } catch {
-      // a linha continua como estava
+    } catch (e) {
+      // A linha continua como estava; avisa o porquê.
+      toast.error(humanizeError(e, t('common.saveError')));
     } finally {
       setUpdating(null);
     }

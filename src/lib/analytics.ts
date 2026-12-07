@@ -15,6 +15,7 @@
 import type { PostHog } from 'posthog-js';
 import { env } from '@/lib/env';
 import { depoisDaCarga } from '@/lib/monitoring';
+import { gravarLocal } from '@/lib/armazenamento';
 
 // O SDK é baixado só com consentimento e depois que a página carrega
 // (import dinâmico). Até lá, as chamadas ficam numa fila curta.
@@ -45,11 +46,7 @@ export function getCookieConsent(): CookieConsent | null {
 }
 
 function setCookieConsent(v: CookieConsent): void {
-  try {
-    localStorage.setItem(CONSENT_KEY, v);
-  } catch {
-    /* ignore */
-  }
+  gravarLocal(CONSENT_KEY, v);
 }
 
 function doInit(): void {

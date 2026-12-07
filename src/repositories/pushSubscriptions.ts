@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/appError';
 
 /** Dados de uma inscrição Web Push extraídos do `PushSubscription` do navegador. */
 export interface PushSubscriptionInput {
@@ -15,22 +16,20 @@ export const pushSubscriptionsRepo = {
    * mesmo que outra conta tenha ativado o push antes neste navegador (C22).
    */
   async upsert(_userId: string, input: PushSubscriptionInput) {
-    const { error } = await supabase.rpc('registrar_push', {
+    await unwrap(supabase.rpc('registrar_push', {
       p_endpoint: input.endpoint,
       p_p256dh: input.p256dh,
       p_auth: input.auth,
       p_user_agent: input.userAgent ?? undefined,
-    });
-    if (error) throw error;
+    }));
   },
 
   /** Remove a inscrição deste dispositivo (ao desativar o push). */
   async removeByEndpoint(endpoint: string) {
-    const { error } = await supabase
+    await unwrap(supabase
       .from('push_subscriptions')
       .delete()
-      .eq('endpoint', endpoint);
-    if (error) throw error;
+      .eq('endpoint', endpoint));
   },
 
   /** Conta quantas inscrições o usuário tem (qualquer dispositivo). */

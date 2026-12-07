@@ -11,6 +11,7 @@ import { VincularLista } from '@/components/common/VincularLista';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -66,7 +67,7 @@ export default function AdminVincularPacotesPage() {
       if (userId) {
         try {
           await adminLogRepo.log(userId, 'Vincular Pacotes', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'pacote vinculado' : 'pacotes vinculados'}.`);
-        } catch {/* ignora */}
+        } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'adminLog.vincularPacotes' }); }
       }
       toast.success(t('vinc.packagesLinked'));
       navigate(-1);

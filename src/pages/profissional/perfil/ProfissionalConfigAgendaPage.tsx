@@ -23,6 +23,7 @@ import {
 import { DIA_KEYS, diaComHorarioInvalido, diasAbertos, hojeIso, semanaAlmoco, semanaExpediente, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
 import { dateBR } from '@/utils/format';
 
 type Tab = 0 | 1 | 2;
@@ -120,7 +121,7 @@ export default function ProfissionalConfigAgendaPage() {
           mensagem: ativos ? `${tr('prof.config.notifHoursMsgA')} (${ativos}).` : tr('prof.config.notifHoursAllClosed'),
           tipo: 'logger',
         });
-      } catch {/* não bloqueia */}
+      } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.horarios' }); }
       toast.success(tr('prof.config.hoursSaved'));
     } catch (e) {
       toast.error(humanizeError(e, tr('common.saveError')));
@@ -151,7 +152,7 @@ export default function ProfissionalConfigAgendaPage() {
           mensagem: ativos ? `${tr('prof.config.notifLunchMsgA')} (${ativos}).` : tr('prof.config.notifLunchAllRemoved'),
           tipo: 'logger',
         });
-      } catch {/* não bloqueia */}
+      } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.almoco' }); }
       toast.success(tr('prof.config.lunchSaved'));
     } catch (e) {
       toast.error(humanizeError(e, tr('common.saveError')));
@@ -269,7 +270,7 @@ export default function ProfissionalConfigAgendaPage() {
                 : `${tr('prof.config.notifBlockMsg')} ${dateBR(b.data)}.`,
               tipo: 'logger',
             });
-          } catch {/* não bloqueia */}
+          } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.bloqueio' }); }
           toast.success(tr('prof.config.blockCreated'));
           setNewBlockOpen(false);
           await reloadBlocks();

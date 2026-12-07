@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/database';
 import type { TermoModeloInput, TermoModeloModel } from '@/types/models';
+import { unwrap } from '@/lib/appError';
 
 const DEFAULT_TERMO = `TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO
 
@@ -33,25 +34,23 @@ const SELECT_COM_CRIADOR = '*, criador:perfis!criado_por( nome_completo )';
 
 export const termosModeloRepo = {
   async listByClinic(clinicaId: string): Promise<TermoModeloModel[]> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('termos_modelo')
       .select(SELECT_COM_CRIADOR)
       .eq('clinica_id', clinicaId)
       .eq('ativo', true)
       .order('ordem', { ascending: true })
-      .order('nome', { ascending: true });
-    if (error) throw error;
+      .order('nome', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
 
   async getById(id: string): Promise<TermoModeloModel | null> {
-    const { data, error } = await supabase.from('termos_modelo').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle();
-    if (error) throw error;
+    const data = await unwrap(supabase.from('termos_modelo').select(SELECT_COM_CRIADOR).eq('id', id).maybeSingle());
     return data ? mapRow(data) : null;
   },
 
   async create(input: TermoModeloInput): Promise<TermoModeloModel> {
-    const { data, error } = await supabase
+    const data = await unwrap(supabase
       .from('termos_modelo')
       .insert({
         clinica_id: input.clinicaId,
@@ -63,8 +62,7 @@ export const termosModeloRepo = {
         compartilhado: input.compartilhado ?? true,
       })
       .select('*')
-      .single();
-    if (error) throw error;
+      .single());
     return mapRow(data);
   },
 
@@ -79,13 +77,11 @@ export const termosModeloRepo = {
     if (patch.ativo !== undefined) payload.ativo = patch.ativo;
     if (patch.ordem !== undefined) payload.ordem = patch.ordem;
     if (patch.compartilhado !== undefined) payload.compartilhado = patch.compartilhado;
-    const { error } = await supabase.from('termos_modelo').update(payload).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('termos_modelo').update(payload).eq('id', id));
   },
 
   async setAtivo(id: string, ativo: boolean): Promise<void> {
-    const { error } = await supabase.from('termos_modelo').update({ ativo }).eq('id', id);
-    if (error) throw error;
+    await unwrap(supabase.from('termos_modelo').update({ ativo }).eq('id', id));
   },
 
   /** Cria um modelo de termo padrão na clínica, se ainda não houver nenhum. */
