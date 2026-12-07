@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Building2, Camera, Loader2, Mail, MapPin, Phone } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -153,24 +153,18 @@ export default function AdminDadosClinicaPage() {
       };
 
       if (config.id == null) {
-        const { error } = await supabase.from('configuracoes_clinica').insert(payload);
-        if (error) throw error;
+        await configuracoesRepo.criar(payload);
       } else {
-        const { error } = await supabase
-          .from('configuracoes_clinica')
-          .update(payload)
-          .eq('id', config.id);
-        if (error) throw error;
+        await configuracoesRepo.atualizar(config.id, payload);
       }
 
       // Sincroniza o endereço na tabela `clinicas` (usada na lista/seleção de
       // clínicas) via RPC — o admin não pode escrever em `clinicas` direto (RLS).
       try {
-        await supabase.rpc('update_clinic_address', {
-          p_clinica: clinicaAtivaId,
-          p_endereco: montarEndereco(),
-          p_cidade: cidade.trim(),
-          p_uf: uf.trim().toUpperCase(),
+        await configuracoesRepo.atualizarEnderecoClinica(clinicaAtivaId, {
+          endereco: montarEndereco(),
+          cidade: cidade.trim(),
+          uf: uf.trim().toUpperCase(),
         });
       } catch (e) {
         // Não bloqueia o salvamento das configurações: segue, mas fica registrado.

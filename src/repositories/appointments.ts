@@ -176,6 +176,33 @@ export const appointmentsRepo = {
     return data ? mapRow(data) : null;
   },
 
+  /**
+   * Agendamentos não cancelados do cliente entre `inicio` e `fim` (ISO), para
+   * checar choque de horário. Falha lança: sem a resposta não dá para saber se há conflito.
+   */
+  async doClienteNoPeriodo(clienteId: string, inicio: string, fim: string) {
+    return unwrap(supabase
+      .from('agendamentos')
+      .select(
+        'id, data_hora, status, servicos:servico_id(nome, duracao_minutos), perfis:perfis!profissional_id(nome_completo)'
+      )
+      .eq('cliente_id', clienteId)
+      .neq('status', 'cancelado')
+      .gte('data_hora', inicio)
+      .lte('data_hora', fim));
+  },
+
+  /** Agendamentos não cancelados do profissional entre `inicio` e `fim` (ISO). Falha lança. */
+  async doProfissionalNoPeriodo(profissionalId: string, inicio: string, fim: string) {
+    return unwrap(supabase
+      .from('agendamentos')
+      .select('id, data_hora, status, servicos:servico_id(nome, duracao_minutos)')
+      .eq('profissional_id', profissionalId)
+      .neq('status', 'cancelado')
+      .gte('data_hora', inicio)
+      .lte('data_hora', fim));
+  },
+
   async create(input: {
     clinicaId: string;
     clienteId: string;

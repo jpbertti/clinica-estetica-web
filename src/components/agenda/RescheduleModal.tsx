@@ -5,7 +5,8 @@ import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import toast from 'react-hot-toast';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
-import { supabase } from '@/lib/supabase';
+import { configuracoesRepo } from '@/repositories/configuracoes';
+import { captureError } from '@/lib/monitoring';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { dateBR, timeBR } from '@/utils/format';
 import { useT } from '@/i18n';
@@ -64,14 +65,13 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
   const [wpp, setWpp] = useState(whatsapp ?? '');
   useEffect(() => {
     if (wpp || !appointment.clinicaId) return;
-    supabase
-      .from('configuracoes_clinica')
-      .select('whatsapp')
-      .eq('clinica_id', appointment.clinicaId)
-      .maybeSingle()
-      .then(({ data }) => {
+    configuracoesRepo
+      .infoPublica(appointment.clinicaId)
+      .then((data) => {
         if (data?.whatsapp) setWpp(data.whatsapp);
-      });
+      })
+      // Sem o WhatsApp o botão fica sem número, mas a falha fica registrada.
+      .catch((e) => captureError(e, { onde: 'reagendar.whatsappClinica' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appointment.clinicaId]);
 

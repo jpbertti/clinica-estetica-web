@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { supabase } from '@/lib/supabase';
+import { horariosClinicaRepo, type HorarioClinica } from '@/repositories/horariosClinica';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
@@ -19,7 +19,6 @@ import {
 import { diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
-import type { HorarioClinicaRow } from '@/repositories/professionals';
 
 interface ClinicHour extends LinhaDia {
   id?: string;
@@ -41,22 +40,13 @@ export default function AdminHorariosPage() {
     if (!clinicaId) return;
     setLoading(true);
     try {
-      const [hRes, bRes] = await Promise.all([
-        supabase.from('horarios_clinica').select('*').eq('clinica_id', clinicaId).order('dia_semana'),
-        // Só os bloqueios de hoje em diante; os passados não mudam mais nada na agenda.
-        supabase
-          .from('bloqueios_agenda')
-          .select('*')
-          .eq('clinica_id', clinicaId)
-          .is('profissional_id', null)
-          .gte('data', hojeIso())
-          .order('data', { ascending: true }),
+      const [horarios, bloqueios] = await Promise.all([
+        horariosClinicaRepo.listarHorarios(clinicaId),
+        horariosClinicaRepo.listarBloqueiosFuturos(clinicaId, hojeIso()),
       ]);
-      if (hRes.error) throw hRes.error;
-      if (bRes.error) throw bRes.error;
 
-      const map = new Map<number, HorarioClinicaRow>();
-      (hRes.data ?? []).forEach((r) => map.set(r.dia_semana, r));
+      const map = new Map<number, HorarioClinica>();
+      (horarios ?? []).forEach((r) => map.set(r.dia_semana, r));
       setHours(
         Array.from({ length: 7 }, (_, d) => {
           const r = map.get(d);
@@ -69,7 +59,7 @@ export default function AdminHorariosPage() {
           };
         }),
       );
-      setBlocks(bRes.data as BloqueioRow[]);
+      setBlocks(bloqueios as BloqueioRow[]);
     } catch (e) {
       toast.error(humanizeError(e, t('chr.loadError')));
     } finally {
@@ -91,16 +81,10 @@ export default function AdminHorariosPage() {
     }
     setSavingHours(true);
     try {
-      const resultados = await Promise.all(
-        hours.map((h) => {
-          const campos = { hora_inicio: h.inicio, hora_fim: h.fim, fechado: !h.ligado };
-          return h.id
-            ? supabase.from('horarios_clinica').update(campos).eq('id', h.id)
-            : supabase.from('horarios_clinica').insert({ clinica_id: clinicaId, dia_semana: h.diaSemana, ...campos });
-        }),
+      await horariosClinicaRepo.salvarHorarios(
+        clinicaId,
+        hours.map((h) => ({ id: h.id, diaSemana: h.diaSemana, horaInicio: h.inicio, horaFim: h.fim, fechado: !h.ligado })),
       );
-      const falha = resultados.find((r) => r.error);
-      if (falha?.error) throw falha.error;
       toast.success(t('chr.saved'));
       await load();
     } catch (e) {
@@ -113,8 +97,7 @@ export default function AdminHorariosPage() {
   const removeBlock = async () => {
     if (!deleteBlockId) return;
     try {
-      const { error } = await supabase.from('bloqueios_agenda').delete().eq('id', deleteBlockId);
-      if (error) throw error;
+      await horariosClinicaRepo.removerBloqueio(deleteBlockId);
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
       toast.success(t('prof.config.blockRemoved'));
@@ -168,17 +151,14 @@ export default function AdminHorariosPage() {
         onClose={() => setNewBlockOpen(false)}
         onSalvar={async (b) => {
           if (!clinicaId) return;
-          const { error } = await supabase.from('bloqueios_agenda').insert({
-            clinica_id: clinicaId,
+          await horariosClinicaRepo.criarBloqueio(clinicaId, {
             data: b.data,
-            dia_todo: b.diaTodo,
-            hora_inicio: b.diaTodo ? null : b.horaInicio,
-            hora_fim: b.diaTodo ? null : b.horaFim,
+            diaTodo: b.diaTodo,
+            horaInicio: b.diaTodo ? null : b.horaInicio,
+            horaFim: b.diaTodo ? null : b.horaFim,
             motivo: b.motivo || 'Bloqueio administrativo (Clínica)',
-            profissional_id: null,
-            usuario_id: userId,
+            usuarioId: userId,
           });
-          if (error) throw error;
           toast.success(t('prof.config.blockCreated'));
           setNewBlockOpen(false);
           await load();

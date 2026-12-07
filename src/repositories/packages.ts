@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
 import type { PacoteContratadoModel, PacoteTemplateModel, UserType } from '@/types/models';
-import { unwrap } from '@/lib/appError';
+import { AppError, unwrap } from '@/lib/appError';
 
 type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id'> & {
   pacote_servicos?: { servico_id: string; quantidade_sessoes: number | null; servicos: { nome: string } | null }[];
@@ -163,6 +163,47 @@ export const packagesRepo = {
       .eq('cliente_id', clienteId)
       .order('criado_em', { ascending: false }));
     return (data ?? []).map(mapContract);
+  },
+
+  /**
+   * Id do contrato ativo do cliente para o modelo; sem um, cria o contrato.
+   * Para o cliente, o banco recalcula `valorPago` (fn_guard_pacote_contratado).
+   */
+  async contratoAtivoOuNovo(input: {
+    clinicaId: string;
+    clienteId: string;
+    templateId: string;
+    profissionalId: string;
+    valorPago: number;
+    sessoesTotais: number;
+  }): Promise<string> {
+    const existente = await unwrap(supabase
+      .from('pacotes_contratados')
+      .select('id')
+      .eq('clinica_id', input.clinicaId)
+      .eq('cliente_id', input.clienteId)
+      .eq('template_id', input.templateId)
+      .eq('status', 'ativo')
+      .limit(1)
+      .maybeSingle());
+    if (existente) return existente.id;
+
+    const criado = await unwrap(supabase
+      .from('pacotes_contratados')
+      .insert({
+        clinica_id: input.clinicaId,
+        cliente_id: input.clienteId,
+        template_id: input.templateId,
+        profissional_id: input.profissionalId,
+        valor_pago: input.valorPago,
+        sessoes_totais: input.sessoesTotais,
+        sessoes_realizadas: 0,
+        status: 'ativo',
+      })
+      .select('id')
+      .single());
+    if (!criado?.id) throw new AppError('Contrato do pacote não foi criado.');
+    return criado.id;
   },
 
   async hire(
