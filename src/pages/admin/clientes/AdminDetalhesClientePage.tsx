@@ -49,6 +49,7 @@ import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AdicionarEmailCliente } from '@/features/importacao/AdicionarEmailCliente';
+import { ObservacoesCliente } from '@/features/clientes/ObservacoesCliente';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -118,7 +119,7 @@ export default function AdminDetalhesClientePage() {
     queryTab === 'prontuario' || queryTab === 'termos' || queryTab === 'fotos' ? queryTab : 'info'
   );
   const [loading, setLoading] = useState(true);
-  const [client, setClient] = useState<(ProfileModel & { observacoes?: string | null; ativo?: boolean }) | null>(null);
+  const [client, setClient] = useState<(ProfileModel & { ativo?: boolean }) | null>(null);
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
   const [products, setProducts] = useState<CompraCliente[]>([]);
   const [packages, setPackages] = useState<PacoteContratadoModel[]>([]);
@@ -281,15 +282,7 @@ export default function AdminDetalhesClientePage() {
               <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
             </div>
           </section>
-          <section>
-            <p className="eyebrow">{t('clidet.notesEyebrow')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('common.observacoes')}</h2>
-            <p className="whitespace-pre-line rounded-2xl bg-bg-card p-4 text-sm text-ink shadow-card">
-              {client.observacoes?.trim() || (
-                <span className="text-ink-muted">{t('clidet.noObs')}</span>
-              )}
-            </p>
-          </section>
+          {clinicaAtivaId && <ObservacoesCliente clinicaId={clinicaAtivaId} clienteId={client.id} />}
         </div>
       )}
 

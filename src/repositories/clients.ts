@@ -22,7 +22,6 @@ export function emailDeVerdade(email: string | null | undefined): string {
 
 export interface ClientWithStats extends ProfileModel {
   ativo: boolean;
-  observacoes?: string | null;
   /** ISO da última data_hora de qualquer agendamento (qualquer status). */
   ultimoAgendamento?: string | null;
   /** True se possui pelo menos 1 agendamento status=concluido. */
@@ -204,6 +203,28 @@ export const clientsRepo = {
   },
 
   /** Põe o e-mail real de quem foi importada sem e-mail. */
+  /** Observações da clínica sobre a cliente (só a equipe da clínica lê). */
+  async getObservacoes(clinicaId: string, clienteId: string): Promise<string | null> {
+    const { data, error } = await supabase
+      .from('clinica_cliente_notas')
+      .select('observacoes')
+      .eq('clinica_id', clinicaId)
+      .eq('cliente_id', clienteId)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.observacoes ?? null;
+  },
+
+  /** Grava as observações da clínica; texto vazio apaga. */
+  async salvarObservacoes(clinicaId: string, clienteId: string, texto: string) {
+    const { error } = await supabase.rpc('salvar_observacoes_cliente', {
+      p_clinica: clinicaId,
+      p_cliente: clienteId,
+      p_texto: texto,
+    });
+    if (error) throw error;
+  },
+
   async definirEmail(clinicaId: string, clienteId: string, email: string) {
     const { error } = await supabase.rpc('definir_email_cliente', {
       p_clinica: clinicaId,

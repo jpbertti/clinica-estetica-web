@@ -742,6 +742,46 @@ export type Database = {
           },
         ]
       }
+      clinica_cliente_notas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          cliente_id: string
+          clinica_id: string
+          observacoes: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          cliente_id: string
+          clinica_id: string
+          observacoes: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          cliente_id?: string
+          clinica_id?: string
+          observacoes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinica_cliente_notas_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinica_cliente_notas_clinica_id_cliente_id_fkey"
+            columns: ["clinica_id", "cliente_id"]
+            isOneToOne: true
+            referencedRelation: "clinica_clientes"
+            referencedColumns: ["clinica_id", "cliente_id"]
+          },
+        ]
+      }
       clinica_cliente_pedidos: {
         Row: {
           cliente_id: string
@@ -4159,6 +4199,10 @@ export type Database = {
       }
       responder_vinculo_clinica: {
         Args: { p_aceitar: boolean; p_pedido: string }
+        Returns: undefined
+      }
+      salvar_observacoes_cliente: {
+        Args: { p_cliente: string; p_clinica: string; p_texto: string }
         Returns: undefined
       }
       solicitar_vinculo_cliente: {
