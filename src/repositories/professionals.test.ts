@@ -127,7 +127,7 @@ describe('equipe da clínica', () => {
         avatarFile: new File(['x'], 'a.png'), comissaoAgendamentosPercentual: 0, comissaoProdutosPercentual: 0,
       }),
     ).rejects.toMatchObject({ message: 'email já existe' });
-    expect((sb.de('rpc:register_user_as_admin')[0].chamadas[0].a[0] as any).p_avatar_url).toBeNull();
+    expect((sb.de('rpc:register_user_as_admin')[0].chamadas[0].a[0] as any).p_avatar_url).toBeUndefined();
   });
 });
 
