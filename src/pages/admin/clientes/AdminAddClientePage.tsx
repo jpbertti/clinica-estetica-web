@@ -178,7 +178,7 @@ export default function AdminAddClientePage() {
                 setTelefone(phoneMask(e.target.value));
                 if (errors.telefone) setErrors((p) => ({ ...p, telefone: undefined }));
               }}
-              placeholder="(00) 00000-0000"
+              placeholder="(11) 98765-4321"
               leftIcon={<Phone className="h-4 w-4" />}
               error={errors.telefone ?? (telefone && !isValidPhone ? t('common.invalidPhone') : undefined)}
             />

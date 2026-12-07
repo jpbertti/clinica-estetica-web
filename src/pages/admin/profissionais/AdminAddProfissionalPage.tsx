@@ -73,7 +73,7 @@ export default function AdminAddProfissionalPage() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = t('common.invalidEmail');
 
     if (!(values.password ?? '').trim()) errs.password = t('common.requiredField');
-    else if ((values.password ?? '').length < 6) errs.password = t('proff.passwordMin');
+    else if ((values.password ?? '').length < 8) errs.password = t('proff.passwordMin');
 
     if (!values.cargo.trim()) errs.cargo = t('common.requiredField');
     else if (values.cargo.trim().length < 2) errs.cargo = t('proff.invalidRole');

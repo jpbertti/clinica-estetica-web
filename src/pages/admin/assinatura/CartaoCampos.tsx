@@ -77,7 +77,7 @@ export function CartaoCampos({
             label={t('as.cardPhone')}
             value={cartao.telefone}
             onChange={(e) => set('telefone', phoneMask(e.target.value))}
-            placeholder="(11) 99999-9999"
+            placeholder="(11) 98765-4321"
             inputMode="tel"
             leftIcon={<Phone className="h-4 w-4" />}
           />

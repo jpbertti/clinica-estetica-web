@@ -51,7 +51,7 @@ const TOM_FATURA: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = 
   pago: 'success',
   pendente: 'warning',
   vencido: 'error',
-  cancelado: 'neutral',
+  cancelado: 'error',
   estornado: 'neutral',
 };
 
@@ -225,8 +225,8 @@ export default function AdminAssinaturaPage() {
 
       {aviso && <div className="mb-8">{aviso}</div>}
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-        <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-8">
           {/* ---------- Plano ---------- */}
           <section>
             <p className="eyebrow">{t('as.yourPlan')}</p>
@@ -357,7 +357,7 @@ export default function AdminAssinaturaPage() {
           </section>
         </div>
 
-        <div className="flex flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8">
           {/* ---------- Cobranças ---------- */}
           <section>
             <p className="eyebrow">{t('as.history')}</p>

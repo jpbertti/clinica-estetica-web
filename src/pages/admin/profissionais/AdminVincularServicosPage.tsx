@@ -65,7 +65,7 @@ export default function AdminVincularServicosPage() {
       await professionalsRepo.linkServices(prof.id, Array.from(linkedIds));
       if (userId) {
         try {
-          await adminLogRepo.log(userId, 'Vincular Serviços', `${prof.nomeCompleto}: ${linkedIds.size} serviço(s) vinculado(s).`);
+          await adminLogRepo.log(userId, 'Vincular Serviços', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'serviço vinculado' : 'serviços vinculados'}.`);
         } catch {/* ignora */}
       }
       toast.success(t('vinc.servicesLinked'));

@@ -112,7 +112,7 @@ export default function AdminTaxasFinanceirasPage() {
               />
             </li>
             <li>
-              <LinhaValor icone={<PixIcon />} titulo="PIX" sufixo="%" max={100} step={0.01} value={taxaPix} onChange={setTaxaPix} />
+              <LinhaValor icone={<PixIcon />} titulo="Pix" sufixo="%" max={100} step={0.01} value={taxaPix} onChange={setTaxaPix} />
             </li>
           </ul>
         </SecaoForm>

@@ -150,7 +150,7 @@ export default function AdminClientesPage() {
                 selos={
                   <>
                     {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
-                    {!c.ativo && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
+                    {!c.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
                   </>
                 }
                 rodape={

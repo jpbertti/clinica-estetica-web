@@ -64,6 +64,7 @@ import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
+import { tomStatusAgendamento, type TomStatus } from '@/utils/statusAgendamento';
 
 type Tab = 'info' | 'agendamentos' | 'produtos' | 'pacotes' | 'avaliacoes' | 'prontuario' | 'termos' | 'fotos' | 'fidelidade' | 'acessos';
 
@@ -85,18 +86,17 @@ const STATUS_KEY: Record<string, string> = {
   no_show: 'status.no_show',
   ausente: 'status.ausente',
 };
-/** Rótulo de status em maiúsculas, traduzido. */
+/** Pacote: em uso verde, concluído azul, cancelado vermelho (como em Meus pacotes). */
+const situacaoPacote = (s: string): { tom: TomStatus; chave: string } =>
+  s === 'cancelado'
+    ? { tom: 'error', chave: 'cli.pkg.statusCancelled' }
+    : s === 'finalizado' || s === 'concluido'
+      ? { tom: 'info', chave: 'cli.pkg.statusDone' }
+      : { tom: 'success', chave: 'cli.pkg.statusInUse' };
+
+/** Rótulo de status, traduzido. */
 const statusLabel = (t: (k: string) => string, s: string) =>
   STATUS_KEY[s] ? t(STATUS_KEY[s]) : s;
-
-const STATUS_TONE: Record<string, 'warning' | 'info' | 'success' | 'error' | 'neutral'> = {
-  pendente: 'warning',
-  confirmado: 'info',
-  concluido: 'success',
-  cancelado: 'error',
-  no_show: 'warning',
-  ausente: 'warning',
-};
 
 export default function AdminDetalhesClientePage() {
   const navigate = useNavigate();
@@ -233,7 +233,7 @@ export default function AdminDetalhesClientePage() {
             </p>
           )}
           <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email || t('common.semContato'))}</p>
-          {client.ativo === false && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
+          {client.ativo === false && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
         </div>
       </div>
 
@@ -460,7 +460,7 @@ function AppointmentsList({
                 </p>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{statusLabel(t, a.status)}</Badge>
+                    <Badge tone={tomStatusAgendamento(a.status)}>{statusLabel(t, a.status)}</Badge>
                     {pi.isPaid && !blocked ? (
                       <Badge tone="success">{t('clidet.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
                     ) : pi.isSinal && !blocked ? (
@@ -565,11 +565,7 @@ function PackagesList({
               <p className="text-base font-semibold text-primary">
                 {pkg.template?.titulo ?? t('clidet.pkgFallback')}
               </p>
-              <Badge
-                tone={pkg.status === 'concluido' ? 'success' : pkg.status === 'cancelado' ? 'error' : 'warning'}
-              >
-                {statusLabel(t, pkg.status)}
-              </Badge>
+              <Badge tone={situacaoPacote(pkg.status).tom}>{t(situacaoPacote(pkg.status).chave)}</Badge>
             </div>
             <p className="mt-2 text-xs text-ink-muted">
               {(pkg.sessoesRealizadas ?? 0)}/{pkg.sessoesTotais} {t('clidet.sessionsDone')}
@@ -799,7 +795,7 @@ function PackageDetailModal({
                   {a.profissionalNome ? ` · ${t('clidet.with')} ${a.profissionalNome}` : ''}
                 </p>
               </div>
-              <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{statusLabel(t, a.status)}</Badge>
+              <Badge tone={tomStatusAgendamento(a.status)}>{statusLabel(t, a.status)}</Badge>
             </li>
           ))}
         </ul>

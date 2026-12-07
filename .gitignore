@@ -39,3 +39,6 @@ scrollcraft/
 # Vercel CLI
 .vercel
 .env*.local
+
+# Capturas do passe visual (grandes demais para o git)
+auditoria/capturas-*/

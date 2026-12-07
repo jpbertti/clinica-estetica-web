@@ -41,8 +41,8 @@ export default function AlterarSenhaPage() {
       setError(t('pwd.mismatch'));
       return;
     }
-    if (next.length < 6) {
-      setError(t('pwd.min6'));
+    if (next.length < 8) {
+      setError(t('pwd.min'));
       return;
     }
     if (!userId) {
@@ -66,7 +66,7 @@ export default function AlterarSenhaPage() {
     <div
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
-      <div className="mx-auto w-full max-w-6xl pb-10">
+      <div className="mx-auto w-full max-w-3xl pb-10">
         <div className="gutter pt-6">
           <PageHeader back title={t('pwd.changeTitle')} className="mb-0" />
         </div>
@@ -96,7 +96,7 @@ export default function AlterarSenhaPage() {
             onChange={setNext}
             visible={showNext}
             onToggle={() => setShowNext((v) => !v)}
-            placeholder={t('pwd.min6Placeholder')}
+            placeholder={t('pwd.minPlaceholder')}
           />
           <PasswordField
             label={t('pwd.repeatLabel')}

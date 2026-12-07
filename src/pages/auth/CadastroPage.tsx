@@ -41,7 +41,7 @@ export default function CadastroPage() {
     if (!nome.trim()) novos.nome = t('auth.register.errName');
     if (unmasked.length < 10) novos.telefone = t('auth.register.invalidPhone');
     if (!emailValido(email)) novos.email = t('pwd.invalidEmail');
-    if (password.length < 6) novos.senha = t('pwd.min6Simple');
+    if (password.length < 8) novos.senha = t('pwd.minSimple');
     if (!aceito) novos.aceite = t('auth.register.mustAccept');
     setErros(novos);
     if (Object.keys(novos).length) {
@@ -107,7 +107,7 @@ export default function CadastroPage() {
             setTelefone(phoneMask(e.target.value));
             limpar('telefone');
           }}
-          placeholder="(11) 99999-9999"
+          placeholder="(11) 98765-4321"
           leftIcon={<Phone className="h-4 w-4" />}
           error={erros.telefone}
           className="num"

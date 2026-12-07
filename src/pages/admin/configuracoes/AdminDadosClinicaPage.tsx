@@ -38,9 +38,9 @@ export default function AdminDadosClinicaPage() {
   const [cidade, setCidade] = useState(config.cidade ?? '');
   const [uf, setUf] = useState(config.uf ?? '');
   const [buscandoCep, setBuscandoCep] = useState(false);
-  const [telefoneFixo, setTelefoneFixo] = useState(config.telefoneFixo ?? '');
+  const [telefoneFixo, setTelefoneFixo] = useState(phoneMask(config.telefoneFixo ?? ''));
   const [telefoneFixoAtivo, setTelefoneFixoAtivo] = useState(config.telefoneFixoAtivo);
-  const [whatsapp, setWhatsapp] = useState(config.whatsapp ?? '');
+  const [whatsapp, setWhatsapp] = useState(phoneMask(config.whatsapp ?? ''));
   const [emailContato, setEmailContato] = useState(config.emailContato ?? '');
   const [descricao, setDescricao] = useState(config.descricao ?? '');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -61,9 +61,9 @@ export default function AdminDadosClinicaPage() {
     setBairro(config.bairro ?? '');
     setCidade(config.cidade ?? '');
     setUf(config.uf ?? '');
-    setTelefoneFixo(config.telefoneFixo ?? '');
+    setTelefoneFixo(phoneMask(config.telefoneFixo ?? ''));
     setTelefoneFixoAtivo(config.telefoneFixoAtivo);
-    setWhatsapp(config.whatsapp ?? '');
+    setWhatsapp(phoneMask(config.whatsapp ?? ''));
     setEmailContato(config.emailContato ?? '');
     setDescricao(config.descricao ?? '');
     setLogoPreview(config.logoUrl);

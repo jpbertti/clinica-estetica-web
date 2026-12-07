@@ -48,7 +48,7 @@ export const SITUACAO_TOM: Record<Situacao, 'success' | 'warning' | 'error' | 'i
   pago: 'success',
   aberto: 'warning',
   vencido: 'error',
-  cancelado: 'neutral',
+  cancelado: 'error',
   teste: 'info',
   sem: 'neutral',
 };

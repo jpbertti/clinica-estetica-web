@@ -1,27 +1,13 @@
 // Mostra um documento legal (termos para clínicas, DPA) no mesmo visual da
 // política de privacidade.
-import { Link } from 'react-router-dom';
-import { ChevronLeft, FileText } from 'lucide-react';
 import type { DocumentoLegal as Doc } from '@/features/legal/documentos';
+import { PaginaDocumento } from '@/components/common/PaginaDocumento';
 import { useT } from '@/i18n';
 
 export function DocumentoLegal({ doc, rodape }: { doc: Doc; rodape?: React.ReactNode }) {
   const t = useT();
   return (
-    <div className="min-h-dvh bg-bg">
-      <header className="border-b border-divider bg-bg-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 md:px-6">
-          <Link to="/" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-            <ChevronLeft className="h-4 w-4" /> {t('common.voltar')}
-          </Link>
-          <span className="ml-auto inline-flex items-center gap-2 text-primary">
-            <FileText className="h-5 w-5" />
-            <h1 className="font-display text-lg font-bold">{doc.titulo}</h1>
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+    <PaginaDocumento eyebrow={t('legal.eyebrow')} title={doc.titulo} voltarPara="/">
         <p className="mb-6 text-sm text-ink-muted">
           {t('legal.versionPrefix')}
           {doc.versao}
@@ -50,7 +36,6 @@ export function DocumentoLegal({ doc, rodape }: { doc: Doc; rodape?: React.React
           ))}
           {rodape && <p className="text-sm text-ink-muted">{rodape}</p>}
         </article>
-      </main>
-    </div>
+      </PaginaDocumento>
   );
 }

@@ -44,7 +44,7 @@ const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: any }
 ];
 
 const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: any }> = [
-  { key: 'pix', labelKey: 'PIX', icon: PixIcon },
+  { key: 'pix', labelKey: 'Pix', icon: PixIcon },
   { key: 'debito', labelKey: 'forma.cartao_debito', icon: CreditCard },
   { key: 'credito', labelKey: 'forma.cartao_credito', icon: CreditCard },
   { key: 'dinheiro', labelKey: 'forma.dinheiro', icon: Banknote },

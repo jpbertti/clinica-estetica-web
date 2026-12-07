@@ -161,7 +161,7 @@ function ProfessionalCard({
       selos={
         <>
           {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
-          {!isActive && <Badge tone="error">{t('cli.badgeInactive')}</Badge>}
+          {!isActive && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
         </>
       }
       menu={

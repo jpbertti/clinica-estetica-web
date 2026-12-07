@@ -60,7 +60,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-ink-muted">{fichas.length} ficha(s) registrada(s)</p>
+        <p className="text-sm text-ink-muted">{fichas.length} {fichas.length === 1 ? 'ficha registrada' : 'fichas registradas'}</p>
         <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNovaOpen(true)}>
           Nova ficha
         </Button>

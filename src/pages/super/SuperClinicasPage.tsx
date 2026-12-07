@@ -162,7 +162,7 @@ export default function SuperClinicasPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={cn('font-display text-lg font-bold text-primary', !c.ativo && 'opacity-60')}>{c.nomeComercial}</span>
-                          {!c.ativo && <Badge tone="error">{t('sup.inactive')}</Badge>}
+                          {!c.ativo && <Badge tone="neutral">{t('sup.inactive')}</Badge>}
                           {a?.statusAssinatura && (
                             <Badge tone={STATUS_TOM[a.statusAssinatura] ?? 'neutral'}>{t(`sad.status.${a.statusAssinatura}`)}</Badge>
                           )}

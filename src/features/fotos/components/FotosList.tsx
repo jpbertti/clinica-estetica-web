@@ -50,7 +50,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-ink-muted">{fotos.length} sessão(ões) de fotos</p>
+        <p className="text-sm text-ink-muted">{fotos.length} {fotos.length === 1 ? 'sessão de fotos' : 'sessões de fotos'}</p>
         <Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>
           Nova sessão
         </Button>

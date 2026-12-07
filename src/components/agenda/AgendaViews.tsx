@@ -43,6 +43,7 @@ import { cn } from '@/lib/cn';
 import { capitalize, currency } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
+import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -72,18 +73,8 @@ export type ActionId =
   | 'imprimir_recibo'
   | 'nfse';
 
-const STATUS_TONE: Record<string, { bg: string; text: string }> = {
-  pendente: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
-  confirmado: { bg: 'bg-status-success-light', text: 'text-status-success' },
-  concluido: { bg: 'bg-status-info-light', text: 'text-status-info' },
-  cancelado: { bg: 'bg-status-error-light', text: 'text-status-error' },
-  no_show: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
-  ausente: { bg: 'bg-status-warning-light', text: 'text-status-warning' },
-};
-
 export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   const t = useT();
-  const tone = STATUS_TONE[appt.status] ?? STATUS_TONE.pendente;
   const pi = getPaymentInfo(appt);
   const statusLabel = t(`status.${appt.status}`);
   const label =
@@ -100,7 +91,7 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
     <span
       className={cn(
         'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold',
-        appt.reembolsoPendente ? 'bg-status-error-light text-status-error' : [tone.bg, tone.text]
+        appt.reembolsoPendente ? CLASSES_TOM.error : CLASSES_TOM[tomStatusAgendamento(appt.status)]
       )}
       title={appt.reembolsoPendente ? t('av.refundPendingHint') : undefined}
     >

@@ -66,10 +66,17 @@ export function AuthLayout({
         )}
       </div>
 
-      <aside aria-hidden className="relative hidden overflow-hidden bg-primary lg:sticky lg:top-0 lg:block lg:h-dvh">
-        <img loading="lazy" decoding="async" src="/landing/hero.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-right" />
-      </aside>
+      <ImagemLateral />
     </div>
+  );
+}
+
+/** Imagem da Vellora à direita, só no computador (telas de entrada e cadastro da clínica). */
+export function ImagemLateral() {
+  return (
+    <aside aria-hidden className="relative hidden overflow-hidden bg-primary lg:sticky lg:top-0 lg:block lg:h-dvh">
+      <img loading="lazy" decoding="async" src="/landing/hero.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-right" />
+    </aside>
   );
 }
 

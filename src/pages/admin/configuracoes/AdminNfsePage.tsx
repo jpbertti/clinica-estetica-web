@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { currency, dateBR } from '@/utils/format';
+import { cnpjMask, currency, dateBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -161,8 +161,8 @@ export default function AdminNfsePage() {
             </div>
             <Input
               label="CNPJ"
-              value={cfg.cnpj ?? ''}
-              onChange={(e) => set('cnpj', e.target.value)}
+              value={cnpjMask(cfg.cnpj ?? '')}
+              onChange={(e) => set('cnpj', cnpjMask(e.target.value))}
               placeholder="00.000.000/0000-00"
               inputMode="numeric"
             />

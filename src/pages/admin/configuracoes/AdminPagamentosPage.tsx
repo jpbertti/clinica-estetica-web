@@ -260,7 +260,7 @@ export default function AdminPagamentosPage() {
         <SecaoForm eyebrow={t('pag.eyebrowMethods')} titulo={t('pag.acceptedMethods')}>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <li>
-              <LinhaInterruptor icone={<PixIcon />} titulo="PIX" ligado={cfg.aceitaPix} onToggle={() => set('aceitaPix', !cfg.aceitaPix)} />
+              <LinhaInterruptor icone={<PixIcon />} titulo="Pix" ligado={cfg.aceitaPix} onToggle={() => set('aceitaPix', !cfg.aceitaPix)} />
             </li>
             <li>
               <LinhaInterruptor

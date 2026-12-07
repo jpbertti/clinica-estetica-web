@@ -1,7 +1,7 @@
 /** Rótulos legíveis das formas de pagamento (chaves cruas do banco → exibição). */
 const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
   dinheiro: 'Dinheiro',
-  pix: 'PIX',
+  pix: 'Pix',
   cartao_credito: 'Cartão de crédito',
   cartao_debito: 'Cartão de débito',
   convenio: 'Convênio',
