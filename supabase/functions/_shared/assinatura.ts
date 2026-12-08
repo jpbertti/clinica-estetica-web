@@ -24,6 +24,44 @@ export function trocaDePlanoNoGateway(ass: AssinaturaAtual): TrocaNoGateway {
   return 'atualizar_recorrencia';
 }
 
+// ============================================================================
+// Cartão da mensalidade pela página do Asaas (item 2.14)
+// ============================================================================
+
+/** Campos da cobrança do Asaas que dizem qual cartão pagou. */
+export type CobrancaPaga = {
+  billingType?: string | null;
+  subscription?: string | null;
+  creditCard?: { creditCardBrand?: string | null; creditCardNumber?: string | null } | null;
+};
+
+/**
+ * Cartão que passa a valer na assinatura quando uma cobrança é paga.
+ * A clínica digita o cartão na fatura do Asaas, e o Asaas o guarda na
+ * assinatura; aqui só copiamos bandeira e 4 finais para exibir. Vale para a
+ * recorrência atual ou para o plano parcelado (cobrança sem assinatura). Uma
+ * cobrança de outra assinatura (antiga) não muda o cartão exibido.
+ */
+export function cartaoDaCobranca(
+  p: CobrancaPaga,
+  assinaturaAtual: string | null,
+): { card_brand: string | null; card_last4: string } | null {
+  if (p.billingType !== 'CREDIT_CARD') return null;
+  const last4 = String(p.creditCard?.creditCardNumber ?? '').replace(/\D/g, '').slice(-4);
+  if (last4.length !== 4) return null;
+  if (p.subscription && p.subscription !== assinaturaAtual) return null;
+  return { card_brand: p.creditCard?.creditCardBrand ?? null, card_last4: last4 };
+}
+
+/**
+ * Manda o e-mail de fatura nova? Pix e boleto, sempre. No cartão, só enquanto
+ * a assinatura não tem cartão salvo: a clínica precisa abrir a fatura e
+ * digitar o cartão. Com cartão salvo, o Asaas cobra sozinho.
+ */
+export function avisarFaturaNova(billingType: string | null | undefined, cartaoSalvo: string | null | undefined): boolean {
+  return billingType !== 'CREDIT_CARD' || !cartaoSalvo;
+}
+
 /** Preço mensal da troca (null = plano ou ciclo indisponível). */
 export function precoMensalDaTroca(
   plano: { ativo?: boolean | null; preco_mensal: number | string | null } | null,

@@ -3,7 +3,8 @@
 // ----------------------------------------------------------------------------
 // Recebe os eventos da conta Asaas da PLATAFORMA (mensalidade das clínicas) e
 // atualiza assinaturas_clinicas + assinaturas_faturas.
-//   pago      → status 'ativa', próximo vencimento, libera acesso (clinicas.ativo)
+//   pago      → status 'ativa', próximo vencimento, libera acesso (clinicas.ativo);
+//               pago com cartão na fatura, guarda bandeira e 4 finais (item 2.14)
 //   vencido   → 'inadimplente' + bloqueio_em = hoje + 7 dias (carência)
 //   estornado → fatura 'estornado'; se era o pagamento do período atual, o
 //               trigger fn_fatura_plataforma_estornada deixa inadimplente e a
@@ -36,6 +37,7 @@ import {
   type Ciclo,
 } from '../_shared/asaas.ts';
 import { aplicarCupomNaCobranca, reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
+import { avisarFaturaNova, cartaoDaCobranca } from '../_shared/assinatura.ts';
 import { avisarAdmins, linkApp } from '../_shared/email/servidor.ts';
 
 /** O link só serve para o e-mail se for https. */
@@ -179,14 +181,14 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
   // Atualiza a assinatura + acesso da clínica conforme o evento.
   const { data: ass } = await svc
     .from('assinaturas_clinicas')
-    .select('ciclo, plano_id')
+    .select('ciclo, plano_id, gateway_subscription_id, card_last4')
     .eq('clinica_id', clinicaId)
     .maybeSingle();
   const meses = CYCLE_MONTHS[ass?.ciclo ?? 'mensal'] ?? 1;
   const linkFatura = linkHttps(p.invoiceUrl ?? p.bankSlipUrl) ?? linkApp('/admin/assinatura');
 
-  // Fatura nova a pagar (5.1). No cartão a cobrança é automática: sem e-mail.
-  if (!faturaAnterior && st === 'PENDING' && p.billingType !== 'CREDIT_CARD') {
+  // Fatura nova a pagar (5.1). No cartão já salvo a cobrança é automática: sem e-mail.
+  if (!faturaAnterior && st === 'PENDING' && avisarFaturaNova(p.billingType, ass?.card_last4)) {
     const { data: plano } = ass?.plano_id
       ? await svc.from('planos_assinatura').select('nome').eq('id', ass.plano_id).maybeSingle()
       : { data: null };
@@ -202,6 +204,8 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
 
   if (isPaid) {
     const prox = p.dueDate ? addMonths(p.dueDate, meses) : null;
+    // Pago com cartão na fatura: o Asaas salvou esse cartão na assinatura (item 2.14).
+    const cartao = cartaoDaCobranca(p, ass?.gateway_subscription_id ?? null);
     await svc
       .from('assinaturas_clinicas')
       .update({
@@ -209,6 +213,7 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
         valor_pago_ultimo: Number(p.value ?? 0),
         proximo_vencimento: prox,
         bloqueio_em: null,
+        ...(cartao ? { ...cartao, card_exp: null, forma_pagamento: 'cartao' } : {}),
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);

@@ -12,6 +12,11 @@
 //               - teste grátis, sem recorrência ou diferença < R$ 5: na hora.
 //           'cancel_change' { clinicaId }
 //             → desiste da troca que está aguardando.
+//           'payment_method' { clinicaId, forma: 'cartao'|'pix'|'boleto' }
+//             → muda a forma da recorrência no Asaas (e das cobranças ainda
+//               não pagas), sem dados de cartão (item 2.14). No cartão, a
+//               clínica paga a próxima fatura na página do Asaas e o cartão
+//               fica salvo; o webhook guarda bandeira e 4 finais.
 //           'cancel'  { clinicaId }
 //             → cancela a recorrência no Asaas; acesso mantido até o fim do
 //               período pago (flag metadata.cancel_at_period_end; o cron
@@ -27,22 +32,26 @@ import {
   getPayment,
   getSubscription,
   isPaidStatus,
+  updateSubscriptionForma,
   updateSubscriptionPlan,
   type AsaasAmbiente,
   type Ciclo,
+  type FormaAssinatura,
 } from '../_shared/asaas.ts';
 import { notifyClinicAdmins, BRL, brDate } from '../_shared/notify.ts';
 import { decidirTroca, precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
 import { reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
 import { mensagemPublica } from '../_shared/seguranca.ts';
 
-type Corpo = { action: string; clinicaId: string; planoId: string; ciclo: Ciclo };
+type Corpo = { action: string; clinicaId: string; planoId: string; ciclo: Ciclo; forma: FormaAssinatura };
+
+const FORMA_PT: Record<FormaAssinatura, string> = { cartao: 'cartão de crédito', pix: 'PIX', boleto: 'boleto' };
 
 const MESES: Record<Ciclo, number> = { mensal: 1, semestral: 6, anual: 12 };
 /** Prazo para pagar a diferença do upgrade. */
 const DIAS_PARA_PAGAR_DIFERENCA = 3;
 
-const ACOES = ['preview', 'change', 'cancel_change', 'cancel'];
+const ACOES = ['preview', 'change', 'cancel_change', 'payment_method', 'cancel'];
 
 function diaUtcMais(dias: number): string {
   const d = new Date();
@@ -54,7 +63,7 @@ Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
-  const { action, clinicaId, planoId, ciclo } = body ?? {};
+  const { action, clinicaId, planoId, ciclo, forma } = body ?? {};
   if (!clinicaId || !ACOES.includes(action ?? '')) return fail('invalid_input');
 
   // Admin ativo da clínica?
@@ -314,6 +323,42 @@ Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
         .eq('id', tr.id)
         .eq('status', 'aguardando');
       return json({ ok: true });
+    }
+
+    // -------------------------------------------------------- payment_method
+    if (action === 'payment_method') {
+      if (!['cartao', 'pix', 'boleto'].includes(forma ?? '')) return fail('invalid_input');
+      // Só a recorrência muda de forma. Parcelado (pay_...), cancelada ou
+      // expirada: a forma nova vale na próxima contratação.
+      if (trocaDePlanoNoGateway(ass) !== 'atualizar_recorrencia') {
+        return fail('change_requires_new_subscription', 'A forma de pagamento muda na próxima contratação.');
+      }
+      if (!apiKey || !subId) return fail('platform_not_configured');
+      try {
+        await updateSubscriptionForma(ambiente, apiKey, subId, forma as FormaAssinatura);
+      } catch (e) {
+        return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
+      }
+      // O cartão exibido sai: o da forma nova (se for cartão) chega pelo webhook.
+      await svc
+        .from('assinaturas_clinicas')
+        .update({ forma_pagamento: forma, card_brand: null, card_last4: null, card_exp: null, atualizado_em: new Date().toISOString() })
+        .eq('clinica_id', clinicaId);
+      await svc
+        .from('assinaturas_faturas')
+        .update({ forma_pagamento: forma })
+        .eq('clinica_id', clinicaId)
+        .in('status', ['pendente', 'vencido']);
+      await notifyClinicAdmins(svc, clinicaId, {
+        titulo: 'Forma de pagamento alterada',
+        mensagem:
+          forma === 'cartao'
+            ? 'A assinatura passa a ser paga com cartão de crédito. Pague a próxima fatura com o cartão; ele fica salvo para as cobranças seguintes.'
+            : `As próximas faturas da assinatura serão por ${FORMA_PT[forma as FormaAssinatura]}.`,
+        tipo: 'assinatura',
+        metadata: { evento: 'forma_pagamento_alterada', forma },
+      });
+      return json({ ok: true, forma });
     }
 
     // ---------------------------------------------------------------- cancel

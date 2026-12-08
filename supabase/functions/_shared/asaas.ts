@@ -81,10 +81,6 @@ export interface CustomerInput {
   externalReference?: string | null;
 }
 
-// CEP válido usado como padrão quando o cliente não informou o seu (o Asaas
-// recusa CEPs inexistentes como 00000000). Praça da Sé, SP.
-const DEFAULT_CEP = '01001000';
-
 /**
  * Encontra ou cria o cliente no Asaas e retorna o id.
  * Com externalReference (o dono: clínica ou usuário), só reaproveita o cliente
@@ -125,14 +121,6 @@ export async function findOrCreateCustomer(
   return created.id;
 }
 
-export interface CardInput {
-  holderName: string;
-  number: string;
-  expiryMonth: string;
-  expiryYear: string;
-  ccv: string;
-}
-
 export interface CreatePaymentInput {
   customerId: string;
   metodo: 'pix' | 'cartao_credito';
@@ -140,7 +128,7 @@ export interface CreatePaymentInput {
   parcelas: number;
   dueDate: string; // YYYY-MM-DD
   description: string;
-  externalReference: string; // appointmentId
+  externalReference: string; // id do agendamento ou da clínica (plano parcelado)
 }
 
 export interface CreatePaymentResult {
@@ -212,61 +200,6 @@ export async function createPayment(
   return result;
 }
 
-/**
- * Cobrança avulsa com os dados do cartão (cobrada na hora). Só para o plano
- * parcelado das clínicas (subscription-create), que ainda recebe o cartão. O
- * checkout do cliente usa `createPayment` e a página do Asaas (item 2.14).
- */
-export async function createPaymentComCartao(
-  ambiente: AsaasAmbiente,
-  apiKey: string,
-  input: CreatePaymentInput & { card: CardInput; holder?: CustomerInput; remoteIp?: string },
-): Promise<{
-  id: string;
-  status: string;
-  cardBrand: string | null;
-  cardLast4: string | null;
-  installmentValue: number | null;
-}> {
-  const body: Record<string, unknown> = {
-    customer: input.customerId,
-    billingType: 'CREDIT_CARD',
-    dueDate: input.dueDate,
-    description: input.description,
-    externalReference: input.externalReference,
-    creditCard: {
-      holderName: input.card.holderName,
-      number: input.card.number,
-      expiryMonth: input.card.expiryMonth,
-      expiryYear: input.card.expiryYear,
-      ccv: input.card.ccv,
-    },
-    creditCardHolderInfo: {
-      name: input.holder?.name ?? input.card.holderName,
-      email: input.holder?.email ?? undefined,
-      cpfCnpj: input.holder?.cpfCnpj ?? undefined,
-      mobilePhone: input.holder?.mobilePhone ?? undefined,
-      postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
-      addressNumber: input.holder?.addressNumber ?? '1',
-    },
-  };
-  if (input.parcelas > 1) {
-    body.installmentCount = input.parcelas;
-    body.totalValue = Number(input.valor.toFixed(2));
-  } else {
-    body.value = Number(input.valor.toFixed(2));
-  }
-  if (input.remoteIp) body.remoteIp = input.remoteIp;
-  const payment = await asaasFetch<AsaasPayment>(ambiente, apiKey, '/payments', { method: 'POST', body: JSON.stringify(body) });
-  return {
-    id: payment.id,
-    status: payment.status,
-    cardBrand: payment.creditCard?.creditCardBrand ?? null,
-    cardLast4: payment.creditCard?.creditCardNumber ?? null,
-    installmentValue: payment.installmentValue ?? null,
-  };
-}
-
 /** Status do Asaas que contam como pagamento efetivado. */
 export function isPaidStatus(status: string): boolean {
   return status === 'CONFIRMED' || status === 'RECEIVED' || status === 'RECEIVED_IN_CASH';
@@ -298,61 +231,31 @@ export interface CreateSubscriptionInput {
   nextDueDate: string; // YYYY-MM-DD
   description: string;
   externalReference: string; // clinicaId
-  card?: CardInput;
-  creditCardToken?: string; // usa um cartão já tokenizado (em vez de card)
-  holder?: CustomerInput;
-  remoteIp?: string;
 }
 
-/** Cria a assinatura recorrente no Asaas. Retorna o id e o cartão tokenizado. */
+/**
+ * Cria a assinatura recorrente no Asaas, sem dados de cartão (item 2.14). No
+ * cartão, a clínica paga a 1ª fatura na página do Asaas e o cartão fica salvo
+ * na assinatura para as cobranças seguintes.
+ */
 export async function createSubscription(
   ambiente: AsaasAmbiente,
   apiKey: string,
   input: CreateSubscriptionInput,
-): Promise<{ id: string; status: string; cardBrand?: string | null; cardLast4?: string | null }> {
-  const body: Record<string, unknown> = {
-    customer: input.customerId,
-    billingType: BILLING_MAP[input.forma],
-    value: Number(input.valor.toFixed(2)),
-    cycle: CYCLE_MAP[input.ciclo],
-    nextDueDate: input.nextDueDate,
-    description: input.description,
-    externalReference: input.externalReference,
-  };
-
-  if (input.forma === 'cartao') {
-    if (input.creditCardToken) {
-      body.creditCardToken = input.creditCardToken;
-    } else {
-      body.creditCard = {
-        holderName: input.card!.holderName,
-        number: input.card!.number,
-        expiryMonth: input.card!.expiryMonth,
-        expiryYear: input.card!.expiryYear,
-        ccv: input.card!.ccv,
-      };
-      body.creditCardHolderInfo = {
-        name: input.holder?.name ?? input.card!.holderName,
-        email: input.holder?.email ?? undefined,
-        cpfCnpj: input.holder?.cpfCnpj ?? undefined,
-        mobilePhone: input.holder?.mobilePhone ?? undefined,
-        postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
-        addressNumber: input.holder?.addressNumber ?? '1',
-      };
-    }
-    if (input.remoteIp) body.remoteIp = input.remoteIp;
-  }
-
-  const sub = await asaasFetch<{ id: string; status: string; creditCard?: AsaasCartao | null }>(ambiente, apiKey, '/subscriptions', {
+): Promise<{ id: string; status: string }> {
+  const sub = await asaasFetch<{ id: string; status: string }>(ambiente, apiKey, '/subscriptions', {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      customer: input.customerId,
+      billingType: BILLING_MAP[input.forma],
+      value: Number(input.valor.toFixed(2)),
+      cycle: CYCLE_MAP[input.ciclo],
+      nextDueDate: input.nextDueDate,
+      description: input.description,
+      externalReference: input.externalReference,
+    }),
   });
-  return {
-    id: sub.id,
-    status: sub.status,
-    cardBrand: sub.creditCard?.creditCardBrand ?? null,
-    cardLast4: sub.creditCard?.creditCardNumber ?? null, // Asaas devolve só os 4 finais
-  };
+  return { id: sub.id, status: sub.status };
 }
 
 export async function cancelSubscription(
@@ -363,47 +266,20 @@ export async function cancelSubscription(
   await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}`, { method: 'DELETE' });
 }
 
-/** Tokeniza um cartão no Asaas (guarda só token + bandeira + últimos 4). */
-export async function tokenizeCard(
-  ambiente: AsaasAmbiente,
-  apiKey: string,
-  input: { customerId: string; card: CardInput; holder?: CustomerInput; remoteIp?: string },
-): Promise<{ token: string; brand: string | null; last4: string | null }> {
-  const res = await asaasFetch<{ creditCardToken: string } & AsaasCartao>(ambiente, apiKey, '/creditCard/tokenize', {
-    method: 'POST',
-    body: JSON.stringify({
-      customer: input.customerId,
-      creditCard: {
-        holderName: input.card.holderName,
-        number: input.card.number,
-        expiryMonth: input.card.expiryMonth,
-        expiryYear: input.card.expiryYear,
-        ccv: input.card.ccv,
-      },
-      creditCardHolderInfo: {
-        name: input.holder?.name ?? input.card.holderName,
-        email: input.holder?.email ?? undefined,
-        cpfCnpj: input.holder?.cpfCnpj ?? undefined,
-        mobilePhone: input.holder?.mobilePhone ?? undefined,
-        postalCode: (input.holder?.postalCode ?? '').replace(/\D/g, '') || DEFAULT_CEP,
-        addressNumber: input.holder?.addressNumber ?? '1',
-      },
-      remoteIp: input.remoteIp,
-    }),
-  });
-  return { token: res.creditCardToken, brand: res.creditCardBrand ?? null, last4: res.creditCardNumber ?? null };
-}
-
-/** Troca o cartão usado por uma assinatura recorrente (cartão já tokenizado). */
-export async function updateSubscriptionCard(
+/**
+ * Muda a forma de pagamento da assinatura (e das cobranças ainda não pagas).
+ * Sem dados de cartão: no cartão, a clínica paga a próxima fatura na página do
+ * Asaas e o cartão fica salvo (item 2.14).
+ */
+export async function updateSubscriptionForma(
   ambiente: AsaasAmbiente,
   apiKey: string,
   subscriptionId: string,
-  creditCardToken: string,
+  forma: FormaAssinatura,
 ): Promise<void> {
   await asaasFetch(ambiente, apiKey, `/subscriptions/${subscriptionId}`, {
     method: 'PUT',
-    body: JSON.stringify({ billingType: 'CREDIT_CARD', creditCardToken, updatePendingPayments: true }),
+    body: JSON.stringify({ billingType: BILLING_MAP[forma], updatePendingPayments: true }),
   });
 }
 
