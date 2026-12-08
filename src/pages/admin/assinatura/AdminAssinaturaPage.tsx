@@ -1,27 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  AlertTriangle,
-  Ban,
-  Clock,
-  CreditCard,
-  FileText,
-  Lock,
-  MoreVertical,
-  Plus,
-  Sparkles,
-  Star,
-  Trash2,
-} from 'lucide-react';
+import { AlertTriangle, Ban, Clock, CreditCard, FileText, Lock, Sparkles } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
-import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { useAuth } from '@/stores/auth';
 import { moeda } from '@/utils/format';
+import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
-import type { AssinaturaFaturaModel, FormaPagamentoModel } from '@/types/models';
+import type { AssinaturaFaturaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { ItemDado } from '@/components/common/ItemCard';
@@ -29,21 +17,16 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
-import { CartaoCampos, PagarFaturaModal } from './CartaoCampos';
+import { PagarFaturaModal } from './PagamentoCampos';
 import {
-  CARTAO_VAZIO,
   bandeira,
-  cartaoParaApi,
-  cartaoValido,
-  cpfCnpjValido,
   diasAte,
   faturaEmAberto,
+  faturaParaTrocarCartao,
   fmtData,
-  onlyDigits,
   precoDe,
   totalCiclo,
   useAssinatura,
-  type CartaoDigitado,
 } from './assinaturaDados';
 import { humanizeError } from '@/lib/errors';
 
@@ -66,14 +49,13 @@ export default function AdminAssinaturaPage() {
   const navigate = useNavigate();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
   const { data, isLoading, refetch } = useAssinatura(clinicaId);
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [addCartao, setAddCartao] = useState(false);
   const [pagar, setPagar] = useState<AssinaturaFaturaModel | null>(null);
+  const [comoTrocar, setComoTrocar] = useState(false);
 
   if (!clinicaId) return null;
   if (isLoading || !data) return <Loading />;
 
-  const { assinatura, planos, precos, faturas, formas, trocaPendente } = data;
+  const { assinatura, planos, precos, faturas, trocaPendente } = data;
   const data_ = (iso: string | null) => fmtData(iso, lang);
   const ciclo = assinatura?.ciclo ?? 'mensal';
   const plano = planos.find((p) => p.id === assinatura?.planoId);
@@ -103,30 +85,12 @@ export default function AdminAssinaturaPage() {
     refetch();
   };
 
-  const acaoForma = async (action: 'setDefault' | 'deactivate' | 'remove', f: FormaPagamentoModel | null) => {
-    setMenuId(null);
-    if (action === 'remove') {
-      const ok = await confirmar({
-        variant: 'danger',
-        title: t('assinar.removeCardTitle'),
-        message: t('assinar.removeCardMsg'),
-        confirmLabel: t('comum.remover'),
-      });
-      if (!ok) return;
-    }
-    const res = !f
-      ? await paymentMethodsRepo.clearCurrent(clinicaId)
-      : action === 'setDefault'
-        ? await paymentMethodsRepo.setDefault(clinicaId, f.id)
-        : action === 'deactivate'
-          ? await paymentMethodsRepo.deactivate(clinicaId, f.id)
-          : await paymentMethodsRepo.remove(clinicaId, f.id);
-    if (!res.ok) {
-      toast.error(humanizeError(res, t('assinatura.error')));
-      return;
-    }
-    toast.success(action === 'setDefault' ? t('assinar.cardDefaultOk') : action === 'deactivate' ? t('assinar.cardDeactivatedOk') : t('assinar.cardRemovedOk'));
-    refetch();
+  // Trocar o cartão (item 2.14): pagar a fatura em aberto com o cartão novo, na
+  // página do Asaas. Sem fatura em aberto, explica quando dá para trocar.
+  const trocarCartao = () => {
+    const url = linkPagamentoSeguro(faturaParaTrocarCartao(faturas)?.urlFatura ?? null);
+    if (url) window.open(url, '_blank', 'noopener');
+    else setComoTrocar(true);
   };
 
   const cancelar = async () => {
@@ -297,54 +261,29 @@ export default function AdminAssinaturaPage() {
           <section>
             <p className="eyebrow">{t('assinar.howYouPay')}</p>
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('assinar.payMethod')}</h2>
-            <ul className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
-              {formas.map((f) => (
-                <LinhaForma
-                  key={f.id}
-                  icone={<CreditCard />}
-                  titulo={`${bandeira(f.brand, t('assinar.card'))} •••• ${f.last4}`}
-                  apoio={[f.exp ? t('assinar.expires', { data: f.exp }) : null, f.principal ? t('assinar.default') : null].filter(Boolean).join(' · ')}
-                  menuAberto={menuId === f.id}
-                  onMenu={() => setMenuId(menuId === f.id ? null : f.id)}
-                  onFecharMenu={() => setMenuId(null)}
-                  itens={[
-                    ...(!f.principal ? [{ icone: <Star />, rotulo: t('assinar.makeDefault'), onClick: () => acaoForma('setDefault', f) }] : []),
-                    { icone: <Ban />, rotulo: t('assinar.deactivate'), onClick: () => acaoForma('deactivate', f) },
-                    { icone: <Trash2 />, rotulo: t('comum.remover'), onClick: () => acaoForma('remove', f), perigo: true },
-                  ]}
-                />
-              ))}
-              {formas.length === 0 && assinatura?.cardLast4 && (
-                <LinhaForma
-                  icone={<CreditCard />}
-                  titulo={formaTexto}
-                  apoio={assinatura.cardExp ? t('assinar.expires', { data: assinatura.cardExp }) : ''}
-                  menuAberto={menuId === 'legado'}
-                  onMenu={() => setMenuId(menuId === 'legado' ? null : 'legado')}
-                  onFecharMenu={() => setMenuId(null)}
-                  itens={[{ icone: <Trash2 />, rotulo: t('comum.remover'), onClick: () => acaoForma('remove', null), perigo: true }]}
-                />
-              )}
-              {formas.length === 0 && !assinatura?.cardLast4 && (
-                <li className="flex items-center gap-3 px-4 py-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
-                    {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-primary">{formaTexto}</p>
-                    <p className="text-sm text-ink-muted">
-                      {assinatura?.formaPagamento ? t('assinar.manualBody') : t('assinar.noMethodBody')}
-                    </p>
-                  </div>
-                </li>
-              )}
-            </ul>
+            <div className="flex items-center gap-3 rounded-2xl bg-bg-card px-4 py-3 shadow-card">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+                {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="num truncate font-semibold text-primary">{formaTexto}</p>
+                <p className="text-sm text-ink-muted">
+                  {assinatura?.formaPagamento === 'cartao'
+                    ? assinatura.cardLast4
+                      ? t('assinar.cardAuto')
+                      : t('assinar.cardPending')
+                    : assinatura?.formaPagamento
+                      ? t('assinar.manualBody')
+                      : t('assinar.noMethodBody')}
+                </p>
+              </div>
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              {assinatura?.formaPagamento === 'cartao' || formas.length > 0 ? (
-                <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddCartao(true)}>
-                  {t('assinar.addCard')}
+              {assinatura?.formaPagamento === 'cartao' && assinatura.cardLast4 && (
+                <Button variant="outline" leftIcon={<CreditCard className="h-4 w-4" />} onClick={trocarCartao}>
+                  {t('assinar.changeCard')}
                 </Button>
-              ) : null}
+              )}
               {assinatura?.formaPagamento && (
                 <button type="button" className="link-action text-sm" onClick={() => irTrocar('pagamento')}>
                   {t('assinar.changeMethod')}
@@ -407,15 +346,24 @@ export default function AdminAssinaturaPage() {
         </div>
       </div>
 
-      <NovoCartaoModal
-        open={addCartao}
-        clinicaId={clinicaId}
-        onClose={() => setAddCartao(false)}
-        onSalvo={() => {
-          setAddCartao(false);
-          refetch();
-        }}
-      />
+      <Modal
+        open={comoTrocar}
+        onClose={() => setComoTrocar(false)}
+        title={t('assinar.changeCard')}
+        icon={<CreditCard className="h-5 w-5" />}
+        size="sm"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="text" onClick={() => setComoTrocar(false)}>
+              {t('comum.fechar')}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-ink">
+          {t('assinar.changeCardHow', { data: data_(assinatura?.proximoVencimento ?? null) || t('assinar.noDate') })}
+        </p>
+      </Modal>
       <PagarFaturaModal fatura={pagar} onClose={() => setPagar(null)} />
     </div>
   );
@@ -463,134 +411,5 @@ function Aviso({
       </div>
       {acao && <div className="shrink-0">{acao}</div>}
     </div>
-  );
-}
-
-/** Linha de um meio de pagamento salvo, com menu ⋮. */
-function LinhaForma({
-  icone,
-  titulo,
-  apoio,
-  menuAberto,
-  onMenu,
-  onFecharMenu,
-  itens,
-}: {
-  icone: ReactNode;
-  titulo: string;
-  apoio: string;
-  menuAberto: boolean;
-  onMenu: () => void;
-  onFecharMenu: () => void;
-  itens: { icone: ReactNode; rotulo: string; onClick: () => void; perigo?: boolean }[];
-}) {
-  const t = useT();
-  return (
-    <li className={cn('relative flex items-center gap-3 px-4 py-3', menuAberto && 'z-30')}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">{icone}</span>
-      <div className="min-w-0 flex-1">
-        <p className="num truncate font-semibold text-primary">{titulo}</p>
-        {apoio && <p className="truncate text-sm text-ink-muted">{apoio}</p>}
-      </div>
-      <button type="button" className="icon-btn -mr-2" aria-label={t('comum.acoes')} aria-expanded={menuAberto} onClick={onMenu}>
-        <MoreVertical className="h-5 w-5" />
-      </button>
-      {menuAberto && (
-        <>
-          <div role="presentation" className="fixed inset-0 z-40" onClick={onFecharMenu} />
-          <div className="absolute right-4 top-full z-50 -mt-2 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
-            {itens.map((it) => (
-              <button
-                key={it.rotulo}
-                type="button"
-                onClick={it.onClick}
-                className={cn(
-                  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg [&>svg]:h-4 [&>svg]:w-4',
-                  it.perigo ? 'text-status-error' : 'text-ink',
-                )}
-              >
-                {it.icone}
-                {it.rotulo}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </li>
-  );
-}
-
-/** Cadastrar um cartão novo (vira o principal), sem mexer no plano. */
-function NovoCartaoModal({
-  open,
-  clinicaId,
-  onClose,
-  onSalvo,
-}: {
-  open: boolean;
-  clinicaId: string;
-  onClose: () => void;
-  onSalvo: () => void;
-}) {
-  const t = useT();
-  const [cpfCnpj, setCpfCnpj] = useState('');
-  const [cartao, setCartao] = useState<CartaoDigitado>(CARTAO_VAZIO);
-  const [salvando, setSalvando] = useState(false);
-  const valido = cpfCnpjValido(cpfCnpj) && cartaoValido(cartao);
-
-  const fechar = () => {
-    setCartao(CARTAO_VAZIO);
-    onClose();
-  };
-
-  const salvar = async () => {
-    if (!valido) return;
-    setSalvando(true);
-    try {
-      const res = await paymentMethodsRepo.add({
-        clinicaId,
-        card: cartaoParaApi(cartao),
-        cpfCnpj: onlyDigits(cpfCnpj),
-        holderPhone: onlyDigits(cartao.telefone) || undefined,
-        principal: true,
-      });
-      if (!res.ok) {
-        toast.error(
-          res.code === 'card_exists' ? t('assinar.cardExists') : res.code === 'platform_not_configured' ? t('assinatura.notConfigured') : res.message ?? t('assinatura.error'),
-        );
-        return;
-      }
-      toast.success(t('assinar.cardSavedOk'));
-      setCartao(CARTAO_VAZIO);
-      onSalvo();
-    } catch (e) {
-      toast.error(humanizeError(e, t('assinatura.error')));
-    } finally {
-      setSalvando(false);
-    }
-  };
-
-  return (
-    <Modal
-      open={open}
-      onClose={fechar}
-      title={t('assinar.addCard')}
-      subtitle={t('assinar.addCardSub')}
-      icon={<CreditCard className="h-5 w-5" />}
-      size="md"
-      disableBackdropClose
-      footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="cancel" onClick={fechar} disabled={salvando}>
-            {t('comum.cancelar')}
-          </Button>
-          <Button onClick={salvar} loading={salvando} disabled={!valido}>
-            {t('assinar.saveCard')}
-          </Button>
-        </div>
-      }
-    >
-      <CartaoCampos cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} cartao={cartao} onCartao={setCartao} />
-    </Modal>
   );
 }

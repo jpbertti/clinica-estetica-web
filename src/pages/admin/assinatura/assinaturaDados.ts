@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { subscriptionsRepo, type TrocaPlanoPendente } from '@/repositories/subscriptions';
-import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import type {
   AssinaturaFaturaModel,
   AssinaturaModel,
   CicloCobranca,
-  FormaPagamentoModel,
   PlanoModel,
   PlanoPrecoCicloModel,
 } from '@/types/models';
@@ -19,7 +17,6 @@ export type DadosAssinatura = {
   planos: PlanoModel[];
   precos: PlanoPrecoCicloModel[];
   faturas: AssinaturaFaturaModel[];
-  formas: FormaPagamentoModel[];
   /** Troca de plano aguardando pagamento ou data (Fase 1, item 1.5). */
   trocaPendente: TrocaPlanoPendente | null;
 };
@@ -31,15 +28,14 @@ export function useAssinatura(clinicaId: string | null) {
     enabled: !!clinicaId,
     queryFn: async (): Promise<DadosAssinatura> => {
       const id = clinicaId as string;
-      const [assinatura, planos, precos, faturas, formas, trocaPendente] = await Promise.all([
+      const [assinatura, planos, precos, faturas, trocaPendente] = await Promise.all([
         subscriptionsRepo.getByClinica(id),
         subscriptionsRepo.listAtivos(),
         subscriptionsRepo.listPrecosCiclo(),
         subscriptionsRepo.listFaturas(id).catch(() => [] as AssinaturaFaturaModel[]),
-        paymentMethodsRepo.list(id).catch(() => [] as FormaPagamentoModel[]),
         subscriptionsRepo.getTrocaPendente(id).catch(() => null),
       ]);
-      return { assinatura, planos, precos, faturas, formas, trocaPendente };
+      return { assinatura, planos, precos, faturas, trocaPendente };
     },
   });
 }
@@ -56,11 +52,6 @@ export const cpfCnpjMask = (v: string) => {
   return d.length <= 11
     ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4').replace(/[.-]$/, '')
     : d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, '$1.$2.$3/$4-$5').replace(/[./-]$/, '');
-};
-export const maskCard = (v: string) => onlyDigits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-export const maskExpiry = (v: string) => {
-  const d = onlyDigits(v).slice(0, 4);
-  return d.length <= 2 ? d : `${d.slice(0, 2)}/${d.slice(2)}`;
 };
 
 /** Data curta: 12 de dez. de 2026 (pt) / Dec 12, 2026 (en). */
@@ -89,32 +80,17 @@ export function faturaEmAberto(faturas: AssinaturaFaturaModel[]): AssinaturaFatu
 export const diasAte = (iso: string | null) =>
   iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000)) : 0;
 
-/** Dados do cartão digitados no formulário. */
-export type CartaoDigitado = {
-  numero: string;
-  nome: string;
-  validade: string;
-  cvv: string;
-  telefone: string;
-};
-export const CARTAO_VAZIO: CartaoDigitado = { numero: '', nome: '', validade: '', cvv: '', telefone: '' };
-
-export const cartaoValido = (c: CartaoDigitado) =>
-  onlyDigits(c.numero).length >= 13 &&
-  c.nome.trim().length >= 3 &&
-  onlyDigits(c.validade).length === 4 &&
-  onlyDigits(c.cvv).length >= 3 &&
-  onlyDigits(c.telefone).length >= 10;
-
 export const cpfCnpjValido = (v: string) => [11, 14].includes(onlyDigits(v).length);
 
-export const cartaoParaApi = (c: CartaoDigitado) => ({
-  holderName: c.nome.trim(),
-  number: onlyDigits(c.numero),
-  expiryMonth: onlyDigits(c.validade).slice(0, 2),
-  expiryYear: '20' + onlyDigits(c.validade).slice(2, 4),
-  ccv: c.cvv,
-});
+/**
+ * Trocar o cartão da assinatura (item 2.14): o Asaas não tem página só para
+ * isso. A troca é pagar a próxima fatura em aberto com o cartão novo; o Asaas
+ * passa a cobrar esse cartão. Sem fatura em aberto, não há o que abrir ainda.
+ */
+export function faturaParaTrocarCartao(faturas: AssinaturaFaturaModel[]): AssinaturaFaturaModel | null {
+  const aberta = faturaEmAberto(faturas);
+  return aberta?.urlFatura ? aberta : null;
+}
 
 /**
  * O que fazer com o cupom ao clicar em Assinar (item 2.18): validar o que foi

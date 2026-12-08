@@ -129,10 +129,12 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Feito: as quatro auxiliares sem PUBLIC e anon. Fora: o `ALTER DEFAULT PRIVILEGES ... REVOKE FROM PUBLIC`, que no Postgres vale para o banco todo e fecharia as funções `pg_temp` dos testes SQL. Cada migration segue dando REVOKE/GRANT explícito
 - [x] **2.12 (H10)** `validar_cupom`: só com login, com limite de tentativas e resposta genérica
 - [x] **2.13 (H11)** `get_clinic_reviews`: nome abreviado ("Maria S.") e no máximo 50 linhas
-- [ ] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
+- [x] **2.14 (H12)** Cartão tokenizado no navegador (tokenização do Asaas), sem o número passar pela Edge Function. Devolver erro genérico ao navegador e registrar o detalhe só no log
   - Feito: erro genérico no navegador e detalhe só no log (`mensagemPublica`)
   - Feito: o checkout do cliente não pede mais o cartão. `process-payment` cria a cobrança sem os dados do cartão e devolve o link da página do Asaas (`invoiceUrl`); o app abre a página e aguarda o webhook. Um cartão pendente por agendamento (como o Pix do item 1.6), e o webhook soma as parcelas antes de comparar o valor
-  - Pendente: a assinatura das clínicas (`subscription-create`, `payment-method`) ainda recebe o número do cartão. Passar para a página do Asaas muda a troca de cartão e a renovação
+  - Feito em 08/12: a assinatura das clínicas também usa a página do Asaas. O Asaas não tem tokenização no navegador; em vez disso, `subscription-create` cria a assinatura (ou o parcelado) sem cartão e devolve a fatura, e a clínica paga com o cartão na página do Asaas. Testado no sandbox: pagar a fatura salva o cartão na assinatura, e pagar a fatura seguinte com outro cartão troca o cartão
+  - O `asaas-platform-webhook` guarda bandeira e 4 finais do cartão que pagou. "Trocar cartão" abre a fatura em aberto. Mudar a forma de pagamento é a ação `payment_method` do `subscription-manage`, que só muda a forma da recorrência, sem cobrar de novo
+  - A função `payment-method` (tokenização) saiu do código. Depois do deploy, apagar a publicada: `supabase functions delete payment-method`
 
 ### 2C. Mensagens e validações (usuário confuso)
 
@@ -373,8 +375,11 @@ Acessibilidade e landing:
 - [ ] **8.4b Sentry em produção:** criar o projeto React em sentry.io, cadastrar `VITE_SENTRY_DSN` na Vercel (produção), fazer o deploy e conferir que um erro de teste chega com `environment=production` e o `release` do commit. Configurar os alertas (issue novo; mais de N eventos em 1 h). Passos no README, Observabilidade
 - [ ] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
 - [ ] **Marca nos vídeos da landing:** regravar os vídeos (`public/landing/v2/videos/*.mp4`) e as capas (`agendar`, `instalar_android`, `instalar_ios`), que ainda mostram VELLORA e `vellora.app`
-- [ ] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
+- [x] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
+  - Feito em 08/12: `lembre.app.br` na Vercel (HTTPS, `www` com 308), Resend verificado, `SITE_URL` do monitor e links dos e-mails no domínio novo. O e-mail de "esqueci a senha" chegou com o link certo
 - [ ] **Marca fora do repositório:** conferir os modelos de e-mail do Supabase Auth, o nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`bellora`), que não ficam no código
+  - Feito: modelos de e-mail do Supabase Auth com a marca Lembrê (08/12)
+  - Falta: nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`bellora`)
 - [ ] **Paleta da marca:** o verde do logo novo é mais escuro e mais saturado que o `#2F5E46` do app (`theme_color` do manifest e tokens do Tailwind). Decidir se a paleta acompanha o logo
 
 ## Fase 9: Ideias de produto (depois do piloto)

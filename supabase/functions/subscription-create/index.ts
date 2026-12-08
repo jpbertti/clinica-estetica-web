@@ -9,12 +9,15 @@
 //     clinicaId, planoId, ciclo: 'mensal'|'semestral'|'anual',
 //     forma: 'cartao'|'pix'|'boleto',
 //     cpfCnpj?,                              // salvo em clinicas.cpf_cnpj
-//     card?: { holderName, number, expiryMonth, expiryYear, ccv }
+//     parcelas?, cupom?
 //   }
 //
-// Cartão → cobra automático todo ciclo. PIX/Boleto → gera a 1ª fatura (retorna
-// QR/linha) e o cliente paga manualmente; as próximas vêm pelo Asaas.
-// A confirmação do pagamento chega pelo `asaas-platform-webhook`.
+// Nenhum dado de cartão passa por aqui (item 2.14). Toda forma devolve a 1ª
+// fatura: PIX com QR/copia e cola, boleto e cartão com o link da página do
+// Asaas. No cartão, a clínica digita o cartão nessa página; o Asaas o guarda
+// na assinatura e cobra sozinho nos ciclos seguintes. O plano parcelado
+// (semestral/anual em Nx) é uma cobrança avulsa no cartão, também pela página.
+// A confirmação do pagamento (e o cartão usado) chega pelo `asaas-platform-webhook`.
 //
 // Secrets: ASAAS_PLATFORM_API_KEY, ASAAS_PLATFORM_AMBIENTE (sandbox|producao).
 // ============================================================================
@@ -22,15 +25,13 @@ import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
 import { fail, json } from '../_shared/http.ts';
 import {
   cancelSubscription,
-  createPaymentComCartao,
+  createPayment,
   createSubscription,
   findOrCreateCustomer,
   getPixQrCode,
   isPaidStatus,
   listSubscriptionPayments,
-  tokenizeCard,
   type AsaasAmbiente,
-  type CardInput,
   type Ciclo,
   type FormaAssinatura,
 } from '../_shared/asaas.ts';
@@ -46,10 +47,8 @@ type Corpo = {
   planoId: string;
   ciclo: Ciclo;
   forma: FormaAssinatura;
-  card: CardInput;
   cupom: string;
   cpfCnpj: string;
-  holderPhone: string;
   parcelas: number;
 };
 
@@ -63,19 +62,18 @@ const addMonths = (iso: string, m: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
+Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
   if (!apiKey) return fail('platform_not_configured');
 
-  const { clinicaId, planoId, card } = body;
+  const { clinicaId, planoId } = body;
   // Conferidos logo abaixo.
   const ciclo = body.ciclo as Ciclo;
   const forma = body.forma as FormaAssinatura;
   if (!clinicaId || !planoId || !['mensal', 'semestral', 'anual'].includes(ciclo) || !['cartao', 'pix', 'boleto'].includes(forma)) {
     return fail('invalid_input');
   }
-  if (forma === 'cartao' && !card) return fail('card_required');
 
   // Autorização: o usuário precisa ser admin ativo da clínica.
   const vinculo = await ehAdminAtivo(svc, user.id, clinicaId);
@@ -140,13 +138,9 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
   if (cpfCnpj !== (clinica.cpf_cnpj ?? '').replace(/\D/g, '')) {
     await svc.from('clinicas').update({ cpf_cnpj: cpfCnpj }).eq('id', clinicaId);
   }
+  const phone = (clinica.telefone ?? '').replace(/\D/g, '') || null;
 
-  // Telefone do titular (cartão exige). Usa o informado no form ou o da clínica.
-  const phone = (body?.holderPhone as string | undefined)?.replace(/\D/g, '') || (clinica.telefone ?? '').replace(/\D/g, '') || null;
-  if (forma === 'cartao' && !phone) return fail('phone_required');
-
-  // Está em trial? Então NÃO cobra agora — só registra/valida a forma de pagamento
-  // e agenda a 1ª cobrança para o FIM do período de teste.
+  // Está em trial? Então NÃO cobra agora: a 1ª cobrança vence no FIM do teste.
   const { data: assRow } = await svc
     .from('assinaturas_clinicas')
     .select('status, trial_ate, gateway_subscription_id, gateway_customer_id')
@@ -196,41 +190,13 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
       try { await cancelSubscription(ambiente, apiKey, assRow.gateway_subscription_id); } catch { /* ok */ }
     }
 
-    // Registra o cartão usado na lista de formas de pagamento (como principal),
-    // tokenizando para permitir troca de cartão depois. Dedupe por last4+validade.
-    const syncPrincipalForma = async (brand: string | null, last4: string | null) => {
-      if (forma !== 'cartao' || !card) return;
-      const exp = `${card.expiryMonth}/${String(card.expiryYear).slice(-2)}`;
-      let token: string | null = null;
-      let b = brand;
-      let l = last4;
-      try {
-        const tk = await tokenizeCard(ambiente, apiKey, {
-          customerId,
-          card: { holderName: card.holderName, number: String(card.number ?? '').replace(/\s/g, ''), expiryMonth: card.expiryMonth, expiryYear: card.expiryYear, ccv: card.ccv },
-          holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: phone },
-          remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
-        });
-        token = tk.token;
-        b = tk.brand ?? brand;
-        l = tk.last4 ?? last4;
-      } catch { /* segue sem token (cartão ainda aparece na lista) */ }
-      await svc.from('formas_pagamento_clinica').update({ principal: false }).eq('clinica_id', clinicaId).eq('principal', true);
-      const { data: existing } = await svc.from('formas_pagamento_clinica').select('id').eq('clinica_id', clinicaId).eq('last4', l).eq('exp', exp).maybeSingle();
-      if (existing) {
-        await svc.from('formas_pagamento_clinica').update({ brand: b, gateway_token: token, gateway_customer_id: customerId, principal: true, ativo: true }).eq('id', existing.id);
-      } else {
-        await svc.from('formas_pagamento_clinica').insert({ clinica_id: clinicaId, brand: b, last4: l, exp, gateway_token: token, gateway_customer_id: customerId, principal: true, ativo: true });
-      }
-    };
-
     // ── Cartão PARCELADO (semestral/anual em Nx) → cobrança avulsa, NÃO recorrente.
-    //    A renovação do próximo período é manual (nova cobrança). O webhook
-    //    confirma o pagamento pelo externalReference = clinicaId.
-    //    Em trial NÃO entra aqui: parcelar é cobrar agora; durante o teste só
-    //    registramos o cartão (cai no fluxo de assinatura com vencimento no fim do trial).
-    if (forma === 'cartao' && parcelas > 1 && !inTrial && card) {
-      const pay = await createPaymentComCartao(ambiente, apiKey, {
+    //    A clínica paga na página do Asaas. A renovação do próximo período é
+    //    manual (nova cobrança). O webhook confirma pelo externalReference = clinicaId.
+    //    Em trial NÃO entra aqui: parcelar é cobrar agora; durante o teste a
+    //    assinatura recorrente vence no fim do trial.
+    if (forma === 'cartao' && parcelas > 1 && !inTrial) {
+      const pay = await createPayment(ambiente, apiKey, {
         customerId,
         metodo: 'cartao_credito',
         valor: valorComDesconto,
@@ -238,18 +204,7 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
         dueDate: today(),
         description: `Plano ${ciclo} (${parcelas}x) da clínica ${clinica.nome_comercial ?? clinicaId}`,
         externalReference: clinicaId,
-        card: {
-          holderName: card.holderName,
-          number: String(card.number ?? '').replace(/\s/g, ''),
-          expiryMonth: card.expiryMonth,
-          expiryYear: card.expiryYear,
-          ccv: card.ccv,
-        },
-        holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: phone },
-        remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
       });
-      const cardExp = `${card.expiryMonth}/${String(card.expiryYear).slice(-2)}`;
-      const paid = isPaidStatus(pay.status);
       await svc
         .from('assinaturas_clinicas')
         .update({
@@ -259,30 +214,28 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
           gateway_subscription_id: pay.id, // id da cobrança parcelada (não há subscription)
           gateway_customer_id: customerId,
           proximo_vencimento: addMonths(today(), MESES[ciclo as Ciclo]),
-          card_brand: pay.cardBrand ?? null,
-          card_last4: pay.cardLast4 ?? null,
-          card_exp: cardExp,
+          // O cartão vem pelo webhook, quando a clínica pagar na página do Asaas.
+          card_brand: null,
+          card_last4: null,
+          card_exp: null,
           ...cupomNaAssinatura(1),
-          ...(paid ? { status: 'ativa' } : {}),
           atualizado_em: new Date().toISOString(),
         })
         .eq('clinica_id', clinicaId);
       cupomGravado = true;
-      if (paid) await svc.from('clinicas').update({ ativo: true }).eq('id', clinicaId);
       await svc.from('assinaturas_faturas').upsert(
         {
           clinica_id: clinicaId,
           gateway_payment_id: pay.id,
           descricao: `Plano ${ciclo} em ${parcelas}x`,
           valor: valorComDesconto,
-          status: paid ? 'pago' : 'pendente',
+          status: 'pendente',
           vencimento: today(),
-          pago_em: paid ? new Date().toISOString() : null,
           forma_pagamento: 'cartao',
+          url_fatura: pay.invoiceUrl ?? null,
         },
         { onConflict: 'gateway_payment_id' },
       );
-      await syncPrincipalForma(pay.cardBrand ?? null, pay.cardLast4 ?? null);
       if (cupomRow && desconto > 0) {
         await svc.from('cupons_aplicacoes').upsert(
           { gateway_payment_id: pay.id, clinica_id: clinicaId, cupom_id: cupomRow.id, cupom_codigo: cupomRow.codigo, valor_original: valor, desconto },
@@ -292,7 +245,7 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
       const cupomTxt = cupomRow && desconto > 0 ? ` (cupom ${cupomRow.codigo}: −${BRL(desconto)}, ${duracaoTxt(cupomRow)})` : '';
       await notifyClinicAdmins(svc, clinicaId, {
         titulo: 'Assinatura atualizada',
-        mensagem: `Plano ${planoNome} (${CICLO_PT[ciclo]}) contratado no cartão em ${parcelas}x de ${BRL(valorComDesconto / parcelas)}, total de ${BRL(valorComDesconto)}${cupomTxt}.${paid ? ' Pagamento confirmado.' : ' Processando o pagamento.'}`,
+        mensagem: `Plano ${planoNome} (${CICLO_PT[ciclo]}) no cartão em ${parcelas}x de ${BRL(valorComDesconto / parcelas)}, total de ${BRL(valorComDesconto)}${cupomTxt}. Pague pela fatura para ativar.`,
         tipo: 'assinatura',
       });
       return json({
@@ -304,6 +257,7 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
         installmentValue: pay.installmentValue ?? Math.round((valorComDesconto / parcelas) * 100) / 100,
         status: pay.status,
         desconto,
+        fatura: { valor: valorComDesconto, vencimento: today(), pixPayload: null, url: pay.invoiceUrl ?? null },
       });
     }
 
@@ -315,23 +269,11 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
       nextDueDate: firstDue,
       description: `Assinatura ${ciclo} da clínica ${clinica.nome_comercial ?? clinicaId}`,
       externalReference: clinicaId,
-      card: card
-        ? {
-            holderName: card.holderName,
-            number: String(card.number ?? '').replace(/\s/g, ''),
-            expiryMonth: card.expiryMonth,
-            expiryYear: card.expiryYear,
-            ccv: card.ccv,
-          }
-        : undefined,
-      holder: { name: clinica.nome_comercial ?? 'Clínica', email: clinica.email_contato ?? user.email, cpfCnpj, mobilePhone: phone },
-      remoteIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim(),
     });
 
-    // Dados do cartão salvo (só exibição) — limpa quando muda p/ PIX/boleto.
-    const cardExp = forma === 'cartao' && card ? `${card.expiryMonth}/${String(card.expiryYear).slice(-2)}` : null;
-
-    // Guarda os vínculos na assinatura (status final virá pelo webhook).
+    // Guarda os vínculos na assinatura (status final virá pelo webhook). O
+    // cartão de uma assinatura anterior não vale para a nova: o da nova chega
+    // pelo webhook quando a 1ª fatura for paga.
     await svc
       .from('assinaturas_clinicas')
       .update({
@@ -341,16 +283,16 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
         gateway_subscription_id: sub.id,
         gateway_customer_id: customerId,
         proximo_vencimento: firstDue,
-        card_brand: forma === 'cartao' ? sub.cardBrand ?? null : null,
-        card_last4: forma === 'cartao' ? sub.cardLast4 ?? null : null,
-        card_exp: cardExp,
+        card_brand: null,
+        card_last4: null,
+        card_exp: null,
         ...cupomNaAssinatura(0),
         atualizado_em: new Date().toISOString(),
       })
       .eq('clinica_id', clinicaId);
     cupomGravado = true;
 
-    // 1ª cobrança (para PIX/Boleto, devolve QR/linha pro cliente pagar agora).
+    // 1ª cobrança: QR/linha no PIX, link da página do Asaas no boleto e no cartão.
     let fatura: {
       valor: number;
       vencimento: string;
@@ -399,14 +341,13 @@ Deno.serve(withAuth<Corpo>(async ({ req, user, svc, corpo: body }) => {
       };
     }
 
-    if (forma === 'cartao') await syncPrincipalForma(sub.cardBrand ?? null, sub.cardLast4 ?? null);
-
-    const quando = inTrial
-      ? ` A 1ª cobrança será em ${brDate(firstDue)} (fim do teste).`
-      : ' Renovação automática a cada ciclo.';
     const msgForma =
       forma === 'cartao'
-        ? `Cartão cadastrado para o plano ${planoNome} (${CICLO_PT[ciclo]}).${quando}`
+        ? `Plano ${planoNome} (${CICLO_PT[ciclo]}) no cartão. ${
+            inTrial
+              ? `A 1ª cobrança vence em ${brDate(firstDue)} (fim do teste).`
+              : 'Pague a 1ª fatura com o cartão.'
+          } O cartão fica salvo para as próximas cobranças.`
         : `Cobrança por ${FORMA_PT[forma]} gerada para o plano ${planoNome} (${CICLO_PT[ciclo]}), no valor de ${BRL(valor)}.${inTrial ? ` Vencimento em ${brDate(firstDue)}.` : ''}`;
     const msgCupom = cupomRow && desconto > 0 ? ` Cupom ${cupomRow.codigo} aplicado ${duracaoTxt(cupomRow)}.` : '';
     await notifyClinicAdmins(svc, clinicaId, { titulo: 'Assinatura atualizada', mensagem: msgForma + msgCupom, tipo: 'assinatura' });

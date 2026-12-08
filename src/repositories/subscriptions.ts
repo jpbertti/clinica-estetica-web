@@ -179,7 +179,9 @@ export const subscriptionsRepo = {
 
   /**
    * Cria a assinatura recorrente da mensalidade (Edge Function subscription-create).
-   * Cartão = cobrança automática; PIX/Boleto retornam a 1ª fatura p/ pagar.
+   * Nenhum dado de cartão sai do app (item 2.14): toda forma devolve a 1ª
+   * fatura. No cartão, o link abre a página do Asaas, onde a clínica digita o
+   * cartão; ele fica salvo para as cobranças seguintes.
    */
   async createSubscription(input: {
     clinicaId: string;
@@ -187,14 +189,27 @@ export const subscriptionsRepo = {
     ciclo: CicloCobranca;
     forma: FormaAssinatura;
     cpfCnpj?: string;
-    holderPhone?: string;
     parcelas?: number;
     cupom?: string;
-    card?: { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
   }): Promise<RespostaAssinar> {
     const { data, error } = await supabase.functions.invoke<RespostaAssinar>('subscription-create', { body: input });
     if (error) return { ok: false, code: 'invoke_error', message: error.message };
     return data ?? { ok: false, code: 'invoke_error' };
+  },
+
+  /**
+   * Muda a forma de pagamento da assinatura que já está paga (subscription-manage).
+   * No cartão, a próxima fatura é paga na página do Asaas e o cartão fica salvo.
+   */
+  async changePaymentMethod(
+    clinicaId: string,
+    forma: FormaAssinatura,
+  ): Promise<{ ok: boolean; code?: string; message?: string }> {
+    const { data, error } = await supabase.functions.invoke('subscription-manage', {
+      body: { action: 'payment_method', clinicaId, forma },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return (data as { ok: boolean; code?: string; message?: string }) ?? { ok: false, code: 'invoke_error' };
   },
 
   /**

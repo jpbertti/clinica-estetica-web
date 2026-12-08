@@ -66,7 +66,7 @@ São dois fluxos, em contas Asaas diferentes:
 | Quem paga | A cliente da clínica | A clínica |
 | Quem recebe | A clínica | O Lembrê |
 | Conta Asaas | A da clínica (chave no Vault) | A da plataforma (segredos das funções) |
-| Funções | `process-payment`, `payment-config`, `payment-method`, `asaas-webhook` | `subscription-create`, `subscription-manage`, `asaas-platform-webhook` |
+| Funções | `process-payment`, `payment-config`, `asaas-webhook` | `subscription-create`, `subscription-manage`, `asaas-platform-webhook` |
 
 - O valor é sempre calculado no servidor. O Pix pendente do dia é reaproveitado, e o webhook ignora evento repetido.
 - Assinatura: o atraso dá 7 dias de carência e depois bloqueia (`fn_processar_assinaturas_vencidas`, no cron diário). Os limites do plano (profissionais, admins e recursos pagos) são conferidos no banco.
@@ -117,7 +117,7 @@ Detalhes e ordem estão no [plano](auditoria/PLANO_DE_IMPLEMENTACAO.md).
   - número real de vendas na landing (4.1);
   - e-mail transacional (5.1);
   - WhatsApp oficial pela Meta (5.3).
-- **Cartão na assinatura da clínica** (2.14): tokenizado no navegador, sem o número passar pelo servidor.
+- **Cartão na assinatura da clínica** (2.14): digitado na página de pagamento do Asaas, sem o número passar pelo app nem pelo servidor. O cartão fica salvo na assinatura; trocar é pagar a próxima fatura com o cartão novo.
 - **NFS-e** (5.2): a tela de configuração existe, mas a emissão (`emitir-nfse`) ainda não foi feita.
 - **Importação** de clientes por planilha (5.4).
 - **Redesenho** das telas que faltam, no molde novo (fase 6).
@@ -138,7 +138,7 @@ Detalhes e ordem estão no [plano](auditoria/PLANO_DE_IMPLEMENTACAO.md).
   - Opcionais: `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY` e `VITE_TURNSTILE_SITE_KEY`.
   - Legais: `VITE_EMPRESA_RAZAO_SOCIAL`, `VITE_EMPRESA_CNPJ`, `VITE_EMPRESA_ENDERECO`, `VITE_EMPRESA_FORO`, `VITE_DPO_NOME` e `VITE_DPO_EMAIL`.
 - **Edge Functions**
-  - Publicar: `cadastrar-clinica`, `process-payment`, `payment-config`, `payment-method`, `asaas-webhook`, `subscription-create`, `subscription-manage`, `asaas-platform-webhook`, `send-push`, `send-whatsapp-reminders` e `health`.
+  - Publicar: `cadastrar-clinica`, `process-payment`, `payment-config`, `asaas-webhook`, `subscription-create`, `subscription-manage`, `asaas-platform-webhook`, `send-push`, `send-whatsapp-reminders` e `health`.
   - `health` vai com `--no-verify-jwt`: é pública e não expõe dados.
   - Segredos: `TURNSTILE_SECRET_KEY`, `ASAAS_PLATFORM_*`, `CRON_SECRET`, VAPID e o provedor de WhatsApp.
 - **Banco**

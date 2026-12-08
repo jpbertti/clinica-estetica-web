@@ -106,17 +106,6 @@ export interface AssinaturaFaturaModel {
   criadoEm: string;
 }
 
-export interface FormaPagamentoModel {
-  id: string;
-  clinicaId: string;
-  brand: string | null;
-  last4: string | null;
-  exp: string | null;
-  principal: boolean;
-  ativo: boolean;
-  criadoEm: string;
-}
-
 /* ===== Cupons de desconto (mensalidade) ===== */
 export type CupomTipo = 'percentual' | 'reais';
 export interface CupomModel {

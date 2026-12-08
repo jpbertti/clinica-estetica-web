@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Check, CreditCard, FileText, Lock, PartyPopper, Receipt } from 'lucide-react';
+import { Check, CreditCard, ExternalLink, FileText, Lock, PartyPopper, Receipt } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo, type TrocaPlanoResultado } from '@/repositories/subscriptions';
-import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { couponsRepo, type CupomValidacao } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
 import { moeda } from '@/utils/format';
@@ -21,13 +20,10 @@ import { PlanoCard } from '@/components/assinatura/PlanoCard';
 import { Tabs } from '@/components/ui/Tabs';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { CartaoCampos, PagarFaturaModal } from './CartaoCampos';
+import { CpfCnpjCampo, PagarFaturaModal } from './PagamentoCampos';
 import {
-  CARTAO_VAZIO,
   CICLOS,
   MESES,
-  cartaoParaApi,
-  cartaoValido,
   cpfCnpjValido,
   cupomAntesDeAssinar,
   fmtData,
@@ -35,14 +31,15 @@ import {
   precoDe,
   totalCiclo,
   useAssinatura,
-  type CartaoDigitado,
 } from './assinaturaDados';
+import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 import { humanizeError } from '@/lib/errors';
 
 type Passo = 'plano' | 'pagamento' | 'revisao';
 
 type Feito = {
-  tipo: 'troca' | 'cartao' | 'fatura';
+  /** cartao: falta pagar a 1ª fatura na página do Asaas. forma: mudou a forma de pagamento. */
+  tipo: 'troca' | 'cartao' | 'fatura' | 'forma';
   fatura?: { valor: number; vencimento: string; pixPayload: string | null; qrBase64?: string; url: string | null } | null;
   /** Troca de plano: na hora, upgrade (falta pagar a diferença) ou agendada. */
   troca?: TrocaPlanoResultado;
@@ -76,7 +73,6 @@ export default function AdminEscolherPlanoPage() {
   const [planoId, setPlanoId] = useState('');
   const [forma, setForma] = useState<FormaAssinatura>('cartao');
   const [cpfCnpj, setCpfCnpj] = useState('');
-  const [cartao, setCartao] = useState<CartaoDigitado>(CARTAO_VAZIO);
   const [parcelas, setParcelas] = useState(1);
   const [cupom, setCupom] = useState('');
   const [cupomInfo, setCupomInfo] = useState<CupomValidacao | null>(null);
@@ -155,7 +151,11 @@ export default function AdminEscolherPlanoPage() {
   };
   const quando: string = soTroca
     ? quandoTroca()
-    : forma === 'cartao'
+    : pagaHoje && mudarForma
+      ? forma === 'cartao'
+        ? t('assinar.doneMethodCardBody')
+        : t('assinar.doneMethodInvoiceBody', { forma: t(`assinatura.forma.${forma}`) })
+      : forma === 'cartao'
       ? trialFuturo
         ? t('assinar.whenTrialCard', { data: data_(assinatura!.trialAte) })
         : t('assinar.whenCardNow')
@@ -175,8 +175,8 @@ export default function AdminEscolherPlanoPage() {
       if (soTroca && mesmoPlano) return setErro(t('assinar.errSamePlan'));
     }
     if (passo === 'pagamento') {
-      if (!cpfCnpjValido(cpfCnpj)) return setErro(t('assinar.errCpf'));
-      if (forma === 'cartao' && !cartaoValido(cartao)) return setErro(t('assinar.errCard'));
+      // Mudar a forma de uma assinatura já paga não pede o CPF/CNPJ de novo.
+      if (!(pagaHoje && mudarForma) && !cpfCnpjValido(cpfCnpj)) return setErro(t('assinar.errCpf'));
     }
     setPasso(passos[idx + 1]);
   };
@@ -220,16 +220,14 @@ export default function AdminEscolherPlanoPage() {
         const res = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
         if (!res.ok) return erroDoServidor(res);
         setFeito({ tipo: 'troca', troca: res });
-      } else if (pagaHoje && mudarForma && forma === 'cartao') {
-        // Já paga e passa a usar cartão: cadastra o cartão (vira o principal) e troca o plano se mudou.
-        const res = await paymentMethodsRepo.add({
-          clinicaId,
-          card: cartaoParaApi(cartao),
-          cpfCnpj: onlyDigits(cpfCnpj),
-          holderPhone: onlyDigits(cartao.telefone) || undefined,
-          principal: true,
-        });
-        if (!res.ok) return res.code === 'card_exists' ? toast.error(t('assinar.cardExists')) : erroDoServidor(res);
+      } else if (pagaHoje && mudarForma) {
+        // Já paga e muda a forma: a recorrência no Asaas muda de forma (sem
+        // cobrar de novo) e o plano troca se mudou. No cartão, a próxima fatura
+        // é paga na página do Asaas e o cartão fica salvo (item 2.14).
+        if (forma !== assinatura?.formaPagamento) {
+          const res = await subscriptionsRepo.changePaymentMethod(clinicaId, forma);
+          if (!res.ok) return erroDoServidor(res);
+        }
         if (!mesmoPlano) {
           const r2 = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
           if (!r2.ok) return erroDoServidor(r2);
@@ -240,7 +238,7 @@ export default function AdminEscolherPlanoPage() {
             return;
           }
         }
-        setFeito({ tipo: 'cartao' });
+        setFeito({ tipo: 'forma' });
       } else {
         const res = await subscriptionsRepo.createSubscription({
           clinicaId,
@@ -248,13 +246,11 @@ export default function AdminEscolherPlanoPage() {
           ciclo,
           forma,
           cpfCnpj: onlyDigits(cpfCnpj),
-          holderPhone: onlyDigits(cartao.telefone) || undefined,
           parcelas: forma === 'cartao' && ciclo !== 'mensal' ? parcelasSel : 1,
           cupom: cupom.trim() || undefined,
-          card: forma === 'cartao' ? cartaoParaApi(cartao) : undefined,
         });
         if (!res.ok) return erroDoServidor(res);
-        setFeito(forma === 'cartao' ? { tipo: 'cartao' } : { tipo: 'fatura', fatura: res.fatura ?? null });
+        setFeito({ tipo: forma === 'cartao' ? 'cartao' : 'fatura', fatura: res.fatura ?? null });
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
     } catch (e) {
@@ -270,10 +266,13 @@ export default function AdminEscolherPlanoPage() {
     const sair = () => navigate('/admin/assinatura');
     const troca = feito.tipo === 'troca' ? feito.troca : undefined;
     const urlDiferenca = troca?.tipo === 'upgrade' ? troca.fatura?.url ?? null : null;
+    // Cartão: a 1ª fatura é paga na página do Asaas. No teste grátis ela só
+    // vence no fim do teste e chega por e-mail; não precisa pagar agora.
+    const urlCartao = feito.tipo === 'cartao' && !trialFuturo ? linkPagamentoSeguro(feito.fatura?.url ?? null) : null;
     return (
       <>
         <ResultScreen
-          icon={feito.tipo === 'fatura' ? <Receipt className="h-8 w-8" /> : <PartyPopper className="h-8 w-8" />}
+          icon={feito.tipo === 'fatura' || urlCartao ? <Receipt className="h-8 w-8" /> : <PartyPopper className="h-8 w-8" />}
           title={
             feito.tipo === 'troca'
               ? troca?.tipo === 'upgrade'
@@ -281,9 +280,13 @@ export default function AdminEscolherPlanoPage() {
                 : troca?.tipo === 'agendada'
                   ? t('assinar.doneScheduled')
                   : t('assinar.doneChange')
-              : feito.tipo === 'cartao'
-                ? t('assinar.doneCard')
-                : t('assinar.doneInvoice')
+              : feito.tipo === 'forma'
+                ? t('assinar.doneMethod')
+                : feito.tipo === 'cartao'
+                  ? urlCartao
+                    ? t('assinar.doneCardPay')
+                    : t('assinar.doneCard')
+                  : t('assinar.doneInvoice')
           }
           badge={nomeCompleto}
           description={
@@ -299,14 +302,29 @@ export default function AdminEscolherPlanoPage() {
                       valor: moeda(troca.valor ?? total ?? 0),
                     })
                   : t('assinar.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? moeda(total) : '' })
-              : feito.tipo === 'cartao'
-                ? quando
-                : t('assinar.doneInvoiceBody')
+              : feito.tipo === 'forma'
+                ? forma === 'cartao'
+                  ? t('assinar.doneMethodCardBody')
+                  : t('assinar.doneMethodInvoiceBody', { forma: t(`assinatura.forma.${forma}`) })
+                : feito.tipo === 'cartao'
+                  ? urlCartao
+                    ? t('assinar.doneCardPayBody')
+                    : quando
+                  : t('assinar.doneInvoiceBody')
           }
           primary={
             urlDiferenca ? (
               <Button size="lg" className="w-full" onClick={() => window.open(urlDiferenca, '_blank', 'noopener')}>
                 {t('assinar.payDifference')}
+              </Button>
+            ) : urlCartao ? (
+              <Button
+                size="lg"
+                className="w-full"
+                rightIcon={<ExternalLink className="h-4 w-4" />}
+                onClick={() => window.open(urlCartao, '_blank', 'noopener')}
+              >
+                {t('assinar.payWithCard')}
               </Button>
             ) : feito.tipo === 'fatura' && feito.fatura && (feito.fatura.pixPayload || feito.fatura.url) ? (
               <Button size="lg" className="w-full" onClick={() => setVerPix(true)}>
@@ -319,7 +337,7 @@ export default function AdminEscolherPlanoPage() {
             )
           }
           secondary={
-            feito.tipo === 'fatura' || urlDiferenca ? (
+            feito.tipo === 'fatura' || urlDiferenca || urlCartao ? (
               <Button variant="text" size="lg" className="w-full" onClick={sair}>
                 {t('assinar.payLater')}
               </Button>
@@ -389,10 +407,18 @@ export default function AdminEscolherPlanoPage() {
             </div>
 
             <div>
-              <Titulo eyebrow={t('assinar.stepDataEyebrow')} title={forma === 'cartao' ? t('assinar.cardDataTitle') : t('assinar.payerTitle')} />
+              <Titulo eyebrow={t('assinar.stepDataEyebrow')} title={t('assinar.payerTitle')} />
               <div className="rounded-2xl bg-bg-card p-4 shadow-card">
-                <CartaoCampos cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} cartao={cartao} onCartao={setCartao} semCartao={forma !== 'cartao'} />
-                {forma === 'cartao' && ciclo !== 'mensal' && total != null && (
+                {!(pagaHoje && mudarForma) && <CpfCnpjCampo cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} />}
+                {forma === 'cartao' && (
+                  <p className={cn('flex items-start gap-2 text-sm text-ink-muted', !(pagaHoje && mudarForma) && 'mt-4')}>
+                    <CreditCard className="mt-0.5 h-4 w-4 shrink-0" /> {t('assinar.cardOnAsaas')}
+                  </p>
+                )}
+                {pagaHoje && mudarForma && forma !== 'cartao' && (
+                  <p className="text-sm text-ink-muted">{t('assinar.manualBody')}</p>
+                )}
+                {forma === 'cartao' && ciclo !== 'mensal' && total != null && !(pagaHoje && mudarForma) && (
                   <div className="mt-4">
                     <label className="label" htmlFor="parcelas">{t('assinar.installments')}</label>
                     <select id="parcelas" className="input-field" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>
@@ -435,8 +461,8 @@ export default function AdminEscolherPlanoPage() {
                   <Linha
                     rotulo={t('assinar.payMethod')}
                     valor={
-                      forma === 'cartao'
-                        ? `${t('assinatura.forma.cartao')} •••• ${onlyDigits(cartao.numero).slice(-4)}${parcelasSel > 1 ? ` · ${parcelasSel}x` : ''}`
+                      forma === 'cartao' && parcelasSel > 1 && !(pagaHoje && mudarForma)
+                        ? `${t('assinatura.forma.cartao')} · ${parcelasSel}x`
                         : t(`assinatura.forma.${forma}`)
                     }
                   />
@@ -523,11 +549,11 @@ export default function AdminEscolherPlanoPage() {
             >
               {soTroca
                 ? t('assinar.confirmChange')
-                : forma === 'cartao'
-                  ? pagaHoje
-                    ? t('assinar.confirmCard')
-                    : t('assinar.confirmSubscribe')
-                  : forma === 'pix'
+                : pagaHoje && mudarForma
+                  ? t('assinar.confirmMethod')
+                  : forma === 'cartao'
+                    ? t('assinar.confirmSubscribe')
+                    : forma === 'pix'
                     ? t('assinar.confirmPix')
                     : t('assinar.confirmBoleto')}
             </Button>
