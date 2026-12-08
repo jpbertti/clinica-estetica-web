@@ -6,7 +6,7 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
 import { professionalsRepo } from '@/repositories/professionals';
 import type { ProfessionalModel } from '@/types/models';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -135,10 +135,10 @@ export default function PacoteConfirmacaoPage() {
                 <span className="eyebrow-sm">{t('apd.totalPackage')}</span>
                 <span className="flex items-baseline gap-2">
                   {promo && (
-                    <span className="num text-sm text-ink-muted line-through">{currency(pacote.valorTotal)}</span>
+                    <span className="num text-sm text-ink-muted line-through">{moeda(pacote.valorTotal)}</span>
                   )}
                   <span className="num text-xl font-bold text-primary">
-                    {currency(promo ? pacote.precoPromocional! : pacote.valorTotal)}
+                    {moeda(promo ? pacote.precoPromocional! : pacote.valorTotal)}
                   </span>
                 </span>
               </div>

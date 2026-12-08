@@ -2,7 +2,7 @@
 import { CalendarDays, Copy, Mail, Phone } from 'lucide-react';
 import { AdicionarEmailCliente } from '@/features/importacao/AdicionarEmailCliente';
 import { cn } from '@/lib/cn';
-import { dateBR, phoneMask } from '@/utils/format';
+import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { ObservacoesCliente } from './ObservacoesCliente';
 import type { ClienteFicha } from './fichaCliente';
@@ -25,7 +25,7 @@ export function InfoCliente({
         <p className="eyebrow">{t('clidet.contact')}</p>
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.contactData')}</h2>
         <div className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
-          <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? phoneMask(client.telefone) : t('common.naoInformado')} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
+          <InfoRow icon={<Phone className="h-4 w-4" />} label={t('prof.perfil.phone')} value={client.telefone ? mascaraTelefone(client.telefone) : t('common.naoInformado')} num onCopy={() => copy(client.telefone ?? '', t('prof.perfil.phone'))} copyTitle={t('common.copiar')} />
           <InfoRow icon={<Mail className="h-4 w-4" />} label={t('prof.perfil.email')} value={client.email || t('common.naoInformado')} onCopy={() => copy(client.email ?? '', t('prof.perfil.email'))} copyTitle={t('common.copiar')} />
           {/* Importada sem e-mail (item 5.4): a equipe põe o real. */}
           {!client.email && clinicaAtivaId && (
@@ -37,7 +37,7 @@ export function InfoCliente({
               />
             </div>
           )}
-          <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dateBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
+          <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clidet.registration')} value={dataBR(client.criadoEm)} num copyTitle={t('common.copiar')} />
         </div>
       </section>
       {clinicaAtivaId && <ObservacoesCliente clinicaId={clinicaAtivaId} clienteId={client.id} />}

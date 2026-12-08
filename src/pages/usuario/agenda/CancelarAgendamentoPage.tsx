@@ -4,7 +4,7 @@ import { Sparkles, CalendarX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
-import { capitalize, horaMin } from '@/utils/format';
+import { capitalizar, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -38,7 +38,7 @@ export default function CancelarAgendamentoPage() {
   }
 
   const dt = new Date(appointment.dataHora);
-  const quando = capitalize(
+  const quando = capitalizar(
     new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(dt).replace(/\./g, ''),
   );
 

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, CalendarDays, CreditCard, Package as PackageIcon, ShoppingBag, Sparkles, Tag, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { productsRepo } from '@/repositories/products';
-import { currency, dataCurta, horaMin } from '@/utils/format';
+import { moeda, dataCurta, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -98,7 +98,7 @@ export default function MeusProdutosPage() {
                         {p.forma_pagamento && ` · ${formaPagamentoLabel(p.forma_pagamento)}`}
                       </span>
                     </span>
-                    <span className="num shrink-0 text-base font-semibold text-ink">{currency(p.valor_total ?? 0)}</span>
+                    <span className="num shrink-0 text-base font-semibold text-ink">{moeda(p.valor_total ?? 0)}</span>
                   </button>
                 </li>
               ))}
@@ -143,7 +143,7 @@ function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: ()
             </>
           }
         />
-        <Linha icone={<Wallet />} label={t('cli.prod.totalValue')} valor={<span className="num">{currency(purchase.valor_total ?? 0)}</span>} />
+        <Linha icone={<Wallet />} label={t('cli.prod.totalValue')} valor={<span className="num">{moeda(purchase.valor_total ?? 0)}</span>} />
         <Linha
           icone={<CreditCard />}
           label={t('cli.prod.paymentMethod')}

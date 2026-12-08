@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 
 interface Props {
@@ -85,7 +85,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
                       {s.regiao ? `${s.regiao} · ` : ''}
                       {nAntes} antes · {nDepois} depois
                     </p>
-                    <p className="text-xs text-ink-muted">{dateBR(s.dataSessao ?? s.criadoEm)}</p>
+                    <p className="text-xs text-ink-muted">{dataBR(s.dataSessao ?? s.criadoEm)}</p>
                   </span>
                 </button>
                 {canDelete && (

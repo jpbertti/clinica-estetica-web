@@ -8,7 +8,7 @@ import { adminLogRepo } from '@/repositories/adminLog';
 import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, ProfessionalModel } from '@/types/models';
 import { VincularLista } from '@/components/common/VincularLista';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
@@ -87,7 +87,7 @@ export default function AdminVincularPacotesPage() {
       itens={packages.map((p) => ({
         id: p.id,
         nome: p.titulo,
-        apoio: `${p.quantidadeSessoes} ${t('srv.sessions')} · ${currency(p.valorTotal)}`,
+        apoio: `${p.quantidadeSessoes} ${t('srv.sessions')} · ${moeda(p.valorTotal)}`,
         imagemUrl: p.imagemUrl,
       }))}
       icone={<Layers />}

@@ -11,7 +11,7 @@ import { LinhaResumo } from '@/components/common/LinhaResumo';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Secao } from '@/features/relatorios/RelatorioUI';
-import { currency, dataHoraCurta, humanizeKey, humanizeValue } from '@/utils/format';
+import { moeda, dataHoraCurta, humanizarChave, humanizarValor } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { captureError } from '@/lib/monitoring';
 
@@ -138,7 +138,7 @@ const ACTTYPE_KEY: Record<string, string> = {
 function tipoLabel(type: string, tr: (k: string) => string): string {
   const key = ACTTYPE_KEY[type];
   if (key) return tr(key);
-  return type ? humanizeKey(type) : tr('acttype.sistema');
+  return type ? humanizarChave(type) : tr('acttype.sistema');
 }
 
 /** Papel traduzido. */
@@ -173,7 +173,7 @@ const META_KEY_I18N: Record<string, string> = {
 function metaKeyLabel(k: string, tr: (key: string) => string): string {
   const key = META_KEY_I18N[k];
   if (key) return tr(key);
-  return humanizeKey(k);
+  return humanizarChave(k);
 }
 
 /** Identificadores técnicos: aparecem pequenos e em cinza. */
@@ -198,8 +198,8 @@ function extractChanges(meta: Record<string, unknown> | null): ChangeItem[] {
       if (String(oldV) === String(newV)) return null;
       return {
         field: String(c.field ?? c.campo ?? ''),
-        old: oldV != null ? humanizeValue(String(oldV)) : '',
-        new: newV != null ? humanizeValue(String(newV)) : '',
+        old: oldV != null ? humanizarValor(String(oldV)) : '',
+        new: newV != null ? humanizarValor(String(newV)) : '',
       };
     })
     .filter(Boolean) as ChangeItem[];
@@ -209,12 +209,12 @@ function extractChanges(meta: Record<string, unknown> | null): ChangeItem[] {
 function formatMetaValue(k: string, v: unknown, tr: (key: string) => string, lang: string): string {
   if (k === 'duracao_minutos') return `${v} ${tr('admin.actdet.minutes')}`;
   if (k === 'valor' && (typeof v === 'number' || !Number.isNaN(Number(v)))) {
-    return currency(Number(v));
+    return moeda(Number(v));
   }
   if (k === 'data_hora') {
     const d = new Date(String(v));
     return Number.isNaN(d.getTime()) ? String(v) : dataHoraCurta(d, lang);
   }
   if (typeof v === 'boolean') return v ? tr('common.sim') : tr('common.nao');
-  return typeof v === 'object' ? JSON.stringify(v) : humanizeValue(String(v));
+  return typeof v === 'object' ? JSON.stringify(v) : humanizarValor(String(v));
 }

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { cn } from '@/lib/cn';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { recompensaValeNoAgendamento } from '@/utils/recompensa';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -237,7 +237,7 @@ export function PaymentDialog({
               {sinalPago ? t('pay.receiveNow') : t('pay.totalToPay')}
             </p>
             <p className="num text-2xl font-bold text-primary">
-              {currency(sinalPago ? aReceberAgora : valorTotal)}
+              {moeda(sinalPago ? aReceberAgora : valorTotal)}
             </p>
           </div>
           <div className="flex gap-2">
@@ -258,24 +258,24 @@ export function PaymentDialog({
         {sinalPago && (
           <div className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
             <p className="font-semibold text-primary">
-              {t('pay.depositPaidOnline')}{currency(jaPago)}
+              {t('pay.depositPaidOnline')}{moeda(jaPago)}
               {appointment?.formaPagamento ? ` · ${formaPagamentoLabel(appointment.formaPagamento)}` : ''}
             </p>
             <p className="mt-0.5 text-ink-muted">
-              {t('pay.serviceValuePrefix')}{currency(valorTotal)}{t('pay.receiveAtClinic')}
-              <span className="font-bold text-primary">{currency(aReceberAgora)}</span>
+              {t('pay.serviceValuePrefix')}{moeda(valorTotal)}{t('pay.receiveAtClinic')}
+              <span className="font-bold text-primary">{moeda(aReceberAgora)}</span>
             </p>
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-soft-green px-4 py-3">
             <p className="text-xs text-primary/70">{t('pay.originalValue')}</p>
-            <p className="num text-lg font-bold text-primary">{currency(valorOriginal)}</p>
+            <p className="num text-lg font-bold text-primary">{moeda(valorOriginal)}</p>
           </div>
           <div className="rounded-lg bg-bg px-4 py-3">
             <p className="text-xs text-ink-muted">{t('pay.discount')}</p>
             <p className="num text-lg font-bold text-status-error">
-              -{currency(descontoEmReais)}
+              -{moeda(descontoEmReais)}
             </p>
           </div>
         </div>

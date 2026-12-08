@@ -18,7 +18,7 @@ import {
 } from '@/features/mensalidades/mensalidades';
 import { ClinicaMensalidadeModal, LinhaMensalidade } from '@/features/mensalidades/MensalidadesUI';
 import { csvMoney, downloadCsv } from '@/utils/exportCsv';
-import { currency, dateBR, phoneMask } from '@/utils/format';
+import { moeda, dataBR, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 
@@ -74,14 +74,14 @@ export default function SuperMensalidadesPage() {
           c.nome,
           t(`men.s.${situacao}`),
           f ? csvMoney(f.valor) : '',
-          f?.vencimento ? dateBR(f.vencimento) : '',
-          f?.pagoEm ? dateBR(new Date(f.pagoEm)) : '',
+          f?.vencimento ? dataBR(f.vencimento) : '',
+          f?.pagoEm ? dataBR(new Date(f.pagoEm)) : '',
           f?.formaPagamento ? t(`men.forma.${f.formaPagamento}`) : '',
-          c.telefone ? phoneMask(c.telefone) : '',
-          c.whatsapp ? phoneMask(c.whatsapp) : '',
+          c.telefone ? mascaraTelefone(c.telefone) : '',
+          c.whatsapp ? mascaraTelefone(c.whatsapp) : '',
           c.email ?? '',
           r?.nome ?? '',
-          r?.telefone ? phoneMask(r.telefone) : '',
+          r?.telefone ? mascaraTelefone(r.telefone) : '',
           r?.email ?? '',
         ];
       }),
@@ -124,11 +124,11 @@ export default function SuperMensalidadesPage() {
         <div className="flex flex-col gap-8">
           <Destaque
             label={t('men.received', { mes: nomeMes })}
-            value={currency(totais.recebido)}
+            value={moeda(totais.recebido)}
             partes={[
-              { label: t('men.open'), value: currency(totais.aberto) },
-              { label: t('men.overdue'), value: currency(totais.vencido) },
-              { label: t('men.expected'), value: currency(totais.recebido + totais.aberto + totais.vencido) },
+              { label: t('men.open'), value: moeda(totais.aberto) },
+              { label: t('men.overdue'), value: moeda(totais.vencido) },
+              { label: t('men.expected'), value: moeda(totais.recebido + totais.aberto + totais.vencido) },
             ]}
           />
 

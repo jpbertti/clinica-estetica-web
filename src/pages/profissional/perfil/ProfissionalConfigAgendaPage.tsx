@@ -24,7 +24,7 @@ import { DIA_KEYS, diaComHorarioInvalido, diasAbertos, hojeIso, semanaAlmoco, se
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 
 type Tab = 0 | 1 | 2;
 
@@ -266,8 +266,8 @@ export default function ProfissionalConfigAgendaPage() {
               userId,
               titulo: tr('prof.config.notifBlockTitle'),
               mensagem: b.motivo
-                ? `${tr('prof.config.notifBlockMsg')} ${dateBR(b.data)}: ${b.motivo}.`
-                : `${tr('prof.config.notifBlockMsg')} ${dateBR(b.data)}.`,
+                ? `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}: ${b.motivo}.`
+                : `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}.`,
               tipo: 'logger',
             });
           } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.bloqueio' }); }

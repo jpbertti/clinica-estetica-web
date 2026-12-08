@@ -135,7 +135,7 @@ clinica_estetica_web/
 │   │   ├── usuario/             # Cliente (Inicio, Serviços, Agenda, Perfil, etc.)
 │   │   ├── admin/               # Admin (Dashboard, Clientes, Agendamentos, etc.)
 │   │   └── profissional/        # Profissional (Agenda, Relatórios, Perfil, etc.)
-│   └── utils/format.ts          # currency, dateBR, phoneMask, cpfMask
+│   └── utils/format.ts          # moeda, dataBR, mascaraTelefone, mascaraCpf
 ├── index.html
 ├── package.json
 ├── vite.config.ts
@@ -143,6 +143,17 @@ clinica_estetica_web/
 ├── tailwind.config.ts
 └── postcss.config.js
 ```
+
+---
+
+## Idioma dos identificadores
+
+O código é escrito em **português**: variáveis, funções, tipos, campos, componentes e arquivos novos. O banco já usa português na maior parte das tabelas, colunas e funções, e o código segue o mesmo idioma para que o nome no TypeScript bata com o nome na coluna.
+
+- **Ficam como estão** os termos do React e das bibliotecas: `useState`, `useEffect`, `props`, `children`, `onClick`, `className`, `queryKey`, `dataKey` e afins. Os hooks próprios seguem o padrão `use` + nome em português (`useEvento`, `useT`).
+- **Código antigo** em inglês passa para o português quando for mexido; não precisa de PR só para renomear.
+- **Chaves de i18n** (`arep.sum.totalRevenue`) não entram nesta regra: elas são revistas no item 7.11 do plano.
+- Os exemplos citados na auditoria já foram trocados (`utils/format.ts`: `moeda`, `dataBR`, `mascaraTelefone`, `cpfValido`, …; campos dos relatórios: `receitaTotal`, `ticketMedio`, `taxaAusencia`, …). O teste `src/theme/idioma-identificadores.test.ts` impede que esses nomes voltem.
 
 ---
 

@@ -5,7 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import { auditoriaAcessoRepo, type AcessoProntuario } from '@/repositories/auditoriaAcesso';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
 
@@ -42,7 +42,7 @@ export function AcessosProntuario({ clinicaId, clienteId }: { clinicaId: string;
         <ul className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
           {lista.map((a, i) => (
             <li key={`${a.criadoEm}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-sm">
-              <span className="num w-36 shrink-0 text-ink-muted">{dateTimeBR(a.criadoEm)}</span>
+              <span className="num w-36 shrink-0 text-ink-muted">{dataHoraBR(a.criadoEm)}</span>
               <span className="font-semibold text-ink">{a.usuarioNome ?? t('acessos.desconhecido')}</span>
               <span className="text-ink">
                 {t(`acessos.acao.${a.acao}`)} {t(`acessos.recurso.${a.recurso}`)}

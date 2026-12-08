@@ -8,7 +8,7 @@ import { useAppConfig } from '@/stores/appConfig';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { captureError } from '@/lib/monitoring';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
-import { dateBR, timeBR } from '@/utils/format';
+import { dataBR, horaBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
@@ -82,7 +82,7 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
   const prof = appointment.profissionalNome ? ` com ${appointment.profissionalNome}` : '';
   const msg =
     `Olá! Gostaria de cancelar/reagendar o agendamento de ${appointment.servicoNome ?? 'serviço'} ` +
-    `no dia ${dateBR(appointment.dataHora)} às ${timeBR(appointment.dataHora)}${prof}.`;
+    `no dia ${dataBR(appointment.dataHora)} às ${horaBR(appointment.dataHora)}${prof}.`;
   return (
     <Modal open onClose={onClose} size="sm" ariaLabel={t('resch.unavailableTitle')}>
       <div className="flex flex-col items-center pt-2 text-center">

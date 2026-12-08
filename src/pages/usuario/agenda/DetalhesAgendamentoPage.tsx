@@ -29,7 +29,7 @@ import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { captureError } from '@/lib/monitoring';
-import { currency, dataLonga, horaMin } from '@/utils/format';
+import { moeda, dataLonga, horaMin } from '@/utils/format';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
@@ -250,7 +250,7 @@ export default function DetalhesAgendamentoPage() {
         bookingData: {
           serviceId: appointment.servicoId,
           serviceName: titulo,
-          price: currency(valorAPagar),
+          price: moeda(valorAPagar),
           priceValue: valorAPagar,
         },
         successTo: '/agenda',
@@ -340,9 +340,9 @@ export default function DetalhesAgendamentoPage() {
     appointment.sessaoNumero != null && appointment.sessaoNumero > 1
       ? `${duracao} min`
       : pkgCtx
-        ? currency(pkgCtx.amount)
+        ? moeda(pkgCtx.amount)
         : appointment.valorTotal != null
-          ? currency(appointment.valorTotal)
+          ? moeda(appointment.valorTotal)
           : t('apd.onRequest');
 
   return (
@@ -434,7 +434,7 @@ export default function DetalhesAgendamentoPage() {
                       </Selo>
                     ) : sinalPago ? (
                       <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
-                        {t('apd.depositPaid')} · <span className="num">{currency(appointment.valorPago ?? 0)}</span>
+                        {t('apd.depositPaid')} · <span className="num">{moeda(appointment.valorPago ?? 0)}</span>
                       </Selo>
                     ) : (
                       <Selo icone={<Building2 />} className="bg-accent/10 text-accent">
@@ -449,7 +449,7 @@ export default function DetalhesAgendamentoPage() {
             {!isPacote && sinalPago && valorAPagar > 0 && (
               <p className="mt-3 text-center text-sm text-ink-muted">
                 {t('apd.remainingA')}
-                <span className="num">{currency(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}</span>
+                <span className="num">{moeda(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}</span>
                 {t('apd.remainingB')}
               </p>
             )}
@@ -546,7 +546,7 @@ export default function DetalhesAgendamentoPage() {
         <div className="space-y-2 text-sm text-ink">
           <p>
             {t('apd.receiptA')}<strong>{appointment.clienteNome ?? t('common.cliente')}</strong>{t('apd.receiptB')}
-            <strong>{currency(appointment.valorTotal ?? 0)}</strong>{t('apd.receiptC')}
+            <strong>{moeda(appointment.valorTotal ?? 0)}</strong>{t('apd.receiptC')}
             <strong>{appointment.servicoNome ?? t('common.atendimento')}</strong>{t('apd.receiptD')}
           </p>
           <div className="rounded-xl bg-bg p-3 text-xs text-ink-muted">

@@ -22,7 +22,7 @@ import {
 import { notificationsRepo } from '@/repositories/notifications';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { captureError } from '@/lib/monitoring';
-import { currency, dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
+import { moeda, dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
@@ -324,7 +324,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
             {n.tipo !== 'boas_vindas' && (
               <>
                 <InfoRow label={t('un.type')} value={categoryLabel(n.tipo, t)} />
-                {valorPago != null && <InfoRow label={t('un.amountPaid')} value={currency(valorPago)} />}
+                {valorPago != null && <InfoRow label={t('un.amountPaid')} value={moeda(valorPago)} />}
                 <p className="meta-label mt-6">{t('un.message')}</p>
               </>
             )}

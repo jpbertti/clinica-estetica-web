@@ -21,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
-import { currency, diaMes, horaMin } from '@/utils/format';
+import { moeda, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -69,7 +69,7 @@ export default function ProfissionalHomePage() {
     enabled: !!userId,
   });
 
-  // Comissão do mês corrente (totalRevenue do relatório financeiro já é a soma
+  // Comissão do mês corrente (receitaTotal do relatório financeiro já é a soma
   // da comissão do profissional no período).
   const monthRange = useMemo(() => {
     const now = new Date();
@@ -83,7 +83,7 @@ export default function ProfissionalHomePage() {
     queryFn: () => reportsRepo.getProfessionalFinancial(clinicaAtivaId as string, userId as string, monthRange),
     enabled: !!userId && !!clinicaAtivaId,
   });
-  const comissaoMes = financeiro?.totalRevenue ?? 0;
+  const comissaoMes = financeiro?.receitaTotal ?? 0;
 
   // Avaliações do profissional (média e total — todo o período).
   const { data: avaliacoes } = useQuery({
@@ -159,7 +159,7 @@ export default function ProfissionalHomePage() {
             >
               <span className="text-xs font-medium text-accent-bright">{t('prof.home.commissionOf', { mes })}</span>
               <span key={comissaoMes} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
-                {currency(comissaoMes)}
+                {moeda(comissaoMes)}
               </span>
             </button>
             <div className="grid grid-cols-3 border-t border-white/10 pt-1">

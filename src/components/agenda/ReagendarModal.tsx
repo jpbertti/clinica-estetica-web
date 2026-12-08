@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { DayStrip } from './DayStrip';
 import { cn } from '@/lib/cn';
-import { capitalize, horaMin } from '@/utils/format';
+import { capitalizar, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { useEvento } from '@/hooks/useEvento';
 
@@ -209,7 +209,7 @@ export function ReagendarModal({
     ? new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), Number(hora.slice(0, 2)), Number(hora.slice(3, 5)))
     : null;
   const curto = (d: Date) =>
-    capitalize(
+    capitalizar(
       new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(d).replace(/\./g, ''),
     );
 
@@ -301,7 +301,7 @@ export function ReagendarModal({
             <ChevronLeft className="h-6 w-6" />
           </button>
           <h3 key={`${ano}-${mes}`} className="anim-swap font-display text-xl font-semibold text-primary">
-            {capitalize(new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(dia))}
+            {capitalizar(new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(dia))}
           </h3>
           <button
             type="button"

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { CommissionLineRow } from '@/repositories/reports';
-import { currency, diaMes } from '@/utils/format';
+import { moeda, diaMes } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -58,8 +58,8 @@ export function ComissaoPrint({
             <tr key={`${r.profissionalId}-${r.percentual}-${i}`}>
               <td style={{ ...td, textAlign: 'left', fontWeight: 600, color: COLOR_PRIMARY }}>{r.profissionalNome}</td>
               <td style={td}>{r.quantidade}</td>
-              <td style={td}>{currency(r.faturamento)}</td>
-              <td style={{ ...td, fontWeight: 700 }}>{currency(r.comissao)}</td>
+              <td style={td}>{moeda(r.faturamento)}</td>
+              <td style={{ ...td, fontWeight: 700 }}>{moeda(r.comissao)}</td>
               <td style={td}>
                 {r.percentual.toFixed(1)}%
                 <span style={{ color: '#888' }}> ({diaMes(r.dataInicio)} a {diaMes(r.dataFim)})</span>
@@ -69,8 +69,8 @@ export function ComissaoPrint({
           <tr style={{ fontWeight: 700 }}>
             <td style={{ ...td, textAlign: 'left', color: COLOR_PRIMARY }}>Total</td>
             <td style={td}>{totalQtd}</td>
-            <td style={td}>{currency(totalFat)}</td>
-            <td style={td}>{currency(totalCom)}</td>
+            <td style={td}>{moeda(totalFat)}</td>
+            <td style={td}>{moeda(totalCom)}</td>
             <td style={td}>{totalFat > 0 ? `${((totalCom / totalFat) * 100).toFixed(1)}%` : '0%'}</td>
           </tr>
         </tbody>

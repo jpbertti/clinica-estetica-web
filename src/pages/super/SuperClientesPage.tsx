@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { linkWhatsApp } from '@/features/mensalidades/mensalidades';
-import { currency, dateBR, phoneMask, cpfMask } from '@/utils/format';
+import { moeda, dataBR, mascaraTelefone, mascaraCpf } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -110,10 +110,10 @@ export default function SuperClientesPage() {
                       <span className="block truncate text-sm text-ink-muted">{c.email}</span>
                       <span className="block truncate text-sm text-ink-muted">
                         {t(c.totalAgendamentos === 1 ? 'sac.rowUsageOne' : 'sac.rowUsage', { n: c.totalAgendamentos })}
-                        {c.ultimoAgendamento ? ` · ${t('sac.rowLast', { data: dateBR(c.ultimoAgendamento) })}` : ''}
+                        {c.ultimoAgendamento ? ` · ${t('sac.rowLast', { data: dataBR(c.ultimoAgendamento) })}` : ''}
                       </span>
                     </span>
-                    {c.totalGasto > 0 && <span className="num shrink-0 font-semibold text-ink">{currency(c.totalGasto)}</span>}
+                    {c.totalGasto > 0 && <span className="num shrink-0 font-semibold text-ink">{moeda(c.totalGasto)}</span>}
                     <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                   </button>
                 </li>
@@ -137,7 +137,7 @@ function ClienteModal({ cliente: c, onClose }: { cliente: SuperAdminClienteRow |
       onClose={onClose}
       size="lg"
       title={c.nome}
-      subtitle={c.ativo ? t('sac.since', { data: dateBR(c.criadoEm) }) : t('sac.inactive')}
+      subtitle={c.ativo ? t('sac.since', { data: dataBR(c.criadoEm) }) : t('sac.inactive')}
       footer={
         <div className="grid grid-cols-1">
           <Button variant="cancel" onClick={onClose}>{t('common.fechar')}</Button>
@@ -149,7 +149,7 @@ function ClienteModal({ cliente: c, onClose }: { cliente: SuperAdminClienteRow |
           <p className="eyebrow">{t('sac.eyebrowContact')}</p>
           <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('sac.contactTitle')}</h3>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider">
-            <Linha icone={<Phone className="h-5 w-5" />} rotulo={t('sac.phone')} valor={c.telefone ? phoneMask(c.telefone) : t('sac.none')}>
+            <Linha icone={<Phone className="h-5 w-5" />} rotulo={t('sac.phone')} valor={c.telefone ? mascaraTelefone(c.telefone) : t('sac.none')}>
               {c.telefone && (
                 <>
                   <Acao href={linkWhatsApp(c.telefone)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
@@ -167,9 +167,9 @@ function ClienteModal({ cliente: c, onClose }: { cliente: SuperAdminClienteRow |
           <p className="eyebrow">{t('sac.eyebrowAccount')}</p>
           <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('sac.accountTitle')}</h3>
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-divider p-4">
-            <Info label={t('sac.cpf')} value={c.cpf ? cpfMask(c.cpf) : t('sac.none')} />
-            <Info label={t('sac.registered')} value={dateBR(c.criadoEm)} />
-            <Info label={t('sac.lastLogin')} value={c.ultimoLogin ? dateBR(c.ultimoLogin) : t('sac.never')} />
+            <Info label={t('sac.cpf')} value={c.cpf ? mascaraCpf(c.cpf) : t('sac.none')} />
+            <Info label={t('sac.registered')} value={dataBR(c.criadoEm)} />
+            <Info label={t('sac.lastLogin')} value={c.ultimoLogin ? dataBR(c.ultimoLogin) : t('sac.never')} />
           </dl>
         </section>
 
@@ -179,8 +179,8 @@ function ClienteModal({ cliente: c, onClose }: { cliente: SuperAdminClienteRow |
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-divider p-4">
             <Info label={t('sac.appointments')} value={String(c.totalAgendamentos)} num />
             <Info label={t('sac.clinics')} value={String(c.clinicasDistintas)} num />
-            <Info label={t('sac.totalSpent')} value={currency(c.totalGasto)} num />
-            <Info label={t('sac.lastAppointment')} value={c.ultimoAgendamento ? dateBR(c.ultimoAgendamento) : t('sac.none')} />
+            <Info label={t('sac.totalSpent')} value={moeda(c.totalGasto)} num />
+            <Info label={t('sac.lastAppointment')} value={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('sac.none')} />
           </dl>
         </section>
       </div>

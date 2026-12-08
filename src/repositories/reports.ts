@@ -13,23 +13,23 @@ export interface TimeSeriesPoint {
 
 export interface ProfessionalFinancialReport {
   /** Comissão recebida no período (sum valor_comissao). */
-  totalRevenue: number;
+  receitaTotal: number;
   /** Faturamento bruto que gerou a comissão (sum valor_total). */
-  totalGrossRevenue: number;
-  totalDiscounts: number;
-  totalAppointments: number;
-  averageTicket: number;
-  previousPeriodRevenue: number;
-  revenueGrowth: number;
-  revenueByDay: TimeSeriesPoint[];
-  revenueByService: Record<string, number>;
-  revenueByPaymentMethod: Record<string, number>;
-  revenueByConvenio: Record<string, number>;
+  receitaBrutaTotal: number;
+  descontosTotais: number;
+  totalAtendimentos: number;
+  ticketMedio: number;
+  receitaPeriodoAnterior: number;
+  crescimentoReceita: number;
+  receitaPorDia: TimeSeriesPoint[];
+  receitaPorServico: Record<string, number>;
+  receitaPorFormaPagamento: Record<string, number>;
+  receitaPorConvenio: Record<string, number>;
   /** Mesmas divisões em valor bruto (o que a profissional gerou), para o Financeiro. */
-  grossByDay: TimeSeriesPoint[];
-  grossByService: Record<string, number>;
-  grossByPaymentMethod: Record<string, number>;
-  grossByConvenio: Record<string, number>;
+  brutoPorDia: TimeSeriesPoint[];
+  brutoPorServico: Record<string, number>;
+  brutoPorFormaPagamento: Record<string, number>;
+  brutoPorConvenio: Record<string, number>;
 }
 
 /** Comissões da profissional: atendimentos x produtos, percentuais e o que falta receber. */
@@ -53,30 +53,30 @@ export interface OperationalReport {
   concluidos: number;
   cancelados: number;
   ausentes: number;
-  noShowRate: number;
-  cancelRate: number;
-  appointmentsByDay: TimeSeriesPoint[];
+  taxaAusencia: number;
+  taxaCancelamento: number;
+  agendamentosPorDia: TimeSeriesPoint[];
 }
 
 export interface PeakTimeReport {
-  hourlyData: { hour: number; count: number; revenue: number }[];
-  dailyData: { weekday: number; count: number; revenue: number }[];
+  dadosPorHora: { hour: number; count: number; revenue: number }[];
+  dadosPorDiaSemana: { weekday: number; count: number; revenue: number }[];
 }
 
 export interface ServiceSaleRow {
   servicoId: string;
   servicoNome: string;
   count: number;
-  totalRevenue: number;
-  totalCommission: number;
+  receitaTotal: number;
+  comissaoTotal: number;
 }
 
 export interface ProductSaleRow {
   produtoId: string;
   produtoNome: string;
-  quantity: number;
-  totalRevenue: number;
-  totalCommission: number;
+  quantidade: number;
+  receitaTotal: number;
+  comissaoTotal: number;
 }
 
 export interface CommissionByProfRow {
@@ -144,31 +144,31 @@ function buildCommissionLines(
 
 export interface AdminFinancialReport {
   /** Receita bruta (sum valor_total). */
-  totalRevenue: number;
-  totalDiscounts: number;
-  totalAppointments: number;
-  averageTicket: number;
-  previousPeriodRevenue: number;
-  revenueGrowth: number;
-  revenueByDay: TimeSeriesPoint[];
-  revenueByService: Record<string, number>;
-  revenueByPaymentMethod: Record<string, number>;
-  revenueByConvenio: Record<string, number>;
-  revenueByProfessional: Record<string, number>;
+  receitaTotal: number;
+  descontosTotais: number;
+  totalAtendimentos: number;
+  ticketMedio: number;
+  receitaPeriodoAnterior: number;
+  crescimentoReceita: number;
+  receitaPorDia: TimeSeriesPoint[];
+  receitaPorServico: Record<string, number>;
+  receitaPorFormaPagamento: Record<string, number>;
+  receitaPorConvenio: Record<string, number>;
+  receitaPorProfissional: Record<string, number>;
   /** Faturamento por origem: online (app) × presencial (caixa). */
-  revenueByOrigin: { online: number; presencial: number };
+  receitaPorOrigem: { online: number; presencial: number };
   /** Total de comissão a repassar aos profissionais (atendimentos pagos). */
-  totalCommission: number;
+  comissaoTotal: number;
   /** Comissão a repassar por profissional. */
-  commissionByProfessional: Record<string, number>;
+  comissaoPorProfissional: Record<string, number>;
 }
 
 export interface AdminClientReport {
-  totalPatients: number;
-  newPatients: number;
-  recurringCount: number;
-  retentionRate: number;
-  newPatientsByDay: TimeSeriesPoint[];
+  totalPacientes: number;
+  novosPacientes: number;
+  recorrentes: number;
+  taxaRetencao: number;
+  novosPacientesPorDia: TimeSeriesPoint[];
 }
 
 const isoDay = (d: Date) => {
@@ -201,9 +201,9 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
     .gte('data_pagamento', range.start.toISOString())
     .lte('data_pagamento', range.end.toISOString()));
 
-  let totalRevenue = 0;
-  let totalGrossRevenue = 0;
-  let totalDiscounts = 0;
+  let receitaTotal = 0;
+  let receitaBrutaTotal = 0;
+  let descontosTotais = 0;
   const byDay = new Map<string, number>();
   const byService: Record<string, number> = {};
   const byMethod: Record<string, number> = {};
@@ -217,9 +217,9 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
     const r = row;
     const comissao = Number(r.valor_comissao ?? 0);
     const valor = Number(r.valor_total ?? 0);
-    totalRevenue += comissao;
-    totalGrossRevenue += valor;
-    totalDiscounts += Number(r.desconto_valor ?? 0);
+    receitaTotal += comissao;
+    receitaBrutaTotal += valor;
+    descontosTotais += Number(r.desconto_valor ?? 0);
     if (r.data_pagamento) {
       const key = isoDay(new Date(r.data_pagamento));
       byDay.set(key, (byDay.get(key) ?? 0) + comissao);
@@ -242,20 +242,20 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
       .sort((a, b) => a.date.localeCompare(b.date));
 
   return {
-    totalRevenue,
-    totalGrossRevenue,
-    totalDiscounts,
-    totalAppointments: (data ?? []).length,
-    revenueByDay: Array.from(byDay.entries())
+    receitaTotal,
+    receitaBrutaTotal,
+    descontosTotais,
+    totalAtendimentos: (data ?? []).length,
+    receitaPorDia: Array.from(byDay.entries())
       .map(([date, value]) => ({ date, value }))
       .sort((a, b) => a.date.localeCompare(b.date)),
-    revenueByService: byService,
-    revenueByPaymentMethod: byMethod,
-    revenueByConvenio: byConvenio,
-    grossByDay: serie(grossDay),
-    grossByService: grossService,
-    grossByPaymentMethod: grossMethod,
-    grossByConvenio: grossConvenio,
+    receitaPorServico: byService,
+    receitaPorFormaPagamento: byMethod,
+    receitaPorConvenio: byConvenio,
+    brutoPorDia: serie(grossDay),
+    brutoPorServico: grossService,
+    brutoPorFormaPagamento: grossMethod,
+    brutoPorConvenio: grossConvenio,
   };
 }
 
@@ -273,8 +273,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     .gte('data_pagamento', range.start.toISOString())
     .lte('data_pagamento', range.end.toISOString()));
 
-  let totalRevenue = 0;
-  let totalDiscounts = 0;
+  let receitaTotal = 0;
+  let descontosTotais = 0;
   const byDay = new Map<string, number>();
   const byService: Record<string, number> = {};
   const byMethod: Record<string, number> = {};
@@ -284,8 +284,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   // "presencial" = lançado num caixa da clínica.
   const byOrigin = { online: 0, presencial: 0 };
   // Comissão a repassar (somente atendimentos quitados).
-  let totalCommission = 0;
-  const commissionByProfessional: Record<string, number> = {};
+  let comissaoTotal = 0;
+  const comissaoPorProfissional: Record<string, number> = {};
 
   for (const row of data ?? []) {
     const r = row;
@@ -309,8 +309,8 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
       presencial = 0;
     }
 
-    totalRevenue += valor;
-    if (fullyPaid) totalDiscounts += Number(r.desconto_valor ?? 0);
+    receitaTotal += valor;
+    if (fullyPaid) descontosTotais += Number(r.desconto_valor ?? 0);
     if (r.data_pagamento) {
       const key = isoDay(new Date(r.data_pagamento));
       byDay.set(key, (byDay.get(key) ?? 0) + valor);
@@ -329,26 +329,26 @@ async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
     if (fullyPaid) {
       const com = Number(r.valor_comissao ?? 0);
       if (com > 0) {
-        totalCommission += com;
-        commissionByProfessional[profNome] = (commissionByProfessional[profNome] ?? 0) + com;
+        comissaoTotal += com;
+        comissaoPorProfissional[profNome] = (comissaoPorProfissional[profNome] ?? 0) + com;
       }
     }
   }
 
   return {
-    totalRevenue,
-    totalDiscounts,
-    totalAppointments: (data ?? []).length,
-    revenueByDay: Array.from(byDay.entries())
+    receitaTotal,
+    descontosTotais,
+    totalAtendimentos: (data ?? []).length,
+    receitaPorDia: Array.from(byDay.entries())
       .map(([date, value]) => ({ date, value }))
       .sort((a, b) => a.date.localeCompare(b.date)),
-    revenueByService: byService,
-    revenueByPaymentMethod: byMethod,
-    revenueByConvenio: byConvenio,
-    revenueByProfessional: byProfessional,
-    revenueByOrigin: byOrigin,
-    totalCommission,
-    commissionByProfessional,
+    receitaPorServico: byService,
+    receitaPorFormaPagamento: byMethod,
+    receitaPorConvenio: byConvenio,
+    receitaPorProfissional: byProfessional,
+    receitaPorOrigem: byOrigin,
+    comissaoTotal,
+    comissaoPorProfissional,
   };
 }
 
@@ -400,17 +400,17 @@ export const reportsRepo = {
       aggregateProfessionalRevenue(profId, clinicaId, range),
       aggregateProfessionalRevenue(profId, clinicaId, prevPeriod(range)),
     ]);
-    const averageTicket =
-      current.totalAppointments > 0 ? current.totalRevenue / current.totalAppointments : 0;
-    const revenueGrowth =
-      previous.totalRevenue > 0
-        ? ((current.totalRevenue - previous.totalRevenue) / previous.totalRevenue) * 100
+    const ticketMedio =
+      current.totalAtendimentos > 0 ? current.receitaTotal / current.totalAtendimentos : 0;
+    const crescimentoReceita =
+      previous.receitaTotal > 0
+        ? ((current.receitaTotal - previous.receitaTotal) / previous.receitaTotal) * 100
         : 0;
     return {
       ...current,
-      averageTicket,
-      previousPeriodRevenue: previous.totalRevenue,
-      revenueGrowth,
+      ticketMedio,
+      receitaPeriodoAnterior: previous.receitaTotal,
+      crescimentoReceita,
     };
   },
 
@@ -464,9 +464,9 @@ export const reportsRepo = {
       concluidos,
       cancelados,
       ausentes,
-      noShowRate: total > 0 ? (ausentes / total) * 100 : 0,
-      cancelRate: total > 0 ? (cancelados / total) * 100 : 0,
-      appointmentsByDay: Array.from(byDay.entries())
+      taxaAusencia: total > 0 ? (ausentes / total) * 100 : 0,
+      taxaCancelamento: total > 0 ? (cancelados / total) * 100 : 0,
+      agendamentosPorDia: Array.from(byDay.entries())
         .map(([date, value]) => ({ date, value }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     };
@@ -504,8 +504,8 @@ export const reportsRepo = {
       dayMap[dow].revenue += rev;
     }
     return {
-      hourlyData: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
-      dailyData: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
+      dadosPorHora: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
+      dadosPorDiaSemana: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
     };
   },
 
@@ -535,15 +535,15 @@ export const reportsRepo = {
         servicoId: id,
         servicoNome: nome,
         count: 0,
-        totalRevenue: 0,
-        totalCommission: 0,
+        receitaTotal: 0,
+        comissaoTotal: 0,
       };
       existing.count += 1;
-      existing.totalRevenue += Number(r.valor_total ?? 0);
-      existing.totalCommission += Number(r.valor_comissao ?? 0);
+      existing.receitaTotal += Number(r.valor_total ?? 0);
+      existing.comissaoTotal += Number(r.valor_comissao ?? 0);
       map.set(id, existing);
     }
-    return Array.from(map.values()).sort((a, b) => b.totalCommission - a.totalCommission);
+    return Array.from(map.values()).sort((a, b) => b.comissaoTotal - a.comissaoTotal);
   },
 
   /* ===========================
@@ -555,17 +555,17 @@ export const reportsRepo = {
       aggregateAdminRevenue(clinicaId, range),
       aggregateAdminRevenue(clinicaId, prevPeriod(range)),
     ]);
-    const averageTicket =
-      current.totalAppointments > 0 ? current.totalRevenue / current.totalAppointments : 0;
-    const revenueGrowth =
-      previous.totalRevenue > 0
-        ? ((current.totalRevenue - previous.totalRevenue) / previous.totalRevenue) * 100
+    const ticketMedio =
+      current.totalAtendimentos > 0 ? current.receitaTotal / current.totalAtendimentos : 0;
+    const crescimentoReceita =
+      previous.receitaTotal > 0
+        ? ((current.receitaTotal - previous.receitaTotal) / previous.receitaTotal) * 100
         : 0;
     return {
       ...current,
-      averageTicket,
-      previousPeriodRevenue: previous.totalRevenue,
-      revenueGrowth,
+      ticketMedio,
+      receitaPeriodoAnterior: previous.receitaTotal,
+      crescimentoReceita,
     };
   },
 
@@ -594,9 +594,9 @@ export const reportsRepo = {
       concluidos,
       cancelados,
       ausentes,
-      noShowRate: total > 0 ? (ausentes / total) * 100 : 0,
-      cancelRate: total > 0 ? (cancelados / total) * 100 : 0,
-      appointmentsByDay: Array.from(byDay.entries())
+      taxaAusencia: total > 0 ? (ausentes / total) * 100 : 0,
+      taxaCancelamento: total > 0 ? (cancelados / total) * 100 : 0,
+      agendamentosPorDia: Array.from(byDay.entries())
         .map(([date, value]) => ({ date, value }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     };
@@ -626,8 +626,8 @@ export const reportsRepo = {
       dayMap[dow].revenue += rev;
     }
     return {
-      hourlyData: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
-      dailyData: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
+      dadosPorHora: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
+      dadosPorDiaSemana: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
     };
   },
 
@@ -665,16 +665,16 @@ export const reportsRepo = {
     const novos = { data: Array.from(novosIds).map((id) => ({ id, criado_em: firstByClient.get(id) ?? '' })) };
     const recurrentesRaw = { data: (agAll.data ?? []).filter((r) => r.status === 'concluido') };
 
-    const newPatients = novos.data.length;
-    const totalPatients = new Set((totaisAll.data ?? []).map((r) => r.cliente_id)).size;
+    const novosPacientes = novos.data.length;
+    const totalPacientes = new Set((totaisAll.data ?? []).map((r) => r.cliente_id)).size;
     void agPeriod;
     const countByClient = new Map<string, number>();
     for (const r of recurrentesRaw.data ?? []) {
       const id = r.cliente_id;
       countByClient.set(id, (countByClient.get(id) ?? 0) + 1);
     }
-    const recurringCount = Array.from(countByClient.values()).filter((v) => v >= 2).length;
-    const retentionRate = totalPatients > 0 ? (recurringCount / totalPatients) * 100 : 0;
+    const recorrentes = Array.from(countByClient.values()).filter((v) => v >= 2).length;
+    const taxaRetencao = totalPacientes > 0 ? (recorrentes / totalPacientes) * 100 : 0;
 
     const byDay = new Map<string, number>();
     for (const r of novos.data ?? []) {
@@ -684,11 +684,11 @@ export const reportsRepo = {
     }
 
     return {
-      totalPatients,
-      newPatients,
-      recurringCount,
-      retentionRate,
-      newPatientsByDay: Array.from(byDay.entries())
+      totalPacientes,
+      novosPacientes,
+      recorrentes,
+      taxaRetencao,
+      novosPacientesPorDia: Array.from(byDay.entries())
         .map(([date, value]) => ({ date, value }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     };
@@ -712,15 +712,15 @@ export const reportsRepo = {
         servicoId: id,
         servicoNome: nome,
         count: 0,
-        totalRevenue: 0,
-        totalCommission: 0,
+        receitaTotal: 0,
+        comissaoTotal: 0,
       };
       existing.count += 1;
-      existing.totalRevenue += Number(r.valor_total ?? 0);
-      existing.totalCommission += Number(r.valor_comissao ?? 0);
+      existing.receitaTotal += Number(r.valor_total ?? 0);
+      existing.comissaoTotal += Number(r.valor_comissao ?? 0);
       map.set(id, existing);
     }
-    return Array.from(map.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+    return Array.from(map.values()).sort((a, b) => b.receitaTotal - a.receitaTotal);
   },
 
   async getAdminProductSales(clinicaId: string, range: DateRange): Promise<ProductSaleRow[]> {
@@ -741,16 +741,16 @@ export const reportsRepo = {
         const existing = map.get(id) ?? {
           produtoId: id,
           produtoNome: nome,
-          quantity: 0,
-          totalRevenue: 0,
-          totalCommission: 0,
+          quantidade: 0,
+          receitaTotal: 0,
+          comissaoTotal: 0,
         };
-        existing.quantity += Number(r.quantidade ?? 0);
-        existing.totalRevenue += Number(r.valor_total ?? 0);
-        existing.totalCommission += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
+        existing.quantidade += Number(r.quantidade ?? 0);
+        existing.receitaTotal += Number(r.valor_total ?? 0);
+        existing.comissaoTotal += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
         map.set(id, existing);
       }
-      return Array.from(map.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+      return Array.from(map.values()).sort((a, b) => b.receitaTotal - a.receitaTotal);
     } catch {
       return [];
     }
@@ -868,16 +868,16 @@ export const reportsRepo = {
         const existing = map.get(id) ?? {
           produtoId: id,
           produtoNome: nome,
-          quantity: 0,
-          totalRevenue: 0,
-          totalCommission: 0,
+          quantidade: 0,
+          receitaTotal: 0,
+          comissaoTotal: 0,
         };
-        existing.quantity += Number(r.quantidade ?? 0);
-        existing.totalRevenue += Number(r.valor_total ?? 0);
-        existing.totalCommission += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
+        existing.quantidade += Number(r.quantidade ?? 0);
+        existing.receitaTotal += Number(r.valor_total ?? 0);
+        existing.comissaoTotal += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
         map.set(id, existing);
       }
-      return Array.from(map.values()).sort((a, b) => b.totalCommission - a.totalCommission);
+      return Array.from(map.values()).sort((a, b) => b.comissaoTotal - a.comissaoTotal);
     } catch {
       // tabela pode não existir — retorna lista vazia
       return [];

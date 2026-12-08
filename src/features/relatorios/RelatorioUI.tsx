@@ -8,7 +8,7 @@ import { GraficoBarras } from '@/components/charts/Graficos';
 import type { OperationalReport, PeakTimeReport } from '@/repositories/reports';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { shortDate } from './relatorioUtils';
 import { useT, useI18n } from '@/i18n';
@@ -41,13 +41,13 @@ export function OperationalView({ report }: { report: OperationalReport | null }
             <Taxa
               nome={tr('reldet.op.cancels')}
               detalhe={tr('reldet.op.ofTotal', { n: report.cancelados, total })}
-              pct={report.cancelRate}
+              pct={report.taxaCancelamento}
               cor="bg-status-error"
             />
             <Taxa
               nome={tr('reldet.op.noShows')}
               detalhe={tr('reldet.op.ofTotal', { n: report.ausentes, total })}
-              pct={report.noShowRate}
+              pct={report.taxaAusencia}
               cor="bg-status-warning"
             />
           </ul>
@@ -55,12 +55,12 @@ export function OperationalView({ report }: { report: OperationalReport | null }
       </Secao>
 
       <Secao eyebrow={tr('reldet.inPeriod')} titulo={tr('reldet.op.apptsByDay')}>
-        {report.appointmentsByDay.length === 0 ? (
+        {report.agendamentosPorDia.length === 0 ? (
           <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
-              dados={report.appointmentsByDay.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
+              dados={report.agendamentosPorDia.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
               nome={tr('reldet.appointments')}
               inteiros
               titulo={tr('reldet.op.apptsByDay')}
@@ -104,15 +104,15 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
   const tr = useT();
   const lang = useI18n((st) => st.lang);
   if (!report) return <Loading variant="relatorio" />;
-  const hourly = report.hourlyData.filter((h) => h.count > 0);
+  const hourly = report.dadosPorHora.filter((h) => h.count > 0);
   const total = hourly.reduce((acc, h) => acc + h.count, 0);
   const maxHora = Math.max(0, ...hourly.map((h) => h.count));
-  const maxDia = Math.max(0, ...report.dailyData.map((d) => d.count));
+  const maxDia = Math.max(0, ...report.dadosPorDiaSemana.map((d) => d.count));
   const horasPico = hourly.filter((h) => h.count === maxHora);
-  const diasPico = maxDia > 0 ? report.dailyData.filter((d) => d.count === maxDia) : [];
+  const diasPico = maxDia > 0 ? report.dadosPorDiaSemana.filter((d) => d.count === maxDia) : [];
   // Dourado só quando algo se destaca: se tudo empata, nenhuma barra é "a mais cheia".
   const destacaHora = horasPico.length < hourly.length;
-  const destacaDia = diasPico.length < report.dailyData.filter((d) => d.count > 0).length;
+  const destacaDia = diasPico.length < report.dadosPorDiaSemana.filter((d) => d.count > 0).length;
   const fmtHora = (h: number) => `${String(h).padStart(2, '0')}h`;
   const valorHora =
     horasPico.length === 0 ? tr('common.semDados')
@@ -162,7 +162,7 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
         ) : (
           <Grafico>
             <GraficoBarras
-              dados={report.dailyData.map((d) => ({
+              dados={report.dadosPorDiaSemana.map((d) => ({
                 rotulo: diasSemana[d.weekday],
                 valor: d.count,
                 cor: destacaDia && d.count === maxDia ? COLOR_ACCENT : COLOR_PRIMARY,
@@ -195,7 +195,7 @@ export function ListaVendas({ itens }: { itens: { id: string; nome: string; valo
               <span className="block font-display text-lg font-bold leading-snug text-primary">{it.nome}</span>
               <span className="block text-sm text-ink-muted">{it.detalhe}</span>
             </span>
-            <span className="num shrink-0 text-base font-semibold text-ink">{currency(it.valor)}</span>
+            <span className="num shrink-0 text-base font-semibold text-ink">{moeda(it.valor)}</span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-divider">
             <div
@@ -231,7 +231,7 @@ export function Breakdown({
           <div className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 truncate font-display text-lg font-bold leading-snug text-primary">{name}</span>
             <span className="num shrink-0 text-base font-semibold text-ink">
-              {format === 'currency' ? currency(value) : value}
+              {format === 'currency' ? moeda(value) : value}
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-divider">

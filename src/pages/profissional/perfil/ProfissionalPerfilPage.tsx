@@ -18,7 +18,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
@@ -149,7 +149,7 @@ export default function ProfissionalPerfilPage() {
           />
           <InfoItem
             label={t('prof.perfil.phone')}
-            value={userTelefone ? phoneMask(userTelefone) : t('common.naoInformado')}
+            value={userTelefone ? mascaraTelefone(userTelefone) : t('common.naoInformado')}
             onEdit={() => openEdit('telefone', t('prof.perfil.phone'), userTelefone)}
             editLabel={t('common.editar')}
           />
@@ -240,7 +240,7 @@ export default function ProfissionalPerfilPage() {
                 ...edit,
                 value:
                   edit.field === 'telefone'
-                    ? phoneMask(e.target.value)
+                    ? mascaraTelefone(e.target.value)
                     : e.target.value,
               })
             }

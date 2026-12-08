@@ -40,7 +40,7 @@ export type { LunchTime, AgendaBlock } from '@/components/agenda/gridLayout';
 import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
-import { capitalize, currency, horaMin } from '@/utils/format';
+import { capitalizar, moeda, horaMin } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
@@ -297,7 +297,7 @@ export function AppointmentRow({
           </p>
         )}
         {!compact && appt.valorTotal != null && (
-          <p className="num mt-1 text-sm text-ink">{currency(appt.valorTotal)}</p>
+          <p className="num mt-1 text-sm text-ink">{moeda(appt.valorTotal)}</p>
         )}
       </div>
       <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
@@ -323,7 +323,7 @@ export function MonthlyView({
         const [y, m, d] = key.split('-').map((n) => parseInt(n, 10));
         const date = new Date(y, m - 1, d);
         // "Qui, 26 de nov": o mês e o ano já estão no topo da tela.
-        const header = capitalize(
+        const header = capitalizar(
           new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
             .format(date)
             .replace(/\./g, ''),

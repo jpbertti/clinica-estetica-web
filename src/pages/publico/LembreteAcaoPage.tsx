@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
 import { useT, useI18n } from '@/i18n';
-import { capitalize } from '@/utils/format';
+import { capitalizar } from '@/utils/format';
 import { Spinner as UiSpinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
@@ -110,7 +110,7 @@ function Detalhes({ appt }: { appt: AgendamentoPublico }) {
   const { data, hora } = useMemo(() => {
     const d = new Date(appt.dataHora);
     return {
-      data: capitalize(d.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long' })),
+      data: capitalizar(d.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'long' })),
       hora: d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }),
     };
   }, [appt.dataHora, lang]);

@@ -24,7 +24,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { humanizeError } from '@/lib/errors';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 
 const LOTE = 50;
@@ -276,7 +276,7 @@ export default function AdminImportarClientesPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold text-ink">{l.nome || t('common.naoInformado')}</span>
                           <span className="num block truncate text-ink-muted">
-                            {[l.telefone && phoneMask(l.telefone), l.email].filter(Boolean).join(' · ')}
+                            {[l.telefone && mascaraTelefone(l.telefone), l.email].filter(Boolean).join(' · ')}
                           </span>
                         </span>
                         <span className="w-full sm:w-auto">

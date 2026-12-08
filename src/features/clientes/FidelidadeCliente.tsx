@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
@@ -103,7 +103,7 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
               <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
-                  <p className="text-xs text-ink-muted">{dateTimeBR(tr.criadoEm)}</p>
+                  <p className="text-xs text-ink-muted">{dataHoraBR(tr.criadoEm)}</p>
                 </div>
                 <span className={cn('shrink-0 text-sm font-bold', tr.pontos >= 0 ? 'text-status-success' : 'text-status-error')}>
                   {tr.pontos >= 0 ? '+' : ''}{tr.pontos}

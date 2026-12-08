@@ -8,7 +8,7 @@ import { Loading } from '@/components/common/Loading';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { currency, phoneMask } from '@/utils/format';
+import { moeda, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -138,7 +138,7 @@ function PassoProcedimento(p: Props) {
                   onClick={() => p.onPickService(s)}
                   midia={<Miniatura url={s.imagemUrl} icone={<Sparkles className="h-5 w-5 text-primary" />} />}
                   titulo={s.nome}
-                  apoio={`${currency(s.preco)} · ${s.duracaoMinutos} min`}
+                  apoio={`${moeda(s.preco)} · ${s.duracaoMinutos} min`}
                 />
               ))}
             </Grupo>
@@ -152,7 +152,7 @@ function PassoProcedimento(p: Props) {
                   onClick={() => p.onPickPackage(pk)}
                   midia={<Miniatura url={pk.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />}
                   titulo={pk.titulo}
-                  apoio={`${sessoes(t, pk.quantidadeSessoes)} · ${currency(pk.valorTotal)}`}
+                  apoio={`${sessoes(t, pk.quantidadeSessoes)} · ${moeda(pk.valorTotal)}`}
                 />
               ))}
             </Grupo>
@@ -184,8 +184,8 @@ function PassoCliente(p: Props) {
             <p className="truncate text-base font-semibold text-primary">{svc?.nome ?? pk?.titulo}</p>
             <p className="num text-sm text-ink-muted">
               {svc
-                ? `${currency(svc.preco)} · ${svc.duracaoMinutos} min`
-                : `${sessoes(t, pk!.quantidadeSessoes)} · ${currency(pk!.valorTotal)}`}
+                ? `${moeda(svc.preco)} · ${svc.duracaoMinutos} min`
+                : `${sessoes(t, pk!.quantidadeSessoes)} · ${moeda(pk!.valorTotal)}`}
             </p>
           </div>
           <button
@@ -225,7 +225,7 @@ function PassoCliente(p: Props) {
                     onClick={() => p.onPickClient(c)}
                     midia={<Avatar src={c.avatarUrl} name={c.nomeCompleto} size={48} />}
                     titulo={c.nomeCompleto}
-                    apoio={c.telefone ? phoneMask(c.telefone) : c.email}
+                    apoio={c.telefone ? mascaraTelefone(c.telefone) : c.email}
                   />
                 ))}
               </Lista>
@@ -273,7 +273,7 @@ function ClienteDeFora({
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-base font-semibold text-primary">{cliente.nomeCompleto}</span>
         <span className="num block truncate text-sm text-ink-muted">
-          {cliente.telefone ? phoneMask(cliente.telefone) : cliente.email}
+          {cliente.telefone ? mascaraTelefone(cliente.telefone) : cliente.email}
         </span>
       </span>
       {estado === 'enviado' ? (

@@ -21,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityRow } from '@/components/common/ActivityRow';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
-import { currency, dateBR, diaMes, horaMin } from '@/utils/format';
+import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -144,7 +144,7 @@ export default function AdminDashboardPage() {
   const { start: rangeStart, end: rangeEnd } = rangeFor(period, customStart, customEnd);
   const periodLabel =
     period === 'Personalizado' && customStart && customEnd
-      ? `${dateBR(customStart)} – ${dateBR(customEnd)}`
+      ? `${dataBR(customStart)} – ${dataBR(customEnd)}`
       : t(PERIOD_KEY[period]);
   const goDetail = (metric: string) =>
     navigate(
@@ -230,12 +230,12 @@ export default function AdminDashboardPage() {
                 >
                   <span className="text-xs font-medium text-accent-bright">{t('dash.revenue')}</span>
                   <span key={stats?.faturamento} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white lg:text-4xl">
-                    {currency(stats?.faturamento ?? 0)}
+                    {moeda(stats?.faturamento ?? 0)}
                   </span>
                 </button>
                 <div className="grid grid-cols-2 border-t border-white/10 pt-1">
-                  <RevenuePart label={t('nav.servicos')} value={currency(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
-                  <RevenuePart label={t('dash.products')} value={currency(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+                  <RevenuePart label={t('nav.servicos')} value={moeda(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+                  <RevenuePart label={t('dash.products')} value={moeda(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
                 </div>
               </div>
 

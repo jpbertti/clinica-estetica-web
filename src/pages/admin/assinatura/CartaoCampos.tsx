@@ -5,7 +5,7 @@ import type { AssinaturaFaturaModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
-import { currency, phoneMask } from '@/utils/format';
+import { moeda, mascaraTelefone } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { cpfCnpjMask, fmtData, maskCard, maskExpiry, onlyDigits, type CartaoDigitado } from './assinaturaDados';
 
@@ -76,7 +76,7 @@ export function CartaoCampos({
           <Input
             label={t('as.cardPhone')}
             value={cartao.telefone}
-            onChange={(e) => set('telefone', phoneMask(e.target.value))}
+            onChange={(e) => set('telefone', mascaraTelefone(e.target.value))}
             placeholder="(11) 98765-4321"
             inputMode="tel"
             leftIcon={<Phone className="h-4 w-4" />}
@@ -113,7 +113,7 @@ export function PagarFaturaModal({
       open={!!fatura}
       onClose={onClose}
       title={t('as.payInvoice')}
-      subtitle={fatura ? t('as.payInvoiceSub', { valor: currency(fatura.valor), data: fmtData(fatura.vencimento, lang) }) : undefined}
+      subtitle={fatura ? t('as.payInvoiceSub', { valor: moeda(fatura.valor), data: fmtData(fatura.vencimento, lang) }) : undefined}
       icon={<PixIcon className="h-5 w-5" />}
       size="sm"
       footer={

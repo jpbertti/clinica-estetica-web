@@ -26,7 +26,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import {
@@ -306,10 +306,10 @@ function BotaoRemover({ onClick, label }: { onClick: () => void; label: string }
 /** Preço com a oferta: valor da oferta em tinta e o cheio riscado em cinza. */
 function Preco({ cheio, oferta }: { cheio: number; oferta?: number | null }) {
   const promo = oferta != null && oferta > 0 && oferta < cheio;
-  if (!promo) return <>{currency(cheio)}</>;
+  if (!promo) return <>{moeda(cheio)}</>;
   return (
     <>
-      {currency(oferta)} <span className="text-xs font-normal text-ink-muted line-through">{currency(cheio)}</span>
+      {moeda(oferta)} <span className="text-xs font-normal text-ink-muted line-through">{moeda(cheio)}</span>
     </>
   );
 }

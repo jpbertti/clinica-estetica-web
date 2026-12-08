@@ -17,7 +17,7 @@ import { useT } from '@/i18n';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { humanizeError } from '@/lib/errors';
 import { percentualSinalDe } from '@/utils/validacao';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -214,7 +214,7 @@ export default function AdminPagamentosPage() {
                     </p>
                     <p className="text-sm text-ink-muted">
                       {cfg.webhookRegistradoEm
-                        ? `${t('pag.webhookOk')} ${dateTimeBR(cfg.webhookRegistradoEm)}`
+                        ? `${t('pag.webhookOk')} ${dataHoraBR(cfg.webhookRegistradoEm)}`
                         : t('pag.webhookMissing')}
                     </p>
                   </div>

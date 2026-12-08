@@ -4,7 +4,7 @@ import { FileSignature } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { termosAssinadosRepo } from '@/repositories';
 import type { TermoAssinadoModel } from '@/types/models';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
@@ -51,7 +51,7 @@ export default function MeusTermosPage() {
                   key={termo.id}
                   icone={<FileSignature />}
                   titulo={termo.titulo}
-                  descricao={[termo.servicoNome, dateBR(termo.assinadoEm)].filter(Boolean).join(' · ')}
+                  descricao={[termo.servicoNome, dataBR(termo.assinadoEm)].filter(Boolean).join(' · ')}
                   onClick={() => navigate(`/meu-termo/${termo.id}`)}
                 />
               ))}

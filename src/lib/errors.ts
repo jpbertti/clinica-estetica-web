@@ -9,7 +9,7 @@ import { AppError } from './appError';
  * nossas funções do banco, erros que o próprio app lança) e usa o fallback
  * da tela para o resto.
  *
- * Não confundir com `humanizeKey` (utils/format.ts), que transforma nomes
+ * Não confundir com `humanizarChave` (utils/format.ts), que transforma nomes
  * técnicos de campos em rótulos.
  */
 export type TipoErro =

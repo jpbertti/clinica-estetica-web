@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
@@ -175,7 +175,7 @@ export default function AdminAddClientePage() {
               autoComplete="tel"
               value={telefone}
               onChange={(e) => {
-                setTelefone(phoneMask(e.target.value));
+                setTelefone(mascaraTelefone(e.target.value));
                 if (errors.telefone) setErrors((p) => ({ ...p, telefone: undefined }));
               }}
               placeholder="(11) 98765-4321"

@@ -8,7 +8,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
-import { currency, dateBR, dateTimeBR } from '@/utils/format';
+import { moeda, dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { formaLabel, statusLabel } from './fichaCliente';
@@ -46,9 +46,9 @@ export function EvaluationDetailModal({
             <p><strong className="text-ink-muted">{t('common.servico')}:</strong> {evaluation.serviceName ?? t('common.naoInformado')}</p>
             <p><strong className="text-ink-muted">{t('common.profissional')}:</strong> {evaluation.professionalName ?? t('common.naoInformado')}</p>
             {evaluation.appointmentDate && (
-              <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dateBR(evaluation.appointmentDate)}</p>
+              <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dataBR(evaluation.appointmentDate)}</p>
             )}
-            <p><strong className="text-ink-muted">{t('clidet.reviewedOn')}:</strong> {dateTimeBR(evaluation.criadoEm)}</p>
+            <p><strong className="text-ink-muted">{t('clidet.reviewedOn')}:</strong> {dataHoraBR(evaluation.criadoEm)}</p>
           </div>
           {evaluation.comentario && (
             <div className="rounded-lg bg-bg p-3">
@@ -80,12 +80,12 @@ export function ProductDetailModal({ product, onClose }: { product: CompraClient
             <p><strong className="text-ink-muted">{t('common.produto')}:</strong> {product.produtos?.nome ?? t('common.naoInformado')}</p>
             <p><strong className="text-ink-muted">{t('common.quantidade')}:</strong> {product.quantidade ?? 1}</p>
             <p><strong className="text-ink-muted">{t('clidet.paymentMethod')}:</strong> {product.forma_pagamento ? formaLabel(t, product.forma_pagamento) : t('common.naoInformado')}</p>
-            <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dateTimeBR(product.criado_em)}</p>
+            <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dataHoraBR(product.criado_em)}</p>
           </div>
           <div className="rounded-lg bg-soft-green px-4 py-3">
             <p className="text-xs text-primary/70">{t('clidet.totalPaid')}</p>
             <p className="num text-2xl font-bold text-primary">
-              {currency(Number(product.valor_total ?? 0))}
+              {moeda(Number(product.valor_total ?? 0))}
             </p>
           </div>
         </div>
@@ -133,7 +133,7 @@ export function PackageDetailModal({
             ) : (
               <p className="text-sm font-bold text-status-error">{t('clidet.notPaid')}</p>
             )}
-            <p className="mt-0.5 text-xs text-ink-muted">{t('common.valor')}: {currency(Number(pkg.valorPago ?? pkg.template?.valorTotal ?? 0))}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">{t('common.valor')}: {moeda(Number(pkg.valorPago ?? pkg.template?.valorTotal ?? 0))}</p>
           </div>
           {!pago && !cancelado && canReceive && (
             <Button size="sm" onClick={() => onReceivePayment(pkg)}>
@@ -156,7 +156,7 @@ export function PackageDetailModal({
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-bold text-primary">{a.servicoNome ?? t('clidet.session')}</p>
                 <p className="text-xs text-ink-muted">
-                  {dateTimeBR(a.dataHora)}
+                  {dataHoraBR(a.dataHora)}
                   {a.profissionalNome ? ` · ${t('clidet.with')} ${a.profissionalNome}` : ''}
                 </p>
               </div>

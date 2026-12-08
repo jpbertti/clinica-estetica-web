@@ -4,7 +4,7 @@ import { Images } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { fotosAntesDepoisRepo } from '@/repositories';
 import type { FotoSessaoModel } from '@/types/models';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
@@ -53,7 +53,7 @@ export default function MinhasFotosPage() {
                     key={s.id}
                     icone={capa ? <img loading="lazy" decoding="async" src={capa} alt="" /> : <Images />}
                     titulo={s.titulo}
-                    descricao={[s.regiao, dateBR(s.dataSessao ?? s.criadoEm)].filter(Boolean).join(' · ')}
+                    descricao={[s.regiao, dataBR(s.dataSessao ?? s.criadoEm)].filter(Boolean).join(' · ')}
                     onClick={() => navigate(`/minha-foto/${s.id}`)}
                   />
                 );

@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { AppointmentModel, TermoAssinadoModel } from '@/types/models';
 import { SignaturePad, type SignaturePadHandle } from '@/features/termos/components/SignaturePad';
 import { TermoPrint } from '@/features/termos/components/TermoPrint';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
@@ -179,11 +179,11 @@ export default function TermoAssinarPage() {
           <SecaoForm eyebrow={tr('termo.eyebrowRecord')} titulo={tr('termo.recordTitle')}>
             <dl className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
               <InfoField label={tr('termo.signedByPrefix')} value={termo.assinanteNome} />
-              <InfoField label={tr('termo.signedAt')} value={dateTimeBR(termo.assinadoEm)} />
+              <InfoField label={tr('termo.signedAt')} value={dataHoraBR(termo.assinadoEm)} />
               <InfoField label={tr('termo.collectedBy')} value={termo.profissionalNome || tr('common.naoInformado')} />
               <InfoField
                 label={tr('common.atendimento')}
-                value={[termo.servicoNome, termo.dataHora ? dateTimeBR(termo.dataHora) : null].filter(Boolean).join(' · ') || tr('foto.noLink')}
+                value={[termo.servicoNome, termo.dataHora ? dataHoraBR(termo.dataHora) : null].filter(Boolean).join(' · ') || tr('foto.noLink')}
               />
             </dl>
           </SecaoForm>
@@ -195,7 +195,7 @@ export default function TermoAssinarPage() {
                 <img loading="lazy" decoding="async" src={termo.assinaturaImagem} alt={tr('termo.signature')} className="h-24 object-contain" />
                 <div className="mt-1 max-w-xs border-t border-ink/40 pt-2">
                   <p className="text-ink">{termo.assinanteNome}</p>
-                  <p className="text-sm text-ink-muted">{dateTimeBR(termo.assinadoEm)}</p>
+                  <p className="text-sm text-ink-muted">{dataHoraBR(termo.assinadoEm)}</p>
                 </div>
               </div>
             </article>
@@ -243,7 +243,7 @@ export default function TermoAssinarPage() {
               <select id="termo-ag" className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
                 <option value="">{tr('foto.noLink')}</option>
                 {appts.map((a) => (
-                  <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? tr('common.atendimento')}</option>
+                  <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? tr('common.atendimento')}</option>
                 ))}
               </select>
             </div>

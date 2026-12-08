@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { BooleanDetailValue, FichaSchema, FieldDef, TableValue } from '../schema/types';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -18,8 +18,8 @@ interface Props {
 /** Layout A4 fiel ao PDF original (cabeçalho, barras douradas, 2 colunas).
  *  Renderizado via portal no body, escondido na tela e revelado só na impressão. */
 export function FichaPrint({ schema, values, clinicaNome, logoUrl, clienteNome, criadoEm }: Props) {
-  const criadoLabel = dateTimeBR(criadoEm ?? new Date());
-  const impressoLabel = dateTimeBR(new Date());
+  const criadoLabel = dataHoraBR(criadoEm ?? new Date());
+  const impressoLabel = dataHoraBR(new Date());
   return createPortal(
     <div className="ficha-print" style={{ color: '#222', fontFamily: 'Inter, sans-serif' }}>
       {/* Cabeçalho */}
