@@ -3,7 +3,7 @@
  * Foto de serviço, de profissional ou de clínica vem só da própria clínica.
  * Sem foto, mostra o ícone ✦ (serviço/clínica) ou a inicial (pessoa) — nunca
  * uma imagem de banco ou de outro site, que o cliente tomaria como da clínica.
- * Fica de fora: landing e as telas de login/senha (enfeite do próprio Vellora).
+ * Fica de fora: landing e as telas de login/senha (enfeite do próprio Lembrê).
  */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

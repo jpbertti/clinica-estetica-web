@@ -26,7 +26,7 @@ function arquivos(dir: string): string[] {
 /** Palavras que podem vir em maiúscula no meio do rótulo. */
 const LIVRES = new Set(
   (
-    'Vellora WhatsApp Asaas Pix Google Agenda Maps QR Code PDF CSV Excel NFS-e NF-e LGPD DPO Super Admin ' +
+    'Lembrê WhatsApp Asaas Pix Google Agenda Maps QR Code PDF CSV Excel NFS-e NF-e LGPD DPO Super Admin ' +
     'Edge Functions Política Privacidade Termos Uso Acordo Tratamento Dados Clínica Clínicas Detalhes ' +
     'Agendamentos Perfil Encaixar Editar Configurações Pagamentos Assinatura Esqueci Cidade UF ' +
     'Supabase Chrome Safari Plataforma'

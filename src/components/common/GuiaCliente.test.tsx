@@ -21,7 +21,7 @@ function montar() {
 describe('tour guiado da cliente', () => {
   it('vai do início ao fim: Clínicas, Agendamentos, Avisos e Perfil', async () => {
     const { onFim, user } = montar();
-    expect(screen.getByRole('heading', { name: 'Boas-vindas ao Vellora' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Boas-vindas ao Lembrê' })).toBeInTheDocument();
     for (const titulo of ['Clínicas', 'Agendamentos', 'Avisos', 'Perfil', 'Tudo pronto']) {
       await user.click(screen.getByRole('button', { name: 'Próximo' }));
       expect(screen.getByRole('heading', { name: titulo })).toBeInTheDocument();

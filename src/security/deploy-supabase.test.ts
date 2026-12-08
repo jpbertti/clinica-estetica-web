@@ -48,7 +48,7 @@ describe('workflow de deploy do Supabase', () => {
     expect(wf).toMatch(/concurrency:\s*\n\s+group: deploy-supabase\s*\n\s+cancel-in-progress: false/);
   });
 
-  it('aponta para o projeto vellora, com a CLI fixa', () => {
+  it('aponta para o projeto lembre, com a CLI fixa', () => {
     expect(wf).toMatch(/PROJECT_REF: hbvhrnapsfgvbiiiecgd/);
     const versoes = wf.match(/version: [^\n]+/g) ?? [];
     expect(versoes.length).toBeGreaterThan(0);

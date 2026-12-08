@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// A produção (projeto vellora) roda Postgres 17. O banco local, os testes do
+// A produção (projeto lembre) roda Postgres 17. O banco local, os testes do
 // CI e os testes de restauração precisam rodar na mesma versão.
 const PRODUCAO = 17;
 const raiz = join(__dirname, '../..');
