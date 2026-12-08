@@ -29,7 +29,7 @@ describe('health pública e monitor de disponibilidade', () => {
   it('o monitor agenda a verificação do site e da health, sem chave', () => {
     const wf = ler('.github/workflows/monitor.yml');
     expect(wf).toMatch(/schedule:\s*\n\s+- cron: '\*\/15 \* \* \* \*'/);
-    expect(wf).toMatch(/SITE_URL: https:\/\/bellora-xi\.vercel\.app/);
+    expect(wf).toMatch(/SITE_URL: https:\/\/lembre\.app\.br\n/);
     expect(wf).toMatch(/HEALTH_URL: https:\/\/hbvhrnapsfgvbiiiecgd\.supabase\.co\/functions\/v1\/health/);
     expect(wf).toMatch(/"status":"ok"/);
     expect(wf).not.toMatch(/secrets\./);

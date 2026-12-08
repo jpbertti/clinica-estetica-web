@@ -72,7 +72,7 @@ Sem elas, viram no-op — o app roda normal em dev. Helpers:
   `{"status":"ok"}` com HTTP 200, ou `degraded` com HTTP 503 se o banco cair. Ela
   não devolve mensagem de erro: o detalhe fica no log da função.
   URL: `https://hbvhrnapsfgvbiiiecgd.supabase.co/functions/v1/health`.
-- **`.github/workflows/monitor.yml`** confere o site (`https://bellora-xi.vercel.app`)
+- **`.github/workflows/monitor.yml`** confere o site (`https://lembre.app.br`)
   e a `health` a cada 15 minutos. Se falhar, o GitHub manda e-mail. É uma rede de
   segurança: o agendamento do GitHub pode atrasar e para após 60 dias sem atividade.
 - **Recomendado:** um monitor externo (UptimeRobot ou Better Stack, plano grátis,
