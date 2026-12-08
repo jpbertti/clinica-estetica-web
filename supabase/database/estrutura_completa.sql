@@ -11848,9 +11848,10 @@ SELECT cron.schedule('email_trial_acabando', '0 12 * * *',
 
 -- ----------------------------------------------------------------------------
 -- Boas-vindas da clínica à cliente nova: trg_email_boas_vindas_cliente em
--- clinica_clientes, quando ela entra pela página da clínica ('proprio'), pela
--- equipe ('cadastro_clinica') ou por pedido aceito ('convite'). 'legado' e
--- 'servidor' não mandam.
+-- clinica_clientes, quando a equipe cadastra a cliente ('cadastro_clinica') ou
+-- ela aceita o pedido de vínculo ('convite'). Quem entrou sozinha e agendou
+-- ('proprio') já recebeu a boas-vindas ao Lembrê (fim do arquivo) e a
+-- confirmação do agendamento. 'legado' e 'servidor' não mandam.
 --
 -- A importação por planilha também passa por cadastrar_cliente_clinica, mas não
 -- pode mandar centenas de e-mails de uma vez (o plano grátis do Resend manda
@@ -12018,5 +12019,48 @@ DROP TRIGGER IF EXISTS trg_email_boas_vindas_cliente ON public.clinica_clientes;
 CREATE TRIGGER trg_email_boas_vindas_cliente
     AFTER INSERT ON public.clinica_clientes
     FOR EACH ROW
-    WHEN (NEW.origem IN ('proprio', 'cadastro_clinica', 'convite'))
+    WHEN (NEW.origem IN ('cadastro_clinica', 'convite'))
     EXECUTE FUNCTION public.fn_email_boas_vindas_cliente();
+
+-- ----------------------------------------------------------------------------
+-- Boas-vindas ao Lembrê: trg_email_boas_vindas_conta em auth.users, para a
+-- cliente que criou a conta sozinha pelo app. Fala do sistema (conhecer as
+-- clínicas, fazer o primeiro agendamento), não de uma clínica.
+--
+-- Só conta criada pelo servidor de Auth (signUp, login com Google), que grava
+-- como supabase_auth_admin. As contas que a clínica cria, a do dono no
+-- cadastro de clínica e as importadas nascem no banco por
+-- fn_criar_usuario_auth, chamada pelas RPCs, e não entram aqui.
+-- Sai quando o e-mail está confirmado: na hora, enquanto a confirmação não é
+-- obrigatória; depois, quando ela clica no link.
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.fn_email_boas_vindas_conta()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF session_user = 'supabase_auth_admin'
+       AND NEW.email_confirmed_at IS NOT NULL
+       AND (TG_OP = 'INSERT' OR OLD.email_confirmed_at IS NULL) THEN
+        BEGIN
+            PERFORM public.invoke_edge_function('send-email', jsonb_build_object(
+                'tarefa',    'boas_vindas_conta',
+                'usuarioId', NEW.id
+            ));
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'fn_email_boas_vindas_conta: %', SQLERRM;
+        END;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.fn_email_boas_vindas_conta() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_email_boas_vindas_conta ON auth.users;
+CREATE TRIGGER trg_email_boas_vindas_conta
+    AFTER INSERT OR UPDATE OF email_confirmed_at ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.fn_email_boas_vindas_conta();

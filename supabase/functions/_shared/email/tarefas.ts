@@ -2,9 +2,12 @@
 // E-mails que o banco dispara pela send-email (fase 5, item 5.1). Sem Deno
 // (testado em src/edge/emailDisparos.test.ts).
 //
-//   boas_vindas_cliente: trigger em clinica_clientes, quando a cliente entra
-//     na clínica (pela página, pela equipe ou por pedido aceito); a
-//     importação por planilha não dispara.
+//   boas_vindas_conta: trigger em auth.users, quando a cliente cria a conta
+//     sozinha pelo app (e a confirma); apresenta o Lembrê.
+//   boas_vindas_cliente: trigger em clinica_clientes, quando a clínica
+//     cadastra a cliente ou ela aceita o pedido de vínculo; a importação por
+//     planilha não dispara. Quem entrou sozinha e agendou ('proprio') já
+//     recebeu a do Lembrê e a confirmação.
 //   agendamento_confirmado: trigger em agendamentos, quando o status vira
 //     'confirmado' num horário futuro.
 //   trial_acabando: cron diário; avisa nos dias de DIAS_AVISO_TRIAL antes do
@@ -15,10 +18,10 @@ import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios
 import { emailValido, type PedidoEmail } from './enviar.ts';
 import { diaSP } from './modelos.ts';
 
-export const TAREFAS = ['boas_vindas_cliente', 'agendamento_confirmado', 'trial_acabando'] as const;
+export const TAREFAS = ['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'trial_acabando'] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
-export const ORIGENS_BOAS_VINDAS = ['proprio', 'cadastro_clinica', 'convite'] as const;
+export const ORIGENS_BOAS_VINDAS = ['cadastro_clinica', 'convite'] as const;
 export type Tarefa = (typeof TAREFAS)[number];
 
 export function ehTarefa(v: unknown): v is Tarefa {
@@ -34,6 +37,22 @@ export type LinkApp = (caminho: string) => string;
 /** Dias de `de` até `ate` (AAAA-MM-DD). */
 export function diasEntre(de: string, ate: string): number {
   return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Boas-vindas ao Lembrê para a conta que a cliente criou; null se não é cliente ou falta e-mail. */
+export async function pedidoBoasVindasConta(
+  svc: SupabaseClient,
+  usuarioId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: perfil } = await svc.from('perfis').select('nome_completo, email, tipo').eq('id', usuarioId).maybeSingle();
+  if (!perfil?.email || perfil.tipo !== 'cliente') return null;
+  return {
+    para: perfil.email,
+    modelo: 'boas_vindas_conta',
+    dados: { nome: primeiroNome(perfil.nome_completo, 'cliente'), linkClinicas: linkApp('/clinicas') },
+    chave: `boas-vindas-conta:${usuarioId}`,
+  };
 }
 
 /**

@@ -15,7 +15,8 @@ Os modelos ficam em `_shared/email/`, separados por quem recebe:
 
 | `modelo` | Dados (`dados`) |
 |---|---|
-| `boas_vindas_cliente` | `nomeCliente`, `clinica`, `linkAgendar`; opcionais `endereco`, `linkCriarSenha` (cadastrada pela equipe: o botão leva a criar a senha) |
+| `boas_vindas_conta` (boas-vindas ao Lembrê) | `nome`, `linkClinicas`. Sai em nome do Lembrê, não de uma clínica |
+| `boas_vindas_cliente` (boas-vindas da clínica) | `nomeCliente`, `clinica`, `linkAgendar`; opcionais `endereco`, `linkCriarSenha` (cadastrada pela equipe: o botão leva a criar a senha) |
 | `agendamento_confirmado` | `nomeCliente`, `clinica`, `servico`, `inicio`, `linkAgendamentos`; opcionais `profissional`, `endereco` |
 | `recibo` | `nomeCliente`, `clinica`, `descricao`, `valor`, `pagoEm`; opcionais `formaPagamento`, `linkRecibo` |
 
@@ -39,7 +40,8 @@ Os modelos ficam em `_shared/email/`, separados por quem recebe:
 | Modelo | Onde | Quando |
 |---|---|---|
 | `boas_vindas` | `cadastrar-clinica` | logo depois de criar a conta |
-| `boas_vindas_cliente` | trigger `trg_email_boas_vindas_cliente` | a cliente entra na clínica pela página dela, pela equipe ou por pedido aceito. A importação por planilha não manda |
+| `boas_vindas_conta` | trigger `trg_email_boas_vindas_conta` em `auth.users` | a cliente cria a conta sozinha pelo app (signUp ou Google), com o e-mail confirmado. Contas criadas pela clínica, pelo cadastro de clínica ou pela importação não mandam |
+| `boas_vindas_cliente` | trigger `trg_email_boas_vindas_cliente` | a equipe cadastra a cliente, ou ela aceita o pedido de vínculo. Não sai no primeiro agendamento pela página da clínica (ela já recebeu a do Lembrê) nem na importação por planilha |
 | `fatura_assinatura` | `asaas-platform-webhook` | a cobrança da mensalidade chega pela primeira vez, pendente e fora do cartão |
 | `inadimplencia` | `asaas-platform-webhook` | a mensalidade vence (com a data do bloqueio) |
 | `recibo` | `asaas-webhook` | a primeira confirmação de um pagamento online da cliente |
@@ -53,6 +55,7 @@ cadastro, o webhook ou o agendamento seguem iguais, e o erro fica no log.
 
 - **De outra Edge Function:** use `avisarPorEmail` ou `avisarAdmins` de `_shared/email/servidor.ts`, sem passar por HTTP.
 - **Do banco:** `public.invoke_edge_function('send-email', ...)` com uma tarefa:
+  `{ "tarefa": "boas_vindas_conta", "usuarioId": "<uuid>" }`,
   `{ "tarefa": "boas_vindas_cliente", "clinicaId": "<uuid>", "clienteId": "<uuid>" }`,
   `{ "tarefa": "agendamento_confirmado", "agendamentoId": "<uuid>" }` ou `{ "tarefa": "trial_acabando" }`.
   A função lê os dados de novo no banco e responde `{ ok, enviados, pulados, falhas }`.

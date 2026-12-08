@@ -1,14 +1,20 @@
 // ============================================================================
 // E-mails para as CLIENTES das clínicas. O remetente leva o nome da clínica
-// ("Espaço Bella via Lembrê") e a resposta vai para o e-mail dela.
+// ("Espaço Bella via Lembrê") e a resposta vai para o e-mail dela; sem clínica
+// nos dados (boas_vindas_conta), sai em nome do Lembrê.
 // ============================================================================
 import { dataHoraBR, diaMesBR, linhaSe, valorBR, type Conteudo } from '../layout.ts';
 import type { Campo } from './campos.ts';
 
-export const MODELOS_CLIENTES = ['boas_vindas_cliente', 'agendamento_confirmado', 'recibo'] as const;
+export const MODELOS_CLIENTES = ['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo'] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
 export interface DadosClientes {
+  /** A cliente criou a conta sozinha, pelo app: apresenta o Lembrê. */
+  boas_vindas_conta: {
+    nome: string;
+    linkClinicas: string;
+  };
   /**
    * A cliente passou a ser cliente da clínica. Com `linkCriarSenha` (a equipe
    * cadastrou e a senha é aleatória), o botão leva a criar a senha.
@@ -42,6 +48,10 @@ export interface DadosClientes {
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
+  boas_vindas_conta: {
+    nome: { tipo: 'texto' },
+    linkClinicas: { tipo: 'link' },
+  },
   boas_vindas_cliente: {
     nomeCliente: { tipo: 'texto' },
     clinica: { tipo: 'texto' },
@@ -72,6 +82,27 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
 const rodape = (clinica: string) => `Você recebeu este e-mail porque tem um cadastro em ${clinica}.`;
 
 export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) => Conteudo } = {
+  boas_vindas_conta: (d) => ({
+    assunto: 'Boas-vindas ao Lembrê',
+    resumo: 'Encontre uma clínica e faça o seu primeiro agendamento.',
+    titulo: 'Boas-vindas ao Lembrê!',
+    paragrafos: [
+      `Olá, ${d.nome}! A sua conta no Lembrê está pronta.`,
+      'Aqui você encontra clínicas de estética, vê os serviços e os horários livres e agenda na hora, sem precisar ligar.',
+    ],
+    detalhes: [
+      ['1º passo', 'Escolha uma clínica'],
+      ['2º passo', 'Escolha o serviço e o horário'],
+      ['3º passo', 'Receba a confirmação por e-mail'],
+    ],
+    botao: { texto: 'Conhecer clínicas', link: d.linkClinicas },
+    observacoes: [
+      'Depois de agendar, você acompanha, remarca ou cancela os seus horários em "Minha agenda".',
+      'Se não foi você quem criou esta conta, ignore este e-mail.',
+    ],
+    rodape: 'Você recebeu este e-mail porque criou uma conta no Lembrê.',
+  }),
+
   boas_vindas_cliente: (d) => ({
     assunto: `Boas-vindas: ${d.clinica}`,
     resumo: d.linkCriarSenha ? 'Crie a sua senha para agendar pelo Lembrê.' : 'Agora você agenda os seus horários pelo Lembrê.',
