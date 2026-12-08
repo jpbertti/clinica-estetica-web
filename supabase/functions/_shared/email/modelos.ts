@@ -259,6 +259,8 @@ interface Conteudo {
 const COR = '#2F5E46';
 const MARCA = 'Lembrê';
 const SITE = 'lembre.app.br';
+/** Logo escrito (fundo preto: o cabeçalho do e-mail é preto para casar). */
+export const LOGO_URL = 'https://lembre.app.br/lembre-escrito.jpeg';
 
 function montarHtml(c: Conteudo): string {
   const e = escaparHtml;
@@ -289,7 +291,9 @@ function montarHtml(c: Conteudo): string {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(c.resumo)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:24px 32px;border-bottom:1px solid #e5e7eb;font-size:22px;font-weight:700;color:${COR}">${MARCA}</td></tr>
+<tr><td align="center" style="padding:20px 32px;background:#000000;border-radius:12px 12px 0 0">
+<img src="${LOGO_URL}" width="200" height="67" alt="${MARCA}" style="display:block;border:0;width:200px;height:auto;font-size:22px;font-weight:700;color:#1f7a4d">
+</td></tr>
 <tr><td style="padding:32px">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:30px;color:#111827">${e(c.titulo)}</h1>
 ${c.paragrafos.map(paragrafo).join('\n')}
@@ -333,7 +337,8 @@ const CONTEUDO: { [M in Modelo]: (d: DadosModelo[M]) => Conteudo } = {
     assunto: `Agendamento confirmado: ${d.servico} em ${diaMesBR(d.inicio)}`,
     resumo: `${d.clinica}, ${dataHoraBR(d.inicio)}.`,
     titulo: 'Seu horário está confirmado',
-    paragrafos: [`Olá, ${d.nomeCliente}! ${d.clinica} confirmou o seu agendamento.`],
+    // Sai quando a clínica confirma e quando a própria cliente confirma pelo lembrete.
+    paragrafos: [`Olá, ${d.nomeCliente}! O seu agendamento em ${d.clinica} está confirmado.`],
     detalhes: [
       ['Serviço', d.servico],
       ['Quando', dataHoraBR(d.inicio)],
