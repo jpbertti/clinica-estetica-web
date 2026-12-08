@@ -218,6 +218,23 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [ ] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
   - SMTP do Auth (pré-requisito do 1.2)
   - Edge Function `send-email` com modelos: boas-vindas, confirmação de agendamento, recibo, fatura da assinatura, aviso de inadimplência e trial acabando
+  - Feito em 08/12 (a função e os modelos):
+    - `_shared/email/modelos.ts`: os 6 modelos, com validação dos dados, escape no HTML, link só https e data no fuso de São Paulo.
+    - `_shared/email/enviar.ts`: envio pela API do Resend, com `Idempotency-Key` (`chave`) e sem enviar para `@importado.invalid`. As outras funções importam direto.
+    - `send-email`: só chamada interna (service_role ou `CRON_SECRET`). Configuração em `supabase/functions/send-email/README.md`.
+  - Disparos ligados (08/12):
+    - Boas-vindas no `cadastrar-clinica`.
+    - Fatura (nova, fora do cartão) e inadimplência no `asaas-platform-webhook`.
+    - Recibo no `asaas-webhook`, na primeira confirmação.
+    - Boas-vindas ao Lembrê para a cliente que cria a conta sozinha (conhecer clínicas, primeiro agendamento): trigger `trg_email_boas_vindas_conta` em `auth.users`, só para contas do servidor de Auth, com o e-mail confirmado.
+    - Boas-vindas da clínica à cliente: trigger `trg_email_boas_vindas_cliente` em `clinica_clientes` (origem `cadastro_clinica` ou `convite`). Cadastrada pela equipe, o botão leva a criar a senha. A importação por planilha não manda (`importar_clientes` liga `lembre.importando_clientes`).
+    - Confirmação de agendamento: trigger `trg_email_agendamento_confirmado`. Trial acabando: cron `email_trial_acabando`, 3 e 1 dia antes. Os dois estão na migration `20261208000000_email_transacional.sql`.
+  - O `RESEND_API_KEY` está nos secrets de produção (08/12).
+  - Modelos separados por quem recebe (`modelos/clientes.ts` e `modelos/clinicas.ts`), com o logo escrito no topo. Os e-mails do login (confirmação, redefinir senha e troca de e-mail) estão em `supabase/templates/`, gerados de `_shared/email/auth.ts`.
+  - Turnstile com `lembre.app.br` e as Redirect URLs do Auth: feitos pelo usuário em 08/12.
+  - Falta:
+    - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`) e o deploy.
+    - No painel do Supabase: o SMTP do Resend, os 3 modelos do login e a confirmação de e-mail obrigatória (passos no README da `send-email`).
 - [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço
   - Emitir depois do pagamento e guardar o PDF e o XML

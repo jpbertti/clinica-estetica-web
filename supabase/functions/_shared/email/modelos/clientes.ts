@@ -1,0 +1,159 @@
+// ============================================================================
+// E-mails para as CLIENTES das clínicas. O remetente leva o nome da clínica
+// ("Espaço Bella via Lembrê") e a resposta vai para o e-mail dela; sem clínica
+// nos dados (boas_vindas_conta), sai em nome do Lembrê.
+// ============================================================================
+import { dataHoraBR, diaMesBR, linhaSe, valorBR, type Conteudo } from '../layout.ts';
+import type { Campo } from './campos.ts';
+
+export const MODELOS_CLIENTES = ['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo'] as const;
+export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
+
+export interface DadosClientes {
+  /** A cliente criou a conta sozinha, pelo app: apresenta o Lembrê. */
+  boas_vindas_conta: {
+    nome: string;
+    linkClinicas: string;
+  };
+  /**
+   * A cliente passou a ser cliente da clínica. Com `linkCriarSenha` (a equipe
+   * cadastrou e a senha é aleatória), o botão leva a criar a senha.
+   */
+  boas_vindas_cliente: {
+    nomeCliente: string;
+    clinica: string;
+    endereco?: string;
+    linkAgendar: string;
+    linkCriarSenha?: string;
+  };
+  agendamento_confirmado: {
+    nomeCliente: string;
+    clinica: string;
+    servico: string;
+    profissional?: string;
+    inicio: string;
+    endereco?: string;
+    linkAgendamentos: string;
+  };
+  /** Não é nota fiscal. */
+  recibo: {
+    nomeCliente: string;
+    clinica: string;
+    descricao: string;
+    valor: number;
+    pagoEm: string;
+    formaPagamento?: string;
+    linkRecibo?: string;
+  };
+}
+
+export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
+  boas_vindas_conta: {
+    nome: { tipo: 'texto' },
+    linkClinicas: { tipo: 'link' },
+  },
+  boas_vindas_cliente: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    endereco: { tipo: 'texto', opcional: true },
+    linkAgendar: { tipo: 'link' },
+    linkCriarSenha: { tipo: 'link', opcional: true },
+  },
+  agendamento_confirmado: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    servico: { tipo: 'texto' },
+    profissional: { tipo: 'texto', opcional: true },
+    inicio: { tipo: 'dataHora' },
+    endereco: { tipo: 'texto', opcional: true },
+    linkAgendamentos: { tipo: 'link' },
+  },
+  recibo: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    descricao: { tipo: 'texto' },
+    valor: { tipo: 'valor' },
+    pagoEm: { tipo: 'dataHora' },
+    formaPagamento: { tipo: 'texto', opcional: true },
+    linkRecibo: { tipo: 'link', opcional: true },
+  },
+};
+
+const rodape = (clinica: string) => `Você recebeu este e-mail porque tem um cadastro em ${clinica}.`;
+
+export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) => Conteudo } = {
+  boas_vindas_conta: (d) => ({
+    assunto: 'Boas-vindas ao Lembrê',
+    resumo: 'Encontre uma clínica e faça o seu primeiro agendamento.',
+    titulo: 'Boas-vindas ao Lembrê!',
+    paragrafos: [
+      `Olá, ${d.nome}! A sua conta no Lembrê está pronta.`,
+      'Aqui você encontra clínicas de estética, vê os serviços e os horários livres e agenda na hora, sem precisar ligar.',
+    ],
+    detalhes: [
+      ['1º passo', 'Escolha uma clínica'],
+      ['2º passo', 'Escolha o serviço e o horário'],
+      ['3º passo', 'Receba a confirmação por e-mail'],
+    ],
+    botao: { texto: 'Conhecer clínicas', link: d.linkClinicas },
+    observacoes: [
+      'Depois de agendar, você acompanha, remarca ou cancela os seus horários em "Minha agenda".',
+      'Se não foi você quem criou esta conta, ignore este e-mail.',
+    ],
+    rodape: 'Você recebeu este e-mail porque criou uma conta no Lembrê.',
+  }),
+
+  boas_vindas_cliente: (d) => ({
+    assunto: `Boas-vindas: ${d.clinica}`,
+    resumo: d.linkCriarSenha ? 'Crie a sua senha para agendar pelo Lembrê.' : 'Agora você agenda os seus horários pelo Lembrê.',
+    titulo: 'Boas-vindas!',
+    paragrafos: [
+      d.linkCriarSenha
+        ? `Olá, ${d.nomeCliente}! A clínica criou o seu cadastro no Lembrê. Com ele você agenda, remarca e acompanha os seus horários.`
+        : `Olá, ${d.nomeCliente}! Agora você agenda, remarca e acompanha os seus horários pelo Lembrê.`,
+    ],
+    detalhes: [['Clínica', d.clinica], ...linhaSe('Endereço', d.endereco)],
+    botao: d.linkCriarSenha
+      ? { texto: 'Criar minha senha', link: d.linkCriarSenha }
+      : { texto: 'Agendar horário', link: d.linkAgendar },
+    observacoes: d.linkCriarSenha
+      ? ['Na tela que abrir, informe este e-mail para receber o link de criar a senha. Depois é só entrar e agendar os seus horários.']
+      : ['Se não foi você quem se cadastrou, ignore este e-mail.'],
+    rodape: rodape(d.clinica),
+  }),
+
+  // Sai quando a clínica confirma e quando a própria cliente confirma pelo lembrete.
+  agendamento_confirmado: (d) => ({
+    assunto: `Agendamento confirmado: ${d.servico} em ${diaMesBR(d.inicio)}`,
+    resumo: `${d.clinica}, ${dataHoraBR(d.inicio)}.`,
+    titulo: 'Seu horário está confirmado',
+    paragrafos: [`Olá, ${d.nomeCliente}! O seu agendamento está confirmado.`],
+    detalhes: [
+      ['Serviço', d.servico],
+      ['Data e hora', dataHoraBR(d.inicio)],
+      ['Clínica', d.clinica],
+      ...linhaSe('Profissional', d.profissional),
+      ...linhaSe('Endereço', d.endereco),
+    ],
+    botao: { texto: 'Ver meus agendamentos', link: d.linkAgendamentos },
+    observacoes: ['Se precisar remarcar ou cancelar, use o botão acima ou fale com a clínica.'],
+    rodape: rodape(d.clinica),
+  }),
+
+  recibo: (d) => ({
+    assunto: `Recibo de pagamento: ${d.clinica}`,
+    resumo: `${valorBR(d.valor)} em ${dataHoraBR(d.pagoEm)}.`,
+    titulo: 'Pagamento recebido',
+    paragrafos: [`Olá, ${d.nomeCliente}! O seu pagamento foi registrado. Guarde este e-mail como recibo.`],
+    detalhes: [
+      ['Clínica', d.clinica],
+      ['Descrição', d.descricao],
+      ['Valor', valorBR(d.valor)],
+      ['Data e hora', dataHoraBR(d.pagoEm)],
+      ...linhaSe('Forma de pagamento', d.formaPagamento),
+    ],
+    ...(d.linkRecibo ? { botao: { texto: 'Ver recibo', link: d.linkRecibo } } : {}),
+    observacoes: ['Este recibo não substitui a nota fiscal.'],
+    rodape: rodape(d.clinica),
+  }),
+};

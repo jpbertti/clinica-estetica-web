@@ -1,0 +1,493 @@
+// Fase 5, item 5.1: quando cada e-mail transacional sai e com que dados.
+// Os módulos de _shared/email rodam com um Supabase falso; os pontos que só
+// existem em index.ts (Deno) são conferidos pelo código-fonte.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { adminsDaClinica, primeiroNome } from '../../supabase/functions/_shared/email/destinatarios.ts';
+import { pedidoRecibo } from '../../supabase/functions/_shared/email/recibo.ts';
+import {
+  diasEntre,
+  pedidoBoasVindasCliente,
+  pedidoBoasVindasConta,
+  pedidoConfirmacao,
+  pedidosTrialAcabando,
+} from '../../supabase/functions/_shared/email/tarefas.ts';
+import { dataBR, validarDados } from '../../supabase/functions/_shared/email/modelos.ts';
+import { processarEmail } from '../../supabase/functions/send-email/handler.ts';
+import { processarWebhook, type DepsWebhook } from '../../supabase/functions/asaas-webhook/handler.ts';
+import { supabaseFalso } from '@/test/supabaseFalso';
+
+const CLINICA = '11111111-2222-4333-8444-555555555555';
+const AG = '33333333-4444-4555-8666-777777777777';
+const AGORA = new Date('2026-12-08T15:00:00Z'); // 08/12 12h em São Paulo
+const link = (c: string) => `https://lembre.app.br${c}`;
+
+const raiz = join(__dirname, '../..');
+const ler = (p: string) => readFileSync(join(raiz, p), 'utf8');
+
+function banco(extra: Record<string, Record<string, unknown>[]> = {}) {
+  return supabaseFalso({
+    clinicas: [
+      {
+        id: CLINICA,
+        nome_comercial: 'Espaço Bella',
+        slug: 'espaco-bella',
+        email_contato: 'contato@bella.com.br',
+        endereco: 'Rua das Flores, 10',
+      },
+    ],
+    profissional_clinicas: [
+      { profissional_id: 'adm-1', clinica_id: CLINICA, papel: 'admin', ativo: true },
+      { profissional_id: 'adm-2', clinica_id: CLINICA, papel: 'admin', ativo: true },
+      { profissional_id: 'adm-inativo', clinica_id: CLINICA, papel: 'admin', ativo: false },
+      { profissional_id: 'prof-1', clinica_id: CLINICA, papel: 'profissional', ativo: true },
+    ],
+    perfis: [
+      { id: 'adm-1', nome_completo: 'Ana Paula Souza', email: 'ana@bella.com.br' },
+      { id: 'adm-2', nome_completo: 'Bia', email: null },
+      { id: 'adm-inativo', nome_completo: 'Ex Admin', email: 'ex@bella.com.br' },
+      { id: 'prof-1', nome_completo: 'Júlia Lima', email: 'julia@bella.com.br' },
+      { id: 'cli-1', nome_completo: 'Carla Dias', email: 'carla@exemplo.com', tipo: 'cliente' },
+    ],
+    servicos: [{ id: 'srv-1', nome: 'Limpeza de pele' }],
+    ...extra,
+  });
+}
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('destinatários', () => {
+  it('primeiro nome, com padrão quando não há nome', () => {
+    expect(primeiroNome('  Ana Paula Souza ')).toBe('Ana');
+    expect(primeiroNome(null)).toBe('equipe');
+    expect(primeiroNome('', 'cliente')).toBe('cliente');
+  });
+
+  it('só admins ativos e com e-mail', async () => {
+    const { svc } = banco();
+    expect(await adminsDaClinica(svc as never, CLINICA)).toEqual([{ id: 'adm-1', email: 'ana@bella.com.br', nome: 'Ana' }]);
+  });
+
+  it('dataBR de um timestamptz usa o dia de São Paulo', () => {
+    expect(dataBR('2027-01-08T02:00:00+00:00')).toBe('07/01/2027');
+    expect(dataBR('2027-01-08')).toBe('08/01/2027');
+  });
+});
+
+describe('recibo', () => {
+  const tx = (extra: Record<string, unknown> = {}) => ({
+    pagamentos_transacoes: [
+      {
+        id: 'tx-1',
+        clinica_id: CLINICA,
+        agendamento_id: AG,
+        cliente_id: 'cli-1',
+        metodo: 'cartao_credito',
+        tipo: 'total',
+        parcelas: 3,
+        valor: 180,
+        ...extra,
+      },
+    ],
+    agendamentos: [{ id: AG, cliente_id: 'cli-1', servico_id: 'srv-1' }],
+  });
+
+  it('para a cliente, com serviço, valor, forma e resposta para a clínica', async () => {
+    const { svc } = banco(tx());
+    const pedido = await pedidoRecibo(svc as never, 'tx-1', AGORA);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'recibo',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        descricao: 'Limpeza de pele',
+        valor: 180,
+        pagoEm: AGORA.toISOString(),
+        formaPagamento: 'Cartão de crédito em 3x',
+      },
+      chave: 'recibo:tx-1',
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('recibo', pedido!.dados).ok).toBe(true);
+  });
+
+  it('sinal aparece na descrição; Pix sem parcelas', async () => {
+    const { svc } = banco(tx({ tipo: 'sinal', metodo: 'pix', parcelas: 1 }));
+    const pedido = await pedidoRecibo(svc as never, 'tx-1', AGORA);
+    expect(pedido?.dados).toMatchObject({ descricao: 'Sinal: Limpeza de pele', formaPagamento: 'Pix' });
+  });
+
+  it('sem cliente com e-mail: não monta', async () => {
+    const { svc, tabelas } = banco(tx());
+    tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoRecibo(svc as never, 'tx-1', AGORA)).toBeNull();
+  });
+});
+
+describe('recibo no asaas-webhook', () => {
+  const TOKEN = 'token-da-clinica-com-32-caracteres';
+
+  function webhook(statusTx: string) {
+    const b = supabaseFalso(
+      {
+        ...banco().tabelas,
+        pagamentos_transacoes: [
+          {
+            id: 'tx-1',
+            provedor: 'asaas',
+            clinica_id: CLINICA,
+            gateway_payment_id: 'pay-1',
+            agendamento_id: AG,
+            cliente_id: 'cli-1',
+            metodo: 'pix',
+            tipo: 'total',
+            parcelas: 1,
+            valor: 200,
+            status: statusTx,
+          },
+        ],
+        agendamentos: [{ id: AG, cliente_id: 'cli-1', servico_id: 'srv-1' }],
+      },
+      {
+        rpc: {
+          pagamento_segredos: () => ({ data: { webhook_token: TOKEN, chave_api: 'k', ambiente: 'producao' }, error: null }),
+          fn_pagamento_confirmar: () => ({ data: true, error: null }),
+        },
+      },
+    );
+    const avisar = vi.fn(async (_pedido: unknown) => ({ ok: true }));
+    const deps: DepsWebhook = {
+      svc: b.svc as never,
+      getPayment: vi.fn(async () => ({ id: 'pay-1', status: 'RECEIVED', value: 200 })) as never,
+      getInvoice: vi.fn() as never,
+      avisar,
+      agora: () => AGORA,
+    };
+    const req = new Request(`https://fn.local/asaas-webhook?c=${CLINICA}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'asaas-access-token': TOKEN },
+      body: JSON.stringify({ id: 'evt-1', event: 'PAYMENT_RECEIVED', payment: { id: 'pay-1' } }),
+    });
+    return { deps, req, avisar };
+  }
+
+  it('primeira confirmação: manda o recibo', async () => {
+    const { deps, req, avisar } = webhook('pendente');
+    const r = await processarWebhook(req, deps);
+    expect(r.status).toBe(200);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    expect(avisar.mock.calls[0][0]).toMatchObject({ para: 'carla@exemplo.com', modelo: 'recibo', chave: 'recibo:tx-1' });
+  });
+
+  it('transação já confirmada: não manda de novo', async () => {
+    const { deps, req, avisar } = webhook('confirmado');
+    await processarWebhook(req, deps);
+    expect(avisar).not.toHaveBeenCalled();
+  });
+
+  it('erro no e-mail não vira 500 (o Asaas reenviaria um pagamento já gravado)', async () => {
+    const { deps, req, avisar } = webhook('pendente');
+    avisar.mockRejectedValueOnce(new Error('Resend fora do ar'));
+    const r = await processarWebhook(req, deps);
+    expect(r.status).toBe(200);
+  });
+});
+
+describe('boas-vindas ao Lembrê (conta criada pela própria cliente)', () => {
+  it('fala do sistema e leva a conhecer as clínicas', async () => {
+    const { svc } = banco();
+    const pedido = await pedidoBoasVindasConta(svc as never, 'cli-1', link);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'boas_vindas_conta',
+      dados: { nome: 'Carla', linkClinicas: 'https://lembre.app.br/clinicas' },
+      chave: 'boas-vindas-conta:cli-1',
+    });
+    expect(validarDados('boas_vindas_conta', pedido!.dados).ok).toBe(true);
+  });
+
+  it.each([
+    ['conta da equipe', 'prof-1'],
+    ['conta que não existe', 'ninguem'],
+  ])('%s: nada sai', async (_caso, id) => {
+    const { svc } = banco();
+    expect(await pedidoBoasVindasConta(svc as never, id, link)).toBeNull();
+  });
+});
+
+describe('boas-vindas da clínica', () => {
+  const vinculo = (origem: string) => ({ clinica_clientes: [{ clinica_id: CLINICA, cliente_id: 'cli-1', origem }] });
+
+  it('aceitou o pedido da clínica (convite): com o link de agendar', async () => {
+    const { svc } = banco(vinculo('convite'));
+    const pedido = await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'boas_vindas_cliente',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        endereco: 'Rua das Flores, 10',
+        linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+      },
+      chave: `boas-vindas-cliente:${CLINICA}:cli-1`,
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('boas_vindas_cliente', pedido!.dados).ok).toBe(true);
+  });
+
+  it('cadastrada pela equipe: leva a criar a senha', async () => {
+    const { svc } = banco(vinculo('cadastro_clinica'));
+    const pedido = await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link);
+    expect(pedido?.dados).toMatchObject({ linkCriarSenha: 'https://lembre.app.br/esqueci-senha' });
+  });
+
+  it.each([
+    // Entrou sozinha e agendou: já recebeu a do Lembrê e a confirmação.
+    ['primeiro agendamento pela página (proprio)', vinculo('proprio')],
+    ['vínculo antigo (legado)', vinculo('legado')],
+    ['vínculo criado pelo servidor', vinculo('servidor')],
+    ['sem vínculo', {}],
+  ])('%s: nada sai', async (_caso, extra) => {
+    const { svc } = banco(extra);
+    expect(await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link)).toBeNull();
+  });
+});
+
+describe('confirmação de agendamento', () => {
+  const ag = (extra: Record<string, unknown> = {}) => ({
+    agendamentos: [
+      {
+        id: AG,
+        clinica_id: CLINICA,
+        cliente_id: 'cli-1',
+        profissional_id: 'prof-1',
+        servico_id: 'srv-1',
+        data_hora: '2026-12-15T17:30:00+00:00',
+        status: 'confirmado',
+        ...extra,
+      },
+    ],
+  });
+
+  it('horário futuro confirmado: e-mail para a cliente com profissional, endereço e chave do horário', async () => {
+    const { svc } = banco(ag());
+    const pedido = await pedidoConfirmacao(svc as never, AG, AGORA, link);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'agendamento_confirmado',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        servico: 'Limpeza de pele',
+        profissional: 'Júlia Lima',
+        inicio: '2026-12-15T17:30:00.000Z',
+        endereco: 'Rua das Flores, 10',
+        linkAgendamentos: 'https://lembre.app.br/agenda',
+      },
+      chave: `confirmacao:${AG}:${Date.parse('2026-12-15T17:30:00Z')}`,
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('agendamento_confirmado', pedido!.dados).ok).toBe(true);
+  });
+
+  it.each([
+    ['ainda pendente', { status: 'pendente' }],
+    ['cancelado', { status: 'cancelado' }],
+    ['horário que já passou', { data_hora: '2026-12-08T14:00:00+00:00' }],
+  ])('%s: nada sai', async (_caso, extra) => {
+    const { svc } = banco(ag(extra));
+    expect(await pedidoConfirmacao(svc as never, AG, AGORA, link)).toBeNull();
+  });
+});
+
+describe('fim do teste', () => {
+  const trial = (linhas: Record<string, unknown>[]) => ({ assinaturas_clinicas: linhas.map((l) => ({ status: 'trial', ...l })) });
+
+  it('dias entre datas', () => {
+    expect(diasEntre('2026-12-08', '2026-12-11')).toBe(3);
+    expect(diasEntre('2026-12-31', '2027-01-01')).toBe(1);
+  });
+
+  it('avisa 3 e 1 dia antes, no dia de São Paulo, um e-mail por admin', async () => {
+    // 12/12 02h UTC ainda é 11/12 em São Paulo: faltam 3 dias.
+    const { svc } = banco(trial([{ clinica_id: CLINICA, trial_ate: '2026-12-12T02:00:00+00:00', gateway_subscription_id: null }]));
+    const pedidos = await pedidosTrialAcabando(svc as never, AGORA, link);
+    expect(pedidos).toEqual([
+      {
+        para: 'ana@bella.com.br',
+        modelo: 'trial_acabando',
+        dados: {
+          nome: 'Ana',
+          clinica: 'Espaço Bella',
+          trialAte: '2026-12-11',
+          diasRestantes: 3,
+          linkAssinatura: 'https://lembre.app.br/admin/assinatura/planos',
+        },
+        chave: `trial:${CLINICA}:2026-12-11:3:adm-1`,
+      },
+    ]);
+  });
+
+  it.each([
+    ['faltam 2 dias', { trial_ate: '2026-12-10T12:00:00+00:00' }],
+    ['já escolheu plano', { trial_ate: '2026-12-11T12:00:00+00:00', gateway_subscription_id: 'sub_1' }],
+    ['sem data de fim', { trial_ate: null }],
+  ])('%s: nada sai', async (_caso, extra) => {
+    const { svc } = banco(trial([{ clinica_id: CLINICA, gateway_subscription_id: null, ...extra }]));
+    expect(await pedidosTrialAcabando(svc as never, AGORA, link)).toEqual([]);
+  });
+});
+
+describe('send-email com tarefa (chamada pelo banco)', () => {
+  const deps = (svc: unknown, fetchFalso: ReturnType<typeof vi.fn>) => ({
+    segredos: { cronSecret: 'segredo-cron' },
+    envio: { apiKey: 're_teste', remetente: 'naoresponda@lembre.app.br', fetch: fetchFalso as never },
+    svc: svc as never,
+    linkApp: link,
+    agora: () => AGORA,
+  });
+  const pedido = (corpo: unknown) =>
+    new Request('https://x/send-email', {
+      method: 'POST',
+      headers: { 'x-cron-secret': 'segredo-cron', 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+
+  it('agendamento_confirmado: lê o agendamento e envia', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_1"}', { status: 200 }));
+    const { svc } = banco({
+      agendamentos: [
+        {
+          id: AG,
+          clinica_id: CLINICA,
+          cliente_id: 'cli-1',
+          profissional_id: 'prof-1',
+          servico_id: 'srv-1',
+          data_hora: '2026-12-15T17:30:00+00:00',
+          status: 'confirmado',
+        },
+      ],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'agendamento_confirmado', agendamentoId: AG }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.to).toEqual(['carla@exemplo.com']);
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+  });
+
+  it('boas_vindas_cliente: lê o vínculo e envia', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_3"}', { status: 200 }));
+    const CLIENTE = '44444444-5555-4666-8777-888888888888';
+    const { svc, tabelas } = banco({ clinica_clientes: [{ clinica_id: CLINICA, cliente_id: CLIENTE, origem: 'convite' }] });
+    tabelas.perfis.push({ id: CLIENTE, nome_completo: 'Duda Reis', email: 'duda@exemplo.com' });
+    const r = await processarEmail(
+      pedido({ tarefa: 'boas_vindas_cliente', clinicaId: CLINICA, clienteId: CLIENTE }),
+      deps(svc, fetchFalso),
+    );
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    expect((await processarEmail(pedido({ tarefa: 'boas_vindas_cliente', clinicaId: CLINICA }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('boas_vindas_conta: sai em nome do Lembrê, não de uma clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_4"}', { status: 200 }));
+    const USUARIO = '55555555-6666-4777-8888-999999999999';
+    const { svc, tabelas } = banco();
+    tabelas.perfis.push({ id: USUARIO, nome_completo: 'Duda Reis', email: 'duda@exemplo.com', tipo: 'cliente' });
+    const r = await processarEmail(pedido({ tarefa: 'boas_vindas_conta', usuarioId: USUARIO }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Boas-vindas ao Lembrê');
+    expect((await processarEmail(pedido({ tarefa: 'boas_vindas_conta', usuarioId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('tarefa desconhecida ou id inválido: 400', async () => {
+    const fetchFalso = vi.fn();
+    const { svc } = banco();
+    expect((await processarEmail(pedido({ tarefa: 'spam' }), deps(svc, fetchFalso))).status).toBe(400);
+    expect(
+      (await processarEmail(pedido({ tarefa: 'agendamento_confirmado', agendamentoId: 'x' }), deps(svc, fetchFalso))).status,
+    ).toBe(400);
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it('trial_acabando: um envio que falha não para os outros', async () => {
+    const fetchFalso = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('erro', { status: 500 }))
+      .mockResolvedValueOnce(new Response('{"id":"em_2"}', { status: 200 }));
+    const { svc } = banco({
+      assinaturas_clinicas: [
+        { clinica_id: CLINICA, status: 'trial', trial_ate: '2026-12-11T12:00:00+00:00', gateway_subscription_id: null },
+        { clinica_id: CLINICA, status: 'trial', trial_ate: '2026-12-09T12:00:00+00:00', gateway_subscription_id: null },
+      ],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'trial_acabando' }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 1 });
+  });
+});
+
+describe('disparos ligados nas funções e no banco', () => {
+  it('cadastro de clínica manda as boas-vindas depois de criar a conta', () => {
+    const fn = ler('supabase/functions/cadastrar-clinica/index.ts');
+    const depoisDoCadastro = fn.slice(fn.indexOf("svc.rpc('register_clinic_owner'"));
+    expect(depoisDoCadastro).toMatch(/avisarPorEmail\(\{[\s\S]*modelo: 'boas_vindas'[\s\S]*chave: `boas-vindas:\$\{data\?\.clinica_id\}`/);
+  });
+
+  it('webhook da plataforma: fatura nova (fora do cartão) e inadimplência', () => {
+    const fn = ler('supabase/functions/asaas-platform-webhook/index.ts');
+    expect(fn).toMatch(/!faturaAnterior && st === 'PENDING' && p\.billingType !== 'CREDIT_CARD'/);
+    expect(fn).toMatch(/avisarAdmins\(svc, clinicaId, 'fatura_assinatura', `fatura:\$\{p\.id\}`/);
+    const vencido = fn.slice(fn.indexOf('} else if (isOverdue) {'), fn.indexOf('} else if (isRefund) {'));
+    expect(vencido).toMatch(/avisarAdmins\(svc, clinicaId, 'inadimplencia', `inadimplencia:\$\{p\.id\}`/);
+  });
+
+  it('webhook da clínica liga o envio do recibo', () => {
+    expect(ler('supabase/functions/asaas-webhook/index.ts')).toMatch(/avisar: avisarPorEmail/);
+  });
+
+  it('migration: trigger da confirmação e cron do fim do teste, espelhados na estrutura', () => {
+    const mig = ler('supabase/migrations/20261208000000_email_transacional.sql');
+    expect(mig).toMatch(/AFTER INSERT OR UPDATE OF status, data_hora ON public\.agendamentos/);
+    expect(mig).toMatch(/NEW\.status = 'confirmado'\s+AND NEW\.data_hora > now\(\)/);
+    expect(mig).toMatch(/EXCEPTION WHEN OTHERS THEN/);
+    expect(mig).toMatch(/REVOKE ALL ON FUNCTION public\.fn_email_agendamento_confirmado\(\) FROM PUBLIC, anon, authenticated/);
+    expect(mig).toMatch(/cron\.schedule\('email_trial_acabando', '0 12 \* \* \*'/);
+    const est = ler('supabase/database/estrutura_completa.sql');
+    expect(est).toContain('-- >>> 20261208000000_email_transacional.sql');
+    expect(est).toContain('trg_email_agendamento_confirmado');
+    expect(est).toContain('trg_email_boas_vindas_cliente');
+  });
+
+  it('migration: boas-vindas ao Lembrê só na conta que a cliente criou pelo app, já confirmada', () => {
+    const mig = ler('supabase/migrations/20261208000000_email_transacional.sql');
+    expect(mig).toMatch(/AFTER INSERT OR UPDATE OF email_confirmed_at ON auth\.users/);
+    const fn = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_email_boas_vindas_conta'));
+    // Contas da clínica, do cadastro de clínica e da importação são criadas no
+    // banco (fn_criar_usuario_auth), não pelo servidor de Auth.
+    expect(fn).toMatch(/session_user = 'supabase_auth_admin'/);
+    expect(fn).toMatch(/NEW\.email_confirmed_at IS NOT NULL\s+AND \(TG_OP = 'INSERT' OR OLD\.email_confirmed_at IS NULL\)/);
+    expect(fn).toMatch(/'tarefa',\s+'boas_vindas_conta'/);
+    expect(mig).toMatch(/REVOKE ALL ON FUNCTION public\.fn_email_boas_vindas_conta\(\) FROM PUBLIC, anon, authenticated/);
+    expect(ler('supabase/database/estrutura_completa.sql')).toContain('trg_email_boas_vindas_conta');
+  });
+
+  it('migration: boas-vindas da clínica só quando ela cadastrou ou o pedido foi aceito, e nunca na importação', () => {
+    const mig = ler('supabase/migrations/20261208000000_email_transacional.sql');
+    expect(mig).toMatch(
+      /AFTER INSERT ON public\.clinica_clientes\s+FOR EACH ROW\s+WHEN \(NEW\.origem IN \('cadastro_clinica', 'convite'\)\)/,
+    );
+    expect(mig).toMatch(/current_setting\('lembre\.importando_clientes', true\), ''\) <> 'on'/);
+    // A importação liga o sinal antes de cadastrar a primeira cliente.
+    const importar = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.importar_clientes'));
+    expect(importar.indexOf("set_config('lembre.importando_clientes', 'on', true)")).toBeGreaterThan(0);
+    expect(importar.indexOf("set_config('lembre.importando_clientes'")).toBeLessThan(
+      importar.indexOf('public.cadastrar_cliente_clinica('),
+    );
+  });
+});

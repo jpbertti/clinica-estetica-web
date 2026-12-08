@@ -11,6 +11,8 @@ import { markAppointmentPaid, markAppointmentRefunded } from '../_shared/appoint
 import { valorRecebidoCobre } from '../_shared/pagamentoCliente.ts';
 import { isPaidStatus, isRefundStatus, safeEqual } from '../_shared/asaas.ts';
 import { aplicarNota } from '../_shared/nfse.ts';
+import type { PedidoEmail } from '../_shared/email/enviar.ts';
+import { pedidoRecibo } from '../_shared/email/recibo.ts';
 import type { EventoAsaas, SegredosPagamento, SupabaseClient } from '../_shared/tipos.ts';
 
 /** O que a função usa de fora. */
@@ -21,6 +23,10 @@ export type DepsWebhook = {
   getPayment: typeof Asaas.getPayment;
   /** Consulta da nota fiscal no Asaas (item 5.2). */
   getInvoice: typeof Asaas.consultarNota;
+  /** Envia um e-mail (item 5.1); sem ele, nenhum recibo sai. Nunca deve lançar. */
+  avisar?: (pedido: PedidoEmail) => Promise<unknown>;
+  /** Relógio (os testes fixam a data). */
+  agora?: () => Date;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -107,6 +113,7 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
       if (tx.status !== 'confirmado') {
         // Marca a transação e aplica no agendamento (só se ainda estiver ativo).
         await markAppointmentPaid(svc, tx.id);
+        await enviarRecibo(deps, tx.id);
       }
     } else if (isRefundStatus(status)) {
       // Desfaz o pagamento do agendamento, o caixa e os pontos.
@@ -123,6 +130,20 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
     await svc.from('asaas_webhook_eventos').delete().eq('evento_id', `c:${eventoId}`);
     console.error('[asaas-webhook] erro', e);
     return json({ error: 'processing_failed' }, 500);
+  }
+}
+
+/**
+ * Recibo por e-mail para a cliente (item 5.1). Só na primeira confirmação; erro
+ * aqui não devolve 500 (o Asaas reenviaria e o pagamento já está gravado).
+ */
+async function enviarRecibo(deps: DepsWebhook, txId: string): Promise<void> {
+  if (!deps.avisar) return;
+  try {
+    const pedido = await pedidoRecibo(deps.svc, txId, (deps.agora ?? (() => new Date()))());
+    if (pedido) await deps.avisar(pedido);
+  } catch (e) {
+    console.error('[asaas-webhook] recibo', e instanceof Error ? e.message : String(e));
   }
 }
 

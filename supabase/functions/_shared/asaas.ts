@@ -35,6 +35,8 @@ export interface AsaasPayment {
   installment?: string | null;
   installmentValue?: number | null;
   dueDate?: string | null;
+  /** BOLETO, CREDIT_CARD, PIX ou UNDEFINED (a pessoa escolhe na fatura). */
+  billingType?: string | null;
   invoiceUrl?: string | null;
   bankSlipUrl?: string | null;
   creditCard?: AsaasCartao | null;

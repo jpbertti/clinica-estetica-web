@@ -55,3 +55,24 @@ verify_jwt = true
 # externos não mandam a chave anon, então não exige JWT. Só responde "ok"/"down".
 [functions.health]
 verify_jwt = false
+
+# E-mails do login (Supabase Auth) com a marca. Gerados por
+# scripts/email/gerar-modelos-auth.mts. Isto vale para o Supabase local; em
+# produção, o mesmo HTML vai no painel (Authentication → Emails), ver
+# supabase/functions/send-email/README.md.
+[auth.email.template.confirmation]
+subject = "Confirme o seu e-mail no Lembrê"
+content_path = "./supabase/templates/confirmacao.html"
+
+[auth.email.template.recovery]
+subject = "Redefinir a sua senha do Lembrê"
+content_path = "./supabase/templates/recuperacao.html"
+
+[auth.email.template.email_change]
+subject = "Confirme o seu novo e-mail no Lembrê"
+content_path = "./supabase/templates/troca_email.html"
+
+# send-email: só servidor chama (trigger, cron, outra função) com a service_role
+# no Authorization; o código ainda confere a chave (chamadaInterna).
+[functions.send-email]
+verify_jwt = true

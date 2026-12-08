@@ -1,0 +1,374 @@
+// Fase 5, item 5.1: e-mail transacional (send-email e _shared/email).
+// Os modelos validam os dados e escapam o que vem de fora; o envio pula os
+// endereços importados, usa a chave de idempotência do Resend e não devolve o
+// erro do provedor; a função só aceita chamada interna.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  MODELOS,
+  MODELOS_CLIENTES,
+  MODELOS_CLINICAS,
+  montarEmail,
+  publico,
+  validarDados,
+  dataHoraBR,
+  type DadosModelo,
+  type Modelo,
+} from '../../supabase/functions/_shared/email/modelos.ts';
+import { modelosAuth } from '../../supabase/functions/_shared/email/auth.ts';
+import { enviarEmail, RESEND_URL, type ConfigEnvio } from '../../supabase/functions/_shared/email/enviar.ts';
+import { processarEmail } from '../../supabase/functions/send-email/handler.ts';
+
+const raiz = join(__dirname, '../..');
+const ler = (p: string) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, '\n');
+
+const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
+  boas_vindas: { nome: 'Ana', clinica: 'Espaço Bella', trialAte: '2027-01-07', linkAcesso: 'https://lembre.app.br/login' },
+  boas_vindas_conta: { nome: 'Carla', linkClinicas: 'https://lembre.app.br/clinicas' },
+  boas_vindas_cliente: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    endereco: 'Rua das Flores, 10',
+    linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+  },
+  agendamento_confirmado: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    servico: 'Limpeza de pele',
+    profissional: 'Júlia',
+    inicio: '2026-12-15T17:30:00Z', // 14h30 em São Paulo
+    endereco: 'Rua das Flores, 10',
+    linkAgendamentos: 'https://lembre.app.br/meus-agendamentos',
+  },
+  recibo: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    descricao: 'Limpeza de pele',
+    valor: 180,
+    pagoEm: '2026-12-15T18:40:00Z',
+    formaPagamento: 'Pix',
+  },
+  fatura_assinatura: {
+    nome: 'Ana',
+    clinica: 'Espaço Bella',
+    plano: 'Essencial',
+    valor: 99.9,
+    vencimento: '2027-01-07',
+    linkFatura: 'https://www.asaas.com/i/abc',
+  },
+  inadimplencia: {
+    nome: 'Ana',
+    clinica: 'Espaço Bella',
+    valor: 99.9,
+    vencimento: '2027-01-07',
+    bloqueioEm: '2027-01-14',
+    linkFatura: 'https://www.asaas.com/i/abc',
+  },
+  trial_acabando: {
+    nome: 'Ana',
+    clinica: 'Espaço Bella',
+    trialAte: '2027-01-07',
+    diasRestantes: 3,
+    linkAssinatura: 'https://lembre.app.br/admin/assinatura',
+  },
+};
+
+const config = (fetchFalso: typeof fetch): ConfigEnvio => ({
+  apiKey: 're_teste',
+  remetente: 'naoresponda@lembre.app.br',
+  fetch: fetchFalso,
+});
+
+let fetchFalso: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  fetchFalso = vi.fn(async () => new Response(JSON.stringify({ id: 'em_1' }), { status: 200 }));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+const enviado = () => {
+  const [url, init] = fetchFalso.mock.calls[0] as [string, RequestInit];
+  return { url, headers: init.headers as Record<string, string>, corpo: JSON.parse(String(init.body)) };
+};
+
+describe('modelos de e-mail', () => {
+  it.each(MODELOS)('%s: os dados de exemplo passam e o e-mail sai com assunto, HTML e texto', (modelo) => {
+    const v = validarDados(modelo, EXEMPLOS[modelo]);
+    expect(v.ok).toBe(true);
+    const email = montarEmail(modelo, EXEMPLOS[modelo] as never);
+    expect(email.assunto.length).toBeGreaterThan(5);
+    expect(email.assunto).not.toMatch(/[\r\n]/);
+    expect(email.html).toMatch(/^<!DOCTYPE html>/);
+    expect(email.html).toContain('<img src="https://lembre.app.br/lembre-escrito.jpeg"');
+    expect(email.html).toContain('alt="Lembrê"');
+    expect(email.texto).toContain('Lembrê · lembre.app.br');
+    expect(email.html + email.texto).not.toMatch(/undefined|null|NaN/);
+  });
+
+  it('data com hora sai no fuso de São Paulo', () => {
+    expect(dataHoraBR('2026-12-15T17:30:00Z')).toBe('terça-feira, 15/12/2026 às 14:30');
+    const email = montarEmail('agendamento_confirmado', EXEMPLOS.agendamento_confirmado);
+    expect(email.assunto).toBe('Agendamento confirmado: Limpeza de pele em 15/12');
+    // A clínica vai nas linhas, antes do profissional, e não no texto de cima.
+    expect(email.texto).toContain(
+      'Serviço: Limpeza de pele\nData e hora: terça-feira, 15/12/2026 às 14:30\nClínica: Espaço Bella\nProfissional: Júlia\nEndereço: Rua das Flores, 10',
+    );
+    // Vale para a confirmação da clínica e para a da própria cliente.
+    expect(email.texto).toContain('Olá, Carla! O seu agendamento está confirmado.');
+  });
+
+  it('boas-vindas ao Lembrê: a conta que a cliente criou sozinha fala do sistema, não de uma clínica', () => {
+    const email = montarEmail('boas_vindas_conta', EXEMPLOS.boas_vindas_conta);
+    expect(email.assunto).toBe('Boas-vindas ao Lembrê');
+    expect(email.texto).toContain('Olá, Carla! A sua conta no Lembrê está pronta.');
+    expect(email.texto).toContain(
+      '1º passo: Escolha uma clínica\n2º passo: Escolha o serviço e o horário\n3º passo: Receba a confirmação por e-mail',
+    );
+    expect(email.texto).toContain('Conhecer clínicas: https://lembre.app.br/clinicas');
+    expect(email.texto).toContain('criou uma conta no Lembrê');
+    expect(email.texto).not.toContain('Clínica:');
+    expect(publico('boas_vindas_conta')).toBe('cliente');
+  });
+
+  it('boas-vindas da clínica: agendar; cadastrada pela equipe, criar a senha primeiro', () => {
+    const peloPedido = montarEmail('boas_vindas_cliente', EXEMPLOS.boas_vindas_cliente);
+    expect(peloPedido.assunto).toBe('Boas-vindas: Espaço Bella');
+    expect(peloPedido.texto).toContain('Clínica: Espaço Bella\nEndereço: Rua das Flores, 10');
+    expect(peloPedido.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
+    expect(peloPedido.texto).not.toContain('senha');
+
+    const pelaEquipe = montarEmail('boas_vindas_cliente', {
+      ...EXEMPLOS.boas_vindas_cliente,
+      linkCriarSenha: 'https://lembre.app.br/esqueci-senha',
+    });
+    expect(pelaEquipe.texto).toContain('A clínica criou o seu cadastro no Lembrê.');
+    expect(pelaEquipe.texto).toContain('Criar minha senha: https://lembre.app.br/esqueci-senha');
+    expect(pelaEquipe.texto).toContain('Depois é só entrar e agendar os seus horários.');
+  });
+
+  it('recibo: a clínica é a primeira linha, com data e hora', () => {
+    const { texto } = montarEmail('recibo', EXEMPLOS.recibo);
+    expect(texto).toContain('Olá, Carla! O seu pagamento foi registrado. Guarde este e-mail como recibo.');
+    expect(texto).toContain(
+      'Clínica: Espaço Bella\nDescrição: Limpeza de pele\nValor: R$ 180,00\nData e hora: terça-feira, 15/12/2026 às 15:40\nForma de pagamento: Pix',
+    );
+  });
+
+  it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
+    expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
+    expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando']);
+    expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
+    for (const m of MODELOS_CLINICAS) {
+      const { texto } = montarEmail(m, EXEMPLOS[m] as never);
+      expect(texto).toContain('Clínica: Espaço Bella');
+      expect(texto).toContain('administra uma clínica no Lembrê');
+    }
+    // A cobrança da clínica é a mensalidade do sistema, nunca "assinatura de <clínica>".
+    for (const m of ['fatura_assinatura', 'inadimplencia'] as const) {
+      const { assunto, texto } = montarEmail(m, EXEMPLOS[m] as never);
+      expect(assunto + texto).toMatch(/mensalidade do Lembrê/i);
+      expect(texto).not.toMatch(/assinatura de/);
+    }
+  });
+
+  it('data sem hora não anda um dia por causa do fuso', () => {
+    const email = montarEmail('fatura_assinatura', EXEMPLOS.fatura_assinatura);
+    expect(email.assunto).toBe('Mensalidade do Lembrê: R$ 99,90, vence em 07/01/2027');
+  });
+
+  it('o que vem de fora é escapado no HTML', () => {
+    const dados = { ...EXEMPLOS.boas_vindas, nome: '<script>alert(1)</script>', clinica: 'Bella & "Cia"' };
+    const { html } = montarEmail('boas_vindas', dados);
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('Bella &amp; &quot;Cia&quot;');
+  });
+
+  it('campos opcionais ausentes não deixam linha vazia', () => {
+    const { profissional: _p, endereco: _e, ...sem } = EXEMPLOS.agendamento_confirmado;
+    const { texto } = montarEmail('agendamento_confirmado', sem);
+    expect(texto).not.toContain('Profissional');
+    expect(texto).not.toContain('Endereço');
+    const recibo = montarEmail('recibo', EXEMPLOS.recibo);
+    expect(recibo.texto).not.toContain('Ver recibo');
+    expect(recibo.texto).toContain('não substitui a nota fiscal');
+  });
+
+  it('trial: hoje, amanhã e N dias', () => {
+    const assunto = (n: number) => montarEmail('trial_acabando', { ...EXEMPLOS.trial_acabando, diasRestantes: n }).assunto;
+    expect(assunto(0)).toBe('Seu teste do Lembrê termina hoje');
+    expect(assunto(1)).toBe('Seu teste do Lembrê termina amanhã');
+    expect(assunto(5)).toBe('Seu teste do Lembrê termina em 5 dias');
+  });
+
+  it.each([
+    ['campo obrigatório ausente', { ...EXEMPLOS.boas_vindas, nome: undefined }, 'nome'],
+    ['link que não é https', { ...EXEMPLOS.boas_vindas, linkAcesso: 'javascript:alert(1)' }, 'linkAcesso'],
+    ['link http', { ...EXEMPLOS.boas_vindas, linkAcesso: 'http://lembre.app.br' }, 'linkAcesso'],
+    ['data inválida', { ...EXEMPLOS.boas_vindas, trialAte: '2027-13-45' }, 'trialAte'],
+    ['texto com quebra de linha', { ...EXEMPLOS.boas_vindas, clinica: 'Bella\r\nBcc: x@y.z' }, 'clinica'],
+    ['texto longo demais', { ...EXEMPLOS.boas_vindas, nome: 'a'.repeat(201) }, 'nome'],
+  ])('recusa %s', (_caso, dados, campo) => {
+    expect(validarDados('boas_vindas', dados)).toEqual({ ok: false, campo });
+  });
+
+  it('recusa valor negativo, texto no lugar de número e dias fracionados', () => {
+    expect(validarDados('recibo', { ...EXEMPLOS.recibo, valor: -1 })).toEqual({ ok: false, campo: 'valor' });
+    expect(validarDados('recibo', { ...EXEMPLOS.recibo, valor: '180' })).toEqual({ ok: false, campo: 'valor' });
+    expect(validarDados('trial_acabando', { ...EXEMPLOS.trial_acabando, diasRestantes: 1.5 })).toEqual({
+      ok: false,
+      campo: 'diasRestantes',
+    });
+    expect(validarDados('recibo', null)).toEqual({ ok: false, campo: 'dados' });
+  });
+});
+
+describe('enviarEmail', () => {
+  it('chama o Resend com remetente, destino, assunto, HTML, texto e a tag do modelo', async () => {
+    const r = await enviarEmail(config(fetchFalso as never), {
+      para: 'ana@exemplo.com',
+      modelo: 'boas_vindas',
+      dados: EXEMPLOS.boas_vindas,
+    });
+    expect(r).toEqual({ ok: true, id: 'em_1' });
+    const { url, headers, corpo } = enviado();
+    expect(url).toBe(RESEND_URL);
+    expect(headers.Authorization).toBe('Bearer re_teste');
+    expect(headers['Idempotency-Key']).toBeUndefined();
+    expect(corpo.from).toBe('"Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.to).toEqual(['ana@exemplo.com']);
+    expect(corpo.subject).toBe('Boas-vindas ao Lembrê, Ana');
+    expect(corpo.html).toContain('https://lembre.app.br/login');
+    expect(corpo.text).toContain('Acessar o Lembrê: https://lembre.app.br/login');
+    expect(corpo.tags).toEqual([{ name: 'modelo', value: 'boas_vindas' }]);
+    expect(corpo.reply_to).toBeUndefined();
+  });
+
+  it('e-mail para a cliente sai com o nome da clínica e responde para a clínica', async () => {
+    await enviarEmail(config(fetchFalso as never), {
+      para: 'carla@exemplo.com',
+      modelo: 'recibo',
+      dados: { ...EXEMPLOS.recibo, clinica: 'Bella "<Cia>"' },
+      chave: 'recibo:pay_123',
+      responderPara: 'contato@bella.com.br',
+    });
+    const { headers, corpo } = enviado();
+    expect(corpo.from).toBe('"Bella Cia via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.reply_to).toBe('contato@bella.com.br');
+    expect(headers['Idempotency-Key']).toBe('recibo:pay_123');
+  });
+
+  it('pula o endereço interno das clientes importadas sem chamar o Resend', async () => {
+    const r = await enviarEmail(config(fetchFalso as never), {
+      para: 'c-123@IMPORTADO.invalid',
+      modelo: 'agendamento_confirmado',
+      dados: EXEMPLOS.agendamento_confirmado,
+    });
+    expect(r).toEqual({ ok: true, pulado: 'endereco_importado' });
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['modelo desconhecido', { modelo: 'spam' }, { ok: false, code: 'modelo_invalido' }],
+    ['destino inválido', { para: 'ana' }, { ok: false, code: 'email_invalido' }],
+    ['destino com vírgula (dois endereços)', { para: 'a@x.com,b@y.com' }, { ok: false, code: 'email_invalido' }],
+    ['resposta inválida', { responderPara: 'x' }, { ok: false, code: 'email_invalido' }],
+    ['chave com espaço', { chave: 'a b' }, { ok: false, code: 'chave_invalida' }],
+    ['dados incompletos', { dados: {} }, { ok: false, code: 'dados_invalidos', campo: 'nome' }],
+  ])('recusa %s sem chamar o Resend', async (_caso, troca, esperado) => {
+    const r = await enviarEmail(config(fetchFalso as never), {
+      para: 'ana@exemplo.com',
+      modelo: 'boas_vindas',
+      dados: EXEMPLOS.boas_vindas,
+      ...(troca as object),
+    });
+    expect(r).toEqual(esperado);
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it('erro do Resend volta só o código; o detalhe fica no log', async () => {
+    fetchFalso.mockResolvedValueOnce(new Response('{"message":"domain not verified: re_teste"}', { status: 403 }));
+    const r = await enviarEmail(config(fetchFalso as never), {
+      para: 'ana@exemplo.com',
+      modelo: 'boas_vindas',
+      dados: EXEMPLOS.boas_vindas,
+    });
+    expect(r).toEqual({ ok: false, code: 'provedor', status: 403 });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('domain not verified'));
+  });
+});
+
+describe('send-email (handler)', () => {
+  const SERVICE = 'service-role-key';
+  const deps = (envio: ConfigEnvio | null = config(fetchFalso as never)) => ({
+    segredos: { cronSecret: 'segredo-cron', serviceKey: SERVICE },
+    envio,
+  });
+  const pedido = (headers: Record<string, string>, corpo: unknown = {
+    para: 'ana@exemplo.com',
+    modelo: 'boas_vindas',
+    dados: EXEMPLOS.boas_vindas,
+  }) =>
+    new Request('https://x.supabase.co/functions/v1/send-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo),
+    });
+
+  it('sem a service_role nem o CRON_SECRET: 401 e nada sai', async () => {
+    const semChave: Record<string, string>[] = [{}, { Authorization: 'Bearer anon-key' }, { 'x-cron-secret': 'errado' }];
+    for (const h of semChave) {
+      const r = await processarEmail(pedido(h), deps());
+      expect(r.status).toBe(401);
+    }
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it('com a service_role ou o CRON_SECRET: envia', async () => {
+    const r1 = await processarEmail(pedido({ Authorization: `Bearer ${SERVICE}` }), deps());
+    expect(r1.status).toBe(200);
+    expect(await r1.json()).toEqual({ ok: true, id: 'em_1' });
+    const r2 = await processarEmail(pedido({ 'x-cron-secret': 'segredo-cron' }), deps());
+    expect(r2.status).toBe(200);
+  });
+
+  it('só POST', async () => {
+    const r = await processarEmail(new Request('https://x/send-email', { method: 'GET' }), deps());
+    expect(r.status).toBe(405);
+  });
+
+  it('sem RESEND_API_KEY: 503', async () => {
+    const r = await processarEmail(pedido({ Authorization: `Bearer ${SERVICE}` }), deps(null));
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ ok: false, code: 'email_nao_configurado' });
+  });
+
+  it('corpo inválido: 400; erro do provedor: 502', async () => {
+    const auth = { Authorization: `Bearer ${SERVICE}` };
+    expect((await processarEmail(pedido(auth, 'não é json'), deps())).status).toBe(400);
+    expect((await processarEmail(pedido(auth, { para: 'ana@exemplo.com', modelo: 'x', dados: {} }), deps())).status).toBe(400);
+    fetchFalso.mockResolvedValueOnce(new Response('falhou', { status: 500 }));
+    expect((await processarEmail(pedido(auth), deps())).status).toBe(502);
+  });
+});
+
+describe('e-mails do login (Supabase Auth)', () => {
+  it('supabase/templates/ está igual ao que auth.ts gera (rode scripts/email/gerar-modelos-auth.mts)', () => {
+    for (const m of modelosAuth()) {
+      expect(ler(`supabase/templates/${m.arquivo}`), m.arquivo).toBe(m.html);
+    }
+  });
+
+  it('cada modelo tem o link do Supabase no botão, o logo e o assunto no config.toml', () => {
+    const cfg = ler('supabase/config.toml');
+    for (const m of modelosAuth()) {
+      expect(m.html).toContain('href="{{ .ConfirmationURL }}"');
+      expect(m.html).toContain('<img src="https://lembre.app.br/lembre-escrito.jpeg"');
+      expect(cfg).toContain(
+        `[auth.email.template.${m.tipo}]\nsubject = "${m.assunto}"\ncontent_path = "./supabase/templates/${m.arquivo}"`,
+      );
+    }
+    const troca = modelosAuth().find((m) => m.tipo === 'email_change')!;
+    expect(troca.html).toContain('{{ .NewEmail }}');
+  });
+});

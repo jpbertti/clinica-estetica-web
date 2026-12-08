@@ -36,6 +36,12 @@ import {
   type Ciclo,
 } from '../_shared/asaas.ts';
 import { aplicarCupomNaCobranca, reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
+import { avisarAdmins, linkApp } from '../_shared/email/servidor.ts';
+
+/** O link só serve para o e-mail se for https. */
+function linkHttps(url: string | null | undefined): string | null {
+  return url && url.startsWith('https://') ? url : null;
+}
 
 const GRACE_DAYS = 7;
 const CYCLE_MONTHS: Record<string, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -136,6 +142,13 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
     }
   }
 
+  // A fatura é nova? (o e-mail de fatura só sai na primeira vez que ela chega)
+  const { data: faturaAnterior } = await svc
+    .from('assinaturas_faturas')
+    .select('id')
+    .eq('gateway_payment_id', p.id)
+    .maybeSingle();
+
   // Espelha a fatura.
   await svc.from('assinaturas_faturas').upsert(
     {
@@ -164,8 +177,28 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
   }
 
   // Atualiza a assinatura + acesso da clínica conforme o evento.
-  const { data: ass } = await svc.from('assinaturas_clinicas').select('ciclo').eq('clinica_id', clinicaId).maybeSingle();
+  const { data: ass } = await svc
+    .from('assinaturas_clinicas')
+    .select('ciclo, plano_id')
+    .eq('clinica_id', clinicaId)
+    .maybeSingle();
   const meses = CYCLE_MONTHS[ass?.ciclo ?? 'mensal'] ?? 1;
+  const linkFatura = linkHttps(p.invoiceUrl ?? p.bankSlipUrl) ?? linkApp('/admin/assinatura');
+
+  // Fatura nova a pagar (5.1). No cartão a cobrança é automática: sem e-mail.
+  if (!faturaAnterior && st === 'PENDING' && p.billingType !== 'CREDIT_CARD') {
+    const { data: plano } = ass?.plano_id
+      ? await svc.from('planos_assinatura').select('nome').eq('id', ass.plano_id).maybeSingle()
+      : { data: null };
+    await avisarAdmins(svc, clinicaId, 'fatura_assinatura', `fatura:${p.id}`, (admin, clinica) => ({
+      nome: admin.nome,
+      clinica: clinica.nome,
+      ...(plano?.nome ? { plano: plano.nome } : {}),
+      valor: Number(p.value ?? 0),
+      vencimento: String(p.dueDate ?? ''),
+      linkFatura,
+    }));
+  }
 
   if (isPaid) {
     const prox = p.dueDate ? addMonths(p.dueDate, meses) : null;
@@ -206,6 +239,14 @@ async function processar(svc: SupabaseClient, ambiente: AsaasAmbiente, apiKey: s
       mensagem: `O pagamento da sua assinatura (${BRL(Number(p.value ?? 0))}) está vencido. Regularize para manter o acesso. O bloqueio acontece em ${brDate(bloqueio.toISOString())}.`,
       tipo: 'pagamento',
     });
+    await avisarAdmins(svc, clinicaId, 'inadimplencia', `inadimplencia:${p.id}`, (admin, clinica) => ({
+      nome: admin.nome,
+      clinica: clinica.nome,
+      valor: Number(p.value ?? 0),
+      vencimento: String(p.dueDate ?? ''),
+      bloqueioEm: bloqueio.toISOString().slice(0, 10),
+      linkFatura,
+    }));
   } else if (isRefund) {
     await notifyClinicAdmins(svc, clinicaId, {
       titulo: 'Pagamento estornado',
