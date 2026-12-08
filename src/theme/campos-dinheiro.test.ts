@@ -55,7 +55,7 @@ describe('campos de dinheiro usam <MoneyInput>', () => {
   });
 
   it('sem máscara de moeda duplicada nas telas', () => {
-    const com = fora(/function (parseCurrency|numberToCurrency|formatCurrencyInput)\b|currencyMaskFromCents\(|currencyInputToCents\(/);
+    const com = fora(/function (parseCurrency|numberToCurrency|formatCurrencyInput)\b|mascaraMoedaDeCentavos\(|centavosDaMoeda\(/);
     expect(com, `Máscara própria; use <MoneyInput>: ${com.join(', ')}`).toEqual([]);
   });
 

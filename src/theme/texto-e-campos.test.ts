@@ -19,7 +19,7 @@ const LINHA: { nome: string; re: RegExp; exceto?: RegExp }[] = [
   { nome: 'caixa alta (escreva o texto normal)', re: /\buppercase\b/ },
   {
     // Texto exibido com .toUpperCase(). Ficam livres: inicial de avatar, código curto e campo de código.
-    nome: 'caixa alta via .toUpperCase() (use o texto normal ou capitalize())',
+    nome: 'caixa alta via .toUpperCase() (use o texto normal ou capitalizar())',
     re: /\.toUpperCase\(\)\s*\}/,
     exceto: /charAt\(0\)\.toUpperCase|slice\(0, \d+\)\.toUpperCase|target\.value\.toUpperCase/,
   },
