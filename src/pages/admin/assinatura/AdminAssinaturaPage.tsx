@@ -84,22 +84,22 @@ export default function AdminAssinaturaPage() {
   const irTrocar = (inicio?: 'pagamento') => navigate('/admin/assinatura/planos', inicio ? { state: { inicio } } : undefined);
 
   const formaTexto = assinatura?.cardLast4
-    ? `${bandeira(assinatura.cardBrand, t('as.card'))} •••• ${assinatura.cardLast4}`
+    ? `${bandeira(assinatura.cardBrand, t('assinar.card'))} •••• ${assinatura.cardLast4}`
     : assinatura?.formaPagamento
-      ? t(`sub.forma.${assinatura.formaPagamento}`)
-      : t('as.noMethod');
+      ? t(`assinatura.forma.${assinatura.formaPagamento}`)
+      : t('assinar.noMethod');
 
   // ---------- ações ----------
   const desistirDaTroca = async () => {
     const ok = await confirmar({
-      title: t('as.cancelChangeTitle'),
-      message: t('as.cancelChangeMsg'),
-      confirmLabel: t('as.cancelChange'),
+      title: t('assinar.cancelChangeTitle'),
+      message: t('assinar.cancelChangeMsg'),
+      confirmLabel: t('assinar.cancelChange'),
     });
     if (!ok) return;
     const res = await subscriptionsRepo.cancelChange(clinicaId);
-    if (!res.ok) return toast.error(humanizeError(res, t('sub.error')));
-    toast.success(t('as.cancelChangeDone'));
+    if (!res.ok) return toast.error(humanizeError(res, t('assinatura.error')));
+    toast.success(t('assinar.cancelChangeDone'));
     refetch();
   };
 
@@ -108,9 +108,9 @@ export default function AdminAssinaturaPage() {
     if (action === 'remove') {
       const ok = await confirmar({
         variant: 'danger',
-        title: t('as.removeCardTitle'),
-        message: t('as.removeCardMsg'),
-        confirmLabel: t('common.remover'),
+        title: t('assinar.removeCardTitle'),
+        message: t('assinar.removeCardMsg'),
+        confirmLabel: t('comum.remover'),
       });
       if (!ok) return;
     }
@@ -122,28 +122,28 @@ export default function AdminAssinaturaPage() {
           ? await paymentMethodsRepo.deactivate(clinicaId, f.id)
           : await paymentMethodsRepo.remove(clinicaId, f.id);
     if (!res.ok) {
-      toast.error(humanizeError(res, t('sub.error')));
+      toast.error(humanizeError(res, t('assinatura.error')));
       return;
     }
-    toast.success(action === 'setDefault' ? t('as.cardDefaultOk') : action === 'deactivate' ? t('as.cardDeactivatedOk') : t('as.cardRemovedOk'));
+    toast.success(action === 'setDefault' ? t('assinar.cardDefaultOk') : action === 'deactivate' ? t('assinar.cardDeactivatedOk') : t('assinar.cardRemovedOk'));
     refetch();
   };
 
   const cancelar = async () => {
     const ok = await confirmar({
       variant: 'danger',
-      title: t('as.cancelTitle'),
-      message: t('as.cancelMsg', { data: data_(assinatura?.proximoVencimento ?? assinatura?.trialAte ?? null) }),
-      cancelLabel: t('as.keep'),
-      confirmLabel: t('as.cancelConfirm'),
+      title: t('assinar.cancelTitle'),
+      message: t('assinar.cancelMsg', { data: data_(assinatura?.proximoVencimento ?? assinatura?.trialAte ?? null) }),
+      cancelLabel: t('assinar.keep'),
+      confirmLabel: t('assinar.cancelConfirm'),
     });
     if (!ok) return;
     const res = await subscriptionsRepo.cancel(clinicaId);
     if (!res.ok) {
-      toast.error(humanizeError(res, t('sub.error')));
+      toast.error(humanizeError(res, t('assinatura.error')));
       return;
     }
-    toast.success(res.acessoAte ? t('as.cancelledUntil', { data: data_(res.acessoAte) }) : t('as.cancelled'));
+    toast.success(res.acessoAte ? t('assinar.cancelledUntil', { data: data_(res.acessoAte) }) : t('assinar.cancelled'));
     refetch();
   };
 
@@ -156,18 +156,18 @@ export default function AdminAssinaturaPage() {
         <Aviso
           tom="erro"
           icone={<AlertTriangle />}
-          titulo={t('as.lateTitle')}
+          titulo={t('assinar.lateTitle')}
           texto={
             <>
-              {aberta ? t('as.lateBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) }) : t('as.lateBodyNoInvoice')}
-              {assinatura.bloqueioEm && <> {t('as.blockOn', { data: data_(assinatura.bloqueioEm) })}</>}
+              {aberta ? t('assinar.lateBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) }) : t('assinar.lateBodyNoInvoice')}
+              {assinatura.bloqueioEm && <> {t('assinar.blockOn', { data: data_(assinatura.bloqueioEm) })}</>}
             </>
           }
           acao={
             aberta && (aberta.pixPayload || aberta.urlFatura) ? (
-              <Button onClick={() => setPagar(aberta)}>{t('as.payNow')}</Button>
+              <Button onClick={() => setPagar(aberta)}>{t('assinar.payNow')}</Button>
             ) : (
-              <Button onClick={() => irTrocar('pagamento')}>{t('as.updatePayment')}</Button>
+              <Button onClick={() => irTrocar('pagamento')}>{t('assinar.updatePayment')}</Button>
             )
           }
         />
@@ -177,9 +177,9 @@ export default function AdminAssinaturaPage() {
         <Aviso
           tom="alerta"
           icone={<Clock />}
-          titulo={t('as.openTitle')}
-          texto={t('as.openBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) })}
-          acao={(aberta.pixPayload || aberta.urlFatura) && <Button onClick={() => setPagar(aberta)}>{t('as.payNow')}</Button>}
+          titulo={t('assinar.openTitle')}
+          texto={t('assinar.openBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) })}
+          acao={(aberta.pixPayload || aberta.urlFatura) && <Button onClick={() => setPagar(aberta)}>{t('assinar.payNow')}</Button>}
         />
       );
     } else if (assinatura.status === 'trial') {
@@ -188,9 +188,9 @@ export default function AdminAssinaturaPage() {
         <Aviso
           tom="info"
           icone={<Sparkles />}
-          titulo={t('as.trialTitle', { data: data_(assinatura.trialAte) })}
-          texto={dias === 1 ? t('as.trialBodyOne') : t('as.trialBody', { n: dias })}
-          acao={<Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>}
+          titulo={t('assinar.trialTitle', { data: data_(assinatura.trialAte) })}
+          texto={dias === 1 ? t('assinar.trialBodyOne') : t('assinar.trialBody', { n: dias })}
+          acao={<Button onClick={() => irTrocar()}>{t('assinatura.choosePlan')}</Button>}
         />
       );
     } else if (assinatura.status === 'cancelada') {
@@ -198,9 +198,9 @@ export default function AdminAssinaturaPage() {
         <Aviso
           tom="alerta"
           icone={<Ban />}
-          titulo={t('as.cancelledTitle')}
-          texto={t('as.cancelledBody', { data: data_(assinatura.proximoVencimento ?? assinatura.trialAte) })}
-          acao={<Button onClick={() => irTrocar()}>{t('as.reactivate')}</Button>}
+          titulo={t('assinar.cancelledTitle')}
+          texto={t('assinar.cancelledBody', { data: data_(assinatura.proximoVencimento ?? assinatura.trialAte) })}
+          acao={<Button onClick={() => irTrocar()}>{t('assinar.reactivate')}</Button>}
         />
       );
     } else if (assinatura.status === 'expirada') {
@@ -208,9 +208,9 @@ export default function AdminAssinaturaPage() {
         <Aviso
           tom="erro"
           icone={<AlertTriangle />}
-          titulo={t('as.expiredTitle')}
-          texto={t('as.expiredBody')}
-          acao={<Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>}
+          titulo={t('assinar.expiredTitle')}
+          texto={t('assinar.expiredBody')}
+          acao={<Button onClick={() => irTrocar()}>{t('assinatura.choosePlan')}</Button>}
         />
       );
     }
@@ -221,7 +221,7 @@ export default function AdminAssinaturaPage() {
 
   return (
     <div>
-      <PageHeader title={t('sub.title')} />
+      <PageHeader title={t('assinatura.title')} />
 
       {aviso && <div className="mb-8">{aviso}</div>}
 
@@ -229,50 +229,50 @@ export default function AdminAssinaturaPage() {
         <div className="flex min-w-0 flex-col gap-8">
           {/* ---------- Plano ---------- */}
           <section>
-            <p className="eyebrow">{t('as.yourPlan')}</p>
+            <p className="eyebrow">{t('assinar.yourPlan')}</p>
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-              {assinatura ? t('as.planName', { nome: planoNome }) : t('as.noPlan')}
+              {assinatura ? t('assinar.planName', { nome: planoNome }) : t('assinar.noPlan')}
             </h2>
             <div className="rounded-2xl bg-bg-card p-4 shadow-card">
               {assinatura ? (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={statusTom}>{t(`sub.status.${assinatura.status}`)}</Badge>
-                    <span className="text-sm text-ink-muted">{t(`sub.cycle.${ciclo}`)}</span>
+                    <Badge tone={statusTom}>{t(`assinatura.status.${assinatura.status}`)}</Badge>
+                    <span className="text-sm text-ink-muted">{t(`assinatura.cycle.${ciclo}`)}</span>
                   </div>
                   {preco && (
                     <p className="mt-3 text-ink">
                       <span className="num text-3xl font-bold">{moeda(preco.precoMensal)}</span>
-                      <span className="text-sm text-ink-muted">{t('sub.perMonth')}</span>
+                      <span className="text-sm text-ink-muted">{t('assinatura.perMonth')}</span>
                     </p>
                   )}
                   {ciclo !== 'mensal' && total != null && (
                     <p className="text-sm text-ink-muted">
-                      {t(ciclo === 'anual' ? 'as.billedYear' : 'as.billedSemester', { valor: moeda(total) })}
+                      {t(ciclo === 'anual' ? 'assinar.billedYear' : 'assinar.billedSemester', { valor: moeda(total) })}
                     </p>
                   )}
                   <div className="mt-4 grid grid-cols-2 gap-4 border-t border-divider pt-4">
                     <ItemDado
-                      rotulo={assinatura.status === 'trial' ? t('as.firstCharge') : assinatura.status === 'cancelada' ? t('as.accessUntil') : t('as.nextCharge')}
-                      valor={data_(assinatura.status === 'trial' ? assinatura.trialAte : assinatura.proximoVencimento) || t('as.noDate')}
+                      rotulo={assinatura.status === 'trial' ? t('assinar.firstCharge') : assinatura.status === 'cancelada' ? t('assinar.accessUntil') : t('assinar.nextCharge')}
+                      valor={data_(assinatura.status === 'trial' ? assinatura.trialAte : assinatura.proximoVencimento) || t('assinar.noDate')}
                     />
-                    <ItemDado rotulo={t('as.payMethod')} valor={formaTexto} />
+                    <ItemDado rotulo={t('assinar.payMethod')} valor={formaTexto} />
                   </div>
                   {trocaPendente && (
                     <div className="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-3">
                       <p className="text-sm font-semibold text-primary">
                         {trocaPendente.tipo === 'upgrade'
-                          ? t('as.pendingUpgrade', { plano: trocaPendente.planoNome, valor: moeda(trocaPendente.diferenca ?? 0) })
-                          : t('as.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
+                          ? t('assinar.pendingUpgrade', { plano: trocaPendente.planoNome, valor: moeda(trocaPendente.diferenca ?? 0) })
+                          : t('assinar.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {trocaPendente.tipo === 'upgrade' && trocaPendente.urlFatura && (
                           <Button size="sm" onClick={() => window.open(trocaPendente.urlFatura!, '_blank', 'noopener')}>
-                            {t('as.payDifference')}
+                            {t('assinar.payDifference')}
                           </Button>
                         )}
                         <Button size="sm" variant="text" onClick={desistirDaTroca}>
-                          {t('as.cancelChange')}
+                          {t('assinar.cancelChange')}
                         </Button>
                       </div>
                     </div>
@@ -280,14 +280,14 @@ export default function AdminAssinaturaPage() {
                   {/* Teste, cancelada e atrasada já têm o botão no aviso do topo. */}
                   {assinatura.status === 'ativa' && !trocaPendente && (
                     <div className="mt-4 flex flex-wrap gap-3">
-                      <Button onClick={() => irTrocar()}>{t('as.changePlan')}</Button>
+                      <Button onClick={() => irTrocar()}>{t('assinar.changePlan')}</Button>
                     </div>
                   )}
                 </>
               ) : (
                 <div className="flex flex-col items-start gap-3">
-                  <p className="text-sm text-ink-muted">{t('as.noPlanBody')}</p>
-                  <Button onClick={() => irTrocar()}>{t('sub.choosePlan')}</Button>
+                  <p className="text-sm text-ink-muted">{t('assinar.noPlanBody')}</p>
+                  <Button onClick={() => irTrocar()}>{t('assinatura.choosePlan')}</Button>
                 </div>
               )}
             </div>
@@ -295,22 +295,22 @@ export default function AdminAssinaturaPage() {
 
           {/* ---------- Forma de pagamento ---------- */}
           <section>
-            <p className="eyebrow">{t('as.howYouPay')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('as.payMethod')}</h2>
+            <p className="eyebrow">{t('assinar.howYouPay')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('assinar.payMethod')}</h2>
             <ul className="divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
               {formas.map((f) => (
                 <LinhaForma
                   key={f.id}
                   icone={<CreditCard />}
-                  titulo={`${bandeira(f.brand, t('as.card'))} •••• ${f.last4}`}
-                  apoio={[f.exp ? t('as.expires', { data: f.exp }) : null, f.principal ? t('as.default') : null].filter(Boolean).join(' · ')}
+                  titulo={`${bandeira(f.brand, t('assinar.card'))} •••• ${f.last4}`}
+                  apoio={[f.exp ? t('assinar.expires', { data: f.exp }) : null, f.principal ? t('assinar.default') : null].filter(Boolean).join(' · ')}
                   menuAberto={menuId === f.id}
                   onMenu={() => setMenuId(menuId === f.id ? null : f.id)}
                   onFecharMenu={() => setMenuId(null)}
                   itens={[
-                    ...(!f.principal ? [{ icone: <Star />, rotulo: t('as.makeDefault'), onClick: () => acaoForma('setDefault', f) }] : []),
-                    { icone: <Ban />, rotulo: t('as.deactivate'), onClick: () => acaoForma('deactivate', f) },
-                    { icone: <Trash2 />, rotulo: t('common.remover'), onClick: () => acaoForma('remove', f), perigo: true },
+                    ...(!f.principal ? [{ icone: <Star />, rotulo: t('assinar.makeDefault'), onClick: () => acaoForma('setDefault', f) }] : []),
+                    { icone: <Ban />, rotulo: t('assinar.deactivate'), onClick: () => acaoForma('deactivate', f) },
+                    { icone: <Trash2 />, rotulo: t('comum.remover'), onClick: () => acaoForma('remove', f), perigo: true },
                   ]}
                 />
               ))}
@@ -318,11 +318,11 @@ export default function AdminAssinaturaPage() {
                 <LinhaForma
                   icone={<CreditCard />}
                   titulo={formaTexto}
-                  apoio={assinatura.cardExp ? t('as.expires', { data: assinatura.cardExp }) : ''}
+                  apoio={assinatura.cardExp ? t('assinar.expires', { data: assinatura.cardExp }) : ''}
                   menuAberto={menuId === 'legado'}
                   onMenu={() => setMenuId(menuId === 'legado' ? null : 'legado')}
                   onFecharMenu={() => setMenuId(null)}
-                  itens={[{ icone: <Trash2 />, rotulo: t('common.remover'), onClick: () => acaoForma('remove', null), perigo: true }]}
+                  itens={[{ icone: <Trash2 />, rotulo: t('comum.remover'), onClick: () => acaoForma('remove', null), perigo: true }]}
                 />
               )}
               {formas.length === 0 && !assinatura?.cardLast4 && (
@@ -333,7 +333,7 @@ export default function AdminAssinaturaPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-primary">{formaTexto}</p>
                     <p className="text-sm text-ink-muted">
-                      {assinatura?.formaPagamento ? t('as.manualBody') : t('as.noMethodBody')}
+                      {assinatura?.formaPagamento ? t('assinar.manualBody') : t('assinar.noMethodBody')}
                     </p>
                   </div>
                 </li>
@@ -342,17 +342,17 @@ export default function AdminAssinaturaPage() {
             <div className="mt-4 flex flex-wrap items-center gap-4">
               {assinatura?.formaPagamento === 'cartao' || formas.length > 0 ? (
                 <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAddCartao(true)}>
-                  {t('as.addCard')}
+                  {t('assinar.addCard')}
                 </Button>
               ) : null}
               {assinatura?.formaPagamento && (
                 <button type="button" className="link-action text-sm" onClick={() => irTrocar('pagamento')}>
-                  {t('as.changeMethod')}
+                  {t('assinar.changeMethod')}
                 </button>
               )}
             </div>
             <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
-              <Lock className="h-4 w-4 shrink-0" /> {t('sub.secureNote')}
+              <Lock className="h-4 w-4 shrink-0" /> {t('assinatura.secureNote')}
             </p>
           </section>
         </div>
@@ -360,10 +360,10 @@ export default function AdminAssinaturaPage() {
         <div className="flex min-w-0 flex-col gap-8">
           {/* ---------- Cobranças ---------- */}
           <section>
-            <p className="eyebrow">{t('as.history')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('as.charges')}</h2>
+            <p className="eyebrow">{t('assinar.history')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('assinar.charges')}</h2>
             {faturas.length === 0 ? (
-              <div className="rounded-2xl bg-bg-card p-4 text-sm text-ink-muted shadow-card">{t('as.noCharges')}</div>
+              <div className="rounded-2xl bg-bg-card p-4 text-sm text-ink-muted shadow-card">{t('assinar.noCharges')}</div>
             ) : (
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {faturas.map((f) => {
@@ -371,20 +371,20 @@ export default function AdminAssinaturaPage() {
                   return (
                     <li key={f.id} className="flex items-center gap-3 px-4 py-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-primary">{f.descricao ?? t('as.invoice')}</p>
+                        <p className="truncate font-semibold text-primary">{f.descricao ?? t('assinar.invoice')}</p>
                         <p className="truncate text-sm text-ink-muted">
                           <span className="num">{data_(f.vencimento ?? f.criadoEm)}</span>
-                          {f.formaPagamento ? ` · ${t(`sub.forma.${f.formaPagamento}`)}` : ''}
+                          {f.formaPagamento ? ` · ${t(`assinatura.forma.${f.formaPagamento}`)}` : ''}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <span className="num font-semibold text-ink">{moeda(f.valor)}</span>
                         {podePagar ? (
                           <button type="button" className="link-action text-sm" onClick={() => setPagar(f)}>
-                            {t('as.pay')}
+                            {t('assinar.pay')}
                           </button>
                         ) : (
-                          <Badge tone={TOM_FATURA[f.status] ?? 'neutral'}>{t(`sub.fatura.${f.status}`)}</Badge>
+                          <Badge tone={TOM_FATURA[f.status] ?? 'neutral'}>{t(`assinatura.fatura.${f.status}`)}</Badge>
                         )}
                       </div>
                     </li>
@@ -397,10 +397,10 @@ export default function AdminAssinaturaPage() {
           {/* ---------- Cancelar ---------- */}
           {assinatura && ['ativa', 'trial', 'inadimplente'].includes(assinatura.status) && (
             <section className="rounded-2xl border border-divider p-4">
-              <p className="font-semibold text-primary">{t('as.pauseTitle')}</p>
-              <p className="mt-1 text-sm text-ink-muted">{t('as.pauseBody')}</p>
+              <p className="font-semibold text-primary">{t('assinar.pauseTitle')}</p>
+              <p className="mt-1 text-sm text-ink-muted">{t('assinar.pauseBody')}</p>
               <button type="button" className="mt-3 text-sm font-semibold text-status-error hover:underline" onClick={cancelar}>
-                {t('as.cancelConfirm')}
+                {t('assinar.cancelConfirm')}
               </button>
             </section>
           )}
@@ -492,7 +492,7 @@ function LinhaForma({
         <p className="num truncate font-semibold text-primary">{titulo}</p>
         {apoio && <p className="truncate text-sm text-ink-muted">{apoio}</p>}
       </div>
-      <button type="button" className="icon-btn -mr-2" aria-label={t('common.acoes')} aria-expanded={menuAberto} onClick={onMenu}>
+      <button type="button" className="icon-btn -mr-2" aria-label={t('comum.acoes')} aria-expanded={menuAberto} onClick={onMenu}>
         <MoreVertical className="h-5 w-5" />
       </button>
       {menuAberto && (
@@ -556,15 +556,15 @@ function NovoCartaoModal({
       });
       if (!res.ok) {
         toast.error(
-          res.code === 'card_exists' ? t('as.cardExists') : res.code === 'platform_not_configured' ? t('sub.notConfigured') : res.message ?? t('sub.error'),
+          res.code === 'card_exists' ? t('assinar.cardExists') : res.code === 'platform_not_configured' ? t('assinatura.notConfigured') : res.message ?? t('assinatura.error'),
         );
         return;
       }
-      toast.success(t('as.cardSavedOk'));
+      toast.success(t('assinar.cardSavedOk'));
       setCartao(CARTAO_VAZIO);
       onSalvo();
     } catch (e) {
-      toast.error(humanizeError(e, t('sub.error')));
+      toast.error(humanizeError(e, t('assinatura.error')));
     } finally {
       setSalvando(false);
     }
@@ -574,18 +574,18 @@ function NovoCartaoModal({
     <Modal
       open={open}
       onClose={fechar}
-      title={t('as.addCard')}
-      subtitle={t('as.addCardSub')}
+      title={t('assinar.addCard')}
+      subtitle={t('assinar.addCardSub')}
       icon={<CreditCard className="h-5 w-5" />}
       size="md"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="cancel" onClick={fechar} disabled={salvando}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={salvar} loading={salvando} disabled={!valido}>
-            {t('as.saveCard')}
+            {t('assinar.saveCard')}
           </Button>
         </div>
       }

@@ -25,19 +25,19 @@ import { humanizeError } from '@/lib/errors';
 const EMPTY_LOG: LembreteLogModel[] = [];
 
 const ANTECEDENCIA_OPCOES = [
-  { horas: 2, labelKey: 'lem.ant2' },
-  { horas: 4, labelKey: 'lem.ant4' },
-  { horas: 12, labelKey: 'lem.ant12' },
-  { horas: 24, labelKey: 'lem.ant1d' },
-  { horas: 48, labelKey: 'lem.ant2d' },
-  { horas: 72, labelKey: 'lem.ant3d' },
+  { horas: 2, labelKey: 'lembretes.ant2' },
+  { horas: 4, labelKey: 'lembretes.ant4' },
+  { horas: 12, labelKey: 'lembretes.ant12' },
+  { horas: 24, labelKey: 'lembretes.ant1d' },
+  { horas: 48, labelKey: 'lembretes.ant2d' },
+  { horas: 72, labelKey: 'lembretes.ant3d' },
 ];
 
 const STATUS: Record<LembreteStatus, { key: string; tone: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
-  enviado: { key: 'lem.statusSent', tone: 'success' },
-  simulado: { key: 'lem.statusSimulated', tone: 'info' },
-  falha: { key: 'lem.statusFailed', tone: 'error' },
-  sem_telefone: { key: 'lem.statusNoPhone', tone: 'warning' },
+  enviado: { key: 'lembretes.statusSent', tone: 'success' },
+  simulado: { key: 'lembretes.statusSimulated', tone: 'info' },
+  falha: { key: 'lembretes.statusFailed', tone: 'error' },
+  sem_telefone: { key: 'lembretes.statusNoPhone', tone: 'warning' },
 };
 
 export default function AdminLembretesPage() {
@@ -75,8 +75,8 @@ export default function AdminLembretesPage() {
     if (!config) return '';
     const sample: Record<string, string> = {
       cliente: 'Maria Silva',
-      clinica: nomeComercial || t('lem.yourClinicLower'),
-      servico: t('lem.sampleService'),
+      clinica: nomeComercial || t('lembretes.yourClinicLower'),
+      servico: t('lembretes.sampleService'),
       profissional: 'Dra. Ana',
       data: '15/06/2026',
       hora: '14:30',
@@ -111,7 +111,7 @@ export default function AdminLembretesPage() {
     if (!config || !clinicaAtivaId) return;
     const text = config.templateMensagem.trim();
     if (!text) {
-      toast.error(t('lem.emptyMsg'));
+      toast.error(t('lembretes.emptyMsg'));
       return;
     }
     setSaving(true);
@@ -124,9 +124,9 @@ export default function AdminLembretesPage() {
         ativo: config.ativo,
         antecedencia_horas: config.antecedenciaHoras,
       });
-      toast.success(t('lem.saved'));
+      toast.success(t('lembretes.saved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.saveError')));
+      toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
     }
@@ -135,7 +135,7 @@ export default function AdminLembretesPage() {
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
   if (!clinicaAtivaId || !config) {
-    return <Card className="text-center text-sm text-ink-muted">{t('lem.selectClinic')}</Card>;
+    return <Card className="text-center text-sm text-ink-muted">{t('lembretes.selectClinic')}</Card>;
   }
 
   const alterado =
@@ -147,32 +147,32 @@ export default function AdminLembretesPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title={t('lem.title')} subtitle={t('lem.subtitle')} />
+      <PageHeader title={t('lembretes.title')} subtitle={t('lembretes.subtitle')} />
 
       <div className="flex flex-col gap-8">
         <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm text-ink">
-            {t('lem.howA')}
+            {t('lembretes.howA')}
             <span className="font-semibold">{'{{link}}'}</span>
-            {t('lem.howB')}
+            {t('lembretes.howB')}
           </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-start">
           <div className="flex min-w-0 flex-col gap-8">
-            <SecaoForm eyebrow={t('lem.eyebrowSend')} titulo={t('lem.sendTitle')}>
+            <SecaoForm eyebrow={t('lembretes.eyebrowSend')} titulo={t('lembretes.sendTitle')}>
               <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 <LinhaInterruptor
                   icone={<WhatsAppIcon />}
-                  titulo={t('lem.activate')}
-                  descricao={config.ativo ? t('lem.activeOn') : t('lem.activateSub')}
+                  titulo={t('lembretes.activate')}
+                  descricao={config.ativo ? t('lembretes.activeOn') : t('lembretes.activateSub')}
                   ligado={config.ativo}
                   onToggle={() => patch({ ativo: !config.ativo })}
                 />
                 <div className="border-t border-divider p-4">
-                  <p className="label">{t('lem.leadTime')}</p>
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('lem.leadTime')}>
+                  <p className="label">{t('lembretes.leadTime')}</p>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('lembretes.leadTime')}>
                     {ANTECEDENCIA_OPCOES.map((opt) => {
                       const ativo = config.antecedenciaHoras === opt.horas;
                       return (
@@ -195,7 +195,7 @@ export default function AdminLembretesPage() {
                     })}
                     {!temOpcao && (
                       <span className="inline-flex h-9 items-center rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-white">
-                        {config.antecedenciaHoras} {t('lem.hoursBefore')}
+                        {config.antecedenciaHoras} {t('lembretes.hoursBefore')}
                       </span>
                     )}
                   </div>
@@ -203,7 +203,7 @@ export default function AdminLembretesPage() {
               </div>
             </SecaoForm>
 
-            <SecaoForm eyebrow={t('lem.eyebrowMessage')} titulo={t('lem.messageLabel')} apoio={t('lem.messageHint')}>
+            <SecaoForm eyebrow={t('lembretes.eyebrowMessage')} titulo={t('lembretes.messageLabel')} apoio={t('lembretes.messageHint')}>
               <div className="flex flex-col gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
                 <div className="flex flex-wrap gap-2">
                   {TEMPLATE_PLACEHOLDERS.map((p) => (
@@ -211,7 +211,7 @@ export default function AdminLembretesPage() {
                       key={p.key}
                       type="button"
                       onClick={() => insertPlaceholder(p.key)}
-                      title={`${t('lem.insertPrefix')}${p.label}`}
+                      title={`${t('lembretes.insertPrefix')}${p.label}`}
                       className="rounded-full bg-soft-gold px-3 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
                     >
                       {p.key}
@@ -224,8 +224,8 @@ export default function AdminLembretesPage() {
                   onChange={(e) => patch({ templateMensagem: e.target.value })}
                   rows={8}
                   className="input-field"
-                  aria-label={t('lem.messageLabel')}
-                  placeholder={t('lem.msgPlaceholder')}
+                  aria-label={t('lembretes.messageLabel')}
+                  placeholder={t('lembretes.msgPlaceholder')}
                 />
                 <div className="flex items-center justify-between gap-3">
                   <button
@@ -234,10 +234,10 @@ export default function AdminLembretesPage() {
                     className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
                   >
                     <RotateCcw className="h-4 w-4" />
-                    {t('lem.restoreDefault')}
+                    {t('lembretes.restoreDefault')}
                   </button>
                   <span className="text-sm text-ink-muted">
-                    {config.templateMensagem.length} {t('lem.chars')}
+                    {config.templateMensagem.length} {t('lembretes.chars')}
                   </span>
                 </div>
               </div>
@@ -245,15 +245,15 @@ export default function AdminLembretesPage() {
           </div>
 
           <div className="min-w-0 lg:sticky lg:top-20">
-            <SecaoForm eyebrow={t('lem.eyebrowPreview')} titulo={t('lem.previewTitle')}>
-              <WhatsAppPreview text={preview} clinicName={nomeComercial || t('lem.yourClinic')} logoUrl={logoUrl} />
+            <SecaoForm eyebrow={t('lembretes.eyebrowPreview')} titulo={t('lembretes.previewTitle')}>
+              <WhatsAppPreview text={preview} clinicName={nomeComercial || t('lembretes.yourClinic')} logoUrl={logoUrl} />
             </SecaoForm>
           </div>
         </div>
 
-        <SecaoForm eyebrow={t('lem.eyebrowHistory')} titulo={t('lem.history')}>
+        <SecaoForm eyebrow={t('lembretes.eyebrowHistory')} titulo={t('lembretes.history')}>
           {log.length === 0 ? (
-            <EmptyState icon={<MessageCircle />} title={t('lem.historyEmpty')} />
+            <EmptyState icon={<MessageCircle />} title={t('lembretes.historyEmpty')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {log.map((l) => (
@@ -266,10 +266,10 @@ export default function AdminLembretesPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => salvo && setConfig(salvo)} disabled={saving || !alterado}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} disabled={!alterado}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>
@@ -291,7 +291,7 @@ function WhatsAppPreview({ text, clinicName, logoUrl }: { text: string; clinicNa
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-tight">{clinicName}</p>
-          <p className="text-xs leading-tight text-white/80">{t('lem.online')}</p>
+          <p className="text-xs leading-tight text-white/80">{t('lembretes.online')}</p>
         </div>
         <WhatsAppIcon className="h-5 w-5 text-white/90" />
       </div>
@@ -299,7 +299,7 @@ function WhatsAppPreview({ text, clinicName, logoUrl }: { text: string; clinicNa
       <div className="min-h-[260px] bg-[#ECE5DD] bg-[radial-gradient(rgba(0,0,0,0.035)_1px,transparent_1px)] [background-size:16px_16px] px-3 py-4">
         <div className="ml-auto max-w-[88%]">
           <div className="relative whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm">
-            {text || <span className="text-[#111b21]/50">{t('lem.previewPlaceholder')}</span>}
+            {text || <span className="text-[#111b21]/50">{t('lembretes.previewPlaceholder')}</span>}
             <span className="mt-1 flex items-center justify-end gap-1 text-xs text-[#667781]">
               14:30
               <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" />
@@ -322,7 +322,7 @@ function LogRow({ log }: { log: LembreteLogModel }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <p className="truncate font-semibold text-primary">
-            {log.telefone ? mascaraTelefone(log.telefone) : t('lem.noPhone')}
+            {log.telefone ? mascaraTelefone(log.telefone) : t('lembretes.noPhone')}
           </p>
           <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : log.status}</Badge>
         </div>

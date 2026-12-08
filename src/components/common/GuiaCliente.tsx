@@ -12,5 +12,5 @@ const PASSOS: PassoGuia[] = [
 
 /** Tour guiado da cliente, aberto por "Tour guiado" em Ajuda e suporte. */
 export function GuiaCliente({ onFim }: { onFim: () => void }) {
-  return <Guia passos={PASSOS} prefixo="guiaCli" onFim={onFim} />;
+  return <Guia passos={PASSOS} prefixo="guiaCliente" onFim={onFim} />;
 }

@@ -62,25 +62,25 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
 
 function categoryLabel(tipo: string | null | undefined, t: TFunc) {
   switch (tipo) {
-    case 'agendamento': return t('un.cat.agendamento');
-    case 'cancelamento': return t('un.cat.cancelamento');
-    case 'reagendamento': return t('un.cat.reagendamento');
+    case 'agendamento': return t('notificacoesUsuario.cat.agendamento');
+    case 'cancelamento': return t('notificacoesUsuario.cat.cancelamento');
+    case 'reagendamento': return t('notificacoesUsuario.cat.reagendamento');
     case 'confirmado':
     case 'concluido':
-    case 'status_change': return t('un.cat.atualizacao');
-    case 'avaliacao': return t('un.cat.avaliacao');
-    case 'avaliacao_recebida': return t('un.cat.avaliacaoRecebida');
-    case 'boas_vindas': return t('un.cat.boasVindas');
-    case 'novo_usuario': return t('un.cat.novoUsuario');
-    case 'novo_procedimento': return t('un.cat.novoProcedimento');
-    case 'novo_profissional': return t('un.cat.novoProfissional');
-    case 'pagamento': return t('un.cat.pagamento');
-    case 'assinatura': return t('un.cat.assinatura');
-    case 'fidelidade': return t('un.cat.fidelidade');
-    case 'no_show': return t('un.cat.noShow');
-    case 'foto': return t('un.cat.foto');
-    case 'logger': return t('un.cat.logger');
-    default: return t('un.cat.sistema');
+    case 'status_change': return t('notificacoesUsuario.cat.atualizacao');
+    case 'avaliacao': return t('notificacoesUsuario.cat.avaliacao');
+    case 'avaliacao_recebida': return t('notificacoesUsuario.cat.avaliacaoRecebida');
+    case 'boas_vindas': return t('notificacoesUsuario.cat.boasVindas');
+    case 'novo_usuario': return t('notificacoesUsuario.cat.novoUsuario');
+    case 'novo_procedimento': return t('notificacoesUsuario.cat.novoProcedimento');
+    case 'novo_profissional': return t('notificacoesUsuario.cat.novoProfissional');
+    case 'pagamento': return t('notificacoesUsuario.cat.pagamento');
+    case 'assinatura': return t('notificacoesUsuario.cat.assinatura');
+    case 'fidelidade': return t('notificacoesUsuario.cat.fidelidade');
+    case 'no_show': return t('notificacoesUsuario.cat.noShow');
+    case 'foto': return t('notificacoesUsuario.cat.foto');
+    case 'logger': return t('notificacoesUsuario.cat.logger');
+    default: return t('notificacoesUsuario.cat.sistema');
   }
 }
 
@@ -91,8 +91,8 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yest = new Date(today.getTime() - 86400000);
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (day.getTime() === today.getTime()) return t('un.today');
-  if (day.getTime() === yest.getTime()) return t('un.yesterday');
+  if (day.getTime() === today.getTime()) return t('notificacoesUsuario.today');
+  if (day.getTime() === yest.getTime()) return t('notificacoesUsuario.yesterday');
   return dataLongaSemana(d, lang);
 }
 
@@ -177,10 +177,10 @@ export function UserNotificationsModal({
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.fechar')} title={t('common.fechar')}>
+            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.fechar')} title={t('comum.fechar')}>
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-2xl font-bold text-primary">{t('common.notificacoes')}</h2>
+            <h2 className="font-display text-2xl font-bold text-primary">{t('comum.notificacoes')}</h2>
             <span className="w-10" />
           </div>
           {tabs && <div className="mt-3">{tabs}</div>}
@@ -193,15 +193,15 @@ export function UserNotificationsModal({
               <Spinner size="md" />
             </div>
           ) : items.length === 0 ? (
-            <EmptyState className="pt-16" icon={<Bell />} title={t('un.empty')} />
+            <EmptyState className="pt-16" icon={<Bell />} title={t('notificacoesUsuario.empty')} />
           ) : (
             <div className="flex flex-col gap-6">
               {novas.length > 0 && (
                 <GrupoAvisos
-                  titulo={t('un.new')}
+                  titulo={t('notificacoesUsuario.new')}
                   acao={
                     <button type="button" onClick={marcarTodas} className="link-action shrink-0 whitespace-nowrap text-sm">
-                      {t('un.markAllRead')}
+                      {t('notificacoesUsuario.markAllRead')}
                     </button>
                   }
                 >
@@ -250,7 +250,7 @@ function NotifRow({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
           <span className="flex items-center gap-2">
             {!n.isLida && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
             <span className={cn('min-w-0 text-primary', n.isLida ? 'font-semibold' : 'font-bold')}>
-              {!n.isLida && <span className="sr-only">{t('nb.unread')}: </span>}
+              {!n.isLida && <span className="sr-only">{t('centralAtividades.unread')}: </span>}
               {titulo}
             </span>
           </span>
@@ -299,10 +299,10 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
       <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.voltar')} title={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.voltar')} title={t('comum.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-lg font-bold text-primary">{t('un.detailTitle')}</h3>
+          <h3 className="font-display text-lg font-bold text-primary">{t('notificacoesUsuario.detailTitle')}</h3>
           <span className="w-10" />
         </div>
 
@@ -323,9 +323,9 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
             {/* Boas-vindas: sem detalhes — apenas a mensagem de saudação. */}
             {n.tipo !== 'boas_vindas' && (
               <>
-                <InfoRow label={t('un.type')} value={categoryLabel(n.tipo, t)} />
-                {valorPago != null && <InfoRow label={t('un.amountPaid')} value={moeda(valorPago)} />}
-                <p className="meta-label mt-6">{t('un.message')}</p>
+                <InfoRow label={t('notificacoesUsuario.type')} value={categoryLabel(n.tipo, t)} />
+                {valorPago != null && <InfoRow label={t('notificacoesUsuario.amountPaid')} value={moeda(valorPago)} />}
+                <p className="meta-label mt-6">{t('notificacoesUsuario.message')}</p>
               </>
             )}
             <p className="mt-2 whitespace-pre-line text-base text-ink">{mensagem}</p>
@@ -341,7 +341,7 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
             {n.tipo !== 'boas_vindas' && clinica && (clinica.nome || clinica.endereco || clinica.telefone) && (
               <>
                 <div className="my-6 border-t border-divider" />
-                <p className="meta-label">{t('un.clinic')}</p>
+                <p className="meta-label">{t('notificacoesUsuario.clinic')}</p>
                 <div className="mt-3 space-y-2">
                   {clinica.nome && (
                     <div className="flex items-center gap-2">

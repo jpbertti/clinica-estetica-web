@@ -42,7 +42,7 @@ export default function MeusProdutosPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.prod.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.prod.title')} className="mb-0" />
 
         <div className="py-6">
           {loading ? (
@@ -58,7 +58,7 @@ export default function MeusProdutosPage() {
               ))}
             </div>
           ) : purchases.length === 0 ? (
-            <EmptyState icon={<ShoppingBag />} title={t('cli.prod.emptyTitle')} description={t('cli.prod.emptyDesc')} />
+            <EmptyState icon={<ShoppingBag />} title={t('appCliente.prod.emptyTitle')} description={t('appCliente.prod.emptyDesc')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {purchases.map((p) => (
@@ -83,7 +83,7 @@ export default function MeusProdutosPage() {
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block font-display text-lg font-bold leading-snug text-primary">
-                        {p.produtos?.nome ?? t('cli.prod.product')}
+                        {p.produtos?.nome ?? t('appCliente.prod.product')}
                       </span>
                       <span className="block text-sm text-ink-muted">
                         <span className="num">{dataCurta(p.criado_em)}</span>
@@ -91,7 +91,7 @@ export default function MeusProdutosPage() {
                           <>
                             {' · '}
                             <span className="num whitespace-nowrap">
-                              {p.quantidade} {t('cli.prod.units')}
+                              {p.quantidade} {t('appCliente.prod.units')}
                             </span>
                           </>
                         )}
@@ -122,40 +122,40 @@ function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: ()
     <Modal
       open
       onClose={onClose}
-      title={t('cli.prod.detailTitle')}
-      subtitle={`${t('cli.prod.transactionId')}: #${purchase.id.slice(0, 8).toUpperCase()}`}
+      title={t('appCliente.prod.detailTitle')}
+      subtitle={`${t('appCliente.prod.transactionId')}: #${purchase.id.slice(0, 8).toUpperCase()}`}
       icon={<ShoppingBag className="h-5 w-5" />}
       size="sm"
       footer={
         <Button variant="cancel" className="w-full" onClick={onClose}>
-          {t('common.fechar')}
+          {t('comum.fechar')}
         </Button>
       }
     >
       <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-        <Linha icone={<PackageIcon />} label={t('cli.prod.product')} valor={purchase.produtos?.nome ?? t('cli.prod.undefined')} destaque />
+        <Linha icone={<PackageIcon />} label={t('appCliente.prod.product')} valor={purchase.produtos?.nome ?? t('appCliente.prod.undefined')} destaque />
         <Linha
           icone={<Tag />}
-          label={t('cli.prod.quantity')}
+          label={t('appCliente.prod.quantity')}
           valor={
             <>
-              <span className="num">{purchase.quantidade}</span> {t('cli.prod.units')}
+              <span className="num">{purchase.quantidade}</span> {t('appCliente.prod.units')}
             </>
           }
         />
-        <Linha icone={<Wallet />} label={t('cli.prod.totalValue')} valor={<span className="num">{moeda(purchase.valor_total ?? 0)}</span>} />
+        <Linha icone={<Wallet />} label={t('appCliente.prod.totalValue')} valor={<span className="num">{moeda(purchase.valor_total ?? 0)}</span>} />
         <Linha
           icone={<CreditCard />}
-          label={t('cli.prod.paymentMethod')}
-          valor={purchase.forma_pagamento ? formaPagamentoLabel(purchase.forma_pagamento) : t('cli.prod.notInformedF')}
+          label={t('appCliente.prod.paymentMethod')}
+          valor={purchase.forma_pagamento ? formaPagamentoLabel(purchase.forma_pagamento) : t('appCliente.prod.notInformedF')}
           apoio={
             <span className="inline-flex items-center gap-1 text-primary">
-              <BadgeCheck className="h-4 w-4" /> {t('cli.prod.paidBadge')}
+              <BadgeCheck className="h-4 w-4" /> {t('appCliente.prod.paidBadge')}
             </span>
           }
         />
-        <Linha icone={<UserRound />} label={t('cli.prod.seller')} valor={purchase.profissional?.nome_completo ?? t('cli.prod.notInformed')} />
-        <Linha icone={<CalendarDays />} label={t('cli.prod.dateTime')} valor={<span className="num">{quando}</span>} />
+        <Linha icone={<UserRound />} label={t('appCliente.prod.seller')} valor={purchase.profissional?.nome_completo ?? t('appCliente.prod.notInformed')} />
+        <Linha icone={<CalendarDays />} label={t('appCliente.prod.dateTime')} valor={<span className="num">{quando}</span>} />
       </div>
     </Modal>
   );

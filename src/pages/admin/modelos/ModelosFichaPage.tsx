@@ -63,10 +63,10 @@ export default function ModelosFichaPage() {
         ordem: modelos.length,
         compartilhado: isAdmin,
       });
-      toast.success(`${t('mod.ficha.copiedPrefix')}"${seed.nome}"${t('mod.ficha.copiedSuffix')}`);
+      toast.success(`${t('modelos.ficha.copiedPrefix')}"${seed.nome}"${t('modelos.ficha.copiedSuffix')}`);
       navigate(`${base}/${created.id}`);
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.ficha.copyExampleError')));
+      toast.error(humanizeError(e, t('modelos.ficha.copyExampleError')));
     } finally {
       setBusy(false);
     }
@@ -78,13 +78,13 @@ export default function ModelosFichaPage() {
     try {
       // Cópia vira modelo do usuário atual. Profissional → privado; admin → da clínica.
       await modelosFichaRepo.create({
-        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('mod.copySuffix')}`, descricao: m.descricao, schema: m.schema, ordem: m.ordem + 1,
+        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('modelos.copySuffix')}`, descricao: m.descricao, schema: m.schema, ordem: m.ordem + 1,
         compartilhado: isAdmin,
       });
-      toast.success(t('mod.copiedToMine'));
+      toast.success(t('modelos.copiedToMine'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.duplicateError')));
+      toast.error(humanizeError(e, t('modelos.duplicateError')));
     } finally {
       setBusy(false);
     }
@@ -93,18 +93,18 @@ export default function ModelosFichaPage() {
   const inativar = async (m: ModeloFichaModel) => {
     const ok = await confirmar({
       variant: 'danger',
-      title: t('mod.inactivateTitle'),
-      message: t('mod.inactivateDesc', { nome: m.nome }),
-      confirmLabel: t('mod.inactivate'),
+      title: t('modelos.inactivateTitle'),
+      message: t('modelos.inactivateDesc', { nome: m.nome }),
+      confirmLabel: t('modelos.inactivate'),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await modelosFichaRepo.setAtivo(m.id, false);
-      toast.success(t('mod.inactivated'));
+      toast.success(t('modelos.inactivated'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.inactivateError')));
+      toast.error(humanizeError(e, t('modelos.inactivateError')));
     } finally {
       setBusy(false);
     }
@@ -112,14 +112,14 @@ export default function ModelosFichaPage() {
 
   if (loading) return <Loading />;
 
-  const novo = t('mod.newModel');
+  const novo = t('modelos.newModel');
 
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={profBack ?? '/admin/configuracoes'}
-        title={t('mod.ficha.title')}
-        subtitle={t('mod.ficha.subtitle')}
+        title={t('modelos.ficha.title')}
+        subtitle={t('modelos.ficha.subtitle')}
         actions={
           <>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
@@ -134,7 +134,7 @@ export default function ModelosFichaPage() {
 
       <div className="flex flex-col gap-8">
         {modelos.length === 0 ? (
-          <EmptyState title={t('mod.ficha.empty.title')} description={t('mod.ficha.empty.desc')} icon={<FileText />} />
+          <EmptyState title={t('modelos.ficha.empty.title')} description={t('modelos.ficha.empty.desc')} icon={<FileText />} />
         ) : (
           <ListaModelos
             modelos={modelos}
@@ -150,7 +150,7 @@ export default function ModelosFichaPage() {
         )}
 
         {/* Exemplos prontos, sempre disponíveis para copiar e editar */}
-        <SecaoForm eyebrow={t('mod.examples.eyebrow')} titulo={t('mod.examples.title')} apoio={t('mod.examples.desc')}>
+        <SecaoForm eyebrow={t('modelos.examples.eyebrow')} titulo={t('modelos.examples.title')} apoio={t('modelos.examples.desc')}>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {MODELOS_SEED.map((seed) => (
               <li key={seed.nome} className="flex items-center gap-3 px-4 py-3">
@@ -168,9 +168,9 @@ export default function ModelosFichaPage() {
                   leftIcon={<Copy className="h-4 w-4" />}
                   disabled={busy}
                   onClick={() => copiarExemplo(seed)}
-                  aria-label={`${t('mod.examples.copyEdit')}: ${seed.nome}`}
+                  aria-label={`${t('modelos.examples.copyEdit')}: ${seed.nome}`}
                 >
-                  {t('mod.examples.copy')}
+                  {t('modelos.examples.copy')}
                 </Button>
               </li>
             ))}

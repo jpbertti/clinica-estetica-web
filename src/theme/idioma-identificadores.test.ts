@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 
 // 7.10: identificadores em português (regra no README). Os nomes que a
 // auditoria citou foram trocados; esta guarda impede que voltem.
-// Chaves de i18n ('arep.sum.totalRevenue') ficam de fora: elas mudam na 7.11.
+// Chaves de i18n ('adminRelatorios.sum.totalRevenue') ficam de fora: elas mudam na 7.11.
 
 const SRC = join(__dirname, '..');
 

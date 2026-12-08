@@ -33,7 +33,7 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
   return (
     <div className="min-w-0">
       <PageHeader
-        title={tr('nav.agenda')}
+        title={tr('navegacao.agenda')}
         actions={
           ehAdmin ? (
             <>
@@ -42,9 +42,9 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
                 leftIcon={<Plus className="h-4 w-4" />}
                 onClick={() => navigate('/admin/agendamentos/novo')}
                 className="sm:hidden"
-                aria-label={tr('prof.novoAgendamento')}
+                aria-label={tr('profissional.novoAgendamento')}
               >
-                <span className="sr-only">{tr('prof.novoAgendamento')}</span>
+                <span className="sr-only">{tr('profissional.novoAgendamento')}</span>
               </Button>
               {/* Desktop: texto + ícone */}
               <Button
@@ -52,7 +52,7 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
                 onClick={() => navigate('/admin/agendamentos/novo')}
                 className="hidden sm:inline-flex"
               >
-                {tr('prof.novoAgendamento')}
+                {tr('profissional.novoAgendamento')}
               </Button>
             </>
           ) : undefined

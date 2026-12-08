@@ -25,7 +25,7 @@ export function EvaluationDetailModal({
     <Modal
       open={!!evaluation}
       onClose={onClose}
-      title={t('clidet.evalSummary')}
+      title={t('clienteDetalhe.evalSummary')}
       icon={<Star className="h-5 w-5" />}
       size="sm"
     >
@@ -43,17 +43,17 @@ export function EvaluationDetailModal({
             ))}
           </div>
           <div className="space-y-1">
-            <p><strong className="text-ink-muted">{t('common.servico')}:</strong> {evaluation.serviceName ?? t('common.naoInformado')}</p>
-            <p><strong className="text-ink-muted">{t('common.profissional')}:</strong> {evaluation.professionalName ?? t('common.naoInformado')}</p>
+            <p><strong className="text-ink-muted">{t('comum.servico')}:</strong> {evaluation.serviceName ?? t('comum.naoInformado')}</p>
+            <p><strong className="text-ink-muted">{t('comum.profissional')}:</strong> {evaluation.professionalName ?? t('comum.naoInformado')}</p>
             {evaluation.appointmentDate && (
-              <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dataBR(evaluation.appointmentDate)}</p>
+              <p><strong className="text-ink-muted">{t('comum.data')}:</strong> {dataBR(evaluation.appointmentDate)}</p>
             )}
-            <p><strong className="text-ink-muted">{t('clidet.reviewedOn')}:</strong> {dataHoraBR(evaluation.criadoEm)}</p>
+            <p><strong className="text-ink-muted">{t('clienteDetalhe.reviewedOn')}:</strong> {dataHoraBR(evaluation.criadoEm)}</p>
           </div>
           {evaluation.comentario && (
             <div className="rounded-lg bg-bg p-3">
               <p className="mb-1 text-xs font-semibold text-ink-muted">
-                <MessageSquare className="mr-1 inline h-3 w-3" /> {t('clidet.comment')}
+                <MessageSquare className="mr-1 inline h-3 w-3" /> {t('clienteDetalhe.comment')}
               </p>
               <p className="whitespace-pre-line">{evaluation.comentario}</p>
             </div>
@@ -70,20 +70,20 @@ export function ProductDetailModal({ product, onClose }: { product: CompraClient
     <Modal
       open={!!product}
       onClose={onClose}
-      title={t('clidet.purchaseDetails')}
+      title={t('clienteDetalhe.purchaseDetails')}
       icon={<ShoppingBag className="h-5 w-5" />}
       size="sm"
     >
       {product && (
         <div className="space-y-3 text-sm">
           <div className="space-y-1">
-            <p><strong className="text-ink-muted">{t('common.produto')}:</strong> {product.produtos?.nome ?? t('common.naoInformado')}</p>
-            <p><strong className="text-ink-muted">{t('common.quantidade')}:</strong> {product.quantidade ?? 1}</p>
-            <p><strong className="text-ink-muted">{t('clidet.paymentMethod')}:</strong> {product.forma_pagamento ? formaLabel(t, product.forma_pagamento) : t('common.naoInformado')}</p>
-            <p><strong className="text-ink-muted">{t('common.data')}:</strong> {dataHoraBR(product.criado_em)}</p>
+            <p><strong className="text-ink-muted">{t('comum.produto')}:</strong> {product.produtos?.nome ?? t('comum.naoInformado')}</p>
+            <p><strong className="text-ink-muted">{t('comum.quantidade')}:</strong> {product.quantidade ?? 1}</p>
+            <p><strong className="text-ink-muted">{t('clienteDetalhe.paymentMethod')}:</strong> {product.forma_pagamento ? formaLabel(t, product.forma_pagamento) : t('comum.naoInformado')}</p>
+            <p><strong className="text-ink-muted">{t('comum.data')}:</strong> {dataHoraBR(product.criado_em)}</p>
           </div>
           <div className="rounded-lg bg-soft-green px-4 py-3">
-            <p className="text-xs text-primary/70">{t('clidet.totalPaid')}</p>
+            <p className="text-xs text-primary/70">{t('clienteDetalhe.totalPaid')}</p>
             <p className="num text-2xl font-bold text-primary">
               {moeda(Number(product.valor_total ?? 0))}
             </p>
@@ -116,28 +116,28 @@ export function PackageDetailModal({
     <Modal
       open={!!pkg}
       onClose={onClose}
-      title={pkg?.template?.titulo ?? t('clidet.pkgFallback')}
-      subtitle={pkg ? `${pkg.sessoesRealizadas ?? 0}/${pkg.sessoesTotais} ${t('clidet.sessionsDone')}` : undefined}
+      title={pkg?.template?.titulo ?? t('clienteDetalhe.pkgFallback')}
+      subtitle={pkg ? `${pkg.sessoesRealizadas ?? 0}/${pkg.sessoesTotais} ${t('clienteDetalhe.sessionsDone')}` : undefined}
       icon={<Layers className="h-5 w-5" />}
       size="lg"
     >
       {pkg && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-bg px-4 py-3">
           <div>
-            <p className="text-xs text-ink-muted">{t('clidet.payment')}</p>
+            <p className="text-xs text-ink-muted">{t('clienteDetalhe.payment')}</p>
             {pago ? (
               <p className="text-sm font-bold text-status-success">
-                {t('clidet.paidLabel')}{pkg.formaPagamento ? ` · ${formaLabel(t, pkg.formaPagamento)}` : ''}
+                {t('clienteDetalhe.paidLabel')}{pkg.formaPagamento ? ` · ${formaLabel(t, pkg.formaPagamento)}` : ''}
                 {pkg.parcelas && pkg.parcelas > 1 ? ` em ${pkg.parcelas}x` : ''}
               </p>
             ) : (
-              <p className="text-sm font-bold text-status-error">{t('clidet.notPaid')}</p>
+              <p className="text-sm font-bold text-status-error">{t('clienteDetalhe.notPaid')}</p>
             )}
-            <p className="mt-0.5 text-xs text-ink-muted">{t('common.valor')}: {moeda(Number(pkg.valorPago ?? pkg.template?.valorTotal ?? 0))}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">{t('comum.valor')}: {moeda(Number(pkg.valorPago ?? pkg.template?.valorTotal ?? 0))}</p>
           </div>
           {!pago && !cancelado && canReceive && (
             <Button size="sm" onClick={() => onReceivePayment(pkg)}>
-              {t('clidet.receivePayment')}
+              {t('clienteDetalhe.receivePayment')}
             </Button>
           )}
         </div>
@@ -145,7 +145,7 @@ export function PackageDetailModal({
       {loading ? (
         <Loading />
       ) : appts.length === 0 ? (
-        <EmptyState title={t('clidet.noSessions')} />
+        <EmptyState title={t('clienteDetalhe.noSessions')} />
       ) : (
         <ul className="divide-y divide-divider">
           {appts.map((a, idx) => (
@@ -154,10 +154,10 @@ export function PackageDetailModal({
                 {a.sessaoNumero ?? idx + 1}
               </span>
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm font-bold text-primary">{a.servicoNome ?? t('clidet.session')}</p>
+                <p className="truncate text-sm font-bold text-primary">{a.servicoNome ?? t('clienteDetalhe.session')}</p>
                 <p className="text-xs text-ink-muted">
                   {dataHoraBR(a.dataHora)}
-                  {a.profissionalNome ? ` · ${t('clidet.with')} ${a.profissionalNome}` : ''}
+                  {a.profissionalNome ? ` · ${t('clienteDetalhe.with')} ${a.profissionalNome}` : ''}
                 </p>
               </div>
               <Badge tone={tomStatusAgendamento(a.status)}>{statusLabel(t, a.status)}</Badge>

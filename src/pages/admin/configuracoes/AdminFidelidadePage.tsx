@@ -80,7 +80,7 @@ export default function AdminFidelidadePage() {
         setProducts(prods);
         setPendingDelete([]);
       } catch (e) {
-        toast.error(humanizeError(e, t('common.errorLoading')));
+        toast.error(humanizeError(e, t('comum.errorLoading')));
       } finally {
         setLoading(false);
       }
@@ -127,7 +127,7 @@ export default function AdminFidelidadePage() {
     if (!clinicaAtivaId) return;
     for (const r of rewards) {
       if (!r.titulo.trim()) {
-        toast.error(t('fid.errTitle'));
+        toast.error(t('fidelidade.errTitle'));
         return;
       }
     }
@@ -149,12 +149,12 @@ export default function AdminFidelidadePage() {
           ordem: r.ordem,
         });
       }
-      toast.success(t('fid.saved'));
+      toast.success(t('fidelidade.saved'));
       const rws = await fidelidadeRepo.listRewards(clinicaAtivaId);
       setRewards(rws.map((r) => ({ ...r, _key: r.id })));
       setPendingDelete([]);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -162,21 +162,21 @@ export default function AdminFidelidadePage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
-  const novaLabel = t('fid.newReward');
+  const novaLabel = t('fidelidade.newReward');
   const lista = 'divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card';
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back="/admin/configuracoes" title={t('fid.title')} subtitle={t('fid.subtitle')} />
+      <PageHeader back="/admin/configuracoes" title={t('fidelidade.title')} subtitle={t('fidelidade.subtitle')} />
 
       <div className="flex flex-col gap-8">
-        <SecaoForm eyebrow={t('fid.eyebrowProgram')} titulo={t('fid.earnTitle')}>
+        <SecaoForm eyebrow={t('fidelidade.eyebrowProgram')} titulo={t('fidelidade.earnTitle')}>
           <ul className={lista}>
             <li>
               <LinhaInterruptor
                 icone={<Coins />}
-                titulo={t('fid.enable')}
-                descricao={config.ativo ? t('fid.enableOn') : t('fid.enableOff')}
+                titulo={t('fidelidade.enable')}
+                descricao={config.ativo ? t('fidelidade.enableOn') : t('fidelidade.enableOff')}
                 ligado={config.ativo}
                 onToggle={() => setCfg('ativo', !config.ativo)}
               />
@@ -184,8 +184,8 @@ export default function AdminFidelidadePage() {
             <li>
               <LinhaValor
                 icone={<Wallet />}
-                titulo={t('fid.pointsPerReal')}
-                apoio={t('fid.pointsPerRealHint')}
+                titulo={t('fidelidade.pointsPerReal')}
+                apoio={t('fidelidade.pointsPerRealHint')}
                 sufixo="pts"
                 step={0.1}
                 value={config.pontosPorReal}
@@ -195,8 +195,8 @@ export default function AdminFidelidadePage() {
             <li>
               <LinhaValor
                 icone={<CalendarCheck />}
-                titulo={t('fid.pointsPerAppt')}
-                apoio={t('fid.pointsPerApptHint')}
+                titulo={t('fidelidade.pointsPerAppt')}
+                apoio={t('fidelidade.pointsPerApptHint')}
                 sufixo="pts"
                 value={config.pontosPorAtendimento}
                 onChange={(v) => setCfg('pontosPorAtendimento', v)}
@@ -205,8 +205,8 @@ export default function AdminFidelidadePage() {
             <li>
               <LinhaInterruptor
                 icone={<ShoppingBag />}
-                titulo={t('fid.includeProducts')}
-                descricao={t('fid.includeProductsHint')}
+                titulo={t('fidelidade.includeProducts')}
+                descricao={t('fidelidade.includeProductsHint')}
                 ligado={config.incluiProdutos}
                 onToggle={() => setCfg('incluiProdutos', !config.incluiProdutos)}
               />
@@ -214,8 +214,8 @@ export default function AdminFidelidadePage() {
             <li>
               <LinhaInterruptor
                 icone={<Package />}
-                titulo={t('fid.includePackages')}
-                descricao={t('fid.includePackagesHint')}
+                titulo={t('fidelidade.includePackages')}
+                descricao={t('fidelidade.includePackagesHint')}
                 ligado={config.incluiPacotes}
                 onToggle={() => setCfg('incluiPacotes', !config.incluiPacotes)}
               />
@@ -224,9 +224,9 @@ export default function AdminFidelidadePage() {
         </SecaoForm>
 
         <SecaoForm
-          eyebrow={t('fid.eyebrowRewards')}
-          titulo={t('fid.rewardsTitle')}
-          apoio={t('fid.rewardsHint')}
+          eyebrow={t('fidelidade.eyebrowRewards')}
+          titulo={t('fidelidade.rewardsTitle')}
+          apoio={t('fidelidade.rewardsHint')}
           acao={
             <>
               <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addReward} className="sm:hidden" aria-label={novaLabel}>
@@ -239,7 +239,7 @@ export default function AdminFidelidadePage() {
           }
         >
           {rewards.length === 0 ? (
-            <EmptyState icon={<Gift />} title={t('fid.noRewards')} />
+            <EmptyState icon={<Gift />} title={t('fidelidade.noRewards')} />
           ) : (
             <div className="flex flex-col gap-4">
               {rewards.map((r, i) => (
@@ -260,10 +260,10 @@ export default function AdminFidelidadePage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={save} loading={saving}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>
@@ -292,39 +292,39 @@ function RecompensaCard({
       <div className={cn('flex flex-col gap-4 p-4', !r.ativo && 'opacity-50')}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow-sm">{t('fid.rewardN', { n: index + 1 })}</p>
+            <p className="eyebrow-sm">{t('fidelidade.rewardN', { n: index + 1 })}</p>
             <h3 className="truncate font-display text-lg font-bold leading-snug text-primary">
-              {r.titulo.trim() || t('fid.newReward')}
+              {r.titulo.trim() || t('fidelidade.newReward')}
             </h3>
           </div>
-          {!r.ativo && <Badge className="self-center">{t('fid.hidden')}</Badge>}
+          {!r.ativo && <Badge className="self-center">{t('fidelidade.hidden')}</Badge>}
           <button
             type="button"
             onClick={onRemove}
             className="icon-btn text-status-error hover:text-status-error"
-            aria-label={t('common.remover')}
-            title={t('common.remover')}
+            aria-label={t('comum.remover')}
+            title={t('comum.remover')}
           >
             <Trash2 className="h-5 w-5" />
           </button>
         </div>
 
         <Input
-          label={t('fid.rewardTitleLabel')}
+          label={t('fidelidade.rewardTitleLabel')}
           value={r.titulo}
           onChange={(e) => onPatch({ titulo: e.target.value })}
-          placeholder={t('fid.rewardTitlePh')}
+          placeholder={t('fidelidade.rewardTitlePh')}
         />
         <Input
-          label={t('fid.rewardDescLabel')}
+          label={t('fidelidade.rewardDescLabel')}
           value={r.descricao ?? ''}
           onChange={(e) => onPatch({ descricao: e.target.value })}
-          placeholder={t('fid.rewardDescPh')}
+          placeholder={t('fidelidade.rewardDescPh')}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label={t('fid.pointsCost')}
+            label={t('fidelidade.pointsCost')}
             type="number"
             min={0}
             inputMode="numeric"
@@ -333,7 +333,7 @@ function RecompensaCard({
             rightIcon={<span className="text-sm">pts</span>}
           />
           <div>
-            <label className="label" htmlFor={`${id}-tipo`}>{t('fid.rewardType')}</label>
+            <label className="label" htmlFor={`${id}-tipo`}>{t('fidelidade.rewardType')}</label>
             <select
               id={`${id}-tipo`}
               value={r.tipo}
@@ -342,7 +342,7 @@ function RecompensaCard({
             >
               {TIPOS.map((tp) => (
                 <option key={tp} value={tp}>
-                  {t(`fid.type.${tp}`)}
+                  {t(`fidelidade.type.${tp}`)}
                 </option>
               ))}
             </select>
@@ -350,7 +350,7 @@ function RecompensaCard({
 
           {r.tipo === 'desconto_percentual' && (
             <Input
-              label={t('fid.valuePercent')}
+              label={t('fidelidade.valuePercent')}
               type="number"
               min={0}
               max={100}
@@ -362,20 +362,20 @@ function RecompensaCard({
           )}
           {r.tipo === 'credito_reais' && (
             <div>
-              <span className="label">{t('fid.valueReais')}</span>
+              <span className="label">{t('fidelidade.valueReais')}</span>
               <MoneyInput value={r.valor} onChange={(v) => onPatch({ valor: v ?? 0 })} />
             </div>
           )}
           {r.tipo === 'servico_gratis' && (
             <div className="sm:col-span-2">
-              <label className="label" htmlFor={`${id}-svc`}>{t('fid.linkedService')}</label>
+              <label className="label" htmlFor={`${id}-svc`}>{t('fidelidade.linkedService')}</label>
               <select
                 id={`${id}-svc`}
                 value={r.servicoId ?? ''}
                 onChange={(e) => onPatch({ servicoId: e.target.value || null })}
                 className="input-field"
               >
-                <option value="">{t('fid.select')}</option>
+                <option value="">{t('fidelidade.select')}</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>{s.nome}</option>
                 ))}
@@ -384,14 +384,14 @@ function RecompensaCard({
           )}
           {r.tipo === 'produto_gratis' && (
             <div className="sm:col-span-2">
-              <label className="label" htmlFor={`${id}-prod`}>{t('fid.linkedProduct')}</label>
+              <label className="label" htmlFor={`${id}-prod`}>{t('fidelidade.linkedProduct')}</label>
               <select
                 id={`${id}-prod`}
                 value={r.produtoId ?? ''}
                 onChange={(e) => onPatch({ produtoId: e.target.value || null })}
                 className="input-field"
               >
-                <option value="">{t('fid.select')}</option>
+                <option value="">{t('fidelidade.select')}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>{p.nome}</option>
                 ))}
@@ -403,8 +403,8 @@ function RecompensaCard({
 
       <div className="border-t border-divider">
         <LinhaInterruptor
-          titulo={t('fid.availableTitle')}
-          descricao={r.ativo ? t('fid.availableOn') : t('fid.availableOff')}
+          titulo={t('fidelidade.availableTitle')}
+          descricao={r.ativo ? t('fidelidade.availableOn') : t('fidelidade.availableOff')}
           ligado={r.ativo}
           onToggle={() => onPatch({ ativo: !r.ativo })}
         />

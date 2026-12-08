@@ -31,7 +31,7 @@ export default function LembreteAcaoPage() {
 
   useEffect(() => {
     if (!token) {
-      setEstado({ fase: 'erro', msg: t('remind.invalidLink') });
+      setEstado({ fase: 'erro', msg: t('lembreteAcao.invalidLink') });
       return;
     }
     let cancel = false;
@@ -40,13 +40,13 @@ export default function LembreteAcaoPage() {
       .then((appt) => {
         if (cancel) return;
         if (!appt) {
-          setEstado({ fase: 'erro', msg: t('remind.notFound') });
+          setEstado({ fase: 'erro', msg: t('lembreteAcao.notFound') });
           return;
         }
         setEstado({ fase: 'pronto', appt });
       })
       .catch(() => {
-        if (!cancel) setEstado({ fase: 'erro', msg: t('remind.loadError') });
+        if (!cancel) setEstado({ fase: 'erro', msg: t('lembreteAcao.loadError') });
       });
     return () => {
       cancel = true;
@@ -63,12 +63,12 @@ export default function LembreteAcaoPage() {
       } else {
         const msg =
           res.erro === 'status_invalido'
-            ? t('remind.cannotChange')
-            : t('remind.tryAgain');
+            ? t('lembreteAcao.cannotChange')
+            : t('lembreteAcao.tryAgain');
         setEstado({ fase: 'erro', msg });
       }
     } catch {
-      setEstado({ fase: 'erro', msg: t('remind.tryAgain') });
+      setEstado({ fase: 'erro', msg: t('lembreteAcao.tryAgain') });
     } finally {
       setEnviando(null);
     }
@@ -87,7 +87,7 @@ export default function LembreteAcaoPage() {
           <h1 className="font-display text-xl font-bold text-white">
             {estado.fase === 'pronto' || estado.fase === 'feito'
               ? estado.appt.clinicaNome
-              : t('remind.yourAppt')}
+              : t('lembreteAcao.yourAppt')}
           </h1>
         </div>
 
@@ -117,7 +117,7 @@ function Detalhes({ appt }: { appt: AgendamentoPublico }) {
 
   return (
     <div className="mb-6 space-y-3 rounded-2xl bg-bg p-4">
-      <Linha Icon={Sparkles} texto={appt.servicoNome ?? t('common.atendimento')} />
+      <Linha Icon={Sparkles} texto={appt.servicoNome ?? t('comum.atendimento')} />
       {appt.profissionalNome && <Linha Icon={UserRound} texto={appt.profissionalNome} />}
       <Linha Icon={CalendarDays} texto={data} />
       <Linha Icon={Clock} texto={`${hora}`} />
@@ -151,8 +151,8 @@ function Pronto({
     <>
       <p className="mb-4 text-center text-sm text-ink-muted">
         {jaConfirmado
-          ? t('remind.alreadyConfirmed')
-          : t('remind.confirmPrompt')}
+          ? t('lembreteAcao.alreadyConfirmed')
+          : t('lembreteAcao.confirmPrompt')}
       </p>
       <Detalhes appt={appt} />
 
@@ -163,7 +163,7 @@ function Pronto({
           className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60 bg-primary"
         >
           {enviando === 'confirmar' ? <Spinner /> : <Check className="h-4 w-4" />}
-          {jaConfirmado ? t('remind.keepConfirmed') : t('remind.confirmAppt')}
+          {jaConfirmado ? t('lembreteAcao.keepConfirmed') : t('lembreteAcao.confirmAppt')}
         </button>
 
         {whatsappLink && (
@@ -174,7 +174,7 @@ function Pronto({
             className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-colors hover:bg-bg border-primary text-primary"
           >
             <MessageCircle className="h-4 w-4" />
-            {t('remind.talkAgent')}
+            {t('lembreteAcao.talkAgent')}
           </a>
         )}
 
@@ -184,7 +184,7 @@ function Pronto({
           className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60 text-accent"
         >
           {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
-          {t('remind.cancelAppt')}
+          {t('lembreteAcao.cancelAppt')}
         </button>
       </div>
     </>
@@ -208,12 +208,12 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
         )}
       </span>
       <h2 className="font-display text-lg font-bold text-primary">
-        {confirmou ? t('remind.doneConfirmedTitle') : t('remind.doneCanceledTitle')}
+        {confirmou ? t('lembreteAcao.doneConfirmedTitle') : t('lembreteAcao.doneCanceledTitle')}
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
         {confirmou
-          ? t('remind.doneConfirmedMsg')
-          : t('remind.doneCanceledMsg')}
+          ? t('lembreteAcao.doneConfirmedMsg')
+          : t('lembreteAcao.doneCanceledMsg')}
       </p>
       {!confirmou && whatsappLink && (
         <a
@@ -223,7 +223,7 @@ function Feito({ appt, acao }: { appt: AgendamentoPublico; acao: AcaoLembrete })
           className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-colors hover:bg-bg border-primary text-primary"
         >
           <MessageCircle className="h-4 w-4" />
-          {t('remind.rescheduleClinic')}
+          {t('lembreteAcao.rescheduleClinic')}
         </a>
       )}
     </div>

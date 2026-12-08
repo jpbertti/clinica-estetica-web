@@ -27,7 +27,7 @@ export default function MinhasFotosPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.fotos.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.fotos.title')} className="mb-0" />
 
         <div className="py-6">
           {loading ? (
@@ -43,7 +43,7 @@ export default function MinhasFotosPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<Images />} title={t('cli.fotos.emptyTitle')} description={t('cli.fotos.emptyDesc')} />
+            <EmptyState icon={<Images />} title={t('appCliente.fotos.emptyTitle')} description={t('appCliente.fotos.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((s) => {

@@ -59,7 +59,7 @@ export default function ModeloFichaEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
+        if (!cancel) toast.error(humanizeError(e, t('modelos.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -80,9 +80,9 @@ export default function ModeloFichaEditorPage() {
     const sec = schema.sections[i];
     const ok = await confirmar({
       variant: 'danger',
-      title: t('mod.removeSectionTitle'),
-      message: t('mod.removeSectionDesc', { nome: sec?.title || t('mod.sectionPrefix') + (i + 1), n: sec?.fields.length ?? 0 }),
-      confirmLabel: t('common.remover'),
+      title: t('modelos.removeSectionTitle'),
+      message: t('modelos.removeSectionDesc', { nome: sec?.title || t('modelos.sectionPrefix') + (i + 1), n: sec?.fields.length ?? 0 }),
+      confirmLabel: t('comum.remover'),
     });
     if (!ok) return;
     setSchema((s) => ({ ...s, sections: s.sections.filter((_, idx) => idx !== i) }));
@@ -96,11 +96,11 @@ export default function ModeloFichaEditorPage() {
       return { ...s, sections };
     });
   const addSection = () =>
-    setSchema((s) => ({ ...s, sections: [...s.sections, emptySection(`${t('mod.sectionPrefix')}${s.sections.length + 1}`)] }));
+    setSchema((s) => ({ ...s, sections: [...s.sections, emptySection(`${t('modelos.sectionPrefix')}${s.sections.length + 1}`)] }));
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error(t('mod.selectClinic')); return; }
-    if (!nome.trim()) { toast.error(t('mod.nameRequired')); return; }
+    if (!clinicaAtivaId) { toast.error(t('modelos.selectClinic')); return; }
+    if (!nome.trim()) { toast.error(t('modelos.nameRequired')); return; }
     setSaving(true);
     try {
       const schemaToSave: FichaSchema = { ...schema, titulo: nome.trim() };
@@ -108,14 +108,14 @@ export default function ModeloFichaEditorPage() {
         const created = await modelosFichaRepo.create({
           clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado,
         });
-        toast.success(t('mod.created'));
+        toast.success(t('modelos.created'));
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
         await modelosFichaRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, schema: schemaToSave, compartilhado });
-        toast.success(t('mod.saved'));
+        toast.success(t('modelos.saved'));
       }
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.saveError')));
+      toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
     }
@@ -129,8 +129,8 @@ export default function ModeloFichaEditorPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(base)}
-        title={isNew ? t('mod.fichaEditor.newTitle') : t('mod.fichaEditor.editTitle')}
-        subtitle={t('mod.fichaEditor.subtitle')}
+        title={isNew ? t('modelos.fichaEditor.newTitle') : t('modelos.fichaEditor.editTitle')}
+        subtitle={t('modelos.fichaEditor.subtitle')}
       />
 
       <Tabs<Aba>
@@ -138,8 +138,8 @@ export default function ModeloFichaEditorPage() {
         value={aba}
         onChange={setAba}
         items={[
-          { id: 'editar', label: t('mod.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
-          { id: 'previa', label: t('mod.preview.open'), icon: <Eye className="h-4 w-4" /> },
+          { id: 'editar', label: t('modelos.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
+          { id: 'previa', label: t('modelos.preview.open'), icon: <Eye className="h-4 w-4" /> },
         ]}
       />
 
@@ -152,17 +152,17 @@ export default function ModeloFichaEditorPage() {
         />
       ) : (
         <div className="flex flex-col gap-8">
-          <SecaoForm eyebrow={t('mod.eyebrowModel')} titulo={t('mod.modelTitle')}>
+          <SecaoForm eyebrow={t('modelos.eyebrowModel')} titulo={t('modelos.modelTitle')}>
             <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <div className="grid gap-4 p-4 sm:grid-cols-2">
-                <Input label={t('mod.nameLabel')} placeholder={t('mod.fichaEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
-                <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+                <Input label={t('modelos.nameLabel')} placeholder={t('modelos.fichaEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
+                <Input label={t('modelos.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
               </div>
               <div className="border-t border-divider">
                 <LinhaInterruptor
                   icone={<Users />}
-                  titulo={t('mod.share.title')}
-                  descricao={compartilhado ? t('mod.share.on') : t('mod.share.off')}
+                  titulo={t('modelos.share.title')}
+                  descricao={compartilhado ? t('modelos.share.on') : t('modelos.share.off')}
                   ligado={compartilhado}
                   onToggle={() => setCompartilhado((v) => !v)}
                 />
@@ -171,9 +171,9 @@ export default function ModeloFichaEditorPage() {
           </SecaoForm>
 
           <SecaoForm
-            eyebrow={t('mod.eyebrowSections')}
-            titulo={t('mod.sectionsTitle')}
-            apoio={nSec === 1 ? t('mod.sectionsHintOne') : t('mod.sectionsHintMany', { n: nSec })}
+            eyebrow={t('modelos.eyebrowSections')}
+            titulo={t('modelos.sectionsTitle')}
+            apoio={nSec === 1 ? t('modelos.sectionsHintOne') : t('modelos.sectionsHintMany', { n: nSec })}
           >
             <div className="flex flex-col gap-4">
               {schema.sections.map((section, i) => (
@@ -189,7 +189,7 @@ export default function ModeloFichaEditorPage() {
                 />
               ))}
               <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection} className="w-full">
-                {t('mod.addSection')}
+                {t('modelos.addSection')}
               </Button>
             </div>
           </SecaoForm>
@@ -198,10 +198,10 @@ export default function ModeloFichaEditorPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate(base)} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button loading={saving} onClick={handleSave}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

@@ -38,13 +38,13 @@ import { errosSangria } from '@/utils/validacao';
 import type { ContaCaixa } from '@/repositories/caixa';
 
 const FORMA_KEY: Record<string, string> = {
-  dinheiro: 'forma.dinheiro',
-  pix: 'forma.pix',
-  cartao_credito: 'forma.cartao_credito',
-  cartao_debito: 'forma.cartao_debito',
-  transferencia: 'forma.transferencia',
-  convenio: 'forma.convenio',
-  outro: 'forma.outro',
+  dinheiro: 'formaPagamento.dinheiro',
+  pix: 'formaPagamento.pix',
+  cartao_credito: 'formaPagamento.cartao_credito',
+  cartao_debito: 'formaPagamento.cartao_debito',
+  transferencia: 'formaPagamento.transferencia',
+  convenio: 'formaPagamento.convenio',
+  outro: 'formaPagamento.outro',
 };
 const formaLabel = (t: (k: string) => string, f: string) => (FORMA_KEY[f] ? t(FORMA_KEY[f]) : f);
 
@@ -113,7 +113,7 @@ export default function AdminCaixaPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         back={profBack}
-        title={t('nav.caixa')}
+        title={t('navegacao.caixa')}
         actions={
           <>
             {/* Celular: só ícone */}
@@ -347,7 +347,7 @@ function OpenState({
 
       <section>
         <p className="eyebrow">{t('caixa.received')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('reldet.byPayment')}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('relatorioDetalhe.byPayment')}</h2>
         {formas.length > 0 ? (
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {formas.map(([forma, info]) => (
@@ -438,7 +438,7 @@ function DetailModal({
                   <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
                 <p className="text-sm text-ink-muted">
-                  {r.meio ? formaLabel(t, r.meio) : t('common.naoInformado')}
+                  {r.meio ? formaLabel(t, r.meio) : t('comum.naoInformado')}
                   {r.quando ? ` · ${dataHoraBR(r.quando)}` : ''}
                 </p>
               </div>
@@ -525,7 +525,7 @@ function OpenCaixaModal({
             onClick={onClose}
             disabled={saving}
           >
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button
             loading={saving}
@@ -586,7 +586,7 @@ function SangriaModal({
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="cancel" onClick={onClose} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button
             loading={saving}
@@ -609,7 +609,7 @@ function SangriaModal({
     >
       <div className="space-y-3">
         <MoneyInput
-          label={t('common.valor')}
+          label={t('comum.valor')}
           value={valorCents / 100}
           onChange={(v) => {
             setValorCents(Math.round((v ?? 0) * 100));
@@ -630,8 +630,8 @@ function SangriaModal({
         <div>
           <label className="label">{t('caixa.meio')}</label>
           <select value={meio} onChange={(e) => setMeio(e.target.value)} className="input-field">
-            <option value="dinheiro">{t('forma.dinheiro')}</option>
-            <option value="pix">{t('forma.pix')}</option>
+            <option value="dinheiro">{t('formaPagamento.dinheiro')}</option>
+            <option value="pix">{t('formaPagamento.pix')}</option>
           </select>
         </div>
       </div>
@@ -676,7 +676,7 @@ function CloseCaixaModal({
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="cancel" onClick={onClose} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button
             variant="danger"

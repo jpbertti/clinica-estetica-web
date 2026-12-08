@@ -28,9 +28,9 @@ import { useEvento } from '@/hooks/useEvento';
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
 const PAPEIS: { value: ClinicaPapel; labelKey: string; tone: 'success' | 'info' | 'warning' }[] = [
-  { value: 'admin', labelKey: 'sup.roleAdmin', tone: 'success' },
-  { value: 'profissional', labelKey: 'sup.roleProf', tone: 'info' },
-  { value: 'parceiro', labelKey: 'sup.rolePartner', tone: 'warning' },
+  { value: 'admin', labelKey: 'superClinicas.roleAdmin', tone: 'success' },
+  { value: 'profissional', labelKey: 'superClinicas.roleProf', tone: 'info' },
+  { value: 'parceiro', labelKey: 'superClinicas.rolePartner', tone: 'warning' },
 ];
 
 export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
@@ -46,7 +46,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       const list = await clinicasRepo.listMembersOf(clinicaId);
       setMembers(list);
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.membersLoadError')));
+      toast.error(humanizeError(e, t('superClinicas.membersLoadError')));
     } finally {
       setLoading(false);
     }
@@ -64,10 +64,10 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         clinicaId,
         papel: novoPapel,
       });
-      toast.success(t('sup.roleUpdated'));
+      toast.success(t('superClinicas.roleUpdated'));
       load();
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.roleUpdateError')));
+      toast.error(humanizeError(e, t('superClinicas.roleUpdateError')));
     }
   };
 
@@ -75,23 +75,23 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
     if (!toRemove) return;
     try {
       await clinicasRepo.unlinkProfessional(toRemove.profissionalId, clinicaId);
-      toast.success(`${toRemove.nome} ${t('sup.unlinkedSuffix')}`);
+      toast.success(`${toRemove.nome} ${t('superClinicas.unlinkedSuffix')}`);
       setToRemove(null);
       load();
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.unlinkError')));
+      toast.error(humanizeError(e, t('superClinicas.unlinkError')));
     }
   };
 
   return (
     <>
       <SecaoForm
-        eyebrow={t('sup.eyebrowTeam')}
-        titulo={`${t('sup.members')} · ${members.length}`}
-        apoio={t('sup.membersHint')}
+        eyebrow={t('superClinicas.eyebrowTeam')}
+        titulo={`${t('superClinicas.members')} · ${members.length}`}
+        apoio={t('superClinicas.membersHint')}
         acao={
           <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
-            {t('sup.add')}
+            {t('superClinicas.add')}
           </Button>
         }
       >
@@ -101,8 +101,8 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
           <EmptyState
             variant="compact"
             icon={<Users className="h-10 w-10" />}
-            title={t('sup.noMembers')}
-            description={t('sup.noMembersDesc')}
+            title={t('superClinicas.noMembers')}
+            description={t('superClinicas.noMembersDesc')}
           />
         ) : (
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -118,7 +118,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                     </p>
                     <p className="truncate text-sm text-ink-muted">{m.email}</p>
                     <label className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
-                      <span className="shrink-0">{t('sup.changeRole')}</span>
+                      <span className="shrink-0">{t('superClinicas.changeRole')}</span>
                       <select
                         value={m.papel}
                         onChange={(e) => handleChangeRole(m, e.target.value as ClinicaPapel)}
@@ -136,8 +136,8 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                     type="button"
                     onClick={() => setToRemove(m)}
                     className="icon-btn shrink-0 text-status-error hover:text-status-error"
-                    aria-label={`${t('sup.unlinkTitle')}: ${m.nome}`}
-                    title={t('sup.unlinkTitle')}
+                    aria-label={`${t('superClinicas.unlinkTitle')}: ${m.nome}`}
+                    title={t('superClinicas.unlinkTitle')}
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>
@@ -162,9 +162,9 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         open={!!toRemove}
         onCancel={() => setToRemove(null)}
         onConfirm={handleRemove}
-        title={t('sup.unlinkConfirmTitle')}
-        message={`${toRemove?.nome ?? ''} ${t('sup.unlinkConfirmMsg')}`}
-        confirmLabel={t('sup.unlink')}
+        title={t('superClinicas.unlinkConfirmTitle')}
+        message={`${toRemove?.nome ?? ''} ${t('superClinicas.unlinkConfirmMsg')}`}
+        confirmLabel={t('superClinicas.unlink')}
         variant="danger"
       />
     </>
@@ -232,12 +232,12 @@ function AddMemberModal({
     try {
       const p = await clinicasRepo.findProfileByEmail(searchEmail);
       if (!p) {
-        setSearchError(t('sup.noUserEmail'));
+        setSearchError(t('superClinicas.noUserEmail'));
       } else {
         setFound(p);
       }
     } catch (e) {
-      setSearchError(humanizeError(e, t('sup.searchError')));
+      setSearchError(humanizeError(e, t('superClinicas.searchError')));
     } finally {
       setSearching(false);
     }
@@ -252,10 +252,10 @@ function AddMemberModal({
         clinicaId,
         papel: papelExisting,
       });
-      toast.success(`${found.nome} ${t('sup.linkedSuffix')}`);
+      toast.success(`${found.nome} ${t('superClinicas.linkedSuffix')}`);
       onSaved();
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.linkError')));
+      toast.error(humanizeError(e, t('superClinicas.linkError')));
     } finally {
       setSaving(false);
     }
@@ -263,11 +263,11 @@ function AddMemberModal({
 
   const createNew = async () => {
     if (!novoNome.trim() || !novoEmail.trim() || !novoPassword.trim()) {
-      toast.error(t('sup.nameEmailPwdRequired'));
+      toast.error(t('superClinicas.nameEmailPwdRequired'));
       return;
     }
     if (novoPassword.length < 8) {
-      toast.error(t('sup.pwdMin'));
+      toast.error(t('superClinicas.pwdMin'));
       return;
     }
     setSaving(true);
@@ -285,10 +285,10 @@ function AddMemberModal({
         comissaoProdutosPercentual: 0,
         ativo: true,
       });
-      toast.success(`${novoNome} ${t('sup.createdLinkedSuffix')}`);
+      toast.success(`${novoNome} ${t('superClinicas.createdLinkedSuffix')}`);
       onSaved();
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.createUserError')));
+      toast.error(humanizeError(e, t('superClinicas.createUserError')));
     } finally {
       setSaving(false);
     }
@@ -298,8 +298,8 @@ function AddMemberModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={t('sup.addMember')}
-      subtitle={t('sup.addMemberSub')}
+      title={t('superClinicas.addMember')}
+      subtitle={t('superClinicas.addMemberSub')}
       icon={<UserPlus className="h-5 w-5" />}
       size="lg"
       disableBackdropClose
@@ -314,7 +314,7 @@ function AddMemberModal({
               mode === m ? 'bg-bg-card text-primary shadow-card' : 'text-ink-muted'
             )}
           >
-            {m === 'existing' ? t('sup.linkExisting') : t('sup.createNew')}
+            {m === 'existing' ? t('superClinicas.linkExisting') : t('superClinicas.createNew')}
           </button>
         ))}
       </div>
@@ -323,7 +323,7 @@ function AddMemberModal({
         <div className="space-y-4">
           <div className="flex items-end gap-2">
             <Input
-              label={t('sup.userEmail')}
+              label={t('superClinicas.userEmail')}
               type="email"
               value={searchEmail}
               onChange={(e) => setSearchEmail(e.target.value)}
@@ -333,7 +333,7 @@ function AddMemberModal({
                   search();
                 }
               }}
-              placeholder={t('sup.userEmailPlaceholder')}
+              placeholder={t('superClinicas.userEmailPlaceholder')}
               className="flex-1"
             />
             <Button
@@ -341,7 +341,7 @@ function AddMemberModal({
               loading={searching}
               leftIcon={<Search className="h-4 w-4" />}
             >
-              {t('cli.svcs.search')}
+              {t('appCliente.svcs.search')}
             </Button>
           </div>
 
@@ -357,12 +357,12 @@ function AddMemberModal({
                   <p className="truncate font-bold text-primary">{found.nome}</p>
                   <p className="truncate text-xs text-ink-muted">{found.email}</p>
                   <p className="meta-label mt-1">
-                    {t('sup.currentType')} {found.tipo}
+                    {t('superClinicas.currentType')} {found.tipo}
                   </p>
                 </div>
               </div>
               <div className="mt-3">
-                <label className="label">{t('sup.roleInClinic')}</label>
+                <label className="label">{t('superClinicas.roleInClinic')}</label>
                 <select
                   value={papelExisting}
                   onChange={(e) => setPapelExisting(e.target.value as ClinicaPapel)}
@@ -377,10 +377,10 @@ function AddMemberModal({
               </div>
               <div className="mt-4 flex justify-end gap-2">
                 <Button variant="cancel" onClick={onClose} disabled={saving}>
-                  {t('common.cancelar')}
+                  {t('comum.cancelar')}
                 </Button>
                 <Button onClick={linkExisting} loading={saving}>
-                  {t('sup.link')}
+                  {t('superClinicas.link')}
                 </Button>
               </div>
             </Card>
@@ -390,36 +390,36 @@ function AddMemberModal({
         <div className="space-y-3">
           <div className="grid gap-3 md:grid-cols-2">
             <Input
-              label={t('sup.fullName')}
+              label={t('superClinicas.fullName')}
               value={novoNome}
               onChange={(e) => setNovoNome(e.target.value)}
               className="md:col-span-2"
             />
             <Input
-              label={t('sup.email')}
+              label={t('superClinicas.email')}
               type="email"
               value={novoEmail}
               onChange={(e) => setNovoEmail(e.target.value)}
             />
             <Input
-              label={t('sup.pwdMinLabel')}
+              label={t('superClinicas.pwdMinLabel')}
               type="password"
               value={novoPassword}
               onChange={(e) => setNovoPassword(e.target.value)}
             />
             <Input
-              label={t('cli.perfil.fieldPhone')}
+              label={t('appCliente.perfil.fieldPhone')}
               value={novoTelefone}
               onChange={(e) => setNovoTelefone(e.target.value)}
             />
             <Input
-              label={t('sup.roleTitle')}
+              label={t('superClinicas.roleTitle')}
               value={novoCargo}
               onChange={(e) => setNovoCargo(e.target.value)}
-              placeholder={t('sup.roleTitlePlaceholder')}
+              placeholder={t('superClinicas.roleTitlePlaceholder')}
             />
             <div className="md:col-span-2">
-              <label className="label">{t('sup.roleInClinic')}</label>
+              <label className="label">{t('superClinicas.roleInClinic')}</label>
               <select
                 value={novoPapel}
                 onChange={(e) => setNovoPapel(e.target.value as ClinicaPapel)}
@@ -435,10 +435,10 @@ function AddMemberModal({
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="cancel" onClick={onClose} disabled={saving}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button onClick={createNew} loading={saving}>
-              {t('sup.createAndLink')}
+              {t('superClinicas.createAndLink')}
             </Button>
           </div>
         </div>

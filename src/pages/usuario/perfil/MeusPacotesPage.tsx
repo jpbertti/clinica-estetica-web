@@ -48,7 +48,7 @@ export default function MeusPacotesPage() {
   const abrir = (p: PacoteContratadoModel) => {
     if (!p.template) return;
     if (!p.clinicaSlug) {
-      setError(t('cli.pkg.noClinic'));
+      setError(t('appCliente.pkg.noClinic'));
       return;
     }
     navigate(`/c/${p.clinicaSlug}/pacote-sessao-selecao`, {
@@ -57,7 +57,7 @@ export default function MeusPacotesPage() {
         profissional:
           p.profissional ?? {
             id: p.profissionalId ?? '',
-            nomeCompleto: t('common.profissional'),
+            nomeCompleto: t('comum.profissional'),
             email: '',
             tipo: 'profissional',
           },
@@ -69,7 +69,7 @@ export default function MeusPacotesPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.pkg.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.pkg.title')} className="mb-0" />
 
         <div className="space-y-4 py-6">
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
@@ -77,7 +77,7 @@ export default function MeusPacotesPage() {
           {loading ? (
             [0, 1].map((i) => <Skeleton key={i} className="h-44 w-full rounded-2xl" />)
           ) : items.length === 0 ? (
-            <EmptyState icon={<Package />} title={t('cli.pkg.emptyTitle')} description={t('cli.pkg.emptyDesc')} />
+            <EmptyState icon={<Package />} title={t('appCliente.pkg.emptyTitle')} description={t('appCliente.pkg.emptyDesc')} />
           ) : (
             items.map((p) => (
               <PackageCard key={p.id} pacote={p} onOpen={() => abrir(p)} onCancel={() => setShowCancel(p)} />
@@ -89,10 +89,10 @@ export default function MeusPacotesPage() {
       <ConfirmDialog
         open={!!showCancel}
         variant="danger"
-        title={t('cli.pkg.cancelTitle')}
-        message={t('cli.pkg.cancelDesc')}
-        cancelLabel={t('cli.pkg.no')}
-        confirmLabel={t('cli.pkg.yesCancel')}
+        title={t('appCliente.pkg.cancelTitle')}
+        message={t('appCliente.pkg.cancelDesc')}
+        cancelLabel={t('appCliente.pkg.no')}
+        confirmLabel={t('appCliente.pkg.yesCancel')}
         loading={cancelling}
         onConfirm={confirmCancel}
         onCancel={() => setShowCancel(null)}
@@ -123,10 +123,10 @@ function PackageCard({
   const contratadoEm = pacote.criadoEm ?? pacote.dataContratacao;
 
   const status = cancelado
-    ? { texto: t('cli.pkg.statusCancelled'), cls: 'bg-status-error-light text-status-error' }
+    ? { texto: t('appCliente.pkg.statusCancelled'), cls: 'bg-status-error-light text-status-error' }
     : concluido
-      ? { texto: t('cli.pkg.statusDone'), cls: 'bg-status-info-light text-status-info' }
-      : { texto: t('cli.pkg.statusInUse'), cls: 'bg-status-success-light text-status-success' };
+      ? { texto: t('appCliente.pkg.statusDone'), cls: 'bg-status-info-light text-status-info' }
+      : { texto: t('appCliente.pkg.statusInUse'), cls: 'bg-status-success-light text-status-success' };
 
   return (
     <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -144,11 +144,11 @@ function PackageCard({
         )}
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-bold leading-snug text-primary">
-            {pacote.template?.titulo ?? t('cli.pkg.defaultTitle')}
+            {pacote.template?.titulo ?? t('appCliente.pkg.defaultTitle')}
           </span>
           {contratadoEm && (
             <span className="block text-sm text-ink-muted">
-              {t('cli.pkg.purchasedOnPrefix')}
+              {t('appCliente.pkg.purchasedOnPrefix')}
               <span className="num">
                 {new Date(contratadoEm).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '')}
               </span>
@@ -168,15 +168,15 @@ function PackageCard({
                 pago ? 'bg-primary/10 text-primary' : 'bg-divider/60 text-ink-muted',
               )}
             >
-              {pago ? t('cli.pkg.paid') : t('cli.pkg.unpaid')}
+              {pago ? t('appCliente.pkg.paid') : t('appCliente.pkg.unpaid')}
             </span>
           )}
         </div>
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="eyebrow-sm">{t('cli.pkg.sessionsDone')}</span>
+            <span className="eyebrow-sm">{t('appCliente.pkg.sessionsDone')}</span>
             <span className="num text-sm font-semibold text-ink">
-              {t('cli.pkg.progress', { feitas: realizadas, total: totais })}
+              {t('appCliente.pkg.progress', { feitas: realizadas, total: totais })}
             </span>
           </div>
           <div
@@ -185,7 +185,7 @@ function PackageCard({
             aria-valuemin={0}
             aria-valuemax={totais}
             aria-valuenow={realizadas}
-            aria-label={t('cli.pkg.sessionsDone')}
+            aria-label={t('appCliente.pkg.sessionsDone')}
           >
             <div className="h-full rounded-full bg-accent transition-[width] duration-base" style={{ width: `${progresso * 100}%` }} />
           </div>
@@ -199,7 +199,7 @@ function PackageCard({
             onClick={onCancel}
             className="h-11 w-full text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
           >
-            {t('cli.pkg.cancelTitle')}
+            {t('appCliente.pkg.cancelTitle')}
           </button>
         </div>
       )}

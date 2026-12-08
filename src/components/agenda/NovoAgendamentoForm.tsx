@@ -61,12 +61,12 @@ export function NovoAgendamentoForm(props: {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={step === 'client' ? () => props.onStepChange('procedure') : props.onCancel}
-        title={t('prof.novoAgendamento')}
+        title={t('profissional.novoAgendamento')}
       />
 
       {/* Progresso: dois traços, o do passo atual em verde */}
       <div className="mb-6 flex gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={2} aria-valuenow={n}
-        aria-label={t('novoag.stepOf', { n })}>
+        aria-label={t('novoAgendamento.stepOf', { n })}>
         <span className="h-1 flex-1 rounded-full bg-primary" />
         <span className={cn('h-1 flex-1 rounded-full transition-colors', n === 2 ? 'bg-primary' : 'bg-divider')} />
       </div>
@@ -82,15 +82,15 @@ export function NovoAgendamentoForm(props: {
           leftIcon={step === 'procedure' ? <User className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
           className="w-full"
         >
-          {step === 'procedure' ? t('novoag.nextClient') : t('novoag.nextTime')}
+          {step === 'procedure' ? t('novoAgendamento.nextClient') : t('novoAgendamento.nextTime')}
         </Button>
         {step === 'procedure' ? (
           <Button variant="cancel" onClick={props.onCancel}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
         ) : (
           <Button variant="text" onClick={() => props.onStepChange('procedure')}>
-            {t('common.voltar')}
+            {t('comum.voltar')}
           </Button>
         )}
       </StickyActionBar>
@@ -101,22 +101,22 @@ export function NovoAgendamentoForm(props: {
 type Props = Parameters<typeof NovoAgendamentoForm>[0];
 
 const sessoes = (t: ReturnType<typeof useT>, n: number) =>
-  n === 1 ? t('novoag.sessionsOne') : t('novoag.sessionsN', { n });
+  n === 1 ? t('novoAgendamento.sessionsOne') : t('novoAgendamento.sessionsN', { n });
 
 function PassoProcedimento(p: Props) {
   const t = useT();
   const vazio = p.services.length === 0 && p.packages.length === 0;
   return (
     <section>
-      <p className="eyebrow">{t('novoag.stepOf', { n: 1 })}</p>
-      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoag.whatTitle')}</h2>
+      <p className="eyebrow">{t('novoAgendamento.stepOf', { n: 1 })}</p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoAgendamento.whatTitle')}</h2>
 
       {p.totalProcedures > BUSCA_A_PARTIR && (
         <div className="mb-4">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder={t('prof.novoag.searchProc')}
-            aria-label={t('prof.novoag.searchProc')}
+            placeholder={t('profissional.novoag.searchProc')}
+            aria-label={t('profissional.novoag.searchProc')}
             value={p.procedureSearch}
             onChange={(e) => p.onProcedureSearch(e.target.value)}
           />
@@ -124,13 +124,13 @@ function PassoProcedimento(p: Props) {
       )}
 
       {p.loadingProcedures ? (
-        <Loading label={t('prof.novoag.loadingProc')} />
+        <Loading label={t('profissional.novoag.loadingProc')} />
       ) : vazio ? (
         <EmptyState variant="compact" icon={<Sparkles />} title={p.emptyProceduresText} />
       ) : (
         <div className="flex flex-col gap-6">
           {p.services.length > 0 && (
-            <Grupo titulo={t('nav.servicos')}>
+            <Grupo titulo={t('navegacao.servicos')}>
               {p.services.map((s) => (
                 <Opcao
                   key={s.id}
@@ -144,7 +144,7 @@ function PassoProcedimento(p: Props) {
             </Grupo>
           )}
           {p.packages.length > 0 && (
-            <Grupo titulo={t('prof.novoag.packages')}>
+            <Grupo titulo={t('profissional.novoag.packages')}>
               {p.packages.map((pk) => (
                 <Opcao
                   key={pk.id}
@@ -180,7 +180,7 @@ function PassoCliente(p: Props) {
             <Miniatura url={pk?.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />
           )}
           <div className="min-w-0 flex-1">
-            <p className="meta-label">{t('prof.novoag.stepProcedure')}</p>
+            <p className="meta-label">{t('profissional.novoag.stepProcedure')}</p>
             <p className="truncate text-base font-semibold text-primary">{svc?.nome ?? pk?.titulo}</p>
             <p className="num text-sm text-ink-muted">
               {svc
@@ -193,31 +193,31 @@ function PassoCliente(p: Props) {
             onClick={() => p.onStepChange('procedure')}
             className="min-h-10 shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
-            {t('novoag.change')}
+            {t('novoAgendamento.change')}
           </button>
         </div>
       )}
 
       <section>
-        <p className="eyebrow">{t('novoag.stepOf', { n: 2 })}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoag.clientTitle')}</h2>
+        <p className="eyebrow">{t('novoAgendamento.stepOf', { n: 2 })}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoAgendamento.clientTitle')}</h2>
         <div className="mb-4">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder={t('prof.novoag.searchClient')}
-            aria-label={t('prof.novoag.searchClient')}
+            placeholder={t('profissional.novoag.searchClient')}
+            aria-label={t('profissional.novoag.searchClient')}
             value={p.clientSearch}
             onChange={(e) => p.onClientSearch(e.target.value)}
           />
         </div>
         {p.loadingClients && p.clients.length === 0 ? (
-          <Loading label={t('prof.novoag.loadingClients')} />
+          <Loading label={t('profissional.novoag.loadingClients')} />
         ) : p.clients.length === 0 ? (
-          <EmptyState variant="compact" icon={<Users />} title={t('prof.novoag.noClients')} />
+          <EmptyState variant="compact" icon={<Users />} title={t('profissional.novoag.noClients')} />
         ) : (
           <div className="flex flex-col gap-6">
             {daClinica.length > 0 && (
-              <Lista rotulo={t('novoag.clientTitle')}>
+              <Lista rotulo={t('novoAgendamento.clientTitle')}>
                 {daClinica.map((c) => (
                   <Opcao
                     key={c.id}
@@ -232,8 +232,8 @@ function PassoCliente(p: Props) {
             )}
             {deFora.length > 0 && (
               <div>
-                <p className="meta-label mb-1">{t('novoag.outsideTitle')}</p>
-                <p className="mb-2 text-sm text-ink-muted">{t('novoag.outsideHint')}</p>
+                <p className="meta-label mb-1">{t('novoAgendamento.outsideTitle')}</p>
+                <p className="mb-2 text-sm text-ink-muted">{t('novoAgendamento.outsideHint')}</p>
                 <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                   {deFora.map((c) => (
                     <ClienteDeFora key={c.id} cliente={c} onRequestLink={p.onRequestLink} />
@@ -279,11 +279,11 @@ function ClienteDeFora({
       {estado === 'enviado' ? (
         <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
           <Check className="h-4 w-4" aria-hidden />
-          {t('novoag.requestSent')}
+          {t('novoAgendamento.requestSent')}
         </span>
       ) : (
         <Button type="button" variant="outline" size="sm" loading={estado === 'enviando'} onClick={pedir}>
-          {t('novoag.requestLink')}
+          {t('novoAgendamento.requestLink')}
         </Button>
       )}
     </li>

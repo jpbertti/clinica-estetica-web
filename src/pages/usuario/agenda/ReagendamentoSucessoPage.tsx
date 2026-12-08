@@ -26,7 +26,7 @@ export default function ReagendamentoSucessoPage() {
     const start = newDateTime;
     const end = new Date(start.getTime() + (appointment.servicoDuracao ?? 60) * 60000);
     const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const title = encodeURIComponent(appointment.servicoNome ?? t('succ.resch.eventTitle'));
+    const title = encodeURIComponent(appointment.servicoNome ?? t('sucesso.resch.eventTitle'));
     window.open(
       `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${fmt(start)}/${fmt(end)}`,
       '_blank',
@@ -36,13 +36,13 @@ export default function ReagendamentoSucessoPage() {
   return (
     <ResultScreen
       onClose={goHome}
-      title={t('succ.resch.title')}
-      description={t('succ.resch.desc')}
-      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
+      title={t('sucesso.resch.title')}
+      description={t('sucesso.resch.desc')}
+      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('sucesso.backHome')}</Button>}
       secondary={
         appointment && (
           <Button size="lg" variant="outline" className="w-full" leftIcon={<CalendarPlus className="h-5 w-5" />} onClick={addToGoogle}>
-            {t('succ.resch.addGoogle')}
+            {t('sucesso.resch.addGoogle')}
           </Button>
         )
       }
@@ -50,18 +50,18 @@ export default function ReagendamentoSucessoPage() {
       {appointment && (
         <div className="rounded-2xl bg-bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
-            <span className="meta-label">{t('succ.resch.newTime')}</span>
+            <span className="meta-label">{t('sucesso.resch.newTime')}</span>
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              {t('succ.resch.confirmed')}
+              {t('sucesso.resch.confirmed')}
             </span>
           </div>
           <h3 className="mt-4 font-display text-xl font-bold text-primary">
-            {appointment.servicoNome ?? t('common.servico')}
+            {appointment.servicoNome ?? t('comum.servico')}
           </h3>
           <div className="mt-4 space-y-3">
             <InfoRow icon={<CalendarDays className="h-4 w-4" />} text={dataLonga(newDateTime, lang)} />
             <InfoRow icon={<Clock className="h-4 w-4" />} text={horaMin(newDateTime)} />
-            <InfoRow icon={<User className="h-4 w-4" />} text={appointment.profissionalNome ?? t('common.profissional')} />
+            <InfoRow icon={<User className="h-4 w-4" />} text={appointment.profissionalNome ?? t('comum.profissional')} />
           </div>
         </div>
       )}

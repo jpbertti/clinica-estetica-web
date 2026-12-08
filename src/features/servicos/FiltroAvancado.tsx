@@ -34,7 +34,7 @@ export function FilterModal({
           <h3
             className="font-display text-2xl font-bold text-primary"
           >
-            {t('cli.svcs.advFiltersTitle')}
+            {t('appCliente.svcs.advFiltersTitle')}
           </h3>
           <button type="button" onClick={onClose}>
             <X className="h-5 w-5 text-primary" />
@@ -45,7 +45,7 @@ export function FilterModal({
           <p
             className="text-sm font-bold text-primary"
           >
-            {t('cli.svcs.maxPrice')} R$ {maxPrice}
+            {t('appCliente.svcs.maxPrice')} R$ {maxPrice}
           </p>
           <input
             type="range"
@@ -62,7 +62,7 @@ export function FilterModal({
           <p
             className="text-sm font-bold text-primary"
           >
-            {t('cli.svcs.sortBy')}
+            {t('appCliente.svcs.sortBy')}
           </p>
           <div className="mt-3 space-y-1">
             {SORT_OPCOES.map((opt) => (
@@ -86,13 +86,13 @@ export function FilterModal({
           onClick={onClose}
           className="inline-flex items-center justify-center mt-6 w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
         >
-          {t('cli.svcs.applyFilters')}
+          {t('appCliente.svcs.applyFilters')}
         </button>
         <button type="button"
           onClick={onClear}
           className="mt-3 block w-full text-center text-sm font-bold text-status-error hover:underline"
         >
-          {t('cli.svcs.clearFilters')}
+          {t('appCliente.svcs.clearFilters')}
         </button>
       </div>
     </div>

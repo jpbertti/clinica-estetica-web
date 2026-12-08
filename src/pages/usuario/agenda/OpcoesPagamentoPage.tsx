@@ -27,8 +27,8 @@ export default function OpcoesPagamentoPage() {
   const userId = useAuth((s) => s.userId);
   const [showCpf, setShowCpf] = useState(false);
 
-  const serviceName = data?.serviceName ?? t('common.procedimento');
-  const servicePrice = data?.price ?? t('common.aConsultar');
+  const serviceName = data?.serviceName ?? t('comum.procedimento');
+  const servicePrice = data?.price ?? t('comum.aConsultar');
 
   const pagarNaClinica = () => {
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false } });
@@ -62,9 +62,9 @@ export default function OpcoesPagamentoPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<CalendarX />}
-        title={t('nf.noBooking')}
-        description={t('nf.noBookingDesc')}
-        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+        title={t('naoEncontrado.noBooking')}
+        description={t('naoEncontrado.noBookingDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('naoEncontrado.toServices')}</Button>}
       />
     );
   }
@@ -73,40 +73,40 @@ export default function OpcoesPagamentoPage() {
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
         <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
-        <PageHeader back fit title={t('opt.header')} className="mb-0" />
+        <PageHeader back fit title={t('opcoesPagamento.header')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* Resumo: o que foi agendado e quanto custa */}
           <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <div className="p-5">
-              <p className="eyebrow-sm">{t('opt.confirmedFor')}</p>
+              <p className="eyebrow-sm">{t('opcoesPagamento.confirmedFor')}</p>
               <p className="font-display text-xl font-bold text-primary">{serviceName}</p>
             </div>
             <div className="flex items-center justify-between border-t border-divider px-5 py-4">
-              <span className="eyebrow-sm">{t('opt.total')}</span>
+              <span className="eyebrow-sm">{t('opcoesPagamento.total')}</span>
               <span className="num text-xl font-bold text-primary">{servicePrice}</span>
             </div>
           </section>
 
           {/* Escolha: online ou na clínica */}
           <section>
-            <p className="eyebrow">{t('opt.eyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('opt.howPay')}</h2>
+            <p className="eyebrow">{t('opcoesPagamento.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('opcoesPagamento.howPay')}</h2>
             <div className="mt-4 space-y-3">
               <Opcao
                 icone={<CreditCard />}
-                titulo={t('opt.payOnlineTitle')}
-                descricao={t('opt.payOnlineSub')}
+                titulo={t('opcoesPagamento.payOnlineTitle')}
+                descricao={t('opcoesPagamento.payOnlineSub')}
                 onClick={pagarOnline}
               />
               <Opcao
                 icone={<Building2 />}
-                titulo={t('opt.payClinicTitle')}
-                descricao={t('opt.payClinicSub')}
+                titulo={t('opcoesPagamento.payClinicTitle')}
+                descricao={t('opcoesPagamento.payClinicSub')}
                 onClick={pagarNaClinica}
               />
             </div>
-            <p className="mt-4 text-sm text-ink-muted">{t('opt.note')}</p>
+            <p className="mt-4 text-sm text-ink-muted">{t('opcoesPagamento.note')}</p>
           </section>
         </div>
       </div>

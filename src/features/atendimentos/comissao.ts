@@ -10,6 +10,6 @@ export async function comissaoParaLancamento(profissionalId: string): Promise<nu
   try {
     return await professionalsRepo.getCommissionPct(profissionalId);
   } catch (e) {
-    throw new Error(t('pay.commissionError'), { cause: e });
+    throw new Error(t('registrarPagamento.commissionError'), { cause: e });
   }
 }

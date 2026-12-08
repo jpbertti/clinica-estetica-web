@@ -66,23 +66,23 @@ export default function AdminProfissionaisPage() {
 
   const novo = () => navigate('/admin/profissionais/novo');
   const filtros: { key: Filtro; label: string }[] = [
-    { key: 'todos', label: t('common.todos') },
-    { key: 'ativos', label: t('cli.active') },
-    { key: 'inativos', label: t('cli.inactive') },
-    { key: 'admins', label: t('profm.admins') },
+    { key: 'todos', label: t('comum.todos') },
+    { key: 'ativos', label: t('appCliente.active') },
+    { key: 'inativos', label: t('appCliente.inactive') },
+    { key: 'admins', label: t('profissionaisAdmin.admins') },
   ];
 
   return (
     <div>
       <PageHeader
-        title={t('nav.profissionais')}
+        title={t('navegacao.profissionais')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('profm.new')}>
-              <span className="sr-only">{t('profm.new')}</span>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('profissionaisAdmin.new')}>
+              <span className="sr-only">{t('profissionaisAdmin.new')}</span>
             </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
-              {t('profm.new')}
+              {t('profissionaisAdmin.new')}
             </Button>
           </>
         }
@@ -91,10 +91,10 @@ export default function AdminProfissionaisPage() {
       <div className="mb-8 flex flex-col gap-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder={t('cli.searchPlaceholder')}
+          placeholder={t('appCliente.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label={t('cli.searchPlaceholder')}
+          aria-label={t('appCliente.searchPlaceholder')}
           className="md:max-w-md"
         />
         <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
@@ -105,10 +105,10 @@ export default function AdminProfissionaisPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<UserCog className="h-10 w-10" />}
-          title={t('profm.none')}
+          title={t('profissionaisAdmin.none')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
-              {t('cli.register')}
+              {t('appCliente.register')}
             </Button>
           }
         />
@@ -116,7 +116,7 @@ export default function AdminProfissionaisPage() {
         <section>
           <p className="eyebrow">{filtros.find((f) => f.key === filtro)!.label}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-            {filtered.length === 1 ? t('profm.countOne') : t('profm.countMany', { n: filtered.length })}
+            {filtered.length === 1 ? t('profissionaisAdmin.countOne') : t('profissionaisAdmin.countMany', { n: filtered.length })}
           </h2>
           <ItemGrid>
             {filtered.map((p) => (
@@ -144,7 +144,7 @@ function ProfessionalCard({
 
   const blockIfInactive = () => {
     if (!isActive) {
-      toast.error(t('profm.inactiveBlock'));
+      toast.error(t('profissionaisAdmin.inactiveBlock'));
       return true;
     }
     return false;
@@ -160,8 +160,8 @@ function ProfessionalCard({
       titulo={prof.nomeCompleto}
       selos={
         <>
-          {isAdmin && <Badge tone="info">{t('profm.badgeAdmin')}</Badge>}
-          {!isActive && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+          {isAdmin && <Badge tone="info">{t('profissionaisAdmin.badgeAdmin')}</Badge>}
+          {!isActive && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
         </>
       }
       menu={
@@ -170,7 +170,7 @@ function ProfessionalCard({
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             className="icon-btn"
-            aria-label={t('common.acoes')}
+            aria-label={t('comum.acoes')}
             aria-expanded={menuOpen}
           >
             <MoreVertical className="h-5 w-5" />
@@ -180,7 +180,7 @@ function ProfessionalCard({
               <div role="presentation" className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 z-50 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
                 <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => { setMenuOpen(false); editar(); }}>
-                  {t('profm.editData')}
+                  {t('profissionaisAdmin.editData')}
                 </MenuItem>
                 <MenuItem
                   icon={<Sparkles className="h-4 w-4" />}
@@ -190,7 +190,7 @@ function ProfessionalCard({
                     navigate(`/admin/profissionais/vincular/${prof.id}`, { state: { professional: prof } });
                   }}
                 >
-                  {t('profm.linkServices')}
+                  {t('profissionaisAdmin.linkServices')}
                 </MenuItem>
                 <MenuItem
                   icon={<Layers className="h-4 w-4" />}
@@ -200,19 +200,19 @@ function ProfessionalCard({
                     navigate(`/admin/profissionais/vincular-pacotes/${prof.id}`, { state: { professional: prof } });
                   }}
                 >
-                  {t('profm.linkPackages')}
+                  {t('profissionaisAdmin.linkPackages')}
                 </MenuItem>
                 <MenuItem
                   icon={<CalendarClock className="h-4 w-4" />}
                   onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/horarios-trabalho/${prof.id}`); }}
                 >
-                  {t('profm.workingHours')}
+                  {t('profissionaisAdmin.workingHours')}
                 </MenuItem>
                 <MenuItem
                   icon={<Utensils className="h-4 w-4" />}
                   onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/almoco/${prof.id}`); }}
                 >
-                  {t('profm.lunchTime')}
+                  {t('profissionaisAdmin.lunchTime')}
                 </MenuItem>
                 <div className="my-1 border-t border-divider" />
                 <MenuItem
@@ -221,14 +221,14 @@ function ProfessionalCard({
                     setMenuOpen(false);
                     try {
                       await professionalsRepo.update(prof.id, { ativo: !isActive });
-                      toast.success(isActive ? t('profm.inactivated') : t('profm.activated'));
+                      toast.success(isActive ? t('profissionaisAdmin.inactivated') : t('profissionaisAdmin.activated'));
                       onChanged();
                     } catch (e) {
-                      toast.error(humanizeError(e, t('srv.statusError')));
+                      toast.error(humanizeError(e, t('servicos.statusError')));
                     }
                   }}
                 >
-                  {isActive ? t('profm.inactivate') : t('profm.activate')}
+                  {isActive ? t('profissionaisAdmin.inactivate') : t('profissionaisAdmin.activate')}
                 </MenuItem>
               </div>
             </>
@@ -238,14 +238,14 @@ function ProfessionalCard({
       rodape={
         <>
           <div className="flex min-w-0 gap-6">
-            <ItemDado rotulo={t('profm.commServices')} valor={`${prof.comissaoAgendamentosPercentual ?? 0}%`} />
-            <ItemDado rotulo={t('profm.commProducts')} valor={`${prof.comissaoProdutosPercentual ?? 0}%`} />
+            <ItemDado rotulo={t('profissionaisAdmin.commServices')} valor={`${prof.comissaoAgendamentosPercentual ?? 0}%`} />
+            <ItemDado rotulo={t('profissionaisAdmin.commProducts')} valor={`${prof.comissaoProdutosPercentual ?? 0}%`} />
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
         </>
       }
     >
-      <p className="truncate">{prof.cargo || t('common.semCargo')}</p>
+      <p className="truncate">{prof.cargo || t('comum.semCargo')}</p>
       {prof.email && <p className="truncate">{prof.email}</p>}
     </ItemCard>
   );

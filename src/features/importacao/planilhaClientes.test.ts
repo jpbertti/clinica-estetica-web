@@ -115,11 +115,11 @@ describe('validarLinhas', () => {
       MAPA,
     );
     expect(ls.map((l) => l.erros)).toEqual([
-      ['imp.errNome'],
-      ['imp.errEmail'],
-      ['imp.errTelefone'],
-      ['imp.errCpf'],
-      ['imp.errContato'],
+      ['importarClientes.errNome'],
+      ['importarClientes.errEmail'],
+      ['importarClientes.errTelefone'],
+      ['importarClientes.errCpf'],
+      ['importarClientes.errContato'],
     ]);
   });
 

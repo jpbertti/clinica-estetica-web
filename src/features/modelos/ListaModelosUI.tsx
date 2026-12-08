@@ -60,8 +60,8 @@ function LinhaModelo<T extends ModeloItem>({
         onClick={() => onCopiar(m)}
         disabled={busy}
         className="icon-btn disabled:opacity-40"
-        aria-label={`${t('mod.copyToMine')}: ${m.nome}`}
-        title={t('mod.copyToMine')}
+        aria-label={`${t('modelos.copyToMine')}: ${m.nome}`}
+        title={t('modelos.copyToMine')}
       >
         <Copy className="h-5 w-5" />
       </button>
@@ -71,8 +71,8 @@ function LinhaModelo<T extends ModeloItem>({
           onClick={() => onInativar(m)}
           disabled={busy}
           className="icon-btn text-status-error hover:text-status-error disabled:opacity-40"
-          aria-label={`${t('mod.inactivate')}: ${m.nome}`}
-          title={t('mod.inactivate')}
+          aria-label={`${t('modelos.inactivate')}: ${m.nome}`}
+          title={t('modelos.inactivate')}
         >
           <Trash2 className="h-5 w-5" />
         </button>
@@ -105,7 +105,7 @@ export function ListaModelos<T extends ModeloItem>({
 }) {
   const t = useT();
   const { clinica, meus, outros } = categorizeModelos(modelos, userId, adminIds);
-  const contagem = (n: number) => (n === 1 ? t('mod.countOne') : t('mod.countMany', { n }));
+  const contagem = (n: number) => (n === 1 ? t('modelos.countOne') : t('modelos.countMany', { n }));
 
   const lista = (itens: T[], editavel: boolean) => (
     <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -127,21 +127,21 @@ export function ListaModelos<T extends ModeloItem>({
   return (
     <>
       {clinica.length > 0 && (
-        <SecaoForm eyebrow={t('mod.section.clinica')} titulo={t('mod.clinicTitle')} apoio={contagem(clinica.length)}>
+        <SecaoForm eyebrow={t('modelos.section.clinica')} titulo={t('modelos.clinicTitle')} apoio={contagem(clinica.length)}>
           {lista(clinica, isAdmin)}
         </SecaoForm>
       )}
       {meus.length > 0 && (
-        <SecaoForm eyebrow={t('mod.eyebrowMine')} titulo={t('mod.section.meus')} apoio={contagem(meus.length)}>
+        <SecaoForm eyebrow={t('modelos.eyebrowMine')} titulo={t('modelos.section.meus')} apoio={contagem(meus.length)}>
           {lista(meus, true)}
         </SecaoForm>
       )}
       {outros.map((g) => (
         <SecaoForm
           key={g.criadorId}
-          eyebrow={t('mod.eyebrowShared')}
-          titulo={`${t('mod.section.outrosPrefix')}${g.criadorNome}`}
-          apoio={t('mod.sharedHint')}
+          eyebrow={t('modelos.eyebrowShared')}
+          titulo={`${t('modelos.section.outrosPrefix')}${g.criadorNome}`}
+          apoio={t('modelos.sharedHint')}
         >
           {lista(g.modelos, false)}
         </SecaoForm>

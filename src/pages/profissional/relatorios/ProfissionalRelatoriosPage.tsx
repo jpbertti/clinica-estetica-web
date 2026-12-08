@@ -29,44 +29,44 @@ const REPORTS: {
 }[] = [
   {
     id: 'financeiro',
-    sectionKey: 'report.section.financeiro',
-    titleKey: 'report.financeiro.title',
-    descKey: 'report.financeiro.desc',
+    sectionKey: 'relatorios.section.financeiro',
+    titleKey: 'relatorios.financeiro.title',
+    descKey: 'relatorios.financeiro.desc',
     icon: Wallet,
   },
   {
     id: 'comissoes',
-    sectionKey: 'report.section.financeiro',
-    titleKey: 'report.comissoes.title',
-    descKey: 'report.comissoes.desc',
+    sectionKey: 'relatorios.section.financeiro',
+    titleKey: 'relatorios.comissoes.title',
+    descKey: 'relatorios.comissoes.desc',
     icon: PiggyBank,
   },
   {
     id: 'operacional',
-    sectionKey: 'report.section.operacional',
-    titleKey: 'report.operacional.title',
-    descKey: 'report.operacional.desc',
+    sectionKey: 'relatorios.section.operacional',
+    titleKey: 'relatorios.operacional.title',
+    descKey: 'relatorios.operacional.desc',
     icon: Activity,
   },
   {
     id: 'pico',
-    sectionKey: 'report.section.operacional',
-    titleKey: 'report.pico.title',
-    descKey: 'report.pico.desc',
+    sectionKey: 'relatorios.section.operacional',
+    titleKey: 'relatorios.pico.title',
+    descKey: 'relatorios.pico.desc',
     icon: Clock,
   },
   {
     id: 'vendas_produtos',
-    sectionKey: 'report.section.vendas',
-    titleKey: 'report.vendas_produtos.title',
-    descKey: 'report.vendas_produtos.desc',
+    sectionKey: 'relatorios.section.vendas',
+    titleKey: 'relatorios.vendas_produtos.title',
+    descKey: 'relatorios.vendas_produtos.desc',
     icon: ShoppingBag,
   },
   {
     id: 'vendas_servicos',
-    sectionKey: 'report.section.vendas',
-    titleKey: 'report.vendas_servicos.title',
-    descKey: 'report.vendas_servicos.desc',
+    sectionKey: 'relatorios.section.vendas',
+    titleKey: 'relatorios.vendas_servicos.title',
+    descKey: 'relatorios.vendas_servicos.desc',
     icon: BarChart3,
   },
 ];
@@ -113,12 +113,12 @@ export default function ProfissionalRelatoriosPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('nav.relatorios')} actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />} />
+      <PageHeader title={t('navegacao.relatorios')} actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />} />
 
       <div className="flex flex-col gap-8">
         {/* Comissão do período num cartão escuro; atendimentos e média embaixo */}
         {loading ? (
-          <Loading variant="destaque" label={t('prof.rel.loading')} />
+          <Loading variant="destaque" label={t('profissional.rel.loading')} />
         ) : (
           <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
             <button
@@ -126,7 +126,7 @@ export default function ProfissionalRelatoriosPage() {
               onClick={() => goDetails('comissoes')}
               className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
             >
-              <span className="text-xs font-medium text-accent-bright">{t('prof.rel.commissionReceived')}</span>
+              <span className="text-xs font-medium text-accent-bright">{t('profissional.rel.commissionReceived')}</span>
               <span key={revenue} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
                 {moeda(revenue)}
               </span>
@@ -137,20 +137,20 @@ export default function ProfissionalRelatoriosPage() {
                     {growth > 0 ? '+' : ''}
                     {growth.toFixed(1).replace('.', ',')}%
                   </span>
-                  {t('prof.rel.vsPrevious')}
+                  {t('profissional.rel.vsPrevious')}
                 </span>
               )}
             </button>
             <div className="grid grid-cols-2 border-t border-white/10 pt-1">
-              <Parte label={t('prof.rel.completedAppts')} value={String(appointments)} onClick={() => goDetails('operacional')} />
-              <Parte label={t('prof.rel.avgCommission')} value={moeda(ticketMedio)} onClick={() => goDetails('comissoes')} />
+              <Parte label={t('profissional.rel.completedAppts')} value={String(appointments)} onClick={() => goDetails('operacional')} />
+              <Parte label={t('profissional.rel.avgCommission')} value={moeda(ticketMedio)} onClick={() => goDetails('comissoes')} />
             </div>
           </div>
         )}
 
         <section>
-          <p className="eyebrow">{t('prof.rel.byArea')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prof.rel.detailedReports')}</h2>
+          <p className="eyebrow">{t('profissional.rel.byArea')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissional.rel.detailedReports')}</h2>
           <div className="flex flex-col gap-6">
             {Object.entries(grouped).map(([sectionKey, items]) => (
               <MenuList key={sectionKey} grupo={t(sectionKey)}>

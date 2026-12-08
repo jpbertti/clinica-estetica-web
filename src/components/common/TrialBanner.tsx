@@ -57,15 +57,15 @@ export function TrialBanner({ clinicaId }: Props) {
       >
         <Sparkles className="h-4 w-4 shrink-0" />
         <span>
-          <b>{dias === 0 ? t('tb.expiresToday') : `${t('tb.trialPrefix')}${dias} ${dias === 1 ? t('tb.dayLeft') : t('tb.daysLeft')}`}</b>
-          {assinatura.planoNome && <> · {t('tb.planLabel')} {assinatura.planoNome}</>}
+          <b>{dias === 0 ? t('periodoTeste.expiresToday') : `${t('periodoTeste.trialPrefix')}${dias} ${dias === 1 ? t('periodoTeste.dayLeft') : t('periodoTeste.daysLeft')}`}</b>
+          {assinatura.planoNome && <> · {t('periodoTeste.planLabel')} {assinatura.planoNome}</>}
         </span>
         <button
           type="button"
           className="press ml-auto inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90"
           onClick={() => navigate('/admin/assinatura/planos')}
         >
-          {t('tb.upgrade')}
+          {t('periodoTeste.upgrade')}
         </button>
       </div>
     );
@@ -77,16 +77,16 @@ export function TrialBanner({ clinicaId }: Props) {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
           <b>
-            {assinatura.status === 'expirada' ? t('tb.expired') : t('tb.pastDue')}
+            {assinatura.status === 'expirada' ? t('periodoTeste.expired') : t('periodoTeste.pastDue')}
           </b>{' '}
-          {t('tb.limited')}
+          {t('periodoTeste.limited')}
         </span>
         <button
           type="button"
           className="press ml-auto inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90"
           onClick={() => navigate('/admin/assinatura')}
         >
-          {t('tb.regularize')}
+          {t('periodoTeste.regularize')}
         </button>
       </div>
     );
@@ -97,7 +97,7 @@ export function TrialBanner({ clinicaId }: Props) {
       <div className="flex flex-wrap items-center gap-2 border-b border-status-warning/30 bg-status-warning-light px-4 py-2 text-sm text-status-warning md:px-6">
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
-          <b>{t('tb.cancelled')}</b>{t('tb.cancelledBody')}
+          <b>{t('periodoTeste.cancelled')}</b>{t('periodoTeste.cancelledBody')}
         </span>
       </div>
     );

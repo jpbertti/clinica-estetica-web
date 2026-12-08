@@ -68,7 +68,7 @@ export function ClinicSwitcher({ compact }: Props) {
       {open && (
         <div className="absolute right-0 z-40 mt-1 w-64 overflow-hidden rounded-lg border border-divider bg-bg-card py-1 shadow-elev">
           <p className="px-3 py-2 text-xs font-semibold text-ink-muted">
-            {t('cs.switch')}
+            {t('trocarClinica.switch')}
           </p>
           {clinicas.map((c) => {
             const selected = c.clinicaId === ativaId;

@@ -25,7 +25,7 @@ export function SearchResults({
   }
   if (results.length === 0) {
     return (
-      <EmptyState variant="compact" icon={<SearchX />} title={t('cli.svcs.noResults')} />
+      <EmptyState variant="compact" icon={<SearchX />} title={t('appCliente.svcs.noResults')} />
     );
   }
   return (
@@ -59,7 +59,7 @@ export function SearchResults({
                       <span
                         className="rounded px-1 py-0.5 text-xs font-semibold text-white bg-accent/90"
                       >
-                        {t('cli.svc.offer')}
+                        {t('appCliente.svc.offer')}
                       </span>
                     )}
                   </div>

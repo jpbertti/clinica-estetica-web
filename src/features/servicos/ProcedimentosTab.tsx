@@ -56,7 +56,7 @@ export function ProcedimentosTab({
               className="text-sm font-semibold"
               style={{ color: categoriaSelecionada ? COLOR_PRIMARY : `${COLOR_PRIMARY}99` }}
             >
-              {categoriaSelecionada ?? t('cli.svcs.allCategories')}
+              {categoriaSelecionada ?? t('appCliente.svcs.allCategories')}
             </span>
             <ChevronDown className="h-4 w-4 text-primary" />
           </button>
@@ -68,7 +68,7 @@ export function ProcedimentosTab({
                 onClick={() => dispatch({ type: 'escolherCategoria', categoria: null })}
                 className="block w-full px-4 py-2 text-left text-sm font-bold hover:bg-bg text-primary"
               >
-                {t('cli.svcs.all')}
+                {t('appCliente.svcs.all')}
               </button>
               {categoriasDisponiveis.map((cat) => (
                 <button type="button"
@@ -93,7 +93,7 @@ export function ProcedimentosTab({
               ? `0 4px 8px ${COLOR_ACCENT}4D`
               : SHADOW_CARD,
           }}
-          aria-label={t('cli.svcs.advFilters')}
+          aria-label={t('appCliente.svcs.advFilters')}
         >
           <SlidersHorizontal
             className="h-5 w-5"
@@ -112,7 +112,7 @@ export function ProcedimentosTab({
           </div>
         ) : servicos.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
-            {t('cli.svcs.noProcedures')}
+            {t('appCliente.svcs.noProcedures')}
           </p>
         ) : (
           <div className="anim-stagger grid grid-cols-1 gap-3 lg:grid-cols-2">

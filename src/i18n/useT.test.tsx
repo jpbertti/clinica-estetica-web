@@ -34,10 +34,10 @@ describe('useT', () => {
   it('troca de idioma: função nova, com o texto do idioma novo', async () => {
     const { result } = renderHook(() => useT());
     const emPortugues = result.current;
-    expect(emPortugues('common.updateError')).toBe('Erro ao atualizar.');
+    expect(emPortugues('comum.updateError')).toBe('Erro ao atualizar.');
     act(() => useI18n.getState().setLang('en-US'));
     await act(() => idiomaPronto());
-    await waitFor(() => expect(result.current('common.updateError')).toBe('Error updating.'));
+    await waitFor(() => expect(result.current('comum.updateError')).toBe('Error updating.'));
     expect(result.current).not.toBe(emPortugues);
   });
 });

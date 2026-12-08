@@ -84,13 +84,13 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     <section>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">{t('onb.eyebrow')}</p>
-          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('onb.title')}</h2>
+          <p className="eyebrow">{t('primeirosPassos.eyebrow')}</p>
+          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('primeirosPassos.title')}</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            {t('onb.progress', { feitos, total: passos.length })}
+            {t('primeirosPassos.progress', { feitos, total: passos.length })}
           </p>
         </div>
-        <button type="button" onClick={fechar} className="icon-btn -mr-2 shrink-0" aria-label={t('onb.close')} title={t('onb.close')}>
+        <button type="button" onClick={fechar} className="icon-btn -mr-2 shrink-0" aria-label={t('primeirosPassos.close')} title={t('primeirosPassos.close')}>
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -100,8 +100,8 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
           <MenuItem
             key={p.id}
             icone={p.feito ? <Check /> : <p.Icon />}
-            titulo={t(`onb.${p.id}.title`)}
-            descricao={p.feito ? t('onb.done') : t(`onb.${p.id}.desc`)}
+            titulo={t(`primeirosPassos.${p.id}.title`)}
+            descricao={p.feito ? t('primeirosPassos.done') : t(`primeirosPassos.${p.id}.desc`)}
             onClick={() => ir(p)}
           />
         ))}

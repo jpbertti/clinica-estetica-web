@@ -43,14 +43,14 @@ export default function AdminProfessionalLunchPage() {
             ...l,
             travado:
               clinicDays.size > 0 && !clinicDays.has(l.diaSemana)
-                ? t('prof.config.clinicClosed')
+                ? t('profissional.config.clinicClosed')
                 : !expediente[l.diaSemana].ligado
-                  ? t('prof.config.noExpedient')
+                  ? t('profissional.config.noExpedient')
                   : null,
           })),
         );
       } catch (e) {
-        toast.error(humanizeError(e, t('pacf.loadError')));
+        toast.error(humanizeError(e, t('pacoteForm.loadError')));
       } finally {
         setLoading(false);
       }
@@ -61,11 +61,11 @@ export default function AdminProfessionalLunchPage() {
     if (!id) return;
     const invalido = diaComHorarioInvalido(rows, t);
     if (invalido) {
-      toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
+      toast.error(`${t('profissional.config.invalidHourPrefix')} ${invalido}.`);
       return;
     }
     if (!clinicaAtivaId) {
-      toast.error(t('procf.selectClinic'));
+      toast.error(t('procedimentoForm.selectClinic'));
       return;
     }
     setSaving(true);
@@ -75,10 +75,10 @@ export default function AdminProfessionalLunchPage() {
         clinicaAtivaId,
         rows.map((r) => ({ diaSemana: r.diaSemana, horaInicio: r.inicio, horaFim: r.fim, ativo: r.ligado && !r.travado })),
       );
-      toast.success(t('profl.saved'));
+      toast.success(t('almoco.saved'));
       navigate(-1);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -86,16 +86,16 @@ export default function AdminProfessionalLunchPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate(-1)} title={t('profl.title')} subtitle={prof?.nomeCompleto ?? ''} />
+      <PageHeader back={() => navigate(-1)} title={t('almoco.title')} subtitle={prof?.nomeCompleto ?? ''} />
 
       {loading ? (
         <Loading />
       ) : (
-        <SecaoHorario eyebrow={t('profl.eyebrow')} titulo={t('profl.weekTitle')}>
+        <SecaoHorario eyebrow={t('almoco.eyebrow')} titulo={t('almoco.weekTitle')}>
           <SemanaHorarios
             linhas={rows}
-            rotuloLigado={t('profl.withBreak')}
-            rotuloDesligado={t('profl.noBreak')}
+            rotuloLigado={t('almoco.withBreak')}
+            rotuloDesligado={t('almoco.noBreak')}
             onChange={(d, patch) => setRows((rs) => rs.map((r) => (r.diaSemana === d ? { ...r, ...patch } : r)))}
           />
         </SecaoHorario>
@@ -104,10 +104,10 @@ export default function AdminProfessionalLunchPage() {
       {!loading && (
         <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate(-1)} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            {t('profl.saveBtn')}
+            {t('almoco.saveBtn')}
           </Button>
         </StickyActionBar>
       )}

@@ -39,8 +39,8 @@ export function RescheduleModal({ appointment, restricted, onClose }: Props) {
   return (
     <ReagendarModal
       appointment={appointment}
-      title={t('resch.newTime')}
-      subtitle={t('resch.pickSub')}
+      title={t('reagendar.newTime')}
+      subtitle={t('reagendar.pickSub')}
       initialDate={amanha}
       onClose={onClose}
       onConfirm={async (nova) => {
@@ -48,10 +48,10 @@ export function RescheduleModal({ appointment, restricted, onClose }: Props) {
           await appointmentsRepo.reagendarComoCliente(appointment.id, nova.toISOString());
         } catch (e) {
           const key = clientApptErrorKey(e);
-          toast.error(key ? t(key) : humanizeError(e, t('resch.error')));
+          toast.error(key ? t(key) : humanizeError(e, t('reagendar.error')));
           throw e;
         }
-        toast.success(t('resch.success'));
+        toast.success(t('reagendar.success'));
         onClose();
         navigate('/reagendamento-sucesso');
       }}
@@ -84,13 +84,13 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
     `Olá! Gostaria de cancelar/reagendar o agendamento de ${appointment.servicoNome ?? 'serviço'} ` +
     `no dia ${dataBR(appointment.dataHora)} às ${horaBR(appointment.dataHora)}${prof}.`;
   return (
-    <Modal open onClose={onClose} size="sm" ariaLabel={t('resch.unavailableTitle')}>
+    <Modal open onClose={onClose} size="sm" ariaLabel={t('reagendar.unavailableTitle')}>
       <div className="flex flex-col items-center pt-2 text-center">
         <span className="grid h-16 w-16 place-items-center rounded-full bg-status-warning-light text-status-warning">
           <RefreshCw className="h-7 w-7" />
         </span>
-        <h2 className="mt-4 font-display text-xl font-bold text-primary">{t('resch.unavailableTitle')}</h2>
-        <p className="mt-2 text-sm text-ink-muted">{t('resch.unavailableDesc')}</p>
+        <h2 className="mt-4 font-display text-xl font-bold text-primary">{t('reagendar.unavailableTitle')}</h2>
+        <p className="mt-2 text-sm text-ink-muted">{t('reagendar.unavailableDesc')}</p>
       </div>
       <div className="mt-6 space-y-3">
         {phone && (
@@ -100,11 +100,11 @@ function RestrictedPanel({ appointment, whatsapp, onClose }: { appointment: Appo
             rel="noreferrer"
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white transition hover:bg-primary-600"
           >
-            <WhatsAppIcon className="h-5 w-5" /> {t('resch.whatsapp')}
+            <WhatsAppIcon className="h-5 w-5" /> {t('reagendar.whatsapp')}
           </a>
         )}
         <Button variant="cancel" className="w-full" onClick={onClose}>
-          {t('common.voltar')}
+          {t('comum.voltar')}
         </Button>
       </div>
     </Modal>

@@ -22,19 +22,19 @@ export default function SucessoAgendamentoPage() {
   return (
     <ResultScreen
       onClose={goHome}
-      title={paid ? t('succ.appt.paidTitle') : sinal ? t('succ.appt.depositTitle') : t('succ.appt.bookedTitle')}
+      title={paid ? t('sucesso.appt.paidTitle') : sinal ? t('sucesso.appt.depositTitle') : t('sucesso.appt.bookedTitle')}
       badge={
         (paid || sinal) && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
             <BadgeCheck className="h-4 w-4" />
-            {paid ? t('succ.appt.paidBadge') : t('succ.appt.depositBadge')}
+            {paid ? t('sucesso.appt.paidBadge') : t('sucesso.appt.depositBadge')}
           </span>
         )
       }
-      description={paid ? t('succ.appt.paidDesc') : sinal ? t('succ.appt.depositDesc') : t('succ.appt.bookedDesc')}
+      description={paid ? t('sucesso.appt.paidDesc') : sinal ? t('sucesso.appt.depositDesc') : t('sucesso.appt.bookedDesc')}
       primary={
         <Button size="lg" className="w-full" onClick={goHome}>
-          {isAdmin ? t('succ.appt.backToAgenda') : t('succ.backHome')}
+          {isAdmin ? t('sucesso.appt.backToAgenda') : t('sucesso.backHome')}
         </Button>
       }
     />

@@ -27,7 +27,7 @@ export default function MeusTermosPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.termos.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.termos.title')} className="mb-0" />
 
         <div className="py-6">
           {loading ? (
@@ -43,7 +43,7 @@ export default function MeusTermosPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<FileSignature />} title={t('cli.termos.emptyTitle')} description={t('cli.termos.emptyDesc')} />
+            <EmptyState icon={<FileSignature />} title={t('appCliente.termos.emptyTitle')} description={t('appCliente.termos.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((termo) => (

@@ -19,10 +19,10 @@ import { useT } from '@/i18n';
 type FilterKey = 'todos' | 'ativos' | 'inativos' | 'novos';
 
 const FILTERS: { key: FilterKey; labelKey: string }[] = [
-  { key: 'todos', labelKey: 'common.todos' },
-  { key: 'ativos', labelKey: 'cli.active' },
-  { key: 'inativos', labelKey: 'cli.inactive' },
-  { key: 'novos', labelKey: 'cli.newest' },
+  { key: 'todos', labelKey: 'comum.todos' },
+  { key: 'ativos', labelKey: 'appCliente.active' },
+  { key: 'inativos', labelKey: 'appCliente.inactive' },
+  { key: 'novos', labelKey: 'appCliente.newest' },
 ];
 
 const POR_PAGINA = 50;
@@ -80,7 +80,7 @@ export default function AdminClientesPage() {
     <div>
       <PageHeader
         back={profBack}
-        title={t('nav.clientes')}
+        title={t('navegacao.clientes')}
         actions={
           <>
             {/* Importar planilha (item 5.4): só o admin */}
@@ -89,17 +89,17 @@ export default function AdminClientesPage() {
                 variant="outline"
                 leftIcon={<FileSpreadsheet className="h-4 w-4" />}
                 onClick={() => navigate('/admin/clientes/importar')}
-                aria-label={t('imp.button')}
+                aria-label={t('importarClientes.button')}
               >
-                <span className="hidden sm:inline">{t('imp.button')}</span>
+                <span className="hidden sm:inline">{t('importarClientes.button')}</span>
               </Button>
             )}
             {/* Celular: só ícone */}
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('cli.new')}>
-              <span className="sr-only">{t('cli.new')}</span>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('appCliente.new')}>
+              <span className="sr-only">{t('appCliente.new')}</span>
             </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
-              {t('cli.new')}
+              {t('appCliente.new')}
             </Button>
           </>
         }
@@ -109,10 +109,10 @@ export default function AdminClientesPage() {
       <div className="mb-8 flex flex-col gap-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder={t('cli.searchPlaceholder')}
+          placeholder={t('appCliente.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label={t('cli.searchPlaceholder')}
+          aria-label={t('appCliente.searchPlaceholder')}
           className="md:max-w-md"
         />
         <FiltroChips opcoes={FILTERS.map((f) => ({ key: f.key, label: t(f.labelKey) }))} valor={filter} onChange={setFilter} />
@@ -123,12 +123,12 @@ export default function AdminClientesPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<UserPlus className="h-10 w-10" />}
-          title={t('cli.none')}
-          description={search ? t('cli.tryOtherSearch') : t('cli.registerFirst')}
+          title={t('appCliente.none')}
+          description={search ? t('appCliente.tryOtherSearch') : t('appCliente.registerFirst')}
           action={
             !search ? (
               <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
-                {t('cli.register')}
+                {t('appCliente.register')}
               </Button>
             ) : undefined
           }
@@ -137,7 +137,7 @@ export default function AdminClientesPage() {
         <section>
           <p className="eyebrow">{filtroLabel}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-            {filtered.length === 1 ? t('cli.countOne') : t('cli.countMany', { n: filtered.length })}
+            {filtered.length === 1 ? t('appCliente.countOne') : t('appCliente.countMany', { n: filtered.length })}
           </h2>
           <ItemGrid>
             {filtered.slice(0, visiveis).map((c) => (
@@ -149,15 +149,15 @@ export default function AdminClientesPage() {
                 apagado={!c.ativo}
                 selos={
                   <>
-                    {isNewClient(c) && <Badge tone="warning">{t('cli.badgeNew')}</Badge>}
-                    {!c.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                    {isNewClient(c) && <Badge tone="warning">{t('appCliente.badgeNew')}</Badge>}
+                    {!c.ativo && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
                   </>
                 }
                 rodape={
                   <>
                     <ItemDado
-                      rotulo={t('cli.lastShort')}
-                      valor={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('cli.noAppointments')}
+                      rotulo={t('appCliente.lastShort')}
+                      valor={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('appCliente.noAppointments')}
                     />
                     <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                   </>
@@ -171,7 +171,7 @@ export default function AdminClientesPage() {
           {filtered.length > visiveis && (
             <div className="mt-4 flex justify-center">
               <Button variant="outline" onClick={() => setVisiveis((v) => v + POR_PAGINA)}>
-                {t('common.showMore')}
+                {t('comum.showMore')}
               </Button>
             </div>
           )}

@@ -35,8 +35,8 @@ export function LockedCard() {
         <Lock className="h-4 w-4" />
       </span>
       <div>
-        <p className="font-display font-bold text-primary">{t('fg.locked.title')}</p>
-        <p className="mt-1 text-sm text-ink-muted">{t('fg.locked.body')}</p>
+        <p className="font-display font-bold text-primary">{t('recursoBloqueado.locked.title')}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t('recursoBloqueado.locked.body')}</p>
       </div>
     </div>
   );

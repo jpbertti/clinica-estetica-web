@@ -53,6 +53,6 @@ describe('tela de escolher plano', () => {
     expect(src).toMatch(/onClick=\{aplicarCupom\}[^>]*loading=\{validandoCupom\}|loading=\{validandoCupom\}[^>]*onClick=\{aplicarCupom\}/);
   });
   it('tem mensagem própria para erro de rede', () => {
-    expect(src).toMatch(/motivo === 'erro'[\s\S]{0,80}as\.couponNetError/);
+    expect(src).toMatch(/motivo === 'erro'[\s\S]{0,80}assinar\.couponNetError/);
   });
 });

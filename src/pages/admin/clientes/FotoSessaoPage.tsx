@@ -93,7 +93,7 @@ export default function FotoSessaoPage() {
           }
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('pag.loadError')));
+        if (!cancel) toast.error(humanizeError(e, t('gatewayPagamento.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -103,7 +103,7 @@ export default function FotoSessaoPage() {
   useEffect(() => carregar(), [id, sessaoId, carregar]);
 
   const handleCreate = async () => {
-    if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }
+    if (!clinicaAtivaId) { toast.error(t('procedimentoForm.selectClinic')); return; }
     if (!titulo.trim()) { toast.error(t('foto.titleRequired')); return; }
     setSaving(true);
     try {
@@ -118,7 +118,7 @@ export default function FotoSessaoPage() {
         dataSessao: dataSessao || null,
       });
       // Notifica o cliente que há um novo registro de fotos.
-      const quem = `${isProfRole ? t('common.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
+      const quem = `${isProfRole ? t('comum.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
       notificationsRepo
         .create({
           userId: id,
@@ -168,7 +168,7 @@ export default function FotoSessaoPage() {
       await reload();
       toast.success(t('foto.photoRemoved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('prof.config.removeError')));
+      toast.error(humanizeError(e, t('profissional.config.removeError')));
     } finally {
       setRemoving(false);
     }
@@ -187,9 +187,9 @@ export default function FotoSessaoPage() {
       });
       setEditOpen(false);
       await reload();
-      toast.success(t('common.updated'));
+      toast.success(t('comum.updated'));
     } catch (e) {
-      toast.error(humanizeError(e, t('common.updateError')));
+      toast.error(humanizeError(e, t('comum.updateError')));
     }
   };
 
@@ -199,7 +199,7 @@ export default function FotoSessaoPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>{t('common.voltar')}</Button>
+          <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>{t('comum.voltar')}</Button>
         </div>
       </div>
     );
@@ -221,18 +221,18 @@ export default function FotoSessaoPage() {
           }
         />
         <Card className="space-y-4">
-          <Input label={t('promo.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={t('foto.titlePlaceholder')} />
+          <Input label={t('promocoes.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={t('foto.titlePlaceholder')} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={t('foto.region')} value={regiao} onChange={(e) => setRegiao(e.target.value)} placeholder={t('foto.regionPlaceholder')} />
             <Input label={t('foto.sessionDate')} type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
           </div>
-          <Textarea label={t('wl.obsOptional')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Textarea label={t('listaEspera.obsOptional')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           <div>
             <span className="label">{t('foto.linkAppt')}</span>
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
               <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
+                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('comum.atendimento')}</option>
               ))}
             </select>
           </div>
@@ -254,14 +254,14 @@ export default function FotoSessaoPage() {
         subtitle={[
           sessao.regiao,
           sessao.dataSessao ? `${t('foto.sessionOn')} ${dataBR(sessao.dataSessao)}` : null,
-          sessao.servicoNome ? `${t('common.atendimento')}: ${sessao.servicoNome}` : null,
+          sessao.servicoNome ? `${t('comum.atendimento')}: ${sessao.servicoNome}` : null,
         ]
           .filter(Boolean)
           .join(' · ') || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)}>
-              {t('profm.editData')}
+              {t('profissionaisAdmin.editData')}
             </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
               {t('foto.print')}
@@ -318,14 +318,14 @@ export default function FotoSessaoPage() {
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="cancel" onClick={() => setEditOpen(false)}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
-            <Button onClick={handleSaveMeta}>{t('common.salvar')}</Button>
+            <Button onClick={handleSaveMeta}>{t('comum.salvar')}</Button>
           </div>
         }
       >
         <div className="space-y-4">
-          <Input label={t('promo.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+          <Input label={t('promocoes.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           <Input label={t('foto.region2')} value={regiao} onChange={(e) => setRegiao(e.target.value)} />
           <Input label={t('foto.sessionDate')} type="date" value={dataSessao} onChange={(e) => setDataSessao(e.target.value)} />
           <div>
@@ -333,11 +333,11 @@ export default function FotoSessaoPage() {
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
               <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
+                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('comum.atendimento')}</option>
               ))}
             </select>
           </div>
-          <Textarea label={t('common.observacoes')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          <Textarea label={t('comum.observacoes')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </div>
       </Modal>
 
@@ -350,10 +350,10 @@ export default function FotoSessaoPage() {
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="cancel" onClick={() => setFotoToDelete(null)}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button variant="danger" loading={removing} onClick={confirmRemoveFoto}>
-              {t('common.remover')}
+              {t('comum.remover')}
             </Button>
           </div>
         }
@@ -393,7 +393,7 @@ function ColunaEditavel({
           disabled={uploading}
           onClick={onPick}
         >
-          {uploading ? t('foto.sending') : t('common.adicionar')}
+          {uploading ? t('foto.sending') : t('comum.adicionar')}
         </Button>
         <input
           ref={inputRef}
@@ -426,7 +426,7 @@ function ColunaEditavel({
               <button type="button"
                 onClick={() => onRemove(f)}
                 className="absolute right-1 top-1 rounded-full bg-black/55 p-1.5 text-white opacity-0 transition group-hover:opacity-100"
-                title={t('common.remover')}
+                title={t('comum.remover')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

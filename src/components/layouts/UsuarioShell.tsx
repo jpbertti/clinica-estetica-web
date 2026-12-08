@@ -16,9 +16,9 @@ import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
 import { useEvento } from '@/hooks/useEvento';
 
-const CLINICAS: NavItem = { to: '/clinicas', label: 'nav.clinicas', icon: Building2 };
-const AGENDA: NavItem = { to: '/agenda', label: 'nav.agendamentos', icon: CalendarDays };
-const PERFIL: NavItem = { to: '/perfil', label: 'nav.perfil', icon: User };
+const CLINICAS: NavItem = { to: '/clinicas', label: 'navegacao.clinicas', icon: Building2 };
+const AGENDA: NavItem = { to: '/agenda', label: 'navegacao.agendamentos', icon: CalendarDays };
+const PERFIL: NavItem = { to: '/perfil', label: 'navegacao.perfil', icon: User };
 const ITENS = [CLINICAS, AGENDA, PERFIL];
 
 /** Telas de fluxo e de resultado: sem barra de baixo (o botão da tela é a saída). */
@@ -91,7 +91,7 @@ export function UsuarioShell() {
         ) : (
           <>
             <Link to="/cadastro-clinica" className="link-action hidden text-sm sm:inline">
-              {t('auth.login.registerClinic')}
+              {t('autenticacao.login.registerClinic')}
             </Link>
             <span className="md:hidden">
               <LanguageSwitcher compact />
@@ -101,7 +101,7 @@ export function UsuarioShell() {
               className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-600"
             >
               <LogIn className="h-4 w-4" />
-              {t('auth.login.submit')}
+              {t('autenticacao.login.submit')}
             </Link>
           </>
         )
@@ -124,13 +124,13 @@ function ClinicaIndisponivel({ semRede, onTentar }: { semRede: boolean; onTentar
     <EmptyState
       className="min-h-[60dvh]"
       icon={semRede ? <WifiOff /> : <SearchX />}
-      title={semRede ? t('clin.loadErrorTitle') : t('clin.notFoundTitle')}
-      description={semRede ? t('err.offline') : t('clin.notFoundBody')}
+      title={semRede ? t('clinica.loadErrorTitle') : t('clinica.notFoundTitle')}
+      description={semRede ? t('erro.offline') : t('clinica.notFoundBody')}
       action={
         semRede ? (
-          <Button onClick={onTentar}>{t('common.tryAgain')}</Button>
+          <Button onClick={onTentar}>{t('comum.tryAgain')}</Button>
         ) : (
-          <Button onClick={() => navigate('/clinicas')}>{t('clin.seeClinics')}</Button>
+          <Button onClick={() => navigate('/clinicas')}>{t('clinica.seeClinics')}</Button>
         )
       }
     />

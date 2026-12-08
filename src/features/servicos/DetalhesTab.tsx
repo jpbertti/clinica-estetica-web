@@ -28,16 +28,16 @@ import { useT, useI18n } from '@/i18n';
 
 const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   wifi: { labelKey: 'Wi-Fi', icon: Wifi },
-  estacionamento: { labelKey: 'det.parking', icon: Car },
-  acessibilidade: { labelKey: 'det.accessibility', icon: Accessibility },
-  atendimento_crianca: { labelKey: 'det.childCare', icon: Baby },
+  estacionamento: { labelKey: 'detalhesClinica.parking', icon: Car },
+  acessibilidade: { labelKey: 'detalhesClinica.accessibility', icon: Accessibility },
+  atendimento_crianca: { labelKey: 'detalhesClinica.childCare', icon: Baby },
 };
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
-  pix: { labelKey: 'cli.help.payPix', icon: PixIcon },
-  debito: { labelKey: 'cli.svcs.payDebit', icon: CreditCard },
-  credito: { labelKey: 'cli.svcs.payCredit', icon: CreditCard },
-  dinheiro: { labelKey: 'forma.dinheiro', icon: Banknote },
+  pix: { labelKey: 'appCliente.help.payPix', icon: PixIcon },
+  debito: { labelKey: 'appCliente.svcs.payDebit', icon: CreditCard },
+  credito: { labelKey: 'appCliente.svcs.payCredit', icon: CreditCard },
+  dinheiro: { labelKey: 'formaPagamento.dinheiro', icon: Banknote },
 };
 
 const REDE_META: Record<string, { label: string; icon: ComponentType<{ className?: string }>; url: (h: string) => string }> = {
@@ -81,14 +81,14 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
 
   const onWhatsApp = () => {
     const raw = (whatsapp ?? '').replace(/\D/g, '');
-    if (!raw) return toast.error(t('cli.svcs.noWhatsapp'));
+    if (!raw) return toast.error(t('appCliente.svcs.noWhatsapp'));
     const phone = raw.startsWith('55') ? raw : `55${raw}`;
-    const msg = `${t('cli.svcs.waMsgA')}${nomeComercial}.`;
+    const msg = `${t('appCliente.svcs.waMsgA')}${nomeComercial}.`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   const onMap = () => {
-    if (!endereco) return toast.error(t('cli.svcs.noAddress'));
+    if (!endereco) return toast.error(t('appCliente.svcs.noAddress'));
     const q = encodeURIComponent(endereco);
     window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank');
   };
@@ -96,9 +96,9 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
   const onCopy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(t('cli.svcs.copied'));
+      toast.success(t('appCliente.svcs.copied'));
     } catch {
-      toast.error(t('chk.copyError'));
+      toast.error(t('checkout.copyError'));
     }
   };
 
@@ -116,16 +116,16 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
     <div className="space-y-8 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       {/* Sobre */}
       <section>
-        <DetalhesSectionTitle>{t('det.about')}</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('detalhesClinica.about')}</DetalhesSectionTitle>
         <p className="text-sm leading-relaxed text-ink/80">
-          {sobre?.trim() ? sobre : t('cli.svcs.noAbout')}
+          {sobre?.trim() ? sobre : t('appCliente.svcs.noAbout')}
         </p>
       </section>
 
       {/* Comodidades */}
       {comodidadesAtivas.length > 0 && (
         <section>
-          <DetalhesSectionTitle>{t('det.amenities')}</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('detalhesClinica.amenities')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-5">
             {comodidadesAtivas.map((k) => {
               const meta = COMODIDADE_META[k];
@@ -140,7 +140,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                     {estacionamentoPago && (
                       <span
                         className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm bg-accent"
-                        title={t('cli.svcs.paidParking')}
+                        title={t('appCliente.svcs.paidParking')}
                       >
                         <Banknote className="h-3 w-3" />
                       </span>
@@ -150,7 +150,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                     {t(meta.labelKey)}
                     {estacionamentoPago && (
                       <span className="block text-xs font-normal text-accent">
-                        {t('cli.pkg.paid')}
+                        {t('appCliente.pkg.paid')}
                       </span>
                     )}
                   </span>
@@ -163,7 +163,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
 
       {/* Horários de atendimento */}
       <section>
-        <DetalhesSectionTitle>{t('cli.svcs.hours')}</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('appCliente.svcs.hours')}</DetalhesSectionTitle>
         <div className="overflow-hidden rounded-[16px] bg-bg-card shadow-card">
           {DIAS_ORDEM.map((dia) => {
             const row = clinicHours?.[dia];
@@ -180,7 +180,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                   className="text-sm font-medium"
                   style={{ color: aberto ? COLOR_PRIMARY : COLOR_ERROR }}
                 >
-                  {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : t('cli.help.closed')}
+                  {aberto ? `${hhmm(row.hora_inicio)} - ${hhmm(row.hora_fim)}` : t('appCliente.help.closed')}
                 </span>
               </div>
             );
@@ -190,12 +190,12 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
 
       {/* Endereço */}
       <section>
-        <DetalhesSectionTitle>{t('cli.svcs.address')}</DetalhesSectionTitle>
+        <DetalhesSectionTitle>{t('appCliente.svcs.address')}</DetalhesSectionTitle>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-start gap-2">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
             <p className="text-sm font-medium" style={{ color: COLOR_INK }}>
-              {endereco ?? t('cli.svcs.noAddress')}
+              {endereco ?? t('appCliente.svcs.noAddress')}
             </p>
           </div>
           {endereco && (
@@ -204,7 +204,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 h-12 text-base font-semibold text-white sm:w-auto sm:shrink-0 bg-primary"
             >
               <MapPin className="h-4 w-4" />
-              {t('cli.svcs.openMaps')}
+              {t('appCliente.svcs.openMaps')}
             </button>
           )}
         </div>
@@ -213,7 +213,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {/* Formas de pagamento */}
       {pagamentosAtivos.length > 0 && (
         <section>
-          <DetalhesSectionTitle>{t('cli.svcs.paymentMethods')}</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('appCliente.svcs.paymentMethods')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-3">
             {pagamentosAtivos.map((k) => {
               const meta = PAGAMENTO_META[k];
@@ -235,7 +235,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {/* Redes sociais */}
       {redes.length > 0 && (
         <section>
-          <DetalhesSectionTitle>{t('cli.svcs.socials')}</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('appCliente.svcs.socials')}</DetalhesSectionTitle>
           <div className="flex flex-wrap gap-3">
             {redes.map((r, i) => {
               const meta = REDE_META[r.rede];
@@ -260,23 +260,23 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {/* Contato */}
       {(whatsapp || telefone) && (
         <section>
-          <DetalhesSectionTitle>{t('cli.svcs.contactUs')}</DetalhesSectionTitle>
+          <DetalhesSectionTitle>{t('appCliente.svcs.contactUs')}</DetalhesSectionTitle>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {whatsapp && (
               <ContactItem
                 icon={<WhatsAppIcon className="h-5 w-5 text-accent-bright" />}
                 title="WhatsApp"
                 value={whatsapp}
-                action={{ label: t('cli.svcs.call'), onClick: onWhatsApp }}
+                action={{ label: t('appCliente.svcs.call'), onClick: onWhatsApp }}
               />
             )}
             {telefone && (
               <ContactItem
                 icon={<Phone className="h-5 w-5 text-accent-bright" />}
-                title={t('cli.svcs.landline')}
+                title={t('appCliente.svcs.landline')}
                 value={telefone}
                 action={{
-                  label: t('cli.svcs.copy'),
+                  label: t('appCliente.svcs.copy'),
                   icon: <Copy className="h-3 w-3" />,
                   onClick: () => onCopy(telefone),
                 }}

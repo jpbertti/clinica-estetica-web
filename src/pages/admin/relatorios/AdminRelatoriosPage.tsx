@@ -32,8 +32,8 @@ import {
 
 /** Seções de relatório consideradas "avançadas" (gated por plano). */
 const ADVANCED_SECTIONS = new Set([
-  'report.section.operacional',
-  'report.section.vendas',
+  'relatorios.section.operacional',
+  'relatorios.section.vendas',
 ]);
 
 const REPORTS: {
@@ -43,14 +43,14 @@ const REPORTS: {
   descKey: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'financeiro', sectionKey: 'report.section.financeiro', titleKey: 'arep.fin.title', descKey: 'arep.fin.desc', icon: Wallet },
-  { id: 'comissoes', sectionKey: 'report.section.financeiro', titleKey: 'arep.com.title', descKey: 'arep.com.desc', icon: PiggyBank },
-  { id: 'comissoes_produtos', sectionKey: 'report.section.financeiro', titleKey: 'arep.comprod.title', descKey: 'arep.comprod.desc', icon: ShoppingBag },
-  { id: 'operacional', sectionKey: 'report.section.operacional', titleKey: 'arep.op.title', descKey: 'arep.op.desc', icon: Activity },
-  { id: 'pico', sectionKey: 'report.section.operacional', titleKey: 'arep.pico.title', descKey: 'arep.pico.desc', icon: Clock },
-  { id: 'clientes', sectionKey: 'report.section.clientes', titleKey: 'arep.cli.title', descKey: 'arep.cli.desc', icon: Users },
-  { id: 'vendas_produtos', sectionKey: 'report.section.vendas', titleKey: 'arep.vprod.title', descKey: 'arep.vprod.desc', icon: ShoppingBag },
-  { id: 'vendas_servicos', sectionKey: 'report.section.vendas', titleKey: 'arep.vserv.title', descKey: 'arep.vserv.desc', icon: BarChart3 },
+  { id: 'financeiro', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.fin.title', descKey: 'adminRelatorios.fin.desc', icon: Wallet },
+  { id: 'comissoes', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.com.title', descKey: 'adminRelatorios.com.desc', icon: PiggyBank },
+  { id: 'comissoes_produtos', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.comprod.title', descKey: 'adminRelatorios.comprod.desc', icon: ShoppingBag },
+  { id: 'operacional', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.op.title', descKey: 'adminRelatorios.op.desc', icon: Activity },
+  { id: 'pico', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.pico.title', descKey: 'adminRelatorios.pico.desc', icon: Clock },
+  { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Users },
+  { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: ShoppingBag },
+  { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: BarChart3 },
 ];
 
 export default function AdminRelatoriosPage() {
@@ -107,8 +107,8 @@ export default function AdminRelatoriosPage() {
   return (
     <div>
       <PageHeader
-        title={t('nav.relatorios')}
-        subtitle={t('arep.subtitle')}
+        title={t('navegacao.relatorios')}
+        subtitle={t('adminRelatorios.subtitle')}
         actions={
           <PeriodFilter
             value={periodKey}
@@ -126,51 +126,51 @@ export default function AdminRelatoriosPage() {
         <>
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
-              title={t('arep.sum.totalRevenue')}
+              title={t('adminRelatorios.sum.totalRevenue')}
               value={moeda(revenue + revenueProdutos)}
               icon={<DollarSign className="h-5 w-5" />}
-              trendLabel={t('arep.sum.procPlusProd')}
+              trendLabel={t('adminRelatorios.sum.procPlusProd')}
             />
             <SummaryCard
-              title={t('dash.revenueProc')}
+              title={t('painel.revenueProc')}
               value={moeda(revenue)}
               icon={<CalendarDays className="h-5 w-5" />}
-              trendLabel={t('prof.rel.inPeriod')}
+              trendLabel={t('profissional.rel.inPeriod')}
               growth={growth}
             />
             <SummaryCard
-              title={t('dash.revenueProd')}
+              title={t('painel.revenueProd')}
               value={moeda(revenueProdutos)}
               icon={<ShoppingBag className="h-5 w-5" />}
-              trendLabel={t('prof.rel.inPeriod')}
+              trendLabel={t('profissional.rel.inPeriod')}
             />
           </div>
           <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
-              title={t('prof.rel.appointments')}
+              title={t('profissional.rel.appointments')}
               value={String(appointments)}
               icon={<CalendarDays className="h-5 w-5" />}
-              trendLabel={t('prof.rel.completed')}
+              trendLabel={t('profissional.rel.completed')}
             />
             <SummaryCard
-              title={t('arep.sum.avgTicket')}
+              title={t('adminRelatorios.sum.avgTicket')}
               value={moeda(ticketMedio)}
               icon={<Wallet className="h-5 w-5" />}
-              trendLabel={t('prof.rel.perAppointment')}
+              trendLabel={t('profissional.rel.perAppointment')}
             />
             <SummaryCard
-              title={t('arep.sum.newClients')}
+              title={t('adminRelatorios.sum.newClients')}
               value={String(novos)}
               icon={<Users className="h-5 w-5" />}
-              trendLabel={t('prof.rel.inPeriod')}
+              trendLabel={t('profissional.rel.inPeriod')}
             />
           </div>
         </>
       )}
 
       <div className="mb-2">
-        <h2 className="font-display text-2xl font-bold text-primary">{t('prof.rel.detailedReports')}</h2>
-        <p className="text-sm text-ink-muted">{t('arep.detailedDesc')}</p>
+        <h2 className="font-display text-2xl font-bold text-primary">{t('profissional.rel.detailedReports')}</h2>
+        <p className="text-sm text-ink-muted">{t('adminRelatorios.detailedDesc')}</p>
       </div>
 
       <div className="space-y-6">

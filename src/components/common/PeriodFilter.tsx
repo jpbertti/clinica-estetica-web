@@ -5,15 +5,15 @@ import { useT } from '@/i18n';
 import { dataBR } from '@/utils/format';
 
 const LABEL_KEY: Record<PeriodKey, string> = {
-  todos: 'period.todos',
-  hoje: 'period.hoje',
-  ontem: 'period.ontem',
-  semana_atual: 'period.semana_atual',
-  ultima_semana: 'period.ultima_semana',
-  mes_atual: 'period.mes_atual',
-  mes_passado: 'period.mes_passado',
-  ano_atual: 'period.ano_atual',
-  personalizado: 'period.personalizado',
+  todos: 'periodo.todos',
+  hoje: 'periodo.hoje',
+  ontem: 'periodo.ontem',
+  semana_atual: 'periodo.semana_atual',
+  ultima_semana: 'periodo.ultima_semana',
+  mes_atual: 'periodo.mes_atual',
+  mes_passado: 'periodo.mes_passado',
+  ano_atual: 'periodo.ano_atual',
+  personalizado: 'periodo.personalizado',
 };
 
 export type PeriodKey =
@@ -150,7 +150,7 @@ export function PeriodFilter({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`${t('period.label')}: ${buttonLabel}`}
+        aria-label={`${t('periodo.label')}: ${buttonLabel}`}
         className="inline-flex h-9 items-center gap-2 rounded-full border border-divider bg-bg-card px-4 text-sm font-semibold text-primary shadow-card hover:bg-bg"
       >
         {buttonLabel}
@@ -177,7 +177,7 @@ export function PeriodFilter({
           ))}
           {value === 'personalizado' && onCustomChange && (
             <div className="border-t border-divider px-3 py-2">
-              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('periodo.de')}</label>
               <input
                 type="date"
                 value={customStart ?? ''}
@@ -185,7 +185,7 @@ export function PeriodFilter({
                 onChange={(e) => onCustomChange(e.target.value, customEnd ?? '')}
                 className="input-field mb-2"
               />
-              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('periodo.ate')}</label>
               <input
                 type="date"
                 value={customEnd ?? ''}

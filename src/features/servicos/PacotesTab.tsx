@@ -18,12 +18,12 @@ export function PacotesTab({
       <h2
         className="font-display text-2xl font-bold md:text-3xl text-primary"
       >
-        {t('cli.svcs.treatmentPackages')}
+        {t('appCliente.svcs.treatmentPackages')}
       </h2>
 
       <div className="mt-6">
         {pacotes.length === 0 ? (
-          <p className="text-sm text-ink/40">{t('cli.svcs.noPackages')}</p>
+          <p className="text-sm text-ink/40">{t('appCliente.svcs.noPackages')}</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {pacotes.map((p) => (

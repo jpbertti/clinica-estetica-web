@@ -31,7 +31,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
     <>
       <nav
         ref={navRef}
-        aria-label={t('nav.principal')}
+        aria-label={t('navegacao.principal')}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
       >
         {/* Faixa de vidro: borra o que passa por trás, para o olhar ir para a barra. */}
@@ -44,14 +44,14 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
           ))}
           {mais && (
             <button type="button" onClick={() => setMaisAberto(true)} className="min-w-0 flex-1 rounded-2xl" aria-haspopup="dialog" data-guia="mais">
-              <Aba icon={MoreHorizontal} rotulo={t('nav.mais')} ativo={maisAtivo} />
+              <Aba icon={MoreHorizontal} rotulo={t('navegacao.mais')} ativo={maisAtivo} />
             </button>
           )}
         </div>
       </nav>
 
       {mais && (
-        <Modal open={maisAberto} onClose={() => setMaisAberto(false)} title={t('nav.mais')} size="sm">
+        <Modal open={maisAberto} onClose={() => setMaisAberto(false)} title={t('navegacao.mais')} size="sm">
           <div className="grid grid-cols-2 gap-3">
             {mais.map((it) => {
               const Icon = it.icon;

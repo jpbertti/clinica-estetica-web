@@ -59,7 +59,7 @@ export default function ClienteFichaPage() {
           reset(mergeRespostas(f.respostasCliente, f.respostasProfissional));
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
+        if (!cancel) toast.error(humanizeError(e, t('anamnese.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -76,10 +76,10 @@ export default function ClienteFichaPage() {
       const { cliente } = splitRespostas(schema, values);
       await anamneseRepo.update(fichaId, { respostasCliente: cliente });
       setFicha({ ...ficha, respostasCliente: cliente });
-      toast.success(t('ana.saved'));
+      toast.success(t('anamnese.saved'));
       setEditing(false);
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.saveError')));
+      toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
     }
@@ -91,7 +91,7 @@ export default function ClienteFichaPage() {
     setEditing(false);
   };
 
-  const titulo = ficha ? `${t('apd.formPrefix')}${ficha.modeloNome ?? ficha.tipo}` : t('cli.fichas.title');
+  const titulo = ficha ? `${t('agendamentoDetalhe.formPrefix')}${ficha.modeloNome ?? ficha.tipo}` : t('appCliente.fichas.title');
   const quando = ficha ? ficha.dataHora ?? ficha.criadoEm : null;
 
   return (
@@ -106,20 +106,20 @@ export default function ClienteFichaPage() {
           </div>
         ) : !ficha ? (
           <div className="py-6">
-            <EmptyState icon={<ClipboardList />} title={t('ana.notFound')} />
+            <EmptyState icon={<ClipboardList />} title={t('anamnese.notFound')} />
           </div>
         ) : (
           <div className="space-y-8 py-6">
             {(ficha.servicoNome || ficha.profissionalNome || quando) && (
               <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {ficha.servicoNome && (
-                  <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={ficha.servicoNome} destaque />
+                  <LinhaResumo icone={<Sparkles />} label={t('comum.atendimento')} valor={ficha.servicoNome} destaque />
                 )}
                 {ficha.profissionalNome && (
-                  <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={ficha.profissionalNome} destaque />
+                  <LinhaResumo icone={<UserRound />} label={t('comum.profissional')} valor={ficha.profissionalNome} destaque />
                 )}
                 {quando && (
-                  <LinhaResumo icone={<CalendarDays />} label={t('cfm.dateLabel')} valor={dataHoraCurta(quando, lang)} num />
+                  <LinhaResumo icone={<CalendarDays />} label={t('confirmacao.dateLabel')} valor={dataHoraCurta(quando, lang)} num />
                 )}
               </div>
             )}
@@ -127,7 +127,7 @@ export default function ClienteFichaPage() {
             <section className="space-y-4">
               <p className="flex items-start gap-3 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" aria-hidden />
-                {editing ? t('cli.fichaView.editInfo') : t('cli.fichaView.readInfo')}
+                {editing ? t('appCliente.fichaView.editInfo') : t('appCliente.fichaView.readInfo')}
               </p>
 
               <AnamneseForm
@@ -148,19 +148,19 @@ export default function ClienteFichaPage() {
             {editing ? (
               <>
                 <Button size="lg" className="w-full" loading={saving} onClick={handleSave}>
-                  {t('common.salvar')}
+                  {t('comum.salvar')}
                 </Button>
                 <Button variant="cancel" size="lg" className="w-full" disabled={saving} onClick={handleCancel}>
-                  {t('common.cancelar')}
+                  {t('comum.cancelar')}
                 </Button>
               </>
             ) : (
               <>
                 <Button size="lg" className="w-full" onClick={() => setEditing(true)}>
-                  {t('cli.fichaView.fillMyData')}
+                  {t('appCliente.fichaView.fillMyData')}
                 </Button>
                 <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
-                  {t('apd.print')}
+                  {t('agendamentoDetalhe.print')}
                 </Button>
               </>
             )}

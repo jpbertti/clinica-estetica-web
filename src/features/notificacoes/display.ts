@@ -9,6 +9,14 @@ import { moeda } from '@/utils/format';
  * Na exibição, renderizamos no idioma atual do usuário. Datas/horas são formatadas
  * a partir de `dt` (ISO) e valores monetários a partir de `valor`.
  */
+/**
+ * As notificações já gravadas no banco (e a função `fn_fidelidade_notificar`)
+ * usam o namespace antigo `notif.`; desde a 7.11 as chaves são `notificacoes.`.
+ */
+export function chaveNotificacao(chave: string): string {
+  return chave.startsWith('notif.') ? `notificacoes.${chave.slice('notif.'.length)}` : chave;
+}
+
 interface NotifI18n {
   titleKey?: string;
   msgKey?: string;
@@ -34,7 +42,7 @@ export function renderNotif(
   if (meta.valor != null) p.valor = moeda(meta.valor);
 
   return {
-    titulo: meta.titleKey ? t(meta.titleKey, p) : n.titulo,
-    mensagem: t(meta.msgKey, p),
+    titulo: meta.titleKey ? t(chaveNotificacao(meta.titleKey), p) : n.titulo,
+    mensagem: t(chaveNotificacao(meta.msgKey), p),
   };
 }

@@ -70,7 +70,7 @@ export default function AdminAddEditProdutoPage() {
   const carregar = useEvento(() => {
     if (!isEdit) return;
     if (!initial) {
-      toast.error(t('prodf.notFound'));
+      toast.error(t('produtoForm.notFound'));
       navigate('/admin/produtos');
     }
   });
@@ -79,7 +79,7 @@ export default function AdminAddEditProdutoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -92,14 +92,14 @@ export default function AdminAddEditProdutoPage() {
 
   const handleSave = async () => {
     const newErrors: { nome?: string; precoVenda?: string; promo?: string; estoque?: string; estoqueMin?: string } = {};
-    if (!nome.trim()) newErrors.nome = t('common.requiredField');
-    if (precoVenda <= 0) newErrors.precoVenda = t('common.requiredField');
-    if (temPromo && precoPromocional! >= precoVenda) newErrors.promo = t('procf.promoLessThanPrice');
+    if (!nome.trim()) newErrors.nome = t('comum.requiredField');
+    if (precoVenda <= 0) newErrors.precoVenda = t('comum.requiredField');
+    if (temPromo && precoPromocional! >= precoVenda) newErrors.promo = t('procedimentoForm.promoLessThanPrice');
     else if (temPromo && dataInicioPromocao && dataFimPromocao && dataFimPromocao < dataInicioPromocao)
-      newErrors.promo = t('prodf.promoEndBeforeStart');
+      newErrors.promo = t('produtoForm.promoEndBeforeStart');
     // Estoque inteiro e >= 0 (item 2.21); o banco também recusa negativo.
-    if (!estoqueValido(estoqueAtual)) newErrors.estoque = t('prodf.errStock');
-    if (!estoqueValido(estoqueMinimo)) newErrors.estoqueMin = t('prodf.errStock');
+    if (!estoqueValido(estoqueAtual)) newErrors.estoque = t('produtoForm.errStock');
+    if (!estoqueValido(estoqueMinimo)) newErrors.estoqueMin = t('produtoForm.errStock');
     if (Object.values(newErrors).some(Boolean)) {
       setErrors(newErrors);
       return;
@@ -111,7 +111,7 @@ export default function AdminAddEditProdutoPage() {
         imagem = await productsRepo.uploadProductImage(clinicaAtivaId!, imageFile);
       }
       if (!clinicaAtivaId) {
-        toast.error(t('srv.noActiveClinic'));
+        toast.error(t('servicos.noActiveClinic'));
         return;
       }
       await productsRepo.upsert(clinicaAtivaId, {
@@ -131,10 +131,10 @@ export default function AdminAddEditProdutoPage() {
         dataInicioPromocao: temPromo ? dataInicioPromocao || null : null,
         dataFimPromocao: temPromo ? dataFimPromocao || null : null,
       });
-      toast.success(isEdit ? t('prodf.updated') : t('prodf.created'));
+      toast.success(isEdit ? t('produtoForm.updated') : t('produtoForm.created'));
       navigate('/admin/produtos');
     } catch (e) {
-      toast.error(planErrorMessage(e) ?? humanizeError(e, t('common.saveError')));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -150,7 +150,7 @@ export default function AdminAddEditProdutoPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={() => navigate('/admin/produtos')}
-        title={isEdit ? t('prodf.editTitle') : t('prodf.newTitle')}
+        title={isEdit ? t('produtoForm.editTitle') : t('produtoForm.newTitle')}
       />
 
       <div className="flex flex-col gap-8">
@@ -160,7 +160,7 @@ export default function AdminAddEditProdutoPage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             className="relative shrink-0"
-            aria-label={t('cliadd.choosePhoto')}
+            aria-label={t('clienteNovo.choosePhoto')}
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-green">
               {temFoto ? (
@@ -180,9 +180,9 @@ export default function AdminAddEditProdutoPage() {
               onClick={() => fileRef.current?.click()}
               className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
             >
-              {temFoto ? t('form.changePhoto') : t('cliadd.choosePhoto')}
+              {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
             </button>
-            {!isEdit && <p className="text-sm text-ink-muted">{t('form.optional')}</p>}
+            {!isEdit && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
           </div>
           <input
             ref={fileRef}
@@ -194,11 +194,11 @@ export default function AdminAddEditProdutoPage() {
         </div>
 
         <section>
-          <p className="eyebrow">{t('prodf.idEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prodf.identification')}</h2>
+          <p className="eyebrow">{t('produtoForm.idEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('produtoForm.identification')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Input
-              label={t('prodf.name')}
+              label={t('produtoForm.name')}
               value={nome}
               error={errors.nome}
               onChange={(e) => {
@@ -206,21 +206,21 @@ export default function AdminAddEditProdutoPage() {
                 if (errors.nome) setErrors((p) => ({ ...p, nome: undefined }));
               }}
               leftIcon={<ShoppingBag className="h-4 w-4" />}
-              placeholder={t('prodf.namePlaceholder')}
+              placeholder={t('produtoForm.namePlaceholder')}
             />
             <Input
-              label={t('prodf.barcodeLabel')}
+              label={t('produtoForm.barcodeLabel')}
               value={codigoBarras}
               inputMode="numeric"
               onChange={(e) => setCodigoBarras(e.target.value)}
               placeholder="789..."
               leftIcon={<Barcode className="h-4 w-4" />}
-              hint={t('form.optional')}
+              hint={t('formulario.optional')}
               className="num"
             />
             <div>
               <label className="label" htmlFor="prodf-desc">
-                {t('procf.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+                {t('procedimentoForm.description')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
               </label>
               <textarea
                 id="prodf-desc"
@@ -234,12 +234,12 @@ export default function AdminAddEditProdutoPage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('prodf.priceEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prodf.prices')}</h2>
+          <p className="eyebrow">{t('produtoForm.priceEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('produtoForm.prices')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <div className="grid grid-cols-2 gap-3">
             <MoneyInput
-              label={t('prodf.salePriceLabel')}
+              label={t('produtoForm.salePriceLabel')}
               value={precoVenda}
               error={errors.precoVenda}
               onChange={(v) => {
@@ -248,35 +248,35 @@ export default function AdminAddEditProdutoPage() {
               }}
             />
             <MoneyInput
-              label={t('prodf.costPrice')}
+              label={t('produtoForm.costPrice')}
               value={precoCusto}
               onChange={setPrecoCusto}
-              hint={t('form.optional')}
+              hint={t('formulario.optional')}
             />
           </div>
           <MoneyInput
-            label={t('procf.promoPrice')}
+            label={t('procedimentoForm.promoPrice')}
             value={precoPromocional}
             onChange={(v) => {
               setPrecoPromocional(v);
               if (errors.promo) setErrors((p) => ({ ...p, promo: undefined }));
             }}
-            hint={temPromo ? t('prodf.promoDatesHint') : t('procf.promoHint')}
+            hint={temPromo ? t('produtoForm.promoDatesHint') : t('procedimentoForm.promoHint')}
             error={
               errors.promo ??
-              (temPromo && precoPromocional! >= precoVenda ? t('procf.promoLessThanPrice') : undefined)
+              (temPromo && precoPromocional! >= precoVenda ? t('procedimentoForm.promoLessThanPrice') : undefined)
             }
           />
           {temPromo && (
             <div className="anim-swap grid grid-cols-2 gap-3">
               <Input
-                label={t('procf.promoStart')}
+                label={t('procedimentoForm.promoStart')}
                 type="date"
                 value={dataInicioPromocao}
                 onChange={(e) => setDataInicioPromocao(e.target.value)}
               />
               <Input
-                label={t('procf.promoEnd')}
+                label={t('procedimentoForm.promoEnd')}
                 type="date"
                 value={dataFimPromocao}
                 onChange={(e) => setDataFimPromocao(e.target.value)}
@@ -287,12 +287,12 @@ export default function AdminAddEditProdutoPage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('prodf.stockEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prodf.stockValidity')}</h2>
+          <p className="eyebrow">{t('produtoForm.stockEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('produtoForm.stockValidity')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="grid grid-cols-2 gap-3">
               <Input
-                label={t('prodf.currentStock')}
+                label={t('produtoForm.currentStock')}
                 type="number"
                 inputMode="numeric"
                 min="0"
@@ -306,7 +306,7 @@ export default function AdminAddEditProdutoPage() {
                 error={errors.estoque}
               />
               <Input
-                label={t('prodf.minStock')}
+                label={t('produtoForm.minStock')}
                 type="number"
                 inputMode="numeric"
                 min="0"
@@ -317,23 +317,23 @@ export default function AdminAddEditProdutoPage() {
                   setEstoqueMinimo(parseInt(e.target.value || '0', 10));
                   setErrors((x) => ({ ...x, estoqueMin: undefined }));
                 }}
-                hint={t('prodf.minStockHint')}
+                hint={t('produtoForm.minStockHint')}
                 error={errors.estoqueMin}
               />
             </div>
             {estoqueBaixo && (
               <p className="anim-swap flex items-start gap-2 rounded-xl bg-status-warning-light p-3 text-sm text-status-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                {t('prodf.lowStockWarn')}
+                {t('produtoForm.lowStockWarn')}
               </p>
             )}
             <Input
-              label={t('prodf.validity')}
+              label={t('produtoForm.validity')}
               type="date"
               value={dataVencimento}
               onChange={(e) => setDataVencimento(e.target.value)}
               leftIcon={<CalendarDays className="h-4 w-4" />}
-              hint={t('form.optional')}
+              hint={t('formulario.optional')}
             />
           </div>
         </section>
@@ -347,18 +347,18 @@ export default function AdminAddEditProdutoPage() {
           className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
         >
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold text-primary">{t('prodf.activeProduct')}</p>
-            <p className="text-sm text-ink-muted">{ativo ? t('prodf.activeOn') : t('prodf.inactiveHint')}</p>
+            <p className="text-base font-semibold text-primary">{t('produtoForm.activeProduct')}</p>
+            <p className="text-sm text-ink-muted">{ativo ? t('produtoForm.activeOn') : t('produtoForm.inactiveHint')}</p>
           </div>
           <ToggleTrack checked={ativo} />
         </button>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="cancel" onClick={() => navigate('/admin/produtos')} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-            {isEdit ? t('common.saveChanges') : t('prodf.createBtn')}
+            {isEdit ? t('comum.saveChanges') : t('produtoForm.createBtn')}
           </Button>
         </div>
       </div>

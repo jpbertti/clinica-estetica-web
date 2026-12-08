@@ -147,11 +147,11 @@ export function validarLinhas(linhas: string[][], mapa: MapaColunas): LinhaPlani
     const observacoes = valor(l, 'observacoes') || null;
 
     const erros: string[] = [];
-    if (nome.length < 2) erros.push('imp.errNome');
-    if (email && !emailValido(email)) erros.push('imp.errEmail');
-    if (telefone && telefone.length !== 10 && telefone.length !== 11) erros.push('imp.errTelefone');
-    if (cpf && !cpfValido(cpf)) erros.push('imp.errCpf');
-    if (!email && !telefone) erros.push('imp.errContato');
+    if (nome.length < 2) erros.push('importarClientes.errNome');
+    if (email && !emailValido(email)) erros.push('importarClientes.errEmail');
+    if (telefone && telefone.length !== 10 && telefone.length !== 11) erros.push('importarClientes.errTelefone');
+    if (cpf && !cpfValido(cpf)) erros.push('importarClientes.errCpf');
+    if (!email && !telefone) erros.push('importarClientes.errContato');
 
     const linha: LinhaPlanilha = { linha: numero, nome, email, telefone, cpf, observacoes, erros };
     if (!erros.length) {

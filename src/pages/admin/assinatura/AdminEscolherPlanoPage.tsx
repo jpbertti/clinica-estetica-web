@@ -137,7 +137,7 @@ export default function AdminEscolherPlanoPage() {
   const parcelasSel = Math.min(parcelas, maxParcelas);
   const mesmoPlano = !!assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo;
   const data_ = (iso: string | null) => fmtData(iso, lang);
-  const cicloNome = (c: CicloCobranca) => t(`sub.cycle.${c}`);
+  const cicloNome = (c: CicloCobranca) => t(`assinatura.cycle.${c}`);
 
   if (!clinicaId) return null;
   if (isLoading || !data) return <Loading />;
@@ -145,21 +145,21 @@ export default function AdminEscolherPlanoPage() {
   // ---------- quando vale e quando cobra ----------
   const trialFuturo = assinatura?.status === 'trial' && !!assinatura.trialAte && new Date(assinatura.trialAte).getTime() > Date.now();
   const quandoTroca = (): string => {
-    if (!previa) return t('as.whenCalculating');
-    if (!previa.ok) return previa.message ?? t('sub.error');
+    if (!previa) return t('assinar.whenCalculating');
+    if (!previa.ok) return previa.message ?? t('assinatura.error');
     if (previa.tipo === 'upgrade') {
-      return t('as.whenUpgrade', { valor: moeda(previa.diferenca ?? 0), data: data_(previa.ate ?? null) });
+      return t('assinar.whenUpgrade', { valor: moeda(previa.diferenca ?? 0), data: data_(previa.ate ?? null) });
     }
-    if (previa.tipo === 'agendada') return t('as.whenScheduled', { data: data_(previa.em ?? null) });
-    return t('as.whenChangeNow', { data: data_(assinatura!.proximoVencimento) });
+    if (previa.tipo === 'agendada') return t('assinar.whenScheduled', { data: data_(previa.em ?? null) });
+    return t('assinar.whenChangeNow', { data: data_(assinatura!.proximoVencimento) });
   };
   const quando: string = soTroca
     ? quandoTroca()
     : forma === 'cartao'
       ? trialFuturo
-        ? t('as.whenTrialCard', { data: data_(assinatura!.trialAte) })
-        : t('as.whenCardNow')
-      : t('as.whenInvoice');
+        ? t('assinar.whenTrialCard', { data: data_(assinatura!.trialAte) })
+        : t('assinar.whenCardNow')
+      : t('assinar.whenInvoice');
 
   // ---------- navegação ----------
   const idx = passos.indexOf(passo);
@@ -171,12 +171,12 @@ export default function AdminEscolherPlanoPage() {
   const continuar = () => {
     setErro(null);
     if (passo === 'plano') {
-      if (!planoId) return setErro(t('as.errPickPlan'));
-      if (soTroca && mesmoPlano) return setErro(t('as.errSamePlan'));
+      if (!planoId) return setErro(t('assinar.errPickPlan'));
+      if (soTroca && mesmoPlano) return setErro(t('assinar.errSamePlan'));
     }
     if (passo === 'pagamento') {
-      if (!cpfCnpjValido(cpfCnpj)) return setErro(t('as.errCpf'));
-      if (forma === 'cartao' && !cartaoValido(cartao)) return setErro(t('as.errCard'));
+      if (!cpfCnpjValido(cpfCnpj)) return setErro(t('assinar.errCpf'));
+      if (forma === 'cartao' && !cartaoValido(cartao)) return setErro(t('assinar.errCard'));
     }
     setPasso(passos[idx + 1]);
   };
@@ -191,7 +191,7 @@ export default function AdminEscolherPlanoPage() {
     try {
       const r = await couponsRepo.validar(code, planoId, ciclo);
       setCupomInfo(r);
-      if (r.ok) toast.success(t('as.couponOk'));
+      if (r.ok) toast.success(t('assinar.couponOk'));
       return r;
     } finally {
       setValidandoCupom(false);
@@ -199,7 +199,7 @@ export default function AdminEscolherPlanoPage() {
   };
 
   const erroDoServidor = (res: { code?: string; message?: string }) =>
-    toast.error(res.code === 'platform_not_configured' ? t('sub.notConfigured') : humanizeError(res, t('sub.error')));
+    toast.error(res.code === 'platform_not_configured' ? t('assinatura.notConfigured') : humanizeError(res, t('assinatura.error')));
 
   const confirmar = async () => {
     // Cupom digitado e não aplicado: valida antes; recusado, não assina (item 2.18).
@@ -210,7 +210,7 @@ export default function AdminEscolherPlanoPage() {
         acao = cupomAntesDeAssinar(cupom, r);
       }
       if (acao === 'parar') {
-        toast.error(t('as.couponFix'));
+        toast.error(t('assinar.couponFix'));
         return;
       }
     }
@@ -229,7 +229,7 @@ export default function AdminEscolherPlanoPage() {
           holderPhone: onlyDigits(cartao.telefone) || undefined,
           principal: true,
         });
-        if (!res.ok) return res.code === 'card_exists' ? toast.error(t('as.cardExists')) : erroDoServidor(res);
+        if (!res.ok) return res.code === 'card_exists' ? toast.error(t('assinar.cardExists')) : erroDoServidor(res);
         if (!mesmoPlano) {
           const r2 = await subscriptionsRepo.changePlan(clinicaId, planoId, ciclo);
           if (!r2.ok) return erroDoServidor(r2);
@@ -258,7 +258,7 @@ export default function AdminEscolherPlanoPage() {
       }
       queryClient.invalidateQueries({ queryKey: ['admin', 'assinatura', clinicaId] });
     } catch (e) {
-      toast.error(humanizeError(e, t('sub.error')));
+      toast.error(humanizeError(e, t('assinatura.error')));
     } finally {
       setEnviando(false);
     }
@@ -277,51 +277,51 @@ export default function AdminEscolherPlanoPage() {
           title={
             feito.tipo === 'troca'
               ? troca?.tipo === 'upgrade'
-                ? t('as.doneUpgrade')
+                ? t('assinar.doneUpgrade')
                 : troca?.tipo === 'agendada'
-                  ? t('as.doneScheduled')
-                  : t('as.doneChange')
+                  ? t('assinar.doneScheduled')
+                  : t('assinar.doneChange')
               : feito.tipo === 'cartao'
-                ? t('as.doneCard')
-                : t('as.doneInvoice')
+                ? t('assinar.doneCard')
+                : t('assinar.doneInvoice')
           }
           badge={nomeCompleto}
           description={
             feito.tipo === 'troca'
               ? troca?.tipo === 'upgrade'
-                ? t('as.doneUpgradeBody', {
+                ? t('assinar.doneUpgradeBody', {
                     valor: moeda(troca.diferenca ?? 0),
                     data: data_(troca.fatura?.vencimento ?? null),
                   })
                 : troca?.tipo === 'agendada'
-                  ? t('as.doneScheduledBody', {
+                  ? t('assinar.doneScheduledBody', {
                       data: data_(troca.em ?? null),
                       valor: moeda(troca.valor ?? total ?? 0),
                     })
-                  : t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? moeda(total) : '' })
+                  : t('assinar.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? moeda(total) : '' })
               : feito.tipo === 'cartao'
                 ? quando
-                : t('as.doneInvoiceBody')
+                : t('assinar.doneInvoiceBody')
           }
           primary={
             urlDiferenca ? (
               <Button size="lg" className="w-full" onClick={() => window.open(urlDiferenca, '_blank', 'noopener')}>
-                {t('as.payDifference')}
+                {t('assinar.payDifference')}
               </Button>
             ) : feito.tipo === 'fatura' && feito.fatura && (feito.fatura.pixPayload || feito.fatura.url) ? (
               <Button size="lg" className="w-full" onClick={() => setVerPix(true)}>
-                {t('as.payNow')}
+                {t('assinar.payNow')}
               </Button>
             ) : (
               <Button size="lg" className="w-full" onClick={sair}>
-                {t('as.backToSub')}
+                {t('assinar.backToSub')}
               </Button>
             )
           }
           secondary={
             feito.tipo === 'fatura' || urlDiferenca ? (
               <Button variant="text" size="lg" className="w-full" onClick={sair}>
-                {t('as.payLater')}
+                {t('assinar.payLater')}
               </Button>
             ) : undefined
           }
@@ -340,7 +340,7 @@ export default function AdminEscolherPlanoPage() {
     );
   }
 
-  const titulo = soTroca || mudarForma ? t('as.flowTitleChange') : t('as.flowTitleChoose');
+  const titulo = soTroca || mudarForma ? t('assinar.flowTitleChange') : t('assinar.flowTitleChoose');
 
   return (
     <div className="flex min-h-full flex-col">
@@ -351,10 +351,10 @@ export default function AdminEscolherPlanoPage() {
         {/* ---------- Plano ---------- */}
         {passo === 'plano' && (
           <section className="anim-page">
-            <Titulo eyebrow={t('as.stepPlanEyebrow')} title={t('as.stepPlanTitle')} sub={soTroca ? t('as.stepPlanSubChange') : t('as.stepPlanSub')} />
+            <Titulo eyebrow={t('assinar.stepPlanEyebrow')} title={t('assinar.stepPlanTitle')} sub={soTroca ? t('assinar.stepPlanSubChange') : t('assinar.stepPlanSub')} />
             <Tabs items={CICLOS.map((c) => ({ id: c, label: cicloNome(c) }))} value={ciclo} onChange={setCiclo} />
-            <p className="mt-2 text-xs text-ink-muted">{t('reg.annualHint')}</p>
-            <div role="radiogroup" aria-label={t('as.stepPlanTitle')} className="anim-stagger mt-4 space-y-3">
+            <p className="mt-2 text-xs text-ink-muted">{t('cadastroClinica.annualHint')}</p>
+            <div role="radiogroup" aria-label={t('assinar.stepPlanTitle')} className="anim-stagger mt-4 space-y-3">
               {planos.map((p) => {
                 const pr = precoDe(precos, p.id, ciclo);
                 return (
@@ -380,27 +380,27 @@ export default function AdminEscolherPlanoPage() {
         {passo === 'pagamento' && (
           <section className="anim-page flex flex-col gap-8">
             <div>
-              <Titulo eyebrow={t('as.stepPayEyebrow')} title={t('as.stepPayTitle')} sub={t('as.stepPaySub')} />
-              <div role="radiogroup" aria-label={t('as.stepPayTitle')} className="grid gap-3">
-                <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<CreditCard />} titulo={t('sub.forma.cartao')} texto={t('as.cardDesc')} selo={t('as.recommended')} />
-                <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<PixIcon />} titulo={t('sub.forma.pix')} texto={t('as.pixDesc')} />
-                <OpcaoForma ativo={forma === 'boleto'} onClick={() => setForma('boleto')} icone={<FileText />} titulo={t('sub.forma.boleto')} texto={t('as.boletoDesc')} />
+              <Titulo eyebrow={t('assinar.stepPayEyebrow')} title={t('assinar.stepPayTitle')} sub={t('assinar.stepPaySub')} />
+              <div role="radiogroup" aria-label={t('assinar.stepPayTitle')} className="grid gap-3">
+                <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<CreditCard />} titulo={t('assinatura.forma.cartao')} texto={t('assinar.cardDesc')} selo={t('assinar.recommended')} />
+                <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<PixIcon />} titulo={t('assinatura.forma.pix')} texto={t('assinar.pixDesc')} />
+                <OpcaoForma ativo={forma === 'boleto'} onClick={() => setForma('boleto')} icone={<FileText />} titulo={t('assinatura.forma.boleto')} texto={t('assinar.boletoDesc')} />
               </div>
             </div>
 
             <div>
-              <Titulo eyebrow={t('as.stepDataEyebrow')} title={forma === 'cartao' ? t('as.cardDataTitle') : t('as.payerTitle')} />
+              <Titulo eyebrow={t('assinar.stepDataEyebrow')} title={forma === 'cartao' ? t('assinar.cardDataTitle') : t('assinar.payerTitle')} />
               <div className="rounded-2xl bg-bg-card p-4 shadow-card">
                 <CartaoCampos cpfCnpj={cpfCnpj} onCpfCnpj={setCpfCnpj} cartao={cartao} onCartao={setCartao} semCartao={forma !== 'cartao'} />
                 {forma === 'cartao' && ciclo !== 'mensal' && total != null && (
                   <div className="mt-4">
-                    <label className="label" htmlFor="parcelas">{t('as.installments')}</label>
+                    <label className="label" htmlFor="parcelas">{t('assinar.installments')}</label>
                     <select id="parcelas" className="input-field" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>
                       {Array.from({ length: maxParcelas }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={n}>
                           {n === 1
-                            ? t('as.installmentOne', { valor: moeda(total) })
-                            : t('as.installmentN', { n, valor: moeda(Math.round((total / n) * 100) / 100) })}
+                            ? t('assinar.installmentOne', { valor: moeda(total) })
+                            : t('assinar.installmentN', { n, valor: moeda(Math.round((total / n) * 100) / 100) })}
                         </option>
                       ))}
                     </select>
@@ -408,7 +408,7 @@ export default function AdminEscolherPlanoPage() {
                 )}
               </div>
               <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
-                <Lock className="h-4 w-4 shrink-0" /> {t('sub.secureNote')}
+                <Lock className="h-4 w-4 shrink-0" /> {t('assinatura.secureNote')}
               </p>
             </div>
           </section>
@@ -418,38 +418,38 @@ export default function AdminEscolherPlanoPage() {
         {passo === 'revisao' && (
           <section className="anim-page flex flex-col gap-8">
             <div>
-              <Titulo eyebrow={t('as.stepReviewEyebrow')} title={t('as.stepReviewTitle')} />
+              <Titulo eyebrow={t('assinar.stepReviewEyebrow')} title={t('assinar.stepReviewTitle')} />
               <dl className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {soTroca && assinatura && (
-                  <Linha rotulo={t('as.from')} valor={`${data.planos.find((p) => p.id === assinatura.planoId)?.nome ?? assinatura.planoNome ?? ''} ${assinatura.ciclo ? cicloNome(assinatura.ciclo) : ''}`} />
+                  <Linha rotulo={t('assinar.from')} valor={`${data.planos.find((p) => p.id === assinatura.planoId)?.nome ?? assinatura.planoNome ?? ''} ${assinatura.ciclo ? cicloNome(assinatura.ciclo) : ''}`} />
                 )}
-                <Linha rotulo={soTroca ? t('as.to') : t('sub.plan')} valor={`${plano?.nome ?? ''} ${cicloNome(ciclo)}`} destaque />
-                {preco && <Linha rotulo={t('as.monthly')} valor={`${moeda(preco.precoMensal)}${t('sub.perMonth')}`} />}
+                <Linha rotulo={soTroca ? t('assinar.to') : t('assinatura.plan')} valor={`${plano?.nome ?? ''} ${cicloNome(ciclo)}`} destaque />
+                {preco && <Linha rotulo={t('assinar.monthly')} valor={`${moeda(preco.precoMensal)}${t('assinatura.perMonth')}`} />}
                 {ciclo !== 'mensal' && total != null && (
-                  <Linha rotulo={ciclo === 'anual' ? t('as.perYear') : t('as.perSemester')} valor={moeda(total)} />
+                  <Linha rotulo={ciclo === 'anual' ? t('assinar.perYear') : t('assinar.perSemester')} valor={moeda(total)} />
                 )}
                 {soTroca && previa?.ok && previa.tipo === 'upgrade' && (
-                  <Linha rotulo={t('as.payNowDifference')} valor={moeda(previa.diferenca ?? 0)} destaque />
+                  <Linha rotulo={t('assinar.payNowDifference')} valor={moeda(previa.diferenca ?? 0)} destaque />
                 )}
                 {!soTroca && (
                   <Linha
-                    rotulo={t('as.payMethod')}
+                    rotulo={t('assinar.payMethod')}
                     valor={
                       forma === 'cartao'
-                        ? `${t('sub.forma.cartao')} •••• ${onlyDigits(cartao.numero).slice(-4)}${parcelasSel > 1 ? ` · ${parcelasSel}x` : ''}`
-                        : t(`sub.forma.${forma}`)
+                        ? `${t('assinatura.forma.cartao')} •••• ${onlyDigits(cartao.numero).slice(-4)}${parcelasSel > 1 ? ` · ${parcelasSel}x` : ''}`
+                        : t(`assinatura.forma.${forma}`)
                     }
                   />
                 )}
                 {desconto > 0 && total != null && cupomInfo?.ok && (
                   <Linha
-                    rotulo={t('as.couponLine', { codigo: cupom.trim() })}
+                    rotulo={t('assinar.couponLine', { codigo: cupom.trim() })}
                     valor={`−${moeda(desconto)} ${
                       cupomInfo.duracao == null
-                        ? t('as.couponAll')
+                        ? t('assinar.couponAll')
                         : cupomInfo.duracao === 1
-                          ? t('as.couponFirst')
-                          : t('as.couponFirstN', { n: cupomInfo.duracao })
+                          ? t('assinar.couponFirst')
+                          : t('assinar.couponFirstN', { n: cupomInfo.duracao })
                     }`}
                   />
                 )}
@@ -459,9 +459,9 @@ export default function AdminEscolherPlanoPage() {
             <div className="flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4">
               <Check className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" />
               <div className="min-w-0">
-                <p className="font-semibold text-primary">{t('as.whenTitle')}</p>
+                <p className="font-semibold text-primary">{t('assinar.whenTitle')}</p>
                 <p className="text-sm text-ink">{quando}</p>
-                <p className="mt-1 text-sm text-ink-muted">{t('as.noLockIn')}</p>
+                <p className="mt-1 text-sm text-ink-muted">{t('assinar.noLockIn')}</p>
               </div>
             </div>
 
@@ -470,7 +470,7 @@ export default function AdminEscolherPlanoPage() {
                 <div className="flex items-end gap-3">
                   <Input
                     className="flex-1"
-                    label={t('as.coupon')}
+                    label={t('assinar.coupon')}
                     value={cupom}
                     onChange={(e) => {
                       setCupom(e.target.value.toUpperCase());
@@ -480,19 +480,19 @@ export default function AdminEscolherPlanoPage() {
                     error={
                       cupomInfo && !cupomInfo.ok
                         ? cupomInfo.motivo === 'plano'
-                          ? t('as.couponWrongPlan')
+                          ? t('assinar.couponWrongPlan')
                           : cupomInfo.motivo === 'ciclo'
-                            ? t('as.couponWrongCycle')
+                            ? t('assinar.couponWrongCycle')
                             : cupomInfo.motivo === 'muitas_tentativas'
-                              ? t('as.couponTooMany')
+                              ? t('assinar.couponTooMany')
                               : cupomInfo.motivo === 'erro'
-                                ? t('as.couponNetError')
-                                : t('as.couponBad')
+                                ? t('assinar.couponNetError')
+                                : t('assinar.couponBad')
                         : undefined
                     }
                   />
                   <Button variant="outline" onClick={aplicarCupom} loading={validandoCupom} className={cn(cupomInfo && !cupomInfo.ok && 'mb-6')}>
-                    {t('as.apply')}
+                    {t('assinar.apply')}
                   </Button>
                 </div>
               </div>
@@ -510,7 +510,7 @@ export default function AdminEscolherPlanoPage() {
           )}
           {passo === 'plano' && plano && preco && !erro && (
             <p key={`${planoId}-${ciclo}`} className="anim-swap text-center text-sm font-semibold text-primary">
-              {t('as.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: moeda(preco.precoMensal) })}
+              {t('assinar.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: moeda(preco.precoMensal) })}
             </p>
           )}
           {passo === 'revisao' ? (
@@ -522,18 +522,18 @@ export default function AdminEscolherPlanoPage() {
               disabled={soTroca && !previa?.ok}
             >
               {soTroca
-                ? t('as.confirmChange')
+                ? t('assinar.confirmChange')
                 : forma === 'cartao'
                   ? pagaHoje
-                    ? t('as.confirmCard')
-                    : t('as.confirmSubscribe')
+                    ? t('assinar.confirmCard')
+                    : t('assinar.confirmSubscribe')
                   : forma === 'pix'
-                    ? t('as.confirmPix')
-                    : t('as.confirmBoleto')}
+                    ? t('assinar.confirmPix')
+                    : t('assinar.confirmBoleto')}
             </Button>
           ) : (
             <Button size="lg" className="w-full" onClick={continuar}>
-              {t('reg.continue')}
+              {t('cadastroClinica.continue')}
             </Button>
           )}
         </div>

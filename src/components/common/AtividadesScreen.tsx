@@ -88,31 +88,31 @@ function detailIcon(tipo: string, className: string) {
 
 function tipoLabel(tipo: string, t: TFunc): string {
   switch (tipo) {
-    case 'agendamento': return t('nb.tipo.agendamento');
-    case 'confirmacao': return t('nb.tipo.confirmacao');
-    case 'reagendamento': return t('nb.tipo.reagendamento');
-    case 'cancelamento': return t('nb.tipo.cancelamento');
-    case 'cliente': return t('nb.tipo.cliente');
-    case 'configuracao': return t('nb.tipo.configuracao');
-    case 'profissional': return t('nb.tipo.profissional');
-    case 'edicao': return t('nb.tipo.edicao');
+    case 'agendamento': return t('centralAtividades.tipo.agendamento');
+    case 'confirmacao': return t('centralAtividades.tipo.confirmacao');
+    case 'reagendamento': return t('centralAtividades.tipo.reagendamento');
+    case 'cancelamento': return t('centralAtividades.tipo.cancelamento');
+    case 'cliente': return t('centralAtividades.tipo.cliente');
+    case 'configuracao': return t('centralAtividades.tipo.configuracao');
+    case 'profissional': return t('centralAtividades.tipo.profissional');
+    case 'edicao': return t('centralAtividades.tipo.edicao');
     case 'status_change':
-    case 'mudanca_status': return t('nb.tipo.status');
-    case 'pagamento': return t('nb.tipo.pagamento');
-    case 'venda': return t('nb.tipo.venda');
-    case 'avaliacao': return t('nb.tipo.avaliacao');
-    case 'ficha': return t('nb.tipo.ficha');
-    case 'termo': return t('nb.tipo.termo');
-    case 'foto': return t('nb.tipo.foto');
+    case 'mudanca_status': return t('centralAtividades.tipo.status');
+    case 'pagamento': return t('centralAtividades.tipo.pagamento');
+    case 'venda': return t('centralAtividades.tipo.venda');
+    case 'avaliacao': return t('centralAtividades.tipo.avaliacao');
+    case 'ficha': return t('centralAtividades.tipo.ficha');
+    case 'termo': return t('centralAtividades.tipo.termo');
+    case 'foto': return t('centralAtividades.tipo.foto');
     case 'conclusao':
-    case 'concluido': return t('nb.tipo.conclusao');
+    case 'concluido': return t('centralAtividades.tipo.conclusao');
     default:
       return tipo
         ? tipo
             .split(/[_\s]+/)
             .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
             .join(' ')
-        : t('nb.system');
+        : t('centralAtividades.system');
   }
 }
 
@@ -125,8 +125,8 @@ function fullDateLabel(iso: string, lang: string, t: TFunc): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yest = new Date(today.getTime() - 86400000);
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (day.getTime() === today.getTime()) return t('un.today');
-  if (day.getTime() === yest.getTime()) return t('un.yesterday');
+  if (day.getTime() === today.getTime()) return t('notificacoesUsuario.today');
+  if (day.getTime() === yest.getTime()) return t('notificacoesUsuario.yesterday');
   return dataLongaSemana(d, lang);
 }
 
@@ -140,12 +140,12 @@ function fieldLabel(field: string, t: TFunc): string {
     .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : ''))
     .join(' ');
   const map: Record<string, string> = {
-    'Nome Completo': 'nb.field.nome', 'Valor Total': 'nb.field.valor', 'Preco': 'nb.field.preco',
-    'Preco Promocional': 'nb.field.precoPromocional', 'Ativo': 'nb.field.statusAtivacao',
-    'Cpf': 'nb.field.cpf', 'Rg': 'nb.field.rg', 'Data Nascimento': 'nb.field.dataNascimento',
-    'Celular': 'nb.field.whatsapp', 'Email': 'nb.field.email', 'Cep': 'nb.field.cep', 'Endereco': 'nb.field.endereco',
-    'Bairro': 'nb.field.bairro', 'Cidade': 'nb.field.cidade', 'Uf': 'nb.field.uf', 'Genero': 'nb.field.genero',
-    'Profissao': 'nb.field.profissao', 'Observacoes': 'nb.field.observacoes',
+    'Nome Completo': 'centralAtividades.field.nome', 'Valor Total': 'centralAtividades.field.valor', 'Preco': 'centralAtividades.field.preco',
+    'Preco Promocional': 'centralAtividades.field.precoPromocional', 'Ativo': 'centralAtividades.field.statusAtivacao',
+    'Cpf': 'centralAtividades.field.cpf', 'Rg': 'centralAtividades.field.rg', 'Data Nascimento': 'centralAtividades.field.dataNascimento',
+    'Celular': 'centralAtividades.field.whatsapp', 'Email': 'centralAtividades.field.email', 'Cep': 'centralAtividades.field.cep', 'Endereco': 'centralAtividades.field.endereco',
+    'Bairro': 'centralAtividades.field.bairro', 'Cidade': 'centralAtividades.field.cidade', 'Uf': 'centralAtividades.field.uf', 'Genero': 'centralAtividades.field.genero',
+    'Profissao': 'centralAtividades.field.profissao', 'Observacoes': 'centralAtividades.field.observacoes',
   };
   const key = map[formatted];
   return key ? t(key) : formatted;
@@ -288,16 +288,16 @@ export function AtividadesScreen({
         {/* Cabeçalho: fechar, título e ordem */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.fechar')} title={t('common.fechar')}>
+            <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.fechar')} title={t('comum.fechar')}>
               <X className="h-5 w-5" />
             </button>
-            <h2 className="font-display text-2xl font-bold text-primary">{t('nb.activities')}</h2>
+            <h2 className="font-display text-2xl font-bold text-primary">{t('centralAtividades.activities')}</h2>
             <button
               type="button"
               onClick={() => setNewestFirst((v) => !v)}
               className="icon-btn"
-              aria-label={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
-              title={newestFirst ? t('nb.newestFirst') : t('nb.oldestFirst')}
+              aria-label={newestFirst ? t('centralAtividades.newestFirst') : t('centralAtividades.oldestFirst')}
+              title={newestFirst ? t('centralAtividades.newestFirst') : t('centralAtividades.oldestFirst')}
             >
               <ArrowUpDown className="h-5 w-5" />
             </button>
@@ -319,7 +319,7 @@ export function AtividadesScreen({
             >
               <CalendarDays className="h-4 w-4 shrink-0 text-accent" aria-hidden />
               <span className="num min-w-0 flex-1 truncate">
-                {temPeriodo ? `${start ? fmtBR(start) : '…'} - ${end ? fmtBR(end) : '…'}` : t('nb.filterByPeriod')}
+                {temPeriodo ? `${start ? fmtBR(start) : '…'} - ${end ? fmtBR(end) : '…'}` : t('centralAtividades.filterByPeriod')}
               </span>
               <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', showDate && 'rotate-180')} aria-hidden />
             </button>
@@ -328,8 +328,8 @@ export function AtividadesScreen({
                 type="button"
                 onClick={() => { setStart(null); setEnd(null); setShowDate(false); }}
                 className="icon-btn shrink-0"
-                aria-label={t('nb.clearPeriod')}
-                title={t('nb.clearPeriod')}
+                aria-label={t('centralAtividades.clearPeriod')}
+                title={t('centralAtividades.clearPeriod')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -338,7 +338,7 @@ export function AtividadesScreen({
           {showDate && (
             <div className="grid grid-cols-2 gap-3 rounded-2xl bg-bg-card p-3 shadow-card">
               <label className="flex flex-col text-sm text-ink-muted">
-                {t('nb.from')}
+                {t('centralAtividades.from')}
                 <input
                   type="date"
                   value={start ? dInput(start) : ''}
@@ -347,7 +347,7 @@ export function AtividadesScreen({
                 />
               </label>
               <label className="flex flex-col text-sm text-ink-muted">
-                {t('nb.to')}
+                {t('centralAtividades.to')}
                 <input
                   type="date"
                   value={end ? dInput(end) : ''}
@@ -362,14 +362,14 @@ export function AtividadesScreen({
               value={userId ?? ''}
               onChange={(e) => setUserId(e.target.value || null)}
               className="input-field"
-              aria-label={t('nb.allUsers')}
+              aria-label={t('centralAtividades.allUsers')}
             >
-              <option value="">{t('nb.allUsers')}</option>
+              <option value="">{t('centralAtividades.allUsers')}</option>
               {users.map((u) => {
-                const nome = (u.nome_completo ?? '').trim() || u.email || t('nb.noNameUser');
+                const nome = (u.nome_completo ?? '').trim() || u.email || t('centralAtividades.noNameUser');
                 return (
                   <option key={u.id} value={u.id}>
-                    {nome} ({u.tipo === 'admin' ? t('nb.admin') : t('common.profissional')})
+                    {nome} ({u.tipo === 'admin' ? t('centralAtividades.admin') : t('comum.profissional')})
                   </option>
                 );
               })}
@@ -384,15 +384,15 @@ export function AtividadesScreen({
               <Spinner size="md" />
             </div>
           ) : activities.length === 0 ? (
-            <EmptyState className="pt-16" icon={<History />} title={t('nb.noActivities')} />
+            <EmptyState className="pt-16" icon={<History />} title={t('centralAtividades.noActivities')} />
           ) : (
             <div className="flex flex-col gap-6">
               {novas.length > 0 && (
                 <GrupoAvisos
-                  titulo={t('un.new')}
+                  titulo={t('notificacoesUsuario.new')}
                   acao={
                     <button type="button" onClick={marcarTodas} className="link-action shrink-0 whitespace-nowrap text-sm">
-                      {t('un.markAllRead')}
+                      {t('notificacoesUsuario.markAllRead')}
                     </button>
                   }
                 >
@@ -407,7 +407,7 @@ export function AtividadesScreen({
               {activities.length >= limite && (
                 <div className="flex justify-center">
                   <Button variant="outline" loading={carregandoMais} onClick={mostrarMais}>
-                    {t('common.showMore')}
+                    {t('comum.showMore')}
                   </Button>
                 </div>
               )}
@@ -438,13 +438,13 @@ function actorNome(act: DashboardAtividade): string | null {
   return (act.metadata?.ator_nome as string) ?? act.actorName ?? null;
 }
 function actorOrigem(act: DashboardAtividade, t: TFunc): string {
-  return (act.metadata?.origem as string) ?? (act.actorName ? '' : t('nb.system'));
+  return (act.metadata?.origem as string) ?? (act.actorName ? '' : t('centralAtividades.system'));
 }
 
 function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => void }) {
   const t = useT();
   const nome = actorNome(act);
-  const actor = nome ? `${t('nb.by')}${nome.split(' ')[0]}` : t('nb.system');
+  const actor = nome ? `${t('centralAtividades.by')}${nome.split(' ')[0]}` : t('centralAtividades.system');
   return (
     <li>
       <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
@@ -455,7 +455,7 @@ function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => voi
           <span className="flex items-center gap-2">
             {!act.isLida && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
             <span className="min-w-0 font-display font-bold leading-snug text-primary">
-              {!act.isLida && <span className="sr-only">{t('nb.unread')}: </span>}
+              {!act.isLida && <span className="sr-only">{t('centralAtividades.unread')}: </span>}
               {act.titulo}
             </span>
           </span>
@@ -478,10 +478,10 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
       <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
-          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('common.voltar')} title={t('common.voltar')}>
+          <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.voltar')} title={t('comum.voltar')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h3 className="font-display text-lg font-bold text-primary">{t('nb.detailTitle')}</h3>
+          <h3 className="font-display text-lg font-bold text-primary">{t('centralAtividades.detailTitle')}</h3>
           <span className="w-10" />
         </div>
 
@@ -501,29 +501,29 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           </div>
 
           <section>
-            <p className="eyebrow mb-2">{t('nb.eyebrowRecord')}</p>
+            <p className="eyebrow mb-2">{t('centralAtividades.eyebrowRecord')}</p>
             <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
-              <InfoField label={t('nb.responsible')} value={actorNome(atividade) ?? t('nb.system')} />
-              <InfoField label={t('un.type')} value={tipoLabel(atividade.tipo, t)} />
-              <InfoField label={t('nb.origin')} value={actorOrigem(atividade, t) || t('common.naoInformado')} />
+              <InfoField label={t('centralAtividades.responsible')} value={actorNome(atividade) ?? t('centralAtividades.system')} />
+              <InfoField label={t('notificacoesUsuario.type')} value={tipoLabel(atividade.tipo, t)} />
+              <InfoField label={t('centralAtividades.origin')} value={actorOrigem(atividade, t) || t('comum.naoInformado')} />
             </dl>
           </section>
 
           {changes.length > 0 && (
             <section>
-              <p className="eyebrow mb-2">{t('nb.changedFields')}</p>
+              <p className="eyebrow mb-2">{t('centralAtividades.changedFields')}</p>
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {changes.map((c, i) => (
                   <li key={i} className="px-4 py-3">
                     <p className="font-display text-lg font-bold leading-snug text-primary">{fieldLabel(c.field, t)}</p>
                     <div className="mt-2 flex items-center gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="eyebrow-sm">{t('nb.wasBefore')}</p>
+                        <p className="eyebrow-sm">{t('centralAtividades.wasBefore')}</p>
                         <p className="break-words text-ink-muted line-through">{c.old}</p>
                       </div>
                       <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <p className="eyebrow-sm">{t('nb.wasAfter')}</p>
+                        <p className="eyebrow-sm">{t('centralAtividades.wasAfter')}</p>
                         <p className="break-words font-semibold text-ink">{c.new}</p>
                       </div>
                     </div>

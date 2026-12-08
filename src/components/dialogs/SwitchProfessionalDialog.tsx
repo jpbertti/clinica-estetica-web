@@ -37,7 +37,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         const all = await professionalsRepo.listByService(appointment.servicoId);
         setProfs(all.filter((p) => p.id !== appointment.profissionalId));
       } catch (e) {
-        toast.error(humanizeError(e, t('spd.loadError')));
+        toast.error(humanizeError(e, t('trocarProfissional.loadError')));
       } finally {
         setLoading(false);
       }
@@ -60,7 +60,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         duration
       );
       if (!available) {
-        toast.error(`${prof.nomeCompleto} ${t('spd.noFreeSlot')}`);
+        toast.error(`${prof.nomeCompleto} ${t('trocarProfissional.noFreeSlot')}`);
         setSelected(null);
         return;
       }
@@ -75,11 +75,11 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
     setSaving(true);
     try {
       await appointmentsRepo.switchProfessional(appointment.id, selected.id);
-      toast.success(t('spd.switched'));
+      toast.success(t('trocarProfissional.switched'));
       onSwitched?.();
       onClose();
     } catch (e) {
-      toast.error(humanizeError(e, t('spd.switchError')));
+      toast.error(humanizeError(e, t('trocarProfissional.switchError')));
     } finally {
       setSaving(false);
     }
@@ -90,22 +90,22 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       <Modal
         open={open}
         onClose={onClose}
-        title={t('spd.confirmTitle')}
+        title={t('trocarProfissional.confirmTitle')}
         icon={<Users className="h-6 w-6" />}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => setStep('pick')} disabled={saving}>
-              {t('common.voltar')}
+              {t('comum.voltar')}
             </Button>
             <Button onClick={handleConfirm} loading={saving}>
-              {t('spd.confirmYes')}
+              {t('trocarProfissional.confirmYes')}
             </Button>
           </div>
         }
       >
         <p className="text-sm text-ink">
-          {t('spd.confirmQuestionPrefix')}<strong>{selected.nomeCompleto}</strong>?
+          {t('trocarProfissional.confirmQuestionPrefix')}<strong>{selected.nomeCompleto}</strong>?
         </p>
       </Modal>
     );
@@ -115,14 +115,14 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
     <Modal
       open={open}
       onClose={onClose}
-      title={t('av.switchProf')}
+      title={t('agendaVisao.switchProf')}
       icon={<Users className="h-6 w-6" />}
       size="md"
     >
       {loading ? (
-        <p className="text-sm text-ink-muted">{t('spd.loading')}</p>
+        <p className="text-sm text-ink-muted">{t('trocarProfissional.loading')}</p>
       ) : profs.length === 0 ? (
-        <EmptyState variant="compact" icon={<Users />} title={t('spd.empty')} />
+        <EmptyState variant="compact" icon={<Users />} title={t('trocarProfissional.empty')} />
       ) : (
         <ul className="-mx-2 divide-y divide-divider">
           {profs.map((p) => (

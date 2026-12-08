@@ -94,7 +94,7 @@ export default function AdminAddEditPacotePage() {
         setServices(s);
         setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome })));
       } catch (e) {
-        toast.error(humanizeError(e, t('pacf.loadError')));
+        toast.error(humanizeError(e, t('pacoteForm.loadError')));
       } finally {
         setLoading(false);
       }
@@ -105,7 +105,7 @@ export default function AdminAddEditPacotePage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -152,18 +152,18 @@ export default function AdminAddEditPacotePage() {
 
   const handleSave = async () => {
     const newErrors: { titulo?: string; valorTotal?: string } = {};
-    if (!titulo.trim()) newErrors.titulo = t('common.requiredField');
-    if (valorTotal <= 0) newErrors.valorTotal = t('common.requiredField');
+    if (!titulo.trim()) newErrors.titulo = t('comum.requiredField');
+    if (valorTotal <= 0) newErrors.valorTotal = t('comum.requiredField');
     if (newErrors.titulo || newErrors.valorTotal) {
       setErrors(newErrors);
       return;
     }
     if (links.size === 0) {
-      toast.error(t('pacf.selectAtLeastOne'));
+      toast.error(t('pacoteForm.selectAtLeastOne'));
       return;
     }
     if (precoPromocional != null && precoPromocional >= valorTotal) {
-      toast.error(t('pacf.promoLessThanTotal'));
+      toast.error(t('pacoteForm.promoLessThanTotal'));
       return;
     }
     setSaving(true);
@@ -191,10 +191,10 @@ export default function AdminAddEditPacotePage() {
           initial.id,
           items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
         );
-        toast.success(t('pacf.updated'));
+        toast.success(t('pacoteForm.updated'));
       } else {
         if (!clinicaAtivaId) {
-          toast.error(t('procf.selectClinic'));
+          toast.error(t('procedimentoForm.selectClinic'));
           return;
         }
         const created = await packagesRepo.createTemplate(clinicaAtivaId, payload);
@@ -205,11 +205,11 @@ export default function AdminAddEditPacotePage() {
             items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
           );
         }
-        toast.success(t('pacf.created'));
+        toast.success(t('pacoteForm.created'));
       }
       navigate('/admin/servicos?aba=pacotes');
     } catch (e) {
-      toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacf.saveError')));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacoteForm.saveError')));
     } finally {
       setSaving(false);
     }
@@ -225,7 +225,7 @@ export default function AdminAddEditPacotePage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={() => navigate('/admin/servicos?aba=pacotes')}
-        title={isEdit ? t('pacf.editTitle') : t('pacf.newTitle')}
+        title={isEdit ? t('pacoteForm.editTitle') : t('pacoteForm.newTitle')}
       />
 
       <div className="flex flex-col gap-8">
@@ -235,7 +235,7 @@ export default function AdminAddEditPacotePage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             className="relative shrink-0"
-            aria-label={t('cliadd.choosePhoto')}
+            aria-label={t('clienteNovo.choosePhoto')}
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-soft-gold">
               {temFoto ? (
@@ -255,9 +255,9 @@ export default function AdminAddEditPacotePage() {
               onClick={() => fileRef.current?.click()}
               className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
             >
-              {temFoto ? t('form.changePhoto') : t('cliadd.choosePhoto')}
+              {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
             </button>
-            {!isEdit && <p className="text-sm text-ink-muted">{t('form.optional')}</p>}
+            {!isEdit && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
           </div>
           <input
             ref={fileRef}
@@ -269,28 +269,28 @@ export default function AdminAddEditPacotePage() {
         </div>
 
         <section>
-          <p className="eyebrow">{t('pacf.infoEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacf.info')}</h2>
+          <p className="eyebrow">{t('pacoteForm.infoEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacoteForm.info')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Input
-              label={t('pacf.packageTitleLabel')}
+              label={t('pacoteForm.packageTitleLabel')}
               value={titulo}
               error={errors.titulo}
-              placeholder={t('pacf.titlePlaceholder')}
+              placeholder={t('pacoteForm.titlePlaceholder')}
               onChange={(e) => {
                 setTitulo(e.target.value);
                 if (errors.titulo) setErrors((p) => ({ ...p, titulo: undefined }));
               }}
             />
             <div>
-              <label className="label" htmlFor="pacf-categoria">{t('procf.category')}</label>
+              <label className="label" htmlFor="pacf-categoria">{t('procedimentoForm.category')}</label>
               <select
                 id="pacf-categoria"
                 value={categoriaId}
                 onChange={(e) => setCategoriaId(e.target.value)}
                 className="input-field"
               >
-                <option value="">{t('procf.selectDots')}</option>
+                <option value="">{t('procedimentoForm.selectDots')}</option>
                 {categorias.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}
@@ -300,7 +300,7 @@ export default function AdminAddEditPacotePage() {
             </div>
             <div>
               <label className="label" htmlFor="pacf-desc">
-                {t('procf.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+                {t('procedimentoForm.description')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
               </label>
               <textarea
                 id="pacf-desc"
@@ -308,7 +308,7 @@ export default function AdminAddEditPacotePage() {
                 onChange={(e) => setDescricao(e.target.value)}
                 rows={3}
                 className="input-field resize-none"
-                placeholder={t('pacf.descPlaceholder')}
+                placeholder={t('pacoteForm.descPlaceholder')}
               />
             </div>
           </div>
@@ -316,24 +316,24 @@ export default function AdminAddEditPacotePage() {
 
         <section>
           <p className="eyebrow">
-            {totalSessoes === 1 ? t('pacf.sessionsOne') : t('pacf.sessionsMany', { n: totalSessoes })}
+            {totalSessoes === 1 ? t('pacoteForm.sessionsOne') : t('pacoteForm.sessionsMany', { n: totalSessoes })}
             {' · '}
-            {links.size === 1 ? t('pacf.servicesOne') : t('pacf.servicesMany', { n: links.size })}
+            {links.size === 1 ? t('pacoteForm.servicesOne') : t('pacoteForm.servicesMany', { n: links.size })}
           </p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacf.includedServices')}</h2>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacoteForm.includedServices')}</h2>
           {services.length > 6 && (
             <div className="mb-3">
               <Input
                 leftIcon={<Search className="h-4 w-4" />}
-                placeholder={t('pacf.searchService')}
-                aria-label={t('pacf.searchService')}
+                placeholder={t('pacoteForm.searchService')}
+                aria-label={t('pacoteForm.searchService')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
           )}
           {filteredServices.length === 0 ? (
-            <EmptyState variant="compact" icon={<Sparkles className="h-6 w-6" />} title={t('pacf.noActiveServices')} />
+            <EmptyState variant="compact" icon={<Sparkles className="h-6 w-6" />} title={t('pacoteForm.noActiveServices')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {filteredServices.map((s) => {
@@ -366,7 +366,7 @@ export default function AdminAddEditPacotePage() {
                     </button>
                     {isSelected && link && (
                       <div className="anim-swap px-4 pb-4 pl-12">
-                        <p className="mb-2 text-sm text-ink-muted">{t('pacf.sessionsOfService')}</p>
+                        <p className="mb-2 text-sm text-ink-muted">{t('pacoteForm.sessionsOfService')}</p>
                         <div className="no-scrollbar fade-x -mr-4 flex gap-2 overflow-x-auto pr-4">
                           {SESSION_OPTIONS.map((n) => (
                             <button
@@ -395,52 +395,52 @@ export default function AdminAddEditPacotePage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('prodf.priceEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.price')}</h2>
+          <p className="eyebrow">{t('produtoForm.priceEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procedimentoForm.price')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             {/* Lado a lado a partir de 360px; no celular o rótulo da promoção encurta para "· Opcional" caber na linha */}
             <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
               <MoneyInput
-                label={t('pacf.totalValueLabel')}
+                label={t('pacoteForm.totalValueLabel')}
                 value={valorTotal}
                 error={errors.valorTotal}
                 onChange={(v) => {
                   setValorTotal(v ?? 0);
                   if (errors.valorTotal) setErrors((p) => ({ ...p, valorTotal: undefined }));
                 }}
-                hint={valorAvulso > 0 ? t('pacf.avulsoHint', { v: moeda(valorAvulso) }) : undefined}
+                hint={valorAvulso > 0 ? t('pacoteForm.avulsoHint', { v: moeda(valorAvulso) }) : undefined}
               />
               <div className="min-w-0">
                 <label className="label whitespace-nowrap" htmlFor="pacf-promo">
-                  <span className="sm:hidden">{t('pacf.promoShort')}</span>
-                  <span className="hidden sm:inline">{t('pacf.promoValue')}</span>{' '}
-                  <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+                  <span className="sm:hidden">{t('pacoteForm.promoShort')}</span>
+                  <span className="hidden sm:inline">{t('pacoteForm.promoValue')}</span>{' '}
+                  <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
                 </label>
                 <MoneyInput
                   id="pacf-promo"
                   value={precoPromocional}
                   onChange={setPrecoPromocional}
-                  error={promoInvalida ? t('pacf.promoLessThanTotal') : undefined}
+                  error={promoInvalida ? t('pacoteForm.promoLessThanTotal') : undefined}
                 />
               </div>
             </div>
             {temPromo && (
               <div className="anim-swap grid grid-cols-2 gap-3">
                 <Input
-                  label={t('procf.promoStart')}
+                  label={t('procedimentoForm.promoStart')}
                   type="date"
                   value={dataInicioPromocao}
                   onChange={(e) => setDataInicioPromocao(e.target.value)}
                 />
                 <Input
-                  label={t('procf.promoEnd')}
+                  label={t('procedimentoForm.promoEnd')}
                   type="date"
                   value={dataFimPromocao}
                   onChange={(e) => setDataFimPromocao(e.target.value)}
                 />
               </div>
             )}
-            <p className="text-sm text-ink-muted">{t('pacf.commissionNote')}</p>
+            <p className="text-sm text-ink-muted">{t('pacoteForm.commissionNote')}</p>
           </div>
         </section>
 
@@ -453,18 +453,18 @@ export default function AdminAddEditPacotePage() {
           className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
         >
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold text-primary">{t('pacf.activePackage')}</p>
-            <p className="text-sm text-ink-muted">{ativo ? t('pacf.activeOn') : t('pacf.activeOff')}</p>
+            <p className="text-base font-semibold text-primary">{t('pacoteForm.activePackage')}</p>
+            <p className="text-sm text-ink-muted">{ativo ? t('pacoteForm.activeOn') : t('pacoteForm.activeOff')}</p>
           </div>
           <ToggleTrack checked={ativo} />
         </button>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="cancel" onClick={() => navigate('/admin/servicos?aba=pacotes')} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-            {isEdit ? t('common.saveChanges') : t('pacf.createBtn')}
+            {isEdit ? t('comum.saveChanges') : t('pacoteForm.createBtn')}
           </Button>
         </div>
       </div>

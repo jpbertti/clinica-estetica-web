@@ -57,7 +57,7 @@ export default function SuperClinicaFormPage() {
       try {
         const c = await clinicasRepo.getById(params.id!);
         if (!c) {
-          toast.error(t('sup.notFound'));
+          toast.error(t('superClinicas.notFound'));
           navigate('/super/clinicas');
           return;
         }
@@ -87,11 +87,11 @@ export default function SuperClinicaFormPage() {
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error(t('sup.nameRequired'));
+      toast.error(t('superClinicas.nameRequired'));
       return;
     }
     if (!slug.trim()) {
-      toast.error(t('sup.slugRequired'));
+      toast.error(t('superClinicas.slugRequired'));
       return;
     }
     setSaving(true);
@@ -112,16 +112,16 @@ export default function SuperClinicaFormPage() {
       };
       if (isEdit && params.id) {
         await clinicasRepo.update(params.id, payload);
-        toast.success(t('sup.updated'));
+        toast.success(t('superClinicas.updated'));
       } else {
         const created = await clinicasRepo.create(payload);
-        toast.success(t('sup.created'));
+        toast.success(t('superClinicas.created'));
         navigate(`/super/clinicas/${created.id}`, { replace: true });
         return;
       }
       navigate('/super/clinicas');
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.saveError')));
+      toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
     }
@@ -135,8 +135,8 @@ export default function SuperClinicaFormPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={() => navigate('/super/clinicas')}
-        title={isEdit ? t('sup.editClinic') : t('sup.newClinic')}
-        subtitle={t('sup.formSubtitle')}
+        title={isEdit ? t('superClinicas.editClinic') : t('superClinicas.newClinic')}
+        subtitle={t('superClinicas.formSubtitle')}
       />
 
       <div className="flex flex-col gap-8">
@@ -154,9 +154,9 @@ export default function SuperClinicaFormPage() {
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="eyebrow block">{t('sup.preview')}</span>
+              <span className="eyebrow block">{t('superClinicas.preview')}</span>
               <span className="block truncate font-display text-xl font-bold text-primary">
-                {nome.trim() || t('sup.clinicNamePlaceholder')}
+                {nome.trim() || t('superClinicas.clinicNamePlaceholder')}
               </span>
               <span className="block truncate text-sm text-ink-muted">
                 {[local || null, `/c/${slug || 'slug'}`].filter(Boolean).join(' · ')}
@@ -165,18 +165,18 @@ export default function SuperClinicaFormPage() {
           </div>
         </div>
 
-        <SecaoForm eyebrow={t('sup.eyebrowIdentity')} titulo={t('sup.identityTitle')}>
+        <SecaoForm eyebrow={t('superClinicas.eyebrowIdentity')} titulo={t('superClinicas.identityTitle')}>
           <div className={CARTAO}>
-            <Input label={t('sup.commercialName')} value={nome} onChange={(e) => setNome(e.target.value)} />
+            <Input label={t('superClinicas.commercialName')} value={nome} onChange={(e) => setNome(e.target.value)} />
             <Input
-              label={t('sup.slug')}
+              label={t('superClinicas.slug')}
               value={slug}
               onChange={(e) => setSlug(slugify(e.target.value))}
-              hint={t('sup.slugHint')}
+              hint={t('superClinicas.slugHint')}
             />
             <div>
               <label className="label" htmlFor="supf-desc">
-                {t('sup.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+                {t('superClinicas.description')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
               </label>
               <textarea
                 id="supf-desc"
@@ -184,18 +184,18 @@ export default function SuperClinicaFormPage() {
                 className="input-field resize-none"
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder={t('sup.descPlaceholder')}
+                placeholder={t('superClinicas.descPlaceholder')}
               />
             </div>
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('sup.eyebrowLocation')} titulo={t('sup.locationTitle')}>
+        <SecaoForm eyebrow={t('superClinicas.eyebrowLocation')} titulo={t('superClinicas.locationTitle')}>
           <div className={CARTAO}>
-            <Input label={t('cli.svcs.address')} value={endereco} onChange={(e) => setEndereco(e.target.value)} />
+            <Input label={t('appCliente.svcs.address')} value={endereco} onChange={(e) => setEndereco(e.target.value)} />
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <Input label={t('sup.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
+                <Input label={t('superClinicas.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
               </div>
               <Input
                 label="UF"
@@ -207,7 +207,7 @@ export default function SuperClinicaFormPage() {
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('sup.eyebrowContact')} titulo={t('sup.contactTitle')} apoio={t('sup.contactHint')}>
+        <SecaoForm eyebrow={t('superClinicas.eyebrowContact')} titulo={t('superClinicas.contactTitle')} apoio={t('superClinicas.contactHint')}>
           <div className={CARTAO}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
@@ -218,7 +218,7 @@ export default function SuperClinicaFormPage() {
                 leftIcon={<WhatsAppIcon className="h-4 w-4" />}
               />
               <Input
-                label={t('sup.landline')}
+                label={t('superClinicas.landline')}
                 inputMode="tel"
                 value={telefone}
                 onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
@@ -226,7 +226,7 @@ export default function SuperClinicaFormPage() {
               />
             </div>
             <Input
-              label={t('sup.contactEmail')}
+              label={t('superClinicas.contactEmail')}
               type="email"
               value={emailContato}
               onChange={(e) => setEmailContato(e.target.value)}
@@ -235,19 +235,19 @@ export default function SuperClinicaFormPage() {
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('sup.eyebrowImages')} titulo={t('sup.imagesTitle')} apoio={t('sup.imagesHint')}>
+        <SecaoForm eyebrow={t('superClinicas.eyebrowImages')} titulo={t('superClinicas.imagesTitle')} apoio={t('superClinicas.imagesHint')}>
           <div className={CARTAO}>
-            <Input label={t('sup.logoUrl')} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." />
-            <Input label={t('sup.coverUrl')} value={capaUrl} onChange={(e) => setCapaUrl(e.target.value)} placeholder="https://..." />
+            <Input label={t('superClinicas.logoUrl')} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." />
+            <Input label={t('superClinicas.coverUrl')} value={capaUrl} onChange={(e) => setCapaUrl(e.target.value)} placeholder="https://..." />
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('sup.eyebrowStatus')} titulo={t('sup.statusTitle')}>
+        <SecaoForm eyebrow={t('superClinicas.eyebrowStatus')} titulo={t('superClinicas.statusTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <LinhaInterruptor
               icone={<Power />}
-              titulo={t('sup.activeLabel')}
-              descricao={ativo ? t('sup.activeOn') : t('sup.activeOff')}
+              titulo={t('superClinicas.activeLabel')}
+              descricao={ativo ? t('superClinicas.activeOn') : t('superClinicas.activeOff')}
               ligado={ativo}
               onToggle={() => setAtivo(!ativo)}
             />
@@ -260,10 +260,10 @@ export default function SuperClinicaFormPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/super/clinicas')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

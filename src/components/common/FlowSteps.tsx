@@ -35,7 +35,7 @@ export function FlowSteps<P extends string = PassoReserva>({
         ))}
       </div>
       <p className="mt-2 text-xs font-semibold text-ink-muted">
-        {t('flow.step', { n: i + 1, total: passos.length })} · {t(`flow.${atual}`)}
+        {t('etapas.step', { n: i + 1, total: passos.length })} · {t(`etapas.${atual}`)}
       </p>
     </div>
   );

@@ -122,14 +122,14 @@ export default function ProfissionalHomePage() {
 
   // Ações rápidas: as fixas primeiro, depois as que dependem de permissão.
   const acoes = [
-    { key: 'novo', label: t('dash.newAppointment'), icon: CalendarPlus, to: '/profissional/novo-agendamento', perm: null },
-    { key: 'relatorios', label: t('dash.viewReports'), icon: BarChart3, to: '/profissional/relatorios', perm: null },
-    { key: 'caixa', label: t('nav.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
-    { key: 'clientes', label: t('nav.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
-    { key: 'lista', label: t('prof.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
-    { key: 'produtos', label: t('prof.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
-    { key: 'fichas', label: t('prof.card.fichas.label'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
-    { key: 'termos', label: t('prof.card.termos.label'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
+    { key: 'novo', label: t('painel.newAppointment'), icon: CalendarPlus, to: '/profissional/novo-agendamento', perm: null },
+    { key: 'relatorios', label: t('painel.viewReports'), icon: BarChart3, to: '/profissional/relatorios', perm: null },
+    { key: 'caixa', label: t('navegacao.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
+    { key: 'clientes', label: t('navegacao.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
+    { key: 'lista', label: t('profissional.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
+    { key: 'produtos', label: t('profissional.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
+    { key: 'fichas', label: t('profissional.card.fichas.label'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
+    { key: 'termos', label: t('profissional.card.termos.label'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
   ].filter((c) => c.perm == null || hasPermissao(c.perm));
 
   const proximosTres = [...hojeList, ...proximosList].slice(0, 3);
@@ -138,7 +138,7 @@ export default function ProfissionalHomePage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl">
-        <PageHeader title={t('nav.inicio')} />
+        <PageHeader title={t('navegacao.inicio')} />
         <Loading variant="painel" partes={3} />
       </div>
     );
@@ -146,7 +146,7 @@ export default function ProfissionalHomePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('nav.inicio')} />
+      <PageHeader title={t('navegacao.inicio')} />
 
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
@@ -157,15 +157,15 @@ export default function ProfissionalHomePage() {
               onClick={() => navigate('/profissional/relatorios/detalhes/comissoes')}
               className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
             >
-              <span className="text-xs font-medium text-accent-bright">{t('prof.home.commissionOf', { mes })}</span>
+              <span className="text-xs font-medium text-accent-bright">{t('profissional.home.commissionOf', { mes })}</span>
               <span key={comissaoMes} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
                 {moeda(comissaoMes)}
               </span>
             </button>
             <div className="grid grid-cols-3 border-t border-white/10 pt-1">
-              <Parte label={t('prof.home.today')} value={String(hoje)} onClick={() => setListView('hoje')} />
-              <Parte label={t('prof.home.upcoming')} value={String(proximos)} onClick={() => setListView('proximos')} />
-              <Parte label={t('prof.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : t('common.semAvaliacao')} />
+              <Parte label={t('profissional.home.today')} value={String(hoje)} onClick={() => setListView('hoje')} />
+              <Parte label={t('profissional.home.upcoming')} value={String(proximos)} onClick={() => setListView('proximos')} />
+              <Parte label={t('profissional.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : t('comum.semAvaliacao')} />
             </div>
           </div>
 
@@ -176,15 +176,15 @@ export default function ProfissionalHomePage() {
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
-              <p className="eyebrow">{t('prof.home.nextEyebrow')}</p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('prof.home.nextTitle')}</h2>
+              <p className="eyebrow">{t('profissional.home.nextEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('profissional.home.nextTitle')}</h2>
             </div>
             <button type="button" onClick={() => navigate('/profissional/agenda')} className="link-action text-sm">
-              {t('prof.home.seeAgenda')}
+              {t('profissional.home.seeAgenda')}
             </button>
           </div>
           {proximosTres.length === 0 ? (
-            <EmptyState variant="compact" icon={<CalendarDays />} title={t('prof.home.noNext')} />
+            <EmptyState variant="compact" icon={<CalendarDays />} title={t('profissional.home.noNext')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {proximosTres.map((a) => (
@@ -201,8 +201,8 @@ export default function ProfissionalHomePage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('dash.shortcuts')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
+          <p className="eyebrow">{t('painel.shortcuts')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.quickActions')}</h2>
           <div className="grid grid-cols-3 gap-3">
             {acoes.map((c) => {
               const Icon = c.icon;
@@ -227,7 +227,7 @@ export default function ProfissionalHomePage() {
       <Modal
         open={listView != null}
         onClose={() => setListView(null)}
-        title={listView === 'hoje' ? t('prof.home.todayTitle') : t('prof.home.upcomingTitle')}
+        title={listView === 'hoje' ? t('profissional.home.todayTitle') : t('profissional.home.upcomingTitle')}
         subtitle={(() => {
           const n = listView === 'hoje' ? hojeList.length : proximosList.length;
           return t(n === 1 ? 'agenda.countOne' : 'agenda.countMany', { n });
@@ -242,7 +242,7 @@ export default function ProfissionalHomePage() {
               <EmptyState
                 variant="compact"
                 icon={<CalendarDays />}
-                title={listView === 'hoje' ? t('prof.home.emptyToday') : t('prof.home.emptyUpcoming')}
+                title={listView === 'hoje' ? t('profissional.home.emptyToday') : t('profissional.home.emptyUpcoming')}
               />
             );
           }
@@ -292,11 +292,11 @@ function LinhaAtendimento({ a, hoje, onClick }: { a: AppointmentModel; hoje: boo
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg">
       <span className="w-14 shrink-0">
         <span className="num block text-base font-bold text-ink">{horaMin(a.dataHora)}</span>
-        <span className="num block text-xs text-ink-muted">{hoje ? t('prof.home.today') : diaMes(a.dataHora)}</span>
+        <span className="num block text-xs text-ink-muted">{hoje ? t('profissional.home.today') : diaMes(a.dataHora)}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</span>
-        <span className="block truncate text-sm text-ink-muted">{a.clienteNome ?? t('common.cliente')}</span>
+        <span className="line-clamp-2 text-base font-semibold text-primary">{a.servicoNome ?? t('comum.servico')}</span>
+        <span className="block truncate text-sm text-ink-muted">{a.clienteNome ?? t('comum.cliente')}</span>
       </span>
       <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-bold', STATUS_CLASS[status])}>
         {t(STATUS_KEY[status])}

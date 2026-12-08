@@ -29,17 +29,17 @@ export function CartaoCampos({
   return (
     <div className="flex flex-col gap-4">
       <Input
-        label={t('sub.cpfCnpj')}
+        label={t('assinatura.cpfCnpj')}
         value={cpfCnpj}
         onChange={(e) => onCpfCnpj(cpfCnpjMask(e.target.value))}
         placeholder="00.000.000/0000-00"
         inputMode="numeric"
-        hint={t('as.cpfHint')}
+        hint={t('assinar.cpfHint')}
       />
       {!semCartao && (
         <>
           <Input
-            label={t('as.cardNumber')}
+            label={t('assinar.cardNumber')}
             value={cartao.numero}
             onChange={(e) => set('numero', maskCard(e.target.value))}
             placeholder="0000 0000 0000 0000"
@@ -48,16 +48,16 @@ export function CartaoCampos({
             leftIcon={<CreditCard className="h-4 w-4" />}
           />
           <Input
-            label={t('as.cardName')}
+            label={t('assinar.cardName')}
             value={cartao.nome}
             onChange={(e) => set('nome', e.target.value.toUpperCase())}
-            placeholder={t('as.cardNamePh')}
+            placeholder={t('assinar.cardNamePh')}
             autoComplete="cc-name"
             leftIcon={<UserIcon className="h-4 w-4" />}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label={t('as.cardExpiry')}
+              label={t('assinar.cardExpiry')}
               value={cartao.validade}
               onChange={(e) => set('validade', maskExpiry(e.target.value))}
               placeholder="MM/AA"
@@ -74,7 +74,7 @@ export function CartaoCampos({
             />
           </div>
           <Input
-            label={t('as.cardPhone')}
+            label={t('assinar.cardPhone')}
             value={cartao.telefone}
             onChange={(e) => set('telefone', mascaraTelefone(e.target.value))}
             placeholder="(11) 98765-4321"
@@ -103,23 +103,23 @@ export function PagarFaturaModal({
     if (!fatura?.pixPayload) return;
     try {
       await navigator.clipboard.writeText(fatura.pixPayload);
-      toast.success(t('chk.pixCopied'));
+      toast.success(t('checkout.pixCopied'));
     } catch {
-      toast.error(t('chk.copyError'));
+      toast.error(t('checkout.copyError'));
     }
   };
   return (
     <Modal
       open={!!fatura}
       onClose={onClose}
-      title={t('as.payInvoice')}
-      subtitle={fatura ? t('as.payInvoiceSub', { valor: moeda(fatura.valor), data: fmtData(fatura.vencimento, lang) }) : undefined}
+      title={t('assinar.payInvoice')}
+      subtitle={fatura ? t('assinar.payInvoiceSub', { valor: moeda(fatura.valor), data: fmtData(fatura.vencimento, lang) }) : undefined}
       icon={<PixIcon className="h-5 w-5" />}
       size="sm"
       footer={
         <div className="flex justify-end">
           <Button variant="text" onClick={onClose}>
-            {t('common.fechar')}
+            {t('comum.fechar')}
           </Button>
         </div>
       }
@@ -131,22 +131,22 @@ export function PagarFaturaModal({
               loading="lazy"
               decoding="async"
               src={`data:image/png;base64,${qrBase64}`}
-              alt={t('as.pixQr')}
+              alt={t('assinar.pixQr')}
               className="h-48 w-48 rounded-xl border border-divider"
             />
           )}
           {fatura.pixPayload && (
             <>
-              <p className="text-sm text-ink-muted">{t('as.pixHow')}</p>
+              <p className="text-sm text-ink-muted">{t('assinar.pixHow')}</p>
               <p className="num w-full break-all rounded-xl bg-bg p-3 text-left text-xs text-ink">{fatura.pixPayload}</p>
               <Button className="w-full" leftIcon={<Copy className="h-4 w-4" />} onClick={copiar}>
-                {t('chk.copyPix')}
+                {t('checkout.copyPix')}
               </Button>
             </>
           )}
           {fatura.urlFatura && (
             <a href={fatura.urlFatura} target="_blank" rel="noreferrer" className="link-action inline-flex items-center gap-1 text-sm">
-              {t('sub.openInvoice')} <ExternalLink className="h-4 w-4" />
+              {t('assinatura.openInvoice')} <ExternalLink className="h-4 w-4" />
             </a>
           )}
         </div>

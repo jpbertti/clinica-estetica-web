@@ -40,7 +40,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
       <button type="button"
         onClick={() => setAberto((v) => !v)}
         className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-bg"
-        aria-label={t('nav.contaMenu')}
+        aria-label={t('navegacao.contaMenu')}
         aria-haspopup="menu"
         aria-expanded={aberto}
       >
@@ -76,7 +76,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-status-error transition-colors hover:bg-status-error-light"
           >
             <LogOut className="h-4 w-4" />
-            {t('common.sair')}
+            {t('comum.sair')}
           </button>
         </div>
       )}

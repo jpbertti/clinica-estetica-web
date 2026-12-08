@@ -35,15 +35,15 @@ export default function ClienteFidelidadePage() {
   const benefitLabel = (r: FidelidadeRecompensaModel) => {
     switch (r.tipo) {
       case 'desconto_percentual':
-        return `${r.valor ?? 0}% ${t('fid.type.desconto_percentual').toLowerCase()}`;
+        return `${r.valor ?? 0}% ${t('fidelidade.type.desconto_percentual').toLowerCase()}`;
       case 'credito_reais':
-        return `${moeda(r.valor ?? 0)} ${t('cli.fid.credit').toLowerCase()}`;
+        return `${moeda(r.valor ?? 0)} ${t('appCliente.fid.credit').toLowerCase()}`;
       case 'servico_gratis':
-        return t('fid.type.servico_gratis');
+        return t('fidelidade.type.servico_gratis');
       case 'produto_gratis':
-        return t('fid.type.produto_gratis');
+        return t('fidelidade.type.produto_gratis');
       default:
-        return t('fid.type.brinde');
+        return t('fidelidade.type.brinde');
     }
   };
 
@@ -51,14 +51,14 @@ export default function ClienteFidelidadePage() {
     <div className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-3xl pb-10">
         <div className="gutter pt-6">
-          <PageHeader back title={t('cli.fid.title')} className="mb-0" />
+          <PageHeader back title={t('appCliente.fid.title')} className="mb-0" />
         </div>
 
         <div className="px-4 md:px-6 lg:px-8">
           {isLoading ? (
             <Loading />
           ) : !data || (data.saldos.length === 0 && data.trans.length === 0) ? (
-            <EmptyState icon={<Coins className="h-10 w-10" />} title={t('cli.fid.empty')} description={t('cli.fid.emptyHint')} />
+            <EmptyState icon={<Coins className="h-10 w-10" />} title={t('appCliente.fid.empty')} description={t('appCliente.fid.emptyHint')} />
           ) : (
             <div className="space-y-6">
               {/* Saldo por clínica + catálogo */}
@@ -70,7 +70,7 @@ export default function ClienteFidelidadePage() {
                       <div>
                         <p className="text-xs font-semibold text-ink-muted">{s.clinicaNome}</p>
                         <p className="mt-1 font-display text-3xl font-bold text-primary">
-                          {s.saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
+                          {s.saldo} <span className="text-base font-semibold text-ink-muted">{t('appCliente.fid.points')}</span>
                         </p>
                       </div>
                       <span className="rounded-2xl bg-soft-gold p-3 text-accent">
@@ -81,7 +81,7 @@ export default function ClienteFidelidadePage() {
                     {rewards.length > 0 && (
                       <div className="mt-4 border-t border-divider pt-4">
                         <p className="eyebrow mb-2">
-                          <Gift className="h-3.5 w-3.5" /> {t('cli.fid.catalog')}
+                          <Gift className="h-3.5 w-3.5" /> {t('appCliente.fid.catalog')}
                         </p>
                         <ul className="space-y-2">
                           {rewards.map((r) => {
@@ -104,14 +104,14 @@ export default function ClienteFidelidadePage() {
                                     ok ? 'bg-soft-green text-primary' : 'bg-bg text-ink-muted'
                                   )}
                                 >
-                                  {r.pontosCusto} {t('cli.fid.pts')}
+                                  {r.pontosCusto} {t('appCliente.fid.pts')}
                                 </span>
                               </li>
                             );
                           })}
                         </ul>
                         <p className="mt-3 inline-flex items-center gap-1 text-xs text-ink-muted">
-                          <Sparkles className="h-3 w-3 text-accent" /> {t('cli.fid.redeemHint')}
+                          <Sparkles className="h-3 w-3 text-accent" /> {t('appCliente.fid.redeemHint')}
                         </p>
                       </div>
                     )}
@@ -122,13 +122,13 @@ export default function ClienteFidelidadePage() {
               {/* Extrato */}
               {data.trans.length > 0 && (
                 <div>
-                  <h2 className="mb-2 font-display text-lg font-bold text-primary">{t('cli.fid.history')}</h2>
+                  <h2 className="mb-2 font-display text-lg font-bold text-primary">{t('appCliente.fid.history')}</h2>
                   <Card className="!p-0">
                     <ul className="divide-y divide-divider">
                       {data.trans.map((tr) => (
                         <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
+                            <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fidelidade.origem.${tr.origem}`)}</p>
                             <p className="text-xs text-ink-muted">
                               {new Date(tr.criadoEm).toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' })}
                             </p>

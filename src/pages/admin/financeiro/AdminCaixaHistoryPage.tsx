@@ -24,13 +24,13 @@ const POR_PAGINA = 30;
 const EMPTY_CAIXAS: CaixaModel[] = [];
 
 const FORMA_KEY: Record<string, string> = {
-  dinheiro: 'forma.dinheiro',
-  pix: 'forma.pix',
-  cartao_credito: 'forma.cartao_credito',
-  cartao_debito: 'forma.cartao_debito',
-  transferencia: 'forma.transferencia',
-  convenio: 'forma.convenio',
-  outro: 'forma.outro',
+  dinheiro: 'formaPagamento.dinheiro',
+  pix: 'formaPagamento.pix',
+  cartao_credito: 'formaPagamento.cartao_credito',
+  cartao_debito: 'formaPagamento.cartao_debito',
+  transferencia: 'formaPagamento.transferencia',
+  convenio: 'formaPagamento.convenio',
+  outro: 'formaPagamento.outro',
 };
 
 export default function AdminCaixaHistoryPage() {
@@ -80,7 +80,7 @@ export default function AdminCaixaHistoryPage() {
       const s = await caixaRepo.getDetailedStats(c.id);
       setDetailStats(s);
     } catch (e) {
-      toast.error(humanizeError(e, t('caixahist.loadDetailError')));
+      toast.error(humanizeError(e, t('caixaHistorico.loadDetailError')));
     } finally {
       setDetailLoading(false);
     }
@@ -90,11 +90,11 @@ export default function AdminCaixaHistoryPage() {
     if (!reopenTarget || !clinicaAtivaId) return;
     try {
       await caixaRepo.reopen(clinicaAtivaId, reopenTarget.id);
-      toast.success(t('caixahist.reopened'));
+      toast.success(t('caixaHistorico.reopened'));
       setReopenTarget(null);
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('caixahist.reopenError')));
+      toast.error(humanizeError(e, t('caixaHistorico.reopenError')));
     }
   };
 
@@ -102,14 +102,14 @@ export default function AdminCaixaHistoryPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(`${base}/caixa`)}
-        title={t('caixahist.title')}
+        title={t('caixaHistorico.title')}
       />
 
       {/* Filtro por data, sem moldura */}
       <div className="mb-8 flex items-end gap-2">
         <Input
           type="date"
-          label={t('caixahist.filterByDate')}
+          label={t('caixaHistorico.filterByDate')}
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
           className="flex-1"
@@ -119,8 +119,8 @@ export default function AdminCaixaHistoryPage() {
             type="button"
             onClick={() => setFilterDate('')}
             className="icon-btn mb-1"
-            title={t('common.limpar')}
-            aria-label={t('common.limpar')}
+            title={t('comum.limpar')}
+            aria-label={t('comum.limpar')}
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -132,14 +132,14 @@ export default function AdminCaixaHistoryPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<History className="h-7 w-7" />}
-          title={filterDate ? `${t('caixahist.noneOn')} ${dataBR(`${filterDate}T00:00:00`)}` : t('caixahist.noHistory')}
-          description={filterDate ? undefined : t('caixahist.noHistoryDesc')}
+          title={filterDate ? `${t('caixaHistorico.noneOn')} ${dataBR(`${filterDate}T00:00:00`)}` : t('caixaHistorico.noHistory')}
+          description={filterDate ? undefined : t('caixaHistorico.noHistoryDesc')}
         />
       ) : (
         <section>
-          <p className="eyebrow">{filterDate ? dataBR(`${filterDate}T00:00:00`) : t('caixahist.allEyebrow')}</p>
+          <p className="eyebrow">{filterDate ? dataBR(`${filterDate}T00:00:00`) : t('caixaHistorico.allEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-            {filtered.length === 1 ? t('caixahist.countOne') : t('caixahist.countMany', { n: filtered.length })}
+            {filtered.length === 1 ? t('caixaHistorico.countOne') : t('caixaHistorico.countMany', { n: filtered.length })}
           </h2>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {filtered.map((c) => {
@@ -161,9 +161,9 @@ export default function AdminCaixaHistoryPage() {
                       <p className="truncate text-sm text-ink-muted">
                         {isFechado ? (
                           dataBR(c.fechadoEm) === dataBR(c.abertoEm) ? (
-                            <>{t('caixahist.closedAtShort')} <span className="num">{horaBR(c.fechadoEm)}</span></>
+                            <>{t('caixaHistorico.closedAtShort')} <span className="num">{horaBR(c.fechadoEm)}</span></>
                           ) : (
-                            <>{t('caixahist.closedOn')} <span className="num">{dataHoraBR(c.fechadoEm)}</span></>
+                            <>{t('caixaHistorico.closedOn')} <span className="num">{dataHoraBR(c.fechadoEm)}</span></>
                           )
                         ) : (
                           <>{t('caixa.openedAtShort')} <span className="num">{horaBR(c.abertoEm)}</span></>
@@ -171,7 +171,7 @@ export default function AdminCaixaHistoryPage() {
                       </p>
                     </div>
                     <Badge tone={isFechado ? 'neutral' : 'success'}>
-                      {isFechado ? t('caixahist.closed') : t('caixahist.open')}
+                      {isFechado ? t('caixaHistorico.closed') : t('caixaHistorico.open')}
                     </Badge>
                     <ChevronDown className={cn('h-5 w-5 shrink-0 text-ink-muted transition-transform', isOpen && 'rotate-180')} aria-hidden />
                   </button>
@@ -180,25 +180,25 @@ export default function AdminCaixaHistoryPage() {
                       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                         <Row label={t('caixa.initialBalance')} value={moeda(c.saldoInicial)} num />
                         <Row
-                          label={t('caixahist.finalBalanceReal')}
-                          value={c.saldoFinalReal != null ? moeda(c.saldoFinalReal) : t('common.naoInformado')}
+                          label={t('caixaHistorico.finalBalanceReal')}
+                          value={c.saldoFinalReal != null ? moeda(c.saldoFinalReal) : t('comum.naoInformado')}
                           num
                         />
-                        <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? t('common.naoInformado')} />
+                        <Row label={t('caixaHistorico.operator')} value={c.abertoPorNome ?? t('comum.naoInformado')} />
                         {c.observacoes && (
                           <div className="col-span-2">
-                            <dt className="meta-label">{t('common.observacoes')}</dt>
+                            <dt className="meta-label">{t('comum.observacoes')}</dt>
                             <dd className="text-sm text-ink">{c.observacoes}</dd>
                           </div>
                         )}
                       </dl>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
-                          {t('common.verDetalhes')}
+                          {t('comum.verDetalhes')}
                         </Button>
                         {isFechado && (
                           <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
-                            {t('caixahist.reopen')}
+                            {t('caixaHistorico.reopen')}
                           </Button>
                         )}
                       </div>
@@ -211,7 +211,7 @@ export default function AdminCaixaHistoryPage() {
           {!filterDate && items.length >= limite && (
             <div className="mt-4 flex justify-center">
               <Button variant="outline" loading={isFetching} onClick={() => setLimite((n) => n + POR_PAGINA)}>
-                {t('common.showMore')}
+                {t('comum.showMore')}
               </Button>
             </div>
           )}
@@ -224,7 +224,7 @@ export default function AdminCaixaHistoryPage() {
           setDetailTarget(null);
           setDetailStats(null);
         }}
-        title={t('caixahist.detailTitle')}
+        title={t('caixaHistorico.detailTitle')}
         subtitle={detailTarget ? dataHoraBR(detailTarget.abertoEm) : undefined}
         icon={<History className="h-5 w-5" />}
         size="lg"
@@ -235,27 +235,27 @@ export default function AdminCaixaHistoryPage() {
           <div className="space-y-3">
             <div className="rounded-lg bg-soft-green p-4">
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
-                <dt className="text-primary/70">{t('caixahist.opening')}</dt>
+                <dt className="text-primary/70">{t('caixaHistorico.opening')}</dt>
                 <dd className="text-right font-bold text-primary">
                   {detailTarget ? dataHoraBR(detailTarget.abertoEm) : ''}
                 </dd>
-                <dt className="text-primary/70">{t('caixahist.closing')}</dt>
+                <dt className="text-primary/70">{t('caixaHistorico.closing')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {detailTarget?.fechadoEm ? dataHoraBR(detailTarget.fechadoEm) : t('caixahist.stillOpen')}
+                  {detailTarget?.fechadoEm ? dataHoraBR(detailTarget.fechadoEm) : t('caixaHistorico.stillOpen')}
                 </dd>
                 <dt className="text-primary/70">{t('caixa.initialBalance')}</dt>
                 <dd className="text-right font-bold text-primary">
                   {moeda(detailTarget?.saldoInicial ?? 0)}
                 </dd>
-                <dt className="text-primary/70">{t('caixahist.entradasPlus')}</dt>
+                <dt className="text-primary/70">{t('caixaHistorico.entradasPlus')}</dt>
                 <dd className="text-right font-bold text-status-success">
                   {moeda(detailStats.totalEntradas)}
                 </dd>
-                <dt className="text-primary/70">{t('caixahist.saidasMinus')}</dt>
+                <dt className="text-primary/70">{t('caixaHistorico.saidasMinus')}</dt>
                 <dd className="text-right font-bold text-status-error">
                   {moeda(detailStats.totalApenasSaidas)}
                 </dd>
-                <dt className="text-primary/70">{t('caixahist.sangriasMinus')}</dt>
+                <dt className="text-primary/70">{t('caixaHistorico.sangriasMinus')}</dt>
                 <dd className="text-right font-bold text-status-warning">
                   {moeda(detailStats.totalSangrias)}
                 </dd>
@@ -265,11 +265,11 @@ export default function AdminCaixaHistoryPage() {
                 <dd className="border-t border-primary/20 pt-2 text-right num text-base font-bold text-primary">
                   {moeda(calcSaldoEsperado(detailTarget?.saldoInicial, detailStats))}
                 </dd>
-                <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
+                <dt className="font-bold text-primary">{t('caixaHistorico.finalBalanceReal')}</dt>
                 <dd className="text-right num text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
                     ? moeda(detailTarget.saldoFinalReal)
-                    : t('common.naoInformado')}
+                    : t('comum.naoInformado')}
                 </dd>
               </dl>
             </div>
@@ -277,7 +277,7 @@ export default function AdminCaixaHistoryPage() {
             {Object.entries(detailStats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0).length > 0 && (
               <div>
                 <p className="eyebrow mb-2">
-                  {t('caixahist.entradasByPayment')}
+                  {t('caixaHistorico.entradasByPayment')}
                 </p>
                 <ul className="divide-y divide-divider rounded-xl border border-divider bg-bg-card">
                   {Object.entries(detailStats.porMeioPagamento)
@@ -338,10 +338,10 @@ export default function AdminCaixaHistoryPage() {
 
       <ConfirmDialog
         open={!!reopenTarget}
-        title={t('caixahist.reopenTitle')}
-        message={t('caixahist.reopenMsg')}
+        title={t('caixaHistorico.reopenTitle')}
+        message={t('caixaHistorico.reopenMsg')}
         variant="primary"
-        confirmLabel={t('caixahist.reopen')}
+        confirmLabel={t('caixaHistorico.reopen')}
         onConfirm={handleReopen}
         onCancel={() => setReopenTarget(null)}
       />

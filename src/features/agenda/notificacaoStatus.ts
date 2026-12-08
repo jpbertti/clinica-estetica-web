@@ -58,8 +58,8 @@ export function avisoDeStatus(
     metadata: {
       ...(valor != null ? { valor } : {}),
       i18n: {
-        titleKey: `notif.${base.i18n}.title`,
-        msgKey: base.i18n === 'payment' && valor == null ? 'notif.payment.msgNoValue' : `notif.${base.i18n}.msg`,
+        titleKey: `notificacoes.${base.i18n}.title`,
+        msgKey: base.i18n === 'payment' && valor == null ? 'notificacoes.payment.msgNoValue' : `notificacoes.${base.i18n}.msg`,
         params: { servico },
         dt: appt.dataHora,
         ...(valor != null ? { valor } : {}),

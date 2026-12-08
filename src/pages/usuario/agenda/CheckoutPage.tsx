@@ -123,7 +123,7 @@ export default function CheckoutPage() {
   }, [gatewayAtivo, appointmentId]);
 
   const goSuccess = (sinal: boolean) => {
-    toast.success(sinal ? t('chk.depositPaid') : t('chk.paymentApproved'));
+    toast.success(sinal ? t('checkout.depositPaid') : t('checkout.paymentApproved'));
     if (successTo) {
       navigate(successTo, { replace: true });
       return;
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
           clearInterval(iv);
           setPixData(null);
           setCartaoData(null);
-          toast.error(t('chk.payError'));
+          toast.error(t('checkout.payError'));
         }
       } catch (e) {
         // Tenta de novo no próximo tick; registra só a primeira falha desta espera.
@@ -178,7 +178,7 @@ export default function CheckoutPage() {
 
   const parcelaLabel = useMemo(() => {
     if (metodo !== 'cartao_credito' || parcelas <= 1 || valorACobrar <= 0) return null;
-    return `${parcelas}${t('chk.installmentOf')}${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+    return `${parcelas}${t('checkout.installmentOf')}${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
   }, [metodo, parcelas, valorACobrar, t]);
 
   if (!appointmentId || !data) {
@@ -186,8 +186,8 @@ export default function CheckoutPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<CalendarX />}
-        title={t('chk.noData')}
-        action={<Button onClick={() => navigate('/agenda', { replace: true })}>{t('chk.goAgenda')}</Button>}
+        title={t('checkout.noData')}
+        action={<Button onClick={() => navigate('/agenda', { replace: true })}>{t('checkout.goAgenda')}</Button>}
       />
     );
   }
@@ -195,9 +195,9 @@ export default function CheckoutPage() {
   const copiarPix = async () => {
     try {
       await navigator.clipboard.writeText(pixData?.payload ?? PIX_CODE);
-      toast.success(t('chk.pixCopied'));
+      toast.success(t('checkout.pixCopied'));
     } catch {
-      toast.error(t('chk.copyError'));
+      toast.error(t('checkout.copyError'));
     }
   };
 
@@ -208,11 +208,11 @@ export default function CheckoutPage() {
   const simuladoPermitido = import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_SIMULADO === 'true';
   const semPagamentoOnline = () => {
     if (simuladoPermitido) {
-      toast(t('chk.simulatedDone'));
+      toast(t('checkout.simulatedDone'));
       goSuccess(tipo === 'sinal');
       return;
     }
-    toast.error(t('chk.unavailable'));
+    toast.error(t('checkout.unavailable'));
     if (successTo) {
       navigate(successTo, { replace: true });
       return;
@@ -260,7 +260,7 @@ export default function CheckoutPage() {
             return;
           }
           await desfazerResgate();
-          toast.error(humanizeError(res, t('chk.payError')));
+          toast.error(humanizeError(res, t('checkout.payError')));
           return;
         }
         if (res.status === 'confirmado') {
@@ -270,7 +270,7 @@ export default function CheckoutPage() {
         // PIX pendente → mostra o QR real e aguarda o webhook confirmar.
         if (res.pix && res.transacaoId) {
           setPixData({ transacaoId: res.transacaoId, payload: res.pix.payload, qrBase64: res.pix.qrBase64 });
-          toast(t('chk.pixWaiting'));
+          toast(t('checkout.pixWaiting'));
           return;
         }
         // Cartão → abre a página do Asaas e aguarda o webhook confirmar.
@@ -281,34 +281,34 @@ export default function CheckoutPage() {
           return;
         }
         await desfazerResgate();
-        toast.error(t('chk.payError'));
+        toast.error(t('checkout.payError'));
         return;
       }
 
       semPagamentoOnline();
     } catch (e) {
       await desfazerResgate();
-      toast.error(humanizeError(e, t('chk.payError')));
+      toast.error(humanizeError(e, t('checkout.payError')));
     } finally {
       setLoading(false);
     }
   };
 
   const noFluxo = /^\/c\/[^/]+\/checkout/.test(window.location.pathname);
-  const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('chk.alreadyPaid') : t('chk.payNow');
+  const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('checkout.alreadyPaid') : t('checkout.payNow');
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
         {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
         {noFluxo && <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />}
-        <PageHeader back fit title={t('chk.header')} className="mb-0" />
+        <PageHeader back fit title={t('checkout.header')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* Total */}
           <section className="rounded-2xl bg-bg-card p-5 shadow-card">
             <div className="flex items-center justify-between gap-3">
-              <span className="eyebrow-sm">{t('chk.totalToPay')}</span>
+              <span className="eyebrow-sm">{t('checkout.totalToPay')}</span>
               <span key={servicePrice} className="anim-swap num text-2xl font-bold text-primary">
                 {servicePrice}
               </span>
@@ -317,14 +317,14 @@ export default function CheckoutPage() {
               <div className="mt-2 space-y-1 text-right text-sm text-ink-muted">
                 {rewardDiscount > 0 && (
                   <p>
-                    {t('pay.discount')}: <span className="num">-{moeda(rewardDiscount)}</span> ({selectedReward?.titulo})
+                    {t('registrarPagamento.discount')}: <span className="num">-{moeda(rewardDiscount)}</span> ({selectedReward?.titulo})
                   </p>
                 )}
                 {parcelaLabel && <p className="num">{parcelaLabel}</p>}
                 {tipo === 'sinal' && precoComDesconto > 0 && (
                   <p>
-                    {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')}{' '}
-                    <span className="num">{moeda(precoComDesconto - valorACobrar)}</span> {t('chk.atClinic')}
+                    {t('checkout.depositOf')} {pctSinal}% · {t('checkout.remainingOf')}{' '}
+                    <span className="num">{moeda(precoComDesconto - valorACobrar)}</span> {t('checkout.atClinic')}
                   </p>
                 )}
               </div>
@@ -335,19 +335,19 @@ export default function CheckoutPage() {
           {rewards.length > 0 && (
             <section>
               <p className="eyebrow">
-                {saldo} {t('cli.fid.pts')}
+                {saldo} {t('appCliente.fid.pts')}
               </p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('pay.rewardLabel')}</h2>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('registrarPagamento.rewardLabel')}</h2>
               <select
                 value={rewardId}
                 onChange={(e) => setRewardId(e.target.value)}
                 className="input-field mt-4"
-                aria-label={t('pay.rewardLabel')}
+                aria-label={t('registrarPagamento.rewardLabel')}
               >
-                <option value="">{t('pay.rewardNone')}</option>
+                <option value="">{t('registrarPagamento.rewardNone')}</option>
                 {rewards.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.titulo} ({r.pontosCusto} {t('cli.fid.pts')})
+                    {r.titulo} ({r.pontosCusto} {t('appCliente.fid.pts')})
                   </option>
                 ))}
               </select>
@@ -357,19 +357,19 @@ export default function CheckoutPage() {
           {/* Sinal x total (quando a clínica permite) */}
           {permiteSinal && priceValue > 0 && (
             <section>
-              <p className="eyebrow">{t('chk.amountEyebrow')}</p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('chk.howMuchNow')}</h2>
-              <div role="radiogroup" aria-label={t('chk.howMuchNow')} className="mt-4 grid grid-cols-2 gap-3">
+              <p className="eyebrow">{t('checkout.amountEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('checkout.howMuchNow')}</h2>
+              <div role="radiogroup" aria-label={t('checkout.howMuchNow')} className="mt-4 grid grid-cols-2 gap-3">
                 <ValorBtn
                   active={tipo === 'total'}
                   onClick={() => setTipo('total')}
-                  title={t('chk.fullAmount')}
+                  title={t('checkout.fullAmount')}
                   subtitle={moeda(precoComDesconto)}
                 />
                 <ValorBtn
                   active={tipo === 'sinal'}
                   onClick={() => setTipo('sinal')}
-                  title={`${t('chk.deposit')} (${pctSinal}%)`}
+                  title={`${t('checkout.deposit')} (${pctSinal}%)`}
                   subtitle={moeda(Math.round(precoComDesconto * pctSinal) / 100)}
                 />
               </div>
@@ -378,8 +378,8 @@ export default function CheckoutPage() {
 
           {/* Forma de pagamento */}
           <section>
-            <p className="eyebrow">{t('opt.eyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('chk.methodTitle')}</h2>
+            <p className="eyebrow">{t('opcoesPagamento.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('checkout.methodTitle')}</h2>
             {aceitaPix && aceitaCartao && (
               <Tabs<Metodo>
                 className="mt-4"
@@ -390,8 +390,8 @@ export default function CheckoutPage() {
                   setCartaoData(null);
                 }}
                 items={[
-                  { id: 'pix', label: t('forma.pix'), icon: <PixIcon className="h-4 w-4" /> },
-                  { id: 'cartao_credito', label: t('chk.card'), icon: <CreditCard className="h-4 w-4" /> },
+                  { id: 'pix', label: t('formaPagamento.pix'), icon: <PixIcon className="h-4 w-4" /> },
+                  { id: 'cartao_credito', label: t('checkout.card'), icon: <CreditCard className="h-4 w-4" /> },
                 ]}
               />
             )}
@@ -404,22 +404,22 @@ export default function CheckoutPage() {
                       loading="eager"
                       decoding="async"
                       src={`data:image/png;base64,${pixData.qrBase64}`}
-                      alt={t('chk.scanQr')}
+                      alt={t('checkout.scanQr')}
                       className="h-full w-full object-contain"
                     />
                   </div>
                   <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
                     <Spinner size="sm" className="text-primary" />
-                    {t('chk.pixWaiting')}
+                    {t('checkout.pixWaiting')}
                   </p>
 
                   {/* Código copia e cola visível para o cliente conferir */}
-                  <p className="eyebrow-sm mt-4 self-stretch text-left">{t('chk.pixCode')}</p>
+                  <p className="eyebrow-sm mt-4 self-stretch text-left">{t('checkout.pixCode')}</p>
                   <div className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-xl bg-bg p-3 text-left text-xs leading-relaxed text-ink-muted">
                     {pixData.payload}
                   </div>
                   <Button className="mt-3" leftIcon={<Copy className="h-4 w-4" />} onClick={copiarPix}>
-                    {t('chk.copyPix')}
+                    {t('checkout.copyPix')}
                   </Button>
                 </div>
               ) : metodo === 'pix' ? (
@@ -427,21 +427,21 @@ export default function CheckoutPage() {
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
                     <PixIcon className="h-5 w-5" />
                   </span>
-                  <p className="text-sm text-ink-muted">{t('chk.pixHint')}</p>
+                  <p className="text-sm text-ink-muted">{t('checkout.pixHint')}</p>
                 </div>
               ) : cartaoData ? (
                 <div className="flex flex-col items-center text-center">
                   <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
                     <Spinner size="sm" className="text-primary" />
-                    {t('chk.pixWaiting')}
+                    {t('checkout.pixWaiting')}
                   </p>
-                  <p className="mt-2 text-sm text-ink-muted">{t('chk.cardWaiting')}</p>
+                  <p className="mt-2 text-sm text-ink-muted">{t('checkout.cardWaiting')}</p>
                   <Button
                     className="mt-4"
                     leftIcon={<ExternalLink className="h-4 w-4" />}
                     onClick={() => abrirPagina(cartaoData.link)}
                   >
-                    {t('chk.cardOpen')}
+                    {t('checkout.cardOpen')}
                   </Button>
                 </div>
               ) : (
@@ -450,14 +450,14 @@ export default function CheckoutPage() {
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
                       <CreditCard className="h-5 w-5" />
                     </span>
-                    <p className="text-sm text-ink-muted">{t('chk.cardHint')}</p>
+                    <p className="text-sm text-ink-muted">{t('checkout.cardHint')}</p>
                   </div>
-                  <Field label={t('chk.installments')}>
+                  <Field label={t('checkout.installments')}>
                     <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={n}>
-                          {n}x{valorACobrar > 0 ? ` ${t('chk.of')} ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
-                          {n === 1 ? t('chk.cashSuffix') : ''}
+                          {n}x{valorACobrar > 0 ? ` ${t('checkout.of')} ${(valorACobrar / n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+                          {n === 1 ? t('checkout.cashSuffix') : ''}
                         </option>
                       ))}
                     </select>
@@ -475,7 +475,7 @@ export default function CheckoutPage() {
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
             <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-              {gatewayAtivo ? t('chk.secure') : simuladoPermitido ? t('chk.simulated') : t('chk.unavailable')}
+              {gatewayAtivo ? t('checkout.secure') : simuladoPermitido ? t('checkout.simulated') : t('checkout.unavailable')}
             </p>
             <Button size="lg" className="w-full" loading={loading} onClick={confirmar}>
               {textoBotao}

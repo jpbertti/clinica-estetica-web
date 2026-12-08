@@ -80,7 +80,7 @@ export default function PerfilPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const PALAVRA_CONFIRMACAO = t('cli.perfil.confirmWord');
+  const PALAVRA_CONFIRMACAO = t('appCliente.perfil.confirmWord');
 
   const abrirExclusao = () => setConfirmDelete(true);
   const fecharExclusao = () => setConfirmDelete(false);
@@ -91,9 +91,9 @@ export default function PerfilPage() {
     setUpdating(true);
     try {
       await baixarMeusDados();
-      showToast(t('cli.perfil.dataDownloaded'));
+      showToast(t('appCliente.perfil.dataDownloaded'));
     } catch (e) {
-      showToast(humanizeError(e, t('cli.perfil.exportError')), false);
+      showToast(humanizeError(e, t('appCliente.perfil.exportError')), false);
     } finally {
       setUpdating(false);
     }
@@ -108,14 +108,14 @@ export default function PerfilPage() {
     } catch (e) {
       setDeleting(false);
       fecharExclusao();
-      showToast(humanizeError(e, t('cli.perfil.deleteError')), false);
+      showToast(humanizeError(e, t('appCliente.perfil.deleteError')), false);
     }
   };
 
   const showToast = (msg: string, ok = true) => (ok ? toast.success(msg) : toast.error(msg));
 
   const formatDate = (iso: string | null) => {
-    const fmt = (d: Date) => `${t('cli.perfil.clientSincePrefix')}${dataLonga(d, lang)}`;
+    const fmt = (d: Date) => `${t('appCliente.perfil.clientSincePrefix')}${dataLonga(d, lang)}`;
     if (!iso) return fmt(new Date('2024-03-14T00:00:00'));
     try {
       return fmt(new Date(iso));
@@ -133,9 +133,9 @@ export default function PerfilPage() {
     setUpdating(true);
     try {
       await uploadAvatar(file);
-      showToast(t('cli.perfil.avatarUpdated'));
+      showToast(t('appCliente.perfil.avatarUpdated'));
     } catch (err) {
-      showToast(humanizeError(err, t('cli.perfil.avatarError')), false);
+      showToast(humanizeError(err, t('appCliente.perfil.avatarError')), false);
     } finally {
       setUpdating(false);
     }
@@ -156,18 +156,18 @@ export default function PerfilPage() {
 
     if (editing === 'email') {
       if (!emailValido(value)) {
-        setEditError(t('cli.perfil.invalidEmail'));
+        setEditError(t('appCliente.perfil.invalidEmail'));
         return;
       }
     } else if (editing === 'telefone') {
       const digits = value.replace(/\D/g, '');
       if (digits.length < 10) {
-        setEditError(t('cli.perfil.invalidPhone'));
+        setEditError(t('appCliente.perfil.invalidPhone'));
         return;
       }
     } else if (editing === 'nome') {
       if (value.length < 2) {
-        setEditError(t('cli.perfil.invalidName'));
+        setEditError(t('appCliente.perfil.invalidName'));
         return;
       }
     }
@@ -181,10 +181,10 @@ export default function PerfilPage() {
       } else if (editing === 'telefone') {
         await updateProfile({ telefone: value.replace(/\D/g, '') });
       }
-      showToast(t('cli.perfil.updated'));
+      showToast(t('appCliente.perfil.updated'));
       setEditing(null);
     } catch (err) {
-      setEditError(humanizeError(err, t('cli.perfil.updateError')));
+      setEditError(humanizeError(err, t('appCliente.perfil.updateError')));
     } finally {
       setUpdating(false);
     }
@@ -196,7 +196,7 @@ export default function PerfilPage() {
     >
       <div className="mx-auto w-full max-w-3xl pb-16">
         <div className="gutter pt-6">
-          <PageHeader back={() => navigate('/inicio')} title={t('cli.perfil.title')} className="mb-0" />
+          <PageHeader back={() => navigate('/inicio')} title={t('appCliente.perfil.title')} className="mb-0" />
         </div>
 
         {/* Foto e "cliente desde" em cima; informações pessoais embaixo */}
@@ -209,7 +209,7 @@ export default function PerfilPage() {
               >
                 <Avatar
                   src={userAvatarUrl}
-                  name={userNome ?? t('common.cliente')}
+                  name={userNome ?? t('comum.cliente')}
                   size={null}
                   className="h-full w-full text-5xl"
                 />
@@ -218,7 +218,7 @@ export default function PerfilPage() {
                 onClick={onAvatarClick}
                 disabled={updating}
                 className="absolute bottom-0 right-0 flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-60 bg-accent shadow-card" style={{ border: `3px solid ${COLOR_WHITE}` }}
-                aria-label={t('cli.perfil.changePhoto')}
+                aria-label={t('appCliente.perfil.changePhoto')}
               >
                 <Camera className="h-5 w-5 text-white" />
               </button>
@@ -234,7 +234,7 @@ export default function PerfilPage() {
             <h2
               className="mt-6 font-display text-2xl font-bold md:text-3xl text-primary"
             >
-              {userNome ?? t('cli.perfil.user')}
+              {userNome ?? t('appCliente.perfil.user')}
             </h2>
             <p
               className="mt-2 text-sm italic text-ink-muted/70"
@@ -245,26 +245,26 @@ export default function PerfilPage() {
 
           {/* Direita: título FORA do card (com ícone) + card com os dados */}
           <div>
-            <p className="eyebrow">{t('cli.perfil.eyebrowData')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.perfil.personalInfo')}</h2>
+            <p className="eyebrow">{t('appCliente.perfil.eyebrowData')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.perfil.personalInfo')}</h2>
 
             <div
               className="mt-4 rounded-2xl bg-bg-card p-4 shadow-card"
             >
               <div className="grid grid-cols-1 gap-5 pl-1">
                 <InfoRow
-                  label={t('cli.perfil.fullName')}
-                  value={userNome ?? t('cli.prod.notInformed')}
+                  label={t('appCliente.perfil.fullName')}
+                  value={userNome ?? t('appCliente.prod.notInformed')}
                   onEdit={() => openEdit('nome')}
                 />
                 <InfoRow
-                  label={t('pwd.emailLabel')}
-                  value={userEmail ?? t('cli.prod.notInformed')}
+                  label={t('senha.emailLabel')}
+                  value={userEmail ?? t('appCliente.prod.notInformed')}
                   onEdit={() => openEdit('email')}
                 />
                 <InfoRow
-                  label={t('cli.perfil.phoneLabel')}
-                  value={userTelefone ? mascaraTelefone(userTelefone) : t('cli.prod.notInformed')}
+                  label={t('appCliente.perfil.phoneLabel')}
+                  value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
                   onEdit={() => openEdit('telefone')}
                 />
               </div>
@@ -273,60 +273,60 @@ export default function PerfilPage() {
         </div>
 
         <section className="mt-8 px-4 md:px-6 lg:px-8">
-          <p className="eyebrow">{t('cli.perfil.eyebrowSettings')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('nav.configuracoes')}</h2>
+          <p className="eyebrow">{t('appCliente.perfil.eyebrowSettings')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('navegacao.configuracoes')}</h2>
           <div className="flex flex-col gap-6">
-            <MenuList grupo={t('cli.perfil.grpHistory')}>
-              <MenuItem icone={<ShoppingBag />} titulo={t('cli.prod.title')} descricao={t('cli.perfil.subProducts')} onClick={() => navigate('/meus-produtos')} />
-              <MenuItem icone={<Package />} titulo={t('cli.pkg.title')} descricao={t('cli.perfil.subPackages')} onClick={() => navigate('/meus-pacotes')} />
-              <MenuItem icone={<Coins />} titulo={t('cli.fid.title')} descricao={t('cli.fid.subtitle')} onClick={() => navigate('/fidelidade')} />
-              <MenuItem icone={<ClipboardList />} titulo={t('cli.fichas.title')} descricao={t('cli.perfil.subForms')} onClick={() => navigate('/minhas-fichas')} />
-              <MenuItem icone={<FileSignature />} titulo={t('cli.termos.title')} descricao={t('cli.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
-              <MenuItem icone={<Images />} titulo={t('cli.fotos.title')} descricao={t('cli.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
-              <MenuItem icone={<Star />} titulo={t('cli.perfil.reviewHistory')} descricao={t('cli.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
+            <MenuList grupo={t('appCliente.perfil.grpHistory')}>
+              <MenuItem icone={<ShoppingBag />} titulo={t('appCliente.prod.title')} descricao={t('appCliente.perfil.subProducts')} onClick={() => navigate('/meus-produtos')} />
+              <MenuItem icone={<Package />} titulo={t('appCliente.pkg.title')} descricao={t('appCliente.perfil.subPackages')} onClick={() => navigate('/meus-pacotes')} />
+              <MenuItem icone={<Coins />} titulo={t('appCliente.fid.title')} descricao={t('appCliente.fid.subtitle')} onClick={() => navigate('/fidelidade')} />
+              <MenuItem icone={<ClipboardList />} titulo={t('appCliente.fichas.title')} descricao={t('appCliente.perfil.subForms')} onClick={() => navigate('/minhas-fichas')} />
+              <MenuItem icone={<FileSignature />} titulo={t('appCliente.termos.title')} descricao={t('appCliente.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
+              <MenuItem icone={<Images />} titulo={t('appCliente.fotos.title')} descricao={t('appCliente.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
+              <MenuItem icone={<Star />} titulo={t('appCliente.perfil.reviewHistory')} descricao={t('appCliente.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
             </MenuList>
 
-            <MenuList grupo={t('cli.perfil.grpApp')}>
+            <MenuList grupo={t('appCliente.perfil.grpApp')}>
               {canInstall && (
-                <MenuItem icone={<Download />} titulo={t('cli.perfil.installTitle')} descricao={t('cli.perfil.installSub')} onClick={promptInstall} />
+                <MenuItem icone={<Download />} titulo={t('appCliente.perfil.installTitle')} descricao={t('appCliente.perfil.installSub')} onClick={promptInstall} />
               )}
               {push.available && (
                 <MenuItem
                   icone={push.enabled ? <BellOff /> : <Bell />}
-                  titulo={push.enabled ? t('cli.perfil.pushOff') : t('cli.perfil.pushOn')}
+                  titulo={push.enabled ? t('appCliente.perfil.pushOff') : t('appCliente.perfil.pushOn')}
                   descricao={
                     push.busy
-                      ? t('cli.perfil.processing')
+                      ? t('appCliente.perfil.processing')
                       : push.enabled
-                        ? t('cli.perfil.pushOnSub')
-                        : t('cli.perfil.pushOffSub')
+                        ? t('appCliente.perfil.pushOnSub')
+                        : t('appCliente.perfil.pushOffSub')
                   }
                   onClick={push.toggle}
                 />
               )}
               {isProfVal && (
-                <MenuItem icone={<CalendarClock />} titulo={t('cli.perfil.manageAgenda')} descricao={t('cli.perfil.manageAgendaSub')} onClick={() => navigate('/profissional/gerenciar-agenda')} />
+                <MenuItem icone={<CalendarClock />} titulo={t('appCliente.perfil.manageAgenda')} descricao={t('appCliente.perfil.manageAgendaSub')} onClick={() => navigate('/profissional/gerenciar-agenda')} />
               )}
               {isAdminVal && (
                 <>
-                  <MenuItem icone={<Megaphone />} titulo={t('cli.perfil.promoManager')} descricao={t('cli.perfil.promoManagerSub')} onClick={() => navigate('/admin/promocoes')} />
-                  <MenuItem icone={<ShieldCheck />} titulo={t('cli.perfil.backPanel')} descricao={t('cli.perfil.backPanelSub')} onClick={() => navigate('/admin')} />
+                  <MenuItem icone={<Megaphone />} titulo={t('appCliente.perfil.promoManager')} descricao={t('appCliente.perfil.promoManagerSub')} onClick={() => navigate('/admin/promocoes')} />
+                  <MenuItem icone={<ShieldCheck />} titulo={t('appCliente.perfil.backPanel')} descricao={t('appCliente.perfil.backPanelSub')} onClick={() => navigate('/admin')} />
                 </>
               )}
-              <MenuItem icone={<HelpCircle />} titulo={t('cli.help.title')} descricao={t('cli.perfil.helpSub')} onClick={() => navigate('/ajuda-suporte')} />
+              <MenuItem icone={<HelpCircle />} titulo={t('appCliente.help.title')} descricao={t('appCliente.perfil.helpSub')} onClick={() => navigate('/ajuda-suporte')} />
             </MenuList>
 
-            <MenuList grupo={t('cli.perfil.grpAccount')}>
+            <MenuList grupo={t('appCliente.perfil.grpAccount')}>
               <MenuItem
                 icone={<Building2 />}
-                titulo={t('vinculo.title')}
-                descricao={pedidosPendentes ? t('vinculo.menuPending', { n: pedidosPendentes }) : t('vinculo.menuSub')}
+                titulo={t('pedidosVinculo.title')}
+                descricao={pedidosPendentes ? t('pedidosVinculo.menuPending', { n: pedidosPendentes }) : t('pedidosVinculo.menuSub')}
                 onClick={() => navigate('/pedidos-clinicas')}
               />
-              <MenuItem icone={<Lock />} titulo={t('pwd.changeTitle')} descricao={t('cli.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
-              <MenuItem icone={<Download />} titulo={t('cli.perfil.downloadData')} descricao={t('cli.perfil.downloadDataSub')} onClick={handleBaixarDados} />
-              <MenuItem perigo icone={<Trash2 />} titulo={t('cli.perfil.deleteAccount')} descricao={t('cli.perfil.deleteAccountSub')} onClick={abrirExclusao} />
-              <MenuItem perigo icone={<LogOut />} titulo={t('clogout.confirm')} descricao={t('cli.perfil.logoutSub')} onClick={() => { void sairDaConta(); }} />
+              <MenuItem icone={<Lock />} titulo={t('senha.changeTitle')} descricao={t('appCliente.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
+              <MenuItem icone={<Download />} titulo={t('appCliente.perfil.downloadData')} descricao={t('appCliente.perfil.downloadDataSub')} onClick={handleBaixarDados} />
+              <MenuItem perigo icone={<Trash2 />} titulo={t('appCliente.perfil.deleteAccount')} descricao={t('appCliente.perfil.deleteAccountSub')} onClick={abrirExclusao} />
+              <MenuItem perigo icone={<LogOut />} titulo={t('sair.botaoPerfil')} descricao={t('appCliente.perfil.logoutSub')} onClick={() => { void sairDaConta(); }} />
             </MenuList>
           </div>
         </section>
@@ -342,17 +342,17 @@ export default function PerfilPage() {
         open={confirmDelete}
         variant="danger"
         icon={<Trash2 className="h-6 w-6" />}
-        title={t('cli.perfil.deleteAccount')}
+        title={t('appCliente.perfil.deleteAccount')}
         message={
           <>
             <p>
-              {t('cli.perfil.deleteBody1A')}<strong>{t('cli.perfil.deleteBodyStrong')}</strong>{t('cli.perfil.deleteBody1B')}
+              {t('appCliente.perfil.deleteBody1A')}<strong>{t('appCliente.perfil.deleteBodyStrong')}</strong>{t('appCliente.perfil.deleteBody1B')}
             </p>
-            <p className="mt-2 text-xs">{t('cli.perfil.deleteBody2')}</p>
+            <p className="mt-2 text-xs">{t('appCliente.perfil.deleteBody2')}</p>
           </>
         }
         requireText={PALAVRA_CONFIRMACAO}
-        confirmLabel={t('cli.perfil.deletePermanently')}
+        confirmLabel={t('appCliente.perfil.deletePermanently')}
         loading={deleting}
         onConfirm={handleExcluirConta}
         onCancel={fecharExclusao}
@@ -399,7 +399,7 @@ function InfoRow({
         onClick={onEdit}
         className="link-action text-sm"
       >
-        {t('ana.edit')}
+        {t('anamnese.edit')}
       </button>
     </div>
   );
@@ -424,7 +424,7 @@ function EditDialog({
 }) {
   const t = useT();
   const title =
-    field === 'nome' ? t('cli.perfil.fieldName') : field === 'email' ? t('cli.perfil.fieldEmail') : t('cli.perfil.fieldPhone');
+    field === 'nome' ? t('appCliente.perfil.fieldName') : field === 'email' ? t('appCliente.perfil.fieldEmail') : t('appCliente.perfil.fieldPhone');
   const handleChange = (v: string) => {
     if (field === 'telefone') onChange(mascaraTelefone(v));
     else onChange(v);
@@ -444,13 +444,13 @@ function EditDialog({
         <h3
           className="font-display text-xl font-bold text-primary"
         >
-          {t('ana.edit')} {title}
+          {t('anamnese.edit')} {title}
         </h3>
         <div className="mt-4">
           <input
             value={value}
             onChange={(e) => handleChange(e.target.value)}
-            placeholder={`${t('cli.perfil.enterNew')} ${title}`}
+            placeholder={`${t('appCliente.perfil.enterNew')} ${title}`}
             type={field === 'email' ? 'email' : 'text'}
             inputMode={field === 'telefone' ? 'tel' : 'text'}
             className="input-field"
@@ -466,7 +466,7 @@ function EditDialog({
             disabled={saving}
             className="inline-flex items-center justify-center flex-1 rounded-xl h-11 text-sm font-semibold disabled:opacity-50 text-accent hover:bg-accent/10"
           >
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </button>
           <button type="button"
             onClick={onSave}
@@ -476,7 +476,7 @@ function EditDialog({
             {saving ? (
               <Spinner size="sm" className="text-white" />
             ) : (
-              t('common.salvar')
+              t('comum.salvar')
             )}
           </button>
         </div>

@@ -51,7 +51,7 @@ export default function AdminNovoAgendamentoPage() {
         setServices(s);
         setPackages(p);
       } catch (e) {
-        toast.error(humanizeError(e, t('anovoag.loadProcError')));
+        toast.error(humanizeError(e, t('adminNovoAgendamento.loadProcError')));
       } finally {
         setLoadingProcedures(false);
       }
@@ -73,7 +73,7 @@ export default function AdminNovoAgendamentoPage() {
     if (waitlist.clienteId) {
       setSelectedClient({
         id: waitlist.clienteId,
-        nomeCompleto: waitlist.clienteNome ?? t('common.cliente'),
+        nomeCompleto: waitlist.clienteNome ?? t('comum.cliente'),
         email: '',
         tipo: 'cliente',
       } as ProfileModel);
@@ -89,7 +89,7 @@ export default function AdminNovoAgendamentoPage() {
         const all = await clientsRepo.list(clientSearch.trim() || undefined, clinicaAtivaId);
         setClients(all.slice(0, 30));
       } catch (e) {
-        toast.error(humanizeError(e, t('anovoag.loadClientsError')));
+        toast.error(humanizeError(e, t('adminNovoAgendamento.loadClientsError')));
       } finally {
         setLoadingClients(false);
       }
@@ -111,21 +111,21 @@ export default function AdminNovoAgendamentoPage() {
   const goNext = () => {
     if (step === 'procedure') {
       if (!selectedService && !selectedPackage) {
-        toast.error(t('prof.novoag.errSelectProc'));
+        toast.error(t('profissional.novoag.errSelectProc'));
         return;
       }
       setStep('client');
       return;
     }
     if (!selectedClient) {
-      toast.error(t('prof.novoag.errSelectClient'));
+      toast.error(t('profissional.novoag.errSelectClient'));
       return;
     }
     // A página de agendamento vive sob /c/:slug — sem o slug, o router cai na
     // home (Clínicas). Resolve o slug da clínica ativa do admin.
     const slug = clinicasAcessiveis.find((c) => c.clinicaId === clinicaAtivaId)?.slug;
     if (!slug) {
-      toast.error(t('anovoag.noClinic'));
+      toast.error(t('adminNovoAgendamento.noClinic'));
       return;
     }
     // Admin não pré-seleciona profissional — a página de agendamento irá escolher.
@@ -161,7 +161,7 @@ export default function AdminNovoAgendamentoPage() {
         setSelectedPackage(p);
         setSelectedService(null);
       }}
-      emptyProceduresText={t('anovoag.noActiveProc')}
+      emptyProceduresText={t('adminNovoAgendamento.noActiveProc')}
       loadingClients={loadingClients}
       clientSearch={clientSearch}
       onClientSearch={setClientSearch}
@@ -171,9 +171,9 @@ export default function AdminNovoAgendamentoPage() {
       onRequestLink={async (c) => {
         try {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
-          toast.success(t('novoag.requestSentToast'));
+          toast.success(t('novoAgendamento.requestSentToast'));
         } catch (e) {
-          toast.error(humanizeError(e, t('novoag.requestError')));
+          toast.error(humanizeError(e, t('novoAgendamento.requestError')));
           throw e;
         }
       }}

@@ -12,9 +12,9 @@ export default function SucessoCancelamentoPage() {
     <ResultScreen
       tone="neutral"
       onClose={goHome}
-      title={<>{t('succ.cancel.line1')}<br />{t('succ.cancel.line2')}</>}
-      description={t('succ.cancel.desc')}
-      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
+      title={<>{t('sucesso.cancel.line1')}<br />{t('sucesso.cancel.line2')}</>}
+      description={t('sucesso.cancel.desc')}
+      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('sucesso.backHome')}</Button>}
     />
   );
 }

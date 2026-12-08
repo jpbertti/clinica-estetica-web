@@ -12,12 +12,12 @@ import { useI18n, useT } from '@/i18n';
 import { ALL_PROFS, type StatusFilter, type ViewMode } from './useAgenda';
 
 const STATUS_OPCOES: { value: StatusFilter; labelKey: string; dot: string }[] = [
-  { value: 'todos', labelKey: 'common.todos', dot: 'bg-primary' },
+  { value: 'todos', labelKey: 'comum.todos', dot: 'bg-primary' },
   { value: 'confirmado', labelKey: 'status.confirmado', dot: 'bg-status-success' },
   { value: 'pendente', labelKey: 'status.pendente', dot: 'bg-status-warning' },
   { value: 'concluido', labelKey: 'status.concluido', dot: 'bg-status-info' },
   { value: 'cancelado', labelKey: 'status.cancelado', dot: 'bg-status-error' },
-  { value: 'no_show', labelKey: 'notif.cat.noShow', dot: 'bg-status-warning' },
+  { value: 'no_show', labelKey: 'notificacoes.cat.noShow', dot: 'bg-status-warning' },
 ];
 
 /** Fila de pílulas: "Todos" e cada profissional da clínica. */
@@ -34,7 +34,7 @@ export function SeletorProfissional({
   return (
     <div className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
       <ProfessionalPill
-        label={tr('common.todos')}
+        label={tr('comum.todos')}
         avatar={null}
         icon={<UsersIcon className="h-4 w-4" />}
         selected={value === ALL_PROFS}

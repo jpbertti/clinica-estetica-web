@@ -40,7 +40,7 @@ export default function AdminVincularPacotesPage() {
           if (atual) setProf(atual);
         }
         if (!atual) {
-          toast.error(t('proff.notFound'));
+          toast.error(t('profissionalForm.notFound'));
           navigate('/admin/profissionais');
           return;
         }
@@ -52,7 +52,7 @@ export default function AdminVincularPacotesPage() {
         setPackages(all);
         setLinkedIds(new Set(linked));
       } catch (e) {
-        toast.error(humanizeError(e, t('vinc.loadPackagesError')));
+        toast.error(humanizeError(e, t('vincular.loadPackagesError')));
       } finally {
         setLoading(false);
       }
@@ -70,10 +70,10 @@ export default function AdminVincularPacotesPage() {
           await adminLogRepo.log(userId, 'Vincular Pacotes', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'pacote vinculado' : 'pacotes vinculados'}.`);
         } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'adminLog.vincularPacotes' }); }
       }
-      toast.success(t('vinc.packagesLinked'));
+      toast.success(t('vincular.packagesLinked'));
       navigate(-1);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -81,23 +81,23 @@ export default function AdminVincularPacotesPage() {
 
   return (
     <VincularLista
-      titulo={t('vinc.packagesTitle')}
+      titulo={t('vincular.packagesTitle')}
       profNome={prof?.nomeCompleto ?? ''}
       loading={loading}
       itens={packages.map((p) => ({
         id: p.id,
         nome: p.titulo,
-        apoio: `${p.quantidadeSessoes} ${t('srv.sessions')} · ${moeda(p.valorTotal)}`,
+        apoio: `${p.quantidadeSessoes} ${t('servicos.sessions')} · ${moeda(p.valorTotal)}`,
         imagemUrl: p.imagemUrl,
       }))}
       icone={<Layers />}
       selecionados={linkedIds}
       onChange={setLinkedIds}
-      buscaPlaceholder={t('srv.searchPkg')}
-      semItens={t('vinc.noPackages')}
-      semResultado={t('promo.noPackageFound')}
-      nomeUm={t('vinc.package1')}
-      nomeVarios={t('vinc.packageN')}
+      buscaPlaceholder={t('servicos.searchPkg')}
+      semItens={t('vincular.noPackages')}
+      semResultado={t('promocoes.noPackageFound')}
+      nomeUm={t('vincular.package1')}
+      nomeVarios={t('vincular.packageN')}
       saving={saving}
       onSave={handleSave}
       onCancel={() => navigate(-1)}

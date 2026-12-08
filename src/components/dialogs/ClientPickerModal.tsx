@@ -49,11 +49,11 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title={t('cp.title')} subtitle={t('cp.subtitle')} size="lg">
+    <Modal open={open} onClose={onClose} title={t('seletorCliente.title')} subtitle={t('seletorCliente.subtitle')} size="lg">
       <div className="space-y-3">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder={t('cp.placeholder')}
+          placeholder={t('seletorCliente.placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           autoFocus
@@ -70,16 +70,16 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg text-ink-muted">
               <UserX className="h-5 w-5" />
             </span>
-            <span className="flex-1 font-semibold text-ink">{t('cp.noClient')}</span>
+            <span className="flex-1 font-semibold text-ink">{t('seletorCliente.noClient')}</span>
             {!selectedId && <Check className="h-5 w-5 text-status-success" />}
           </button>
         )}
 
         <div className="fade-y max-h-[50dvh] space-y-2 overflow-y-auto">
           {loading ? (
-            <p className="py-8 text-center text-sm text-ink-muted">{t('cp.loading')}</p>
+            <p className="py-8 text-center text-sm text-ink-muted">{t('seletorCliente.loading')}</p>
           ) : clients.length === 0 ? (
-            <EmptyState variant="compact" icon={<Users />} title={t('cp.empty')} />
+            <EmptyState variant="compact" icon={<Users />} title={t('seletorCliente.empty')} />
           ) : (
             clients.map((c) => (
               <button type="button"
@@ -94,7 +94,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-base font-bold text-primary">{c.nomeCompleto}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {[c.telefone, c.email].filter(Boolean).join(' · ') || t('common.semContato')}
+                    {[c.telefone, c.email].filter(Boolean).join(' · ') || t('comum.semContato')}
                   </p>
                 </div>
                 {selectedId === c.id && <Check className="h-5 w-5 shrink-0 text-status-success" />}

@@ -116,7 +116,7 @@ export default function AdminProdutosPage() {
       }
       setSellTarget(prod);
     } catch (e) {
-      toast.error(humanizeError(e, t('prod.checkCashError')));
+      toast.error(humanizeError(e, t('produtos.checkCashError')));
     }
   };
 
@@ -124,39 +124,39 @@ export default function AdminProdutosPage() {
     if (!deleteTarget) return;
     try {
       await productsRepo.remove(deleteTarget.id);
-      toast.success(t('prod.removed'));
+      toast.success(t('produtos.removed'));
       setDeleteTarget(null);
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('prod.removeError')));
+      toast.error(humanizeError(e, t('produtos.removeError')));
     }
   };
 
   const novo = () => navigate('/admin/produtos/novo');
   const filtros: { key: typeof activeFilter; label: string }[] = [
-    { key: 'todos', label: t('common.todos') },
-    { key: 'ativo', label: t('cli.active') },
-    { key: 'inativo', label: t('cli.inactive') },
-    { key: 'vencimento', label: t('prod.expiringSoon') },
+    { key: 'todos', label: t('comum.todos') },
+    { key: 'ativo', label: t('appCliente.active') },
+    { key: 'inativo', label: t('appCliente.inactive') },
+    { key: 'vencimento', label: t('produtos.expiringSoon') },
   ];
 
   return (
     <div>
       <PageHeader
         back={profBack}
-        title={t('nav.produtos')}
+        title={t('navegacao.produtos')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
-              {t('prod.registerSale')}
+              {t('produtos.registerSale')}
             </Button>
             {!isProf && (
               <>
-                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('prod.new')}>
-                  <span className="sr-only">{t('prod.new')}</span>
+                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('produtos.new')}>
+                  <span className="sr-only">{t('produtos.new')}</span>
                 </Button>
                 <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
-                  {t('prod.new')}
+                  {t('produtos.new')}
                 </Button>
               </>
             )}
@@ -169,8 +169,8 @@ export default function AdminProdutosPage() {
         value={tab}
         onChange={setTab}
         items={[
-          { id: 'estoque', label: t('prod.tabStock'), icon: <Package className="h-4 w-4" /> },
-          { id: 'historico', label: t('prod.tabHistory'), icon: <History className="h-4 w-4" /> },
+          { id: 'estoque', label: t('produtos.tabStock'), icon: <Package className="h-4 w-4" /> },
+          { id: 'historico', label: t('produtos.tabHistory'), icon: <History className="h-4 w-4" /> },
         ]}
       />
 
@@ -179,11 +179,11 @@ export default function AdminProdutosPage() {
           {/* Resumo do estoque: um cartão, dois valores */}
           <div className="mb-8 grid grid-cols-2 divide-x divide-divider rounded-2xl bg-bg-card shadow-card md:max-w-md">
             <div className="p-4">
-              <p className="meta-label">{t('prod.itemsInStock')}</p>
+              <p className="meta-label">{t('produtos.itemsInStock')}</p>
               <p className="num mt-1 text-2xl font-bold text-ink">{stats.totalItens}</p>
             </div>
             <div className="p-4">
-              <p className="meta-label">{t('prod.totalValueLabel')}</p>
+              <p className="meta-label">{t('produtos.totalValueLabel')}</p>
               <p className="num mt-1 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
             </div>
           </div>
@@ -191,10 +191,10 @@ export default function AdminProdutosPage() {
           <div className="mb-8 flex flex-col gap-4">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder={t('prod.searchProduct')}
+              placeholder={t('produtos.searchProduct')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label={t('prod.searchProduct')}
+              aria-label={t('produtos.searchProduct')}
               className="md:max-w-md"
             />
             <FiltroChips opcoes={filtros} valor={activeFilter} onChange={setActiveFilter} />
@@ -205,11 +205,11 @@ export default function AdminProdutosPage() {
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               icon={<Package className="h-10 w-10" />}
-              title={t('prod.none')}
+              title={t('produtos.none')}
               action={
                 isProf ? undefined : (
                   <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
-                    {t('cli.register')}
+                    {t('appCliente.register')}
                   </Button>
                 )
               }
@@ -218,7 +218,7 @@ export default function AdminProdutosPage() {
             <section>
               <p className="eyebrow">{filtros.find((f) => f.key === activeFilter)!.label}</p>
               <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-                {filteredProducts.length === 1 ? t('prod.countOne') : t('prod.countMany', { n: filteredProducts.length })}
+                {filteredProducts.length === 1 ? t('produtos.countOne') : t('produtos.countMany', { n: filteredProducts.length })}
               </h2>
               <ItemGrid>
                 {filteredProducts.map((p) => {
@@ -233,15 +233,15 @@ export default function AdminProdutosPage() {
                       apagado={!p.ativo}
                       midia={<ItemMiniatura src={p.imagemUrl} icone={<ShoppingBag />} />}
                       titulo={p.nome}
-                      selos={!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                      selos={!p.ativo && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
                       menu={
                         !isProf && (
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(p)}
                             className="icon-btn hover:!bg-status-error-light hover:text-status-error"
-                            aria-label={t('common.remover')}
-                            title={t('common.remover')}
+                            aria-label={t('comum.remover')}
+                            title={t('comum.remover')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -251,12 +251,12 @@ export default function AdminProdutosPage() {
                         <>
                           <div className="flex min-w-0 gap-6">
                             <ItemDado
-                              rotulo={isProductPromo(p) ? t('prod.promoPrice') : t('prod.price')}
+                              rotulo={isProductPromo(p) ? t('produtos.promoPrice') : t('produtos.price')}
                               valor={<PrecoProduto p={p} />}
                             />
                             <ItemDado
-                              rotulo={t('prod.stock')}
-                              valor={t('prod.units', { n: p.estoqueAtual })}
+                              rotulo={t('produtos.stock')}
+                              valor={t('produtos.units', { n: p.estoqueAtual })}
                               tom={empty ? 'erro' : lowStock ? 'alerta' : undefined}
                             />
                           </div>
@@ -268,7 +268,7 @@ export default function AdminProdutosPage() {
                               disabled={empty || !p.ativo}
                               onClick={() => onSellRequest(p)}
                             >
-                              {t('prod.sell')}
+                              {t('produtos.sell')}
                             </Button>
                           </div>
                         </>
@@ -277,14 +277,14 @@ export default function AdminProdutosPage() {
                       {proxVenc ? (
                         <p className="inline-flex items-center gap-1 font-semibold text-status-warning">
                           <AlertTriangle className="h-4 w-4" />
-                          {t('prod.expires')} <span className="num">{dataBR(p.dataVencimento)}</span>
+                          {t('produtos.expires')} <span className="num">{dataBR(p.dataVencimento)}</span>
                         </p>
                       ) : p.dataVencimento ? (
                         <p>
-                          {t('prod.expiresOn')} <span className="num">{dataBR(p.dataVencimento)}</span>
+                          {t('produtos.expiresOn')} <span className="num">{dataBR(p.dataVencimento)}</span>
                         </p>
                       ) : (
-                        <p>{t('prod.noExpiry')}</p>
+                        <p>{t('produtos.noExpiry')}</p>
                       )}
                     </ItemCard>
                   );
@@ -309,15 +309,15 @@ export default function AdminProdutosPage() {
       <Modal
         open={pickProductOpen}
         onClose={() => { setPickProductOpen(false); setPickSearch(''); }}
-        title={t('prod.registerSale')}
-        subtitle={t('prod.chooseProduct')}
+        title={t('produtos.registerSale')}
+        subtitle={t('produtos.chooseProduct')}
         icon={<ShoppingBag className="h-5 w-5" />}
         size="md"
       >
         <div className="space-y-3">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder={t('prod.searchProduct')}
+            placeholder={t('produtos.searchProduct')}
             value={pickSearch}
             onChange={(e) => setPickSearch(e.target.value)}
             autoFocus
@@ -341,12 +341,12 @@ export default function AdminProdutosPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-primary">{p.nome}</p>
-                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {moeda(precoVigenteProduto(p))}</p>
+                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('produtos.inStock')} · {moeda(precoVigenteProduto(p))}</p>
                   </span>
                 </button>
               ))}
             {products.filter((p) => p.ativo && p.estoqueAtual > 0).length === 0 && (
-              <EmptyState variant="compact" icon={<Package />} title={t('prod.noStockAvailable')} />
+              <EmptyState variant="compact" icon={<Package />} title={t('produtos.noStockAvailable')} />
             )}
           </div>
         </div>
@@ -362,10 +362,10 @@ export default function AdminProdutosPage() {
       />
       <ConfirmDialog
         open={!!deleteTarget}
-        title={t('prod.removeTitle')}
-        message={`${t('srv.removeMsgA')} "${deleteTarget?.nome}"? ${t('prof.config.cannotUndo')}`}
+        title={t('produtos.removeTitle')}
+        message={`${t('servicos.removeMsgA')} "${deleteTarget?.nome}"? ${t('profissional.config.cannotUndo')}`}
         variant="danger"
-        confirmLabel={t('common.remover')}
+        confirmLabel={t('comum.remover')}
         onConfirm={onDelete}
         onCancel={() => setDeleteTarget(null)}
       />
@@ -377,12 +377,12 @@ export default function AdminProdutosPage() {
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="text" onClick={() => setClosedCaixaOpen(false)}>{t('common.fechar')}</Button>
+            <Button variant="text" onClick={() => setClosedCaixaOpen(false)}>{t('comum.fechar')}</Button>
             <Button onClick={() => navigate('/admin/caixa')}>{t('agenda.openCash')}</Button>
           </div>
         }
       >
-        <p className="text-sm">{t('prod.caixaClosedBody')}</p>
+        <p className="text-sm">{t('produtos.caixaClosedBody')}</p>
       </Modal>
     </div>
   );
@@ -415,7 +415,7 @@ function HistoryView({
 
   if (loading) return <Loading />;
   if (movements.length === 0)
-    return <EmptyState icon={<History className="h-10 w-10" />} title={t('prod.noMovements')} />;
+    return <EmptyState icon={<History className="h-10 w-10" />} title={t('produtos.noMovements')} />;
 
   return (
     <div className="space-y-6">
@@ -437,7 +437,7 @@ function HistoryView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-display text-base font-bold text-primary">
-                      {m.produtos?.nome ?? t('common.produto')}
+                      {m.produtos?.nome ?? t('comum.produto')}
                     </p>
                     <p className="text-xs text-ink-muted">
                       {new Date(m.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -458,7 +458,7 @@ function HistoryView({
       {temMais && (
         <div className="flex justify-center">
           <Button variant="outline" loading={carregandoMais} onClick={onMais}>
-            {t('common.showMore')}
+            {t('comum.showMore')}
           </Button>
         </div>
       )}
@@ -507,7 +507,7 @@ function SellProductModal({
   const total = Number((qty * precoUnit).toFixed(2));
   const handleSave = async () => {
     if (qty <= 0 || qty > product.estoqueAtual) {
-      toast.error(t('prod.invalidQty'));
+      toast.error(t('produtos.invalidQty'));
       return;
     }
     if (!clinicaAtivaId) return;
@@ -529,10 +529,10 @@ function SellProductModal({
         formaPagamento: forma,
         parcelas: forma === 'cartao_credito' ? parcelas : 1,
       });
-      toast.success(t('prod.saleRegistered'));
+      toast.success(t('produtos.saleRegistered'));
       onSold();
     } catch (e) {
-      toast.error(humanizeError(e, t('prod.saleError')));
+      toast.error(humanizeError(e, t('produtos.saleError')));
     } finally {
       setSaving(false);
     }
@@ -543,7 +543,7 @@ function SellProductModal({
     <Modal
       open={!!product}
       onClose={onClose}
-      title={t('prod.sellTitle')}
+      title={t('produtos.sellTitle')}
       subtitle={product.nome}
       icon={<ShoppingBag className="h-5 w-5" />}
       size="md"
@@ -551,15 +551,15 @@ function SellProductModal({
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs text-ink-muted">{t('common.total')}</p>
+            <p className="text-xs text-ink-muted">{t('comum.total')}</p>
             <p className="num text-2xl font-bold text-primary">{moeda(total)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="cancel" onClick={onClose} disabled={saving}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button onClick={handleSave} loading={saving}>
-              {t('prod.confirmSale')}
+              {t('produtos.confirmSale')}
             </Button>
           </div>
         </div>
@@ -588,23 +588,23 @@ function SellProductModal({
             <Plus className="h-4 w-4" />
           </button>
           <span className="ml-auto text-xs text-ink-muted">
-            {product.estoqueAtual} {t('prod.inStock')} · <PrecoProduto p={product} /> {t('prod.eachUnit')}
+            {product.estoqueAtual} {t('produtos.inStock')} · <PrecoProduto p={product} /> {t('produtos.eachUnit')}
           </span>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <label className="label">{t('clidet.paymentMethod')}</label>
+            <label className="label">{t('clienteDetalhe.paymentMethod')}</label>
             <select value={forma} onChange={(e) => setForma(e.target.value)} className="input-field">
-              <option value="dinheiro">{t('forma.dinheiro')}</option>
-              <option value="pix">{t('forma.pix')}</option>
-              <option value="cartao_debito">{t('forma.cartao_debito')}</option>
-              <option value="cartao_credito">{t('forma.cartao_credito')}</option>
-              <option value="convenio">{t('forma.convenio')}</option>
+              <option value="dinheiro">{t('formaPagamento.dinheiro')}</option>
+              <option value="pix">{t('formaPagamento.pix')}</option>
+              <option value="cartao_debito">{t('formaPagamento.cartao_debito')}</option>
+              <option value="cartao_credito">{t('formaPagamento.cartao_credito')}</option>
+              <option value="convenio">{t('formaPagamento.convenio')}</option>
             </select>
           </div>
           {forma === 'cartao_credito' && (
             <div>
-              <label className="label">{t('prod.installments')}</label>
+              <label className="label">{t('produtos.installments')}</label>
               <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
@@ -615,7 +615,7 @@ function SellProductModal({
             </div>
           )}
           <div>
-            <label className="label">{t('prod.clientOptional')}</label>
+            <label className="label">{t('produtos.clientOptional')}</label>
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
@@ -623,19 +623,19 @@ function SellProductModal({
             >
               <UserRound className="h-4 w-4 shrink-0 text-ink-muted" />
               <span className={cn('flex-1 truncate', clienteNome ? 'text-ink' : 'text-ink-muted')}>
-                {clienteNome || t('prod.selectClient')}
+                {clienteNome || t('produtos.selectClient')}
               </span>
               <Search className="h-4 w-4 shrink-0 text-ink-muted" />
             </button>
           </div>
           <div className="md:col-span-2">
-            <label className="label">{t('prod.sellerProfessional')}</label>
+            <label className="label">{t('produtos.sellerProfessional')}</label>
             <select
               value={profissionalId}
               onChange={(e) => setProfissionalId(e.target.value)}
               className="input-field"
             >
-              <option value="">{t('prod.noSeller')}</option>
+              <option value="">{t('produtos.noSeller')}</option>
               {profissionais.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nomeCompleto}

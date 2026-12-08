@@ -40,7 +40,7 @@ export default function LandingNovaPage() {
   const lang = useI18n((s) => s.lang);
 
   useEffect(() => {
-    document.title = t('lp2.docTitle');
+    document.title = t('landingNova.docTitle');
   }, [t, lang]);
 
   // Fontes e imagens mudam as alturas: recalcula pin e parallax quando tudo carrega e ao trocar idioma.
@@ -90,8 +90,8 @@ function WhatsFlutuante() {
       href={`https://wa.me/${VELLORA_WHATSAPP}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={t('lp.wa.aria')}
-      title={t('lp.wa.aria')}
+      aria-label={t('landing.wa.aria')}
+      title={t('landing.wa.aria')}
       className="lpn-wa-fab fixed z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-elev transition-transform duration-150 hover:scale-105 active:scale-95"
     >
       <WhatsAppIcon className="relative h-8 w-8" />
@@ -112,10 +112,10 @@ function Cabecalho() {
     return () => window.removeEventListener('scroll', on);
   }, []);
   const links = [
-    { href: '#como-funciona', label: t('lp2.nav.how') },
-    { href: '#por-dentro', label: t('lp2.nav.features') },
-    { href: '#planos', label: t('lp2.nav.plans') },
-    { href: '#duvidas', label: t('lp2.nav.faq') },
+    { href: '#como-funciona', label: t('landingNova.nav.how') },
+    { href: '#por-dentro', label: t('landingNova.nav.features') },
+    { href: '#planos', label: t('landingNova.nav.plans') },
+    { href: '#duvidas', label: t('landingNova.nav.faq') },
   ];
   return (
     <header
@@ -128,7 +128,7 @@ function Cabecalho() {
         <Link to="/" aria-label="Vellora" className="shrink-0">
           <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
         </Link>
-        <nav aria-label={t('lp2.nav.label')} className="ml-6 hidden items-center gap-6 text-sm font-medium text-primary lg:flex">
+        <nav aria-label={t('landingNova.nav.label')} className="ml-6 hidden items-center gap-6 text-sm font-medium text-primary lg:flex">
           {links.map((l) => (
             <a key={l.href} href={l.href} className="transition-colors hover:text-accent">
               {l.label}
@@ -137,21 +137,21 @@ function Cabecalho() {
         </nav>
         <div className="ml-auto flex items-center gap-2 md:gap-3">
           <Link to="/clinicas" className="hidden text-sm font-medium text-primary hover:text-accent xl:inline">
-            {t('lp2.nav.client')}
+            {t('landingNova.nav.client')}
           </Link>
           <div className="hidden sm:block">
             <LanguageSwitcher />
           </div>
           <Link to="/login" className="hidden px-2 text-sm font-semibold text-primary hover:text-accent md:inline">
-            {t('lp2.nav.login')}
+            {t('landingNova.nav.login')}
           </Link>
           <Link to="/cadastro-clinica" className="lpn-btn !min-h-[40px] !px-4 text-sm">
-            {t('lp2.nav.cta')}
+            {t('landingNova.nav.cta')}
           </Link>
           <button
             type="button"
             className="icon-btn lg:hidden"
-            aria-label={aberto ? t('lp2.nav.close') : t('lp2.nav.open')}
+            aria-label={aberto ? t('landingNova.nav.close') : t('landingNova.nav.open')}
             aria-expanded={aberto}
             onClick={() => setAberto((v) => !v)}
           >
@@ -161,17 +161,17 @@ function Cabecalho() {
       </div>
       {aberto && (
         <div className="border-t border-divider bg-[#f6f4ef] px-4 pb-6 pt-2 lg:hidden">
-          <nav aria-label={t('lp2.nav.label')} className="grid">
+          <nav aria-label={t('landingNova.nav.label')} className="grid">
             {links.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setAberto(false)} className="border-b border-divider py-4 font-display text-xl text-primary">
                 {l.label}
               </a>
             ))}
             <Link to="/clinicas" className="border-b border-divider py-4 font-display text-xl text-primary">
-              {t('lp2.nav.client')}
+              {t('landingNova.nav.client')}
             </Link>
             <Link to="/login" className="border-b border-divider py-4 font-display text-xl text-primary">
-              {t('lp2.nav.login')}
+              {t('landingNova.nav.login')}
             </Link>
           </nav>
           <div className="mt-4">
@@ -278,26 +278,26 @@ function Capa() {
       <div className="relative z-[2] mx-auto flex min-h-[max(640px,100svh)] max-w-6xl flex-col px-4 pb-[46svh] pt-28 md:px-6 lg:justify-center lg:pb-16 lg:pt-24">
         <div data-plano="texto" className="max-w-xl">
           <p data-entra className="lpn-kicker">
-            {t('lp2.hero.eyebrow')}
+            {t('landingNova.hero.eyebrow')}
           </p>
           <h1
             id="capa-titulo"
             data-entra
             className="mt-4 font-display text-[clamp(2.5rem,6.4vw,4.6rem)] font-bold leading-[1.02] tracking-tight text-primary [text-wrap:balance]"
           >
-            {t('lp2.hero.title')}
+            {t('landingNova.hero.title')}
           </h1>
           <p data-entra className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink/80">
-            {t('lp2.hero.lede')}
+            {t('landingNova.hero.lede')}
           </p>
           <div data-entra className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <Link to="/cadastro-clinica" className="lpn-btn">
-              {t('lp2.cta')} <ArrowRight className="h-4 w-4" />
+              {t('landingNova.cta')} <ArrowRight className="h-4 w-4" />
             </Link>
-            <span className="text-sm text-ink/70">{t('lp2.ctaNote')}</span>
+            <span className="text-sm text-ink/70">{t('landingNova.ctaNote')}</span>
           </div>
           <Link data-entra to="/clinicas" className="link-action mt-6 inline-flex items-center gap-1.5 text-sm">
-            {t('lp2.hero.client')} <ArrowRight className="h-3.5 w-3.5" />
+            {t('landingNova.hero.client')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
@@ -309,7 +309,7 @@ function Capa() {
       >
         <div data-mouse="celular" className="w-[min(60vw,270px)] lg:w-[clamp(240px,21vw,310px)]">
           <Celular>
-            <img loading="eager" src={`${IMG}/telas/agenda.webp`} alt={t('lp2.hero.phoneAlt')} decoding="async" />
+            <img loading="eager" src={`${IMG}/telas/agenda.webp`} alt={t('landingNova.hero.phoneAlt')} decoding="async" />
           </Celular>
         </div>
       </div>
@@ -417,19 +417,19 @@ function Manha() {
     <section ref={raiz} className="relative py-24 md:py-32" aria-labelledby="manha-titulo">
       <div className="mx-auto grid max-w-6xl gap-12 px-4 md:px-6 lg:grid-cols-2 lg:items-center lg:gap-20">
         <div>
-          <p className="lpn-kicker">{t('lp2.manha.eyebrow')}</p>
+          <p className="lpn-kicker">{t('landingNova.manha.eyebrow')}</p>
           <h2 id="manha-titulo" className="mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-bold leading-[1.08] text-primary [text-wrap:balance]">
-            {t('lp2.manha.title')}
+            {t('landingNova.manha.title')}
           </h2>
           <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-ink/75">
-            <Destaque texto={t('lp2.manha.body')} />
+            <Destaque texto={t('landingNova.manha.body')} />
           </p>
         </div>
         <div data-msgs className="grid gap-4 rounded-[28px] bg-[#e7f0ea] p-5 md:p-7">
           {msgs.map((m, i) => (
             <div key={m.k} data-msg className={cn('lpn-bubble', i % 2 === 1 && 'justify-self-end')}>
               <span className="block text-xs font-semibold text-primary">{m.quem}</span>
-              <span className="block text-base text-ink">{t(`lp2.manha.${m.k}`)}</span>
+              <span className="block text-base text-ink">{t(`landingNova.manha.${m.k}`)}</span>
               <small>{m.hora}</small>
             </div>
           ))}
@@ -493,12 +493,12 @@ function PorDentro() {
       aria-labelledby="dentro-titulo"
     >
       <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
-        <p className="lpn-kicker">{t('lp2.dentro.eyebrow')}</p>
+        <p className="lpn-kicker">{t('landingNova.dentro.eyebrow')}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <h2 id="dentro-titulo" className="font-display text-[clamp(2rem,4.2vw,3.2rem)] font-bold leading-[1.08] text-primary [text-wrap:balance]">
-            {t('lp2.dentro.title')}
+            {t('landingNova.dentro.title')}
           </h2>
-          <p className="max-w-[34ch] text-sm text-ink/70">{t('lp2.dentro.note')}</p>
+          <p className="max-w-[34ch] text-sm text-ink/70">{t('landingNova.dentro.note')}</p>
         </div>
       </div>
 
@@ -515,26 +515,26 @@ function PorDentro() {
             <div className="w-[42%] shrink-0">
               <Celular>
                 {p.video ? (
-                  <VideoFuncao nome={p.video} alt={t(`lp2.dentro.${p.k}.alt`)} />
+                  <VideoFuncao nome={p.video} alt={t(`landingNova.dentro.${p.k}.alt`)} />
                 ) : (
-                  <img src={`${IMG}/telas/${p.tela}.webp`} alt={t(`lp2.dentro.${p.k}.alt`)} loading="lazy" decoding="async" />
+                  <img src={`${IMG}/telas/${p.tela}.webp`} alt={t(`landingNova.dentro.${p.k}.alt`)} loading="lazy" decoding="async" />
                 )}
               </Celular>
             </div>
             <div className="flex min-w-0 flex-col justify-center">
               <span className="num text-sm font-semibold text-accent">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="mt-2 font-display text-2xl font-bold leading-tight text-primary">{t(`lp2.dentro.${p.k}.t`)}</h3>
-              <p className="mt-3 text-base leading-relaxed text-ink/75">{t(`lp2.dentro.${p.k}.d`)}</p>
+              <h3 className="mt-2 font-display text-2xl font-bold leading-tight text-primary">{t(`landingNova.dentro.${p.k}.t`)}</h3>
+              <p className="mt-3 text-base leading-relaxed text-ink/75">{t(`landingNova.dentro.${p.k}.d`)}</p>
             </div>
           </article>
         ))}
         <article className="flex w-[82vw] max-w-[420px] shrink-0 snap-center flex-col justify-center rounded-[28px] bg-[#1f3f30] p-7 text-white sm:w-[400px]">
-          <h3 className="font-display text-2xl font-bold text-white">{t('lp2.dentro.extrasTitle')}</h3>
+          <h3 className="font-display text-2xl font-bold text-white">{t('landingNova.dentro.extrasTitle')}</h3>
           <ul className="mt-5 grid gap-3">
             {EXTRAS.map((e) => (
               <li key={e} className="flex items-start gap-3 text-base text-white/85">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
-                {t(`lp2.dentro.${e}`)}
+                {t(`landingNova.dentro.${e}`)}
               </li>
             ))}
           </ul>
@@ -590,36 +590,36 @@ function DoisLados() {
   return (
     <section ref={raiz} className="py-24 md:py-32" aria-labelledby="lados-titulo">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <p className="lpn-kicker">{t('lp2.lados.eyebrow')}</p>
+        <p className="lpn-kicker">{t('landingNova.lados.eyebrow')}</p>
         <h2 id="lados-titulo" className="mt-3 max-w-3xl font-display text-[clamp(2rem,4.2vw,3.2rem)] font-bold leading-[1.08] text-primary [text-wrap:balance]">
-          {t('lp2.lados.title')}
+          {t('landingNova.lados.title')}
         </h2>
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <div data-lado="cliente" className="flex flex-col gap-6 rounded-[28px] bg-[#ece7dc] p-6 sm:flex-row md:p-8">
             <div className="mx-auto w-[56%] shrink-0 sm:mx-0 sm:w-[44%]">
               <Celular>
-                <VideoFuncao nome="agendar" alt={t('lp2.lados.clientAlt')} />
+                <VideoFuncao nome="agendar" alt={t('landingNova.lados.clientAlt')} />
               </Celular>
             </div>
             <div className="flex flex-col justify-center">
-              <p className="eyebrow-sm">{t('lp2.lados.clientLabel')}</p>
-              <p className="mt-2 font-display text-xl font-bold leading-snug text-primary">{t('lp2.lados.clientTitle')}</p>
-              <p className="mt-3 text-base leading-relaxed text-ink/75">{t('lp2.lados.clientBody')}</p>
+              <p className="eyebrow-sm">{t('landingNova.lados.clientLabel')}</p>
+              <p className="mt-2 font-display text-xl font-bold leading-snug text-primary">{t('landingNova.lados.clientTitle')}</p>
+              <p className="mt-3 text-base leading-relaxed text-ink/75">{t('landingNova.lados.clientBody')}</p>
               <Link to="/clinicas" className="link-action mt-5 inline-flex items-center gap-1.5 text-sm">
-                {t('lp2.hero.client')} <ArrowRight className="h-3.5 w-3.5" />
+                {t('landingNova.hero.client')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
           <div data-lado="clinica" className="flex flex-col gap-6 rounded-[28px] bg-primary p-6 text-white sm:flex-row md:p-8">
             <div className="mx-auto w-[56%] shrink-0 sm:mx-0 sm:w-[44%]">
               <Celular>
-                <img src={`${IMG}/telas/agenda.webp`} alt={t('lp2.lados.clinicAlt')} loading="lazy" decoding="async" />
+                <img src={`${IMG}/telas/agenda.webp`} alt={t('landingNova.lados.clinicAlt')} loading="lazy" decoding="async" />
               </Celular>
             </div>
             <div className="flex flex-col justify-center">
-              <p className="font-display text-sm font-medium italic text-accent-bright">{t('lp2.lados.clinicLabel')}</p>
-              <p className="mt-2 font-display text-xl font-bold leading-snug text-white">{t('lp2.lados.clinicTitle')}</p>
-              <p className="mt-3 text-base leading-relaxed text-white/80">{t('lp2.lados.clinicBody')}</p>
+              <p className="font-display text-sm font-medium italic text-accent-bright">{t('landingNova.lados.clinicLabel')}</p>
+              <p className="mt-2 font-display text-xl font-bold leading-snug text-white">{t('landingNova.lados.clinicTitle')}</p>
+              <p className="mt-3 text-base leading-relaxed text-white/80">{t('landingNova.lados.clinicBody')}</p>
             </div>
           </div>
         </div>
@@ -650,12 +650,12 @@ function Planos() {
     return row ? { mensal: row.precoMensal, original: row.precoMensalOriginal } : { mensal: p.precoMensal, original: p.precoOriginal };
   };
   const ciclos: { key: Ciclo; label: string; badge?: string }[] = [
-    { key: 'mensal', label: t('lp.plans.monthly') },
-    { key: 'semestral', label: t('lp.plans.semestral') },
+    { key: 'mensal', label: t('landing.plans.monthly') },
+    { key: 'semestral', label: t('landing.plans.semestral') },
     {
       key: 'anual',
-      label: t('lp.plans.annual'),
-      badge: t('lp.plans.annualBadge'),
+      label: t('landing.plans.annual'),
+      badge: t('landing.plans.annualBadge'),
     },
   ];
   const destaque = planos.length > 2 ? Math.floor(planos.length / 2) : -1;
@@ -664,21 +664,21 @@ function Planos() {
     <section className="border-t border-divider pt-24 pb-24 md:pt-32 md:pb-32" aria-labelledby="planos-titulo">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <div>
-          <p className="lpn-kicker">{t('lp2.planos.eyebrow')}</p>
+          <p className="lpn-kicker">{t('landingNova.planos.eyebrow')}</p>
           <h2
             id="planos-titulo"
             className="mt-3 max-w-2xl font-display text-[clamp(2rem,4.2vw,3.2rem)] font-bold leading-[1.08] text-primary [text-wrap:balance]"
           >
-            {t('lp2.planos.title')}
+            {t('landingNova.planos.title')}
           </h2>
-          <p className="mt-4 max-w-[52ch] text-lg text-ink/75">{t('lp2.planos.lede')}</p>
+          <p className="mt-4 max-w-[52ch] text-lg text-ink/75">{t('landingNova.planos.lede')}</p>
         </div>
 
         {/* O link "Planos" do menu cai aqui: direto no seletor de ciclo e nos valores. */}
         <div id="planos" className="mt-12 scroll-mt-24 flex flex-col items-center">
           <div
             role="radiogroup"
-            aria-label={t('lp2.planos.cycle')}
+            aria-label={t('landingNova.planos.cycle')}
             className="grid w-full grid-cols-3 gap-1 rounded-full border border-divider bg-bg-card p-1 sm:inline-flex sm:w-auto"
           >
             {ciclos.map((c) => (
@@ -709,7 +709,7 @@ function Planos() {
             ))}
           </div>
         ) : planos.length === 0 ? (
-          <p className="mt-8 text-ink/70">{t('lp.plans.empty')}</p>
+          <p className="mt-8 text-ink/70">{t('landing.plans.empty')}</p>
         ) : (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {planos.map((p, i) => {
@@ -724,18 +724,18 @@ function Planos() {
                     forte ? 'border-transparent bg-[#1f3f30] text-white shadow-elev' : 'border-divider bg-bg-card',
                   )}
                 >
-                  {forte && <span className="absolute right-6 top-6 font-display text-sm italic text-accent-bright">{t('lp.plans.popular')}</span>}
+                  {forte && <span className="absolute right-6 top-6 font-display text-sm italic text-accent-bright">{t('landing.plans.popular')}</span>}
                   <h3 className={cn('font-display text-2xl font-bold', forte ? 'text-white' : 'text-primary')}>{p.nome}</h3>
                   {p.descricao && <p className={cn('mt-1 text-sm', forte ? 'text-white/70' : 'text-ink/65')}>{p.descricao}</p>}
                   <div className="mt-6">
                     {riscado && <span className={cn('num text-sm line-through', forte ? 'text-white/50' : 'text-ink/45')}>{moeda(v.original!)}</span>}
                     <p>
                       <span className={cn('num font-display text-4xl font-bold', forte ? 'text-white' : 'text-ink')}>{moeda(v.mensal)}</span>
-                      <span className={cn('ml-1 text-sm', forte ? 'text-white/70' : 'text-ink/60')}>{t('lp.plans.perMonth')}</span>
+                      <span className={cn('ml-1 text-sm', forte ? 'text-white/70' : 'text-ink/60')}>{t('landing.plans.perMonth')}</span>
                     </p>
                     {ciclo !== 'mensal' && (
                       <p className={cn('mt-1 text-xs', forte ? 'text-white/60' : 'text-ink/55')}>
-                        {ciclo === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
+                        {ciclo === 'semestral' ? t('landing.plans.billedSemiannually') : t('landing.plans.billedAnnually')}{' '}
                         <span className="num">{moeda(v.mensal * (ciclo === 'semestral' ? 6 : 12))}</span>
                       </p>
                     )}
@@ -755,14 +755,14 @@ function Planos() {
                       forte ? 'bg-accent text-[#1f2a24] hover:opacity-90' : 'border border-primary/25 text-primary hover:bg-primary/5',
                     )}
                   >
-                    {t('lp2.cta')} <ArrowRight className="h-4 w-4" />
+                    {t('landingNova.cta')} <ArrowRight className="h-4 w-4" />
                   </Link>
                 </article>
               );
             })}
           </div>
         )}
-        <p className="mt-6 text-sm text-ink/60">{t('lp2.planos.foot')}</p>
+        <p className="mt-6 text-sm text-ink/60">{t('landingNova.planos.foot')}</p>
       </div>
     </section>
   );
@@ -808,21 +808,21 @@ function NoBolso() {
   };
 
   const sistemas: { key: Sistema; label: string }[] = [
-    { key: 'android', label: t('lp.pwa.android') },
-    { key: 'ios', label: t('lp.pwa.ios') },
+    { key: 'android', label: t('landing.pwa.android') },
+    { key: 'ios', label: t('landing.pwa.ios') },
   ];
 
   return (
     <section id="no-celular" className="scroll-mt-16 border-t border-divider py-24 md:py-32" aria-labelledby="no-celular-titulo">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 md:px-6 lg:grid-cols-[6fr_5fr] lg:gap-20">
         <div>
-          <p className="lpn-kicker">{t('lp.pwa.tag')}</p>
+          <p className="lpn-kicker">{t('landing.pwa.tag')}</p>
           <h2 id="no-celular-titulo" className="mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-bold leading-[1.08] text-primary [text-wrap:balance]">
-            {t('lp.pwa.title')}
+            {t('landing.pwa.title')}
           </h2>
-          <p className="mt-4 max-w-[46ch] text-lg text-ink/75">{t('lp.pwa.subtitle')}</p>
+          <p className="mt-4 max-w-[46ch] text-lg text-ink/75">{t('landing.pwa.subtitle')}</p>
 
-          <div role="tablist" aria-label={t('lp.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-bg-card p-1">
+          <div role="tablist" aria-label={t('landing.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-bg-card p-1">
             {sistemas.map((s) => (
               <button
                 key={s.key}
@@ -855,19 +855,19 @@ function NoBolso() {
                     {i + 1}
                   </span>
                   <span className={cn('pt-1.5 leading-relaxed transition-colors duration-300', ativo || reduzido ? 'text-ink' : 'text-ink/55')}>
-                    {t(`lp.pwa.${so}.${k}`)}
+                    {t(`landing.pwa.${so}.${k}`)}
                   </span>
                 </li>
               );
             })}
           </ol>
-          <p className="mt-8 text-sm text-ink/60">{t('lp.pwa.done')}</p>
+          <p className="mt-8 text-sm text-ink/60">{t('landing.pwa.done')}</p>
         </div>
 
         <div className="mx-auto w-full max-w-[300px]">
           <Celular>
             {reduzido ? (
-              <img src={`${IMG}/videos/instalar_${so}.webp`} alt={t('lp.pwa.title')} loading="lazy" decoding="async" />
+              <img src={`${IMG}/videos/instalar_${so}.webp`} alt={t('landing.pwa.title')} loading="lazy" decoding="async" />
             ) : (
               <video
                 key={so}
@@ -877,7 +877,7 @@ function NoBolso() {
                 playsInline
                 preload="none"
                 poster={`${IMG}/videos/instalar_${so}.webp`}
-                aria-label={t('lp.pwa.title')}
+                aria-label={t('landing.pwa.title')}
                 onTimeUpdate={aoTempo}
               >
                 <source src={`${IMG}/videos/instalar_${so}.mp4`} type="video/mp4" />
@@ -901,19 +901,19 @@ function Duvidas() {
     <section id="duvidas" className="scroll-mt-16 pb-24 md:pb-32" aria-labelledby="duvidas-titulo">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[1fr_2fr] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <p className="lpn-kicker">{t('lp2.faq.eyebrow')}</p>
+          <p className="lpn-kicker">{t('landingNova.faq.eyebrow')}</p>
           <h2 id="duvidas-titulo" className="mt-3 font-display text-[clamp(2rem,4.2vw,3rem)] font-bold leading-[1.08] text-primary">
-            {t('lp2.faq.title')}
+            {t('landingNova.faq.title')}
           </h2>
-          <p className="mt-6 max-w-[32ch] text-ink/70">{t('lp2.faq.waHint')}</p>
+          <p className="mt-6 max-w-[32ch] text-ink/70">{t('landingNova.faq.waHint')}</p>
           <a
-            href={`https://wa.me/${VELLORA_WHATSAPP}?text=${encodeURIComponent(t('lp2.faq.waMsg'))}`}
+            href={`https://wa.me/${VELLORA_WHATSAPP}?text=${encodeURIComponent(t('landingNova.faq.waMsg'))}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-accent px-5 text-sm font-semibold text-[#1f2a24] transition hover:brightness-95 active:scale-[0.98]"
           >
             <WhatsAppIcon className="h-5 w-5" />
-            {t('lp2.faq.wa')}
+            {t('landingNova.faq.wa')}
           </a>
         </div>
         <div className="border-t border-divider">
@@ -929,13 +929,13 @@ function Duvidas() {
                     onClick={() => setAberta(on ? null : q)}
                     className="flex w-full items-center justify-between gap-4 py-5 text-left font-display text-lg font-bold text-primary md:text-xl"
                   >
-                    {t(`lp2.faq.${q}.q`)}
+                    {t(`landingNova.faq.${q}.q`)}
                     <ChevronDown className={cn('h-5 w-5 shrink-0 text-accent transition-transform duration-300', on && 'rotate-180')} />
                   </button>
                 </h3>
                 <div id={`faq-${q}`} className={cn('grid transition-[grid-template-rows,opacity] duration-300', on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
                   <div className="overflow-hidden">
-                    <p className="max-w-[60ch] pb-6 text-base leading-relaxed text-ink/75">{t(`lp2.faq.${q}.a`)}</p>
+                    <p className="max-w-[60ch] pb-6 text-base leading-relaxed text-ink/75">{t(`landingNova.faq.${q}.a`)}</p>
                   </div>
                 </div>
               </div>
@@ -985,16 +985,16 @@ function Fecho() {
       />
       <div className="lpn-close-veil absolute inset-0 -z-10" aria-hidden />
       <div className="mx-auto flex min-h-[78dvh] max-w-6xl flex-col justify-center px-4 py-24 md:px-6">
-        <p className="lpn-kicker lpn-kicker-dark">{t('lp2.fecho.eyebrow')}</p>
+        <p className="lpn-kicker lpn-kicker-dark">{t('landingNova.fecho.eyebrow')}</p>
         <h2 id="fecho-titulo" className="mt-4 max-w-2xl font-display text-[clamp(2.2rem,5vw,3.8rem)] font-bold leading-[1.05] text-white [text-wrap:balance]">
-          {t('lp2.fecho.title')}
+          {t('landingNova.fecho.title')}
         </h2>
-        <p className="mt-5 max-w-[44ch] text-lg text-white/80">{t('lp2.fecho.body')}</p>
+        <p className="mt-5 max-w-[44ch] text-lg text-white/80">{t('landingNova.fecho.body')}</p>
         <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
           <Link to="/cadastro-clinica" className="lpn-btn !bg-accent !text-[#1f2a24] hover:opacity-90">
-            {t('lp2.cta')} <ArrowRight className="h-4 w-4" />
+            {t('landingNova.cta')} <ArrowRight className="h-4 w-4" />
           </Link>
-          <span className="text-sm text-white/70">{t('lp2.ctaNote')}</span>
+          <span className="text-sm text-white/70">{t('landingNova.ctaNote')}</span>
         </div>
       </div>
     </section>
@@ -1010,33 +1010,33 @@ function Rodape() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[2fr_1fr_1fr] md:px-6">
         <div>
           <img loading="lazy" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto brightness-0 invert" />
-          <p className="mt-4 max-w-[36ch] text-sm">{t('lp2.footer.about')}</p>
+          <p className="mt-4 max-w-[36ch] text-sm">{t('landingNova.footer.about')}</p>
           <div className="mt-5">
             <LanguageSwitcher />
           </div>
         </div>
-        <nav aria-label={t('lp2.footer.product')} className="grid content-start gap-3 text-sm">
-          <p className="font-display text-sm italic text-accent-bright">{t('lp2.footer.product')}</p>
+        <nav aria-label={t('landingNova.footer.product')} className="grid content-start gap-3 text-sm">
+          <p className="font-display text-sm italic text-accent-bright">{t('landingNova.footer.product')}</p>
           <a href="#como-funciona" className="hover:text-white">
-            {t('lp2.nav.how')}
+            {t('landingNova.nav.how')}
           </a>
           <a href="#por-dentro" className="hover:text-white">
-            {t('lp2.nav.features')}
+            {t('landingNova.nav.features')}
           </a>
           <a href="#planos" className="hover:text-white">
-            {t('lp2.nav.plans')}
+            {t('landingNova.nav.plans')}
           </a>
           <Link to="/cadastro-clinica" className="hover:text-white">
-            {t('lp2.nav.cta')}
+            {t('landingNova.nav.cta')}
           </Link>
         </nav>
-        <nav aria-label={t('lp2.footer.access')} className="grid content-start gap-3 text-sm">
-          <p className="font-display text-sm italic text-accent-bright">{t('lp2.footer.access')}</p>
+        <nav aria-label={t('landingNova.footer.access')} className="grid content-start gap-3 text-sm">
+          <p className="font-display text-sm italic text-accent-bright">{t('landingNova.footer.access')}</p>
           <Link to="/clinicas" className="hover:text-white">
-            {t('lp2.nav.client')}
+            {t('landingNova.nav.client')}
           </Link>
           <Link to="/login" className="hover:text-white">
-            {t('lp2.nav.login')}
+            {t('landingNova.nav.login')}
           </Link>
           <Link to="/privacidade" className="hover:text-white">
             {t('legal.privacy')}
@@ -1053,7 +1053,7 @@ function Rodape() {
         </nav>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-white/50 md:px-6">{t('lp2.footer.images')}</p>
+        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-white/50 md:px-6">{t('landingNova.footer.images')}</p>
       </div>
     </footer>
   );

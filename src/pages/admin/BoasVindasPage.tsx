@@ -44,31 +44,31 @@ export default function BoasVindasPage() {
   return (
     <ResultScreen
       icon={<Sparkles />}
-      title={primeiroNome ? t('bv.titulo', { nome: primeiroNome }) : t('bv.tituloSemNome')}
+      title={primeiroNome ? t('boasVindas.titulo', { nome: primeiroNome }) : t('boasVindas.tituloSemNome')}
       badge={
         trialAte ? (
           <span className="inline-flex h-8 items-center rounded-full bg-soft-gold/60 px-4 text-xs font-semibold text-primary">
-            {t('bv.trialAte', { data: trialAte })}
+            {t('boasVindas.trialAte', { data: trialAte })}
           </span>
         ) : undefined
       }
-      description={t('bv.descricao', { clinica: nomeComercial || t('bv.suaClinica') })}
+      description={t('boasVindas.descricao', { clinica: nomeComercial || t('boasVindas.suaClinica') })}
       onClose={pular}
       primary={
         <Button size="lg" className="w-full" leftIcon={<Compass className="h-5 w-5" />} onClick={() => navigate('/admin?guia=1', { replace: true })}>
-          {t('bv.fazerGuia')}
+          {t('boasVindas.fazerGuia')}
         </Button>
       }
       secondary={
         <Button variant="cancel" size="lg" className="w-full" onClick={pular}>
-          {t('bv.pularGuia')}
+          {t('boasVindas.pularGuia')}
         </Button>
       }
     >
       <div className="rounded-2xl bg-bg-card p-5 shadow-card">
-        <p className="eyebrow">{t('bv.guiaEyebrow')}</p>
-        <h2 className="font-display text-xl font-bold text-primary">{t('bv.guiaPergunta')}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{t('bv.guiaTexto')}</p>
+        <p className="eyebrow">{t('boasVindas.guiaEyebrow')}</p>
+        <h2 className="font-display text-xl font-bold text-primary">{t('boasVindas.guiaPergunta')}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t('boasVindas.guiaTexto')}</p>
       </div>
     </ResultScreen>
   );

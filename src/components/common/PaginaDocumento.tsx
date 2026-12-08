@@ -24,7 +24,7 @@ export function PaginaDocumento({
   return (
     <div className="min-h-dvh bg-bg px-4 pb-10 pt-6 md:px-6">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
-        <Link to="/" aria-label={t('auth.home')}>
+        <Link to="/" aria-label={t('autenticacao.home')}>
           <img loading="eager" decoding="async" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
         </Link>
         <LanguageSwitcher />
@@ -33,7 +33,7 @@ export function PaginaDocumento({
       <main className="anim-page mx-auto w-full max-w-3xl pt-10">
         <Link to={voltarPara} className="link-action mb-6 inline-flex items-center gap-2 text-sm">
           <ArrowLeft className="h-4 w-4" />
-          {t('common.voltar')}
+          {t('comum.voltar')}
         </Link>
         <div className="mb-8">
           <p className="eyebrow">{eyebrow}</p>

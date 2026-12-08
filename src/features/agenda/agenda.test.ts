@@ -19,7 +19,7 @@ describe('avisoDeStatus', () => {
     expect(a.tipo).toBe('concluido');
     expect(a.mensagem).toBe('Seu atendimento de Limpeza de pele em 07/12 às 14:30 foi finalizado.');
     expect(a.metadata).toEqual({
-      i18n: { titleKey: 'notif.completed.title', msgKey: 'notif.completed.msg', params: { servico: 'Limpeza de pele' }, dt: appt.dataHora },
+      i18n: { titleKey: 'notificacoes.completed.title', msgKey: 'notificacoes.completed.msg', params: { servico: 'Limpeza de pele' }, dt: appt.dataHora },
     });
   });
 
@@ -27,13 +27,13 @@ describe('avisoDeStatus', () => {
     const a = avisoDeStatus(appt, 'pagar', 150);
     expect(a.tipo).toBe('pagamento');
     expect(a.mensagem).toBe(`Pagamento do atendimento de Limpeza de pele em 07/12 às 14:30 registrado. Valor: ${moeda(150)}.`);
-    expect(a.metadata).toMatchObject({ valor: 150, i18n: { msgKey: 'notif.payment.msg', valor: 150 } });
+    expect(a.metadata).toMatchObject({ valor: 150, i18n: { msgKey: 'notificacoes.payment.msg', valor: 150 } });
   });
 
   it('pagamento sem valor usa a mensagem sem valor', () => {
     const a = avisoDeStatus(appt, 'pagar');
     expect(a.mensagem).toBe('Pagamento do atendimento de Limpeza de pele em 07/12 às 14:30 registrado.');
-    expect(a.metadata).toMatchObject({ i18n: { msgKey: 'notif.payment.msgNoValue' } });
+    expect(a.metadata).toMatchObject({ i18n: { msgKey: 'notificacoes.payment.msgNoValue' } });
     expect(a.metadata).not.toHaveProperty('valor');
   });
 

@@ -54,10 +54,10 @@ export default function ServicosPage() {
             {!showSearch ? (
               <PageHeader
                 back={() => navigate('/clinicas')}
-                title={nomeComercial || t('nav.servicos')}
+                title={nomeComercial || t('navegacao.servicos')}
                 className="mb-0 flex-1 border-0 pb-0"
                 actions={
-                  <button type="button" onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('cli.svcs.search')}>
+                  <button type="button" onClick={toggleSearch} className="icon-btn press -mr-2" aria-label={t('appCliente.svcs.search')}>
                     <Search className="h-5 w-5" />
                   </button>
                 }
@@ -69,9 +69,9 @@ export default function ServicosPage() {
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder={t('cli.svcs.searchPlaceholder')}
+                  placeholder={t('appCliente.svcs.searchPlaceholder')}
                 />
-                <button type="button" onClick={toggleSearch} aria-label={t('cli.svcs.closeSearch')}>
+                <button type="button" onClick={toggleSearch} aria-label={t('appCliente.svcs.closeSearch')}>
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -123,11 +123,11 @@ export default function ServicosPage() {
           className="sticky top-16 z-10 border-b bg-bg border-accent/10"
         >
           <nav className="no-scrollbar fade-x mx-auto flex max-w-3xl items-center justify-between gap-3 overflow-x-auto px-4 md:px-6">
-            <TabItem label={t('cli.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
-            <TabItem label={t('cli.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
-            <TabItem label={t('cli.svcs.tabTeam')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
-            <TabItem label={t('cli.svcs.tabPackages')} active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
-            <TabItem label={t('cli.svcs.tabReviews')} active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
+            <TabItem label={t('appCliente.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
+            <TabItem label={t('appCliente.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
+            <TabItem label={t('appCliente.svcs.tabTeam')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
+            <TabItem label={t('appCliente.svcs.tabPackages')} active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
+            <TabItem label={t('appCliente.svcs.tabReviews')} active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
           </nav>
         </div>
 

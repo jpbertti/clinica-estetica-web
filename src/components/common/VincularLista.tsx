@@ -103,9 +103,9 @@ export function VincularLista({
           <section className="mt-8">
             <div className="mb-4 flex items-end gap-3">
               <div className="min-w-0 flex-1">
-                <p className="eyebrow">{t('vinc.eyebrow')}</p>
+                <p className="eyebrow">{t('vincular.eyebrow')}</p>
                 <h2 className="font-display text-xl font-bold text-primary md:text-2xl">
-                  {marcados} {t('vinc.of')} {itens.length} {itens.length === 1 ? nomeUm : nomeVarios}
+                  {marcados} {t('vincular.of')} {itens.length} {itens.length === 1 ? nomeUm : nomeVarios}
                 </h2>
               </div>
               {filtrados.length > 0 && (
@@ -114,7 +114,7 @@ export function VincularLista({
                   onClick={alternarTodos}
                   className="shrink-0 pb-1 text-sm font-semibold text-accent hover:underline"
                 >
-                  {todosMarcados ? t('vinc.clearAll') : t('vinc.selectAll')}
+                  {todosMarcados ? t('vincular.clearAll') : t('vincular.selectAll')}
                 </button>
               )}
             </div>
@@ -152,10 +152,10 @@ export function VincularLista({
 
       <StickyActionBar>
         <Button variant="cancel" onClick={onCancel} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={onSave} loading={saving} disabled={loading}>
-          {t('vinc.saveLinks')}
+          {t('vincular.saveLinks')}
         </Button>
       </StickyActionBar>
     </div>

@@ -32,7 +32,7 @@ export function AuthLayout({
     <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-2">
       <div className="flex min-h-dvh flex-col px-4 pb-6 pt-6 md:px-6">
         <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
-          <Link to="/" aria-label={t('auth.home')}>
+          <Link to="/" aria-label={t('autenticacao.home')}>
             <img loading="eager" decoding="async" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
           </Link>
           <LanguageSwitcher />

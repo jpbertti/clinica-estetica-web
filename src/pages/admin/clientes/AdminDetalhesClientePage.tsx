@@ -65,7 +65,7 @@ export default function AdminDetalhesClientePage() {
   const packageAmount = (pkg: PacoteContratadoModel) => packageContractAmount(pkg);
 
   if (loading) return <Loading variant="detalhe" linhas={4} />;
-  if (!client) return <EmptyState title={t('clidet.notFound')} />;
+  if (!client) return <EmptyState title={t('clienteDetalhe.notFound')} />;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -80,11 +80,11 @@ export default function AdminDetalhesClientePage() {
         <div className="min-w-0 flex-1">
           {client.criadoEm && (
             <p className="text-sm text-ink-muted">
-              {t('clidet.clientSince')} <span className="num">{dataBR(client.criadoEm)}</span>
+              {t('clienteDetalhe.clientSince')} <span className="num">{dataBR(client.criadoEm)}</span>
             </p>
           )}
-          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? mascaraTelefone(client.telefone) : (client.email || t('common.semContato'))}</p>
-          {client.ativo === false && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? mascaraTelefone(client.telefone) : (client.email || t('comum.semContato'))}</p>
+          {client.ativo === false && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
         </div>
       </div>
 
@@ -94,18 +94,18 @@ export default function AdminDetalhesClientePage() {
         value={tab}
         onChange={(aba) => dispatch({ type: 'aba', tab: aba })}
         items={[
-          { id: 'info', label: t('clidet.tabInfo'), icon: <UserIcon className="h-4 w-4" /> },
-          { id: 'agendamentos', label: t('nav.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
-          { id: 'produtos', label: t('nav.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
-          { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-          { id: 'avaliacoes', label: t('dash.reviews'), icon: <Star className="h-4 w-4" /> },
-          { id: 'prontuario', label: t('clidet.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
-          { id: 'termos', label: t('clidet.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
-          { id: 'fotos', label: t('clidet.tabFotos'), icon: <Images className="h-4 w-4" /> },
-          { id: 'fidelidade', label: t('nav.fidelidade'), icon: <Coins className="h-4 w-4" /> },
+          { id: 'info', label: t('clienteDetalhe.tabInfo'), icon: <UserIcon className="h-4 w-4" /> },
+          { id: 'agendamentos', label: t('navegacao.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
+          { id: 'produtos', label: t('navegacao.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
+          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+          { id: 'avaliacoes', label: t('painel.reviews'), icon: <Star className="h-4 w-4" /> },
+          { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
+          { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Images className="h-4 w-4" /> },
+          { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Coins className="h-4 w-4" /> },
           // Quem abriu o prontuário: só o admin vê (LGPD).
           ...(!isProf && isAdmin()
-            ? [{ id: 'acessos' as const, label: t('clidet.tabAcessos'), icon: <ShieldCheck className="h-4 w-4" /> }]
+            ? [{ id: 'acessos' as const, label: t('clienteDetalhe.tabAcessos'), icon: <ShieldCheck className="h-4 w-4" /> }]
             : []),
         ]}
       />

@@ -29,7 +29,7 @@ export default function ClienteTermoPage() {
     termosAssinadosRepo
       .getById(termoId)
       .then((r) => { if (!cancel) setTermo(r); })
-      .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('cli.termoView.loadError'))); })
+      .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('appCliente.termoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [termoId, t]);
@@ -37,7 +37,7 @@ export default function ClienteTermoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={termo?.titulo ?? t('cli.termoView.title')} className="mb-0" />
+        <PageHeader back title={termo?.titulo ?? t('appCliente.termoView.title')} className="mb-0" />
 
         {loading ? (
           <div className="space-y-4 py-6">
@@ -46,38 +46,38 @@ export default function ClienteTermoPage() {
           </div>
         ) : !termo ? (
           <div className="py-6">
-            <EmptyState icon={<FileSignature />} title={t('cli.termoView.notFound')} />
+            <EmptyState icon={<FileSignature />} title={t('appCliente.termoView.notFound')} />
           </div>
         ) : (
           <div className="space-y-8 py-6">
             <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {termo.servicoNome && (
-                <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={termo.servicoNome} destaque />
+                <LinhaResumo icone={<Sparkles />} label={t('comum.atendimento')} valor={termo.servicoNome} destaque />
               )}
               {termo.profissionalNome && (
-                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={termo.profissionalNome} destaque />
+                <LinhaResumo icone={<UserRound />} label={t('comum.profissional')} valor={termo.profissionalNome} destaque />
               )}
               <LinhaResumo
                 icone={<PenLine />}
-                label={t('cli.termoView.signedAt')}
+                label={t('appCliente.termoView.signedAt')}
                 valor={dataHoraCurta(termo.assinadoEm, lang)}
                 num
               />
             </div>
 
             <section>
-              <p className="eyebrow">{t('cli.termoView.docEyebrow')}</p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.termoView.docTitle')}</h2>
+              <p className="eyebrow">{t('appCliente.termoView.docEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.termoView.docTitle')}</h2>
               <article className="mt-4 rounded-2xl bg-bg-card p-5 shadow-card md:p-8">
                 <div className="whitespace-pre-wrap text-base leading-relaxed text-ink">{termo.conteudoSnapshot}</div>
 
                 <div className="mt-8 border-t border-divider pt-6">
-                  <p className="eyebrow-sm">{t('cli.termoView.signatureAlt')}</p>
+                  <p className="eyebrow-sm">{t('appCliente.termoView.signatureAlt')}</p>
                   <img
                     loading="lazy"
                     decoding="async"
                     src={termo.assinaturaImagem}
-                    alt={t('cli.termoView.signatureAlt')}
+                    alt={t('appCliente.termoView.signatureAlt')}
                     className="mt-2 h-24 max-w-full object-contain"
                   />
                   <p className="mt-1 max-w-xs border-t border-ink/40 pt-2 text-base font-semibold text-ink">
@@ -88,7 +88,7 @@ export default function ClienteTermoPage() {
             </section>
 
             <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
-              {t('apd.print')}
+              {t('agendamentoDetalhe.print')}
             </Button>
           </div>
         )}

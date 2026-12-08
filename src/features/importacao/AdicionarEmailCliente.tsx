@@ -32,11 +32,11 @@ export function AdicionarEmailCliente({
     try {
       const limpo = email.trim().toLowerCase();
       await clientsRepo.definirEmail(clinicaId, clienteId, limpo);
-      toast.success(t('clidet.emailSaved'));
+      toast.success(t('clienteDetalhe.emailSaved'));
       onSalvo(limpo);
       setAberto(false);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSalvando(false);
     }
@@ -45,32 +45,32 @@ export function AdicionarEmailCliente({
   return (
     <>
       <Button variant="outline" size="sm" leftIcon={<Mail className="h-4 w-4" />} onClick={() => setAberto(true)}>
-        {t('clidet.addEmail')}
+        {t('clienteDetalhe.addEmail')}
       </Button>
       <Modal
         open={aberto}
         onClose={() => setAberto(false)}
-        title={t('clidet.addEmail')}
+        title={t('clienteDetalhe.addEmail')}
         size="sm"
         footer={
           <>
             <Button variant="cancel" onClick={() => setAberto(false)} disabled={salvando}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button onClick={salvar} loading={salvando} disabled={!valido}>
-              {t('common.salvar')}
+              {t('comum.salvar')}
             </Button>
           </>
         }
       >
-        <p className="mb-4 text-sm text-ink-muted">{t('clidet.addEmailHint')}</p>
+        <p className="mb-4 text-sm text-ink-muted">{t('clienteDetalhe.addEmailHint')}</p>
         <Input
-          label={t('prof.perfil.email')}
+          label={t('profissional.perfil.email')}
           type="email"
           inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          error={email && !valido ? t('common.invalidEmail') : undefined}
+          error={email && !valido ? t('comum.invalidEmail') : undefined}
         />
       </Modal>
     </>

@@ -13,11 +13,11 @@ import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
 
-const PERFIL: NavItem = { to: '/profissional/perfil', label: 'nav.perfil', icon: User };
+const PERFIL: NavItem = { to: '/profissional/perfil', label: 'navegacao.perfil', icon: User };
 const ITENS: NavItem[] = [
-  { to: '/profissional/inicio', label: 'nav.inicio', icon: Home },
-  { to: '/profissional/agenda', label: 'nav.agenda', icon: CalendarDays },
-  { to: '/profissional/relatorios', label: 'nav.relatorios', icon: BarChart3 },
+  { to: '/profissional/inicio', label: 'navegacao.inicio', icon: Home },
+  { to: '/profissional/agenda', label: 'navegacao.agenda', icon: CalendarDays },
+  { to: '/profissional/relatorios', label: 'navegacao.relatorios', icon: BarChart3 },
   PERFIL,
 ];
 
@@ -44,7 +44,7 @@ export function ProfissionalShell() {
       marca={{
         logo: <Avatar src={userAvatarUrl} name={userNome} size={40} />,
         titulo: userNome ?? '',
-        subtitulo: t('prof.role'),
+        subtitulo: t('profissional.role'),
       }}
       titulo={nomeComercial}
       acoes={
@@ -64,8 +64,8 @@ export function ProfissionalShell() {
           <button type="button"
             onClick={() => navigate('/profissional/novo-agendamento')}
             className="press fixed bottom-[calc(var(--bottom-nav-h,0px)+1.5rem)] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-elev hover:opacity-90"
-            title={t('prof.novoAgendamento')}
-            aria-label={t('prof.novoAgendamento')}
+            title={t('profissional.novoAgendamento')}
+            aria-label={t('profissional.novoAgendamento')}
           >
             <Plus className="h-6 w-6" />
           </button>

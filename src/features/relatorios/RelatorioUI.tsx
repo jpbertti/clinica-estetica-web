@@ -24,29 +24,29 @@ export function OperationalView({ report }: { report: OperationalReport | null }
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={tr('reldet.op.inPeriod')}
+        label={tr('relatorioDetalhe.op.inPeriod')}
         value={String(total)}
         partes={[
-          { label: tr('reldet.op.completed'), value: String(report.concluidos) },
-          { label: tr('reldet.op.canceled'), value: String(report.cancelados) },
-          { label: tr('reldet.op.noShows'), value: String(report.ausentes) },
+          { label: tr('relatorioDetalhe.op.completed'), value: String(report.concluidos) },
+          { label: tr('relatorioDetalhe.op.canceled'), value: String(report.cancelados) },
+          { label: tr('relatorioDetalhe.op.noShows'), value: String(report.ausentes) },
         ]}
       />
 
-      <Secao eyebrow={tr('reldet.op.howEyebrow')} titulo={tr('reldet.op.ratesTitle')}>
+      <Secao eyebrow={tr('relatorioDetalhe.op.howEyebrow')} titulo={tr('relatorioDetalhe.op.ratesTitle')}>
         {total === 0 ? (
-          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <Taxa
-              nome={tr('reldet.op.cancels')}
-              detalhe={tr('reldet.op.ofTotal', { n: report.cancelados, total })}
+              nome={tr('relatorioDetalhe.op.cancels')}
+              detalhe={tr('relatorioDetalhe.op.ofTotal', { n: report.cancelados, total })}
               pct={report.taxaCancelamento}
               cor="bg-status-error"
             />
             <Taxa
-              nome={tr('reldet.op.noShows')}
-              detalhe={tr('reldet.op.ofTotal', { n: report.ausentes, total })}
+              nome={tr('relatorioDetalhe.op.noShows')}
+              detalhe={tr('relatorioDetalhe.op.ofTotal', { n: report.ausentes, total })}
               pct={report.taxaAusencia}
               cor="bg-status-warning"
             />
@@ -54,16 +54,16 @@ export function OperationalView({ report }: { report: OperationalReport | null }
         )}
       </Secao>
 
-      <Secao eyebrow={tr('reldet.inPeriod')} titulo={tr('reldet.op.apptsByDay')}>
+      <Secao eyebrow={tr('relatorioDetalhe.inPeriod')} titulo={tr('relatorioDetalhe.op.apptsByDay')}>
         {report.agendamentosPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
               dados={report.agendamentosPorDia.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
-              nome={tr('reldet.appointments')}
+              nome={tr('relatorioDetalhe.appointments')}
               inteiros
-              titulo={tr('reldet.op.apptsByDay')}
+              titulo={tr('relatorioDetalhe.op.apptsByDay')}
             />
           </Grafico>
         )}
@@ -115,30 +115,30 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
   const destacaDia = diasPico.length < report.dadosPorDiaSemana.filter((d) => d.count > 0).length;
   const fmtHora = (h: number) => `${String(h).padStart(2, '0')}h`;
   const valorHora =
-    horasPico.length === 0 ? tr('common.semDados')
+    horasPico.length === 0 ? tr('comum.semDados')
       : horasPico.length === 1 ? fmtHora(horasPico[0].hour)
-        : tr('reldet.peak.tiedHours', { n: horasPico.length });
+        : tr('relatorioDetalhe.peak.tiedHours', { n: horasPico.length });
   const valorDia =
-    diasPico.length === 0 ? tr('common.semDados')
+    diasPico.length === 0 ? tr('comum.semDados')
       : diasPico.length <= 3
         ? new Intl.ListFormat(lang, { type: 'conjunction' }).format(
             diasPico.map((d, i) => (i === 0 ? diaPorExtenso(d.weekday, lang) : diaPorExtenso(d.weekday, lang).toLowerCase())),
           )
-        : tr('reldet.peak.tiedDays', { n: diasPico.length });
+        : tr('relatorioDetalhe.peak.tiedDays', { n: diasPico.length });
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={horasPico.length > 1 ? tr('reldet.peak.busiestHours') : tr('reldet.peak.busiestHour')}
+        label={horasPico.length > 1 ? tr('relatorioDetalhe.peak.busiestHours') : tr('relatorioDetalhe.peak.busiestHour')}
         value={valorHora}
         partes={[
-          { label: diasPico.length > 1 ? tr('reldet.peak.busiestDays') : tr('reldet.peak.busiestDay'), value: valorDia },
-          { label: tr('reldet.appointments'), value: String(total) },
+          { label: diasPico.length > 1 ? tr('relatorioDetalhe.peak.busiestDays') : tr('relatorioDetalhe.peak.busiestDay'), value: valorDia },
+          { label: tr('relatorioDetalhe.appointments'), value: String(total) },
         ]}
       />
 
-      <Secao eyebrow={tr('reldet.peak.dayEyebrow')} titulo={tr('reldet.peak.byHour')}>
+      <Secao eyebrow={tr('relatorioDetalhe.peak.dayEyebrow')} titulo={tr('relatorioDetalhe.peak.byHour')}>
         {hourly.length === 0 ? (
-          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -147,18 +147,18 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
                 valor: h.count,
                 cor: destacaHora && h.count === maxHora ? COLOR_ACCENT : COLOR_PRIMARY,
               }))}
-              nome={tr('reldet.appointments')}
+              nome={tr('relatorioDetalhe.appointments')}
               inteiros
-              titulo={tr('reldet.peak.byHour')}
+              titulo={tr('relatorioDetalhe.peak.byHour')}
             />
-            <p className="mt-2 text-sm text-ink-muted">{tr(destacaHora ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
+            <p className="mt-2 text-sm text-ink-muted">{tr(destacaHora ? 'relatorioDetalhe.peak.goldHint' : 'relatorioDetalhe.peak.tieHint')}</p>
           </Grafico>
         )}
       </Secao>
 
-      <Secao eyebrow={tr('reldet.peak.weekEyebrow')} titulo={tr('reldet.peak.byWeekday')}>
+      <Secao eyebrow={tr('relatorioDetalhe.peak.weekEyebrow')} titulo={tr('relatorioDetalhe.peak.byWeekday')}>
         {maxDia === 0 ? (
-          <EmptyState variant="compact" title={tr('reldet.noDataPeriod')} />
+          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -167,11 +167,11 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
                 valor: d.count,
                 cor: destacaDia && d.count === maxDia ? COLOR_ACCENT : COLOR_PRIMARY,
               }))}
-              nome={tr('reldet.appointments')}
+              nome={tr('relatorioDetalhe.appointments')}
               inteiros
-              titulo={tr('reldet.peak.byWeekday')}
+              titulo={tr('relatorioDetalhe.peak.byWeekday')}
             />
-            <p className="mt-2 text-sm text-ink-muted">{tr(destacaDia ? 'reldet.peak.goldHint' : 'reldet.peak.tieHint')}</p>
+            <p className="mt-2 text-sm text-ink-muted">{tr(destacaDia ? 'relatorioDetalhe.peak.goldHint' : 'relatorioDetalhe.peak.tieHint')}</p>
           </Grafico>
         )}
       </Secao>
@@ -222,7 +222,7 @@ export function Breakdown({
 }) {
   const tr = useT();
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <EmptyState variant="compact" title={tr('reldet.noData')} />;
+  if (entries.length === 0) return <EmptyState variant="compact" title={tr('relatorioDetalhe.noData')} />;
   const total = entries.reduce((acc, [, v]) => acc + v, 0);
   return (
     <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">

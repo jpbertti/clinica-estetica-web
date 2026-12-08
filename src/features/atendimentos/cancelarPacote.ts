@@ -6,9 +6,9 @@ type T = (key: string, params?: Record<string, string | number>) => string;
 /** Texto para o erro devolvido pela RPC cliente_cancelar_pacote. */
 export function erroCancelarPacote(t: T, e: unknown): string {
   const code = (e as { code?: string } | null)?.code;
-  if (code === 'sessoes_realizadas') return t('cli.pkg.errSessions');
-  if (code === 'status_invalido') return t('cli.pkg.errStatus');
-  return t('cli.pkg.cancelError');
+  if (code === 'sessoes_realizadas') return t('appCliente.pkg.errSessions');
+  if (code === 'status_invalido') return t('appCliente.pkg.errStatus');
+  return t('appCliente.pkg.cancelError');
 }
 
 /**
@@ -17,5 +17,5 @@ export function erroCancelarPacote(t: T, e: unknown): string {
  */
 export async function cancelarPacoteDaCliente(t: T, contratoId: string): Promise<void> {
   const { pago } = await packagesRepo.cancelarPeloCliente(contratoId);
-  toast.success(pago ? t('cli.pkg.cancelledPaid') : t('cli.pkg.cancelled'));
+  toast.success(pago ? t('appCliente.pkg.cancelledPaid') : t('appCliente.pkg.cancelled'));
 }

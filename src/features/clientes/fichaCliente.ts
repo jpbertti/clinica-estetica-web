@@ -29,13 +29,13 @@ export const abaInicial = (queryTab: string | null): AbaFicha =>
   queryTab === 'prontuario' || queryTab === 'termos' || queryTab === 'fotos' ? queryTab : 'info';
 
 const FORMA_KEY: Record<string, string> = {
-  dinheiro: 'forma.dinheiro',
-  pix: 'forma.pix',
-  cartao_credito: 'forma.cartao_credito',
-  cartao_debito: 'forma.cartao_debito',
-  convenio: 'forma.convenio',
-  transferencia: 'forma.transferencia',
-  outro: 'forma.outro',
+  dinheiro: 'formaPagamento.dinheiro',
+  pix: 'formaPagamento.pix',
+  cartao_credito: 'formaPagamento.cartao_credito',
+  cartao_debito: 'formaPagamento.cartao_debito',
+  convenio: 'formaPagamento.convenio',
+  transferencia: 'formaPagamento.transferencia',
+  outro: 'formaPagamento.outro',
 };
 
 const STATUS_KEY: Record<string, string> = {
@@ -56,10 +56,10 @@ export const statusLabel = (t: (k: string) => string, s: string) => (STATUS_KEY[
 /** Pacote: em uso verde, concluído azul, cancelado vermelho (como em Meus pacotes). */
 export const situacaoPacote = (s: string): { tom: TomStatus; chave: string } =>
   s === 'cancelado'
-    ? { tom: 'error', chave: 'cli.pkg.statusCancelled' }
+    ? { tom: 'error', chave: 'appCliente.pkg.statusCancelled' }
     : s === 'finalizado' || s === 'concluido'
-      ? { tom: 'info', chave: 'cli.pkg.statusDone' }
-      : { tom: 'success', chave: 'cli.pkg.statusInUse' };
+      ? { tom: 'info', chave: 'appCliente.pkg.statusDone' }
+      : { tom: 'success', chave: 'appCliente.pkg.statusInUse' };
 
 /** Fração de sessões feitas (0 a 1); pacote sem sessões conta como 0. */
 export const progressoPacote = (pkg: Pick<PacoteContratadoModel, 'sessoesTotais' | 'sessoesRealizadas'>) =>

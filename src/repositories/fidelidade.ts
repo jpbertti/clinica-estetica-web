@@ -215,7 +215,7 @@ export const fidelidadeRepo = {
     return rows
       .map((r) => ({
         clinicaId: r.clinica_id,
-        clinicaNome: nameById.get(r.clinica_id) ?? t('common.clinica'),
+        clinicaNome: nameById.get(r.clinica_id) ?? t('comum.clinica'),
         saldo: Number(r.saldo ?? 0),
       }))
       .sort((a, b) => b.saldo - a.saldo);

@@ -42,43 +42,43 @@ export default function AdminConfiguracoesPage() {
 
   return (
     <div>
-      <PageHeader title={t('nav.configuracoes')} />
+      <PageHeader title={t('navegacao.configuracoes')} />
 
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-8">
-          <MenuList grupo={t('cfg.grpClinic')}>
+          <MenuList grupo={t('configuracoes.grpClinic')}>
             <MenuItem
               icone={config.logoUrl ? <img loading="lazy" decoding="async" src={config.logoUrl} alt="" /> : <Building2 />}
-              titulo={t('cfg.dataTitle')}
-              descricao={config.nomeComercial ? [config.nomeComercial, endereco].filter(Boolean).join(' · ') : t('cfg.dataSub')}
+              titulo={t('configuracoes.dataTitle')}
+              descricao={config.nomeComercial ? [config.nomeComercial, endereco].filter(Boolean).join(' · ') : t('configuracoes.dataSub')}
               onClick={() => navigate('/admin/configuracoes/dados')}
             />
-            <MenuItem icone={<Info />} titulo={t('cfg.scDetails')} descricao={t('cfg.scDetailsSub')} onClick={() => navigate('/admin/configuracoes/detalhes')} />
-            <MenuItem icone={<Clock />} titulo={t('cfg.scHours')} descricao={t('cfg.scHoursSub')} onClick={() => navigate('/admin/horarios')} />
+            <MenuItem icone={<Info />} titulo={t('configuracoes.scDetails')} descricao={t('configuracoes.scDetailsSub')} onClick={() => navigate('/admin/configuracoes/detalhes')} />
+            <MenuItem icone={<Clock />} titulo={t('configuracoes.scHours')} descricao={t('configuracoes.scHoursSub')} onClick={() => navigate('/admin/horarios')} />
           </MenuList>
 
-          <MenuList grupo={t('cfg.grpMoney')}>
-            <MenuItem icone={<CreditCard />} titulo={t('cfg.scPayments')} descricao={t('cfg.scPaymentsSub')} onClick={() => navigate('/admin/configuracoes/pagamentos')} />
-            <MenuItem icone={<DollarSign />} titulo={t('cfg.scFees')} descricao={t('cfg.scFeesSub')} onClick={() => navigate('/admin/configuracoes/taxas')} />
-            <MenuItem icone={<FileCheck2 />} titulo={t('cfg.scNfse')} descricao={t('cfg.scNfseSub')} onClick={() => navigate('/admin/configuracoes/nfse')} />
+          <MenuList grupo={t('configuracoes.grpMoney')}>
+            <MenuItem icone={<CreditCard />} titulo={t('configuracoes.scPayments')} descricao={t('configuracoes.scPaymentsSub')} onClick={() => navigate('/admin/configuracoes/pagamentos')} />
+            <MenuItem icone={<DollarSign />} titulo={t('configuracoes.scFees')} descricao={t('configuracoes.scFeesSub')} onClick={() => navigate('/admin/configuracoes/taxas')} />
+            <MenuItem icone={<FileCheck2 />} titulo={t('configuracoes.scNfse')} descricao={t('configuracoes.scNfseSub')} onClick={() => navigate('/admin/configuracoes/nfse')} />
           </MenuList>
 
-          <MenuList grupo={t('cfg.grpClients')}>
-            <MenuItem icone={<Tag />} titulo={t('promo.title')} descricao={t('cfg.scPromosSub')} onClick={() => navigate('/admin/promocoes')} />
-            <MenuItem icone={<Gift />} titulo={t('nav.fidelidade')} descricao={t('cfg.scFidelidadeSub')} onClick={() => navigate('/admin/fidelidade')} />
+          <MenuList grupo={t('configuracoes.grpClients')}>
+            <MenuItem icone={<Tag />} titulo={t('promocoes.title')} descricao={t('configuracoes.scPromosSub')} onClick={() => navigate('/admin/promocoes')} />
+            <MenuItem icone={<Gift />} titulo={t('navegacao.fidelidade')} descricao={t('configuracoes.scFidelidadeSub')} onClick={() => navigate('/admin/fidelidade')} />
           </MenuList>
         </div>
 
         <div className="flex flex-col gap-8">
-          <MenuList grupo={t('cfg.grpRecords')}>
-            <MenuItem icone={<FileText />} titulo={t('cfg.scFichas')} descricao={t('cfg.scFichasSub')} onClick={() => navigate('/admin/modelos-ficha')} />
-            <MenuItem icone={<FileSignature />} titulo={t('cfg.scTermos')} descricao={t('cfg.scTermosSub')} onClick={() => navigate('/admin/modelos-termo')} />
-            <MenuItem icone={<Images />} titulo={t('cfg.scFotos')} descricao={t('cfg.scFotosSub')} onClick={() => navigate('/admin/clientes')} />
+          <MenuList grupo={t('configuracoes.grpRecords')}>
+            <MenuItem icone={<FileText />} titulo={t('configuracoes.scFichas')} descricao={t('configuracoes.scFichasSub')} onClick={() => navigate('/admin/modelos-ficha')} />
+            <MenuItem icone={<FileSignature />} titulo={t('configuracoes.scTermos')} descricao={t('configuracoes.scTermosSub')} onClick={() => navigate('/admin/modelos-termo')} />
+            <MenuItem icone={<Images />} titulo={t('configuracoes.scFotos')} descricao={t('configuracoes.scFotosSub')} onClick={() => navigate('/admin/clientes')} />
           </MenuList>
 
-          <MenuList grupo={t('cfg.grpAccount')}>
-            <MenuItem icone={<Receipt />} titulo={t('cfg.scPlan')} descricao={t('cfg.scPlanSub')} onClick={() => navigate('/admin/assinatura')} />
-            <MenuItem icone={<KeyRound />} titulo={t('prof.perfil.changePassword')} descricao={t('cfg.scPasswordSub')} onClick={() => navigate('/alterar-senha')} />
+          <MenuList grupo={t('configuracoes.grpAccount')}>
+            <MenuItem icone={<Receipt />} titulo={t('configuracoes.scPlan')} descricao={t('configuracoes.scPlanSub')} onClick={() => navigate('/admin/assinatura')} />
+            <MenuItem icone={<KeyRound />} titulo={t('profissional.perfil.changePassword')} descricao={t('configuracoes.scPasswordSub')} onClick={() => navigate('/alterar-senha')} />
           </MenuList>
         </div>
       </div>

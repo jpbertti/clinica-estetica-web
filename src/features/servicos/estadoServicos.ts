@@ -8,10 +8,10 @@ export type SortBy = 'Popularidade' | 'Preço: Menor' | 'Preço: Maior' | 'A-Z';
 export const SORT_OPCOES: SortBy[] = ['Popularidade', 'Preço: Menor', 'Preço: Maior', 'A-Z'];
 
 export const SORT_KEY: Record<SortBy, string> = {
-  'Popularidade': 'cli.svcs.sortPopular',
-  'Preço: Menor': 'cli.svcs.sortPriceLow',
-  'Preço: Maior': 'cli.svcs.sortPriceHigh',
-  'A-Z': 'cli.svcs.sortAZ',
+  'Popularidade': 'appCliente.svcs.sortPopular',
+  'Preço: Menor': 'appCliente.svcs.sortPriceLow',
+  'Preço: Maior': 'appCliente.svcs.sortPriceHigh',
+  'A-Z': 'appCliente.svcs.sortAZ',
 };
 
 /** Teto do filtro de preço: no teto, o filtro não corta nada. */

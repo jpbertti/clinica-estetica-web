@@ -39,11 +39,11 @@ export default function AdminProfessionalWorkingHoursPage() {
         setRows(
           semanaExpediente(workRows ?? [], clinica).map((l) => ({
             ...l,
-            travado: clinicDays.size > 0 && !clinicDays.has(l.diaSemana) ? t('prof.config.clinicClosed') : null,
+            travado: clinicDays.size > 0 && !clinicDays.has(l.diaSemana) ? t('profissional.config.clinicClosed') : null,
           })),
         );
       } catch (e) {
-        toast.error(humanizeError(e, t('pacf.loadError')));
+        toast.error(humanizeError(e, t('pacoteForm.loadError')));
       } finally {
         setLoading(false);
       }
@@ -52,12 +52,12 @@ export default function AdminProfessionalWorkingHoursPage() {
 
   const handleSave = async () => {
     if (!id || !clinicaAtivaId) {
-      toast.error(t('procf.selectClinic'));
+      toast.error(t('procedimentoForm.selectClinic'));
       return;
     }
     const invalido = diaComHorarioInvalido(rows, t);
     if (invalido) {
-      toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
+      toast.error(`${t('profissional.config.invalidHourPrefix')} ${invalido}.`);
       return;
     }
     setSaving(true);
@@ -67,10 +67,10 @@ export default function AdminProfessionalWorkingHoursPage() {
         clinicaAtivaId,
         rows.map((r) => ({ diaSemana: r.diaSemana, horaInicio: r.inicio, horaFim: r.fim, fechado: !r.ligado || !!r.travado })),
       );
-      toast.success(t('prof.config.hoursSaved'));
+      toast.success(t('profissional.config.hoursSaved'));
       navigate(-1);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -78,16 +78,16 @@ export default function AdminProfessionalWorkingHoursPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate(-1)} title={t('profh.title')} subtitle={prof?.nomeCompleto ?? ''} />
+      <PageHeader back={() => navigate(-1)} title={t('expediente.title')} subtitle={prof?.nomeCompleto ?? ''} />
 
       {loading ? (
         <Loading />
       ) : (
-        <SecaoHorario eyebrow={t('profh.eyebrow')} titulo={t('profh.weekTitle')}>
+        <SecaoHorario eyebrow={t('expediente.eyebrow')} titulo={t('expediente.weekTitle')}>
           <SemanaHorarios
             linhas={rows}
-            rotuloLigado={t('profh.attends')}
-            rotuloDesligado={t('prof.config.notWork')}
+            rotuloLigado={t('expediente.attends')}
+            rotuloDesligado={t('profissional.config.notWork')}
             onChange={(d, patch) => setRows((rs) => rs.map((r) => (r.diaSemana === d ? { ...r, ...patch } : r)))}
           />
         </SecaoHorario>
@@ -96,10 +96,10 @@ export default function AdminProfessionalWorkingHoursPage() {
       {!loading && (
         <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate(-1)} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            {t('prof.config.saveHours')}
+            {t('profissional.config.saveHours')}
           </Button>
         </StickyActionBar>
       )}

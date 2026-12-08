@@ -36,8 +36,8 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     const novos: Erros = {};
-    if (!emailValido(email)) novos.email = t('pwd.invalidEmail');
-    if (!password) novos.senha = t('auth.error.passwordRequired');
+    if (!emailValido(email)) novos.email = t('senha.invalidEmail');
+    if (!password) novos.senha = t('autenticacao.error.passwordRequired');
     setErros(novos);
     if (Object.keys(novos).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -77,8 +77,8 @@ export default function LoginPage() {
         raw.includes('invalid login credentials') ||
         raw.includes('invalid credentials') ||
         raw.includes('senha')
-          ? t('auth.error.invalidCredentials')
-          : humanizeError(err, t('auth.error.generic'));
+          ? t('autenticacao.error.invalidCredentials')
+          : humanizeError(err, t('autenticacao.error.generic'));
       setError(friendly);
     } finally {
       setLoading(false);
@@ -95,10 +95,10 @@ export default function LoginPage() {
     : {};
 
   return (
-    <AuthLayout eyebrow={t('auth.login.eyebrow')} title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+    <AuthLayout eyebrow={t('autenticacao.login.eyebrow')} title={t('autenticacao.login.title')} subtitle={t('autenticacao.login.subtitle')}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <Input
-          label={t('auth.email')}
+          label={t('autenticacao.email')}
           type="email"
           autoComplete="email"
           inputMode="email"
@@ -108,14 +108,14 @@ export default function LoginPage() {
             setErros((x) => ({ ...x, email: undefined }));
             setError(null);
           }}
-          placeholder={t('auth.login.emailPlaceholder')}
+          placeholder={t('autenticacao.login.emailPlaceholder')}
           leftIcon={<Mail className="h-4 w-4" />}
           error={erros.email}
           {...bordaErro}
         />
         <div>
           <CampoSenha
-            label={t('auth.password')}
+            label={t('autenticacao.password')}
             autoComplete="current-password"
             value={password}
             onChange={(e) => {
@@ -123,13 +123,13 @@ export default function LoginPage() {
               setErros((x) => ({ ...x, senha: undefined }));
               setError(null);
             }}
-            placeholder={t('auth.login.passwordPlaceholder')}
+            placeholder={t('autenticacao.login.passwordPlaceholder')}
             error={erros.senha}
             {...bordaErro}
           />
           <div className="mt-2 flex justify-end">
             <Link to="/esqueci-senha" className="link-action text-sm">
-              {t('auth.login.forgot')}
+              {t('autenticacao.login.forgot')}
             </Link>
           </div>
         </div>
@@ -137,21 +137,21 @@ export default function LoginPage() {
         {error && <AuthAviso id="login-erro">{error}</AuthAviso>}
 
         <Button type="submit" size="lg" className="w-full" loading={loading}>
-          {t('auth.login.submit')}
+          {t('autenticacao.login.submit')}
         </Button>
       </form>
 
       <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
         <p>
-          {t('auth.login.noAccount')}{' '}
+          {t('autenticacao.login.noAccount')}{' '}
           <Link to="/cadastro" className="link-action">
-            {t('auth.login.register')}
+            {t('autenticacao.login.register')}
           </Link>
         </p>
         <p>
-          {t('auth.login.ownerQuestion')}{' '}
+          {t('autenticacao.login.ownerQuestion')}{' '}
           <Link to="/cadastro-clinica" className="link-action">
-            {t('auth.login.tryFree')}
+            {t('autenticacao.login.tryFree')}
           </Link>
         </p>
       </div>

@@ -57,9 +57,9 @@ function agruparPorDia(items: Appt[], t: (k: string) => string, lang: Lang): Gru
       const semanaCap = semana.charAt(0).toUpperCase() + semana.slice(1);
       const sobretitulo =
         dia.getTime() === hoje.getTime()
-          ? `${t('cli.today')} · ${semana}`
+          ? `${t('appCliente.today')} · ${semana}`
           : dia.getTime() === amanha.getTime()
-            ? `${t('cli.tomorrow')} · ${semana}`
+            ? `${t('appCliente.tomorrow')} · ${semana}`
             : semanaCap;
       const mesmoAno = d.getFullYear() === hoje.getFullYear();
       const titulo = new Intl.DateTimeFormat(lang, {
@@ -144,7 +144,7 @@ export default function AgendaPage() {
       await refetch();
     } catch (e) {
       // A linha continua como estava; avisa o porquê.
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setUpdating(null);
     }
@@ -156,12 +156,12 @@ export default function AgendaPage() {
 
   return (
     <div className="mx-auto w-full max-w-[44rem] pb-10">
-      <PageHeader back={() => navigate('/inicio')} title={t('cli.agenda.title')} />
+      <PageHeader back={() => navigate('/inicio')} title={t('appCliente.agenda.title')} />
 
       <Tabs<Tab>
         items={[
-          { id: 'proximos', label: t('cli.agenda.upcoming') },
-          { id: 'historico', label: t('cli.agenda.history') },
+          { id: 'proximos', label: t('appCliente.agenda.upcoming') },
+          { id: 'historico', label: t('appCliente.agenda.history') },
         ]}
         value={tab}
         onChange={setTab}
@@ -173,7 +173,7 @@ export default function AgendaPage() {
         ) : grupos.length === 0 ? (
           <EmptyState
             icon={<CalendarDays />}
-            title={tab === 'proximos' ? t('cli.agenda.emptyUpcoming') : t('cli.agenda.emptyHistory')}
+            title={tab === 'proximos' ? t('appCliente.agenda.emptyUpcoming') : t('appCliente.agenda.emptyHistory')}
           />
         ) : (
           <div className="space-y-8">
@@ -201,8 +201,8 @@ export default function AgendaPage() {
 
         {promocoes.length > 0 && (
           <section className="mt-12">
-            <p className="eyebrow">{t('cli.agenda.offerEyebrow')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cli.agenda.specialOffer')}</h2>
+            <p className="eyebrow">{t('appCliente.agenda.offerEyebrow')}</p>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.agenda.specialOffer')}</h2>
             <Carrossel
               promos={promocoes}
               atual={oferta}
@@ -227,9 +227,9 @@ export default function AgendaPage() {
 /* =============== Linha do atendimento =============== */
 
 function rotuloStatus(status: string, t: (k: string) => string) {
-  if (status === 'pendente') return t('cli.agenda.waiting');
-  if (status === 'concluido') return t('apd.statusFinished');
-  if (status === 'ausente' || status === 'no_show') return t('cli.agenda.noShow');
+  if (status === 'pendente') return t('appCliente.agenda.waiting');
+  if (status === 'concluido') return t('agendamentoDetalhe.statusFinished');
+  if (status === 'ausente' || status === 'no_show') return t('appCliente.agenda.noShow');
   return t(`status.${status}`);
 }
 
@@ -265,8 +265,8 @@ function LinhaAgendamento({
   const cancelado = status === 'cancelado' || status === 'ausente' || status === 'no_show';
   const avaliado = !!a.evaluation;
   const titulo = a.sessaoNumero
-    ? `${a.servicoNome ?? t('common.servico')} · ${t('apd.session')} ${a.sessaoNumero}`
-    : a.servicoNome ?? t('common.servico');
+    ? `${a.servicoNome ?? t('comum.servico')} · ${t('agendamentoDetalhe.session')} ${a.sessaoNumero}`
+    : a.servicoNome ?? t('comum.servico');
 
   const avaliar = () => {
     if (avaliado && a.evaluation) {
@@ -285,24 +285,24 @@ function LinhaAgendamento({
     acao = (
       <div className="flex gap-2">
         <Button size="sm" variant="outline" className="flex-1" disabled={updating} onClick={() => onStatus('concluido')}>
-          {t('cli.agenda.attended')}
+          {t('appCliente.agenda.attended')}
         </Button>
         <Button size="sm" variant="outline" className="flex-1" disabled={updating} onClick={() => onStatus('ausente')}>
-          {t('cli.agenda.missed')}
+          {t('appCliente.agenda.missed')}
         </Button>
       </div>
     );
   } else if (cancelado) {
     acao = (
       <button type="button" onClick={() => navigate('/clinicas')} className="link-action text-sm">
-        {t('cli.agenda.bookAgain')}
+        {t('appCliente.agenda.bookAgain')}
       </button>
     );
   } else if (concluido && !isStaff) {
     acao = (
       <button type="button" onClick={avaliar} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary">
         <Star className={cn('h-4 w-4 text-accent-bright', avaliado && 'fill-current')} />
-        {avaliado ? (podeEditarAvaliacao(a) ? t('apd.ratedEdit') : t('apd.rated')) : t('apd.rate')}
+        {avaliado ? (podeEditarAvaliacao(a) ? t('agendamentoDetalhe.ratedEdit') : t('agendamentoDetalhe.rated')) : t('agendamentoDetalhe.rate')}
       </button>
     );
   }
@@ -324,13 +324,13 @@ function LinhaAgendamento({
             {a.pago && !a.caixaId && (
               <Selo className="bg-primary/10 text-primary">
                 <BadgeCheck />
-                {t('apd.paid')}
+                {t('agendamentoDetalhe.paid')}
               </Selo>
             )}
             {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
               <Selo className="bg-soft-gold text-accent">
                 <BadgeCheck />
-                {t('apd.depositPaid')}
+                {t('agendamentoDetalhe.depositPaid')}
               </Selo>
             )}
           </span>
@@ -382,7 +382,7 @@ function Carrossel({
       >
         <span className="absolute inset-0 flex flex-col items-start justify-end p-6 text-left md:p-8">
           <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">
-            {t('cli.agenda.limitedOffer')}
+            {t('appCliente.agenda.limitedOffer')}
           </span>
           <span className="mt-3 font-display text-2xl font-bold text-white md:text-3xl">{item.titulo}</span>
           {item.subtitulo && <span className="mt-1 text-sm text-white/90 md:text-base">{item.subtitulo}</span>}
@@ -396,7 +396,7 @@ function Carrossel({
               type="button"
               onClick={() => onChange((atual - 1 + promos.length) % promos.length)}
               className="grid h-10 w-10 place-items-center rounded-full bg-white/80 shadow-card hover:bg-white"
-              aria-label={t('cli.agenda.prev')}
+              aria-label={t('appCliente.agenda.prev')}
             >
               <ChevronLeft className="h-5 w-5 text-primary" />
             </button>
@@ -404,7 +404,7 @@ function Carrossel({
               type="button"
               onClick={() => onChange((atual + 1) % promos.length)}
               className="grid h-10 w-10 place-items-center rounded-full bg-white/80 shadow-card hover:bg-white"
-              aria-label={t('cli.agenda.next')}
+              aria-label={t('appCliente.agenda.next')}
             >
               <ChevronRight className="h-5 w-5 text-primary" />
             </button>
@@ -415,7 +415,7 @@ function Carrossel({
                 type="button"
                 key={i}
                 onClick={() => onChange(i)}
-                aria-label={`${t('cli.agenda.slide')} ${i + 1}`}
+                aria-label={`${t('appCliente.agenda.slide')} ${i + 1}`}
                 className={cn(
                   'h-1.5 rounded-full transition-[width,background-color]',
                   i === atual ? 'w-6 bg-white' : 'w-1.5 bg-white/60',
@@ -437,12 +437,12 @@ function ResumoAvaliacao({ avaliacao, onClose }: { avaliacao: EvaluationModel | 
     <Modal
       open={!!avaliacao}
       onClose={onClose}
-      title={t('cli.agenda.yourReview')}
+      title={t('appCliente.agenda.yourReview')}
       icon={<Star className="h-5 w-5" />}
       size="md"
       footer={
         <Button className="w-full" onClick={onClose}>
-          {t('common.fechar')}
+          {t('comum.fechar')}
         </Button>
       }
     >
@@ -457,14 +457,14 @@ function ResumoAvaliacao({ avaliacao, onClose }: { avaliacao: EvaluationModel | 
             ))}
           </div>
           <div>
-            <p className="meta-label">{t('cli.agenda.comment')}</p>
+            <p className="meta-label">{t('appCliente.agenda.comment')}</p>
             <p className="mt-2 rounded-2xl bg-bg p-4 text-sm leading-relaxed text-ink">
-              {avaliacao.comentario ?? t('cli.agenda.noWrittenComment')}
+              {avaliacao.comentario ?? t('appCliente.agenda.noWrittenComment')}
             </p>
           </div>
           {avaliacao.fotos && avaliacao.fotos.length > 0 && (
             <div>
-              <p className="meta-label">{t('cli.agenda.sharedPhotos')}</p>
+              <p className="meta-label">{t('appCliente.agenda.sharedPhotos')}</p>
               <div className="no-scrollbar fade-x mt-2 flex gap-2 overflow-x-auto">
                 {avaliacao.fotos.map((url, i) => (
                   <img loading="lazy" decoding="async" key={i} src={url} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />

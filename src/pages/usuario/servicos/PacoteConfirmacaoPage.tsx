@@ -43,7 +43,7 @@ export default function PacoteConfirmacaoPage() {
         const list = await professionalsRepo.listByPackage(pacote.id);
         setProfessionals(list);
       } catch (e) {
-        setError(humanizeError(e, t('bk.loadProfsError')));
+        setError(humanizeError(e, t('reserva.loadProfsError')));
       } finally {
         setLoading(false);
       }
@@ -55,9 +55,9 @@ export default function PacoteConfirmacaoPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<SearchX />}
-        title={t('cli.pkgd.notFound')}
-        description={t('nf.svcDesc')}
-        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+        title={t('appCliente.pkgd.notFound')}
+        description={t('naoEncontrado.svcDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('naoEncontrado.toServices')}</Button>}
       />
     );
   }
@@ -93,7 +93,7 @@ export default function PacoteConfirmacaoPage() {
         },
       });
     } catch (e) {
-      setError(humanizeError(e, t('cli.pkgc.confirmError')));
+      setError(humanizeError(e, t('appCliente.pkgc.confirmError')));
     } finally {
       setSaving(false);
     }
@@ -103,12 +103,12 @@ export default function PacoteConfirmacaoPage() {
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
         <FlowSteps passos={PASSOS_PACOTE} atual="contratar" />
-        <PageHeader back fit title={t('cli.pkgc.title')} className="mb-0" />
+        <PageHeader back fit title={t('appCliente.pkgc.title')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* Resumo do pacote */}
           <section>
-            <p className="eyebrow">{t('cli.pkgc.summaryEyebrow')}</p>
+            <p className="eyebrow">{t('appCliente.pkgc.summaryEyebrow')}</p>
             <div className="mt-2 overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <div className="flex items-center gap-4 px-5 py-4">
                 {pacote.imagemUrl ? (
@@ -127,12 +127,12 @@ export default function PacoteConfirmacaoPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-lg font-bold leading-snug text-primary">{pacote.titulo}</p>
                   <p className="text-sm text-ink-muted">
-                    <span className="num">{pacote.quantidadeSessoes}</span> {t('cli.pkgd.sessions')}
+                    <span className="num">{pacote.quantidadeSessoes}</span> {t('appCliente.pkgd.sessions')}
                   </p>
                 </div>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-divider px-5 py-4">
-                <span className="eyebrow-sm">{t('apd.totalPackage')}</span>
+                <span className="eyebrow-sm">{t('agendamentoDetalhe.totalPackage')}</span>
                 <span className="flex items-baseline gap-2">
                   {promo && (
                     <span className="num text-sm text-ink-muted line-through">{moeda(pacote.valorTotal)}</span>
@@ -147,8 +147,8 @@ export default function PacoteConfirmacaoPage() {
 
           {/* Quem vai atender */}
           <section>
-            <p className="eyebrow">{t('bk.whoAttends')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.pkgc.chooseProf')}</h2>
+            <p className="eyebrow">{t('reserva.whoAttends')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.pkgc.chooseProf')}</h2>
 
             {loading ? (
               <div className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -164,12 +164,12 @@ export default function PacoteConfirmacaoPage() {
               </div>
             ) : professionals.length === 0 ? (
               <div className="mt-4 rounded-2xl bg-bg-card shadow-card">
-                <EmptyState variant="compact" icon={<UserX />} title={t('cli.pkgc.noProfs')} />
+                <EmptyState variant="compact" icon={<UserX />} title={t('appCliente.pkgc.noProfs')} />
               </div>
             ) : (
               <div
                 role="radiogroup"
-                aria-label={t('cli.pkgc.chooseProf')}
+                aria-label={t('appCliente.pkgc.chooseProf')}
                 className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card"
               >
                 {professionals.map((p) => {
@@ -189,7 +189,7 @@ export default function PacoteConfirmacaoPage() {
                       <Avatar src={p.avatarUrl} name={p.nomeCompleto} size={40} />
                       <div className="min-w-0 flex-1">
                         <p className="font-display text-lg font-bold text-primary">{p.nomeCompleto}</p>
-                        <p className="text-sm text-ink-muted">{p.cargo ?? t('bk.specialist')}</p>
+                        <p className="text-sm text-ink-muted">{p.cargo ?? t('reserva.specialist')}</p>
                       </div>
                       <span
                         aria-hidden
@@ -215,10 +215,10 @@ export default function PacoteConfirmacaoPage() {
         {/* Mesma largura da coluna do conteúdo. */}
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
           <p className="text-center text-xs text-ink-muted">
-            {selectedProf ? t('cli.pkgc.finePrint') : t('cli.pkgc.pickProf')}
+            {selectedProf ? t('appCliente.pkgc.finePrint') : t('appCliente.pkgc.pickProf')}
           </p>
           <Button size="lg" className="w-full" disabled={!selectedProf} loading={saving} onClick={confirmar}>
-            {t('cli.pkgc.confirmBtn')}
+            {t('appCliente.pkgc.confirmBtn')}
           </Button>
         </div>
       </StickyActionBar>
