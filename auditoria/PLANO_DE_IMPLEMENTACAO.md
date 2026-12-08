@@ -218,6 +218,14 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 - [ ] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
   - SMTP do Auth (pré-requisito do 1.2)
   - Edge Function `send-email` com modelos: boas-vindas, confirmação de agendamento, recibo, fatura da assinatura, aviso de inadimplência e trial acabando
+  - Feito em 08/12 (a função e os modelos):
+    - `_shared/email/modelos.ts`: os 6 modelos, com validação dos dados, escape no HTML, link só https e data no fuso de São Paulo.
+    - `_shared/email/enviar.ts`: envio pela API do Resend, com `Idempotency-Key` (`chave`) e sem enviar para `@importado.invalid`. As outras funções importam direto.
+    - `send-email`: só chamada interna (service_role ou `CRON_SECRET`). Configuração em `supabase/functions/send-email/README.md`.
+  - Falta:
+    - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`), o secret `RESEND_API_KEY` e o deploy.
+    - Ligar os disparos: boas-vindas no `cadastrar-clinica`; fatura e inadimplência no `asaas-platform-webhook`; recibo no `asaas-webhook`; confirmação de agendamento; trial acabando num cron diário.
+    - SMTP do Auth e modelos de e-mail do Auth com a marca.
 - [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço
   - Emitir depois do pagamento e guardar o PDF e o XML

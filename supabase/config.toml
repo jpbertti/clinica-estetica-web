@@ -55,3 +55,8 @@ verify_jwt = true
 # externos não mandam a chave anon, então não exige JWT. Só responde "ok"/"down".
 [functions.health]
 verify_jwt = false
+
+# send-email: só servidor chama (trigger, cron, outra função) com a service_role
+# no Authorization; o código ainda confere a chave (chamadaInterna).
+[functions.send-email]
+verify_jwt = true
