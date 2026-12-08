@@ -19,7 +19,7 @@ import {
 } from '@/features/mensalidades/mensalidades';
 import { ClinicaMensalidadeModal, LinhaMensalidade } from '@/features/mensalidades/MensalidadesUI';
 import { Destaque, Grafico, Secao } from '@/features/relatorios/RelatorioUI';
-import { currency, dateBR, mesCurto } from '@/utils/format';
+import { moeda, dataBR, mesCurto } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { COLOR_ACCENT } from '@/theme/tokens';
@@ -102,11 +102,11 @@ export default function SuperDashboardPage() {
         <div className="flex flex-col gap-8">
           <Destaque
             label={t('sad.kpi.faturamento')}
-            value={currency(data.kpis.faturamentoPeriodo)}
+            value={moeda(data.kpis.faturamentoPeriodo)}
             partes={[
-              { label: t('sad.kpi.mrr'), value: currency(data.kpis.mrr) },
+              { label: t('sad.kpi.mrr'), value: moeda(data.kpis.mrr) },
               { label: t('sad.kpi.inadimplentes'), value: String(data.kpis.assinaturas.inadimplente) },
-              { label: t('sad.kpi.atRiskLabel'), value: currency(data.kpis.inadimplentesValor) },
+              { label: t('sad.kpi.atRiskLabel'), value: moeda(data.kpis.inadimplentesValor) },
             ]}
           />
 
@@ -135,7 +135,7 @@ export default function SuperDashboardPage() {
             <Grafico>
               <GraficoBarras
                 dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.faturamento }))}
-                formatar={currency}
+                formatar={moeda}
                 rotuloEixo={(m) => mesCurto(m)}
                 titulo={t('sad.chart.faturamento')}
               />
@@ -178,7 +178,7 @@ export default function SuperDashboardPage() {
                         <span className="block text-sm text-ink-muted">
                           {[
                             c.plano ?? t('common.semPlano'),
-                            c.proximoVencimento ? t('sad.dueOn', { data: dateBR(c.proximoVencimento) }) : null,
+                            c.proximoVencimento ? t('sad.dueOn', { data: dataBR(c.proximoVencimento) }) : null,
                           ].filter(Boolean).join(' · ')}
                         </span>
                         <span className="block text-sm text-ink-muted">
@@ -186,8 +186,8 @@ export default function SuperDashboardPage() {
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="num block text-base font-semibold text-ink">{currency(c.faturamento)}</span>
-                        <span className="num block text-sm text-ink-muted">{t('sad.perMonth', { v: currency(c.valorMensal) })}</span>
+                        <span className="num block text-base font-semibold text-ink">{moeda(c.faturamento)}</span>
+                        <span className="num block text-sm text-ink-muted">{t('sad.perMonth', { v: moeda(c.valorMensal) })}</span>
                       </span>
                       <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                     </button>

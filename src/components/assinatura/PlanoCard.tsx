@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import type { CicloCobranca, PlanoModel } from '@/types/models';
 import { Badge } from '@/components/ui/Badge';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -57,18 +57,18 @@ export function PlanoCard({
               {atual && <Badge tone="info">{t('as.currentPlan')}</Badge>}
             </p>
             <p className="shrink-0 text-ink">
-              <span className="num text-xl font-bold">{currency(price.mensal)}</span>
+              <span className="num text-xl font-bold">{moeda(price.mensal)}</span>
               <span className="text-sm text-ink-muted">{t('reg.perMonth')}</span>
             </p>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             {plano.descricao ? <p className="text-sm text-ink-muted">{plano.descricao}</p> : <span />}
-            {hasPromo && <p className="num shrink-0 text-xs text-ink-muted line-through">{currency(price.original!)}</p>}
+            {hasPromo && <p className="num shrink-0 text-xs text-ink-muted line-through">{moeda(price.original!)}</p>}
           </div>
           {cycle !== 'mensal' && (
             <p className="mt-1 text-xs text-ink-muted">
               {cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
-              <span className="num">{currency(total)}</span>
+              <span className="num">{moeda(total)}</span>
             </p>
           )}
           {plano.recursos.length > 0 && (

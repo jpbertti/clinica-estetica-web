@@ -8,7 +8,7 @@ import { adminLogRepo } from '@/repositories/adminLog';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel, ServiceModel } from '@/types/models';
 import { VincularLista } from '@/components/common/VincularLista';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
@@ -87,7 +87,7 @@ export default function AdminVincularServicosPage() {
       itens={services.map((s) => ({
         id: s.id,
         nome: s.nome,
-        apoio: `${s.duracaoMinutos} min · ${currency(s.preco)}`,
+        apoio: `${s.duracaoMinutos} min · ${moeda(s.preco)}`,
         imagemUrl: s.imagemUrl,
       }))}
       icone={<Sparkles />}

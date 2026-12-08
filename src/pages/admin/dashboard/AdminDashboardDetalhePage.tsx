@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Destaque, Secao } from '@/features/relatorios/RelatorioUI';
-import { currency, dataCurta, dataHoraCurta, capitalize, phoneMask } from '@/utils/format';
+import { moeda, dataCurta, dataHoraCurta, capitalizar, mascaraTelefone } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 
@@ -128,7 +128,7 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
   const lang = useI18n((s) => s.lang);
   const soma = (lista: Item[]) => lista.reduce((acc, i) => acc + (i.valor ?? 0), 0);
   const n = (v: number) => v.toLocaleString(lang);
-  const ticket = (lista: Item[]) => currency(lista.length ? soma(lista) / lista.length : 0);
+  const ticket = (lista: Item[]) => moeda(lista.length ? soma(lista) / lista.length : 0);
 
   if (metric === 'fat_total') {
     const proc = items.filter((i) => i.grupo === 'proc');
@@ -136,10 +136,10 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
     return (
       <Destaque
         label={periodo}
-        value={currency(soma(items))}
+        value={moeda(soma(items))}
         partes={[
-          { label: t('admin.detalhe.listProc'), value: currency(soma(proc)) },
-          { label: t('admin.detalhe.cardProd'), value: currency(soma(prod)) },
+          { label: t('admin.detalhe.listProc'), value: moeda(soma(proc)) },
+          { label: t('admin.detalhe.cardProd'), value: moeda(soma(prod)) },
           { label: t('admin.detalhe.entries'), value: n(items.length) },
         ]}
       />
@@ -149,7 +149,7 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
     return (
       <Destaque
         label={periodo}
-        value={currency(soma(items))}
+        value={moeda(soma(items))}
         partes={[
           { label: t(metric === 'fat_produtos' ? 'admin.detalhe.sales' : 'admin.detalhe.listAppts'), value: n(items.length) },
           { label: t('arep.sum.avgTicket'), value: ticket(items) },
@@ -164,11 +164,11 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
         ? [
             { label: t('admin.detalhe.completed'), value: n(items.filter((i) => i.status === 'concluido').length) },
             { label: t('admin.detalhe.canceled'), value: n(items.filter((i) => i.status === 'cancelado').length) },
-            { label: t('admin.detalhe.sumValue'), value: currency(soma(items)) },
+            { label: t('admin.detalhe.sumValue'), value: moeda(soma(items)) },
           ]
         : [
             { label: t('admin.detalhe.listClients'), value: n(clientes) },
-            { label: t('admin.detalhe.sumValue'), value: currency(soma(items)) },
+            { label: t('admin.detalhe.sumValue'), value: moeda(soma(items)) },
           ];
     return <Destaque label={periodo} value={n(items.length)} partes={partes} />;
   }
@@ -209,11 +209,11 @@ function Lista({ eyebrow, titulo, items }: { eyebrow: string; titulo: string; it
                   {it.nota} <Star className="h-4 w-4 fill-current text-accent-bright" aria-hidden />
                 </span>
               ) : it.valor != null ? (
-                <span className="num text-base font-semibold text-ink">{currency(it.valor)}</span>
+                <span className="num text-base font-semibold text-ink">{moeda(it.valor)}</span>
               ) : null}
               {it.status && (
                 <Badge tone={tomStatusAgendamento(it.status)}>
-                  {STATUS_KEY[it.status] ? t(STATUS_KEY[it.status]) : capitalize(it.status)}
+                  {STATUS_KEY[it.status] ? t(STATUS_KEY[it.status]) : capitalizar(it.status)}
                 </Badge>
               )}
               {it.lembrete && <Badge tone={it.lembrete.enviado ? 'success' : 'error'}>{it.lembrete.texto}</Badge>}
@@ -292,7 +292,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       return (await dashboardRepo.listClientesBase(clinicaId)).map((c) => ({
         key: c.id,
         title: c.nome_completo ?? t('common.cliente'),
-        subtitle: [c.telefone && phoneMask(c.telefone), c.email].filter(Boolean).join(' · ') || undefined,
+        subtitle: [c.telefone && mascaraTelefone(c.telefone), c.email].filter(Boolean).join(' · ') || undefined,
       }));
     case 'avaliacoes':
       return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a) => ({
@@ -307,10 +307,10 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       const enviados = metric === 'lembretes_enviados';
       return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l) => ({
         key: l.id,
-        title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && phoneMask(l.telefone)) ?? t('common.cliente'),
+        title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && mascaraTelefone(l.telefone)) ?? t('common.cliente'),
         subtitle: [l.agendamento?.servicos?.nome, l.erro].filter(Boolean).join(' · ') || undefined,
         date: quando(l.criado_em),
-        lembrete: { enviado: enviados, texto: capitalize(String(l.status)) },
+        lembrete: { enviado: enviados, texto: capitalizar(String(l.status)) },
       }));
     }
     case 'fat_procedimentos':

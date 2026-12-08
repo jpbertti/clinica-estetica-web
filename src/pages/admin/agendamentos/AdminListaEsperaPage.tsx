@@ -21,7 +21,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
-import { dateBR, phoneMask } from '@/utils/format';
+import { dataBR, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
@@ -355,14 +355,14 @@ export default function AdminListaEsperaPage() {
                   }
                   rodape={
                     <>
-                      <ItemDado rotulo={t('wl.inQueueSince')} valor={dateBR(i.criadoEm)} />
+                      <ItemDado rotulo={t('wl.inQueueSince')} valor={dataBR(i.criadoEm)} />
                       <Button size="sm" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
                         {t('wl.fit')}
                       </Button>
                     </>
                   }
                 >
-                  {i.clienteTelefone && <p className="num truncate">{phoneMask(i.clienteTelefone)}</p>}
+                  {i.clienteTelefone && <p className="num truncate">{mascaraTelefone(i.clienteTelefone)}</p>}
                   <p className="line-clamp-2 text-ink">
                     {i.servicoNome ?? t('wl.anyService')}
                     {i.profissionalNome ? ` ${t('wl.withProf')} ${i.profissionalNome}` : ''}

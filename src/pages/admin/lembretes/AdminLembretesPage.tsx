@@ -18,7 +18,7 @@ import { remindersRepo, TEMPLATE_PLACEHOLDERS, DEFAULT_TEMPLATE } from '@/reposi
 import type { LembretesConfigModel, LembreteLogModel, LembreteStatus } from '@/types/models';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
-import { diaMes, horaMin, phoneMask } from '@/utils/format';
+import { diaMes, horaMin, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -322,7 +322,7 @@ function LogRow({ log }: { log: LembreteLogModel }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <p className="truncate font-semibold text-primary">
-            {log.telefone ? phoneMask(log.telefone) : t('lem.noPhone')}
+            {log.telefone ? mascaraTelefone(log.telefone) : t('lem.noPhone')}
           </p>
           <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : log.status}</Badge>
         </div>

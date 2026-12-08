@@ -1,6 +1,6 @@
 import type { NotificationModel } from '@/types/models';
 import type { TParams } from '@/i18n';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 
 /**
  * Convenção de i18n das notificações: ao criar, gravamos em
@@ -31,7 +31,7 @@ export function renderNotif(
     p.date = new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' }).format(d);
     p.time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(d);
   }
-  if (meta.valor != null) p.valor = currency(meta.valor);
+  if (meta.valor != null) p.valor = moeda(meta.valor);
 
   return {
     titulo: meta.titleKey ? t(meta.titleKey, p) : n.titulo,

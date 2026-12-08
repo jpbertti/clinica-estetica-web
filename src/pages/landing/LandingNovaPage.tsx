@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check, ChevronDown, Menu, X } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { PlanoModel } from '@/types/models';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { useSmoothScroll } from '@/lib/useSmoothScroll';
@@ -728,15 +728,15 @@ function Planos() {
                   <h3 className={cn('font-display text-2xl font-bold', forte ? 'text-white' : 'text-primary')}>{p.nome}</h3>
                   {p.descricao && <p className={cn('mt-1 text-sm', forte ? 'text-white/70' : 'text-ink/65')}>{p.descricao}</p>}
                   <div className="mt-6">
-                    {riscado && <span className={cn('num text-sm line-through', forte ? 'text-white/50' : 'text-ink/45')}>{currency(v.original!)}</span>}
+                    {riscado && <span className={cn('num text-sm line-through', forte ? 'text-white/50' : 'text-ink/45')}>{moeda(v.original!)}</span>}
                     <p>
-                      <span className={cn('num font-display text-4xl font-bold', forte ? 'text-white' : 'text-ink')}>{currency(v.mensal)}</span>
+                      <span className={cn('num font-display text-4xl font-bold', forte ? 'text-white' : 'text-ink')}>{moeda(v.mensal)}</span>
                       <span className={cn('ml-1 text-sm', forte ? 'text-white/70' : 'text-ink/60')}>{t('lp.plans.perMonth')}</span>
                     </p>
                     {ciclo !== 'mensal' && (
                       <p className={cn('mt-1 text-xs', forte ? 'text-white/60' : 'text-ink/55')}>
                         {ciclo === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
-                        <span className="num">{currency(v.mensal * (ciclo === 'semestral' ? 6 : 12))}</span>
+                        <span className="num">{moeda(v.mensal * (ciclo === 'semestral' ? 6 : 12))}</span>
                       </p>
                     )}
                   </div>

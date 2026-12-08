@@ -41,7 +41,7 @@ import { Button } from '@/components/ui/Button';
 import { PaymentDialog, type PaymentResult } from '@/components/dialogs/PaymentDialog';
 import { AdminRescheduleModal } from '@/components/agenda/AdminRescheduleModal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
-import { currency, dateTimeBR } from '@/utils/format';
+import { moeda, dataHoraBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
 
@@ -216,7 +216,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
         open
         onClose={onClose}
         title={appointment.servicoNome ?? 'Atendimento'}
-        subtitle={dateTimeBR(appointment.dataHora)}
+        subtitle={dataHoraBR(appointment.dataHora)}
         size="md"
       >
         <div className="space-y-5">
@@ -225,7 +225,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             <div className="flex items-center justify-between">
               <span className="font-semibold text-primary">{appointment.status}</span>
               <span className="text-ink-muted">
-                {appointment.valorTotal != null ? currency(appointment.valorTotal) : 'Sem valor'}
+                {appointment.valorTotal != null ? moeda(appointment.valorTotal) : 'Sem valor'}
                 {payInfo.isPaid
                   ? ` · Pago${payInfo.formaLabel ? ` (${payInfo.formaLabel})` : ''}`
                   : payInfo.isSinal
@@ -235,9 +235,9 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             </div>
             {payInfo.isSinal && (
               <div className="mt-1.5 text-xs text-ink-muted">
-                Sinal de {currency(payInfo.paidAmount)}
+                Sinal de {moeda(payInfo.paidAmount)}
                 {payInfo.formaLabel ? ` · ${payInfo.formaLabel}` : ''} · falta{' '}
-                <span className="font-bold text-status-error">{currency(payInfo.remaining)}</span>
+                <span className="font-bold text-status-error">{moeda(payInfo.remaining)}</span>
               </div>
             )}
           </div>

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 
 interface Props {
@@ -80,7 +80,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
                   Ficha {f.modeloNome ?? f.tipo}
                 </p>
                 <p className="text-xs text-ink-muted">
-                  {dateBR(f.criadoEm)}
+                  {dataBR(f.criadoEm)}
                   {f.servicoNome ? ` · ${f.servicoNome}` : ''}
                   {f.profissionalNome ? ` · ${f.profissionalNome}` : ''}
                 </p>

@@ -15,7 +15,7 @@ import { ClinicMembersSection } from '@/components/super/ClinicMembersSection';
 import { useT } from '@/i18n';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { useEvento } from '@/hooks/useEvento';
 
 function slugify(s: string) {
@@ -67,8 +67,8 @@ export default function SuperClinicaFormPage() {
         setUf(c.uf ?? '');
         setDescricao(c.descricao ?? '');
         setEndereco(c.endereco ?? '');
-        setTelefone(c.telefone ? phoneMask(c.telefone) : '');
-        setWhatsapp(c.whatsapp ? phoneMask(c.whatsapp) : '');
+        setTelefone(c.telefone ? mascaraTelefone(c.telefone) : '');
+        setWhatsapp(c.whatsapp ? mascaraTelefone(c.whatsapp) : '');
         setEmailContato(c.emailContato ?? '');
         setLogoUrl(c.logoUrl ?? '');
         setCapaUrl(c.capaUrl ?? '');
@@ -214,14 +214,14 @@ export default function SuperClinicaFormPage() {
                 label="WhatsApp"
                 inputMode="tel"
                 value={whatsapp}
-                onChange={(e) => setWhatsapp(phoneMask(e.target.value))}
+                onChange={(e) => setWhatsapp(mascaraTelefone(e.target.value))}
                 leftIcon={<WhatsAppIcon className="h-4 w-4" />}
               />
               <Input
                 label={t('sup.landline')}
                 inputMode="tel"
                 value={telefone}
-                onChange={(e) => setTelefone(phoneMask(e.target.value))}
+                onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
                 leftIcon={<Phone className="h-4 w-4" />}
               />
             </div>

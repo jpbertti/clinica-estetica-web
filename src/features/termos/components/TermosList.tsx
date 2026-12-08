@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 
 interface Props {
@@ -79,7 +79,7 @@ export function TermosList({ termos, canDelete, autoNew, onOpen, onNew, onChange
               <button type="button" onClick={() => onOpen(t.id)} className="min-w-0 flex-1 text-left">
                 <p className="font-semibold text-primary">{t.titulo}</p>
                 <p className="text-xs text-ink-muted">
-                  Assinado por {t.assinanteNome} · {dateBR(t.assinadoEm)}
+                  Assinado por {t.assinanteNome} · {dataBR(t.assinadoEm)}
                   {t.servicoNome ? ` · ${t.servicoNome}` : ''}
                 </p>
               </button>

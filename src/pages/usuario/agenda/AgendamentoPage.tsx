@@ -18,7 +18,7 @@ import type {
   ServiceModel,
 } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { capitalize, currency, horaMin } from '@/utils/format';
+import { capitalizar, moeda, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -404,8 +404,8 @@ export default function AgendamentoPage() {
         ? t('bk.includedInPackage')
         : state.service
           ? isServicePromo(state.service)
-            ? currency(state.service.precoPromocional!)
-            : currency(state.service.preco)
+            ? moeda(state.service.precoPromocional!)
+            : moeda(state.service.preco)
           : t('common.aConsultar'),
       priceValue: state.pacote
         ? 0
@@ -443,7 +443,7 @@ export default function AgendamentoPage() {
   const precoTexto = state.pacote
     ? t('bk.includedInPackage')
     : state.service
-      ? currency(precoValor)
+      ? moeda(precoValor)
       : t('common.aConsultar');
   const passos = usePassosReserva({
     clinicaId,
@@ -488,7 +488,7 @@ export default function AgendamentoPage() {
     setSelectedTime(null);
   };
 
-  const mesTitulo = capitalize(
+  const mesTitulo = capitalizar(
     new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate),
   );
   const podeVoltarMes =
@@ -515,7 +515,7 @@ export default function AgendamentoPage() {
   ].filter((g) => g.slots.length > 0);
 
   const resumo = selectedTime
-    ? `${capitalize(
+    ? `${capitalizar(
         new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
           .format(selectedDate)
           .replace(/\./g, ''),

@@ -1,7 +1,7 @@
 // Importar clientes por planilha (fase 5, item 5.4): ler o CSV, achar as
 // colunas, conferir cada linha e montar o relatório. O banco confere tudo de
 // novo (importar_clientes); aqui é a prévia para a clínica corrigir antes.
-import { isValidCpf } from '@/utils/format';
+import { cpfValido } from '@/utils/format';
 import { emailValido } from '@/utils/validacao';
 
 export type Campo = 'nome' | 'email' | 'telefone' | 'cpf' | 'observacoes';
@@ -150,7 +150,7 @@ export function validarLinhas(linhas: string[][], mapa: MapaColunas): LinhaPlani
     if (nome.length < 2) erros.push('imp.errNome');
     if (email && !emailValido(email)) erros.push('imp.errEmail');
     if (telefone && telefone.length !== 10 && telefone.length !== 11) erros.push('imp.errTelefone');
-    if (cpf && !isValidCpf(cpf)) erros.push('imp.errCpf');
+    if (cpf && !cpfValido(cpf)) erros.push('imp.errCpf');
     if (!email && !telefone) erros.push('imp.errContato');
 
     const linha: LinhaPlanilha = { linha: numero, nome, email, telefone, cpf, observacoes, erros };

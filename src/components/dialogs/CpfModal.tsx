@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { perfilRepo } from '@/repositories/perfil';
-import { cpfMask, isValidCpf } from '@/utils/format';
+import { mascaraCpf, cpfValido } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { COLOR_ERROR } from '@/theme/tokens';
@@ -26,7 +26,7 @@ export function CpfModal({
   const t = useT();
   const [cpf, setCpf] = useState('');
   const [saving, setSaving] = useState(false);
-  const valido = isValidCpf(cpf);
+  const valido = cpfValido(cpf);
   // Mostra o erro só depois que o cliente digitou os 11 dígitos.
   const digits = cpf.replace(/\D/g, '');
   const showError = digits.length === 11 && !valido;
@@ -68,7 +68,7 @@ export function CpfModal({
             inputMode="numeric"
             autoFocus
             value={cpf}
-            onChange={(e) => setCpf(cpfMask(e.target.value))}
+            onChange={(e) => setCpf(mascaraCpf(e.target.value))}
             placeholder="000.000.000-00"
             aria-invalid={showError}
             className="input-field"

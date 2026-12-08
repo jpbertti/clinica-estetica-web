@@ -6,7 +6,7 @@ import { pagamentosRepo } from '@/repositories/pagamentos';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { descontoDaRecompensa, recompensaValeNoAgendamento } from '@/utils/recompensa';
 import type { FidelidadeRecompensaModel, PagamentoConfigPublico } from '@/types/models';
 import { useT } from '@/i18n';
@@ -174,7 +174,7 @@ export default function CheckoutPage() {
 
   const precoComDesconto = Math.max(0, priceValue - rewardDiscount);
   const valorACobrar = tipo === 'sinal' ? Math.round(precoComDesconto * pctSinal) / 100 : precoComDesconto;
-  const servicePrice = currency(valorACobrar);
+  const servicePrice = moeda(valorACobrar);
 
   const parcelaLabel = useMemo(() => {
     if (metodo !== 'cartao_credito' || parcelas <= 1 || valorACobrar <= 0) return null;
@@ -317,14 +317,14 @@ export default function CheckoutPage() {
               <div className="mt-2 space-y-1 text-right text-sm text-ink-muted">
                 {rewardDiscount > 0 && (
                   <p>
-                    {t('pay.discount')}: <span className="num">-{currency(rewardDiscount)}</span> ({selectedReward?.titulo})
+                    {t('pay.discount')}: <span className="num">-{moeda(rewardDiscount)}</span> ({selectedReward?.titulo})
                   </p>
                 )}
                 {parcelaLabel && <p className="num">{parcelaLabel}</p>}
                 {tipo === 'sinal' && precoComDesconto > 0 && (
                   <p>
                     {t('chk.depositOf')} {pctSinal}% · {t('chk.remainingOf')}{' '}
-                    <span className="num">{currency(precoComDesconto - valorACobrar)}</span> {t('chk.atClinic')}
+                    <span className="num">{moeda(precoComDesconto - valorACobrar)}</span> {t('chk.atClinic')}
                   </p>
                 )}
               </div>
@@ -364,13 +364,13 @@ export default function CheckoutPage() {
                   active={tipo === 'total'}
                   onClick={() => setTipo('total')}
                   title={t('chk.fullAmount')}
-                  subtitle={currency(precoComDesconto)}
+                  subtitle={moeda(precoComDesconto)}
                 />
                 <ValorBtn
                   active={tipo === 'sinal'}
                   onClick={() => setTipo('sinal')}
                   title={`${t('chk.deposit')} (${pctSinal}%)`}
-                  subtitle={currency(Math.round(precoComDesconto * pctSinal) / 100)}
+                  subtitle={moeda(Math.round(precoComDesconto * pctSinal) / 100)}
                 />
               </div>
             </section>

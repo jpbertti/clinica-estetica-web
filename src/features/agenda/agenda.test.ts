@@ -8,7 +8,7 @@ import { avisoDeStatus } from './notificacaoStatus';
 import { DIALOGOS_FECHADOS, dialogosReducer, ehDiaFuturo } from './useAcoesAgenda';
 import { lerAlmoco, periodo } from './useAgenda';
 import type { AppointmentModel } from '@/types/models';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 
 const appt = { dataHora: new Date(2026, 11, 7, 14, 30).toISOString(), servicoNome: 'Limpeza de pele' };
 
@@ -26,7 +26,7 @@ describe('avisoDeStatus', () => {
   it('pagamento com valor leva o valor no texto e no metadata', () => {
     const a = avisoDeStatus(appt, 'pagar', 150);
     expect(a.tipo).toBe('pagamento');
-    expect(a.mensagem).toBe(`Pagamento do atendimento de Limpeza de pele em 07/12 às 14:30 registrado. Valor: ${currency(150)}.`);
+    expect(a.mensagem).toBe(`Pagamento do atendimento de Limpeza de pele em 07/12 às 14:30 registrado. Valor: ${moeda(150)}.`);
     expect(a.metadata).toMatchObject({ valor: 150, i18n: { msgKey: 'notif.payment.msg', valor: 150 } });
   });
 

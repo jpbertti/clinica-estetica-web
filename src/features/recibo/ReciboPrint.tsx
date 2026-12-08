@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { currency, dateBR } from '@/utils/format';
+import { moeda, dataBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
 const COLOR_ACCENT = '#C7A36B';
@@ -62,7 +62,7 @@ export function ReciboPrint({
 
       <div style={{ fontSize: 14, lineHeight: 2, textAlign: 'justify' }}>
         Recebemos de <strong>{clienteNome}</strong> a quantia de{' '}
-        <strong>{currency(valor)}</strong>, referente ao procedimento{' '}
+        <strong>{moeda(valor)}</strong>, referente ao procedimento{' '}
         <strong>{servicoNome}</strong>
         {profissionalNome ? <> realizado por <strong>{profissionalNome}</strong></> : null}
         {formaPagamento ? <>, pago via <strong>{FORMA_LABEL[formaPagamento] ?? formaPagamento}</strong></> : null}.
@@ -72,7 +72,7 @@ export function ReciboPrint({
         <tbody>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Valor pago</td>
-            <td style={{ padding: '6px 0', textAlign: 'right', fontWeight: 700, color: COLOR_PRIMARY }}>{currency(valor)}</td>
+            <td style={{ padding: '6px 0', textAlign: 'right', fontWeight: 700, color: COLOR_PRIMARY }}>{moeda(valor)}</td>
           </tr>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Forma de pagamento</td>
@@ -80,13 +80,13 @@ export function ReciboPrint({
           </tr>
           <tr>
             <td style={{ padding: '6px 0', color: '#666' }}>Data</td>
-            <td style={{ padding: '6px 0', textAlign: 'right' }}>{dateBR(data ?? new Date())}</td>
+            <td style={{ padding: '6px 0', textAlign: 'right' }}>{dataBR(data ?? new Date())}</td>
           </tr>
         </tbody>
       </table>
 
       <div style={{ marginTop: 16, fontSize: 12, color: '#444' }}>
-        {local ? `${local}, ` : ''}{dateBR(data ?? new Date())}.
+        {local ? `${local}, ` : ''}{dataBR(data ?? new Date())}.
       </div>
 
       <div style={{ marginTop: 56, textAlign: 'center' }}>

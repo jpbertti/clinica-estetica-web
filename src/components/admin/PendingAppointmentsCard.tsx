@@ -17,7 +17,7 @@ import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { Modal } from '@/components/dialogs/Modal';
-import { dateTimeBR } from '@/utils/format';
+import { dataHoraBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -187,7 +187,7 @@ export function PendingAppointmentsCard({
                   </p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-accent">
                     <Clock className="h-3 w-3" />
-                    {dateTimeBR(a.dataHora)}
+                    {dataHoraBR(a.dataHora)}
                   </p>
                 </div>
 

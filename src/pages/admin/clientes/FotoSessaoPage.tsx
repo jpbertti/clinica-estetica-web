@@ -15,7 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { AppointmentModel, FotoArquivoModel, FotoMomento, FotoSessaoModel } from '@/types/models';
 import { FotosPrint } from '@/features/fotos/components/FotosPrint';
-import { dateBR, dateTimeBR } from '@/utils/format';
+import { dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
@@ -232,7 +232,7 @@ export default function FotoSessaoPage() {
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
               <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
+                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
               ))}
             </select>
           </div>
@@ -253,7 +253,7 @@ export default function FotoSessaoPage() {
         title={sessao.titulo}
         subtitle={[
           sessao.regiao,
-          sessao.dataSessao ? `${t('foto.sessionOn')} ${dateBR(sessao.dataSessao)}` : null,
+          sessao.dataSessao ? `${t('foto.sessionOn')} ${dataBR(sessao.dataSessao)}` : null,
           sessao.servicoNome ? `${t('common.atendimento')}: ${sessao.servicoNome}` : null,
         ]
           .filter(Boolean)
@@ -333,7 +333,7 @@ export default function FotoSessaoPage() {
             <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
               <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
-                <option key={a.id} value={a.id}>{dateTimeBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
+                <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}</option>
               ))}
             </select>
           </div>

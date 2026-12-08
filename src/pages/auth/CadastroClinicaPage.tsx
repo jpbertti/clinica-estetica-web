@@ -25,7 +25,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Loading } from '@/components/common/Loading';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
-import { cepMask, currency, phoneMask } from '@/utils/format';
+import { mascaraCep, moeda, mascaraTelefone } from '@/utils/format';
 import { PlanoCard } from '@/components/assinatura/PlanoCard';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { VERSAO_TERMOS_CLINICA } from '@/features/legal/documentos';
@@ -281,7 +281,7 @@ export default function CadastroClinicaPage() {
   };
 
   const handleCepChange = (raw: string) => {
-    const masked = cepMask(raw);
+    const masked = mascaraCep(raw);
     setClinicaCep(masked);
     const digits = masked.replace(/\D/g, '');
     if (digits.length === 8) buscarCep(digits);
@@ -494,7 +494,7 @@ export default function CadastroClinicaPage() {
                   autoComplete="tel"
                   value={ownerTelefone}
                   onChange={(e) => {
-                    setOwnerTelefone(phoneMask(e.target.value));
+                    setOwnerTelefone(mascaraTelefone(e.target.value));
                     clearError('ownerTelefone');
                   }}
                   leftIcon={<Phone className="h-4 w-4" />}
@@ -711,9 +711,9 @@ export default function CadastroClinicaPage() {
                         [t('reg.freeTrial'), t('reg.days30')],
                         [
                           t('reg.priceAfterTrial'),
-                          `${currency(pr.mensal)}${t('reg.perMonth')}` +
+                          `${moeda(pr.mensal)}${t('reg.perMonth')}` +
                             (cycle !== 'mensal'
-                              ? ` (${cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')} ${currency(totalSel)})`
+                              ? ` (${cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')} ${moeda(totalSel)})`
                               : ''),
                         ],
                       ]}
@@ -733,7 +733,7 @@ export default function CadastroClinicaPage() {
             <p key={`${planoId}-${cycle}`} className="anim-swap text-center text-sm font-semibold text-primary">
               {t('reg.selectedPlan', {
                 plano: planoSelecionado.nome,
-                preco: currency(precoDoPlano(planoSelecionado, cycle).mensal),
+                preco: moeda(precoDoPlano(planoSelecionado, cycle).mensal),
               })}
             </p>
           )}

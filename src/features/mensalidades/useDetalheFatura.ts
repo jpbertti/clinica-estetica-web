@@ -1,4 +1,4 @@
-import { dateBR } from '@/utils/format';
+import { dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { diasAtraso, type MensalidadeClinica, type MensalidadeFatura, type Situacao } from './mensalidades';
 
@@ -8,12 +8,12 @@ export function useDetalheFatura() {
   const forma = (f: string | null) => (f ? t(`men.forma.${f}`) : null);
   return (situacao: Situacao, fatura: MensalidadeFatura | null, clinica?: MensalidadeClinica) => {
     if (!fatura) {
-      if (situacao === 'teste' && clinica?.trialAte) return t('men.trialUntil', { data: dateBR(clinica.trialAte) });
+      if (situacao === 'teste' && clinica?.trialAte) return t('men.trialUntil', { data: dataBR(clinica.trialAte) });
       return t('men.noInvoice');
     }
-    const venc = fatura.vencimento ? dateBR(fatura.vencimento) : '';
+    const venc = fatura.vencimento ? dataBR(fatura.vencimento) : '';
     if (situacao === 'pago') {
-      return [t('men.dueOn', { data: venc }), fatura.pagoEm ? t('men.paidOn', { data: dateBR(new Date(fatura.pagoEm)) }) : null, forma(fatura.formaPagamento)]
+      return [t('men.dueOn', { data: venc }), fatura.pagoEm ? t('men.paidOn', { data: dataBR(new Date(fatura.pagoEm)) }) : null, forma(fatura.formaPagamento)]
         .filter(Boolean)
         .join(' · ');
     }

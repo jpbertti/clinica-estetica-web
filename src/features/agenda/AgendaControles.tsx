@@ -7,11 +7,11 @@ import { Avatar } from '@/components/common/Avatar';
 import { DayStrip } from '@/components/agenda/DayStrip';
 import type { ProfessionalModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { capitalize } from '@/utils/format';
+import { capitalizar } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { ALL_PROFS, type StatusFilter, type ViewMode } from './useAgenda';
 
-const STATUS_OPTIONS: { value: StatusFilter; labelKey: string; dot: string }[] = [
+const STATUS_OPCOES: { value: StatusFilter; labelKey: string; dot: string }[] = [
   { value: 'todos', labelKey: 'common.todos', dot: 'bg-primary' },
   { value: 'confirmado', labelKey: 'status.confirmado', dot: 'bg-status-success' },
   { value: 'pendente', labelKey: 'status.pendente', dot: 'bg-status-warning' },
@@ -102,7 +102,7 @@ export function VistaEFiltro({
   const tr = useT();
   const [aberto, setAberto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const atual = STATUS_OPTIONS.find((o) => o.value === statusFilter) ?? STATUS_OPTIONS[0];
+  const atual = STATUS_OPCOES.find((o) => o.value === statusFilter) ?? STATUS_OPCOES[0];
 
   // Clique fora fecha o menu.
   useEffect(() => {
@@ -143,7 +143,7 @@ export function VistaEFiltro({
         </button>
         {aberto && (
           <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
-            {STATUS_OPTIONS.map((opt) => (
+            {STATUS_OPCOES.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -194,7 +194,7 @@ export function MesEDias({
           key={`${selectedDate.getFullYear()}-${selectedDate.getMonth()}`}
           className="anim-swap min-w-0 text-center font-display text-xl font-bold text-primary md:text-2xl"
         >
-          {capitalize(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
+          {capitalizar(selectedDate.toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
         </h2>
         <button type="button" onClick={() => onChangeMonth(1)} className="icon-btn" aria-label={tr('agenda.nextMonth')}>
           <ChevronRight className="h-5 w-5" />

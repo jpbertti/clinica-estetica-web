@@ -34,7 +34,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { ClientPickerModal } from '@/components/dialogs/ClientPickerModal';
-import { currency, dateBR } from '@/utils/format';
+import { moeda, dataBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
@@ -184,7 +184,7 @@ export default function AdminProdutosPage() {
             </div>
             <div className="p-4">
               <p className="meta-label">{t('prod.totalValueLabel')}</p>
-              <p className="num mt-1 text-2xl font-bold text-ink">{currency(stats.totalValor)}</p>
+              <p className="num mt-1 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
             </div>
           </div>
 
@@ -277,11 +277,11 @@ export default function AdminProdutosPage() {
                       {proxVenc ? (
                         <p className="inline-flex items-center gap-1 font-semibold text-status-warning">
                           <AlertTriangle className="h-4 w-4" />
-                          {t('prod.expires')} <span className="num">{dateBR(p.dataVencimento)}</span>
+                          {t('prod.expires')} <span className="num">{dataBR(p.dataVencimento)}</span>
                         </p>
                       ) : p.dataVencimento ? (
                         <p>
-                          {t('prod.expiresOn')} <span className="num">{dateBR(p.dataVencimento)}</span>
+                          {t('prod.expiresOn')} <span className="num">{dataBR(p.dataVencimento)}</span>
                         </p>
                       ) : (
                         <p>{t('prod.noExpiry')}</p>
@@ -341,7 +341,7 @@ export default function AdminProdutosPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-primary">{p.nome}</p>
-                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {currency(precoVigenteProduto(p))}</p>
+                    <p className="text-xs text-ink-muted">{p.estoqueAtual} {t('prod.inStock')} · {moeda(precoVigenteProduto(p))}</p>
                   </span>
                 </button>
               ))}
@@ -448,7 +448,7 @@ function HistoryView({
                     {Number(m.quantidade) >= 0 ? '−' : '+'}
                     {Math.abs(Number(m.quantidade))}
                   </Badge>
-                  <p className="font-bold text-accent">{currency(Number(m.valor_total ?? 0))}</p>
+                  <p className="font-bold text-accent">{moeda(Number(m.valor_total ?? 0))}</p>
                 </li>
               ))}
             </ul>
@@ -552,7 +552,7 @@ function SellProductModal({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs text-ink-muted">{t('common.total')}</p>
-            <p className="num text-2xl font-bold text-primary">{currency(total)}</p>
+            <p className="num text-2xl font-bold text-primary">{moeda(total)}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="cancel" onClick={onClose} disabled={saving}>
@@ -608,7 +608,7 @@ function SellProductModal({
               <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
-                    {n}x {n > 1 ? `de ${currency(total / n)}` : `de ${currency(total)}`}
+                    {n}x {n > 1 ? `de ${moeda(total / n)}` : `de ${moeda(total)}`}
                   </option>
                 ))}
               </select>
@@ -663,11 +663,11 @@ function SellProductModal({
 
 /** Preço que vale agora; em promoção, o normal aparece riscado ao lado. */
 function PrecoProduto({ p }: { p: ProductModel }) {
-  if (!isProductPromo(p)) return <>{currency(p.precoVenda)}</>;
+  if (!isProductPromo(p)) return <>{moeda(p.precoVenda)}</>;
   return (
     <>
-      <span className="text-primary">{currency(precoVigenteProduto(p))}</span>{' '}
-      <span className="font-normal text-ink-muted line-through">{currency(p.precoVenda)}</span>
+      <span className="text-primary">{moeda(precoVigenteProduto(p))}</span>{' '}
+      <span className="font-normal text-ink-muted line-through">{moeda(p.precoVenda)}</span>
     </>
   );
 }

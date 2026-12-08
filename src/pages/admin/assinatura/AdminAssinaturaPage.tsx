@@ -18,7 +18,7 @@ import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { useAuth } from '@/stores/auth';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import type { AssinaturaFaturaModel, FormaPagamentoModel } from '@/types/models';
@@ -159,7 +159,7 @@ export default function AdminAssinaturaPage() {
           titulo={t('as.lateTitle')}
           texto={
             <>
-              {aberta ? t('as.lateBody', { valor: currency(aberta.valor), data: data_(aberta.vencimento) }) : t('as.lateBodyNoInvoice')}
+              {aberta ? t('as.lateBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) }) : t('as.lateBodyNoInvoice')}
               {assinatura.bloqueioEm && <> {t('as.blockOn', { data: data_(assinatura.bloqueioEm) })}</>}
             </>
           }
@@ -178,7 +178,7 @@ export default function AdminAssinaturaPage() {
           tom="alerta"
           icone={<Clock />}
           titulo={t('as.openTitle')}
-          texto={t('as.openBody', { valor: currency(aberta.valor), data: data_(aberta.vencimento) })}
+          texto={t('as.openBody', { valor: moeda(aberta.valor), data: data_(aberta.vencimento) })}
           acao={(aberta.pixPayload || aberta.urlFatura) && <Button onClick={() => setPagar(aberta)}>{t('as.payNow')}</Button>}
         />
       );
@@ -242,13 +242,13 @@ export default function AdminAssinaturaPage() {
                   </div>
                   {preco && (
                     <p className="mt-3 text-ink">
-                      <span className="num text-3xl font-bold">{currency(preco.precoMensal)}</span>
+                      <span className="num text-3xl font-bold">{moeda(preco.precoMensal)}</span>
                       <span className="text-sm text-ink-muted">{t('sub.perMonth')}</span>
                     </p>
                   )}
                   {ciclo !== 'mensal' && total != null && (
                     <p className="text-sm text-ink-muted">
-                      {t(ciclo === 'anual' ? 'as.billedYear' : 'as.billedSemester', { valor: currency(total) })}
+                      {t(ciclo === 'anual' ? 'as.billedYear' : 'as.billedSemester', { valor: moeda(total) })}
                     </p>
                   )}
                   <div className="mt-4 grid grid-cols-2 gap-4 border-t border-divider pt-4">
@@ -262,7 +262,7 @@ export default function AdminAssinaturaPage() {
                     <div className="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-3">
                       <p className="text-sm font-semibold text-primary">
                         {trocaPendente.tipo === 'upgrade'
-                          ? t('as.pendingUpgrade', { plano: trocaPendente.planoNome, valor: currency(trocaPendente.diferenca ?? 0) })
+                          ? t('as.pendingUpgrade', { plano: trocaPendente.planoNome, valor: moeda(trocaPendente.diferenca ?? 0) })
                           : t('as.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -378,7 +378,7 @@ export default function AdminAssinaturaPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="num font-semibold text-ink">{currency(f.valor)}</span>
+                        <span className="num font-semibold text-ink">{moeda(f.valor)}</span>
                         {podePagar ? (
                           <button type="button" className="link-action text-sm" onClick={() => setPagar(f)}>
                             {t('as.pay')}

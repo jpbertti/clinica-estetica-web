@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Toggle } from '@/components/ui/Toggle';
 import { Loading } from '@/components/common/Loading';
-import { cepMask, phoneMask } from '@/utils/format';
+import { mascaraCep, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
@@ -40,9 +40,9 @@ export default function AdminDadosClinicaPage() {
   const [cidade, setCidade] = useState(config.cidade ?? '');
   const [uf, setUf] = useState(config.uf ?? '');
   const [buscandoCep, setBuscandoCep] = useState(false);
-  const [telefoneFixo, setTelefoneFixo] = useState(phoneMask(config.telefoneFixo ?? ''));
+  const [telefoneFixo, setTelefoneFixo] = useState(mascaraTelefone(config.telefoneFixo ?? ''));
   const [telefoneFixoAtivo, setTelefoneFixoAtivo] = useState(config.telefoneFixoAtivo);
-  const [whatsapp, setWhatsapp] = useState(phoneMask(config.whatsapp ?? ''));
+  const [whatsapp, setWhatsapp] = useState(mascaraTelefone(config.whatsapp ?? ''));
   const [emailContato, setEmailContato] = useState(config.emailContato ?? '');
   const [descricao, setDescricao] = useState(config.descricao ?? '');
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -63,9 +63,9 @@ export default function AdminDadosClinicaPage() {
     setBairro(config.bairro ?? '');
     setCidade(config.cidade ?? '');
     setUf(config.uf ?? '');
-    setTelefoneFixo(phoneMask(config.telefoneFixo ?? ''));
+    setTelefoneFixo(mascaraTelefone(config.telefoneFixo ?? ''));
     setTelefoneFixoAtivo(config.telefoneFixoAtivo);
-    setWhatsapp(phoneMask(config.whatsapp ?? ''));
+    setWhatsapp(mascaraTelefone(config.whatsapp ?? ''));
     setEmailContato(config.emailContato ?? '');
     setDescricao(config.descricao ?? '');
     setLogoPreview(config.logoUrl);
@@ -102,7 +102,7 @@ export default function AdminDadosClinicaPage() {
   };
 
   const handleCepChange = (raw: string) => {
-    const masked = cepMask(raw);
+    const masked = mascaraCep(raw);
     setCep(masked);
     const digits = masked.replace(/\D/g, '');
     if (digits.length === 8) buscarCep(digits);
@@ -274,7 +274,7 @@ export default function AdminDadosClinicaPage() {
             <Input
               label="WhatsApp"
               value={whatsapp}
-              onChange={(e) => setWhatsapp(phoneMask(e.target.value))}
+              onChange={(e) => setWhatsapp(mascaraTelefone(e.target.value))}
               leftIcon={<Phone className="h-4 w-4" />}
               inputMode="tel"
             />
@@ -288,7 +288,7 @@ export default function AdminDadosClinicaPage() {
             <Input
               label={t('cfg.landline')}
               value={telefoneFixo}
-              onChange={(e) => setTelefoneFixo(phoneMask(e.target.value))}
+              onChange={(e) => setTelefoneFixo(mascaraTelefone(e.target.value))}
               leftIcon={<Phone className="h-4 w-4" />}
               inputMode="tel"
             />

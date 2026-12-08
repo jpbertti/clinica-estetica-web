@@ -7,7 +7,7 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
-import { capitalize, diaMes, horaMin } from '@/utils/format';
+import { capitalizar, diaMes, horaMin } from '@/utils/format';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -226,7 +226,7 @@ export default function AvaliarAtendimentoPage() {
   };
 
   const dt = new Date(appointment.dataHora);
-  const quando = capitalize(
+  const quando = capitalizar(
     new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(dt).replace(/\./g, ''),
   );
 

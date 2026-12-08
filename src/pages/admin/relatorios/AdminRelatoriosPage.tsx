@@ -20,7 +20,7 @@ import { Card } from '@/components/ui/Card';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { FeatureGate } from '@/features/flags/FeatureGate';
@@ -76,12 +76,12 @@ export default function AdminRelatoriosPage() {
         reportsRepo.getAdminProductSales(cId, range),
       ]);
       return {
-        revenue: fin.totalRevenue,
-        revenueProdutos: produtos.reduce((acc, r) => acc + r.totalRevenue, 0),
+        revenue: fin.receitaTotal,
+        revenueProdutos: produtos.reduce((acc, r) => acc + r.receitaTotal, 0),
         appointments: op.concluidos,
-        averageTicket: fin.averageTicket,
-        growth: fin.revenueGrowth,
-        novos: clients.newPatients,
+        ticketMedio: fin.ticketMedio,
+        growth: fin.crescimentoReceita,
+        novos: clients.novosPacientes,
       };
     },
   });
@@ -90,7 +90,7 @@ export default function AdminRelatoriosPage() {
   const revenue = resumo?.revenue ?? 0;
   const revenueProdutos = resumo?.revenueProdutos ?? 0;
   const appointments = resumo?.appointments ?? 0;
-  const averageTicket = resumo?.averageTicket ?? 0;
+  const ticketMedio = resumo?.ticketMedio ?? 0;
   const growth = resumo?.growth ?? 0;
   const novos = resumo?.novos ?? 0;
 
@@ -127,20 +127,20 @@ export default function AdminRelatoriosPage() {
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
               title={t('arep.sum.totalRevenue')}
-              value={currency(revenue + revenueProdutos)}
+              value={moeda(revenue + revenueProdutos)}
               icon={<DollarSign className="h-5 w-5" />}
               trendLabel={t('arep.sum.procPlusProd')}
             />
             <SummaryCard
               title={t('dash.revenueProc')}
-              value={currency(revenue)}
+              value={moeda(revenue)}
               icon={<CalendarDays className="h-5 w-5" />}
               trendLabel={t('prof.rel.inPeriod')}
               growth={growth}
             />
             <SummaryCard
               title={t('dash.revenueProd')}
-              value={currency(revenueProdutos)}
+              value={moeda(revenueProdutos)}
               icon={<ShoppingBag className="h-5 w-5" />}
               trendLabel={t('prof.rel.inPeriod')}
             />
@@ -154,7 +154,7 @@ export default function AdminRelatoriosPage() {
             />
             <SummaryCard
               title={t('arep.sum.avgTicket')}
-              value={currency(averageTicket)}
+              value={moeda(ticketMedio)}
               icon={<Wallet className="h-5 w-5" />}
               trendLabel={t('prof.rel.perAppointment')}
             />

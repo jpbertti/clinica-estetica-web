@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { AppointmentRow, GridView, MonthlyView, MultiProfGridView, type ActionId } from '@/components/agenda/AgendaViews';
 import type { AppointmentModel } from '@/types/models';
-import { capitalize } from '@/utils/format';
+import { capitalizar } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import type { Agenda } from './useAgenda';
 
@@ -27,7 +27,7 @@ export function TituloDaLista({ agenda }: { agenda: Agenda }) {
       ) : (
         <>
           <p className="eyebrow">
-            {capitalize(selectedDate.toLocaleDateString(lang, { weekday: 'long' }))}
+            {capitalizar(selectedDate.toLocaleDateString(lang, { weekday: 'long' }))}
             {' · '}
             {contagem}
           </p>

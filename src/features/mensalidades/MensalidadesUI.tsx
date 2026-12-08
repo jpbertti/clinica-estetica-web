@@ -5,7 +5,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
-import { currency, phoneMask } from '@/utils/format';
+import { moeda, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import {
@@ -35,7 +35,7 @@ export function LinhaMensalidade({ linha, onAbrir }: { linha: LinhaMes; onAbrir:
             {detalhe(situacao, fatura, clinica)}
           </span>
         </span>
-        {fatura && <span className="num shrink-0 text-base font-semibold text-ink">{currency(fatura.valor)}</span>}
+        {fatura && <span className="num shrink-0 text-base font-semibold text-ink">{moeda(fatura.valor)}</span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
       </button>
     </li>
@@ -80,12 +80,12 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider">
               {clinica.whatsapp && (
-                <LinhaContato icone={<WhatsAppIcon className="h-5 w-5" />} rotulo={t('men.d.whatsapp')} valor={phoneMask(clinica.whatsapp)}>
+                <LinhaContato icone={<WhatsAppIcon className="h-5 w-5" />} rotulo={t('men.d.whatsapp')} valor={mascaraTelefone(clinica.whatsapp)}>
                   <AcaoContato href={linkWhatsApp(clinica.whatsapp)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
                 </LinhaContato>
               )}
               {clinica.telefone && (
-                <LinhaContato icone={<Phone className="h-5 w-5" />} rotulo={t('men.d.phone')} valor={phoneMask(clinica.telefone)}>
+                <LinhaContato icone={<Phone className="h-5 w-5" />} rotulo={t('men.d.phone')} valor={mascaraTelefone(clinica.telefone)}>
                   <AcaoContato href={`tel:${clinica.telefone.replace(/\D/g, '')}`} rotulo={t('men.d.call')} icone={<Phone className="h-5 w-5" />} />
                 </LinhaContato>
               )}
@@ -100,7 +100,7 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
                   icone={<UserRound className="h-5 w-5" />}
                   rotulo={t('men.d.owner')}
                   valor={r.nome}
-                  apoio={[r.telefone ? phoneMask(r.telefone) : null, r.email].filter(Boolean).join(' · ')}
+                  apoio={[r.telefone ? mascaraTelefone(r.telefone) : null, r.email].filter(Boolean).join(' · ')}
                 >
                   {r.telefone && <AcaoContato href={linkWhatsApp(r.telefone)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />}
                   {r.email && <AcaoContato href={`mailto:${r.email}`} rotulo={t('men.d.send')} icone={<Mail className="h-5 w-5" />} />}
@@ -128,7 +128,7 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
                       </span>
                       <span className={cn('block text-sm', s === 'vencido' ? 'text-status-error' : 'text-ink-muted')}>{detalhe(s, f)}</span>
                     </span>
-                    <span className="num shrink-0 font-semibold text-ink">{currency(f.valor)}</span>
+                    <span className="num shrink-0 font-semibold text-ink">{moeda(f.valor)}</span>
                     {f.urlFatura && (
                       <a href={f.urlFatura} target="_blank" rel="noreferrer" className="icon-btn" aria-label={t('men.d.viewInvoice')} title={t('men.d.viewInvoice')}>
                         <ExternalLink className="h-5 w-5" />

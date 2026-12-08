@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarCheck2, ChevronRight, Clock, Package, Sparkles } from 'lucide-react';
 import type { PacoteTemplateModel, ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { currency, parseData } from '@/utils/format';
+import { moeda, parseData } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 
@@ -77,8 +77,8 @@ export const ServiceCard = ({
         <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
           {promo ? (
             <>
-              <span className="num text-base font-bold text-primary">{currency(service.precoPromocional!)}</span>
-              <span className="num text-xs text-ink-muted line-through">{currency(service.preco)}</span>
+              <span className="num text-base font-bold text-primary">{moeda(service.precoPromocional!)}</span>
+              <span className="num text-xs text-ink-muted line-through">{moeda(service.preco)}</span>
               {service.dataFimPromocao && (
                 <span className="text-xs font-semibold text-accent">
                   {t('cli.svcs.offerValidUntil')}
@@ -87,7 +87,7 @@ export const ServiceCard = ({
               )}
             </>
           ) : (
-            <span className="num text-base font-bold text-primary">{currency(service.preco)}</span>
+            <span className="num text-base font-bold text-primary">{moeda(service.preco)}</span>
           )}
         </span>
       </span>
@@ -163,10 +163,10 @@ export function PackageCard({
           {promo ? (
             <>
               <p className="text-xs font-medium line-through text-ink/40">
-                {currency(pacote.valorTotal)}
+                {moeda(pacote.valorTotal)}
               </p>
               <p className="num text-xl font-bold text-primary">
-                {currency(pacote.precoPromocional!)}
+                {moeda(pacote.precoPromocional!)}
               </p>
               {pacote.dataFimPromocao && (
                 <div className="mt-0.5 flex items-center gap-1">
@@ -179,7 +179,7 @@ export function PackageCard({
             </>
           ) : (
             <p className="num text-lg font-bold text-primary">
-              {currency(pacote.valorTotal)}
+              {moeda(pacote.valorTotal)}
             </p>
           )}
         </div>

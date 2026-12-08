@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 
 /** Porcentagem com 2 casas, digitada da direita para a esquerda (1 → 0,01 → 0,12 → 1,23). */
@@ -144,7 +144,7 @@ export function ProfissionalForm({
             inputMode="tel"
             autoComplete="tel"
             value={values.telefone}
-            onChange={(e) => update({ telefone: phoneMask(e.target.value) })}
+            onChange={(e) => update({ telefone: mascaraTelefone(e.target.value) })}
             leftIcon={<Phone className="h-4 w-4" />}
             placeholder="(11) 98765-4321"
             error={errors?.telefone}

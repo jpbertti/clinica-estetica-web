@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { phoneMask } from '@/utils/format';
+import { mascaraTelefone } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
 import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
 import { CampoSenha } from '@/components/auth/CampoSenha';
@@ -104,7 +104,7 @@ export default function CadastroPage() {
           inputMode="tel"
           value={telefone}
           onChange={(e) => {
-            setTelefone(phoneMask(e.target.value));
+            setTelefone(mascaraTelefone(e.target.value));
             limpar('telefone');
           }}
           placeholder="(11) 98765-4321"

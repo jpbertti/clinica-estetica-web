@@ -16,7 +16,7 @@ import { reportsRepo } from '@/repositories/reports';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { PeriodFilter, buildRange, type PeriodKey } from '@/components/common/PeriodFilter';
 
@@ -87,17 +87,17 @@ export default function ProfissionalRelatoriosPage() {
         reportsRepo.getProfessionalOperational(clinicaAtivaId as string, userId as string, range),
       ]);
       return {
-        revenue: fin.totalRevenue,
+        revenue: fin.receitaTotal,
         appointments: op.concluidos,
-        averageTicket: fin.averageTicket,
-        growth: fin.revenueGrowth,
+        ticketMedio: fin.ticketMedio,
+        growth: fin.crescimentoReceita,
       };
     },
   });
 
   const revenue = resumo?.revenue ?? 0;
   const appointments = resumo?.appointments ?? 0;
-  const averageTicket = resumo?.averageTicket ?? 0;
+  const ticketMedio = resumo?.ticketMedio ?? 0;
   const growth = resumo?.growth ?? 0;
 
   const goDetails = (cat: string) => {
@@ -128,7 +128,7 @@ export default function ProfissionalRelatoriosPage() {
             >
               <span className="text-xs font-medium text-accent-bright">{t('prof.rel.commissionReceived')}</span>
               <span key={revenue} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white">
-                {currency(revenue)}
+                {moeda(revenue)}
               </span>
               {temCrescimento && (
                 <span className="mt-1 inline-flex items-center gap-1 text-xs text-white/70">
@@ -143,7 +143,7 @@ export default function ProfissionalRelatoriosPage() {
             </button>
             <div className="grid grid-cols-2 border-t border-white/10 pt-1">
               <Parte label={t('prof.rel.completedAppts')} value={String(appointments)} onClick={() => goDetails('operacional')} />
-              <Parte label={t('prof.rel.avgCommission')} value={currency(averageTicket)} onClick={() => goDetails('comissoes')} />
+              <Parte label={t('prof.rel.avgCommission')} value={moeda(ticketMedio)} onClick={() => goDetails('comissoes')} />
             </div>
           </div>
         )}

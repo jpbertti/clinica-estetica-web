@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
-import { currency, dateBR, timeBR } from '@/utils/format';
+import { moeda, dataBR, horaBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
@@ -38,7 +38,7 @@ export function AppointmentsList({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</p>
                 <p className="mt-1 truncate text-sm text-ink-muted">
-                  <span className="num">{dateBR(a.dataHora)} · {timeBR(a.dataHora)}</span>
+                  <span className="num">{dataBR(a.dataHora)} · {horaBR(a.dataHora)}</span>
                   {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
                 </p>
                 <div className="mt-2 flex items-center justify-between gap-3">
@@ -53,13 +53,13 @@ export function AppointmentsList({
                     )}
                   </div>
                   {a.valorTotal != null && (
-                    <span className="num shrink-0 text-base font-semibold text-ink">{currency(a.valorTotal)}</span>
+                    <span className="num shrink-0 text-base font-semibold text-ink">{moeda(a.valorTotal)}</span>
                   )}
                 </div>
                 {pi.isSinal && !blocked && (
                   <p className="mt-1 text-sm text-ink-muted">
-                    {t('clidet.paid')} <span className="num">{currency(pi.paidAmount)}</span> · {t('clidet.remaining')}{' '}
-                    <span className="num">{currency(pi.remaining)}</span>
+                    {t('clidet.paid')} <span className="num">{moeda(pi.paidAmount)}</span> · {t('clidet.remaining')}{' '}
+                    <span className="num">{moeda(pi.remaining)}</span>
                   </p>
                 )}
               </div>
@@ -107,10 +107,10 @@ export function ProductsList({ products, onOpenDetail }: { products: CompraClien
                   {p.produtos?.nome ?? t('common.produto')}
                 </p>
                 <p className="text-xs text-ink-muted">
-                  {p.quantidade ?? 1}× · {dateBR(p.criado_em)}
+                  {p.quantidade ?? 1}× · {dataBR(p.criado_em)}
                 </p>
               </div>
-              <p className="font-bold text-accent">{currency(Number(p.valor_total ?? 0))}</p>
+              <p className="font-bold text-accent">{moeda(Number(p.valor_total ?? 0))}</p>
             </button>
           </li>
         ))}
@@ -160,7 +160,7 @@ export function PackagesList({
               )}
             </p>
             <div className="mt-2 flex items-center justify-between">
-              <p className="text-xs text-ink-muted">{t('clidet.contractedOn')} {dateBR(pkg.dataContratacao)}</p>
+              <p className="text-xs text-ink-muted">{t('clidet.contractedOn')} {dataBR(pkg.dataContratacao)}</p>
               {pkg.status !== 'cancelado' && (
                 <Button variant="text" size="sm" onClick={() => onOpenDetail(pkg)}>
                   {t('common.verDetalhes')}
@@ -211,7 +211,7 @@ export function EvaluationsList({
                 {ev.comentario && (
                   <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{ev.comentario}</p>
                 )}
-                <p className="mt-1 text-xs text-ink-muted">{dateBR(ev.criadoEm)}</p>
+                <p className="mt-1 text-xs text-ink-muted">{dataBR(ev.criadoEm)}</p>
               </div>
             </button>
           </li>

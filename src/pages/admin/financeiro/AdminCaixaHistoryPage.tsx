@@ -15,7 +15,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { currency, dateBR, dateTimeBR, timeBR } from '@/utils/format';
+import { moeda, dataBR, dataHoraBR, horaBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
@@ -132,12 +132,12 @@ export default function AdminCaixaHistoryPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<History className="h-7 w-7" />}
-          title={filterDate ? `${t('caixahist.noneOn')} ${dateBR(`${filterDate}T00:00:00`)}` : t('caixahist.noHistory')}
+          title={filterDate ? `${t('caixahist.noneOn')} ${dataBR(`${filterDate}T00:00:00`)}` : t('caixahist.noHistory')}
           description={filterDate ? undefined : t('caixahist.noHistoryDesc')}
         />
       ) : (
         <section>
-          <p className="eyebrow">{filterDate ? dateBR(`${filterDate}T00:00:00`) : t('caixahist.allEyebrow')}</p>
+          <p className="eyebrow">{filterDate ? dataBR(`${filterDate}T00:00:00`) : t('caixahist.allEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
             {filtered.length === 1 ? t('caixahist.countOne') : t('caixahist.countMany', { n: filtered.length })}
           </h2>
@@ -157,16 +157,16 @@ export default function AdminCaixaHistoryPage() {
                       {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="num text-base font-semibold text-primary">{dateBR(c.abertoEm)}</p>
+                      <p className="num text-base font-semibold text-primary">{dataBR(c.abertoEm)}</p>
                       <p className="truncate text-sm text-ink-muted">
                         {isFechado ? (
-                          dateBR(c.fechadoEm) === dateBR(c.abertoEm) ? (
-                            <>{t('caixahist.closedAtShort')} <span className="num">{timeBR(c.fechadoEm)}</span></>
+                          dataBR(c.fechadoEm) === dataBR(c.abertoEm) ? (
+                            <>{t('caixahist.closedAtShort')} <span className="num">{horaBR(c.fechadoEm)}</span></>
                           ) : (
-                            <>{t('caixahist.closedOn')} <span className="num">{dateTimeBR(c.fechadoEm)}</span></>
+                            <>{t('caixahist.closedOn')} <span className="num">{dataHoraBR(c.fechadoEm)}</span></>
                           )
                         ) : (
-                          <>{t('caixa.openedAtShort')} <span className="num">{timeBR(c.abertoEm)}</span></>
+                          <>{t('caixa.openedAtShort')} <span className="num">{horaBR(c.abertoEm)}</span></>
                         )}
                       </p>
                     </div>
@@ -178,10 +178,10 @@ export default function AdminCaixaHistoryPage() {
                   {isOpen && (
                     <div className="anim-swap border-t border-divider bg-bg/40 px-4 py-4">
                       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                        <Row label={t('caixa.initialBalance')} value={currency(c.saldoInicial)} num />
+                        <Row label={t('caixa.initialBalance')} value={moeda(c.saldoInicial)} num />
                         <Row
                           label={t('caixahist.finalBalanceReal')}
-                          value={c.saldoFinalReal != null ? currency(c.saldoFinalReal) : t('common.naoInformado')}
+                          value={c.saldoFinalReal != null ? moeda(c.saldoFinalReal) : t('common.naoInformado')}
                           num
                         />
                         <Row label={t('caixahist.operator')} value={c.abertoPorNome ?? t('common.naoInformado')} />
@@ -225,7 +225,7 @@ export default function AdminCaixaHistoryPage() {
           setDetailStats(null);
         }}
         title={t('caixahist.detailTitle')}
-        subtitle={detailTarget ? dateTimeBR(detailTarget.abertoEm) : undefined}
+        subtitle={detailTarget ? dataHoraBR(detailTarget.abertoEm) : undefined}
         icon={<History className="h-5 w-5" />}
         size="lg"
       >
@@ -237,38 +237,38 @@ export default function AdminCaixaHistoryPage() {
               <dl className="grid grid-cols-2 gap-y-1 text-sm">
                 <dt className="text-primary/70">{t('caixahist.opening')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {detailTarget ? dateTimeBR(detailTarget.abertoEm) : ''}
+                  {detailTarget ? dataHoraBR(detailTarget.abertoEm) : ''}
                 </dd>
                 <dt className="text-primary/70">{t('caixahist.closing')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {detailTarget?.fechadoEm ? dateTimeBR(detailTarget.fechadoEm) : t('caixahist.stillOpen')}
+                  {detailTarget?.fechadoEm ? dataHoraBR(detailTarget.fechadoEm) : t('caixahist.stillOpen')}
                 </dd>
                 <dt className="text-primary/70">{t('caixa.initialBalance')}</dt>
                 <dd className="text-right font-bold text-primary">
-                  {currency(detailTarget?.saldoInicial ?? 0)}
+                  {moeda(detailTarget?.saldoInicial ?? 0)}
                 </dd>
                 <dt className="text-primary/70">{t('caixahist.entradasPlus')}</dt>
                 <dd className="text-right font-bold text-status-success">
-                  {currency(detailStats.totalEntradas)}
+                  {moeda(detailStats.totalEntradas)}
                 </dd>
                 <dt className="text-primary/70">{t('caixahist.saidasMinus')}</dt>
                 <dd className="text-right font-bold text-status-error">
-                  {currency(detailStats.totalApenasSaidas)}
+                  {moeda(detailStats.totalApenasSaidas)}
                 </dd>
                 <dt className="text-primary/70">{t('caixahist.sangriasMinus')}</dt>
                 <dd className="text-right font-bold text-status-warning">
-                  {currency(detailStats.totalSangrias)}
+                  {moeda(detailStats.totalSangrias)}
                 </dd>
                 <dt className="border-t border-primary/20 pt-2 font-bold text-primary">
                   {t('caixa.expectedBalance')}
                 </dt>
                 <dd className="border-t border-primary/20 pt-2 text-right num text-base font-bold text-primary">
-                  {currency(calcSaldoEsperado(detailTarget?.saldoInicial, detailStats))}
+                  {moeda(calcSaldoEsperado(detailTarget?.saldoInicial, detailStats))}
                 </dd>
                 <dt className="font-bold text-primary">{t('caixahist.finalBalanceReal')}</dt>
                 <dd className="text-right num text-base font-bold text-primary">
                   {detailTarget?.saldoFinalReal != null
-                    ? currency(detailTarget.saldoFinalReal)
+                    ? moeda(detailTarget.saldoFinalReal)
                     : t('common.naoInformado')}
                 </dd>
               </dl>
@@ -286,7 +286,7 @@ export default function AdminCaixaHistoryPage() {
                     .map(([forma, v]) => (
                       <li key={forma} className="flex items-center justify-between px-3 py-2 text-sm">
                         <span className="font-semibold text-primary">{FORMA_KEY[forma] ? t(FORMA_KEY[forma]) : forma}</span>
-                        <span className="font-bold text-status-success">{currency(v.valorTotal)}</span>
+                        <span className="font-bold text-status-success">{moeda(v.valorTotal)}</span>
                       </li>
                     ))}
                 </ul>
@@ -378,7 +378,7 @@ function SectionList({
             </div>
             <p className={cn('num font-semibold', it.positive ? 'text-status-success' : 'text-status-error')}>
               {it.positive ? '+' : '−'}
-              {currency(it.value)}
+              {moeda(it.value)}
             </p>
           </li>
         ))}

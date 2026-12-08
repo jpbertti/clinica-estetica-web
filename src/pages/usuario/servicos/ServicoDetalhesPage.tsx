@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
 import { isServicePromo } from '@/types/models';
-import { currency, dateBR } from '@/utils/format';
+import { moeda, dataBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -99,16 +99,16 @@ export default function ServicoDetalhesPage() {
                     label={t('cli.svc.investment')}
                     value={
                       promo
-                        ? currency(service.precoPromocional!)
-                        : currency(service.preco)
+                        ? moeda(service.precoPromocional!)
+                        : moeda(service.preco)
                     }
-                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${currency(service.preco)}` : undefined}
+                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${moeda(service.preco)}` : undefined}
                   />
                   {promo && service.dataInicioPromocao && service.dataFimPromocao && (
                     <DetailCard
                       icon={<CalendarRange className="h-5 w-5 text-primary" />}
                       label={t('cli.svc.promoPeriod')}
-                      value={`${dateBR(service.dataInicioPromocao, lang)}${t('cli.svc.until')}${dateBR(service.dataFimPromocao, lang)}`}
+                      value={`${dataBR(service.dataInicioPromocao, lang)}${t('cli.svc.until')}${dataBR(service.dataFimPromocao, lang)}`}
                     />
                   )}
                   <DetailCard

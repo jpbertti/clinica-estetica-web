@@ -31,19 +31,19 @@ describe('relatório financeiro da clínica', () => {
       { valor_total: 150, pago: true, desconto_valor: 15, forma_pagamento: 'dinheiro', data_pagamento: dia(5), caixa_id: 'cx', servico: { nome: 'Peeling' }, profissional: { nome_completo: 'Ana' } },
     ]);
     const r = await reportsRepo.getAdminFinancial('c1', PERIODO);
-    expect(r.totalRevenue).toBe(450);
-    expect(r.totalAppointments).toBe(3);
-    expect(r.averageTicket).toBe(150);
-    expect(r.totalDiscounts).toBe(15);
-    expect(r.revenueByService).toEqual({ Limpeza: 300, Peeling: 150 });
-    expect(r.revenueByPaymentMethod).toEqual({ pix: 300, dinheiro: 150 });
-    expect(r.revenueByProfessional).toEqual({ Ana: 350, Bia: 100 });
-    expect(r.revenueByDay).toEqual([
+    expect(r.receitaTotal).toBe(450);
+    expect(r.totalAtendimentos).toBe(3);
+    expect(r.ticketMedio).toBe(150);
+    expect(r.descontosTotais).toBe(15);
+    expect(r.receitaPorServico).toEqual({ Limpeza: 300, Peeling: 150 });
+    expect(r.receitaPorFormaPagamento).toEqual({ pix: 300, dinheiro: 150 });
+    expect(r.receitaPorProfissional).toEqual({ Ana: 350, Bia: 100 });
+    expect(r.receitaPorDia).toEqual([
       { date: '2026-11-03', value: 300 },
       { date: '2026-11-05', value: 150 },
     ]);
-    expect(r.totalCommission).toBe(110);
-    expect(r.commissionByProfessional).toEqual({ Ana: 80, Bia: 30 });
+    expect(r.comissaoTotal).toBe(110);
+    expect(r.comissaoPorProfissional).toEqual({ Ana: 80, Bia: 30 });
   });
 
   it('online x presencial: pago no app, no caixa ou sinal pelo app e resto no caixa', async () => {
@@ -53,36 +53,36 @@ describe('relatório financeiro da clínica', () => {
       { valor_total: 100, pago: true, valor_pago: 30, caixa_id: 'cx', data_pagamento: dia(2) },
     ]);
     const r = await reportsRepo.getAdminFinancial('c1', PERIODO);
-    expect(r.revenueByOrigin).toEqual({ online: 130, presencial: 170 });
+    expect(r.receitaPorOrigem).toEqual({ online: 130, presencial: 170 });
   });
 
   it('sinal pago pelo app e ainda não quitado: conta só o sinal e sem comissão', async () => {
     linhas([{ valor_total: 300, pago: false, valor_pago: 90, valor_comissao: 120, desconto_valor: 10, data_pagamento: dia(4) }]);
     const r = await reportsRepo.getAdminFinancial('c1', PERIODO);
-    expect(r.totalRevenue).toBe(90);
-    expect(r.revenueByOrigin).toEqual({ online: 90, presencial: 0 });
-    expect(r.totalCommission).toBe(0);
-    expect(r.totalDiscounts).toBe(0);
+    expect(r.receitaTotal).toBe(90);
+    expect(r.receitaPorOrigem).toEqual({ online: 90, presencial: 0 });
+    expect(r.comissaoTotal).toBe(0);
+    expect(r.descontosTotais).toBe(0);
   });
 
   it('convênio aparece pelo nome; sem serviço ou profissional cai em "Outros"/"Sem profissional"', async () => {
     linhas([{ valor_total: 80, pago: true, forma_pagamento: 'convenio', convenio_nome: 'Unimed', data_pagamento: dia(6) }]);
     const r = await reportsRepo.getAdminFinancial('c1', PERIODO);
-    expect(r.revenueByConvenio).toEqual({ Unimed: 80 });
-    expect(r.revenueByService).toEqual({ Outros: 80 });
-    expect(r.revenueByProfessional).toEqual({ 'Sem profissional': 80 });
+    expect(r.receitaPorConvenio).toEqual({ Unimed: 80 });
+    expect(r.receitaPorServico).toEqual({ Outros: 80 });
+    expect(r.receitaPorProfissional).toEqual({ 'Sem profissional': 80 });
   });
 
   it('crescimento contra o período anterior', async () => {
     linhas([{ valor_total: 300, pago: true, data_pagamento: dia(2) }], [{ valor_total: 200, pago: true }]);
     const r = await reportsRepo.getAdminFinancial('c1', PERIODO);
-    expect(r.previousPeriodRevenue).toBe(200);
-    expect(r.revenueGrowth).toBe(50);
+    expect(r.receitaPeriodoAnterior).toBe(200);
+    expect(r.crescimentoReceita).toBe(50);
   });
 
   it('sem período anterior: crescimento 0 (e não infinito)', async () => {
     linhas([{ valor_total: 300, pago: true, data_pagamento: dia(2) }], []);
-    expect((await reportsRepo.getAdminFinancial('c1', PERIODO)).revenueGrowth).toBe(0);
+    expect((await reportsRepo.getAdminFinancial('c1', PERIODO)).crescimentoReceita).toBe(0);
   });
 
   it('não conta cancelados, ausentes nem faltas; e filtra pela clínica', async () => {
@@ -109,16 +109,16 @@ describe('relatório financeiro da profissional', () => {
       [{ valor_comissao: 60 }],
     );
     const r = await reportsRepo.getProfessionalFinancial('c1', 'p1', PERIODO);
-    expect(r.totalRevenue).toBe(120);
-    expect(r.totalGrossRevenue).toBe(300);
-    expect(r.totalDiscounts).toBe(5);
-    expect(r.averageTicket).toBe(60);
-    expect(r.revenueGrowth).toBe(100);
-    expect(r.revenueByService).toEqual({ Limpeza: 80, Outros: 40 });
-    expect(r.grossByService).toEqual({ Limpeza: 200, Outros: 100 });
-    expect(r.revenueByConvenio).toEqual({ Unimed: 40 });
-    expect(r.grossByConvenio).toEqual({ Unimed: 100 });
-    expect(r.grossByDay).toEqual([
+    expect(r.receitaTotal).toBe(120);
+    expect(r.receitaBrutaTotal).toBe(300);
+    expect(r.descontosTotais).toBe(5);
+    expect(r.ticketMedio).toBe(60);
+    expect(r.crescimentoReceita).toBe(100);
+    expect(r.receitaPorServico).toEqual({ Limpeza: 80, Outros: 40 });
+    expect(r.brutoPorServico).toEqual({ Limpeza: 200, Outros: 100 });
+    expect(r.receitaPorConvenio).toEqual({ Unimed: 40 });
+    expect(r.brutoPorConvenio).toEqual({ Unimed: 100 });
+    expect(r.brutoPorDia).toEqual([
       { date: '2026-11-03', value: 200 },
       { date: '2026-11-04', value: 100 },
     ]);
@@ -176,13 +176,13 @@ describe('comissões e vendas', () => {
       { valor_total: 10 },
     ]);
     const adm = await reportsRepo.getAdminServiceSales('c1', PERIODO);
-    expect(adm.map((s) => [s.servicoNome, s.count, s.totalRevenue])).toEqual([
+    expect(adm.map((s) => [s.servicoNome, s.count, s.receitaTotal])).toEqual([
       ['Limpeza', 2, 200],
       ['Peeling', 1, 150],
       ['Outros', 1, 10],
     ]);
     const prof = await reportsRepo.getProfessionalServiceSales('c1', 'p1', PERIODO);
-    expect(prof[0]).toMatchObject({ servicoId: 's1', totalCommission: 100 });
+    expect(prof[0]).toMatchObject({ servicoId: 's1', comissaoTotal: 100 });
   });
 
   it('vendas de produtos: soma quantidade e usa a comissão bruta (ou a líquida)', async () => {
@@ -196,7 +196,7 @@ describe('comissões e vendas', () => {
       'vendas_produtos',
     );
     const adm = await reportsRepo.getAdminProductSales('c1', PERIODO);
-    expect(adm.map((p) => [p.produtoNome, p.quantity, p.totalRevenue, p.totalCommission])).toEqual([
+    expect(adm.map((p) => [p.produtoNome, p.quantidade, p.receitaTotal, p.comissaoTotal])).toEqual([
       ['Creme', 1, 200, 0],
       ['Sérum', 3, 150, 14],
     ]);
@@ -265,8 +265,8 @@ describe('relatório operacional e horários de pico', () => {
       await reportsRepo.getAdminOperational('c1', PERIODO),
       await reportsRepo.getProfessionalOperational('c1', 'p1', PERIODO),
     ]) {
-      expect(r).toMatchObject({ totalAgendamentos: 5, concluidos: 2, cancelados: 1, ausentes: 2, noShowRate: 40, cancelRate: 20 });
-      expect(r.appointmentsByDay).toEqual([
+      expect(r).toMatchObject({ totalAgendamentos: 5, concluidos: 2, cancelados: 1, ausentes: 2, taxaAusencia: 40, taxaCancelamento: 20 });
+      expect(r.agendamentosPorDia).toEqual([
         { date: '2026-11-03', value: 2 },
         { date: '2026-11-04', value: 2 },
         { date: '2026-11-05', value: 1 },
@@ -276,21 +276,21 @@ describe('relatório operacional e horários de pico', () => {
 
   it('sem agendamentos: taxas zeradas', async () => {
     linhas([]);
-    expect(await reportsRepo.getAdminOperational('c1', PERIODO)).toMatchObject({ noShowRate: 0, cancelRate: 0 });
+    expect(await reportsRepo.getAdminOperational('c1', PERIODO)).toMatchObject({ taxaAusencia: 0, taxaCancelamento: 0 });
   });
 
   it('pico: conta por hora e dia da semana; receita só do concluído e pago', async () => {
     linhas(ags.filter((a) => a.status !== 'cancelado'));
     const adm = await reportsRepo.getAdminPeakTime('c1', PERIODO);
-    expect(adm.hourlyData).toHaveLength(24);
-    expect(adm.dailyData).toHaveLength(7);
-    expect(adm.hourlyData[9]).toEqual({ hour: 9, count: 2, revenue: 100 });
-    expect(adm.hourlyData[14].count).toBe(2);
+    expect(adm.dadosPorHora).toHaveLength(24);
+    expect(adm.dadosPorDiaSemana).toHaveLength(7);
+    expect(adm.dadosPorHora[9]).toEqual({ hour: 9, count: 2, revenue: 100 });
+    expect(adm.dadosPorHora[14].count).toBe(2);
     const terca = new Date(2026, 10, 3).getDay();
-    expect(adm.dailyData[terca]).toEqual({ weekday: terca, count: 2, revenue: 100 });
+    expect(adm.dadosPorDiaSemana[terca]).toEqual({ weekday: terca, count: 2, revenue: 100 });
     // Para a profissional, a receita é a comissão.
     const prof = await reportsRepo.getProfessionalPeakTime('c1', 'p1', PERIODO);
-    expect(prof.hourlyData[9].revenue).toBe(40);
+    expect(prof.dadosPorHora[9].revenue).toBe(40);
   });
 });
 
@@ -309,11 +309,11 @@ describe('relatório de clientes', () => {
       },
     });
     const r = await reportsRepo.getAdminClientReport('c1', PERIODO);
-    expect(r.totalPatients).toBe(3);
-    expect(r.newPatients).toBe(2);
-    expect(r.recurringCount).toBe(1);
-    expect(r.retentionRate).toBeCloseTo(33.33, 1);
-    expect(r.newPatientsByDay).toEqual([
+    expect(r.totalPacientes).toBe(3);
+    expect(r.novosPacientes).toBe(2);
+    expect(r.recorrentes).toBe(1);
+    expect(r.taxaRetencao).toBeCloseTo(33.33, 1);
+    expect(r.novosPacientesPorDia).toEqual([
       { date: '2026-11-03', value: 1 },
       { date: '2026-11-08', value: 1 },
     ]);
@@ -321,6 +321,6 @@ describe('relatório de clientes', () => {
 
   it('clínica sem clientes: tudo zero', async () => {
     const r = await reportsRepo.getAdminClientReport('c1', PERIODO);
-    expect(r).toMatchObject({ totalPatients: 0, newPatients: 0, retentionRate: 0 });
+    expect(r).toMatchObject({ totalPacientes: 0, novosPacientes: 0, taxaRetencao: 0 });
   });
 });

@@ -3,7 +3,7 @@
 // da cliente traduz pelas chaves de `metadata.i18n`.
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import type { Json } from '@/types/database';
-import { currency, diaMes, horaMin } from '@/utils/format';
+import { moeda, diaMes, horaMin } from '@/utils/format';
 
 export type NovoStatus = AppointmentStatus | 'pagar';
 
@@ -48,7 +48,7 @@ export function avisoDeStatus(
     confirmado: `Seu agendamento de ${servico} foi confirmado para ${quando}.`,
     cancelado: `Seu agendamento de ${servico} para ${quando} foi cancelado.`,
     no_show: `Registramos sua ausência em ${servico} em ${quando}.`,
-    pagar: `Pagamento do atendimento de ${servico} em ${quando} registrado${valor != null ? `. Valor: ${currency(valor)}` : ''}.`,
+    pagar: `Pagamento do atendimento de ${servico} em ${quando} registrado${valor != null ? `. Valor: ${moeda(valor)}` : ''}.`,
   };
   const mensagem = textos[novo];
   return {

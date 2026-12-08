@@ -337,7 +337,7 @@ Acessibilidade e landing:
 - [x] ~~**7.8 (S5, V2)** Migrations como fonte única: arquivar `database/estrutura_completa.sql` e `fix_super_admin.sql`, mantendo só o `BACKUP_RESTORE.md`~~ *(desconsiderado: cada migration nova continua indo também para o `estrutura_completa.sql`, e o teste de guarda segue cobrando)*
   - 06/12: a pasta `database/` mudou para `supabase/database/` (mesmos arquivos) e saíram `BANCO_DE_DADOS.md` e `MANUAL_ADMIN.md`. O arquivamento continua pendente
 - [x] **7.9 (S13)** Levar os arquivos `_*.tsx` de `pages/` para `components/` *(feito: eram 4. `components/admin/ProfissionalForm` e `ProcedimentoForm`, `components/common/PeriodFilter` (usado por admin e profissional) e `components/super/ClinicMembersSection`; um teste barra `_*` em `pages/`)*
-- [ ] **7.10 (S14)** Um idioma só para identificadores, registrado no README
+- [x] **7.10 (S14)** Um idioma só para identificadores, registrado no README *(feito: português, no mesmo idioma do banco; termos do React e das bibliotecas ficam como estão, e o código antigo passa quando for mexido. Trocados os exemplos da auditoria: as 14 funções de `utils/format.ts` (`currency`→`moeda`, `dateBR`→`dataBR`, `phoneMask`→`mascaraTelefone`…), os 29 campos dos relatórios em `repositories/reports.ts` (`totalRevenue`→`receitaTotal`, `noShowRate`→`taxaAusencia`…) e `STATUS_OPTIONS`→`STATUS_OPCOES`. Seção “Idioma dos identificadores” no README; `theme/idioma-identificadores.test.ts` barra os nomes antigos. As chaves de i18n ficam para a 7.11)*
 - [ ] **7.11 (S15)** Chaves i18n com namespaces de nome inteiro. A paridade é coberta pelo teste do 0.2
 
 ## Fase 8: Operação e infra

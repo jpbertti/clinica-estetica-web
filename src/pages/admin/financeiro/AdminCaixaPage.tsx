@@ -29,7 +29,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Loading } from '@/components/common/Loading';
 import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency, dateTimeBR, timeBR } from '@/utils/format';
+import { moeda, dataHoraBR, horaBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PixIcon } from '@/components/icons/MarcaIcons';
@@ -295,11 +295,11 @@ function OpenState({
       <div className="flex flex-col gap-3">
         <div className="surface-dark concentric p-5 shadow-card">
           <p className="text-sm font-medium text-accent-bright">{t('caixa.expectedBalance')}</p>
-          <p className="num text-4xl font-bold text-white">{currency(saldoEsperado)}</p>
+          <p className="num text-4xl font-bold text-white">{moeda(saldoEsperado)}</p>
           <p className="mt-2 text-sm text-white/75">
-            {t('caixa.initialBalance')} <span className="num">{currency(caixa.saldoInicial)}</span>
+            {t('caixa.initialBalance')} <span className="num">{moeda(caixa.saldoInicial)}</span>
             {' · '}
-            {t('caixa.openedAtShort')} <span className="num">{timeBR(caixa.abertoEm)}</span>
+            {t('caixa.openedAtShort')} <span className="num">{horaBR(caixa.abertoEm)}</span>
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -318,21 +318,21 @@ function OpenState({
         <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
           <FlowRow
             label={t('caixa.entradas')}
-            value={currency(stats?.totalEntradas ?? 0)}
+            value={moeda(stats?.totalEntradas ?? 0)}
             icon={<ArrowDownCircle className="h-5 w-5" />}
             tone="success"
             onClick={() => setDetail({ kind: 'entradas' })}
           />
           <FlowRow
             label={t('caixa.saidas')}
-            value={`− ${currency(stats?.totalApenasSaidas ?? 0)}`}
+            value={`− ${moeda(stats?.totalApenasSaidas ?? 0)}`}
             icon={<ArrowUpCircle className="h-5 w-5" />}
             tone="error"
             onClick={() => setDetail({ kind: 'saidas' })}
           />
           <FlowRow
             label={t('caixa.sangrias')}
-            value={`− ${currency(stats?.totalSangrias ?? 0)}`}
+            value={`− ${moeda(stats?.totalSangrias ?? 0)}`}
             icon={<TrendingDown className="h-5 w-5" />}
             tone="warning"
             onClick={() => setDetail({ kind: 'sangrias' })}
@@ -367,7 +367,7 @@ function OpenState({
                       {info.transacoes.length === 1 ? t('caixa.transaction1') : t('caixa.transactionN')}
                     </p>
                   </div>
-                  <p className="num text-base font-semibold text-ink">{currency(info.valorTotal)}</p>
+                  <p className="num text-base font-semibold text-ink">{moeda(info.valorTotal)}</p>
                   <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
                 </button>
               </li>
@@ -414,7 +414,7 @@ function DetailModal({
           <p className="text-xs text-ink-muted">
             {rows.length} {rows.length === 1 ? t('caixa.item1') : t('caixa.itemN')}
           </p>
-          <p className="num text-lg font-bold text-ink">{currency(total)}</p>
+          <p className="num text-lg font-bold text-ink">{moeda(total)}</p>
         </div>
       }
     >
@@ -439,7 +439,7 @@ function DetailModal({
                 )}
                 <p className="text-sm text-ink-muted">
                   {r.meio ? formaLabel(t, r.meio) : t('common.naoInformado')}
-                  {r.quando ? ` · ${dateTimeBR(r.quando)}` : ''}
+                  {r.quando ? ` · ${dataHoraBR(r.quando)}` : ''}
                 </p>
               </div>
               <p
@@ -449,7 +449,7 @@ function DetailModal({
                 )}
               >
                 {r.saida ? '-' : ''}
-                {currency(r.valor)}
+                {moeda(r.valor)}
               </p>
             </li>
           ))}
@@ -695,7 +695,7 @@ function CloseCaixaModal({
       <div className="space-y-3">
         <div className="rounded-lg bg-soft-green p-3">
           <p className="text-xs text-primary/70">{t('caixa.expectedBalance')}</p>
-          <p className="num text-2xl font-bold text-primary">{currency(saldoEsperado)}</p>
+          <p className="num text-2xl font-bold text-primary">{moeda(saldoEsperado)}</p>
         </div>
         <MoneyInput
           label={t('caixa.countedFinal')}
@@ -709,7 +709,7 @@ function CloseCaixaModal({
               diff >= 0 ? 'bg-status-success-light text-status-success' : 'bg-status-error-light text-status-error'
             )}
           >
-            {t('caixa.difference')}: {currency(diff)} {diff >= 0 ? t('caixa.surplus') : t('caixa.shortage')}
+            {t('caixa.difference')}: {moeda(diff)} {diff >= 0 ? t('caixa.surplus') : t('caixa.shortage')}
           </p>
         )}
         <div>

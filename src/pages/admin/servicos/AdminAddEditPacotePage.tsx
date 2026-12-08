@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
@@ -360,7 +360,7 @@ export default function AdminAddEditPacotePage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-base font-semibold text-primary">{s.nome}</span>
                         <span className="num block text-sm text-ink-muted">
-                          {currency(s.preco)} · {s.duracaoMinutos} min
+                          {moeda(s.preco)} · {s.duracaoMinutos} min
                         </span>
                       </span>
                     </button>
@@ -408,7 +408,7 @@ export default function AdminAddEditPacotePage() {
                   setValorTotal(v ?? 0);
                   if (errors.valorTotal) setErrors((p) => ({ ...p, valorTotal: undefined }));
                 }}
-                hint={valorAvulso > 0 ? t('pacf.avulsoHint', { v: currency(valorAvulso) }) : undefined}
+                hint={valorAvulso > 0 ? t('pacf.avulsoHint', { v: moeda(valorAvulso) }) : undefined}
               />
               <div className="min-w-0">
                 <label className="label whitespace-nowrap" htmlFor="pacf-promo">

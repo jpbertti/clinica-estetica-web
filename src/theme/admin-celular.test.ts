@@ -101,8 +101,8 @@ describe('admin e profissional no celular', () => {
     const s = ler(RELATORIO_DET_PROF);
     const fin = s.slice(s.indexOf('function FinancialView'), s.indexOf('function CommissionView'));
     const com = s.slice(s.indexOf('function CommissionView'), s.indexOf('// ====== Operacional'));
-    expect(/totalGrossRevenue/.test(fin), 'Financeiro mostra o valor bruto').toBe(true);
-    expect(/report\.totalRevenue/.test(fin), 'Financeiro não repete a comissão').toBe(false);
+    expect(/receitaBrutaTotal/.test(fin), 'Financeiro mostra o valor bruto').toBe(true);
+    expect(/report\.receitaTotal/.test(fin), 'Financeiro não repete a comissão').toBe(false);
     expect(/pctAtendimentos/.test(com) && /aReceber/.test(com) && /produtos/.test(com), 'Comissões: percentuais, a receber e produtos').toBe(true);
     expect(/<LineChart/.test(s), 'Dia a dia em barras, não em linha').toBe(false);
   });
@@ -133,7 +133,7 @@ describe('admin e profissional no celular', () => {
     const v = s.slice(s.indexOf(`function ${vista}`), s.indexOf(fim));
     expect(/<Destaque\b/.test(v), 'Abre com o cartão escuro').toBe(true);
     expect(/<ListaVendas\b/.test(v), 'Itens em ListaVendas').toBe(true);
-    expect(/value=\{currency\(totalCommission\)\}/.test(v), 'Número grande é a comissão').toBe(true);
+    expect(/value=\{moeda\(comissaoTotal\)\}/.test(v), 'Número grande é a comissão').toBe(true);
     expect(/<table\b/.test(v), 'Sem tabela (vaza no celular)').toBe(false);
   });
 
@@ -212,7 +212,7 @@ describe('admin e profissional no celular', () => {
   it('Ficha da cliente: nome só no título, telefone formatado, histórico', () => {
     const s = FICHA_ARQUIVOS.map(ler).join('\n');
     expect(/<h2[^>]*>\{client\.nomeCompleto\}/.test(s), 'Nome não se repete abaixo do título').toBe(false);
-    expect(/phoneMask\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
+    expect(/mascaraTelefone\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
     expect(/clidet\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
   });
 

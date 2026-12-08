@@ -8,7 +8,7 @@ import { subscriptionsRepo, type TrocaPlanoResultado } from '@/repositories/subs
 import { paymentMethodsRepo } from '@/repositories/paymentMethods';
 import { couponsRepo, type CupomValidacao } from '@/repositories/coupons';
 import { useAuth } from '@/stores/auth';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import type { CicloCobranca, FormaAssinatura } from '@/types/models';
@@ -148,7 +148,7 @@ export default function AdminEscolherPlanoPage() {
     if (!previa) return t('as.whenCalculating');
     if (!previa.ok) return previa.message ?? t('sub.error');
     if (previa.tipo === 'upgrade') {
-      return t('as.whenUpgrade', { valor: currency(previa.diferenca ?? 0), data: data_(previa.ate ?? null) });
+      return t('as.whenUpgrade', { valor: moeda(previa.diferenca ?? 0), data: data_(previa.ate ?? null) });
     }
     if (previa.tipo === 'agendada') return t('as.whenScheduled', { data: data_(previa.em ?? null) });
     return t('as.whenChangeNow', { data: data_(assinatura!.proximoVencimento) });
@@ -290,15 +290,15 @@ export default function AdminEscolherPlanoPage() {
             feito.tipo === 'troca'
               ? troca?.tipo === 'upgrade'
                 ? t('as.doneUpgradeBody', {
-                    valor: currency(troca.diferenca ?? 0),
+                    valor: moeda(troca.diferenca ?? 0),
                     data: data_(troca.fatura?.vencimento ?? null),
                   })
                 : troca?.tipo === 'agendada'
                   ? t('as.doneScheduledBody', {
                       data: data_(troca.em ?? null),
-                      valor: currency(troca.valor ?? total ?? 0),
+                      valor: moeda(troca.valor ?? total ?? 0),
                     })
-                  : t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? currency(total) : '' })
+                  : t('as.doneChangeBody', { data: data_(assinatura!.proximoVencimento), valor: total != null ? moeda(total) : '' })
               : feito.tipo === 'cartao'
                 ? quando
                 : t('as.doneInvoiceBody')
@@ -399,8 +399,8 @@ export default function AdminEscolherPlanoPage() {
                       {Array.from({ length: maxParcelas }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={n}>
                           {n === 1
-                            ? t('as.installmentOne', { valor: currency(total) })
-                            : t('as.installmentN', { n, valor: currency(Math.round((total / n) * 100) / 100) })}
+                            ? t('as.installmentOne', { valor: moeda(total) })
+                            : t('as.installmentN', { n, valor: moeda(Math.round((total / n) * 100) / 100) })}
                         </option>
                       ))}
                     </select>
@@ -424,12 +424,12 @@ export default function AdminEscolherPlanoPage() {
                   <Linha rotulo={t('as.from')} valor={`${data.planos.find((p) => p.id === assinatura.planoId)?.nome ?? assinatura.planoNome ?? ''} ${assinatura.ciclo ? cicloNome(assinatura.ciclo) : ''}`} />
                 )}
                 <Linha rotulo={soTroca ? t('as.to') : t('sub.plan')} valor={`${plano?.nome ?? ''} ${cicloNome(ciclo)}`} destaque />
-                {preco && <Linha rotulo={t('as.monthly')} valor={`${currency(preco.precoMensal)}${t('sub.perMonth')}`} />}
+                {preco && <Linha rotulo={t('as.monthly')} valor={`${moeda(preco.precoMensal)}${t('sub.perMonth')}`} />}
                 {ciclo !== 'mensal' && total != null && (
-                  <Linha rotulo={ciclo === 'anual' ? t('as.perYear') : t('as.perSemester')} valor={currency(total)} />
+                  <Linha rotulo={ciclo === 'anual' ? t('as.perYear') : t('as.perSemester')} valor={moeda(total)} />
                 )}
                 {soTroca && previa?.ok && previa.tipo === 'upgrade' && (
-                  <Linha rotulo={t('as.payNowDifference')} valor={currency(previa.diferenca ?? 0)} destaque />
+                  <Linha rotulo={t('as.payNowDifference')} valor={moeda(previa.diferenca ?? 0)} destaque />
                 )}
                 {!soTroca && (
                   <Linha
@@ -444,7 +444,7 @@ export default function AdminEscolherPlanoPage() {
                 {desconto > 0 && total != null && cupomInfo?.ok && (
                   <Linha
                     rotulo={t('as.couponLine', { codigo: cupom.trim() })}
-                    valor={`−${currency(desconto)} ${
+                    valor={`−${moeda(desconto)} ${
                       cupomInfo.duracao == null
                         ? t('as.couponAll')
                         : cupomInfo.duracao === 1
@@ -510,7 +510,7 @@ export default function AdminEscolherPlanoPage() {
           )}
           {passo === 'plano' && plano && preco && !erro && (
             <p key={`${planoId}-${ciclo}`} className="anim-swap text-center text-sm font-semibold text-primary">
-              {t('as.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: currency(preco.precoMensal) })}
+              {t('as.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: moeda(preco.precoMensal) })}
             </p>
           )}
           {passo === 'revisao' ? (

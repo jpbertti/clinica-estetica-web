@@ -1,7 +1,7 @@
 import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
 import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -64,7 +64,7 @@ export function SearchResults({
                     )}
                   </div>
                   <p className="text-sm font-bold text-primary">
-                    {currency(s.preco)}
+                    {moeda(s.preco)}
                   </p>
                 </div>
                 <ArrowRight className="h-3 w-3 text-accent-bright" />

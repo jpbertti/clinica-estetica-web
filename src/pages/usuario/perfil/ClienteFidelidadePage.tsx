@@ -6,7 +6,7 @@ import type { FidelidadeRecompensaModel } from '@/types/models';
 import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { currency } from '@/utils/format';
+import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -37,7 +37,7 @@ export default function ClienteFidelidadePage() {
       case 'desconto_percentual':
         return `${r.valor ?? 0}% ${t('fid.type.desconto_percentual').toLowerCase()}`;
       case 'credito_reais':
-        return `${currency(r.valor ?? 0)} ${t('cli.fid.credit').toLowerCase()}`;
+        return `${moeda(r.valor ?? 0)} ${t('cli.fid.credit').toLowerCase()}`;
       case 'servico_gratis':
         return t('fid.type.servico_gratis');
       case 'produto_gratis':

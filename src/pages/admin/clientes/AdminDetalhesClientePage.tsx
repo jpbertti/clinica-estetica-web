@@ -34,7 +34,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { dateBR, phoneMask } from '@/utils/format';
+import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
 
@@ -80,10 +80,10 @@ export default function AdminDetalhesClientePage() {
         <div className="min-w-0 flex-1">
           {client.criadoEm && (
             <p className="text-sm text-ink-muted">
-              {t('clidet.clientSince')} <span className="num">{dateBR(client.criadoEm)}</span>
+              {t('clidet.clientSince')} <span className="num">{dataBR(client.criadoEm)}</span>
             </p>
           )}
-          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? phoneMask(client.telefone) : (client.email || t('common.semContato'))}</p>
+          <p className="num truncate text-base font-semibold text-ink">{client.telefone ? mascaraTelefone(client.telefone) : (client.email || t('common.semContato'))}</p>
           {client.ativo === false && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
         </div>
       </div>

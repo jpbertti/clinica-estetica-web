@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Tabs } from '@/components/ui/Tabs';
 import { Toggle } from '@/components/ui/Toggle';
-import { currency, dateBR } from '@/utils/format';
+import { moeda, dataBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
@@ -138,7 +138,7 @@ export default function SuperCuponsPage() {
 
   /** "10% de desconto nas 3 primeiras cobranças" */
   const resumo = (c: CupomModel) => {
-    const valor = c.tipo === 'percentual' ? `${c.valor}%` : currency(c.valor);
+    const valor = c.tipo === 'percentual' ? `${c.valor}%` : moeda(c.valor);
     const quando =
       c.duracaoCobrancas == null
         ? t('scp.durAllShort')
@@ -220,7 +220,7 @@ export default function SuperCuponsPage() {
                 menu={<MenuCupom cupom={c} onEditar={() => editar(c)} onAlternar={() => alternar(c)} onExcluir={() => excluir(c)} />}
                 rodape={
                   <div className="flex min-w-0 gap-6">
-                    <ItemDado rotulo={t('scp.validity')} valor={c.validade ? dateBR(c.validade) : t('scp.noExpiry')} tom={expirado(c) ? 'erro' : undefined} />
+                    <ItemDado rotulo={t('scp.validity')} valor={c.validade ? dataBR(c.validade) : t('scp.noExpiry')} tom={expirado(c) ? 'erro' : undefined} />
                     <ItemDado
                       rotulo={t('scp.uses')}
                       valor={c.maxUsos != null ? t('scp.usesOf', { n: c.usos, max: c.maxUsos }) : t('scp.usesFree', { n: c.usos })}

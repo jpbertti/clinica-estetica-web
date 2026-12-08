@@ -28,7 +28,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { dataLonga, phoneMask } from '@/utils/format';
+import { dataLonga, mascaraTelefone } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT, useI18n } from '@/i18n';
@@ -145,7 +145,7 @@ export default function PerfilPage() {
     setEditError(null);
     if (field === 'nome') setEditValue(userNome ?? '');
     else if (field === 'email') setEditValue(userEmail ?? '');
-    else setEditValue(userTelefone ? phoneMask(userTelefone) : '');
+    else setEditValue(userTelefone ? mascaraTelefone(userTelefone) : '');
     setEditing(field);
   };
 
@@ -264,7 +264,7 @@ export default function PerfilPage() {
                 />
                 <InfoRow
                   label={t('cli.perfil.phoneLabel')}
-                  value={userTelefone ? phoneMask(userTelefone) : t('cli.prod.notInformed')}
+                  value={userTelefone ? mascaraTelefone(userTelefone) : t('cli.prod.notInformed')}
                   onEdit={() => openEdit('telefone')}
                 />
               </div>
@@ -426,7 +426,7 @@ function EditDialog({
   const title =
     field === 'nome' ? t('cli.perfil.fieldName') : field === 'email' ? t('cli.perfil.fieldEmail') : t('cli.perfil.fieldPhone');
   const handleChange = (v: string) => {
-    if (field === 'telefone') onChange(phoneMask(v));
+    if (field === 'telefone') onChange(mascaraTelefone(v));
     else onChange(v);
   };
   return (

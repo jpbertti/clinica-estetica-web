@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
-import { dateBR, phoneMask } from '@/utils/format';
+import { dataBR, mascaraTelefone } from '@/utils/format';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
 
@@ -157,13 +157,13 @@ export default function AdminClientesPage() {
                   <>
                     <ItemDado
                       rotulo={t('cli.lastShort')}
-                      valor={c.ultimoAgendamento ? dateBR(c.ultimoAgendamento) : t('cli.noAppointments')}
+                      valor={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('cli.noAppointments')}
                     />
                     <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                   </>
                 }
               >
-                {c.telefone && <p className="num truncate">{phoneMask(c.telefone)}</p>}
+                {c.telefone && <p className="num truncate">{mascaraTelefone(c.telefone)}</p>}
                 {c.email && <p className="truncate">{c.email}</p>}
               </ItemCard>
             ))}

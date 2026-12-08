@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
-import { currency, dateBR } from '@/utils/format';
+import { moeda, dataBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -66,11 +66,11 @@ export default function PacoteDetalhesPage() {
                 valor={
                   <>
                     <span className="num text-primary">
-                      {currency(promo ? pacote.precoPromocional! : pacote.valorTotal)}
+                      {moeda(promo ? pacote.precoPromocional! : pacote.valorTotal)}
                     </span>
                     {promo && (
                       <span className="num ml-2 text-sm font-normal text-ink-muted line-through">
-                        {currency(pacote.valorTotal)}
+                        {moeda(pacote.valorTotal)}
                       </span>
                     )}
                   </>
@@ -82,9 +82,9 @@ export default function PacoteDetalhesPage() {
                   label={t('cli.svc.promoPeriod')}
                   valor={
                     <span className="num">
-                      {dateBR(pacote.dataInicioPromocao, lang)}
+                      {dataBR(pacote.dataInicioPromocao, lang)}
                       {t('cli.svc.until')}
-                      {dateBR(pacote.dataFimPromocao, lang)}
+                      {dataBR(pacote.dataFimPromocao, lang)}
                     </span>
                   }
                 />

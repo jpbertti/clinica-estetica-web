@@ -10,7 +10,7 @@ import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
 import type { PagamentoConfigPublico } from '@/types/models';
-import { capitalize, dataLonga, dateBR, horaMin } from '@/utils/format';
+import { capitalizar, dataLonga, dataBR, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -192,7 +192,7 @@ export default function ConfirmacaoAgendamentoPage() {
       // 5. Admins e profissional são avisados pelo banco (trigger
       //    trg_notificar_evento_cliente). Aqui só o aviso do próprio cliente.
       try {
-        const datStr = dateBR(start);
+        const datStr = dataBR(start);
         // Notifica o próprio cliente (feed de notificações do usuário).
         await notificationsRepo.create({
           userId: clientId,
@@ -275,7 +275,7 @@ export default function ConfirmacaoAgendamentoPage() {
 
           <dl className="divide-y divide-divider border-t border-divider">
             <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('cfm.dateLabel')}>
-              {capitalize(dataLonga(date, lang))}
+              {capitalizar(dataLonga(date, lang))}
             </Linha>
             <Linha icon={<Clock className="h-4 w-4" />} label={t('cfm.timeLabel')}>
               <span className="num">

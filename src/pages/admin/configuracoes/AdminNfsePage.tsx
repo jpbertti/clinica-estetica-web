@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { cnpjMask, currency, dateBR } from '@/utils/format';
+import { mascaraCnpj, moeda, dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
@@ -160,8 +160,8 @@ export default function AdminNfsePage() {
             </div>
             <Input
               label="CNPJ"
-              value={cnpjMask(cfg.cnpj ?? '')}
-              onChange={(e) => set('cnpj', cnpjMask(e.target.value))}
+              value={mascaraCnpj(cfg.cnpj ?? '')}
+              onChange={(e) => set('cnpj', mascaraCnpj(e.target.value))}
               placeholder="00.000.000/0000-00"
               inputMode="numeric"
             />
@@ -245,12 +245,12 @@ export default function AdminNfsePage() {
                         {n.clienteNome ?? t('common.naoInformado')}
                       </p>
                       <p className="text-sm text-ink-muted">
-                        {dateBR(n.criadoEm)}
+                        {dataBR(n.criadoEm)}
                         {n.numero ? ` · ${t('nfse.numberShort')} ${n.numero}` : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="num font-semibold text-ink">{currency(n.valor)}</span>
+                      <span className="num font-semibold text-ink">{moeda(n.valor)}</span>
                       <Badge tone={st?.tone ?? 'neutral'}>{st ? t(st.key) : n.status}</Badge>
                     </div>
                     {n.urlPdf && <ExternalLink className="h-5 w-5 shrink-0 text-accent" />}
