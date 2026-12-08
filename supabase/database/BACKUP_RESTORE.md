@@ -91,7 +91,7 @@ Restaura o último dump num **banco descartável** e roda validações. Duas op�
 ```
 
 O script:
-1. Sobe um Postgres temporário em Docker (`postgres:16`, porta 5433).
+1. Sobe um Postgres temporário em Docker (`postgres:17`, o mesmo da produção, porta 5433).
 2. Roda `pg_restore` do dump nesse banco.
 3. Executa **queries de validação** (contagem de tabelas e de algumas tabelas‑chave).
 4. Derruba e remove o container ao final.

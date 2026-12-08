@@ -29,7 +29,7 @@ function Cleanup {
 try {
     Cleanup
     Write-Host "Subindo Postgres temporario (porta $port)..." -ForegroundColor Cyan
-    docker run -d --name $container -e POSTGRES_PASSWORD=$pw -p "$port`:5432" postgres:16 | Out-Null
+    docker run -d --name $container -e POSTGRES_PASSWORD=$pw -p "$port`:5432" postgres:17 | Out-Null
 
     Write-Host "Aguardando o banco aceitar conexoes..." -ForegroundColor Cyan
     $ready = $false
