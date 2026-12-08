@@ -25,6 +25,7 @@ const ler = (p: string) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, 
 
 const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
   boas_vindas: { nome: 'Ana', clinica: 'Espaço Bella', trialAte: '2027-01-07', linkAcesso: 'https://lembre.app.br/login' },
+  boas_vindas_conta: { nome: 'Carla', linkClinicas: 'https://lembre.app.br/clinicas' },
   boas_vindas_cliente: {
     nomeCliente: 'Carla',
     clinica: 'Espaço Bella',
@@ -116,12 +117,25 @@ describe('modelos de e-mail', () => {
     expect(email.texto).toContain('Olá, Carla! O seu agendamento está confirmado.');
   });
 
-  it('boas-vindas da cliente: agendar; cadastrada pela equipe, criar a senha primeiro', () => {
-    const propria = montarEmail('boas_vindas_cliente', EXEMPLOS.boas_vindas_cliente);
-    expect(propria.assunto).toBe('Boas-vindas: Espaço Bella');
-    expect(propria.texto).toContain('Clínica: Espaço Bella\nEndereço: Rua das Flores, 10');
-    expect(propria.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
-    expect(propria.texto).not.toContain('senha');
+  it('boas-vindas ao Lembrê: a conta que a cliente criou sozinha fala do sistema, não de uma clínica', () => {
+    const email = montarEmail('boas_vindas_conta', EXEMPLOS.boas_vindas_conta);
+    expect(email.assunto).toBe('Boas-vindas ao Lembrê');
+    expect(email.texto).toContain('Olá, Carla! A sua conta no Lembrê está pronta.');
+    expect(email.texto).toContain(
+      '1º passo: Escolha uma clínica\n2º passo: Escolha o serviço e o horário\n3º passo: Receba a confirmação por e-mail',
+    );
+    expect(email.texto).toContain('Conhecer clínicas: https://lembre.app.br/clinicas');
+    expect(email.texto).toContain('criou uma conta no Lembrê');
+    expect(email.texto).not.toContain('Clínica:');
+    expect(publico('boas_vindas_conta')).toBe('cliente');
+  });
+
+  it('boas-vindas da clínica: agendar; cadastrada pela equipe, criar a senha primeiro', () => {
+    const peloPedido = montarEmail('boas_vindas_cliente', EXEMPLOS.boas_vindas_cliente);
+    expect(peloPedido.assunto).toBe('Boas-vindas: Espaço Bella');
+    expect(peloPedido.texto).toContain('Clínica: Espaço Bella\nEndereço: Rua das Flores, 10');
+    expect(peloPedido.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
+    expect(peloPedido.texto).not.toContain('senha');
 
     const pelaEquipe = montarEmail('boas_vindas_cliente', {
       ...EXEMPLOS.boas_vindas_cliente,
@@ -141,7 +155,7 @@ describe('modelos de e-mail', () => {
   });
 
   it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
-    expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
+    expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
     for (const m of MODELOS_CLINICAS) {
