@@ -1,0 +1,51 @@
+name: Monitor de disponibilidade
+
+# 8.4: a cada 15 minutos confere se o site e a função `health` (que também
+# testa o banco) estão no ar. Se algo cair, a execução falha e o GitHub manda
+# e-mail para quem configurou o agendamento.
+#
+# É uma rede de segurança gratuita: o agendamento do GitHub pode atrasar alguns
+# minutos e para sozinho após 60 dias sem atividade no repositório. Para alerta
+# em minutos, use também um monitor externo (UptimeRobot, Better Stack) nas
+# mesmas URLs; veja o README (Observabilidade).
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: monitor
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Site e health no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: https://bellora-xi.vercel.app
+      HEALTH_URL: https://hbvhrnapsfgvbiiiecgd.supabase.co/functions/v1/health
+    steps:
+      # Três tentativas, 20 s entre elas, para não alarmar por uma falha passageira.
+      - name: Site
+        run: |
+          for i in 1 2 3; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$SITE_URL") || codigo=000
+            [ "$codigo" = "200" ] && { echo "Site ok ($codigo)"; exit 0; }
+            echo "Tentativa $i: HTTP $codigo"; sleep 20
+          done
+          echo "::error::Site fora do ar: $SITE_URL respondeu HTTP $codigo"; exit 1
+
+      - name: Health (função e banco)
+        run: |
+          for i in 1 2 3; do
+            corpo=$(curl -s --max-time 15 -w '\n%{http_code}' "$HEALTH_URL") || corpo=$'\n000'
+            codigo=$(echo "$corpo" | tail -n1)
+            [ "$codigo" = "200" ] && echo "$corpo" | head -n1 | grep -q '"status":"ok"' && { echo "Health ok"; exit 0; }
+            echo "Tentativa $i: HTTP $codigo"; sleep 20
+          done
+          echo "::error::Health falhou: HTTP $codigo ($HEALTH_URL)"; exit 1

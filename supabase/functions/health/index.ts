@@ -58,13 +58,13 @@ Deno.serve(async (req: Request) => {
     dbError = 'SUPABASE_URL/SERVICE_ROLE_KEY ausentes na função';
   }
 
+  // A mensagem de erro vai só para o log da função: a resposta é pública.
+  if (dbError) console.error('health: banco indisponível:', dbError);
+
   const ok = dbOk;
   const body = {
     status: ok ? 'ok' : 'degraded',
-    checks: {
-      db: dbOk ? 'ok' : 'down',
-      ...(dbError ? { dbError } : {}),
-    },
+    checks: { db: dbOk ? 'ok' : 'down' },
     ts: new Date().toISOString(),
   };
 

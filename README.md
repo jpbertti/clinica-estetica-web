@@ -55,6 +55,29 @@ Sem elas, viram no-op — o app roda normal em dev. Helpers:
 - `src/lib/analytics.ts` — `track(evento, props)`, `identifyUser()`
 - `src/components/common/ErrorBoundary.tsx` — captura erros de render (envolve o app)
 
+### Sentry em produção
+
+1. Em sentry.io, crie um projeto **React** e copie o **DSN** (Settings → Client Keys).
+2. Na Vercel: `vercel env add VITE_SENTRY_DSN production`, cole o DSN e faça um novo
+   deploy de produção. O CSP do `vercel.json` já libera `*.ingest.sentry.io` e
+   `*.ingest.us.sentry.io`.
+3. Alertas no Sentry (Alerts → Create Alert): "um issue novo aparece" e "um issue
+   passa de N eventos em 1 h", mandando e-mail para o responsável.
+4. Para conferir, force um erro em produção e veja se ele chega ao Sentry com
+   `environment=production` e `release` igual ao commit.
+
+### Disponibilidade (uptime)
+
+- A função **`health`** é pública (`verify_jwt = false`) e responde
+  `{"status":"ok"}` com HTTP 200, ou `degraded` com HTTP 503 se o banco cair. Ela
+  não devolve mensagem de erro: o detalhe fica no log da função.
+  URL: `https://hbvhrnapsfgvbiiiecgd.supabase.co/functions/v1/health`.
+- **`.github/workflows/monitor.yml`** confere o site (`https://bellora-xi.vercel.app`)
+  e a `health` a cada 15 minutos. Se falhar, o GitHub manda e-mail. É uma rede de
+  segurança: o agendamento do GitHub pode atrasar e para após 60 dias sem atividade.
+- **Recomendado:** um monitor externo (UptimeRobot ou Better Stack, plano grátis,
+  a cada 5 min) nas mesmas duas URLs, com alerta por e-mail ou WhatsApp.
+
 ## CI/CD
 
 `.github/workflows/ci.yml` roda em todo push/PR para `main`:
