@@ -105,7 +105,7 @@ export default function AjudaSuportePage() {
           </section>
 
           <p className="text-center text-xs text-ink-muted">
-            Vellora{env.appVersion ? ` · ${t('appCliente.help.version')} ${env.appVersion}` : ''}
+            Lembrê{env.appVersion ? ` · ${t('appCliente.help.version')} ${env.appVersion}` : ''}
           </p>
         </div>
       </div>

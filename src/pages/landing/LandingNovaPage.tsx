@@ -19,7 +19,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const IMG = '/landing/v2';
 /** Mesmo número de contato da landing atual (ainda provisório lá também). */
-const VELLORA_WHATSAPP = '5511999999999';
+const LEMBRE_WHATSAPP = '5511999999999';
 
 /** Movimento reduzido: sem pin, sem parallax e sem vídeo em loop. */
 function useReduzido() {
@@ -87,7 +87,7 @@ function WhatsFlutuante() {
   const t = useT();
   return (
     <a
-      href={`https://wa.me/${VELLORA_WHATSAPP}`}
+      href={`https://wa.me/${LEMBRE_WHATSAPP}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t('landing.wa.aria')}
@@ -125,8 +125,8 @@ function Cabecalho() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 md:px-6">
-        <Link to="/" aria-label="Vellora" className="shrink-0">
-          <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
+        <Link to="/" aria-label="Lembrê" className="shrink-0">
+          <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
         </Link>
         <nav aria-label={t('landingNova.nav.label')} className="ml-6 hidden items-center gap-6 text-sm font-medium text-primary lg:flex">
           {links.map((l) => (
@@ -907,7 +907,7 @@ function Duvidas() {
           </h2>
           <p className="mt-6 max-w-[32ch] text-ink/70">{t('landingNova.faq.waHint')}</p>
           <a
-            href={`https://wa.me/${VELLORA_WHATSAPP}?text=${encodeURIComponent(t('landingNova.faq.waMsg'))}`}
+            href={`https://wa.me/${LEMBRE_WHATSAPP}?text=${encodeURIComponent(t('landingNova.faq.waMsg'))}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-accent px-5 text-sm font-semibold text-[#1f2a24] transition hover:brightness-95 active:scale-[0.98]"
@@ -1009,7 +1009,7 @@ function Rodape() {
     <footer className="bg-[#16261d] text-white/75">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[2fr_1fr_1fr] md:px-6">
         <div>
-          <img loading="lazy" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto brightness-0 invert" />
+          <img loading="lazy" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto brightness-0 invert" />
           <p className="mt-4 max-w-[36ch] text-sm">{t('landingNova.footer.about')}</p>
           <div className="mt-5">
             <LanguageSwitcher />

@@ -75,7 +75,7 @@ Deno.serve(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   let webhookId: string;
   try {
     webhookId = await createWebhook(ambiente, chaveApi, {
-      name: 'Vellora',
+      name: 'Lembrê',
       url: `${SUPABASE_URL}/functions/v1/asaas-webhook?c=${clinicaId}`,
       email: user.email ?? '',
       authToken: token,

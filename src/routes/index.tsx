@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType, type JSX } from 'react';
-import { VelloraLoader } from '@/components/common/VelloraLoader';
+import { LembreLoader } from '@/components/common/LembreLoader';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RouteGuard } from './guards';
 import { PermissaoGuard } from '@/components/common/PermissaoGuard';
@@ -14,7 +14,7 @@ import { gravarSessao, lerSessao } from '@/lib/armazenamento';
 
 /** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
-  return <VelloraLoader />;
+  return <LembreLoader />;
 }
 
 /**

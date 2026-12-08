@@ -8,7 +8,7 @@ Procedimento de **backup** do banco (Supabase/Postgres) e, principalmente, de
 
 ---
 
-## 0. Situação em 07/12/2026 (projeto vellora, `hbvhrnapsfgvbiiiecgd`)
+## 0. Situação em 07/12/2026 (projeto lembre, `hbvhrnapsfgvbiiiecgd`)
 
 - **PITR: desligado** (`supabase backups list` responde `pitr_enabled: false`).
   A lista de backups do Supabase também está **vazia**, sinal de plano gratuito.

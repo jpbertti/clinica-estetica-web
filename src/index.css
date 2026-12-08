@@ -388,7 +388,7 @@ body {
 /* O carregamento só aparece se demorar mais de 300ms (evita "piscar"). */
 .loading-delay { animation: v-fade var(--dur-base) var(--ease-brand) 300ms backwards; }
 
-/* Carregamento com a marca (VelloraLoader): estrela que respira, traço que se desenha,
+/* Carregamento com a marca (LembreLoader): estrela que respira, traço que se desenha,
    halo que pulsa. Um ciclo de 1,8s, calmo, sem quique. */
 .vl-mark { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 14px; }
 .vl-star { position: relative; z-index: 1; transform-origin: 50% 50%; animation: vl-breathe 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }

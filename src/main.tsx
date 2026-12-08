@@ -14,7 +14,7 @@ import { initAnalytics } from '@/lib/analytics';
 import { iniciarVitais } from '@/lib/vitais';
 import { idiomaPronto } from '@/i18n';
 import './index.css';
-import { VelloraLoader } from '@/components/common/VelloraLoader';
+import { LembreLoader } from '@/components/common/LembreLoader';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -102,7 +102,7 @@ function Boot() {
 
   if (!ready) {
     return (
-      <VelloraLoader variant="app" />
+      <LembreLoader variant="app" />
     );
   }
 

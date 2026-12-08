@@ -316,7 +316,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     await get().refreshClinicas();
     set({ isAuthenticated: true });
     track('login', { tipo: get().userTipo });
-    // Boas-vindas da Vellora (uma vez só; best-effort) — mensagem por papel.
+    // Boas-vindas do Lembrê (uma vez só; best-effort) — mensagem por papel.
     {
       const uid = get().userId;
       const tipo = get().userTipo;

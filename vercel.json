@@ -80,7 +80,7 @@
       ]
     },
     {
-      "source": "/(vellora_escrito.webp|favicon.ico|og-vellora.jpg)",
+      "source": "/(lembre_escrito.webp|favicon.ico|og-lembre.jpg)",
       "headers": [
         {
           "key": "Cache-Control",

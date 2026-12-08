@@ -39,7 +39,7 @@ permissions:
   actions: read
 
 env:
-  # Projeto vellora (produção). O ref não é segredo: está na URL do projeto.
+  # Projeto lembre (produção). O ref não é segredo: está na URL do projeto.
   PROJECT_REF: hbvhrnapsfgvbiiiecgd
   SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
   SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

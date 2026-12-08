@@ -9,7 +9,7 @@ import { useT } from '@/i18n';
 /**
  * Moldura das telas de entrada (login, cadastro, esqueci e redefinir senha).
  * Celular: marca no topo, formulário no centro e rodapé com os links legais.
- * Computador: o formulário à esquerda e a imagem da Vellora à direita.
+ * Computador: o formulário à esquerda e a imagem do Lembrê à direita.
  */
 export function AuthLayout({
   eyebrow,
@@ -33,7 +33,7 @@ export function AuthLayout({
       <div className="flex min-h-dvh flex-col px-4 pb-6 pt-6 md:px-6">
         <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
           <Link to="/" aria-label={t('autenticacao.home')}>
-            <img loading="eager" decoding="async" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
+            <img loading="eager" decoding="async" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
           </Link>
           <LanguageSwitcher />
         </header>
@@ -71,7 +71,7 @@ export function AuthLayout({
   );
 }
 
-/** Imagem da Vellora à direita, só no computador (telas de entrada e cadastro da clínica). */
+/** Imagem do Lembrê à direita, só no computador (telas de entrada e cadastro da clínica). */
 export function ImagemLateral() {
   return (
     <aside aria-hidden className="relative hidden overflow-hidden bg-primary lg:sticky lg:top-0 lg:block lg:h-dvh">

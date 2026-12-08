@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { parseData } from '@/utils/format';
 
-/** Uma cobrança da mensalidade do Vellora (tabela assinaturas_faturas). */
+/** Uma cobrança da mensalidade do Lembrê (tabela assinaturas_faturas). */
 export interface MensalidadeFatura {
   id: string;
   clinicaId: string;

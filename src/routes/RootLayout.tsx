@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { resolvePageTitle } from './pageTitles';
 
-/** Atualiza o título da aba ("Vellora - <página>") a cada navegação. */
+/** Atualiza o título da aba ("Lembrê - <página>") a cada navegação. */
 function TitleManager() {
   const { pathname } = useLocation();
   useEffect(() => {
