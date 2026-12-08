@@ -66,6 +66,13 @@ Sem elas, viram no-op — o app roda normal em dev. Helpers:
 4. Para conferir, force um erro em produção e veja se ele chega ao Sentry com
    `environment=production` e `release` igual ao commit.
 
+O `environment` e o `release` saem de `src/lib/env.ts`: `VITE_APP_ENV` e
+`VITE_APP_VERSION`, se existirem; senão, o que a Vercel entrega ao build
+(`VITE_VERCEL_ENV`, que separa `preview` de `production`, e os 7 primeiros
+caracteres de `VITE_VERCEL_GIT_COMMIT_SHA`). Para isso, "Enable access to System
+Environment Variables" precisa estar ligado na Vercel (Settings → Environment
+Variables), como está hoje.
+
 ### Disponibilidade (uptime)
 
 - A função **`health`** é pública (`verify_jwt = false`) e responde
