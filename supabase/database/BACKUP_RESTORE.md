@@ -8,6 +8,29 @@ Procedimento de **backup** do banco (Supabase/Postgres) e, principalmente, de
 
 ---
 
+## 0. Situação em 07/12/2026 (projeto vellora, `hbvhrnapsfgvbiiiecgd`)
+
+- **PITR: desligado** (`supabase backups list` responde `pitr_enabled: false`).
+  A lista de backups do Supabase também está **vazia**, sinal de plano gratuito.
+  Ligar o PITR exige o plano Pro e o add-on de PITR (pago). Até lá, a única
+  cópia restaurável é o dump próprio.
+- **Teste de restauração automático:** `.github/workflows/restauracao.yml` roda
+  toda segunda (06:00 de Brasília) e quando disparado à mão (Actions → *Teste de
+  restauração* → *Run workflow*). O script `scripts/ci/teste-restauracao.sh`:
+  1. faz o dump da produção com `supabase db dump` (papéis, schema e dados), só leitura;
+  2. sobe um Supabase descartável com Postgres 17 (o mesmo da produção) dentro do runner;
+  3. restaura com `psql --single-transaction` e `session_replication_role = replica`;
+  4. confere, tabela por tabela, as linhas do dump contra as restauradas, e falha se alguma diferir.
+
+  O resumo da execução mostra tabelas, linhas, clínicas e o tempo. O dump é
+  apagado no fim e **não** vira artefato, porque tem dados de clientes.
+  Ficam de fora só as tabelas internas do Storage de vetores e analytics
+  (`storage.buckets_vectors`, `storage.vector_indexes`, `storage.buckets_analytics`),
+  que o app não usa e que o usuário `postgres` não grava num projeto novo.
+- **Ainda não é backup:** o teste prova que um dump restaura, mas o dump não é
+  guardado em lugar nenhum. Para ter cópia de verdade, falta o PITR (ou os backups
+  diários do plano Pro) ou guardar o dump fora do GitHub, num lugar privado e criptografado.
+
 ## 1. O que já existe (Supabase)
 
 O Supabase mantém backups automáticos do projeto (diários; a retenção depende do
@@ -130,4 +153,4 @@ Só em caso de perda de dados. Recomendado abrir ticket no Supabase para
 
 | Data do teste | Dump usado | Resultado | Responsável | Observações |
 |---|---|---|---|---|
-| | | | | |
+| 07/12/2026 | `supabase db dump` da produção (GitHub Actions) | ✅ 93 tabelas, 721 linhas conferidas; restauração em 1 s | CI (`restauracao.yml`) | Primeira execução. Daqui em diante, o histórico fica nas execuções do workflow |

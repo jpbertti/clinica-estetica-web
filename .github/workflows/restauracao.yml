@@ -1,0 +1,39 @@
+name: Teste de restauração
+
+# 8.3: toda segunda-feira (e quando alguém dispara à mão) faz o dump do banco
+# de produção, restaura num Supabase descartável dentro do runner e confere as
+# contagens. Só lê a produção. O dump é apagado no fim e não vira artefato.
+# Detalhes em supabase/database/BACKUP_RESTORE.md.
+
+on:
+  schedule:
+    - cron: '0 9 * * 1' # segunda, 06:00 em Brasília
+  workflow_dispatch:
+
+concurrency:
+  group: teste-restauracao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  restaurar:
+    name: Dump da produção → restauração descartável
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_REF: hbvhrnapsfgvbiiiecgd
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Dump, restauração e conferência
+        run: bash scripts/ci/teste-restauracao.sh
