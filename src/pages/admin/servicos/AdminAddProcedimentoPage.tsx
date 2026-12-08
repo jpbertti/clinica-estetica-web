@@ -13,7 +13,7 @@ import {
   validateProcedimentoFields,
   type ProcedimentoErrors,
   type ProcedimentoFormValues,
-} from './_ProcedimentoForm';
+} from '@/components/admin/ProcedimentoForm';
 import { humanizeError } from '@/lib/errors';
 
 export default function AdminAddProcedimentoPage() {

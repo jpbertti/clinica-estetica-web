@@ -24,7 +24,7 @@ import { currency } from '@/utils/format';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { useT, useI18n } from '@/i18n';
-import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
+import { PeriodFilter, buildRange, type PeriodKey } from '@/components/common/PeriodFilter';
 import {
   Breakdown,
   Destaque,
