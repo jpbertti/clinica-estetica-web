@@ -208,8 +208,8 @@ describe('ações do cliente e avaliação', () => {
   });
 
   it('erro do servidor vira chave de tradução', () => {
-    expect(clientApptErrorKey({ message: 'prazo_expirado' })).toBe('apptErr.prazo_expirado');
-    expect(clientApptErrorKey({ message: 'horario_bloqueado: feriado' })).toBe('apptErr.horario_bloqueado');
+    expect(clientApptErrorKey({ message: 'prazo_expirado' })).toBe('erroAgendamento.prazo_expirado');
+    expect(clientApptErrorKey({ message: 'horario_bloqueado: feriado' })).toBe('erroAgendamento.horario_bloqueado');
     expect(clientApptErrorKey({ message: 'outro erro' })).toBeNull();
     expect(clientApptErrorKey(null)).toBeNull();
   });

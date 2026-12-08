@@ -39,15 +39,15 @@ const ROTULOS_LIVRES = new Set([
   'legal.terms',
   'legal.privacyTitle',
   'legal.termsTitle',
-  'cookie.policy',
-  'reg.acceptClinicTerms',
-  'reg.acceptDpa',
+  'cookies.policy',
+  'cadastroClinica.acceptClinicTerms',
+  'cadastroClinica.acceptDpa',
   'status.comp.edge',
-  'as.pixQr',
-  'succ.resch.addGoogle',
-  'cli.svcs.openMaps',
-  'proff.namePlaceholder',
-  'lp2.virada.who',
+  'assinar.pixQr',
+  'sucesso.resch.addGoogle',
+  'appCliente.svcs.openMaps',
+  'profissionalForm.namePlaceholder',
+  'landingNova.virada.who',
 ]);
 
 describe('regras de escrita', () => {
@@ -79,7 +79,7 @@ describe('regras de escrita', () => {
   it('rótulos e títulos curtos em caixa de frase', () => {
     const erros: string[] = [];
     for (const [chave, texto] of Object.entries(ptBR)) {
-      if (ROTULOS_LIVRES.has(chave) || texto.length > 45 || /[.:;?!"“]\s/.test(texto) || chave.startsWith('lp.tst.')) continue;
+      if (ROTULOS_LIVRES.has(chave) || texto.length > 45 || /[.:;?!"“]\s/.test(texto) || chave.startsWith('landing.tst.')) continue;
       const palavras = texto.split(/[\s/]+/).slice(1);
       const errada = palavras.find((p) => {
         const limpa = p.replace(/[()!?.,✨…]/g, '');

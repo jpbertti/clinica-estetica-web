@@ -50,10 +50,10 @@ describe('Confirmação: contrato do pacote (2.2)', () => {
 
   it('para com "Pacote indisponível" sem contrato', () => {
     expect(fonte).toMatch(
-      /await packagesRepo\.contratoAtivoOuNovo\([\s\S]*?\} catch \(e\) \{[\s\S]*?throw new Error\(t\('cfm\.errPackage'\), \{ cause: e \}\)/
+      /await packagesRepo\.contratoAtivoOuNovo\([\s\S]*?\} catch \(e\) \{[\s\S]*?throw new Error\(t\('confirmacao\.errPackage'\), \{ cause: e \}\)/
     );
-    expect(ptBR['cfm.errPackage']).toBe('Pacote indisponível nesta clínica.');
-    expect(enUS['cfm.errPackage']).toBeTruthy();
+    expect(ptBR['confirmacao.errPackage']).toBe('Pacote indisponível nesta clínica.');
+    expect(enUS['confirmacao.errPackage']).toBeTruthy();
   });
 
   it('o valor do contrato criado pela clínica segue a promoção vigente', () => {

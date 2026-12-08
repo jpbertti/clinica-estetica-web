@@ -12,8 +12,8 @@ describe('cupom com limite de tentativas (2.12)', () => {
   it('a tela avisa quando passou do limite', () => {
     const fonte = ler('src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx');
     expect(fonte).toContain("cupomInfo.motivo === 'muitas_tentativas'");
-    expect(ptBR['as.couponTooMany']).toBeTruthy();
-    expect(enUS['as.couponTooMany']).toBeTruthy();
+    expect(ptBR['assinar.couponTooMany']).toBeTruthy();
+    expect(enUS['assinar.couponTooMany']).toBeTruthy();
   });
 
   it('o banco responde de forma genérica e só com login', () => {

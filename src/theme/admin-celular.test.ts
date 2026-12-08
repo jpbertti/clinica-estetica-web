@@ -65,22 +65,22 @@ describe('admin e profissional no celular', () => {
 
   it('Painel: título "Painel", pendentes em linha e grades de 3 colunas', () => {
     const s = ler(PAINEL);
-    expect(/<PageHeader\b[^>]*title=\{t\('nav\.painel'\)\}/.test(s), 'Painel usa PageHeader com nav.painel').toBe(true);
+    expect(/<PageHeader\b[^>]*title=\{t\('navegacao\.painel'\)\}/.test(s), 'Painel usa PageHeader com nav.painel').toBe(true);
     expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
     expect((s.match(/grid grid-cols-3/g) ?? []).length, 'Indicadores e ações em 3 colunas').toBeGreaterThanOrEqual(2);
   });
 
   it('Início da profissional: título "Início", pendentes em linha, ações em 3 colunas', () => {
     const s = ler(INICIO_PROF);
-    expect(/<PageHeader\b[^>]*title=\{t\('nav\.inicio'\)\}/.test(s), 'Início usa PageHeader com nav.inicio').toBe(true);
+    expect(/<PageHeader\b[^>]*title=\{t\('navegacao\.inicio'\)\}/.test(s), 'Início usa PageHeader com nav.inicio').toBe(true);
     expect(/<PendingAppointmentsCard\b[^>]*variant="row"/.test(s), 'Pendentes como aviso em linha').toBe(true);
     expect(/grid grid-cols-3 gap-3/.test(s), 'Ações em 3 colunas').toBe(true);
-    expect(/prof\.home\.hello/.test(s), 'Sem saudação no topo').toBe(false);
+    expect(/profissional\.home\.hello/.test(s), 'Sem saudação no topo').toBe(false);
   });
 
   it('Relatórios da profissional: título "Relatórios", sem subtítulo, listas em cartão único', () => {
     const s = ler(RELATORIOS_PROF);
-    expect(/<PageHeader\b[^>]*title=\{t\('nav\.relatorios'\)\}/.test(s), 'Usa PageHeader com nav.relatorios').toBe(true);
+    expect(/<PageHeader\b[^>]*title=\{t\('navegacao\.relatorios'\)\}/.test(s), 'Usa PageHeader com nav.relatorios').toBe(true);
     expect(/subtitle=/.test(s), 'Sem subtítulo').toBe(false);
     expect(/<MenuList\b/.test(s), 'Relatórios em MenuList (cartão único dividido)').toBe(true);
     expect(/font-display text-base/.test(s), 'Nome do relatório em Inter, não Playfair').toBe(false);
@@ -90,7 +90,7 @@ describe('admin e profissional no celular', () => {
     const s = ler(RELATORIO_DET_PROF);
     expect(/title=\{tr\(CATEGORY_SHORT_KEYS\[/.test(s), 'Título curto (reldet.short.*)').toBe(true);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Sem subtítulo com as datas').toBe(false);
-    expect(/className="icon-btn"[^>]*aria-label=\{tr\('reldet\.exportCsv'\)\}/.test(s), 'Exportar como ícone').toBe(true);
+    expect(/className="icon-btn"[^>]*aria-label=\{tr\('relatorioDetalhe\.exportCsv'\)\}/.test(s), 'Exportar como ícone').toBe(true);
     const fin = s.slice(s.indexOf('function FinancialView'), s.indexOf('function', s.indexOf('function FinancialView') + 10));
     expect(/<Destaque\b/.test(fin), 'Financeiro abre com o cartão escuro').toBe(true);
     expect(/<Secao\b/.test(fin), 'Seções com sobretítulo + título').toBe(true);
@@ -112,7 +112,7 @@ describe('admin e profissional no celular', () => {
     const op = s.slice(s.indexOf('function OperationalView'), s.indexOf('// ====== Pico'));
     expect(/<Destaque\b/.test(op), 'Abre com o cartão escuro').toBe(true);
     expect(/<Stat\b/.test(op), 'Sem os cartões de número soltos').toBe(false);
-    expect(/reldet\.noShow'/.test(op), 'Diz "Faltas", não "No-show"').toBe(false);
+    expect(/relatorioDetalhe\.noShow'/.test(op), 'Diz "Faltas", não "No-show"').toBe(false);
     expect(/toFixed\(/.test(op), 'Porcentagem com toLocaleString, não toFixed').toBe(false);
   });
 
@@ -159,7 +159,7 @@ describe('admin e profissional no celular', () => {
 
   it('Perfil da profissional: título "Perfil", sem cartão na foto, sobretítulo nos dados, atalhos em grupos', () => {
     const s = ler(PERFIL_PROF);
-    expect(/<PageHeader\b[^>]*title=\{t\('nav\.perfil'\)\}/.test(s), 'PageHeader com nav.perfil').toBe(true);
+    expect(/<PageHeader\b[^>]*title=\{t\('navegacao\.perfil'\)\}/.test(s), 'PageHeader com nav.perfil').toBe(true);
     expect(/<Card\b/.test(s), 'Foto e dados sem o Card antigo').toBe(false);
     expect(/bg-soft-green/.test(s), 'Sem ícone em quadrado ao lado do título').toBe(false);
     expect((s.match(/<MenuList grupo=/g) ?? []).length, 'Atalhos em 3 grupos').toBe(3);
@@ -168,7 +168,7 @@ describe('admin e profissional no celular', () => {
 
   it('Agenda: título "Agenda", abas, sem calendário expandido, lista no celular', () => {
     const s = AGENDA_ARQUIVOS.map(ler).join('\n');
-    expect(/<PageHeader\s+title=\{tr\('nav\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
+    expect(/<PageHeader\s+title=\{tr\('navegacao\.agenda'\)\}/.test(s), 'Agenda usa PageHeader com nav.agenda').toBe(true);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Agenda sem subtítulo').toBe(false);
     expect(/<Tabs<ViewMode>/.test(s), 'Vistas como abas Tabs').toBe(true);
     expect(/grid-cols-7/.test(s), 'Calendário "Abrir calendário" não volta').toBe(false);
@@ -188,7 +188,7 @@ describe('admin e profissional no celular', () => {
     const s = ler(CLIENTES);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Clientes sem subtítulo').toBe(false);
     expect(/RotateCcw/.test(s), 'Sem botão de recarregar').toBe(false);
-    expect(/cli\.countMany/.test(s), 'Título da lista com a contagem').toBe(true);
+    expect(/appCliente\.countMany/.test(s), 'Título da lista com a contagem').toBe(true);
   });
 
   it('Listas em cartões: Clientes, Profissionais, Produtos e Lista de espera iguais', () => {
@@ -213,7 +213,7 @@ describe('admin e profissional no celular', () => {
     const s = FICHA_ARQUIVOS.map(ler).join('\n');
     expect(/<h2[^>]*>\{client\.nomeCompleto\}/.test(s), 'Nome não se repete abaixo do título').toBe(false);
     expect(/mascaraTelefone\(client\.telefone\)/.test(s), 'Telefone formatado').toBe(true);
-    expect(/clidet\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
+    expect(/clienteDetalhe\.history/.test(s), 'Agendamentos como Histórico').toBe(true);
   });
 
   it('Caixa: sem subtítulo, ações logo abaixo do saldo, sem cartões de métrica', () => {
@@ -229,7 +229,7 @@ describe('admin e profissional no celular', () => {
   it('Histórico de caixas: sem subtítulo nem cartão no filtro', () => {
     const s = ler(CAIXA_HIST);
     expect(/<PageHeader\b[^>]*subtitle=/.test(s), 'Histórico sem subtítulo').toBe(false);
-    expect(/caixahist\.countMany/.test(s), 'Título com a contagem').toBe(true);
+    expect(/caixaHistorico\.countMany/.test(s), 'Título com a contagem').toBe(true);
   });
 
   it('Playfair só em título de tela/seção, nunca em linha de item', () => {
@@ -258,7 +258,7 @@ describe('admin e profissional no celular', () => {
         if (e.isDirectory()) varrer(p);
         else if (p.endsWith('.tsx')) {
           const s = readFileSync(p, 'utf-8');
-          const re = /<Button\b((?:(?!<Button\b|<\/Button>)[\s\S])*?)>\s*\{(?:cancelLabel \?\? )?t\('(?:common\.cancelar|scp\.cancel)'\)\}/g;
+          const re = /<Button\b((?:(?!<Button\b|<\/Button>)[\s\S])*?)>\s*\{(?:cancelLabel \?\? )?t\('(?:comum\.cancelar|superCupons\.cancel)'\)\}/g;
           for (const m of s.matchAll(re)) if (!/variant="cancel"/.test(m[1])) fora.push(path.relative(SRC, p));
         }
       }

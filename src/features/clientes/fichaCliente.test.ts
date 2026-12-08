@@ -35,12 +35,12 @@ describe('ficha da cliente: partes puras', () => {
   it('rótulos traduzidos; valor desconhecido aparece como veio', () => {
     expect(statusLabel(t, 'no_show')).toBe('«status.no_show»');
     expect(statusLabel(t, 'remarcado')).toBe('remarcado');
-    expect(formaLabel(t, 'cartao_credito')).toBe('«forma.cartao_credito»');
+    expect(formaLabel(t, 'cartao_credito')).toBe('«formaPagamento.cartao_credito»');
     expect(formaLabel(t, 'boleto')).toBe('boleto');
   });
 
   it('situação do pacote: em uso, concluído ou cancelado', () => {
-    expect(situacaoPacote('ativo')).toEqual({ tom: 'success', chave: 'cli.pkg.statusInUse' });
+    expect(situacaoPacote('ativo')).toEqual({ tom: 'success', chave: 'appCliente.pkg.statusInUse' });
     expect(situacaoPacote('finalizado').tom).toBe('info');
     expect(situacaoPacote('concluido').tom).toBe('info');
     expect(situacaoPacote('cancelado').tom).toBe('error');

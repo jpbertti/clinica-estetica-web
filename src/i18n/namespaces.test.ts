@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { ptBR } from './translations';
+import enUS from './en-US';
+import { chaveNotificacao } from '@/features/notificacoes/display';
+
+// 7.11: as chaves são `area.item`, com a área por inteiro e em português.
+// Área nova entra nesta lista. Abreviação (`cli.`, `lp.`, `cfm.`) não entra.
+const NAMESPACES = [
+  'acessos', 'admin', 'adminNovoAgendamento', 'adminRelatorioDetalhe', 'adminRelatorios',
+  'agenda', 'agendaVisao', 'agendamentoDetalhe', 'almoco', 'anamnese', 'appCliente',
+  'assinar', 'assinatura', 'autenticacao', 'boasVindas', 'cadastroClinica', 'caixa',
+  'caixaHistorico', 'cancelarAgendamento', 'centralAtividades', 'checkout',
+  'clienteDetalhe', 'clienteNovo', 'clinica', 'comum', 'configuracoes', 'confirmacao',
+  'confirmarDigitando', 'cookies', 'cpf', 'data', 'detalhesClinica', 'dia', 'erro',
+  'erroAgendamento', 'escolherClinica', 'etapas', 'expediente', 'fidelidade',
+  'formaPagamento', 'formulario', 'foto', 'gatewayPagamento', 'gerenciadorPacotes',
+  'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'landing', 'legal',
+  'landingNova', 'lembreteAcao', 'lembretes', 'listaClinicas', 'listaEspera', 'mensalidades',
+  'metadados', 'modelos', 'naoEncontrado', 'navegacao', 'nfse', 'notificacoes',
+  'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'pacoteForm', 'painel',
+  'papel', 'pedidosVinculo', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
+  'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
+  'profissionalForm', 'promocoes', 'reagendar', 'recursoBloqueado', 'registrarPagamento',
+  'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'seletorCliente', 'senha',
+  'servicos', 'status', 'sucesso', 'superClientes', 'superClinicas', 'superCupons',
+  'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
+  'trocarProfissional', 'vincular',
+];
+
+const areas = (dic: Record<string, string>) => [...new Set(Object.keys(dic).map((k) => k.split('.')[0]))];
+
+describe('i18n: namespaces por inteiro', () => {
+  it('toda área do português está na lista', () => {
+    expect(areas(ptBR).filter((a) => !NAMESPACES.includes(a))).toEqual([]);
+  });
+
+  it('toda área do inglês está na lista', () => {
+    expect(areas(enUS).filter((a) => !NAMESPACES.includes(a))).toEqual([]);
+  });
+
+  it('a lista não guarda área que saiu do dicionário', () => {
+    expect(NAMESPACES.filter((a) => !areas(ptBR).includes(a))).toEqual([]);
+  });
+
+  it('notificação gravada com a chave antiga (notif.) ainda acha o texto', () => {
+    expect(chaveNotificacao('notif.points.title')).toBe('notificacoes.points.title');
+    expect(chaveNotificacao('notif.points.msg') in ptBR).toBe(true);
+    expect(chaveNotificacao('notificacoes.booking.msg')).toBe('notificacoes.booking.msg');
+  });
+});

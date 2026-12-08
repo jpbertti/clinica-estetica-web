@@ -69,9 +69,9 @@ describe('tipoDoErro', () => {
 
 describe('humanizeError', () => {
   it('rede, sessão e permissão viram texto do app', () => {
-    expect(humanizeError(new TypeError('Failed to fetch'), FALLBACK)).toBe(ptBR['err.offline']);
-    expect(humanizeError({ message: 'JWT expired' }, FALLBACK)).toBe(ptBR['err.sessao']);
-    expect(humanizeError({ code: '42501', message: 'row-level security' }, FALLBACK)).toBe(ptBR['err.permissao']);
+    expect(humanizeError(new TypeError('Failed to fetch'), FALLBACK)).toBe(ptBR['erro.offline']);
+    expect(humanizeError({ message: 'JWT expired' }, FALLBACK)).toBe(ptBR['erro.sessao']);
+    expect(humanizeError({ code: '42501', message: 'row-level security' }, FALLBACK)).toBe(ptBR['erro.permissao']);
   });
 
   it('mensagem do nosso banco (RAISE) e do app passa como está', () => {
@@ -90,13 +90,13 @@ describe('humanizeError', () => {
   });
 
   it('sem fallback usa o genérico', () => {
-    expect(humanizeError(new Error('syntax error at or near "x"'))).toBe(ptBR['err.generico']);
+    expect(humanizeError(new Error('syntax error at or near "x"'))).toBe(ptBR['erro.generico']);
   });
 
   it('segue o idioma escolhido', () => {
     idioma.atual = 'en-US';
     expect(humanizeError(new TypeError('Failed to fetch'), FALLBACK)).toBe(
-      (enUS as Record<string, string>)['err.offline'],
+      (enUS as Record<string, string>)['erro.offline'],
     );
   });
 });
@@ -122,9 +122,9 @@ describe('as telas não mostram mais e.message cru', () => {
 describe('avaliação mostra só a mensagem humana', () => {
   it('usa humanizeError com o texto da tela como fallback, sem concatenar', () => {
     const src = readFileSync(join(process.cwd(), 'src/pages/usuario/agenda/AvaliarAtendimentoPage.tsx'), 'utf8');
-    expect(src).toMatch(/humanizeError\(e, t\('cli\.eval\.saveError'\)\)/);
-    expect(src).not.toMatch(/t\('cli\.eval\.saveError'\) \+/);
-    expect(ptBR['cli.eval.saveError']).not.toMatch(/:\s*$/);
+    expect(src).toMatch(/humanizeError\(e, t\('appCliente\.eval\.saveError'\)\)/);
+    expect(src).not.toMatch(/t\('appCliente\.eval\.saveError'\) \+/);
+    expect(ptBR['appCliente.eval.saveError']).not.toMatch(/:\s*$/);
   });
 });
 
