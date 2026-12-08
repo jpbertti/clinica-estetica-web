@@ -17,6 +17,7 @@ import {
 } from './_ProcedimentoForm';
 import { useAuth } from '@/stores/auth';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface LocationState {
   procedure?: ServiceModel;
@@ -35,7 +36,7 @@ export default function AdminEditProcedimentoPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ProcedimentoErrors>({});
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     (async () => {
       let model: ServiceModel | null = state?.procedure ?? null;
       if (!model && id) {
@@ -52,8 +53,8 @@ export default function AdminEditProcedimentoPage() {
       }
       setValues(buildProcedimentoInitial(model));
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  });
+  useEffect(() => carregar(), [id, carregar]);
 
   const onImageFile = (file: File | null) => {
     if (!file) return;

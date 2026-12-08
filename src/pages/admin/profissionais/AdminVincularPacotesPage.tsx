@@ -12,6 +12,7 @@ import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
+import { useEvento } from '@/hooks/useEvento';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -30,7 +31,7 @@ export default function AdminVincularPacotesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     (async () => {
       try {
         let atual = prof;
@@ -56,8 +57,8 @@ export default function AdminVincularPacotesPage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, clinicaAtivaId]);
+  });
+  useEffect(() => carregar(), [routeId, clinicaAtivaId, carregar]);
 
   const handleSave = async () => {
     if (!prof) return;

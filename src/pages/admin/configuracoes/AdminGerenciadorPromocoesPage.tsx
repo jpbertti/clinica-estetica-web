@@ -34,6 +34,7 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface EditState {
   id?: string;
@@ -64,7 +65,7 @@ export default function AdminGerenciadorPromocoesPage() {
   const [linkingIndex, setLinkingIndex] = useState<number | null>(null);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
-  const load = async () => {
+  const load = useEvento(async () => {
     if (!clinicaAtivaId) {
       setLoading(false);
       return;
@@ -85,11 +86,11 @@ export default function AdminGerenciadorPromocoesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  });
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   const updatePromo = (idx: number, patch: Partial<EditState>) => {
     setPromos((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch, _dirty: true } : p)));

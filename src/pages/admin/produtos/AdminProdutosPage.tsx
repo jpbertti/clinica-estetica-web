@@ -39,6 +39,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import type { MovimentoProduto } from '@/repositories/products';
+import { useEvento } from '@/hooks/useEvento';
 
 type Tab = 'estoque' | 'historico';
 
@@ -486,7 +487,7 @@ function SellProductModal({
   const [profissionais, setProfissionais] = useState<ProfessionalModel[]>([]);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const prepararVenda = useEvento(() => {
     if (!product || !clinicaAtivaId) return;
     setQty(1);
     setForma('dinheiro');
@@ -496,7 +497,8 @@ function SellProductModal({
     setProfissionalId(userId ?? '');
     // Inclui admins na lista de vendedores (excludeAdmins=false).
     professionalsRepo.list(clinicaAtivaId, false).then(setProfissionais).catch(() => {});
-  }, [product?.id, userId, clinicaAtivaId]);
+  });
+  useEffect(() => prepararVenda(), [product?.id, userId, clinicaAtivaId, prepararVenda]);
 
   if (!product) return null;
 

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
@@ -30,13 +31,13 @@ export default function AdminTaxasFinanceirasPage() {
   const [descontoMaximo, setDescontoMaximo] = useState(config.descontoMaximoPercentual);
   const [prazoCancelamento, setPrazoCancelamento] = useState(config.prazoCancelamentoHoras);
 
-  useEffect(() => {
+  const carregarConfig = useEvento(() => {
     if (config.loaded) return;
     config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => carregarConfig(), [carregarConfig]);
 
-  useEffect(() => {
+  const preencherDaConfig = useEvento(() => {
     if (!config.loaded) return;
     setTaxaDebito(config.taxaDebito);
     setTaxaCredito(config.taxaCredito);
@@ -45,7 +46,8 @@ export default function AdminTaxasFinanceirasPage() {
     setDescontoMaximo(config.descontoMaximoPercentual);
     setPrazoCancelamento(config.prazoCancelamentoHoras);
     setLoading(false);
-  }, [config.loaded]);
+  });
+  useEffect(() => preencherDaConfig(), [config.loaded, preencherDaConfig]);
 
   const handleSave = async () => {
     if (descontoMaximo < 0 || descontoMaximo > 100) {

@@ -22,6 +22,7 @@ import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { estoqueValido } from '@/utils/validacao';
+import { useEvento } from '@/hooks/useEvento';
 
 interface LocationState {
   product?: ProductModel;
@@ -66,13 +67,14 @@ export default function AdminAddEditProdutoPage() {
     estoqueMin?: string;
   }>({});
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     if (!isEdit) return;
     if (!initial) {
       toast.error(t('prodf.notFound'));
       navigate('/admin/produtos');
     }
-  }, [isEdit, initial]);
+  });
+  useEffect(() => carregar(), [isEdit, initial, carregar]);
 
   const onImageFile = (file: File | null) => {
     if (!file) return;

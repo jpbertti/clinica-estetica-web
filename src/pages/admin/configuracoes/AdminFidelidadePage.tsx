@@ -85,8 +85,7 @@ export default function AdminFidelidadePage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaAtivaId]);
+  }, [clinicaAtivaId, t]);
 
   const setCfg = <K extends keyof typeof config>(key: K, value: (typeof config)[K]) =>
     setConfig((c) => ({ ...c, [key]: value }));

@@ -55,8 +55,7 @@ export default function AdminProfessionalLunchPage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, clinicaAtivaId]);
+  }, [id, clinicaAtivaId, t]);
 
   const handleSave = async () => {
     if (!id) return;

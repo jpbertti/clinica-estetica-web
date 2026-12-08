@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ptBR, type Dict, type Lang } from './translations';
@@ -97,8 +98,15 @@ export function t(key: string, params?: TParams): string {
 /** Hook que retorna uma função de tradução reativa ao idioma selecionado. */
 export function useT() {
   const lang = useI18n((s) => s.lang);
-  useI18n((s) => s.versao); // re-renderiza quando o dicionário chega
-  return (key: string, params?: TParams): string => traduzir(lang, key, params);
+  // O dicionário do idioma (ou undefined enquanto baixa): quando chega, o
+  // `versao` do store muda, este seletor devolve o objeto e a tela re-renderiza.
+  const dicionario = useI18n(() => dicionarios[lang]);
+  // Estável entre renders: muda só com o idioma ou o dicionário, então pode
+  // entrar nas dependências de efeitos sem recarregar a cada render.
+  return useCallback(
+    (key: string, params?: TParams): string => interpolate(dicionario?.[key] ?? ptBR[key] ?? key, params),
+    [dicionario],
+  );
 }
 
 export { LANGS } from './translations';

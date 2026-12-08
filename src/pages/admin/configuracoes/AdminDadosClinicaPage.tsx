@@ -17,6 +17,7 @@ import { useT } from '@/i18n';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
+import { useEvento } from '@/hooks/useEvento';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -47,13 +48,13 @@ export default function AdminDadosClinicaPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(config.logoUrl);
 
-  useEffect(() => {
+  const carregarConfig = useEvento(() => {
     if (config.loaded) return;
     config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => carregarConfig(), [carregarConfig]);
 
-  useEffect(() => {
+  const preencherDaConfig = useEvento(() => {
     if (!config.loaded) return;
     setNome(config.nomeComercial);
     setCep(config.cep ?? '');
@@ -69,7 +70,8 @@ export default function AdminDadosClinicaPage() {
     setDescricao(config.descricao ?? '');
     setLogoPreview(config.logoUrl);
     setLoading(false);
-  }, [config.loaded]);
+  });
+  useEffect(() => preencherDaConfig(), [config.loaded, preencherDaConfig]);
 
   const montarEndereco = () => {
     const linha1 = [rua.trim(), numero.trim()].filter(Boolean).join(', ');

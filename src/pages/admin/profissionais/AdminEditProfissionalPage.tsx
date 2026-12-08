@@ -16,6 +16,7 @@ import {
   type PermissaoProfissional,
 } from '@/features/permissoes/permissoes';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -47,7 +48,7 @@ export default function AdminEditProfissionalPage() {
     });
   };
 
-  useEffect(() => {
+  const carregar = useEvento(() => {
     if (!initial) {
       toast.error(t('proff.notFound'));
       navigate('/admin/profissionais');
@@ -66,7 +67,8 @@ export default function AdminEditProfissionalPage() {
       ativo: initial.ativo !== false,
     });
     setAvatarPreview(initial.avatarUrl ?? null);
-  }, [initial?.id]);
+  });
+  useEffect(() => carregar(), [initial?.id, carregar]);
 
   // Carrega as permissões do profissional nesta clínica.
   useEffect(() => {

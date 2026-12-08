@@ -56,8 +56,7 @@ export default function ModeloTermoEditorPage() {
       }
     })();
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeloId, isNew]);
+  }, [modeloId, isNew, t]);
 
   const handleSave = async () => {
     if (!clinicaAtivaId) { toast.error(t('mod.selectClinic')); return; }
