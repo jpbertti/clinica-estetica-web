@@ -27,7 +27,6 @@ describe('mensagemPublica', () => {
   it('as funções de pagamento não devolvem o texto cru do erro', () => {
     for (const f of [
       'supabase/functions/process-payment/handler.ts',
-      'supabase/functions/payment-method/index.ts',
       'supabase/functions/subscription-create/index.ts',
       'supabase/functions/subscription-manage/index.ts',
     ]) {

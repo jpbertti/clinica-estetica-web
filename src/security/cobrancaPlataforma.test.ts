@@ -85,7 +85,6 @@ describe('cliente do Asaas preso ao dono (C20)', () => {
   it('toda chamada de findOrCreateCustomer informa o dono (externalReference)', () => {
     const arquivos = [
       'supabase/functions/subscription-create/index.ts',
-      'supabase/functions/payment-method/index.ts',
       'supabase/functions/process-payment/index.ts',
     ];
     const semDono = arquivos.filter((f) =>

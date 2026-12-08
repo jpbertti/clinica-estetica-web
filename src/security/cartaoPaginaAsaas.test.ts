@@ -1,8 +1,8 @@
 // Fase 2, item 2.14 (Avaliação geral, H12): cartão pela página do Asaas.
-// O checkout pedia número, validade e CVV no app e mandava tudo para a Edge
-// Function process-payment. Agora o app só cria a cobrança e manda a pessoa
-// para a página de pagamento do Asaas (invoiceUrl); o cartão é digitado lá.
-import { readFileSync } from 'node:fs';
+// O checkout e a assinatura das clínicas pediam número, validade e CVV no app e
+// mandavam tudo para as Edge Functions. Agora o app só cria a cobrança e manda
+// a pessoa para a página de pagamento do Asaas (invoiceUrl); o cartão é digitado lá.
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -10,6 +10,9 @@ import {
   linkAsaasSeguro,
   valorRecebidoCobre,
 } from '../../supabase/functions/_shared/pagamentoCliente.ts';
+import { avisarFaturaNova, cartaoDaCobranca } from '../../supabase/functions/_shared/assinatura.ts';
+import { faturaParaTrocarCartao } from '@/pages/admin/assinatura/assinaturaDados';
+import type { AssinaturaFaturaModel } from '@/types/models';
 
 // Supabase falso: guarda os filtros e devolve `linha`.
 let linha: Record<string, unknown> | null = null;
@@ -147,5 +150,109 @@ describe('o número do cartão não passa mais pelo app nem pela Edge Function',
   it('o webhook soma as parcelas antes de comparar o valor', () => {
     const src = ler('supabase/functions/asaas-webhook/handler.ts');
     expect(src).toMatch(/valorRecebidoCobre\(/);
+  });
+});
+
+// Assinatura das clínicas (a parte que faltava do 2.14): a clínica também
+// digita o cartão na página do Asaas. Testado no sandbox em 08/12/2026: pagar a
+// fatura com cartão salva o cartão na assinatura, e pagar a fatura seguinte com
+// outro cartão troca o cartão da assinatura.
+describe('assinatura da clínica: cartão pela página do Asaas', () => {
+  describe('cartão que vale depois do pagamento', () => {
+    const paga = {
+      billingType: 'CREDIT_CARD',
+      subscription: 'sub_1',
+      creditCard: { creditCardBrand: 'VISA', creditCardNumber: '4444' },
+    };
+
+    it('cobrança da assinatura atual paga com cartão: guarda bandeira e 4 finais', () => {
+      expect(cartaoDaCobranca(paga, 'sub_1')).toEqual({ card_brand: 'VISA', card_last4: '4444' });
+    });
+    it('plano parcelado (cobrança sem assinatura) também guarda', () => {
+      expect(cartaoDaCobranca({ ...paga, subscription: null }, 'pay_1')).toEqual({ card_brand: 'VISA', card_last4: '4444' });
+    });
+    it('cobrança de uma assinatura antiga não muda o cartão', () => {
+      expect(cartaoDaCobranca(paga, 'sub_2')).toBeNull();
+    });
+    it('Pix, boleto ou cobrança sem cartão: nada', () => {
+      expect(cartaoDaCobranca({ ...paga, billingType: 'PIX' }, 'sub_1')).toBeNull();
+      expect(cartaoDaCobranca({ ...paga, creditCard: null }, 'sub_1')).toBeNull();
+    });
+    it('guarda só os 4 finais, mesmo se vier mais', () => {
+      expect(cartaoDaCobranca({ ...paga, creditCard: { creditCardBrand: 'VISA', creditCardNumber: '444444444444' } }, 'sub_1')?.card_last4).toBe('4444');
+    });
+  });
+
+  describe('e-mail de fatura nova', () => {
+    it('Pix e boleto: sempre', () => {
+      expect(avisarFaturaNova('PIX', null)).toBe(true);
+      expect(avisarFaturaNova('BOLETO', '4444')).toBe(true);
+    });
+    it('cartão sem cartão salvo: avisa (a clínica precisa abrir a fatura)', () => {
+      expect(avisarFaturaNova('CREDIT_CARD', null)).toBe(true);
+    });
+    it('cartão salvo: não avisa (o Asaas cobra sozinho)', () => {
+      expect(avisarFaturaNova('CREDIT_CARD', '4444')).toBe(false);
+    });
+  });
+
+  describe('trocar o cartão abre a fatura em aberto', () => {
+    const fatura = (status: string, urlFatura: string | null, vencimento = '2027-01-08') =>
+      ({ id: status, clinicaId: 'c', descricao: null, valor: 10, status, vencimento, pagoEm: null, formaPagamento: 'cartao', pixPayload: null, urlFatura, criadoEm: '2026-12-08' }) as AssinaturaFaturaModel;
+
+    it('com fatura pendente: é ela', () => {
+      expect(faturaParaTrocarCartao([fatura('pago', 'https://sandbox.asaas.com/i/a'), fatura('pendente', 'https://sandbox.asaas.com/i/b')])?.urlFatura).toBe(
+        'https://sandbox.asaas.com/i/b',
+      );
+    });
+    it('vencida vem antes da pendente', () => {
+      expect(faturaParaTrocarCartao([fatura('pendente', 'https://sandbox.asaas.com/i/b'), fatura('vencido', 'https://sandbox.asaas.com/i/c')])?.urlFatura).toBe(
+        'https://sandbox.asaas.com/i/c',
+      );
+    });
+    it('sem fatura em aberto (ou sem link): nada para abrir', () => {
+      expect(faturaParaTrocarCartao([fatura('pago', 'https://sandbox.asaas.com/i/a')])).toBeNull();
+      expect(faturaParaTrocarCartao([fatura('pendente', null)])).toBeNull();
+    });
+  });
+
+  describe('o número do cartão não passa pelas funções da assinatura', () => {
+    it('subscription-create não lê dados de cartão', () => {
+      const src = ler('supabase/functions/subscription-create/index.ts');
+      expect(src).not.toMatch(/card\.number|\bccv\b|card_required|tokenizeCard|holderPhone/);
+    });
+
+    it('a função payment-method (que tokenizava o cartão) não existe mais', () => {
+      expect(existsSync(join(process.cwd(), 'supabase/functions/payment-method'))).toBe(false);
+      expect(ler('supabase/config.toml')).not.toContain('payment-method');
+    });
+
+    it('o asaas.ts não manda número de cartão nem tokeniza', () => {
+      const src = ler('supabase/functions/_shared/asaas.ts');
+      expect(src).not.toMatch(/creditCardHolderInfo|\/creditCard\/tokenize|\bccv\b|createPaymentComCartao|CardInput/);
+    });
+
+    it('as telas de assinatura não têm campos de cartão', () => {
+      for (const f of [
+        'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx',
+        'src/pages/admin/assinatura/AdminAssinaturaPage.tsx',
+        'src/pages/admin/assinatura/PagamentoCampos.tsx',
+      ]) {
+        expect(ler(f), f).not.toMatch(/cc-number|cc-csc|cc-exp|cartaoParaApi/);
+      }
+    });
+
+    it('createSubscription do app não aceita mais `card`', () => {
+      const src = ler('src/repositories/subscriptions.ts');
+      const inicio = src.indexOf('async createSubscription(');
+      const fim = src.indexOf('async changePaymentMethod(');
+      expect(src.slice(inicio, fim)).not.toMatch(/card\?:|ccv|holderPhone/);
+    });
+
+    it('o webhook da plataforma guarda o cartão de quem pagou', () => {
+      const src = ler('supabase/functions/asaas-platform-webhook/index.ts');
+      expect(src).toMatch(/cartaoDaCobranca\(/);
+      expect(src).toMatch(/avisarFaturaNova\(/);
+    });
   });
 });
