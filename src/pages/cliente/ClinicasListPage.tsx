@@ -40,7 +40,7 @@ function haversineKm(a: Coord, b: Coord): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-const GEO_CACHE = 'vellora:geo:v1';
+const GEO_CACHE = 'lembre:geo:v1';
 
 function lerGeoCache(): Record<string, Coord | null> {
   try {

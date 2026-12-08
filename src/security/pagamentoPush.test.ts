@@ -46,7 +46,7 @@ describe('clique no aviso (C21)', () => {
     const handlers: Record<string, (e: unknown) => void> = {};
     const openWindow = vi.fn(async () => null);
     const fakeSelf = {
-      location: { href: 'https://app.vellora.test/sw.js?v=1', origin: 'https://app.vellora.test' },
+      location: { href: 'https://app.lembre.test/sw.js?v=1', origin: 'https://app.lembre.test' },
       addEventListener: (tipo: string, fn: (e: unknown) => void) => { handlers[tipo] = fn; },
       clients: { matchAll: async () => [], openWindow, claim: async () => undefined },
       registration: { showNotification: async () => undefined },
@@ -69,17 +69,17 @@ describe('clique no aviso (C21)', () => {
   it('endereço de outro site abre a página inicial do app', async () => {
     const sw = cliqueDoSw();
     await sw.clicar('https://golpe.example/login');
-    expect(sw.openWindow).toHaveBeenCalledWith('https://app.vellora.test/');
+    expect(sw.openWindow).toHaveBeenCalledWith('https://app.lembre.test/');
   });
   it('endereço "//outro-site" também não sai do app', async () => {
     const sw = cliqueDoSw();
     await sw.clicar('//golpe.example/login');
-    expect(sw.openWindow).toHaveBeenCalledWith('https://app.vellora.test/');
+    expect(sw.openWindow).toHaveBeenCalledWith('https://app.lembre.test/');
   });
   it('caminho do próprio app continua abrindo', async () => {
     const sw = cliqueDoSw();
     await sw.clicar('/agenda?id=1');
-    expect(sw.openWindow).toHaveBeenCalledWith('https://app.vellora.test/agenda?id=1');
+    expect(sw.openWindow).toHaveBeenCalledWith('https://app.lembre.test/agenda?id=1');
   });
 });
 

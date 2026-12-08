@@ -425,8 +425,8 @@ export default function CadastroClinicaPage() {
       <div className="gutter flex-1 pt-6">
         <div className="mx-auto w-full max-w-xl">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <Link to="/" aria-label="Vellora">
-            <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="h-7 w-auto" />
+          <Link to="/" aria-label="Lembrê">
+            <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
           </Link>
           <LanguageSwitcher />
         </div>

@@ -85,7 +85,7 @@ Sem elas, viram no-op — o app roda normal em dev. Helpers:
 `VITE_SUPABASE_ANON_KEY` no repositório (Settings → Secrets) para o build.
 
 `.github/workflows/deploy.yml` leva as migrations e as Edge Functions da `main`
-para o banco de produção (projeto vellora):
+para o banco de produção (projeto lembre):
 
 - **Prévia automática:** depois de cada CI verde na `main`, o job *Prévia* lista
   as migrations que ainda não subiram (`supabase db push --dry-run`). Ela não muda nada.

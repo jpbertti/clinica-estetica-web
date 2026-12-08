@@ -349,6 +349,15 @@ Acessibilidade e landing:
 - [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
   - 07/12: monitor feito. A `health` ficou pública (`verify_jwt = false`) e parou de devolver a mensagem de erro do banco; `.github/workflows/monitor.yml` confere o site e a `health` a cada 15 min. Falta o Sentry: não há `VITE_SENTRY_DSN` na Vercel, então depende do DSN de um projeto criado em sentry.io (passos no README, Observabilidade)
 
+## Para fazer depois (registrado em 08/12)
+
+- [ ] **8.4b Sentry em produção:** criar o projeto React em sentry.io, cadastrar `VITE_SENTRY_DSN` na Vercel (produção), fazer o deploy e conferir que um erro de teste chega com `environment=production` e o `release` do commit. Configurar os alertas (issue novo; mais de N eventos em 1 h). Passos no README, Observabilidade
+- [ ] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
+- [ ] **Marca nos vídeos da landing:** regravar os vídeos (`public/landing/v2/videos/*.mp4`) e as capas (`agendar`, `instalar_android`, `instalar_ios`), que ainda mostram VELLORA e `vellora.app`
+- [ ] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
+- [ ] **Marca fora do repositório:** conferir os modelos de e-mail do Supabase Auth, o nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`bellora`), que não ficam no código
+- [ ] **Paleta da marca:** o verde do logo novo é mais escuro e mais saturado que o `#2F5E46` do app (`theme_color` do manifest e tokens do Tailwind). Decidir se a paleta acompanha o logo
+
 ## Fase 9: Ideias de produto (depois do piloto)
 
 A avaliação não verificou se estas já existem. Conferir no código antes de começar cada uma.

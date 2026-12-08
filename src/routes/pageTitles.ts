@@ -1,9 +1,9 @@
 /**
- * Título da aba por rota: "Vellora - <nome da página>".
+ * Título da aba por rota: "Lembrê - <nome da página>".
  * Regras ordenadas (mais específicas primeiro); a primeira que casar vence.
  * Centralizado aqui para não precisar tocar em cada página.
  */
-const APP = 'Vellora';
+const APP = 'Lembrê';
 
 const RULES: { match: RegExp; name: string }[] = [
   // ----- Auth / público -----

@@ -2,14 +2,14 @@ import { cn } from '@/lib/cn';
 
 /**
  * Carregamento com a marca: a estrela dourada da logo "respira" e o traço de baixo
- * se desenha do centro para fora, como no VELLORA escrito. Substitui o spinner de tela.
+ * se desenha do centro para fora, como no LEMBRÊ escrito. Substitui o spinner de tela.
  *
  * - `pagina`: troca de tela (fallback do Suspense). Só a estrela e o traço.
  * - `app`: abertura do app, tela cheia, com a logo escrita em cima.
  *
  * Com "reduzir movimento" a estrela fica parada (regra global do index.css).
  */
-export function VelloraLoader({
+export function LembreLoader({
   variant = 'pagina',
   label = 'Carregando...',
   className,
@@ -46,7 +46,7 @@ export function VelloraLoader({
         role="status"
         aria-label={label}
       >
-        <img loading="eager" src="/vellora_escrito.webp" alt="Vellora" width={384} height={109} className="vl-word h-9 w-auto" />
+        <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="vl-word h-9 w-auto" />
         {marca}
       </div>
     );

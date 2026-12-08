@@ -5,7 +5,7 @@
 project_id = "ympcrqylvawtyahwmhqg"
 
 [db]
-# Versão major do Postgres: a mesma da produção (projeto vellora, Postgres 17),
+# Versão major do Postgres: a mesma da produção (projeto lembre, Postgres 17),
 # para o banco local e os testes do CI rodarem na versão de verdade.
 major_version = 17
 

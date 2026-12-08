@@ -70,7 +70,7 @@ export const notificationsRepo = {
   },
 
   /**
-   * Cria a notificação de boas-vindas da Vellora (uma única vez por usuário).
+   * Cria a notificação de boas-vindas do Lembrê (uma única vez por usuário).
    * Sem detalhes — apenas a saudação com o nome do cliente. Idempotente.
    */
   async ensureWelcome(userId: string, nome?: string | null) {
@@ -86,8 +86,8 @@ export const notificationsRepo = {
     await supabase.from('notificacoes').insert({
       user_id: userId,
       clinica_id: null,
-      titulo: 'Boas-vindas à Vellora! 💚',
-      mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Que bom ter você na Vellora. Aqui você agenda seus procedimentos, acompanha seus atendimentos e aproveita uma experiência de cuidado feita para você.`,
+      titulo: 'Boas-vindas ao Lembrê! 💚',
+      mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Que bom ter você no Lembrê. Aqui você agenda seus procedimentos, acompanha seus atendimentos e aproveita uma experiência de cuidado feita para você.`,
       tipo: 'boas_vindas',
       // Renderização bilíngue na exibição (só quando temos o primeiro nome).
       metadata: primeiroNome
@@ -116,7 +116,7 @@ export const notificationsRepo = {
     await supabase.from('notificacoes').insert({
       user_id: userId,
       clinica_id: null,
-      titulo: 'Boas-vindas à Vellora! 💚',
+      titulo: 'Boas-vindas ao Lembrê! 💚',
       mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Este é o seu painel de notificações. É aqui que você vai receber as atualizações sobre os agendamentos da sua clínica, lembretes e avisos importantes do sistema.`,
       tipo: 'boas_vindas',
       metadata: primeiroNome

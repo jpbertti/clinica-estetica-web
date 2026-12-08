@@ -1,4 +1,4 @@
-# Vellora: regras de design
+# Lembrê: regras de design
 
 Regras que valem para todas as telas (cliente, profissional, admin e super admin). Em caso de dúvida, siga o que já está aqui antes de criar algo novo.
 
@@ -162,7 +162,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - No computador não existe barra de baixo.
 
 ### Topo (igual em todos)
-- **Celular:** à esquerda, o nome da clínica, sempre inteiro e em uma linha (`<FitText>`, que desce na escala `text-lg` → `text-xs` até caber; nada de `truncate`). No cliente, a marca Vellora. **Computador:** a marca Vellora.
+- **Celular:** à esquerda, o nome da clínica, sempre inteiro e em uma linha (`<FitText>`, que desce na escala `text-lg` → `text-xs` até caber; nada de `truncate`). No cliente, a marca Lembrê. **Computador:** a marca Lembrê.
 - À direita, nesta ordem: idioma (só computador), **sino**, troca de clínica (só com mais de uma), **conta**. No celular os ícones ficam com `gap-1`, para sobrar espaço para o nome.
 - **Sino único** (`NotificationCenter`): um ícone, um número (a soma do que não foi lido). No admin o modal tem duas abas: Notificações (avisos do usuário) e Atividades (o que aconteceu na clínica), cada uma com a própria contagem. Ele abre na aba que tem novidade. O modal vai para o `body` (portal), senão o topo fixo o prenderia atrás da barra de baixo.
 - **Conta** (`AccountMenu`): a foto abre um menu curto com nome, e-mail, atalhos do perfil e **Sair**. É o jeito de sair no celular.
@@ -230,8 +230,8 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 
 - Foto de serviço, de profissional, de pacote ou da clínica vem **só da própria clínica**. Imagem de banco (Unsplash e afins) no lugar dela engana o cliente, que pensa que é da clínica.
 - Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
-- Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Vellora. O teste `src/theme/imagens.test.ts` cobra.
-- Toda `<img>` diz quando carregar: `loading="lazy" decoding="async"` por padrão; `loading="eager"` só no que aparece na abertura (logo do topo, capa no alto da tela de detalhe, carregamento Vellora). Folhas de impressão ficam de fora: imagem lazy fora da tela não sai no papel. O mesmo teste cobra.
+- Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Lembrê. O teste `src/theme/imagens.test.ts` cobra.
+- Toda `<img>` diz quando carregar: `loading="lazy" decoding="async"` por padrão; `loading="eager"` só no que aparece na abertura (logo do topo, capa no alto da tela de detalhe, carregamento Lembrê). Folhas de impressão ficam de fora: imagem lazy fora da tela não sai no papel. O mesmo teste cobra.
 
 ## Fluxo de reserva
 
@@ -443,7 +443,7 @@ Nunca `transition-all`: ele anima também o que não devia (altura, padding) e p
 | Situação | O que mostrar |
 |---|---|
 | Tela ou lista carregando | **esqueleto** com brilho: `<Loading />` (cards) ou `<Skeleton className="h-4 w-1/2" />` para formas próprias |
-| Troca de tela (código da tela ainda baixando) e abertura do app | `<VelloraLoader />` e `<VelloraLoader variant="app" />`: a estrela dourada da logo respira e o traço se desenha (ciclo de 1,8s). Já ligados no `PageLoader` e no `main.tsx`; não use em outro lugar |
+| Troca de tela (código da tela ainda baixando) e abertura do app | `<LembreLoader />` e `<LembreLoader variant="app" />`: a estrela dourada da logo respira e o traço se desenha (ciclo de 1,8s). Já ligados no `PageLoader` e no `main.tsx`; não use em outro lugar |
 | Ação em botão (salvar, pagar) | `<Button loading>` (spinner pequeno dentro do botão; o botão fica desabilitado) |
 | Ação pontual fora de botão | `<Spinner size="sm|md|lg" />` |
 

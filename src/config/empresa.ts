@@ -1,4 +1,4 @@
-// Quem é o Vellora nos documentos legais (termos para clínicas, DPA e
+// Quem é o Lembrê nos documentos legais (termos para clínicas, DPA e
 // política de privacidade). Vem de variáveis de ambiente para trocar sem
 // mexer no código: ao abrir a empresa ou ganhar o domínio, é só preencher.
 // Campo vazio some do texto em vez de mostrar um valor inventado.
@@ -6,7 +6,7 @@
 const env = (v: string | undefined) => (v ?? '').trim();
 
 export interface Empresa {
-  /** Nome que aparece nos textos ("Vellora" quando não há razão social). */
+  /** Nome que aparece nos textos ("Lembrê" quando não há razão social). */
   nome: string;
   razaoSocial: string;
   cnpj: string;
@@ -20,7 +20,7 @@ export interface Empresa {
 export function lerEmpresa(e: Record<string, string | undefined> = import.meta.env): Empresa {
   const razaoSocial = env(e.VITE_EMPRESA_RAZAO_SOCIAL);
   return {
-    nome: razaoSocial || 'Vellora',
+    nome: razaoSocial || 'Lembrê',
     razaoSocial,
     cnpj: env(e.VITE_EMPRESA_CNPJ),
     endereco: env(e.VITE_EMPRESA_ENDERECO),

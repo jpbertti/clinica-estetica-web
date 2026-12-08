@@ -6,7 +6,7 @@ import { acordoDados, termosClinica, type DocumentoLegal } from './documentos';
 
 const SEM_NADA = lerEmpresa({});
 const COMPLETA = lerEmpresa({
-  VITE_EMPRESA_RAZAO_SOCIAL: 'Vellora Tecnologia Ltda',
+  VITE_EMPRESA_RAZAO_SOCIAL: 'Lembrê Tecnologia Ltda',
   VITE_EMPRESA_CNPJ: '12.345.678/0001-90',
   VITE_EMPRESA_ENDERECO: 'Rua A, 10, São Paulo - SP',
   VITE_EMPRESA_FORO: 'São Paulo/SP',
@@ -18,18 +18,18 @@ const texto = (d: DocumentoLegal) =>
   [...d.intro, ...d.secoes.flatMap((s) => [s.titulo, ...s.blocos.flatMap((b) => (typeof b === 'string' ? [b] : b.lista))])].join('\n');
 
 describe('dados da empresa', () => {
-  it('sem variáveis: só o nome Vellora, nada inventado', () => {
-    expect(identificacao(SEM_NADA)).toBe('Vellora');
+  it('sem variáveis: só o nome Lembrê, nada inventado', () => {
+    expect(identificacao(SEM_NADA)).toBe('Lembrê');
     expect(contatoDpo(SEM_NADA)).toBe('pelo canal de suporte da Plataforma');
   });
 
   it('com variáveis: razão social, CNPJ e endereço', () => {
-    expect(identificacao(COMPLETA)).toBe('Vellora Tecnologia Ltda (CNPJ 12.345.678/0001-90, Rua A, 10, São Paulo - SP)');
+    expect(identificacao(COMPLETA)).toBe('Lembrê Tecnologia Ltda (CNPJ 12.345.678/0001-90, Rua A, 10, São Paulo - SP)');
     expect(contatoDpo(COMPLETA)).toBe('Fulano de Tal, pelo e-mail dpo@exemplo.com');
   });
 
   it('espaços sobrando contam como vazio', () => {
-    expect(identificacao(lerEmpresa({ VITE_EMPRESA_CNPJ: '  ' }))).toBe('Vellora');
+    expect(identificacao(lerEmpresa({ VITE_EMPRESA_CNPJ: '  ' }))).toBe('Lembrê');
     expect(contatoDpo(lerEmpresa({ VITE_DPO_EMAIL: ' dpo@x.com ' }))).toBe('pelo e-mail dpo@x.com');
   });
 });
@@ -44,9 +44,9 @@ describe('termos para clínicas', () => {
     }
   });
 
-  it('foro configurado entra no texto; sem ele, a sede do Vellora', () => {
+  it('foro configurado entra no texto; sem ele, a sede do Lembrê', () => {
     expect(texto(termosClinica(COMPLETA))).toContain('foro da comarca de São Paulo/SP');
-    expect(texto(termosClinica(SEM_NADA))).toContain('foro da comarca da sede do Vellora');
+    expect(texto(termosClinica(SEM_NADA))).toContain('foro da comarca da sede do Lembrê');
   });
 
   it('nenhum trecho vazio ou com "undefined"', () => {

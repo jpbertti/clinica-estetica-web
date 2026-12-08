@@ -1,4 +1,4 @@
-# FEATURES: o que o Vellora faz hoje e o que falta
+# FEATURES: o que o Lembrê faz hoje e o que falta
 
 Estado em 05/12/2026. Stack: React 18, TypeScript, Vite, Tailwind e Supabase (Postgres, Auth, Storage e Edge Functions), com Asaas para cobrança.
 
@@ -41,7 +41,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - pagamentos online (a conta Asaas da clínica, com a chave guardada no Vault);
   - NFS-e (só a configuração, veja "O que falta");
   - fidelidade.
-- Assinatura do Vellora (`/admin/assinatura`): plano, ciclo, troca de plano com cálculo proporcional, cupom de desconto e faturas.
+- Assinatura do Lembrê (`/admin/assinatura`): plano, ciclo, troca de plano com cálculo proporcional, cupom de desconto e faturas.
 
 ### Super admin
 - Painel, clínicas (cadastro e membros), clientes, mensalidades e cupons.
@@ -64,7 +64,7 @@ São dois fluxos, em contas Asaas diferentes:
 | | Fluxo 1 | Fluxo 2 |
 |---|---|---|
 | Quem paga | A cliente da clínica | A clínica |
-| Quem recebe | A clínica | O Vellora |
+| Quem recebe | A clínica | O Lembrê |
 | Conta Asaas | A da clínica (chave no Vault) | A da plataforma (segredos das funções) |
 | Funções | `process-payment`, `payment-config`, `payment-method`, `asaas-webhook` | `subscription-create`, `subscription-manage`, `asaas-platform-webhook` |
 

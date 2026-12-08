@@ -1,4 +1,4 @@
-// Termos de Uso para clínicas (o contrato entre o Vellora e a clínica) e o
+// Termos de Uso para clínicas (o contrato entre o Lembrê e a clínica) e o
 // Acordo de Tratamento de Dados (DPA). Fase 4, itens 4.2 e 4.3.
 // Só em português: é o texto que vale entre as partes.
 //
@@ -28,20 +28,20 @@ export const DIAS_PARA_EXPORTAR = 90;
 export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
   const foro = emp.foro
     ? `Fica eleito o foro da comarca de ${emp.foro} para resolver qualquer questão sobre estes Termos.`
-    : 'Fica eleito o foro da comarca da sede do Vellora para resolver qualquer questão sobre estes Termos.';
+    : 'Fica eleito o foro da comarca da sede do Lembrê para resolver qualquer questão sobre estes Termos.';
   return {
     titulo: 'Termos de Uso para clínicas',
     versao: VERSAO_TERMOS_CLINICA,
     intro: [
-      `Estes Termos são o contrato entre ${identificacao(emp)} ("Vellora") e a clínica que assina a plataforma ("Clínica").`,
+      `Estes Termos são o contrato entre ${identificacao(emp)} ("Lembrê") e a clínica que assina a plataforma ("Clínica").`,
       'Quem faz o cadastro da Clínica e marca o aceite declara que pode representá-la e concorda, em nome dela, com estes Termos e com o Acordo de Tratamento de Dados, que faz parte deles. Os Termos de Uso e a Política de Privacidade da plataforma continuam valendo para as clientes da Clínica.',
     ],
     secoes: [
       {
         titulo: '1. O serviço',
         blocos: [
-          'O Vellora é um software de gestão para clínicas de estética. Ele inclui agenda, agendamento online pela página da Clínica, cadastro de clientes, prontuário (fichas de anamnese, termos assinados e fotos antes e depois), caixa e financeiro, pacotes, fidelidade, relatórios e lembretes. Também faz a cobrança online das clientes, quando a Clínica conecta a própria conta de pagamento.',
-          'O Vellora fornece a ferramenta. Não presta serviço de saúde ou de estética e não é parte da relação entre a Clínica e as clientes dela.',
+          'O Lembrê é um software de gestão para clínicas de estética. Ele inclui agenda, agendamento online pela página da Clínica, cadastro de clientes, prontuário (fichas de anamnese, termos assinados e fotos antes e depois), caixa e financeiro, pacotes, fidelidade, relatórios e lembretes. Também faz a cobrança online das clientes, quando a Clínica conecta a própria conta de pagamento.',
+          'O Lembrê fornece a ferramenta. Não presta serviço de saúde ou de estética e não é parte da relação entre a Clínica e as clientes dela.',
         ],
       },
       {
@@ -51,7 +51,7 @@ export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
             lista: [
               'A Clínica tem um ou mais administradores e cadastra a própria equipe. Cada pessoa usa o próprio login, e senhas não podem ser compartilhadas.',
               'A Clínica define as permissões de cada pessoa da equipe e responde pelo que é feito com os logins dela.',
-              'A Clínica avisa o Vellora assim que souber de acesso indevido à conta.',
+              'A Clínica avisa o Lembrê assim que souber de acesso indevido à conta.',
             ],
           },
         ],
@@ -84,7 +84,7 @@ export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
               'A Clínica pode cancelar quando quiser, pela tela de assinatura, sem multa.',
               'O acesso continua até o fim do período já pago. Não há devolução proporcional do período em curso.',
               `Quando o acesso acaba, a Clínica tem ${DIAS_PARA_EXPORTAR} dias para pedir a exportação dos dados (clientes, agenda, prontuário e financeiro). Depois desse prazo, os dados são apagados da base em uso e, no ciclo normal de rotação, das cópias de segurança. Fica guardado só o que a lei obriga, como os registros fiscais e de cobrança da assinatura.`,
-              'O Vellora pode encerrar o contrato com aviso de 30 dias e devolver o valor pago por um período que não será usado. Em caso de violação grave destes Termos (fraude, uso ilícito ou ataque à plataforma), pode suspender a conta na hora.',
+              'O Lembrê pode encerrar o contrato com aviso de 30 dias e devolver o valor pago por um período que não será usado. Em caso de violação grave destes Termos (fraude, uso ilícito ou ataque à plataforma), pode suspender a conta na hora.',
             ],
           },
         ],
@@ -95,11 +95,11 @@ export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
           {
             lista: [
               'A meta é 99,5% de disponibilidade por mês, medida no acesso ao painel e à página de agendamento.',
-              'Não entram na conta: manutenções avisadas com pelo menos 24 horas de antecedência, falhas na internet ou nos equipamentos da Clínica, falhas de serviços de terceiros fora do controle do Vellora (como o gateway de pagamento ou o WhatsApp) e casos de força maior.',
+              'Não entram na conta: manutenções avisadas com pelo menos 24 horas de antecedência, falhas na internet ou nos equipamentos da Clínica, falhas de serviços de terceiros fora do controle do Lembrê (como o gateway de pagamento ou o WhatsApp) e casos de força maior.',
               'É uma meta de serviço. Se ela não for cumprida, não há crédito, desconto ou multa.',
               'A página /status mostra a situação da plataforma.',
               'O suporte atende pelo canal informado na plataforma, em dias úteis, no horário comercial de Brasília.',
-              'O Vellora mantém cópias de segurança periódicas do banco de dados.',
+              'O Lembrê mantém cópias de segurança periódicas do banco de dados.',
             ],
           },
         ],
@@ -133,7 +133,7 @@ export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
         ],
       },
       {
-        titulo: '9. O que cabe ao Vellora',
+        titulo: '9. O que cabe ao Lembrê',
         blocos: [
           {
             lista: [
@@ -148,20 +148,20 @@ export function termosClinica(emp: Empresa = EMPRESA): DocumentoLegal {
       {
         titulo: '10. Limite de responsabilidade',
         blocos: [
-          'O Vellora responde pelos danos diretos que causar ao descumprir estes Termos, até o valor pago pela Clínica nos 12 meses anteriores ao fato. Não responde por lucros cessantes, perda de receita ou outros danos indiretos, por decisões clínicas, pela relação da Clínica com as clientes dela nem por falhas de serviços de terceiros contratados pela Clínica.',
-          'Esse limite não vale em caso de dolo, de incidente com dados pessoais causado pelo Vellora nem nos casos em que a lei não permite limitar a responsabilidade.',
+          'O Lembrê responde pelos danos diretos que causar ao descumprir estes Termos, até o valor pago pela Clínica nos 12 meses anteriores ao fato. Não responde por lucros cessantes, perda de receita ou outros danos indiretos, por decisões clínicas, pela relação da Clínica com as clientes dela nem por falhas de serviços de terceiros contratados pela Clínica.',
+          'Esse limite não vale em caso de dolo, de incidente com dados pessoais causado pelo Lembrê nem nos casos em que a lei não permite limitar a responsabilidade.',
         ],
       },
       {
         titulo: '11. Propriedade intelectual',
         blocos: [
-          'O software, a marca e o design são do Vellora. Durante a assinatura, a Clínica tem uma licença de uso não exclusiva e intransferível. Os dados que a Clínica insere continuam sendo dela.',
+          'O software, a marca e o design são do Lembrê. Durante a assinatura, a Clínica tem uma licença de uso não exclusiva e intransferível. Os dados que a Clínica insere continuam sendo dela.',
         ],
       },
       {
         titulo: '12. Dados pessoais',
         blocos: [
-          'Para os dados das clientes e da equipe, a Clínica é a controladora e o Vellora é o operador. As regras estão no Acordo de Tratamento de Dados, que faz parte destes Termos, e na Política de Privacidade.',
+          'Para os dados das clientes e da equipe, a Clínica é a controladora e o Lembrê é o operador. As regras estão no Acordo de Tratamento de Dados, que faz parte destes Termos, e na Política de Privacidade.',
         ],
       },
       {
@@ -186,14 +186,14 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
     titulo: 'Acordo de Tratamento de Dados (DPA)',
     versao: VERSAO_TERMOS_CLINICA,
     intro: [
-      `Este Acordo faz parte dos Termos de Uso para clínicas. Ele trata dos dados pessoais que ${identificacao(emp)} ("Vellora") trata em nome da Clínica, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").`,
+      `Este Acordo faz parte dos Termos de Uso para clínicas. Ele trata dos dados pessoais que ${identificacao(emp)} ("Lembrê") trata em nome da Clínica, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, "LGPD").`,
     ],
     secoes: [
       {
         titulo: '1. Papéis',
         blocos: [
-          'A Clínica é a controladora dos dados das clientes e da equipe dela: é ela quem decide para que esses dados servem (atendimento, agenda, prontuário, cobrança e comunicação). O Vellora é o operador e trata esses dados por conta da Clínica.',
-          'Para os dados de cadastro e de cobrança da própria Clínica, usados para gerir a assinatura, o Vellora é o controlador.',
+          'A Clínica é a controladora dos dados das clientes e da equipe dela: é ela quem decide para que esses dados servem (atendimento, agenda, prontuário, cobrança e comunicação). O Lembrê é o operador e trata esses dados por conta da Clínica.',
+          'Para os dados de cadastro e de cobrança da própria Clínica, usados para gerir a assinatura, o Lembrê é o controlador.',
         ],
       },
       {
@@ -204,7 +204,7 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
               'Titulares: as clientes da Clínica e as pessoas da equipe dela.',
               'Identificação e contato: nome, e-mail e telefone.',
               'Atendimento: agenda, histórico, pacotes, pontos de fidelidade e avaliações.',
-              'Financeiro: valores, formas de pagamento e situação das cobranças. O número do cartão fica no gateway e não passa pelo Vellora.',
+              'Financeiro: valores, formas de pagamento e situação das cobranças. O número do cartão fica no gateway e não passa pelo Lembrê.',
               'Dados sensíveis de saúde e imagem: fichas de anamnese, termos assinados (com a assinatura) e fotos antes e depois.',
             ],
           },
@@ -213,13 +213,13 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
       {
         titulo: '3. Instruções da Clínica',
         blocos: [
-          'O Vellora trata os dados só para prestar o serviço: conforme os Termos, as configurações que a Clínica faz no painel e as instruções que ela der por escrito. Não vende esses dados, não os usa para publicidade própria e não os compartilha fora do que está descrito aqui. Se uma instrução parecer contrária à lei, o Vellora avisa a Clínica antes de cumpri-la.',
+          'O Lembrê trata os dados só para prestar o serviço: conforme os Termos, as configurações que a Clínica faz no painel e as instruções que ela der por escrito. Não vende esses dados, não os usa para publicidade própria e não os compartilha fora do que está descrito aqui. Se uma instrução parecer contrária à lei, o Lembrê avisa a Clínica antes de cumpri-la.',
         ],
       },
       {
         titulo: '4. Sigilo',
         blocos: [
-          'Pessoas do Vellora só acessam dados da Clínica quando isso é necessário para prestar o serviço: atender a um pedido de suporte, corrigir uma falha ou investigar um problema de segurança. Todas têm dever de sigilo.',
+          'Pessoas do Lembrê só acessam dados da Clínica quando isso é necessário para prestar o serviço: atender a um pedido de suporte, corrigir uma falha ou investigar um problema de segurança. Todas têm dever de sigilo.',
         ],
       },
       {
@@ -241,7 +241,7 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
       {
         titulo: '6. Suboperadores',
         blocos: [
-          'A Clínica autoriza o Vellora a usar estes fornecedores, cada um só para a função indicada:',
+          'A Clínica autoriza o Lembrê a usar estes fornecedores, cada um só para a função indicada:',
           {
             lista: [
               'Supabase: banco de dados, autenticação, armazenamento de arquivos e funções do servidor.',
@@ -253,19 +253,19 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
               'Provedor de WhatsApp: envio dos lembretes, quando a Clínica ativa esse recurso.',
             ],
           },
-          'O Vellora avisa a Clínica com pelo menos 30 dias de antecedência antes de incluir ou trocar um suboperador. Se a Clínica não concordar, pode cancelar sem multa. Alguns desses fornecedores guardam ou processam dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD, com as garantias contratuais oferecidas por eles.',
+          'O Lembrê avisa a Clínica com pelo menos 30 dias de antecedência antes de incluir ou trocar um suboperador. Se a Clínica não concordar, pode cancelar sem multa. Alguns desses fornecedores guardam ou processam dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD, com as garantias contratuais oferecidas por eles.',
         ],
       },
       {
         titulo: '7. Incidentes de segurança',
         blocos: [
-          'Se confirmar um incidente de segurança que afete dados da Clínica, o Vellora avisa a Clínica em até 48 horas. O aviso diz o que se sabe até então: quais dados e titulares foram afetados, a provável causa e as medidas já tomadas. O Vellora também ajuda a Clínica a comunicar a ANPD e as titulares no prazo da regulamentação, que hoje é de 3 dias úteis.',
+          'Se confirmar um incidente de segurança que afete dados da Clínica, o Lembrê avisa a Clínica em até 48 horas. O aviso diz o que se sabe até então: quais dados e titulares foram afetados, a provável causa e as medidas já tomadas. O Lembrê também ajuda a Clínica a comunicar a ANPD e as titulares no prazo da regulamentação, que hoje é de 3 dias úteis.',
         ],
       },
       {
         titulo: '8. Direitos das titulares',
         blocos: [
-          'No painel, a Clínica consulta e corrige os dados das clientes. A própria cliente também pode baixar os dados dela e encerrar a conta pelo aplicativo. Para o que o painel não cobre, como uma exportação completa, o Vellora ajuda a Clínica a atender o pedido. Se um pedido de titular chegar direto ao Vellora, ele é repassado à Clínica em até 5 dias úteis.',
+          'No painel, a Clínica consulta e corrige os dados das clientes. A própria cliente também pode baixar os dados dela e encerrar a conta pelo aplicativo. Para o que o painel não cobre, como uma exportação completa, o Lembrê ajuda a Clínica a atender o pedido. Se um pedido de titular chegar direto ao Lembrê, ele é repassado à Clínica em até 5 dias úteis.',
         ],
       },
       {
@@ -284,12 +284,12 @@ export function acordoDados(emp: Empresa = EMPRESA): DocumentoLegal {
       {
         titulo: '10. Comprovação',
         blocos: [
-          'Se a Clínica pedir por escrito, o Vellora fornece as informações necessárias para demonstrar que cumpre este Acordo, no máximo uma vez por ano e sem expor dados de outras clínicas.',
+          'Se a Clínica pedir por escrito, o Lembrê fornece as informações necessárias para demonstrar que cumpre este Acordo, no máximo uma vez por ano e sem expor dados de outras clínicas.',
         ],
       },
       {
         titulo: '11. Encarregado (DPO)',
-        blocos: [`O encarregado pelo tratamento de dados pessoais do Vellora atende ${contatoDpo(emp)}.`],
+        blocos: [`O encarregado pelo tratamento de dados pessoais do Lembrê atende ${contatoDpo(emp)}.`],
       },
     ],
   };
