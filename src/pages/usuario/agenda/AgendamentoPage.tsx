@@ -31,6 +31,7 @@ import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 interface NavState {
   service?: ServiceModel;
@@ -88,7 +89,7 @@ export default function AgendamentoPage() {
   // Se o último horário de hoje já passou (ou a clínica está fechada hoje),
   // já abre a tela com o próximo dia disponível selecionado.
   const autoDateAdjusted = useRef(false);
-  useEffect(() => {
+  const pularParaDiaAberto = useEvento(() => {
     if (autoDateAdjusted.current) return;
     if (Object.keys(clinicConfigMap).length === 0) return; // aguarda horários
     autoDateAdjusted.current = true;
@@ -119,11 +120,11 @@ export default function AgendamentoPage() {
       setSelectedTime(null);
       return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicConfigMap]);
+  });
+  useEffect(() => pularParaDiaAberto(), [clinicConfigMap, pularParaDiaAberto]);
 
   // Load professionals
-  useEffect(() => {
+  const carregarProfissionais = useEvento(() => {
     (async () => {
       try {
         if (state.profissional) {
@@ -152,7 +153,8 @@ export default function AgendamentoPage() {
         setLoadingProfs(false);
       }
     })();
-  }, [targetServiceId, targetPackageId, state.profissional]);
+  });
+  useEffect(() => carregarProfissionais(), [targetServiceId, targetPackageId, state.profissional, carregarProfissionais]);
 
   // Professional availability + monthly blocks
   useEffect(() => {
@@ -174,7 +176,7 @@ export default function AgendamentoPage() {
     })();
   }, [selectedProf, clinicaId]);
 
-  useEffect(() => {
+  const carregarBloqueiosDoMes = useEvento(() => {
     if (!selectedProf || !clinicaId) {
       setBlockedDaysInMonth(new Set());
       return;
@@ -199,7 +201,14 @@ export default function AgendamentoPage() {
         setBlockedDaysInMonth(new Set());
       }
     })();
-  }, [selectedProf, selectedDate.getFullYear(), selectedDate.getMonth(), clinicaId]);
+  });
+  // Recarrega só na troca de mês (não a cada dia escolhido).
+  const anoSelecionado = selectedDate.getFullYear();
+  const mesSelecionado = selectedDate.getMonth();
+  useEffect(
+    () => carregarBloqueiosDoMes(),
+    [selectedProf, anoSelecionado, mesSelecionado, clinicaId, carregarBloqueiosDoMes],
+  );
 
   // Compute time slots
   useEffect(() => {
@@ -350,6 +359,7 @@ export default function AgendamentoPage() {
     state.service,
     state.clientId,
     userId,
+    clinicaId,
   ]);
 
   const handleSelectProfessional = (p: ProfessionalModel) => {

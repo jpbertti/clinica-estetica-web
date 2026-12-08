@@ -33,8 +33,7 @@ export default function ClienteFotoPage() {
       .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('cli.fotoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessaoId]);
+  }, [sessaoId, t]);
 
   const arquivos = sessao?.arquivos ?? [];
   const quando = sessao ? sessao.dataSessao ?? sessao.criadoEm : null;

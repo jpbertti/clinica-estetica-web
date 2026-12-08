@@ -51,8 +51,7 @@ export default function LembreteAcaoPage() {
     return () => {
       cancel = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, t]);
 
   async function agir(acao: AcaoLembrete) {
     if (!token || estado.fase !== 'pronto') return;

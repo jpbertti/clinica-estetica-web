@@ -23,6 +23,7 @@ import { SecaoForm } from '@/components/common/SecaoForm';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useEvento } from '@/hooks/useEvento';
 
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
@@ -39,7 +40,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
   const [adding, setAdding] = useState(false);
   const [toRemove, setToRemove] = useState<Member | null>(null);
 
-  const load = async () => {
+  const load = useEvento(async () => {
     setLoading(true);
     try {
       const list = await clinicasRepo.listMembersOf(clinicaId);
@@ -49,12 +50,11 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
     } finally {
       setLoading(false);
     }
-  };
+  });
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicaId]);
+  }, [clinicaId, load]);
 
   const handleChangeRole = async (m: Member, novoPapel: ClinicaPapel) => {
     if (m.papel === novoPapel) return;

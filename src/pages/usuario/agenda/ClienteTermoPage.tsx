@@ -32,8 +32,7 @@ export default function ClienteTermoPage() {
       .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('cli.termoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [termoId]);
+  }, [termoId, t]);
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">

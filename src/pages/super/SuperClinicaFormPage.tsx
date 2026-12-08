@@ -16,6 +16,7 @@ import { useT } from '@/i18n';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
 import { phoneMask } from '@/utils/format';
+import { useEvento } from '@/hooks/useEvento';
 
 function slugify(s: string) {
   return s
@@ -76,14 +77,13 @@ export default function SuperClinicaFormPage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEdit, params.id, navigate]);
+  }, [isEdit, params.id, navigate, t]);
 
   // Auto-slug enquanto o usuário digita o nome (apenas na criação)
-  useEffect(() => {
+  const sugerirSlug = useEvento(() => {
     if (!isEdit && nome && !slug) setSlug(slugify(nome));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nome]);
+  });
+  useEffect(() => sugerirSlug(), [nome, sugerirSlug]);
 
   const handleSave = async () => {
     if (!nome.trim()) {

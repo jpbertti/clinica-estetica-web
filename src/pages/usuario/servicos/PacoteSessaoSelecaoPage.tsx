@@ -71,8 +71,7 @@ export default function PacoteSessaoSelecaoPage() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contratoId]);
+  }, [contratoId, t]);
 
   if (!pacote || !profissional) {
     return (

@@ -192,8 +192,7 @@ export default function CadastroClinicaPage() {
         setLoadingPlanos(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [t]);
 
   // Auto-slug pelo nome da clínica (até o usuário editar manualmente)
   useEffect(() => {

@@ -150,10 +150,8 @@ export default function AgendaPage() {
     }
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const gruposProximos = useMemo(() => agruparPorDia(upcoming, t, lang), [upcoming, lang]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const gruposHistorico = useMemo(() => agruparPorDia(history, t, lang), [history, lang]);
+  const gruposProximos = useMemo(() => agruparPorDia(upcoming, t, lang), [upcoming, t, lang]);
+  const gruposHistorico = useMemo(() => agruparPorDia(history, t, lang), [history, t, lang]);
   const grupos = tab === 'proximos' ? gruposProximos : gruposHistorico;
 
   return (
