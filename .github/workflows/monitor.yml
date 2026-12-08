@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SITE_URL: https://bellora-xi.vercel.app
+      SITE_URL: https://lembre.app.br
       HEALTH_URL: https://hbvhrnapsfgvbiiiecgd.supabase.co/functions/v1/health
     steps:
       # Três tentativas, 20 s entre elas, para não alarmar por uma falha passageira.
