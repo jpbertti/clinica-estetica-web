@@ -5,8 +5,9 @@
 project_id = "ympcrqylvawtyahwmhqg"
 
 [db]
-# Versão major do Postgres usada pelo projeto (Supabase usa 15 por padrão).
-major_version = 15
+# Versão major do Postgres: a mesma da produção (projeto vellora, Postgres 17),
+# para o banco local e os testes do CI rodarem na versão de verdade.
+major_version = 17
 
 [db.migrations]
 # Diretório das migrations versionadas.

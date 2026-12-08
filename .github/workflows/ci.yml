@@ -131,6 +131,13 @@ jobs:
         with:
           version: latest
 
+      # O pg_dump do runner é o 16, que não lê um servidor 17 (o da produção).
+      - name: Cliente do Postgres 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
       - name: Estrutura completa num banco vazio
         run: bash scripts/ci/estrutura-completa.sh
         env:
