@@ -344,7 +344,8 @@ Acessibilidade e landing:
 
 - [x] **8.1 (V2)** CI com deploy: `supabase db push` e `supabase functions deploy` na `main`, com aprovação manual *(feito: `.github/workflows/deploy.yml`. Depois de cada CI verde na `main`, uma prévia lista as migrations pendentes (`--dry-run`). O deploy só roda à mão (Run workflow na `main`, digitando `PRODUCAO`), confere o CI verde do commit e sobe migrations e funções. O GitHub gratuito não tem revisor obrigatório em repositório privado, por isso a aprovação é o disparo manual. Faltam os secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD`; `security/deploy-supabase.test.ts` guarda as travas)*
 - [ ] **8.2 (V2, AV)** Staging: um segundo projeto Supabase e um preview da Vercel apontando para ele
-- [ ] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`)
+  - 07/12: adiado. A organização no Supabase já tem 2 projetos ativos (limite do plano gratuito), e um projeto a mais no Pro custa cerca de US$ 10/mês
+- [x] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`) *(feito em parte: **o PITR está desligado** e o Supabase não lista nenhum backup (plano gratuito); ligar exige o Pro e o add-on pago, e fica para decisão. O teste de restauração ficou automático: `.github/workflows/restauracao.yml` roda toda segunda, faz o dump da produção, restaura num Supabase descartável com Postgres 17 e confere as linhas tabela por tabela. Primeira execução: 93 tabelas e 721 linhas conferidas. `security/teste-restauracao.test.ts` garante que ele só lê a produção e não guarda o dump)*
 - [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
 
 ## Fase 9: Ideias de produto (depois do piloto)
