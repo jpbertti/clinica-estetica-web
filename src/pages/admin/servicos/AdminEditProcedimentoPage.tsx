@@ -14,7 +14,7 @@ import {
   validateProcedimentoFields,
   type ProcedimentoErrors,
   type ProcedimentoFormValues,
-} from './_ProcedimentoForm';
+} from '@/components/admin/ProcedimentoForm';
 import { useAuth } from '@/stores/auth';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';

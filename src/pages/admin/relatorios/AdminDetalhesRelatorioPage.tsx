@@ -39,7 +39,7 @@ import {
   PeriodFilter,
   buildRange,
   type PeriodKey,
-} from '@/pages/profissional/relatorios/_periodFilter';
+} from '@/components/common/PeriodFilter';
 import { COLOR_ACCENT } from '@/theme/tokens';
 import { humanizeError } from '@/lib/errors';
 

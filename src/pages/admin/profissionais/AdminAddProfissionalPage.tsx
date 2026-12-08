@@ -8,7 +8,7 @@ import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
-import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
+import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import { humanizeError } from '@/lib/errors';
 
 export default function AdminAddProfissionalPage() {

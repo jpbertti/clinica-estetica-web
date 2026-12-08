@@ -18,7 +18,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { currency } from '@/utils/format';
 import { useT } from '@/i18n';
-import { PeriodFilter, buildRange, type PeriodKey } from './_periodFilter';
+import { PeriodFilter, buildRange, type PeriodKey } from '@/components/common/PeriodFilter';
 
 const REPORTS: {
   id: string;

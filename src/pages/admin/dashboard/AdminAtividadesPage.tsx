@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ActivityRow } from '@/components/common/ActivityRow';
 import { Button } from '@/components/ui/Button';
 import { Secao } from '@/features/relatorios/RelatorioUI';
-import { PeriodFilter, buildRange, type PeriodKey } from '@/pages/profissional/relatorios/_periodFilter';
+import { PeriodFilter, buildRange, type PeriodKey } from '@/components/common/PeriodFilter';
 import { useT, useI18n } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { horaMin } from '@/utils/format';

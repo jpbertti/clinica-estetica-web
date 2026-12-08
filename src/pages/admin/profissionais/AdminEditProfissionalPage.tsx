@@ -10,7 +10,7 @@ import { ToggleTrack } from '@/components/ui/Toggle';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
-import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from './_ProfissionalForm';
+import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import {
   PERMISSOES_PROFISSIONAL,
   type PermissaoProfissional,

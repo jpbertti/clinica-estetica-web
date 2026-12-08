@@ -28,7 +28,7 @@ import {
   PeriodFilter,
   buildRange,
   type PeriodKey,
-} from '@/pages/profissional/relatorios/_periodFilter';
+} from '@/components/common/PeriodFilter';
 
 /** Seções de relatório consideradas "avançadas" (gated por plano). */
 const ADVANCED_SECTIONS = new Set([

@@ -11,7 +11,7 @@ import { Loading } from '@/components/common/Loading';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { LinhaInterruptor } from '@/components/common/LinhaInterruptor';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
-import { ClinicMembersSection } from './_ClinicMembersSection';
+import { ClinicMembersSection } from '@/components/super/ClinicMembersSection';
 import { useT } from '@/i18n';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
