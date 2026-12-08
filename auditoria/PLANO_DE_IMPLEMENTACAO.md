@@ -89,7 +89,8 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - Passos guardados em `sessionStorage`, sem a senha
   - "Clínica criada" separado de "falha no login", com a mensagem "Clínica criada, entre com seu e-mail"
   - Nenhuma clínica fica órfã
-- [ ] **1.4 (AV)** SMTP próprio no Supabase Auth, pelo provedor de e-mail da Fase 5, com o domínio do Vellora. É pré-requisito do 1.2
+- [x] **1.4 (AV)** SMTP próprio no Supabase Auth, pelo provedor de e-mail da Fase 5, com o domínio do Vellora. É pré-requisito do 1.2
+  - Feito em 08/12: SMTP do Resend (`naoresponda@lembre.app.br`, "Lembrê") e os 3 modelos do login no painel; "Esqueci a senha" testado. A confirmação de e-mail obrigatória fica **desligada** por decisão do usuário (08/12): a cliente entra e recebe a boas-vindas na hora do cadastro.
 
 ### 1B. Dinheiro
 
@@ -215,7 +216,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
 
 ## Fase 5: Integrações
 
-- [ ] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
+- [x] **5.1 (AV) E-mail transacional** com um provedor (Resend recomendado) e o domínio próprio, com SPF, DKIM e DMARC:
   - SMTP do Auth (pré-requisito do 1.2)
   - Edge Function `send-email` com modelos: boas-vindas, confirmação de agendamento, recibo, fatura da assinatura, aviso de inadimplência e trial acabando
   - Feito em 08/12 (a função e os modelos):
@@ -232,9 +233,10 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
   - O `RESEND_API_KEY` está nos secrets de produção (08/12).
   - Modelos separados por quem recebe (`modelos/clientes.ts` e `modelos/clinicas.ts`), com o logo escrito no topo. Os e-mails do login (confirmação, redefinir senha e troca de e-mail) estão em `supabase/templates/`, gerados de `_shared/email/auth.ts`.
   - Turnstile com `lembre.app.br` e as Redirect URLs do Auth: feitos pelo usuário em 08/12.
-  - Falta:
-    - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`) e o deploy.
-    - No painel do Supabase: o SMTP do Resend, os 3 modelos do login e a confirmação de e-mail obrigatória (passos no README da `send-email`).
+  - Concluído em 08/12:
+    - DNS no registro.br: site (A e `www`) e Resend (DKIM, `send`, `rsend`, `_dmarc`). Domínio verificado no Resend; HTTPS na Vercel, com `www` redirecionando (308) para `lembre.app.br`.
+    - Deploy em produção (PRs #96 e #97). Boas-vindas ao Lembrê testada com um cadastro real.
+    - SMTP e modelos do login: ver 1.4. A confirmação de e-mail obrigatória continua desligada por decisão do usuário.
 - [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço
   - Emitir depois do pagamento e guardar o PDF e o XML
