@@ -347,6 +347,7 @@ Acessibilidade e landing:
   - 07/12: adiado. A organização no Supabase já tem 2 projetos ativos (limite do plano gratuito), e um projeto a mais no Pro custa cerca de US$ 10/mês
 - [x] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`) *(feito em parte: **o PITR está desligado** e o Supabase não lista nenhum backup (plano gratuito); ligar exige o Pro e o add-on pago, e fica para decisão. O teste de restauração ficou automático: `.github/workflows/restauracao.yml` roda toda segunda, faz o dump da produção, restaura num Supabase descartável com Postgres 17 e confere as linhas tabela por tabela. Primeira execução: 93 tabelas e 721 linhas conferidas. `security/teste-restauracao.test.ts` garante que ele só lê a produção e não guarda o dump)*
 - [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
+  - 07/12: monitor feito. A `health` ficou pública (`verify_jwt = false`) e parou de devolver a mensagem de erro do banco; `.github/workflows/monitor.yml` confere o site e a `health` a cada 15 min. Falta o Sentry: não há `VITE_SENTRY_DSN` na Vercel, então depende do DSN de um projeto criado em sentry.io (passos no README, Observabilidade)
 
 ## Fase 9: Ideias de produto (depois do piloto)
 

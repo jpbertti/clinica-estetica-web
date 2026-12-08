@@ -49,3 +49,8 @@ verify_jwt = true
 # emitir-nfse: a equipe da clínica emite/consulta/cancela a NFS-e → exige JWT.
 [functions.emitir-nfse]
 verify_jwt = true
+
+# health: sonda pública de saúde (página /status e monitor de uptime). Monitores
+# externos não mandam a chave anon, então não exige JWT. Só responde "ok"/"down".
+[functions.health]
+verify_jwt = false
