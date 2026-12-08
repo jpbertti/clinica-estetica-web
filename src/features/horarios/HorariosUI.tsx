@@ -87,15 +87,15 @@ export function SemanaHorarios({
                   value={l.inicio}
                   onChange={(e) => onChange(d, { inicio: e.target.value })}
                   className="input-field min-w-0 flex-1 !py-2 sm:w-32 sm:flex-none"
-                  aria-label={`${dia} · ${t('prof.config.start')}`}
+                  aria-label={`${dia} · ${t('profissional.config.start')}`}
                 />
-                <span className="text-sm text-ink-muted">{t('common.to')}</span>
+                <span className="text-sm text-ink-muted">{t('comum.to')}</span>
                 <input
                   type="time"
                   value={l.fim}
                   onChange={(e) => onChange(d, { fim: e.target.value })}
                   className="input-field min-w-0 flex-1 !py-2 sm:w-32 sm:flex-none"
-                  aria-label={`${dia} · ${t('prof.config.end')}`}
+                  aria-label={`${dia} · ${t('profissional.config.end')}`}
                 />
               </div>
             )}
@@ -137,7 +137,7 @@ export function ListaBloqueios({
         const sem = d.toLocaleDateString(lang, { weekday: 'long' });
         const semana = sem.charAt(0).toUpperCase() + sem.slice(1);
         const mes = d.toLocaleDateString(lang, { month: 'short' }).replace('.', '');
-        const quando = b.dia_todo ? t('prof.config.allDay') : `${trimSec(b.hora_inicio)} ${t('common.to')} ${trimSec(b.hora_fim)}`;
+        const quando = b.dia_todo ? t('profissional.config.allDay') : `${trimSec(b.hora_inicio)} ${t('comum.to')} ${trimSec(b.hora_fim)}`;
         return (
           <li key={b.id} className="flex items-center gap-3 px-4 py-3">
             <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-soft-green text-primary">
@@ -153,8 +153,8 @@ export function ListaBloqueios({
               type="button"
               onClick={() => onRemover(b.id)}
               className="icon-btn text-status-error hover:text-status-error"
-              aria-label={`${t('common.remover')} ${dataBR(b.data)}`}
-              title={t('common.remover')}
+              aria-label={`${t('comum.remover')} ${dataBR(b.data)}`}
+              title={t('comum.remover')}
             >
               <Trash2 className="h-5 w-5" />
             </button>
@@ -168,7 +168,7 @@ export function ListaBloqueios({
 /** Botão "Novo bloqueio": só o "+" no celular. */
 export function BotaoNovoBloqueio({ onClick }: { onClick: () => void }) {
   const t = useT();
-  const label = t('prof.config.newBlock');
+  const label = t('profissional.config.newBlock');
   return (
     <>
       <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={onClick} className="sm:hidden" aria-label={label}>
@@ -223,16 +223,16 @@ export function NovoBloqueioModal({
 
   const salvar = async () => {
     if (!data) {
-      toast.error(t('prof.config.chooseDate'));
+      toast.error(t('profissional.config.chooseDate'));
       return;
     }
     if (!diaTodo) {
       if (!horaInicio || !horaFim) {
-        toast.error(t('prof.config.chooseTimes'));
+        toast.error(t('profissional.config.chooseTimes'));
         return;
       }
       if (toMin(horaFim) <= toMin(horaInicio)) {
-        toast.error(t('prof.config.endAfterStart'));
+        toast.error(t('profissional.config.endAfterStart'));
         return;
       }
     }
@@ -240,7 +240,7 @@ export function NovoBloqueioModal({
     try {
       await onSalvar({ data, diaTodo, horaInicio, horaFim, motivo: motivo.trim() });
     } catch (e) {
-      toast.error(humanizeError(e, t('prof.config.createBlockError')));
+      toast.error(humanizeError(e, t('profissional.config.createBlockError')));
     } finally {
       setSaving(false);
     }
@@ -257,27 +257,27 @@ export function NovoBloqueioModal({
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="cancel" onClick={onClose} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={salvar} loading={saving}>
-            {t('common.salvar')}
+            {t('comum.salvar')}
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
-        <Input type="date" label={t('prof.config.fieldDate')} value={data} min={hojeIso()} onChange={(e) => setData(e.target.value)} />
+        <Input type="date" label={t('profissional.config.fieldDate')} value={data} min={hojeIso()} onChange={(e) => setData(e.target.value)} />
         <div className="flex items-center gap-3 rounded-xl border border-divider px-4 py-3">
-          <p className="flex-1 font-semibold text-primary">{t('prof.config.allDayField')}</p>
-          <Toggle checked={diaTodo} onChange={setDiaTodo} label={t('prof.config.allDayField')} />
+          <p className="flex-1 font-semibold text-primary">{t('profissional.config.allDayField')}</p>
+          <Toggle checked={diaTodo} onChange={setDiaTodo} label={t('profissional.config.allDayField')} />
         </div>
         {!diaTodo && (
           <div className="grid grid-cols-2 gap-3">
-            <Input type="time" label={t('prof.config.start')} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
-            <Input type="time" label={t('prof.config.end')} value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
+            <Input type="time" label={t('profissional.config.start')} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+            <Input type="time" label={t('profissional.config.end')} value={horaFim} onChange={(e) => setHoraFim(e.target.value)} />
           </div>
         )}
-        <Input label={t('prof.config.reason')} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={motivoPlaceholder} />
+        <Input label={t('profissional.config.reason')} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={motivoPlaceholder} />
       </div>
     </Modal>
   );

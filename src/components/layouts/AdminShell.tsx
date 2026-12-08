@@ -27,36 +27,36 @@ import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
 
-const PAINEL: NavItem = { to: '/admin', label: 'nav.painel', icon: LayoutDashboard, end: true };
-const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'nav.agenda', icon: CalendarDays };
-const CLIENTES: NavItem = { to: '/admin/clientes', label: 'nav.clientes', icon: Users };
-const CAIXA: NavItem = { to: '/admin/caixa', label: 'nav.caixa', icon: DollarSign };
-const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'nav.configuracoes', icon: Settings };
+const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: LayoutDashboard, end: true };
+const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: CalendarDays };
+const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: Users };
+const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
+const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
 
 /** O que não cabe na barra de baixo vai para o "Mais". */
 const MAIS: NavItem[] = [
-  { to: '/admin/servicos', label: 'nav.servicos', icon: Sparkles },
-  { to: '/admin/profissionais', label: 'nav.profissionais', icon: UserCog },
-  { to: '/admin/lembretes', label: 'nav.lembretes', icon: WhatsAppIcon },
-  { to: '/admin/lista-espera', label: 'nav.lista_espera', icon: Hourglass },
-  { to: '/admin/produtos', label: 'nav.produtos', icon: Package },
-  { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
-  { to: '/admin/assinatura', label: 'nav.assinatura', icon: CreditCard },
+  { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
+  { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
+  { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
+  { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
+  { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
+  { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
+  { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },
   CONFIG,
 ];
 
 const MENU: NavItem[] = [
   PAINEL,
   AGENDA,
-  { to: '/admin/lembretes', label: 'nav.lembretes', icon: WhatsAppIcon },
-  { to: '/admin/lista-espera', label: 'nav.lista_espera', icon: Hourglass },
-  { to: '/admin/servicos', label: 'nav.servicos', icon: Sparkles },
+  { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
+  { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
+  { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
   CLIENTES,
-  { to: '/admin/profissionais', label: 'nav.profissionais', icon: UserCog },
-  { to: '/admin/produtos', label: 'nav.produtos', icon: Package },
+  { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
+  { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   CAIXA,
-  { to: '/admin/reports-admin', label: 'nav.relatorios', icon: BarChart3 },
-  { to: '/admin/assinatura', label: 'nav.assinatura', icon: CreditCard },
+  { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
+  { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },
   CONFIG,
 ];
 

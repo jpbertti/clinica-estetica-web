@@ -29,7 +29,7 @@ export function PedidosVinculoCard({ pedidoId, semTitulo }: { pedidoId?: string;
     <section aria-labelledby="pedidos-vinculo-titulo">
       {!pedidoId && !semTitulo && (
         <p id="pedidos-vinculo-titulo" className="eyebrow mb-2">
-          {t('vinculo.title')}
+          {t('pedidosVinculo.title')}
         </p>
       )}
       <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -50,10 +50,10 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
     setRespondendo(aceitar ? 'aceitar' : 'recusar');
     try {
       await clientsRepo.responderPedidoVinculo(pedido.id, aceitar);
-      toast.success(aceitar ? t('vinculo.accepted', { clinica: pedido.clinicaNome }) : t('vinculo.declined'));
+      toast.success(aceitar ? t('pedidosVinculo.accepted', { clinica: pedido.clinicaNome }) : t('pedidosVinculo.declined'));
       await qc.invalidateQueries({ queryKey: PEDIDOS_VINCULO_KEY });
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setRespondendo(null);
     }
@@ -63,7 +63,7 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
     <li className="flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
         <Avatar src={pedido.clinicaLogo} name={pedido.clinicaNome} size={48} />
-        <p className="min-w-0 flex-1 text-base text-ink">{t('vinculo.text', { clinica: pedido.clinicaNome })}</p>
+        <p className="min-w-0 flex-1 text-base text-ink">{t('pedidosVinculo.text', { clinica: pedido.clinicaNome })}</p>
       </div>
       <div className="flex justify-end gap-2">
         <Button
@@ -74,7 +74,7 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
           disabled={respondendo !== null}
           onClick={() => responder(false)}
         >
-          {t('vinculo.decline')}
+          {t('pedidosVinculo.decline')}
         </Button>
         <Button
           type="button"
@@ -83,7 +83,7 @@ function Pedido({ pedido }: { pedido: PedidoVinculo }) {
           disabled={respondendo !== null}
           onClick={() => responder(true)}
         >
-          {t('vinculo.accept')}
+          {t('pedidosVinculo.accept')}
         </Button>
       </div>
     </li>

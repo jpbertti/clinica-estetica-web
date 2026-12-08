@@ -20,7 +20,7 @@ export const CampoSenha = forwardRef<HTMLInputElement, Props>(function CampoSenh
           type="button"
           onClick={() => setVer((v) => !v)}
           className="-mr-1 rounded-full p-1 hover:text-primary"
-          aria-label={ver ? t('auth.hidePassword') : t('auth.showPassword')}
+          aria-label={ver ? t('autenticacao.hidePassword') : t('autenticacao.showPassword')}
           aria-pressed={ver}
         >
           {ver ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

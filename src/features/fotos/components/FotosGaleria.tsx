@@ -12,7 +12,7 @@ function Coluna({ titulo, fotos }: { titulo: string; fotos: FotoArquivoModel[] }
       {fotos.length === 0 ? (
         <div className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl bg-bg text-ink-muted">
           <Images className="h-6 w-6" aria-hidden />
-          <span className="text-sm">{t('cli.fotoView.noPhotos')}</span>
+          <span className="text-sm">{t('appCliente.fotoView.noPhotos')}</span>
         </div>
       ) : (
         <div className="space-y-3">
@@ -49,8 +49,8 @@ export function FotosGaleria({ arquivos }: { arquivos: FotoArquivoModel[] }) {
   const depois = arquivos.filter((a) => a.momento === 'depois');
   return (
     <div className="grid grid-cols-2 gap-3 md:gap-4">
-      <Coluna titulo={t('cli.fotoView.before')} fotos={antes} />
-      <Coluna titulo={t('cli.fotoView.after')} fotos={depois} />
+      <Coluna titulo={t('appCliente.fotoView.before')} fotos={antes} />
+      <Coluna titulo={t('appCliente.fotoView.after')} fotos={depois} />
     </div>
   );
 }

@@ -41,7 +41,7 @@ export function FaixaClinicaSuspensa({ admin }: FaixaProps) {
       <span className="flex min-w-0 flex-1 items-start gap-2">
         <Lock className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <b>{t('tb.suspended')}</b> {admin ? t('tb.suspendedAdmin') : t('tb.suspendedTeam')}
+          <b>{t('periodoTeste.suspended')}</b> {admin ? t('periodoTeste.suspendedAdmin') : t('periodoTeste.suspendedTeam')}
         </span>
       </span>
       {admin && (
@@ -50,7 +50,7 @@ export function FaixaClinicaSuspensa({ admin }: FaixaProps) {
           className="press ml-auto inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:opacity-90"
           onClick={() => navigate('/admin/assinatura')}
         >
-          {t('tb.regularize')}
+          {t('periodoTeste.regularize')}
         </button>
       )}
     </div>

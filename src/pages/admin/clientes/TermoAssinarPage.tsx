@@ -81,7 +81,7 @@ export default function TermoAssinarPage() {
           if (!cancel) setTermo(found);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, tr('pag.loadError')));
+        if (!cancel) toast.error(humanizeError(e, tr('gatewayPagamento.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -91,7 +91,7 @@ export default function TermoAssinarPage() {
   useEffect(() => carregar(), [id, termoId, carregar]);
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error(tr('procf.selectClinic')); return; }
+    if (!clinicaAtivaId) { toast.error(tr('procedimentoForm.selectClinic')); return; }
     if (!assinanteNome.trim()) { toast.error(tr('termo.nameRequired')); return; }
     const assinatura = sigRef.current?.toDataURL();
     if (!assinatura) { toast.error(tr('termo.signatureRequired')); return; }
@@ -109,7 +109,7 @@ export default function TermoAssinarPage() {
         assinaturaImagem: assinatura,
       });
       // Notifica o cliente (confirmação do que assinou) e a equipe da clínica.
-      const quem = `${isProfRole ? tr('common.profissional') : tr('papel.admin')} ${userNome ?? ''}`.trim();
+      const quem = `${isProfRole ? tr('comum.profissional') : tr('papel.admin')} ${userNome ?? ''}`.trim();
       const meta = { termoId: created.id, coletadoPor: userNome, papel: isProfRole ? 'profissional' : 'admin' };
       notificationsRepo
         .create({
@@ -131,7 +131,7 @@ export default function TermoAssinarPage() {
       toast.success(tr('termo.saved'));
       navigate(`${basePath}/termo/${created.id}`, { replace: true });
     } catch (e) {
-      toast.error(humanizeError(e, tr('common.saveError')));
+      toast.error(humanizeError(e, tr('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -145,7 +145,7 @@ export default function TermoAssinarPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(basePath)}>{tr('common.voltar')}</Button>
+          <Button variant="text" onClick={() => navigate(basePath)}>{tr('comum.voltar')}</Button>
         </div>
       </div>
     );
@@ -180,9 +180,9 @@ export default function TermoAssinarPage() {
             <dl className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
               <InfoField label={tr('termo.signedByPrefix')} value={termo.assinanteNome} />
               <InfoField label={tr('termo.signedAt')} value={dataHoraBR(termo.assinadoEm)} />
-              <InfoField label={tr('termo.collectedBy')} value={termo.profissionalNome || tr('common.naoInformado')} />
+              <InfoField label={tr('termo.collectedBy')} value={termo.profissionalNome || tr('comum.naoInformado')} />
               <InfoField
-                label={tr('common.atendimento')}
+                label={tr('comum.atendimento')}
                 value={[termo.servicoNome, termo.dataHora ? dataHoraBR(termo.dataHora) : null].filter(Boolean).join(' · ') || tr('foto.noLink')}
               />
             </dl>
@@ -243,7 +243,7 @@ export default function TermoAssinarPage() {
               <select id="termo-ag" className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
                 <option value="">{tr('foto.noLink')}</option>
                 {appts.map((a) => (
-                  <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? tr('common.atendimento')}</option>
+                  <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? tr('comum.atendimento')}</option>
                 ))}
               </select>
             </div>
@@ -253,7 +253,7 @@ export default function TermoAssinarPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate(basePath)} disabled={saving}>
-          {tr('common.cancelar')}
+          {tr('comum.cancelar')}
         </Button>
         <Button loading={saving} onClick={handleSave}>
           {tr('termo.saveBtn')}

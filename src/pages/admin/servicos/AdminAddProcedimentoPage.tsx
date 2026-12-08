@@ -29,7 +29,7 @@ export default function AdminAddProcedimentoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -45,7 +45,7 @@ export default function AdminAddProcedimentoPage() {
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
-      toast.error(t('procf.promoLessThanPrice'));
+      toast.error(t('procedimentoForm.promoLessThanPrice'));
       return;
     }
     setSaving(true);
@@ -55,7 +55,7 @@ export default function AdminAddProcedimentoPage() {
         imagemUrl = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
       if (!clinicaAtivaId) {
-        toast.error(t('procf.selectClinic'));
+        toast.error(t('procedimentoForm.selectClinic'));
         return;
       }
       await servicesRepo.create(clinicaAtivaId, {
@@ -70,10 +70,10 @@ export default function AdminAddProcedimentoPage() {
         dataInicioPromocao: values.dataInicioPromocao,
         dataFimPromocao: values.dataFimPromocao,
       });
-      toast.success(t('procf.registered'));
+      toast.success(t('procedimentoForm.registered'));
       navigate('/admin/servicos');
     } catch (e) {
-      toast.error(humanizeError(e, t('procf.createError')));
+      toast.error(humanizeError(e, t('procedimentoForm.createError')));
     } finally {
       setSaving(false);
     }
@@ -81,7 +81,7 @@ export default function AdminAddProcedimentoPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/admin/servicos')} title={t('dash.newProcedure')} />
+      <PageHeader back={() => navigate('/admin/servicos')} title={t('painel.newProcedure')} />
 
       <ProcedimentoForm
         values={values}
@@ -98,10 +98,10 @@ export default function AdminAddProcedimentoPage() {
           onClick={() => navigate('/admin/servicos')}
           disabled={saving}
         >
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-          {t('procf.submit')}
+          {t('procedimentoForm.submit')}
         </Button>
       </div>
     </div>

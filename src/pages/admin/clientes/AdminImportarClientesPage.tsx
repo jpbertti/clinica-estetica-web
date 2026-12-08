@@ -93,17 +93,17 @@ export default function AdminImportarClientesPage() {
     try {
       const tabela = lerCsv(decodificar(await lerArquivo(arquivo)));
       if (tabela.length < 2) {
-        setAviso(t('imp.vazio'));
+        setAviso(t('importarClientes.vazio'));
         return;
       }
       if (tabela.length - 1 > MAX_LINHAS) {
-        setAviso(t('imp.muitoGrande', { n: MAX_LINHAS }));
+        setAviso(t('importarClientes.muitoGrande', { n: MAX_LINHAS }));
         return;
       }
       setLinhas(tabela);
       setMapa(adivinharColunas(tabela[0]));
     } catch {
-      setAviso(t('imp.erroLeitura'));
+      setAviso(t('importarClientes.erroLeitura'));
     }
   };
 
@@ -128,7 +128,7 @@ export default function AdminImportarClientesPage() {
       } catch (e) {
         // Um lote que falhou não para os outros: vira erro no relatório.
         falhou ??= e;
-        const motivo = humanizeError(e, t('imp.erroLeitura'));
+        const motivo = humanizeError(e, t('importarClientes.erroLeitura'));
         for (const l of lote) itens.push({ linha: l.linha, nome: l.nome, situacao: 'erro', motivo });
       }
       setProgresso({ feito: Math.min(i + LOTE, prontas.length), total: prontas.length });
@@ -138,11 +138,11 @@ export default function AdminImportarClientesPage() {
       if (l.erros.length) {
         itens.push({ linha: l.linha, nome: l.nome, situacao: 'ficouDeFora', motivo: l.erros.map((k) => t(k)).join('; ') });
       } else if (l.repetidaDe != null) {
-        itens.push({ linha: l.linha, nome: l.nome, situacao: 'ficouDeFora', motivo: t('imp.repetidaDe', { n: l.repetidaDe }) });
+        itens.push({ linha: l.linha, nome: l.nome, situacao: 'ficouDeFora', motivo: t('importarClientes.repetidaDe', { n: l.repetidaDe }) });
       }
     }
     itens.sort((a, b) => a.linha - b.linha);
-    if (falhou) toast.error(t('imp.erroLote', { msg: humanizeError(falhou, '') }));
+    if (falhou) toast.error(t('importarClientes.erroLote', { msg: humanizeError(falhou, '') }));
     setRelatorio(itens);
     setProgresso(null);
     queryClient.invalidateQueries({ queryKey: ['admin', 'clientes'] }).catch(() => {});
@@ -152,7 +152,7 @@ export default function AdminImportarClientesPage() {
     if (!relatorio) return;
     baixar(
       'relatorio-importacao.csv',
-      relatorioCsv(relatorio.map((i) => ({ linha: i.linha, nome: i.nome, resultado: t(`imp.res.${i.situacao}`), motivo: i.motivo }))),
+      relatorioCsv(relatorio.map((i) => ({ linha: i.linha, nome: i.nome, resultado: t(`importarClientes.res.${i.situacao}`), motivo: i.motivo }))),
     );
   };
 
@@ -169,47 +169,47 @@ export default function AdminImportarClientesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader back={() => navigate('/admin/clientes')} title={t('imp.title')} subtitle={t('imp.subtitle')} />
+      <PageHeader back={() => navigate('/admin/clientes')} title={t('importarClientes.title')} subtitle={t('importarClientes.subtitle')} />
 
       <div className="flex flex-col gap-8">
         {relatorio ? (
-          <SecaoForm eyebrow={t('imp.resumo')} titulo={t('imp.concluido')}>
-            <ul aria-label={t('imp.resumo')} className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
+          <SecaoForm eyebrow={t('importarClientes.resumo')} titulo={t('importarClientes.concluido')}>
+            <ul aria-label={t('importarClientes.resumo')} className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
               {totais.map((x) => (
                 <li key={x.situacao} className="flex items-center justify-between py-3 text-sm">
-                  <span className="text-ink">{t(`imp.res.${x.situacao}`)}</span>
+                  <span className="text-ink">{t(`importarClientes.res.${x.situacao}`)}</span>
                   <span className="num font-semibold text-primary">{x.n}</span>
                 </li>
               ))}
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button leftIcon={<Download className="h-4 w-4" />} onClick={baixarRelatorio}>
-                {t('imp.baixarRelatorio')}
+                {t('importarClientes.baixarRelatorio')}
               </Button>
               <Button variant="outline" onClick={recomecar}>
-                {t('imp.outroArquivo')}
+                {t('importarClientes.outroArquivo')}
               </Button>
               <Button variant="outline" onClick={() => navigate('/admin/clientes')}>
-                {t('imp.verClientes')}
+                {t('importarClientes.verClientes')}
               </Button>
             </div>
           </SecaoForm>
         ) : (
           <>
             <SecaoForm
-              eyebrow={t('imp.passoArquivo')}
-              titulo={t('imp.arquivo')}
-              apoio={t('imp.ajuda')}
+              eyebrow={t('importarClientes.passoArquivo')}
+              titulo={t('importarClientes.arquivo')}
+              apoio={t('importarClientes.ajuda')}
               acao={
                 <Button variant="outline" leftIcon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => baixar('modelo-clientes.csv', modeloCsv())}>
-                  {t('imp.baixarModelo')}
+                  {t('importarClientes.baixarModelo')}
                 </Button>
               }
             >
               <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-divider bg-bg-card p-4 text-sm text-ink shadow-card hover:bg-bg">
                 <Upload className="h-5 w-5 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1">
-                  {t('imp.arquivo')}
+                  {t('importarClientes.arquivo')}
                   {nomeArquivo && <span className="block truncate text-xs text-ink-muted">{nomeArquivo}</span>}
                 </span>
                 <input
@@ -225,19 +225,19 @@ export default function AdminImportarClientesPage() {
               </label>
               <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                {t('imp.aviso')}
+                {t('importarClientes.aviso')}
               </p>
               {aviso && <p className="mt-3 text-sm text-status-error">{aviso}</p>}
             </SecaoForm>
 
             {linhas && mapa && (
               <>
-                <SecaoForm eyebrow={t('imp.passo2')} titulo={t('imp.passoColunas')}>
+                <SecaoForm eyebrow={t('importarClientes.passo2')} titulo={t('importarClientes.passoColunas')}>
                   <div className="grid gap-4 rounded-2xl bg-bg-card p-4 shadow-card sm:grid-cols-2">
                     {CAMPOS.map((campo) => (
                       <div key={campo}>
                         <label className="label" htmlFor={`imp-col-${campo}`}>
-                          {t(`imp.col.${campo}`)}
+                          {t(`importarClientes.col.${campo}`)}
                         </label>
                         <select
                           id={`imp-col-${campo}`}
@@ -246,7 +246,7 @@ export default function AdminImportarClientesPage() {
                           onChange={(e) => mudarColuna(campo, e.target.value)}
                           disabled={!!progresso}
                         >
-                          <option value="">{t('imp.naoUsar')}</option>
+                          <option value="">{t('importarClientes.naoUsar')}</option>
                           {linhas[0].map((c, i) => (
                             <option key={i} value={String(i)}>
                               {c || `#${i + 1}`}
@@ -259,22 +259,22 @@ export default function AdminImportarClientesPage() {
                 </SecaoForm>
 
                 <SecaoForm
-                  eyebrow={t('imp.passoPrevia')}
-                  titulo={t('imp.prontas', { n: prontas.length })}
-                  apoio={conferidas.length > previa.length ? t('imp.mostrandoProblemas', { n: PREVIA_PRONTAS }) : undefined}
+                  eyebrow={t('importarClientes.passoPrevia')}
+                  titulo={t('importarClientes.prontas', { n: prontas.length })}
+                  apoio={conferidas.length > previa.length ? t('importarClientes.mostrandoProblemas', { n: PREVIA_PRONTAS }) : undefined}
                 >
                   <div className="mb-3 flex flex-col gap-1 text-sm">
-                    {comErro.length > 0 && <p className="text-status-error">{t('imp.comErro', { n: comErro.length })}</p>}
-                    {repetidas.length > 0 && <p className="text-ink-muted">{t('imp.repetidas', { n: repetidas.length })}</p>}
+                    {comErro.length > 0 && <p className="text-status-error">{t('importarClientes.comErro', { n: comErro.length })}</p>}
+                    {repetidas.length > 0 && <p className="text-ink-muted">{t('importarClientes.repetidas', { n: repetidas.length })}</p>}
                   </div>
                   <ul className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
                     {previa.map((l) => (
                       <li key={l.linha} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-sm">
                         <span className="num w-16 shrink-0 text-ink-muted">
-                          {t('imp.linha')} {l.linha}
+                          {t('importarClientes.linha')} {l.linha}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold text-ink">{l.nome || t('common.naoInformado')}</span>
+                          <span className="block truncate font-semibold text-ink">{l.nome || t('comum.naoInformado')}</span>
                           <span className="num block truncate text-ink-muted">
                             {[l.telefone && mascaraTelefone(l.telefone), l.email].filter(Boolean).join(' · ')}
                           </span>
@@ -283,9 +283,9 @@ export default function AdminImportarClientesPage() {
                           {l.erros.length ? (
                             <span className="text-status-error">{l.erros.map((k) => t(k)).join('; ')}</span>
                           ) : l.repetidaDe != null ? (
-                            <span className="text-ink-muted">{t('imp.repetidaDe', { n: l.repetidaDe })}</span>
+                            <span className="text-ink-muted">{t('importarClientes.repetidaDe', { n: l.repetidaDe })}</span>
                           ) : (
-                            <span className="text-status-success">{t('imp.ok')}</span>
+                            <span className="text-status-success">{t('importarClientes.ok')}</span>
                           )}
                         </span>
                       </li>
@@ -293,11 +293,11 @@ export default function AdminImportarClientesPage() {
                   </ul>
                   <div className="mt-4 flex items-center gap-3">
                     <Button onClick={importar} loading={!!progresso} disabled={!prontas.length || !!progresso}>
-                      {t('imp.importar', { n: prontas.length })}
+                      {t('importarClientes.importar', { n: prontas.length })}
                     </Button>
                     {progresso && (
                       <span className="text-sm text-ink-muted" role="status">
-                        {t('imp.importando', { feito: progresso.feito, total: progresso.total })}
+                        {t('importarClientes.importando', { feito: progresso.feito, total: progresso.total })}
                       </span>
                     )}
                   </div>

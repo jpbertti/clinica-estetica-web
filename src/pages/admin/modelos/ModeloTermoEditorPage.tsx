@@ -50,7 +50,7 @@ export default function ModeloTermoEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('mod.loadError')));
+        if (!cancel) toast.error(humanizeError(e, t('modelos.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -59,23 +59,23 @@ export default function ModeloTermoEditorPage() {
   }, [modeloId, isNew, t]);
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error(t('mod.selectClinic')); return; }
-    if (!nome.trim()) { toast.error(t('mod.nameRequired')); return; }
-    if (!conteudo.trim()) { toast.error(t('mod.termoEditor.emptyContent')); return; }
+    if (!clinicaAtivaId) { toast.error(t('modelos.selectClinic')); return; }
+    if (!nome.trim()) { toast.error(t('modelos.nameRequired')); return; }
+    if (!conteudo.trim()) { toast.error(t('modelos.termoEditor.emptyContent')); return; }
     setSaving(true);
     try {
       if (isNew) {
         const created = await termosModeloRepo.create({
           clinicaId: clinicaAtivaId, nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado,
         });
-        toast.success(t('mod.created'));
+        toast.success(t('modelos.created'));
         navigate(`${base}/${created.id}`, { replace: true });
       } else {
         await termosModeloRepo.update(modeloId, { nome: nome.trim(), descricao: descricao.trim() || null, conteudo, compartilhado });
-        toast.success(t('mod.saved'));
+        toast.success(t('modelos.saved'));
       }
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.saveError')));
+      toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
     }
@@ -87,8 +87,8 @@ export default function ModeloTermoEditorPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={() => navigate(base)}
-        title={isNew ? t('mod.termoEditor.newTitle') : t('mod.termoEditor.editTitle')}
-        subtitle={t('mod.termoEditor.subtitle')}
+        title={isNew ? t('modelos.termoEditor.newTitle') : t('modelos.termoEditor.editTitle')}
+        subtitle={t('modelos.termoEditor.subtitle')}
       />
 
       <Tabs<Aba>
@@ -96,34 +96,34 @@ export default function ModeloTermoEditorPage() {
         value={aba}
         onChange={setAba}
         items={[
-          { id: 'editar', label: t('mod.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
-          { id: 'previa', label: t('mod.preview.open'), icon: <Eye className="h-4 w-4" /> },
+          { id: 'editar', label: t('modelos.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
+          { id: 'previa', label: t('modelos.preview.open'), icon: <Eye className="h-4 w-4" /> },
         ]}
       />
 
       {aba === 'previa' ? (
         <article className="rounded-2xl bg-bg-card p-6 shadow-card sm:p-8">
-          <h2 className="font-display text-2xl font-bold text-primary">{nome || t('mod.termoEditor.contentLabel')}</h2>
+          <h2 className="font-display text-2xl font-bold text-primary">{nome || t('modelos.termoEditor.contentLabel')}</h2>
           <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-ink">
-            {conteudo || <span className="text-ink-muted">{t('mod.termoEditor.contentPlaceholder')}</span>}
+            {conteudo || <span className="text-ink-muted">{t('modelos.termoEditor.contentPlaceholder')}</span>}
           </p>
           <div className="mt-12 border-t border-ink/40 pt-2 text-center text-sm text-ink-muted sm:mx-auto sm:w-2/3">
-            {t('mod.termoEditor.signLine')}
+            {t('modelos.termoEditor.signLine')}
           </div>
         </article>
       ) : (
         <div className="flex flex-col gap-8">
-          <SecaoForm eyebrow={t('mod.eyebrowModel')} titulo={t('mod.modelTitle')}>
+          <SecaoForm eyebrow={t('modelos.eyebrowModel')} titulo={t('modelos.modelTitle')}>
             <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <div className="flex flex-col gap-4 p-4">
-                <Input label={t('mod.nameLabel')} placeholder={t('mod.termoEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
-                <Input label={t('mod.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+                <Input label={t('modelos.nameLabel')} placeholder={t('modelos.termoEditor.namePlaceholder')} value={nome} onChange={(e) => setNome(e.target.value)} />
+                <Input label={t('modelos.descLabel')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
               </div>
               <div className="border-t border-divider">
                 <LinhaInterruptor
                   icone={<Users />}
-                  titulo={t('mod.share.title')}
-                  descricao={compartilhado ? t('mod.share.on') : t('mod.share.off')}
+                  titulo={t('modelos.share.title')}
+                  descricao={compartilhado ? t('modelos.share.on') : t('modelos.share.off')}
                   ligado={compartilhado}
                   onToggle={() => setCompartilhado((v) => !v)}
                 />
@@ -131,18 +131,18 @@ export default function ModeloTermoEditorPage() {
             </div>
           </SecaoForm>
 
-          <SecaoForm eyebrow={t('mod.eyebrowSections')} titulo={t('mod.termoEditor.contentLabel')} apoio={t('mod.termoEditor.contentHint')}>
+          <SecaoForm eyebrow={t('modelos.eyebrowSections')} titulo={t('modelos.termoEditor.contentLabel')} apoio={t('modelos.termoEditor.contentHint')}>
             <div className="rounded-2xl bg-bg-card p-4 shadow-card">
               <textarea
                 rows={18}
                 value={conteudo}
                 onChange={(e) => setConteudo(e.target.value)}
-                placeholder={t('mod.termoEditor.contentPlaceholder')}
-                aria-label={t('mod.termoEditor.contentLabel')}
+                placeholder={t('modelos.termoEditor.contentPlaceholder')}
+                aria-label={t('modelos.termoEditor.contentLabel')}
                 className="input-field leading-relaxed"
               />
               <p className="mt-2 text-right text-sm text-ink-muted">
-                {conteudo.length} {t('lem.chars')}
+                {conteudo.length} {t('lembretes.chars')}
               </p>
             </div>
           </SecaoForm>
@@ -151,10 +151,10 @@ export default function ModeloTermoEditorPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate(base)} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button loading={saving} onClick={handleSave}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

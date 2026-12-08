@@ -82,7 +82,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markActivityRead(id);
     } catch (e) {
-      toast.error(humanizeError(e, t('notif.markReadError')));
+      toast.error(humanizeError(e, t('notificacoes.markReadError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }
@@ -96,7 +96,7 @@ export default function AdminAtividadesPage() {
     try {
       await dashboardRepo.markAllActivitiesRead(clinicaAtivaId);
     } catch (e) {
-      toast.error(humanizeError(e, t('notif.markAllError')));
+      toast.error(humanizeError(e, t('notificacoes.markAllError')));
     } finally {
       qc.invalidateQueries({ queryKey: activitiesKey });
     }
@@ -128,8 +128,8 @@ export default function AdminAtividadesPage() {
             onClick={handleMarkAll}
             disabled={novas.length === 0}
             className="icon-btn disabled:opacity-40"
-            aria-label={t('un.markAllRead')}
-            title={t('un.markAllRead')}
+            aria-label={t('notificacoesUsuario.markAllRead')}
+            title={t('notificacoesUsuario.markAllRead')}
           >
             <CheckCheck className="h-5 w-5" />
           </button>
@@ -205,7 +205,7 @@ export default function AdminAtividadesPage() {
             </Secao>
           )}
           {anterioresAgrupadas.map(([label, group]) => (
-            <Secao key={label} eyebrow={t('notif.sectionPrevious')} titulo={label}>
+            <Secao key={label} eyebrow={t('notificacoes.sectionPrevious')} titulo={label}>
               <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {group.map((a) => (
                   <ActivityRow
@@ -222,7 +222,7 @@ export default function AdminAtividadesPage() {
           {items.length >= limite && (
             <div className="flex justify-center">
               <Button variant="outline" loading={isFetching} onClick={() => setLimite((n) => n + POR_PAGINA)}>
-                {t('common.showMore')}
+                {t('comum.showMore')}
               </Button>
             </div>
           )}
@@ -240,8 +240,8 @@ function diaLabel(date: Date, t: (k: string) => string, lang: string) {
   yest.setDate(today.getDate() - 1);
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  if (d.getTime() === today.getTime()) return t('date.today');
-  if (d.getTime() === yest.getTime()) return t('date.yesterday');
+  if (d.getTime() === today.getTime()) return t('data.today');
+  if (d.getTime() === yest.getTime()) return t('data.yesterday');
   const s = d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

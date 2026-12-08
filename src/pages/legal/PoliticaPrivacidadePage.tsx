@@ -60,9 +60,9 @@ export default function PoliticaPrivacidadePage() {
             <Link to="/termos" className="font-semibold text-primary hover:underline">{t('legal.termsTitle')}</Link>
             {t('legal.priv.footerB')}{' '}
             {t('legal.priv.footerClinics')}
-            <Link to="/termos-clinica" className="font-semibold text-primary hover:underline">{t('reg.acceptClinicTerms')}</Link>
+            <Link to="/termos-clinica" className="font-semibold text-primary hover:underline">{t('cadastroClinica.acceptClinicTerms')}</Link>
             {t('legal.priv.footerClinicsMid')}
-            <Link to="/dpa" className="font-semibold text-primary hover:underline">{t('reg.acceptDpa')}</Link>
+            <Link to="/dpa" className="font-semibold text-primary hover:underline">{t('cadastroClinica.acceptDpa')}</Link>
             .
           </p>
         </article>

@@ -81,8 +81,8 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
   const abas = comAtividades ? (
     <Tabs<Aba>
       items={[
-        { id: 'notificacoes', label: rotulo(t('common.notificacoes'), naoLidas.notificacoes) },
-        { id: 'atividades', label: rotulo(t('nb.activities'), naoLidas.atividades) },
+        { id: 'notificacoes', label: rotulo(t('comum.notificacoes'), naoLidas.notificacoes) },
+        { id: 'atividades', label: rotulo(t('centralAtividades.activities'), naoLidas.atividades) },
       ]}
       value={aba}
       onChange={(v) => {
@@ -102,8 +102,8 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         onTouchStart={preCarregar}
         className="icon-btn relative text-primary hover:bg-bg"
         data-guia="sino"
-        title={t('common.notificacoes')}
-        aria-label={total > 0 ? `${t('common.notificacoes')} (${total})` : t('common.notificacoes')}
+        title={t('comum.notificacoes')}
+        aria-label={total > 0 ? `${t('comum.notificacoes')} (${total})` : t('comum.notificacoes')}
       >
         <Bell className="h-5 w-5" />
         {total > 0 && (

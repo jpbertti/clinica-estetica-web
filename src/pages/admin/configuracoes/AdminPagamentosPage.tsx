@@ -67,7 +67,7 @@ export default function AdminPagamentosPage() {
         setCfg(rest);
         setSinalTexto(String(rest.percentualSinal ?? 50));
       })
-      .catch((e: unknown) => toast.error(humanizeError(e, t('pag.loadError'))))
+      .catch((e: unknown) => toast.error(humanizeError(e, t('gatewayPagamento.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [clinicaAtivaId, t]);
@@ -77,24 +77,24 @@ export default function AdminPagamentosPage() {
 
   const errMsg = (code?: string, message?: string) => {
     const known = ['invalid_key', 'webhook_error', 'forbidden'];
-    if (code && known.includes(code)) return t(`pag.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
-    return humanizeError({ message }, t('common.saveError'));
+    if (code && known.includes(code)) return t(`gatewayPagamento.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
+    return humanizeError({ message }, t('comum.saveError'));
   };
 
   const handleSave = async () => {
     if (!clinicaAtivaId) return;
     const chave = novaChave.trim();
     if (cfg.ativo && cfg.provedor === 'asaas' && !cfg.chaveApiFinal && !chave) {
-      toast.error(t('pag.apiKeyRequired'));
+      toast.error(t('gatewayPagamento.apiKeyRequired'));
       return;
     }
     if (cfg.ativo && !cfg.aceitaPix && !cfg.aceitaCartao) {
-      toast.error(t('pag.atLeastOne'));
+      toast.error(t('gatewayPagamento.atLeastOne'));
       return;
     }
     const pctSinal = percentualSinalDe(sinalTexto);
     if (cfg.permiteSinal && pctSinal == null) {
-      setErroSinal(t('pag.sinalInvalid'));
+      setErroSinal(t('gatewayPagamento.sinalInvalid'));
       return;
     }
     setSaving(true);
@@ -118,9 +118,9 @@ export default function AdminPagamentosPage() {
       const { clinicaId: _omit, ...savedRest } = saved;
       setCfg(savedRest);
       setSinalTexto(String(savedRest.percentualSinal ?? 50));
-      toast.success(t('pag.saved'));
+      toast.success(t('gatewayPagamento.saved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -130,9 +130,9 @@ export default function AdminPagamentosPage() {
     if (!clinicaAtivaId) return;
     const ok = await confirmar({
       variant: 'danger',
-      title: t('pag.removeKeyTitle'),
-      message: t('pag.removeKeyDesc'),
-      confirmLabel: t('common.remover'),
+      title: t('gatewayPagamento.removeKeyTitle'),
+      message: t('gatewayPagamento.removeKeyDesc'),
+      confirmLabel: t('comum.remover'),
     });
     if (!ok) return;
     setRemoving(true);
@@ -143,7 +143,7 @@ export default function AdminPagamentosPage() {
         return;
       }
       setCfg((prev) => ({ ...prev, ativo: false, chaveApiFinal: null, webhookRegistradoEm: null }));
-      toast.success(t('pag.keyRemoved'));
+      toast.success(t('gatewayPagamento.keyRemoved'));
     } finally {
       setRemoving(false);
     }
@@ -155,28 +155,28 @@ export default function AdminPagamentosPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('cfg.scPayments')} subtitle={t('pag.subtitle')} />
+      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('configuracoes.scPayments')} subtitle={t('gatewayPagamento.subtitle')} />
 
       <div className="flex flex-col gap-8">
         {/* Como funciona */}
         <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-          <p className="text-sm text-ink">{t('pag.infoNote')}</p>
+          <p className="text-sm text-ink">{t('gatewayPagamento.infoNote')}</p>
         </div>
 
-        <SecaoForm eyebrow={t('pag.eyebrowGateway')} titulo={t('pag.gatewayTitle')}>
+        <SecaoForm eyebrow={t('gatewayPagamento.eyebrowGateway')} titulo={t('gatewayPagamento.gatewayTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <LinhaInterruptor
               icone={<Wallet />}
-              titulo={t('pag.active')}
-              descricao={cfg.ativo ? t('pag.activeOn') : t('pag.activeOff')}
+              titulo={t('gatewayPagamento.active')}
+              descricao={cfg.ativo ? t('gatewayPagamento.activeOn') : t('gatewayPagamento.activeOff')}
               ligado={cfg.ativo}
               onToggle={() => set('ativo', !cfg.ativo)}
             />
             <div className="flex flex-col gap-4 border-t border-divider p-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="label" htmlFor="pag-provedor">{t('pag.provider')}</label>
+                  <label className="label" htmlFor="pag-provedor">{t('gatewayPagamento.provider')}</label>
                   <select
                     id="pag-provedor"
                     className="input-field"
@@ -185,21 +185,21 @@ export default function AdminPagamentosPage() {
                   >
                     {PROVEDORES.map((p) => (
                       <option key={p.value} value={p.value}>
-                        {p.value === 'manual' ? t('pag.providerManual') : p.label}
+                        {p.value === 'manual' ? t('gatewayPagamento.providerManual') : p.label}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="label" htmlFor="pag-ambiente">{t('pag.environment')}</label>
+                  <label className="label" htmlFor="pag-ambiente">{t('gatewayPagamento.environment')}</label>
                   <select
                     id="pag-ambiente"
                     className="input-field"
                     value={cfg.ambiente}
                     onChange={(e) => set('ambiente', e.target.value as PagamentoConfigModel['ambiente'])}
                   >
-                    <option value="sandbox">{t('pag.sandbox')}</option>
-                    <option value="producao">{t('pag.production')}</option>
+                    <option value="sandbox">{t('gatewayPagamento.sandbox')}</option>
+                    <option value="producao">{t('gatewayPagamento.production')}</option>
                   </select>
                 </div>
               </div>
@@ -210,12 +210,12 @@ export default function AdminPagamentosPage() {
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-status-success" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-primary">
-                      {t('pag.keySaved')} <span className="text-ink">•••• {cfg.chaveApiFinal}</span>
+                      {t('gatewayPagamento.keySaved')} <span className="text-ink">•••• {cfg.chaveApiFinal}</span>
                     </p>
                     <p className="text-sm text-ink-muted">
                       {cfg.webhookRegistradoEm
-                        ? `${t('pag.webhookOk')} ${dataHoraBR(cfg.webhookRegistradoEm)}`
-                        : t('pag.webhookMissing')}
+                        ? `${t('gatewayPagamento.webhookOk')} ${dataHoraBR(cfg.webhookRegistradoEm)}`
+                        : t('gatewayPagamento.webhookMissing')}
                     </p>
                   </div>
                   <button
@@ -223,8 +223,8 @@ export default function AdminPagamentosPage() {
                     onClick={handleRemoveKey}
                     disabled={removing}
                     className="icon-btn text-status-error hover:text-status-error disabled:opacity-40"
-                    aria-label={t('pag.removeKey')}
-                    title={t('pag.removeKey')}
+                    aria-label={t('gatewayPagamento.removeKey')}
+                    title={t('gatewayPagamento.removeKey')}
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>
@@ -233,30 +233,30 @@ export default function AdminPagamentosPage() {
 
               <div>
                 <Input
-                  label={cfg.chaveApiFinal ? t('pag.apiKeyReplace') : t('pag.apiKey')}
+                  label={cfg.chaveApiFinal ? t('gatewayPagamento.apiKeyReplace') : t('gatewayPagamento.apiKey')}
                   type="password"
                   value={novaChave}
                   onChange={(e) => setNovaChave(e.target.value)}
-                  placeholder={cfg.chaveApiFinal ? `•••• ${cfg.chaveApiFinal}` : t('pag.apiKeyPlaceholder')}
+                  placeholder={cfg.chaveApiFinal ? `•••• ${cfg.chaveApiFinal}` : t('gatewayPagamento.apiKeyPlaceholder')}
                   autoComplete="off"
                   disabled={cfg.provedor !== 'asaas'}
                 />
                 {cfg.provedor !== 'asaas' && cfg.provedor !== 'manual' && (
-                  <p className="mt-1 text-sm text-ink-muted">{t('pag.onlyAsaas')}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{t('gatewayPagamento.onlyAsaas')}</p>
                 )}
               </div>
               <Input
-                label={t('pag.publicKey')}
+                label={t('gatewayPagamento.publicKey')}
                 value={cfg.chavePublica ?? ''}
                 onChange={(e) => set('chavePublica', e.target.value)}
-                placeholder={t('pag.publicKeyPlaceholder')}
+                placeholder={t('gatewayPagamento.publicKeyPlaceholder')}
                 autoComplete="off"
               />
             </div>
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('pag.eyebrowMethods')} titulo={t('pag.acceptedMethods')}>
+        <SecaoForm eyebrow={t('gatewayPagamento.eyebrowMethods')} titulo={t('gatewayPagamento.acceptedMethods')}>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <li>
               <LinhaInterruptor icone={<PixIcon />} titulo="Pix" ligado={cfg.aceitaPix} onToggle={() => set('aceitaPix', !cfg.aceitaPix)} />
@@ -264,7 +264,7 @@ export default function AdminPagamentosPage() {
             <li>
               <LinhaInterruptor
                 icone={<CreditCard />}
-                titulo={t('forma.cartao_credito')}
+                titulo={t('formaPagamento.cartao_credito')}
                 ligado={cfg.aceitaCartao}
                 onToggle={() => set('aceitaCartao', !cfg.aceitaCartao)}
               />
@@ -272,11 +272,11 @@ export default function AdminPagamentosPage() {
           </ul>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('pag.eyebrowSinal')} titulo={t('pag.sinalTitle')}>
+        <SecaoForm eyebrow={t('gatewayPagamento.eyebrowSinal')} titulo={t('gatewayPagamento.sinalTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <LinhaInterruptor
-              titulo={t('pag.allowSinal')}
-              descricao={cfg.permiteSinal ? `${t('pag.sinalHintA')} ${sinal}% ${t('pag.sinalHintB')}` : undefined}
+              titulo={t('gatewayPagamento.allowSinal')}
+              descricao={cfg.permiteSinal ? `${t('gatewayPagamento.sinalHintA')} ${sinal}% ${t('gatewayPagamento.sinalHintB')}` : undefined}
               ligado={cfg.permiteSinal}
               onToggle={() => set('permiteSinal', !cfg.permiteSinal)}
             />
@@ -284,7 +284,7 @@ export default function AdminPagamentosPage() {
               <div className="border-t border-divider p-4">
                 <div className="w-56 max-w-full">
                   <Input
-                    label={t('pag.sinalPercent')}
+                    label={t('gatewayPagamento.sinalPercent')}
                     type="number"
                     min="1"
                     max="100"
@@ -306,10 +306,10 @@ export default function AdminPagamentosPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button loading={saving} onClick={handleSave}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

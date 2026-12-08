@@ -230,15 +230,15 @@ export function ReagendarModal({
       <Modal
         open
         onClose={onClose}
-        title={t('resch.confirmTitle')}
+        title={t('reagendar.confirmTitle')}
         size="md"
         footer={
           <div className="flex gap-3">
             <Button variant="text" className="flex-1" onClick={() => setRevisando(false)} disabled={salvando}>
-              {t('common.voltar')}
+              {t('comum.voltar')}
             </Button>
             <Button className="flex-1" loading={salvando} onClick={confirmar}>
-              {t('resch.confirmSwap')}
+              {t('reagendar.confirmSwap')}
             </Button>
           </div>
         }
@@ -247,19 +247,19 @@ export function ReagendarModal({
           <span className="grid h-16 w-16 place-items-center rounded-full bg-primary/10 text-primary">
             <RefreshCw className="h-7 w-7" />
           </span>
-          <p className="mt-3 text-sm text-ink-muted">{t('resch.confirmSub')}</p>
+          <p className="mt-3 text-sm text-ink-muted">{t('reagendar.confirmSub')}</p>
         </div>
         <div className="mt-6 overflow-hidden rounded-2xl bg-bg-card shadow-card">
           <p className="border-b border-divider px-5 py-3 font-semibold text-primary">
-            {appointment.servicoNome ?? t('common.servico')}
+            {appointment.servicoNome ?? t('comum.servico')}
             {appointment.profissionalNome && (
               <span className="block text-sm font-normal text-ink-muted">{appointment.profissionalNome}</span>
             )}
           </p>
           <div className="flex items-center gap-3 px-5 py-4">
-            <Quando rotulo={t('resch.previous')} data={curto(atual)} hora={horaMin(atual)} riscado />
+            <Quando rotulo={t('reagendar.previous')} data={curto(atual)} hora={horaMin(atual)} riscado />
             <ArrowRight className="h-5 w-5 shrink-0 text-accent" />
-            <Quando rotulo={t('resch.new')} data={curto(nova)} hora={hora!} />
+            <Quando rotulo={t('reagendar.new')} data={curto(nova)} hora={hora!} />
           </div>
         </div>
       </Modal>
@@ -275,10 +275,10 @@ export function ReagendarModal({
       footer={
         <div className="space-y-3">
           <p key={hora ?? 'vazio'} className={cn('anim-swap text-center text-sm', nova ? 'font-semibold text-primary' : 'text-ink-muted')}>
-            {nova ? `${curto(nova)} · ${hora}` : t('bk.pickTime')}
+            {nova ? `${curto(nova)} · ${hora}` : t('reserva.pickTime')}
           </p>
           <Button size="lg" className="w-full" disabled={!hora} onClick={() => setRevisando(true)}>
-            {t('resch.review')}
+            {t('reagendar.review')}
           </Button>
         </div>
       }
@@ -286,7 +286,7 @@ export function ReagendarModal({
       <p className="text-sm text-ink-muted">{subtitle}</p>
       <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs font-semibold text-ink">
         <Clock className="h-4 w-4 text-ink-muted" />
-        {t('resch.current')} <span className="num">{curto(atual)} · {horaMin(atual)}</span>
+        {t('reagendar.current')} <span className="num">{curto(atual)} · {horaMin(atual)}</span>
       </p>
 
       <section className="mt-6">
@@ -296,7 +296,7 @@ export function ReagendarModal({
             onClick={() => mudarMes(-1)}
             disabled={!podeVoltarMes}
             className="icon-btn press text-primary disabled:opacity-30"
-            aria-label={t('bk.prevMonth')}
+            aria-label={t('reserva.prevMonth')}
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -307,7 +307,7 @@ export function ReagendarModal({
             type="button"
             onClick={() => mudarMes(1)}
             className="icon-btn press text-primary"
-            aria-label={t('bk.nextMonth')}
+            aria-label={t('reserva.nextMonth')}
           >
             <ChevronRight className="h-6 w-6" />
           </button>
@@ -317,22 +317,22 @@ export function ReagendarModal({
       </section>
 
       <section className="mt-6">
-        <p className="eyebrow">{t('bk.chooseBestTime')}</p>
-        <h3 className="font-display text-xl font-bold text-primary">{t('resch.availableTimes')}</h3>
+        <p className="eyebrow">{t('reserva.chooseBestTime')}</p>
+        <h3 className="font-display text-xl font-bold text-primary">{t('reagendar.availableTimes')}</h3>
         <div className="mt-4">
           {carregando ? (
-            <div className="loading-delay grid grid-cols-4 gap-2" role="status" aria-label={t('common.loading')}>
+            <div className="loading-delay grid grid-cols-4 gap-2" role="status" aria-label={t('comum.loading')}>
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-11 rounded-xl" />
               ))}
             </div>
           ) : grupos.length === 0 ? (
-            <EmptyState variant="compact" icon={<Clock />} title={t('bk.noTimes')} description={t('resch.noTimesHint')} />
+            <EmptyState variant="compact" icon={<Clock />} title={t('reserva.noTimes')} description={t('reagendar.noTimesHint')} />
           ) : (
             <div className="flex flex-col gap-6">
               {grupos.map((g) => (
                 <div key={g.k}>
-                  <p className="eyebrow-sm mb-2">{t(`bk.${g.k}`)}</p>
+                  <p className="eyebrow-sm mb-2">{t(`reserva.${g.k}`)}</p>
                   <div className="grid grid-cols-4 gap-2">
                     {g.slots.map((s) => {
                       if (s.atual) {
@@ -341,8 +341,8 @@ export function ReagendarModal({
                             type="button"
                             key={s.start}
                             disabled
-                            title={t('resch.currentSlot')}
-                            aria-label={`${s.start}, ${t('resch.currentSlot')}`}
+                            title={t('reagendar.currentSlot')}
+                            aria-label={`${s.start}, ${t('reagendar.currentSlot')}`}
                             className="num h-11 cursor-not-allowed rounded-xl border border-dashed border-divider bg-bg text-sm font-semibold text-ink-muted line-through"
                           >
                             {s.start}

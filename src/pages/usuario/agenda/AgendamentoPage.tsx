@@ -148,7 +148,7 @@ export default function AgendamentoPage() {
           setProfessionals(await professionalsRepo.list(clinicaId));
         }
       } catch (e) {
-        toast.error(humanizeError(e, t('bk.loadProfsError')));
+        toast.error(humanizeError(e, t('reserva.loadProfsError')));
       } finally {
         setLoadingProfs(false);
       }
@@ -365,7 +365,7 @@ export default function AgendamentoPage() {
   const handleSelectProfessional = (p: ProfessionalModel) => {
     // Visualizar a agenda é livre, mas escolher profissional/reservar exige login.
     if (!isAuthenticated) {
-      toast(t('bk.loginToChoose'));
+      toast(t('reserva.loginToChoose'));
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
@@ -378,7 +378,7 @@ export default function AgendamentoPage() {
   const goToConfirmation = () => {
     if (!selectedProf || !selectedTime) return;
     if (!isAuthenticated) {
-      toast(t('bk.loginToFinish'));
+      toast(t('reserva.loginToFinish'));
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
@@ -396,17 +396,17 @@ export default function AgendamentoPage() {
     const extra = {
       serviceId: resolvedServiceId,
       serviceName: state.pacote
-        ? `${state.pacote.titulo} (${t('bk.sessionWord')} ${sessaoNumero})`
-        : state.service?.nome ?? state.serviceName ?? t('bk.customService'),
+        ? `${state.pacote.titulo} (${t('reserva.sessionWord')} ${sessaoNumero})`
+        : state.service?.nome ?? state.serviceName ?? t('reserva.customService'),
       pacoteNome: state.pacote?.titulo,
       procedimentoNome,
       price: state.pacote
-        ? t('bk.includedInPackage')
+        ? t('reserva.includedInPackage')
         : state.service
           ? isServicePromo(state.service)
             ? moeda(state.service.precoPromocional!)
             : moeda(state.service.preco)
-          : t('common.aConsultar'),
+          : t('comum.aConsultar'),
       priceValue: state.pacote
         ? 0
         : state.service
@@ -431,7 +431,7 @@ export default function AgendamentoPage() {
   };
 
   const servicoNome =
-    state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? t('common.servico');
+    state.service?.nome ?? state.serviceName ?? state.pacote?.titulo ?? t('comum.servico');
   const duracao = state.service?.duracaoMinutos ?? 60;
   const precoValor = state.pacote
     ? 0
@@ -441,10 +441,10 @@ export default function AgendamentoPage() {
         : state.service.preco
       : 0;
   const precoTexto = state.pacote
-    ? t('bk.includedInPackage')
+    ? t('reserva.includedInPackage')
     : state.service
       ? moeda(precoValor)
-      : t('common.aConsultar');
+      : t('comum.aConsultar');
   const passos = usePassosReserva({
     clinicaId,
     valor: precoValor,
@@ -530,17 +530,17 @@ export default function AgendamentoPage() {
 
         {/* Profissional */}
         <section>
-          <p className="eyebrow">{t('bk.whoAttends')}</p>
-          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('bk.selectProf')}</h2>
+          <p className="eyebrow">{t('reserva.whoAttends')}</p>
+          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('reserva.selectProf')}</h2>
           {profError && (
-            <p className="mt-1 text-sm font-semibold text-status-error">{t('bk.profRequired')}</p>
+            <p className="mt-1 text-sm font-semibold text-status-error">{t('reserva.profRequired')}</p>
           )}
           <div
             className={cn('mt-4', shakeProfs && 'animate-shake')}
             onAnimationEnd={() => setShakeProfs(false)}
           >
             {loadingProfs ? (
-              <div className="loading-delay -mx-4 flex gap-4 overflow-hidden px-4 py-1" role="status" aria-label={t('common.loading')}>
+              <div className="loading-delay -mx-4 flex gap-4 overflow-hidden px-4 py-1" role="status" aria-label={t('comum.loading')}>
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="flex w-24 shrink-0 flex-col items-center gap-2">
                     <Skeleton className="h-16 w-16 rounded-full" />
@@ -553,8 +553,8 @@ export default function AgendamentoPage() {
               <EmptyState
                 variant="compact"
                 icon={<UserX />}
-                title={t('bk.noProfs')}
-                description={t('bk.noProfsSub')}
+                title={t('reserva.noProfs')}
+                description={t('reserva.noProfsSub')}
               />
             ) : (
               <div className="no-scrollbar fade-x -mx-4 flex gap-4 overflow-x-auto px-4 py-1">
@@ -591,7 +591,7 @@ export default function AgendamentoPage() {
                         >
                           {p.nomeCompleto}
                         </span>
-                        <span className="eyebrow-sm whitespace-nowrap text-center">{p.cargo ?? t('bk.specialist')}</span>
+                        <span className="eyebrow-sm whitespace-nowrap text-center">{p.cargo ?? t('reserva.specialist')}</span>
                       </span>
                     </button>
                   );
@@ -610,7 +610,7 @@ export default function AgendamentoPage() {
               onClick={() => mudarMes(-1)}
               disabled={!podeVoltarMes}
               className="icon-btn press text-primary disabled:opacity-30"
-              aria-label={t('bk.prevMonth')}
+              aria-label={t('reserva.prevMonth')}
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
@@ -621,7 +621,7 @@ export default function AgendamentoPage() {
               type="button"
               onClick={() => mudarMes(1)}
               className="icon-btn press text-primary"
-              aria-label={t('bk.nextMonth')}
+              aria-label={t('reserva.nextMonth')}
             >
               <ChevronRight className="h-6 w-6" />
             </button>
@@ -638,11 +638,11 @@ export default function AgendamentoPage() {
 
         {/* Horário */}
         <section className="mt-8">
-          <p className="eyebrow">{t('bk.chooseBestTime')}</p>
-          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('bk.times')}</h2>
+          <p className="eyebrow">{t('reserva.chooseBestTime')}</p>
+          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('reserva.times')}</h2>
           <div className="mt-4">
             {loadingTimes ? (
-              <div className="loading-delay" role="status" aria-label={t('common.loading')}>
+              <div className="loading-delay" role="status" aria-label={t('comum.loading')}>
                 <Skeleton className="mb-2 h-3 w-16 rounded-md" />
                 <div className="grid grid-cols-4 gap-2">
                   {Array.from({ length: 8 }).map((_, i) => (
@@ -654,14 +654,14 @@ export default function AgendamentoPage() {
               <EmptyState
                 variant="compact"
                 icon={selectedProf == null ? <Search /> : <Clock />}
-                title={selectedProf == null ? t('bk.selectProfShort') : t('bk.noTimes')}
-                description={selectedProf == null ? t('bk.selectProfHint') : t('bk.noTimesHint')}
+                title={selectedProf == null ? t('reserva.selectProfShort') : t('reserva.noTimes')}
+                description={selectedProf == null ? t('reserva.selectProfHint') : t('reserva.noTimesHint')}
               />
             ) : (
               <div className="flex flex-col gap-6">
                 {grupos.map((g) => (
                   <div key={g.k}>
-                    <p className="meta-label mb-2">{t(`bk.${g.k}`)}</p>
+                    <p className="meta-label mb-2">{t(`reserva.${g.k}`)}</p>
                     <div className="grid grid-cols-4 gap-2">
                       {g.slots.map((slot) => {
                         const isSel = selectedTime === slot.start;
@@ -698,7 +698,7 @@ export default function AgendamentoPage() {
             resumo ? 'font-semibold text-primary' : 'text-ink-muted',
           )}
         >
-          {resumo ?? t('bk.pickTime')}
+          {resumo ?? t('reserva.pickTime')}
         </p>
         <Button
           size="lg"
@@ -706,7 +706,7 @@ export default function AgendamentoPage() {
           disabled={!selectedProf || !selectedTime}
           onClick={goToConfirmation}
         >
-          {t('bk.continue')}
+          {t('reserva.continue')}
         </Button>
       </StickyActionBar>
     </div>

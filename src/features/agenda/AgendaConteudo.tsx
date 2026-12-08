@@ -65,11 +65,11 @@ export function AgendaConteudo({ agenda, onAction }: { agenda: Agenda; onAction:
     return (
       <EmptyState
         icon={<XCircle className="h-10 w-10 text-status-error" />}
-        title={tr('common.errorLoading')}
+        title={tr('comum.errorLoading')}
         description={error}
         action={
           <button type="button" onClick={agenda.recarregar} className="text-sm font-bold text-primary underline">
-            {tr('common.tryAgain')}
+            {tr('comum.tryAgain')}
           </button>
         }
       />

@@ -45,11 +45,11 @@ export default function AdminAddClientePage() {
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('cliadd.invalidImage'));
+      toast.error(t('clienteNovo.invalidImage'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error(t('cliadd.imageTooBig'));
+      toast.error(t('clienteNovo.imageTooBig'));
       return;
     }
     setAvatarFile(file);
@@ -72,18 +72,18 @@ export default function AdminAddClientePage() {
       await navigator.clipboard.writeText(
         `E-mail: ${email}\nSenha temporária: ${password}`
       );
-      toast.success(t('cliadd.copied'));
+      toast.success(t('clienteNovo.copied'));
     } catch {
-      toast.error(t('cliadd.copyFail'));
+      toast.error(t('clienteNovo.copyFail'));
     }
   };
 
   const handleSave = async () => {
     const newErrors: { nome?: string; email?: string; telefone?: string } = {};
-    if (!isValidNome) newErrors.nome = nome.trim() ? t('cliadd.nameShort') : t('common.requiredField');
-    if (!isValidEmail) newErrors.email = t('common.invalidEmail');
+    if (!isValidNome) newErrors.nome = nome.trim() ? t('clienteNovo.nameShort') : t('comum.requiredField');
+    if (!isValidEmail) newErrors.email = t('comum.invalidEmail');
     if (!isValidPhone)
-      newErrors.telefone = telefone.trim() ? t('common.invalidPhone') : t('common.requiredField');
+      newErrors.telefone = telefone.trim() ? t('comum.invalidPhone') : t('comum.requiredField');
     if (newErrors.nome || newErrors.email || newErrors.telefone) {
       setErrors(newErrors);
       return;
@@ -103,7 +103,7 @@ export default function AdminAddClientePage() {
       setSalvouSemEmail(semEmail);
       setCredentialsOpen(true);
     } catch (e) {
-      toast.error(humanizeError(e, t('cliadd.createError')));
+      toast.error(humanizeError(e, t('clienteNovo.createError')));
     } finally {
       setSaving(false);
     }
@@ -111,7 +111,7 @@ export default function AdminAddClientePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate(`${base}/clientes`)} title={t('cliadd.title')} />
+      <PageHeader back={() => navigate(`${base}/clientes`)} title={t('clienteNovo.title')} />
 
       <div className="flex flex-col gap-8">
         {/* Foto: opcional, numa linha */}
@@ -120,7 +120,7 @@ export default function AdminAddClientePage() {
             type="button"
             onClick={() => fileRef.current?.click()}
             className="relative shrink-0"
-            aria-label={t('cliadd.choosePhoto')}
+            aria-label={t('clienteNovo.choosePhoto')}
           >
             <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
               {avatarPreview ? (
@@ -139,9 +139,9 @@ export default function AdminAddClientePage() {
               onClick={() => fileRef.current?.click()}
               className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
             >
-              {avatarPreview ? t('form.changePhoto') : t('cliadd.choosePhoto')}
+              {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
             </button>
-            <p className="text-sm text-ink-muted">{t('form.optional')}</p>
+            <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>
           </div>
           <input
             ref={fileRef}
@@ -153,11 +153,11 @@ export default function AdminAddClientePage() {
         </div>
 
         <section>
-          <p className="eyebrow">{t('cliadd.dataEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cliadd.personalData')}</h2>
+          <p className="eyebrow">{t('clienteNovo.dataEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clienteNovo.personalData')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Input
-              label={t('prof.perfil.fullName')}
+              label={t('profissional.perfil.fullName')}
               value={nome}
               error={errors.nome}
               autoComplete="name"
@@ -165,11 +165,11 @@ export default function AdminAddClientePage() {
                 setNome(e.target.value);
                 if (errors.nome) setErrors((p) => ({ ...p, nome: undefined }));
               }}
-              placeholder={t('cliadd.namePlaceholder')}
+              placeholder={t('clienteNovo.namePlaceholder')}
               leftIcon={<UserIcon className="h-4 w-4" />}
             />
             <Input
-              label={t('prof.perfil.phone')}
+              label={t('profissional.perfil.phone')}
               type="tel"
               inputMode="tel"
               autoComplete="tel"
@@ -180,10 +180,10 @@ export default function AdminAddClientePage() {
               }}
               placeholder="(11) 98765-4321"
               leftIcon={<Phone className="h-4 w-4" />}
-              error={errors.telefone ?? (telefone && !isValidPhone ? t('common.invalidPhone') : undefined)}
+              error={errors.telefone ?? (telefone && !isValidPhone ? t('comum.invalidPhone') : undefined)}
             />
             <Input
-              label={t('prof.perfil.email')}
+              label={t('profissional.perfil.email')}
               type="email"
               inputMode="email"
               autoComplete="email"
@@ -193,32 +193,32 @@ export default function AdminAddClientePage() {
                 if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
               }}
               placeholder="email@exemplo.com"
-              hint={t('cliadd.emailOptional')}
+              hint={t('clienteNovo.emailOptional')}
               leftIcon={<Mail className="h-4 w-4" />}
-              error={errors.email ?? (email && !isValidEmail ? t('common.invalidEmail') : undefined)}
+              error={errors.email ?? (email && !isValidEmail ? t('comum.invalidEmail') : undefined)}
             />
           </div>
         </section>
 
         <section>
-          <p className="eyebrow">{t('cliadd.accessEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cliadd.accessPassword')}</h2>
+          <p className="eyebrow">{t('clienteNovo.accessEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clienteNovo.accessPassword')}</h2>
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <Input
                   value={password}
                   readOnly
-                  aria-label={t('cliadd.accessPassword')}
+                  aria-label={t('clienteNovo.accessPassword')}
                   leftIcon={<Key className="h-4 w-4" />}
-                  hint={semEmail ? t('cliadd.noEmailHint') : t('cliadd.passwordHint')}
+                  hint={semEmail ? t('clienteNovo.noEmailHint') : t('clienteNovo.passwordHint')}
                   className="num"
                 />
               </div>
               <button
                 onClick={() => setPassword(generateTempPassword())}
-                title={t('cliadd.newPassword')}
-                aria-label={t('cliadd.newPassword')}
+                title={t('clienteNovo.newPassword')}
+                aria-label={t('clienteNovo.newPassword')}
                 className="icon-btn mt-1"
                 type="button"
               >
@@ -229,16 +229,16 @@ export default function AdminAddClientePage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('cliadd.notesEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('common.observacoes')}</h2>
+          <p className="eyebrow">{t('clienteNovo.notesEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('comum.observacoes')}</h2>
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <textarea
               value={observacoes}
               onChange={(e) => setObservacoes(e.target.value)}
               rows={3}
-              aria-label={t('common.observacoes')}
+              aria-label={t('comum.observacoes')}
               className="input-field resize-none"
-              placeholder={t('cliadd.obsPlaceholder')}
+              placeholder={t('clienteNovo.obsPlaceholder')}
             />
           </div>
         </section>
@@ -246,10 +246,10 @@ export default function AdminAddClientePage() {
         {/* Ações: principal com largura total no celular */}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="cancel" onClick={() => navigate(`${base}/clientes`)} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-            {t('cliadd.submit')}
+            {t('clienteNovo.submit')}
           </Button>
         </div>
       </div>
@@ -260,7 +260,7 @@ export default function AdminAddClientePage() {
           setCredentialsOpen(false);
           navigate(`${base}/clientes`);
         }}
-        title={t('cliadd.registered')}
+        title={t('clienteNovo.registered')}
         icon={<Key className="h-6 w-6" />}
         size="sm"
         disableBackdropClose
@@ -268,7 +268,7 @@ export default function AdminAddClientePage() {
           <div className="flex justify-end gap-2">
             {!salvouSemEmail && (
               <Button variant="outline" onClick={copyAll} leftIcon={<Copy className="h-4 w-4" />}>
-                {t('cliadd.copyCreds')}
+                {t('clienteNovo.copyCreds')}
               </Button>
             )}
             <Button
@@ -277,24 +277,24 @@ export default function AdminAddClientePage() {
                 navigate(`${base}/clientes`);
               }}
             >
-              {t('common.concluir')}
+              {t('comum.concluir')}
             </Button>
           </div>
         }
       >
         {salvouSemEmail ? (
-          <p className="text-sm text-ink-muted">{t('cliadd.noEmailDone')}</p>
+          <p className="text-sm text-ink-muted">{t('clienteNovo.noEmailDone')}</p>
         ) : (
           <>
             <p className="mb-3 text-sm text-ink-muted">
-              {t('cliadd.keepCreds')}
+              {t('clienteNovo.keepCreds')}
             </p>
             <div className="space-y-2 rounded-lg bg-bg p-3 font-mono text-sm">
               <p>
-                <span className="text-ink-muted">{t('prof.perfil.email')}:</span> <strong>{email}</strong>
+                <span className="text-ink-muted">{t('profissional.perfil.email')}:</span> <strong>{email}</strong>
               </p>
               <p>
-                <span className="text-ink-muted">{t('common.senha')}:</span> <strong>{password}</strong>
+                <span className="text-ink-muted">{t('comum.senha')}:</span> <strong>{password}</strong>
               </p>
             </div>
           </>

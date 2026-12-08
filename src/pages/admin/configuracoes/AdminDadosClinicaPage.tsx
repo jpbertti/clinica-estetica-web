@@ -87,7 +87,7 @@ export default function AdminDadosClinicaPage() {
       });
       const data = await res.json();
       if (data?.erro) {
-        toast.error(t('cfg.cepNotFound'));
+        toast.error(t('configuracoes.cepNotFound'));
         return;
       }
       if (data?.logradouro) setRua(data.logradouro);
@@ -95,7 +95,7 @@ export default function AdminDadosClinicaPage() {
       if (data?.localidade) setCidade(data.localidade);
       if (data?.uf) setUf(String(data.uf).toUpperCase().slice(0, 2));
     } catch {
-      toast.error(t('cfg.cepFail'));
+      toast.error(t('configuracoes.cepFail'));
     } finally {
       setBuscandoCep(false);
     }
@@ -111,7 +111,7 @@ export default function AdminDadosClinicaPage() {
   const onLogoPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     setLogoFile(file);
@@ -122,7 +122,7 @@ export default function AdminDadosClinicaPage() {
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error(t('cfg.nameRequired'));
+      toast.error(t('configuracoes.nameRequired'));
       return;
     }
     setSaving(true);
@@ -133,7 +133,7 @@ export default function AdminDadosClinicaPage() {
       }
 
       if (!clinicaAtivaId) {
-        toast.error(t('srv.noActiveClinic'));
+        toast.error(t('servicos.noActiveClinic'));
         return;
       }
       const payload = {
@@ -174,10 +174,10 @@ export default function AdminDadosClinicaPage() {
       }
 
       await config.loadConfig(clinicaAtivaId);
-      toast.success(t('cfg.saved'));
+      toast.success(t('configuracoes.saved'));
       navigate('/admin/configuracoes');
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -187,17 +187,17 @@ export default function AdminDadosClinicaPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back="/admin/configuracoes" title={t('cfg.dataTitle')} subtitle={t('cfg.dataSub')} />
+      <PageHeader back="/admin/configuracoes" title={t('configuracoes.dataTitle')} subtitle={t('configuracoes.dataSub')} />
 
       <div className="flex flex-col gap-8">
         <section>
-          <p className="eyebrow">{t('cfg.identityEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cfg.identity')}</h2>
+          <p className="eyebrow">{t('configuracoes.identityEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('configuracoes.identity')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="flex items-center gap-4">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-soft-green">
                 {logoPreview ? (
-                  <img loading="lazy" decoding="async" src={logoPreview} alt={t('cfg.logoLabel')} className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={logoPreview} alt={t('configuracoes.logoLabel')} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <Building2 className="h-8 w-8" />
@@ -205,8 +205,8 @@ export default function AdminDadosClinicaPage() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-primary">{t('cfg.logoLabel')}</p>
-                <p className="text-sm text-ink-muted">{t('cfg.logoHint')}</p>
+                <p className="text-sm font-semibold text-primary">{t('configuracoes.logoLabel')}</p>
+                <p className="text-sm text-ink-muted">{t('configuracoes.logoHint')}</p>
                 <Button
                   size="sm"
                   variant="outline"
@@ -214,7 +214,7 @@ export default function AdminDadosClinicaPage() {
                   leftIcon={<Camera className="h-4 w-4" />}
                   onClick={() => fileRef.current?.click()}
                 >
-                  {logoPreview ? t('cfg.changeLogo') : t('cfg.addLogo')}
+                  {logoPreview ? t('configuracoes.changeLogo') : t('configuracoes.addLogo')}
                 </Button>
                 <input
                   ref={fileRef}
@@ -226,24 +226,24 @@ export default function AdminDadosClinicaPage() {
               </div>
             </div>
             <Input
-              label={t('cfg.commercialName')}
+              label={t('configuracoes.commercialName')}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               leftIcon={<Building2 className="h-4 w-4" />}
             />
             <Textarea
-              label={t('procf.description')}
+              label={t('procedimentoForm.description')}
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
               rows={3}
-              placeholder={t('cfg.descPlaceholder')}
+              placeholder={t('configuracoes.descPlaceholder')}
             />
           </div>
         </section>
 
         <section>
-          <p className="eyebrow">{t('cfg.addressEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cfg.address')}</h2>
+          <p className="eyebrow">{t('configuracoes.addressEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('configuracoes.address')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
               <Input
@@ -254,22 +254,22 @@ export default function AdminDadosClinicaPage() {
                 rightIcon={buscandoCep ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : undefined}
                 placeholder="00000-000"
                 inputMode="numeric"
-                hint={t('cfg.cepHint')}
+                hint={t('configuracoes.cepHint')}
               />
-              <Input label={t('cfg.number')} value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="numeric" />
+              <Input label={t('configuracoes.number')} value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="numeric" />
             </div>
-            <Input label={t('cfg.street')} value={rua} onChange={(e) => setRua(e.target.value)} />
-            <Input label={t('cfg.district')} value={bairro} onChange={(e) => setBairro(e.target.value)} />
+            <Input label={t('configuracoes.street')} value={rua} onChange={(e) => setRua(e.target.value)} />
+            <Input label={t('configuracoes.district')} value={bairro} onChange={(e) => setBairro(e.target.value)} />
             <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
-              <Input label={t('cfg.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
+              <Input label={t('configuracoes.city')} value={cidade} onChange={(e) => setCidade(e.target.value)} />
               <Input label="UF" maxLength={2} value={uf} onChange={(e) => setUf(e.target.value.toUpperCase().slice(0, 2))} />
             </div>
           </div>
         </section>
 
         <section>
-          <p className="eyebrow">{t('cfg.contactEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cfg.contact')}</h2>
+          <p className="eyebrow">{t('configuracoes.contactEyebrow')}</p>
+          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('configuracoes.contact')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Input
               label="WhatsApp"
@@ -279,14 +279,14 @@ export default function AdminDadosClinicaPage() {
               inputMode="tel"
             />
             <Input
-              label={t('cfg.contactEmail')}
+              label={t('configuracoes.contactEmail')}
               type="email"
               value={emailContato}
               onChange={(e) => setEmailContato(e.target.value)}
               leftIcon={<Mail className="h-4 w-4" />}
             />
             <Input
-              label={t('cfg.landline')}
+              label={t('configuracoes.landline')}
               value={telefoneFixo}
               onChange={(e) => setTelefoneFixo(mascaraTelefone(e.target.value))}
               leftIcon={<Phone className="h-4 w-4" />}
@@ -294,10 +294,10 @@ export default function AdminDadosClinicaPage() {
             />
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-primary">{t('cfg.showLandline')}</p>
-                <p className="text-sm text-ink-muted">{t('cfg.showLandlineHint')}</p>
+                <p className="text-sm font-semibold text-primary">{t('configuracoes.showLandline')}</p>
+                <p className="text-sm text-ink-muted">{t('configuracoes.showLandlineHint')}</p>
               </div>
-              <Toggle checked={telefoneFixoAtivo} onChange={setTelefoneFixoAtivo} label={t('cfg.showLandline')} />
+              <Toggle checked={telefoneFixoAtivo} onChange={setTelefoneFixoAtivo} label={t('configuracoes.showLandline')} />
             </div>
           </div>
         </section>
@@ -305,10 +305,10 @@ export default function AdminDadosClinicaPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

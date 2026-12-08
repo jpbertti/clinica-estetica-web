@@ -51,9 +51,9 @@ export default function ConfirmacaoAgendamentoPage() {
   if (!data) {
     return (
       <div className="p-6">
-        <p>{t('cfm.noData')}</p>
+        <p>{t('confirmacao.noData')}</p>
         <button type="button" onClick={() => navigate(prefix || '/')} className="mt-3 text-primary underline">
-          {t('common.voltar')}
+          {t('comum.voltar')}
         </button>
       </div>
     );
@@ -65,11 +65,11 @@ export default function ConfirmacaoAgendamentoPage() {
   const duration = data.duracaoMinutos ?? 60;
   const end = new Date(start.getTime() + duration * 60000);
 
-  const serviceName = data.serviceName ?? t('common.procedimento');
-  const servicePrice = data.price ?? t('common.aConsultar');
+  const serviceName = data.serviceName ?? t('comum.procedimento');
+  const servicePrice = data.price ?? t('comum.aConsultar');
   const priceValue = data.priceValue ?? 0;
   const serviceImage = data.serviceImage;
-  const professionalName = data.professional ?? t('common.profissional');
+  const professionalName = data.professional ?? t('comum.profissional');
   const professionalImage = data.professionalImage;
   const pacoteNome = data.pacoteNome;
   const procedimentoNome = data.procedimentoNome;
@@ -80,18 +80,18 @@ export default function ConfirmacaoAgendamentoPage() {
     setLoading(true);
     try {
       const clientId = data.clientId ?? userId;
-      if (!clientId) throw new Error(t('cfm.errNoUser'));
+      if (!clientId) throw new Error(t('confirmacao.errNoUser'));
 
       if (!data.serviceId || !data.professionalId || !data.date || !data.time) {
-        throw new Error(t('cfm.errIncomplete'));
+        throw new Error(t('confirmacao.errIncomplete'));
       }
 
       if (!clinicaId) {
-        throw new Error(t('cfm.errNoClinic'));
+        throw new Error(t('confirmacao.errNoClinic'));
       }
 
       if (start < new Date()) {
-        throw new Error(t('cfm.errPast'));
+        throw new Error(t('confirmacao.errPast'));
       }
 
       const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
@@ -106,13 +106,13 @@ export default function ConfirmacaoAgendamentoPage() {
         const bStart = new Date(b.data_hora);
         const sData = b.servicos;
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
-        const sName = (Array.isArray(sData) ? sData[0]?.nome : sData?.nome) ?? t('common.procedimento');
+        const sName = (Array.isArray(sData) ? sData[0]?.nome : sData?.nome) ?? t('comum.procedimento');
         const pData = b.perfis;
-        const pName = (Array.isArray(pData) ? pData[0]?.nome_completo : pData?.nome_completo) ?? t('common.profissional');
+        const pName = (Array.isArray(pData) ? pData[0]?.nome_completo : pData?.nome_completo) ?? t('comum.profissional');
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
           throw new Error(
-            `${t('cfm.errConflictA')}${horaMin(bStart)}${t('cfm.errConflictB')}${horaMin(bEnd)}${t('cfm.errConflictC')}${sName}${t('cfm.errConflictWith')}${pName}${t('cfm.errConflictD')}`
+            `${t('confirmacao.errConflictA')}${horaMin(bStart)}${t('confirmacao.errConflictB')}${horaMin(bEnd)}${t('confirmacao.errConflictC')}${sName}${t('confirmacao.errConflictWith')}${pName}${t('confirmacao.errConflictD')}`
           );
         }
       }
@@ -126,7 +126,7 @@ export default function ConfirmacaoAgendamentoPage() {
         const bDur = (Array.isArray(sData) ? sData[0]?.duracao_minutos : sData?.duracao_minutos) ?? 60;
         const bEnd = new Date(bStart.getTime() + bDur * 60000);
         if (start < bEnd && slotEnd > bStart) {
-          throw new Error(t('cfm.errProfConflict'));
+          throw new Error(t('confirmacao.errProfConflict'));
         }
       }
 
@@ -141,18 +141,18 @@ export default function ConfirmacaoAgendamentoPage() {
         const lStart = professionalsRepo.parseTimeToDate(lunch.hora_inicio, date);
         const lEnd = professionalsRepo.parseTimeToDate(lunch.hora_fim, date);
         if (start < lEnd && slotEnd > lStart) {
-          throw new Error(t('cfm.errLunch'));
+          throw new Error(t('confirmacao.errLunch'));
         }
       }
       for (const b of profDay.blocks) {
         if (b.dia_todo) {
-          throw new Error(t('cfm.errBlocked'));
+          throw new Error(t('confirmacao.errBlocked'));
         }
         if (b.hora_inicio && b.hora_fim) {
           const bStart = professionalsRepo.parseTimeToDate(b.hora_inicio, date);
           const bEnd = professionalsRepo.parseTimeToDate(b.hora_fim, date);
           if (start < bEnd && slotEnd > bStart) {
-            throw new Error(t('cfm.errBlocked'));
+            throw new Error(t('confirmacao.errBlocked'));
           }
         }
       }
@@ -172,7 +172,7 @@ export default function ConfirmacaoAgendamentoPage() {
           });
         } catch (e) {
           // Sem contrato, a sessão ficaria como avulsa e sem cobrança (item 2.2).
-          throw new Error(t('cfm.errPackage'), { cause: e });
+          throw new Error(t('confirmacao.errPackage'), { cause: e });
         }
       }
 
@@ -203,8 +203,8 @@ export default function ConfirmacaoAgendamentoPage() {
           metadata: {
             agendamentoId: created.id,
             i18n: {
-              titleKey: 'notif.booking.title',
-              msgKey: 'notif.booking.msg',
+              titleKey: 'notificacoes.booking.title',
+              msgKey: 'notificacoes.booking.msg',
               params: { servico: serviceName },
               dt: start.toISOString(),
             },
@@ -228,7 +228,7 @@ export default function ConfirmacaoAgendamentoPage() {
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e) {
-      const msg = humanizeError(e, t('cfm.errUnexpected')).replace(/^Exception: /, '');
+      const msg = humanizeError(e, t('confirmacao.errUnexpected')).replace(/^Exception: /, '');
       setError(msg);
     } finally {
       setLoading(false);
@@ -239,12 +239,12 @@ export default function ConfirmacaoAgendamentoPage() {
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
         <FlowSteps passos={passos} atual="confirmacao" />
-        <PageHeader back fit title={t('cfm.header')} />
+        <PageHeader back fit title={t('confirmacao.header')} />
 
         {data.clientName && (
           <p className="mb-4 inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <User className="h-3 w-3" />
-            {t('cfm.clientPrefix')}
+            {t('confirmacao.clientPrefix')}
             {data.clientName}
           </p>
         )}
@@ -260,35 +260,35 @@ export default function ConfirmacaoAgendamentoPage() {
               </span>
             )}
             <div className="min-w-0">
-              <p className="meta-label">{t('cfm.service')}</p>
+              <p className="meta-label">{t('confirmacao.service')}</p>
               <p className="font-display text-lg font-bold leading-tight text-primary">
                 {pacoteNome ?? serviceName}
               </p>
               {pacoteNome && procedimentoNome && (
                 <p className="text-sm text-ink-muted">
                   {procedimentoNome}
-                  {sessaoNumero != null && ` · ${t('cfm.session')} ${sessaoNumero}`}
+                  {sessaoNumero != null && ` · ${t('confirmacao.session')} ${sessaoNumero}`}
                 </p>
               )}
             </div>
           </div>
 
           <dl className="divide-y divide-divider border-t border-divider">
-            <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('cfm.dateLabel')}>
+            <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('confirmacao.dateLabel')}>
               {capitalizar(dataLonga(date, lang))}
             </Linha>
-            <Linha icon={<Clock className="h-4 w-4" />} label={t('cfm.timeLabel')}>
+            <Linha icon={<Clock className="h-4 w-4" />} label={t('confirmacao.timeLabel')}>
               <span className="num">
                 {horaMin(start)} – {horaMin(end)}
               </span>
             </Linha>
-            <Linha icon={<Avatar src={professionalImage} name={professionalName} size={24} className="text-xs" />} label={t('common.profissional')}>
+            <Linha icon={<Avatar src={professionalImage} name={professionalName} size={24} className="text-xs" />} label={t('comum.profissional')}>
               {professionalName}
             </Linha>
           </dl>
 
           <div className="flex items-center justify-between border-t border-divider bg-bg-card px-5 py-4">
-            <span className="text-sm font-semibold text-ink">{t('cfm.totalService')}</span>
+            <span className="text-sm font-semibold text-ink">{t('confirmacao.totalService')}</span>
             <span className="num text-xl font-bold text-primary">{servicePrice}</span>
           </div>
         </section>
@@ -297,9 +297,9 @@ export default function ConfirmacaoAgendamentoPage() {
       </div>
 
       <StickyActionBar stack>
-        <p className="text-center text-xs leading-relaxed text-ink-muted">{t('cfm.finePrint')}</p>
+        <p className="text-center text-xs leading-relaxed text-ink-muted">{t('confirmacao.finePrint')}</p>
         <Button size="lg" className="w-full" loading={loading} onClick={submit}>
-          {t('cfm.confirmBtn')}
+          {t('confirmacao.confirmBtn')}
         </Button>
       </StickyActionBar>
     </div>

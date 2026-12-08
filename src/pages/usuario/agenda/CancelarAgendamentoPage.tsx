@@ -18,7 +18,7 @@ export default function CancelarAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const REASONS = [t('cancelAppt.reason1'), t('cancelAppt.reason2'), t('cancelAppt.reason3'), t('cancelAppt.reason4')];
+  const REASONS = [t('cancelarAgendamento.reason1'), t('cancelarAgendamento.reason2'), t('cancelarAgendamento.reason3'), t('cancelarAgendamento.reason4')];
   const appointment = (useLocation().state as EstadoAgendamento | null)?.appointment;
   const [reason, setReason] = useState<string | null>(null);
   const [comment, setComment] = useState('');
@@ -30,9 +30,9 @@ export default function CancelarAgendamentoPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<CalendarX />}
-        title={t('cancelAppt.notFound')}
-        description={t('nf.apptDesc')}
-        action={<Button onClick={() => navigate('/agenda')}>{t('nf.toAgenda')}</Button>}
+        title={t('cancelarAgendamento.notFound')}
+        description={t('naoEncontrado.apptDesc')}
+        action={<Button onClick={() => navigate('/agenda')}>{t('naoEncontrado.toAgenda')}</Button>}
       />
     );
   }
@@ -48,12 +48,12 @@ export default function CancelarAgendamentoPage() {
     setLoading(true);
     try {
       const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
-      if (reembolsoPendente) toast(t('cancelAppt.refundPending'));
+      if (reembolsoPendente) toast(t('cancelarAgendamento.refundPending'));
       // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
       navigate('/sucesso-cancelamento');
     } catch (e) {
       const key = clientApptErrorKey(e);
-      setError(key ? t(key) : humanizeError(e, t('cancelAppt.cancelError')));
+      setError(key ? t(key) : humanizeError(e, t('cancelarAgendamento.cancelError')));
     } finally {
       setLoading(false);
     }
@@ -62,14 +62,14 @@ export default function CancelarAgendamentoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cancelAppt.title')} className="mb-0" />
+        <PageHeader back title={t('cancelarAgendamento.title')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* O que vai ser cancelado */}
           <section>
-            <p className="eyebrow">{t('cancelAppt.eyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cancelAppt.confirmQuestion')}</h2>
-            <p className="mt-2 text-sm text-ink-muted">{t('cancelAppt.confirmDesc')}</p>
+            <p className="eyebrow">{t('cancelarAgendamento.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cancelarAgendamento.confirmQuestion')}</h2>
+            <p className="mt-2 text-sm text-ink-muted">{t('cancelarAgendamento.confirmDesc')}</p>
 
             <div className="mt-4 flex items-center gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
               {appointment.servicoImagem ? (
@@ -86,7 +86,7 @@ export default function CancelarAgendamentoPage() {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('common.servico')}</p>
+                <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('comum.servico')}</p>
                 <p className="text-sm text-ink-muted">
                   <span className="num">
                     {quando} · {horaMin(dt)}
@@ -99,11 +99,11 @@ export default function CancelarAgendamentoPage() {
 
           {/* Motivo */}
           <section>
-            <p className="eyebrow">{t('cancelAppt.reasonEyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cancelAppt.reasonHeading')}</h2>
+            <p className="eyebrow">{t('cancelarAgendamento.reasonEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cancelarAgendamento.reasonHeading')}</h2>
             <ul
               role="radiogroup"
-              aria-label={t('cancelAppt.reasonHeading')}
+              aria-label={t('cancelarAgendamento.reasonHeading')}
               className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card"
             >
               {REASONS.map((r) => {
@@ -135,11 +135,11 @@ export default function CancelarAgendamentoPage() {
           </section>
 
           <Textarea
-            label={t('cancelAppt.commentsHeading')}
+            label={t('cancelarAgendamento.commentsHeading')}
             rows={4}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder={t('cancelAppt.commentsPlaceholder')}
+            placeholder={t('cancelarAgendamento.commentsPlaceholder')}
           />
 
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
@@ -149,9 +149,9 @@ export default function CancelarAgendamentoPage() {
       <StickyActionBar stack>
         {/* Mesma largura da coluna do conteúdo. */}
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
-          {!reason && <p className="text-center text-sm text-ink-muted">{t('cancelAppt.pickReason')}</p>}
+          {!reason && <p className="text-center text-sm text-ink-muted">{t('cancelarAgendamento.pickReason')}</p>}
           <Button variant="danger" size="lg" className="w-full" disabled={!reason} loading={loading} onClick={handleCancel}>
-            {t('cancelAppt.confirmBtn')}
+            {t('cancelarAgendamento.confirmBtn')}
           </Button>
           <Button
             variant="outline"
@@ -160,7 +160,7 @@ export default function CancelarAgendamentoPage() {
             disabled={loading}
             onClick={() => navigate('/sucesso-manter-agendamento')}
           >
-            {t('cancelAppt.keepBtn')}
+            {t('cancelarAgendamento.keepBtn')}
           </Button>
         </div>
       </StickyActionBar>

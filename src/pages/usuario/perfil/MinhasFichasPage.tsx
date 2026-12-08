@@ -31,7 +31,7 @@ export default function MinhasFichasPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.fichas.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.fichas.title')} className="mb-0" />
 
         <div className="py-6">
           {loading ? (
@@ -47,14 +47,14 @@ export default function MinhasFichasPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<ClipboardList />} title={t('cli.fichas.emptyTitle')} description={t('cli.fichas.emptyDesc')} />
+            <EmptyState icon={<ClipboardList />} title={t('appCliente.fichas.emptyTitle')} description={t('appCliente.fichas.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((f) => (
                 <MenuItem
                   key={f.id}
                   icone={<ClipboardList />}
-                  titulo={`${t('apd.formPrefix')}${f.modeloNome ?? f.tipo}`}
+                  titulo={`${t('agendamentoDetalhe.formPrefix')}${f.modeloNome ?? f.tipo}`}
                   descricao={[f.servicoNome, data(f.dataHora ?? f.criadoEm), f.profissionalNome]
                     .filter(Boolean)
                     .join(' · ')}

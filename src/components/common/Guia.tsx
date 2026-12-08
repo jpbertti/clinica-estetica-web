@@ -110,7 +110,7 @@ export function Guia({
             type="button"
             onClick={() => encerrar('pulado')}
             className="icon-btn -mr-2 -mt-2 h-9 w-9"
-            aria-label={t('common.fechar')}
+            aria-label={t('comum.fechar')}
           >
             <X className="h-4 w-4" />
           </button>

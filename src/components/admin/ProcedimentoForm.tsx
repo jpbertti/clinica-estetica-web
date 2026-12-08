@@ -35,9 +35,9 @@ export type ProcedimentoErrors = { nome?: string; categoriaId?: string; preco?: 
 /** Valida os campos obrigatórios e devolve mensagens por campo. */
 export function validateProcedimentoFields(v: ProcedimentoFormValues, t: TFn): ProcedimentoErrors {
   const errors: ProcedimentoErrors = {};
-  if (v.nome.trim().length < 2) errors.nome = t('common.requiredField');
-  if (!v.categoriaId) errors.categoriaId = t('common.requiredField');
-  if (v.preco <= 0) errors.preco = t('common.requiredField');
+  if (v.nome.trim().length < 2) errors.nome = t('comum.requiredField');
+  if (!v.categoriaId) errors.categoriaId = t('comum.requiredField');
+  if (v.preco <= 0) errors.preco = t('comum.requiredField');
   return errors;
 }
 
@@ -89,7 +89,7 @@ export function ProcedimentoForm({
           type="button"
           onClick={() => fileRef.current?.click()}
           className="relative shrink-0"
-          aria-label={t('procf.choosePhoto')}
+          aria-label={t('procedimentoForm.choosePhoto')}
         >
           <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
             {temFoto ? (
@@ -108,9 +108,9 @@ export function ProcedimentoForm({
             onClick={() => fileRef.current?.click()}
             className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
           >
-            {temFoto ? t('form.changePhoto') : t('procf.choosePhoto')}
+            {temFoto ? t('formulario.changePhoto') : t('procedimentoForm.choosePhoto')}
           </button>
-          <p className="text-sm text-ink-muted">{t('form.optional')}</p>
+          <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>
         </div>
         <input
           ref={fileRef}
@@ -122,11 +122,11 @@ export function ProcedimentoForm({
       </div>
 
       <section>
-        <p className="eyebrow">{t('procf.dataEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.dataTitle')}</h2>
+        <p className="eyebrow">{t('procedimentoForm.dataEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procedimentoForm.dataTitle')}</h2>
         <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <Input
-            label={t('procf.name')}
+            label={t('procedimentoForm.name')}
             value={values.nome}
             error={errors?.nome}
             onChange={(e) => {
@@ -134,10 +134,10 @@ export function ProcedimentoForm({
               if (errors?.nome) clearError?.('nome');
             }}
             leftIcon={<Sparkles className="h-4 w-4" />}
-            placeholder={t('procf.namePlaceholder')}
+            placeholder={t('procedimentoForm.namePlaceholder')}
           />
           <div>
-            <label className="label" htmlFor="procf-categoria">{t('procf.category')}</label>
+            <label className="label" htmlFor="procf-categoria">{t('procedimentoForm.category')}</label>
             <select
               id="procf-categoria"
               value={values.categoriaId}
@@ -151,7 +151,7 @@ export function ProcedimentoForm({
                   'border-status-error focus:border-status-error focus:ring-status-error/20'
               )}
             >
-              <option value="">{t('procf.selectDots')}</option>
+              <option value="">{t('procedimentoForm.selectDots')}</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
@@ -164,7 +164,7 @@ export function ProcedimentoForm({
           </div>
           <div>
             <label className="label" htmlFor="procf-descricao">
-              {t('procf.description')} <span className="font-normal text-ink-muted">· {t('form.optional')}</span>
+              {t('procedimentoForm.description')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
             </label>
             <textarea
               id="procf-descricao"
@@ -172,19 +172,19 @@ export function ProcedimentoForm({
               onChange={(e) => update({ descricao: e.target.value })}
               rows={3}
               className="input-field resize-none"
-              placeholder={t('procf.descPlaceholder')}
+              placeholder={t('procedimentoForm.descPlaceholder')}
             />
           </div>
         </div>
       </section>
 
       <section>
-        <p className="eyebrow">{t('procf.priceEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procf.priceDuration')}</h2>
+        <p className="eyebrow">{t('procedimentoForm.priceEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procedimentoForm.priceDuration')}</h2>
         <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <div className="grid grid-cols-2 gap-3">
             <MoneyInput
-              label={t('procf.price')}
+              label={t('procedimentoForm.price')}
               value={values.preco}
               error={errors?.preco}
               onChange={(v) => {
@@ -193,7 +193,7 @@ export function ProcedimentoForm({
               }}
             />
             <div>
-              <label className="label" htmlFor="procf-duracao">{t('procf.duration')}</label>
+              <label className="label" htmlFor="procf-duracao">{t('procedimentoForm.duration')}</label>
               <select
                 id="procf-duracao"
                 value={values.duracaoMinutos}
@@ -209,26 +209,26 @@ export function ProcedimentoForm({
             </div>
           </div>
           <MoneyInput
-            label={t('procf.promoPrice')}
+            label={t('procedimentoForm.promoPrice')}
             value={values.precoPromocional}
             onChange={(v) => update({ precoPromocional: v })}
-            hint={temPromo ? undefined : t('procf.promoHint')}
+            hint={temPromo ? undefined : t('procedimentoForm.promoHint')}
             error={
               values.precoPromocional != null && values.precoPromocional >= values.preco
-                ? t('procf.promoLessThanPrice')
+                ? t('procedimentoForm.promoLessThanPrice')
                 : undefined
             }
           />
           {temPromo && (
             <div className="anim-swap grid grid-cols-2 gap-3">
               <Input
-                label={t('procf.promoStart')}
+                label={t('procedimentoForm.promoStart')}
                 type="date"
                 value={values.dataInicioPromocao ?? ''}
                 onChange={(e) => update({ dataInicioPromocao: e.target.value || null })}
               />
               <Input
-                label={t('procf.promoEnd')}
+                label={t('procedimentoForm.promoEnd')}
                 type="date"
                 value={values.dataFimPromocao ?? ''}
                 onChange={(e) => update({ dataFimPromocao: e.target.value || null })}
@@ -247,8 +247,8 @@ export function ProcedimentoForm({
         className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-primary">{t('procf.activeProcedure')}</p>
-          <p className="text-sm text-ink-muted">{values.ativo ? t('procf.activeOn') : t('procf.activeOff')}</p>
+          <p className="text-base font-semibold text-primary">{t('procedimentoForm.activeProcedure')}</p>
+          <p className="text-sm text-ink-muted">{values.ativo ? t('procedimentoForm.activeOn') : t('procedimentoForm.activeOff')}</p>
         </div>
         <ToggleTrack checked={values.ativo} />
       </button>
@@ -272,11 +272,11 @@ export function buildProcedimentoInitial(model?: ServiceModel | null): Procedime
 }
 
 export function validateProcedimento(v: ProcedimentoFormValues, t: TFn): string | null {
-  if (v.nome.trim().length < 2) return t('procf.invalidName');
-  if (!v.categoriaId) return t('procf.selectCategory');
-  if (v.preco <= 0) return t('procf.priceGtZero');
-  if (v.duracaoMinutos < 5 || v.duracaoMinutos > 720) return t('procf.invalidDuration');
+  if (v.nome.trim().length < 2) return t('procedimentoForm.invalidName');
+  if (!v.categoriaId) return t('procedimentoForm.selectCategory');
+  if (v.preco <= 0) return t('procedimentoForm.priceGtZero');
+  if (v.duracaoMinutos < 5 || v.duracaoMinutos > 720) return t('procedimentoForm.invalidDuration');
   if (v.precoPromocional != null && v.precoPromocional >= v.preco)
-    return t('procf.promoLessThanPrice');
+    return t('procedimentoForm.promoLessThanPrice');
   return null;
 }

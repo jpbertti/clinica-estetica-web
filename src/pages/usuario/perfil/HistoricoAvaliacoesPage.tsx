@@ -26,7 +26,7 @@ export default function HistoricoAvaliacoesPage() {
   });
 
   const formatDate = (iso?: string | null) => {
-    if (!iso) return t('cli.aval.unknownDate');
+    if (!iso) return t('appCliente.aval.unknownDate');
     return dataCurta(iso, lang);
   };
 
@@ -57,7 +57,7 @@ export default function HistoricoAvaliacoesPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('cli.aval.title')} className="mb-0" />
+        <PageHeader back title={t('appCliente.aval.title')} className="mb-0" />
 
         <div className="py-6">
           {loading ? (
@@ -71,7 +71,7 @@ export default function HistoricoAvaliacoesPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<Star />} title={t('cli.aval.empty')} />
+            <EmptyState icon={<Star />} title={t('appCliente.aval.empty')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {items.map((av) => (
@@ -79,10 +79,10 @@ export default function HistoricoAvaliacoesPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-display text-lg font-bold text-primary">
-                        {av.serviceName ?? t('common.procedimento')}
+                        {av.serviceName ?? t('comum.procedimento')}
                       </p>
                       <p className="text-sm text-ink-muted">
-                        {t('cli.aval.ratedOnPrefix')}
+                        {t('appCliente.aval.ratedOnPrefix')}
                         <span className="num">{formatDate(av.criadoEm)}</span>
                       </p>
                       {av.professionalName && <p className="text-sm text-ink-muted">{av.professionalName}</p>}
@@ -107,7 +107,7 @@ export default function HistoricoAvaliacoesPage() {
 
                   {podeEditar(av.criadoEm) && (
                     <button type="button" onClick={() => editar(av)} className="link-action mt-3 text-sm">
-                      {t('ana.edit')}
+                      {t('anamnese.edit')}
                     </button>
                   )}
                 </li>

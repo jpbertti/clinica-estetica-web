@@ -152,7 +152,7 @@ O código é escrito em **português**: variáveis, funções, tipos, campos, co
 
 - **Ficam como estão** os termos do React e das bibliotecas: `useState`, `useEffect`, `props`, `children`, `onClick`, `className`, `queryKey`, `dataKey` e afins. Os hooks próprios seguem o padrão `use` + nome em português (`useEvento`, `useT`).
 - **Código antigo** em inglês passa para o português quando for mexido; não precisa de PR só para renomear.
-- **Chaves de i18n** (`arep.sum.totalRevenue`) não entram nesta regra: elas são revistas no item 7.11 do plano.
+- **Chaves de i18n** seguem `area.item`, com a área por inteiro e em português (`navegacao.dashboard`, `adminRelatorios.sum.totalRevenue`), nunca abreviada (`nav.`, `arep.`). Área nova entra na lista de `src/i18n/namespaces.test.ts`. O item depois do ponto ainda pode estar em inglês e passa para o português quando for mexido.
 - Os exemplos citados na auditoria já foram trocados (`utils/format.ts`: `moeda`, `dataBR`, `mascaraTelefone`, `cpfValido`, …; campos dos relatórios: `receitaTotal`, `ticketMedio`, `taxaAusencia`, …). O teste `src/theme/idioma-identificadores.test.ts` impede que esses nomes voltem.
 
 ---

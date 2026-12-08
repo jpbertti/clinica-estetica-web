@@ -24,9 +24,9 @@ export default function ServicoDetalhesPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<SearchX />}
-        title={t('cli.svc.notFound')}
-        description={t('nf.svcDesc')}
-        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('nf.toServices')}</Button>}
+        title={t('appCliente.svc.notFound')}
+        description={t('naoEncontrado.svcDesc')}
+        action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('naoEncontrado.toServices')}</Button>}
       />
     );
   }
@@ -38,7 +38,7 @@ export default function ServicoDetalhesPage() {
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-7rem)] flex-col md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-6xl">
         <div className="gutter pt-6">
-          <PageHeader back title={t('cli.svc.title')} className="mb-0" />
+          <PageHeader back title={t('appCliente.svc.title')} className="mb-0" />
         </div>
 
         {/* Main card */}
@@ -80,7 +80,7 @@ export default function ServicoDetalhesPage() {
                     <span
                       className="rounded-full px-3 py-1.5 text-xs font-semibold bg-status-error/10 text-status-error"
                     >
-                      {t('cli.svc.offer')}
+                      {t('appCliente.svc.offer')}
                     </span>
                   )}
                 </div>
@@ -96,25 +96,25 @@ export default function ServicoDetalhesPage() {
                 <div className="mt-6 flex flex-col gap-3">
                   <DetailCard
                     icon={<Wallet className="h-5 w-5 text-primary" />}
-                    label={t('cli.svc.investment')}
+                    label={t('appCliente.svc.investment')}
                     value={
                       promo
                         ? moeda(service.precoPromocional!)
                         : moeda(service.preco)
                     }
-                    subtitle={promo ? `${t('cli.svc.fromPrefix')}${moeda(service.preco)}` : undefined}
+                    subtitle={promo ? `${t('appCliente.svc.fromPrefix')}${moeda(service.preco)}` : undefined}
                   />
                   {promo && service.dataInicioPromocao && service.dataFimPromocao && (
                     <DetailCard
                       icon={<CalendarRange className="h-5 w-5 text-primary" />}
-                      label={t('cli.svc.promoPeriod')}
-                      value={`${dataBR(service.dataInicioPromocao, lang)}${t('cli.svc.until')}${dataBR(service.dataFimPromocao, lang)}`}
+                      label={t('appCliente.svc.promoPeriod')}
+                      value={`${dataBR(service.dataInicioPromocao, lang)}${t('appCliente.svc.until')}${dataBR(service.dataFimPromocao, lang)}`}
                     />
                   )}
                   <DetailCard
                     icon={<Clock className="h-5 w-5 text-primary" />}
-                    label={t('cli.svc.duration')}
-                    value={`${service.duracaoMinutos} ${t('cli.svc.minutes')}`}
+                    label={t('appCliente.svc.duration')}
+                    value={`${service.duracaoMinutos} ${t('appCliente.svc.minutes')}`}
                   />
                 </div>
 
@@ -124,12 +124,12 @@ export default function ServicoDetalhesPage() {
                   <h3
                     className="font-display text-xl font-bold text-primary"
                   >
-                    {t('cli.svc.about')}
+                    {t('appCliente.svc.about')}
                   </h3>
                   <p
                     className="mt-3 text-base leading-relaxed text-ink-light"
                   >
-                    {service.descricao ?? t('cli.svc.noDesc')}
+                    {service.descricao ?? t('appCliente.svc.noDesc')}
                   </p>
                 </div>
 
@@ -138,7 +138,7 @@ export default function ServicoDetalhesPage() {
                   onClick={() => navigate(`${prefix}/agendamento`, { state: { service } })}
                   className="inline-flex items-center justify-center mt-8 hidden w-full rounded-xl h-12 text-base font-semibold text-white lg:inline-flex bg-primary"
                 >
-                  {t('cli.svc.bookNow')}
+                  {t('appCliente.svc.bookNow')}
                 </button>
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function ServicoDetalhesPage() {
             onClick={() => navigate(`${prefix}/agendamento`, { state: { service } })}
             className="inline-flex items-center justify-center w-full rounded-xl h-12 text-base font-semibold text-white bg-primary"
           >
-            {t('cli.svc.bookNow')}
+            {t('appCliente.svc.bookNow')}
           </button>
         </StickyActionBar>
 

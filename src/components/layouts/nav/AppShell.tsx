@@ -62,7 +62,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh bg-bg">
-      <a href="#conteudo" className="skip-link">{t('common.skipToContent')}</a>
+      <a href="#conteudo" className="skip-link">{t('comum.skipToContent')}</a>
       <SideNav items={menu} marca={marca} onSair={onSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">

@@ -121,7 +121,7 @@ export default function ClinicasListPage() {
 
   const buscarPorProximidade = () => {
     if (!('geolocation' in navigator)) {
-      toast.error(t('home.geoUnsupported'));
+      toast.error(t('listaClinicas.geoUnsupported'));
       return;
     }
     setLocalizando(true);
@@ -144,7 +144,7 @@ export default function ClinicasListPage() {
           setDistancias(map);
           setOrdenarProximidade(true);
           if (Object.keys(map).length === 0) {
-            toast.error(t('home.geoNoDistance'));
+            toast.error(t('listaClinicas.geoNoDistance'));
           }
         } finally {
           setLocalizando(false);
@@ -154,8 +154,8 @@ export default function ClinicasListPage() {
         setLocalizando(false);
         toast.error(
           err.code === err.PERMISSION_DENIED
-            ? t('home.geoDenied')
-            : t('home.geoFail')
+            ? t('listaClinicas.geoDenied')
+            : t('listaClinicas.geoFail')
         );
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -190,14 +190,14 @@ export default function ClinicasListPage() {
   };
 
   const saudacao = isAuthenticated && primeiroNome(userNome)
-    ? `${t('prof.home.hello')}, ${primeiroNome(userNome)}`
-    : t('home.findClinic');
+    ? `${t('profissional.home.hello')}, ${primeiroNome(userNome)}`
+    : t('listaClinicas.findClinic');
 
   const contagem = ordenarProximidade
-    ? t('home.sortedShort')
+    ? t('listaClinicas.sortedShort')
     : displayed.length === 1
-      ? t('home.countOne')
-      : t('home.countMany', { n: displayed.length });
+      ? t('listaClinicas.countOne')
+      : t('listaClinicas.countMany', { n: displayed.length });
 
   // Toque em "Perto de mim" já ordenado volta para a ordem padrão.
   const alternarProximidade = () => {
@@ -212,7 +212,7 @@ export default function ClinicasListPage() {
         <header>
           <p className="eyebrow">{hojeExtenso(lang)}</p>
           <h1 className="mt-1 font-display text-3xl font-bold leading-tight text-primary md:text-4xl">{saudacao}</h1>
-          <p className="mt-1 text-base text-ink-muted">{t('home.subtitle')}</p>
+          <p className="mt-1 text-base text-ink-muted">{t('listaClinicas.subtitle')}</p>
         </header>
 
         {isAuthenticated && <PedidosVinculoCard />}
@@ -220,8 +220,8 @@ export default function ClinicasListPage() {
         <div className="space-y-3">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder={t('home.searchPlaceholder')}
-            aria-label={t('home.searchPlaceholder')}
+            placeholder={t('listaClinicas.searchPlaceholder')}
+            aria-label={t('listaClinicas.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -246,7 +246,7 @@ export default function ClinicasListPage() {
               ) : (
                 <Navigation className="h-4 w-4" aria-hidden />
               )}
-              {localizando ? t('home.locating') : t('home.nearMe')}
+              {localizando ? t('listaClinicas.locating') : t('listaClinicas.nearMe')}
             </button>
           </div>
         </div>
@@ -279,7 +279,7 @@ export default function ClinicasListPage() {
         ) : displayed.length === 0 ? (
           <EmptyState
             icon={<Building2 />}
-            title={search.trim() ? t('home.noneFound') : t('home.noneAvailable')}
+            title={search.trim() ? t('listaClinicas.noneFound') : t('listaClinicas.noneAvailable')}
           />
         ) : (
           <>
@@ -335,7 +335,7 @@ function Endereco({
             </>
           )
         ) : (
-          <span className="block">{t('home.noAddress')}</span>
+          <span className="block">{t('listaClinicas.noAddress')}</span>
         )}
         {distanciaKm != null && (
           <span className="num mt-0.5 block font-semibold text-ink">{formatDistance(distanciaKm)}</span>

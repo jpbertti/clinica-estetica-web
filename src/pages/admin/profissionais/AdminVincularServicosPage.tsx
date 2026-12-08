@@ -40,7 +40,7 @@ export default function AdminVincularServicosPage() {
           if (atual) setProf(atual);
         }
         if (!atual) {
-          toast.error(t('proff.notFound'));
+          toast.error(t('profissionalForm.notFound'));
           navigate('/admin/profissionais');
           return;
         }
@@ -52,7 +52,7 @@ export default function AdminVincularServicosPage() {
         setServices(all);
         setLinkedIds(new Set(linked));
       } catch (e) {
-        toast.error(humanizeError(e, t('vinc.loadServicesError')));
+        toast.error(humanizeError(e, t('vincular.loadServicesError')));
       } finally {
         setLoading(false);
       }
@@ -70,10 +70,10 @@ export default function AdminVincularServicosPage() {
           await adminLogRepo.log(userId, 'Vincular Serviços', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'serviço vinculado' : 'serviços vinculados'}.`);
         } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'adminLog.vincularServicos' }); }
       }
-      toast.success(t('vinc.servicesLinked'));
+      toast.success(t('vincular.servicesLinked'));
       navigate(-1);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -81,7 +81,7 @@ export default function AdminVincularServicosPage() {
 
   return (
     <VincularLista
-      titulo={t('vinc.servicesTitle')}
+      titulo={t('vincular.servicesTitle')}
       profNome={prof?.nomeCompleto ?? ''}
       loading={loading}
       itens={services.map((s) => ({
@@ -93,11 +93,11 @@ export default function AdminVincularServicosPage() {
       icone={<Sparkles />}
       selecionados={linkedIds}
       onChange={setLinkedIds}
-      buscaPlaceholder={t('pacf.searchService')}
-      semItens={t('vinc.noServices')}
-      semResultado={t('promo.noServiceFound')}
-      nomeUm={t('vinc.service1')}
-      nomeVarios={t('vinc.serviceN')}
+      buscaPlaceholder={t('pacoteForm.searchService')}
+      semItens={t('vincular.noServices')}
+      semResultado={t('promocoes.noServiceFound')}
+      nomeUm={t('vincular.service1')}
+      nomeVarios={t('vincular.serviceN')}
       saving={saving}
       onSave={handleSave}
       onCancel={() => navigate(-1)}

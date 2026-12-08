@@ -49,14 +49,14 @@ const PERIODS: Period[] = [
 ];
 
 const PERIOD_KEY: Record<Period, string> = {
-  'Hoje': 'dash.period.hoje',
-  'Últimos 7 dias': 'dash.period.7',
-  'Últimos 30 dias': 'dash.period.30',
-  'Mês Atual': 'dash.period.mesAtual',
-  'Mês Passado': 'dash.period.mesPassado',
-  'Ano Atual': 'dash.period.anoAtual',
-  'Todo o período': 'dash.period.todo',
-  'Personalizado': 'dash.period.custom',
+  'Hoje': 'painel.period.hoje',
+  'Últimos 7 dias': 'painel.period.7',
+  'Últimos 30 dias': 'painel.period.30',
+  'Mês Atual': 'painel.period.mesAtual',
+  'Mês Passado': 'painel.period.mesPassado',
+  'Ano Atual': 'painel.period.anoAtual',
+  'Todo o período': 'painel.period.todo',
+  'Personalizado': 'painel.period.custom',
 };
 
 function rangeFor(period: Period, customStart?: string, customEnd?: string): { start: Date; end: Date } {
@@ -183,7 +183,7 @@ export default function AdminDashboardPage() {
           ))}
           {period === 'Personalizado' && (
             <div className="border-t border-divider px-3 py-2">
-              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.de')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('periodo.de')}</label>
               <input
                 type="date"
                 value={customStart}
@@ -191,7 +191,7 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setCustomStart(e.target.value)}
                 className="input-field mb-2"
               />
-              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('period.ate')}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-muted">{t('periodo.ate')}</label>
               <input
                 type="date"
                 value={customEnd}
@@ -208,7 +208,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div>
-      <PageHeader title={t('nav.painel')} actions={periodPicker} />
+      <PageHeader title={t('navegacao.painel')} actions={periodPicker} />
 
       {loading ? (
         <Loading variant="painel" />
@@ -228,14 +228,14 @@ export default function AdminDashboardPage() {
                   onClick={() => goDetail('fat_total')}
                   className="block w-full rounded-xl px-3 pb-3 pt-3 text-left transition hover:bg-white/5"
                 >
-                  <span className="text-xs font-medium text-accent-bright">{t('dash.revenue')}</span>
+                  <span className="text-xs font-medium text-accent-bright">{t('painel.revenue')}</span>
                   <span key={stats?.faturamento} className="anim-swap num mt-1 block text-3xl font-bold leading-tight text-white lg:text-4xl">
                     {moeda(stats?.faturamento ?? 0)}
                   </span>
                 </button>
                 <div className="grid grid-cols-2 border-t border-white/10 pt-1">
-                  <RevenuePart label={t('nav.servicos')} value={moeda(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
-                  <RevenuePart label={t('dash.products')} value={moeda(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+                  <RevenuePart label={t('navegacao.servicos')} value={moeda(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
+                  <RevenuePart label={t('painel.products')} value={moeda(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
                 </div>
               </div>
 
@@ -244,33 +244,33 @@ export default function AdminDashboardPage() {
             </div>
 
             <section className="order-3">
-              <p className="eyebrow">{t('dash.inPeriod')}</p>
-              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.indicators')}</h2>
+              <p className="eyebrow">{t('painel.inPeriod')}</p>
+              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.indicators')}</h2>
               <div className="anim-stagger grid grid-cols-3 gap-3">
-                <StatTile label={t('dash.appts')} value={stats?.totalAtendimentos} onClick={() => goDetail('atendimentos')} />
-                <StatTile label={t('dash.confirmed')} value={stats?.confirmados} onClick={() => goDetail('confirmados')} />
-                <StatTile label={t('dash.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
-                <StatTile label={t('dash.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
-                <StatTile label={t('dash.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
-                <StatTile label={t('dash.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
-                <StatTile label={t('dash.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
-                <StatTile label={t('dash.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
-                <StatTile label={t('dash.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
+                <StatTile label={t('painel.appts')} value={stats?.totalAtendimentos} onClick={() => goDetail('atendimentos')} />
+                <StatTile label={t('painel.confirmed')} value={stats?.confirmados} onClick={() => goDetail('confirmados')} />
+                <StatTile label={t('painel.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
+                <StatTile label={t('painel.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
+                <StatTile label={t('painel.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
+                <StatTile label={t('painel.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
+                <StatTile label={t('painel.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
+                <StatTile label={t('painel.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
+                <StatTile label={t('painel.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
               </div>
             </section>
 
             <section className="order-5">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
-                  <p className="eyebrow">{t('dash.latest')}</p>
-                  <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('dash.recentActivities')}</h2>
+                  <p className="eyebrow">{t('painel.latest')}</p>
+                  <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('painel.recentActivities')}</h2>
                 </div>
                 <button type="button" onClick={() => navigate('/admin/atividades')} className="link-action text-sm">
-                  {t('dash.viewAll')}
+                  {t('painel.viewAll')}
                 </button>
               </div>
               {activities.length === 0 ? (
-                <EmptyState variant="compact" title={t('dash.noActivity')} />
+                <EmptyState variant="compact" title={t('painel.noActivity')} />
               ) : (
                 <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
                   {activities.slice(0, 3).map((a) => (
@@ -290,15 +290,15 @@ export default function AdminDashboardPage() {
             )}
 
             <section className="order-4">
-              <p className="eyebrow">{t('dash.shortcuts')}</p>
-              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('dash.quickActions')}</h2>
+              <p className="eyebrow">{t('painel.shortcuts')}</p>
+              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.quickActions')}</h2>
               <div className="grid grid-cols-3 gap-3">
-                <ActionTile icon={<CalendarPlus />} title={t('dash.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
-                <ActionTile icon={<ShoppingBag />} title={t('dash.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
-                <ActionTile icon={<UserPlus />} title={t('dash.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
-                <ActionTile icon={<Wallet />} title={t('dash.viewCash')} onClick={() => navigate('/admin/caixa')} />
-                <ActionTile icon={<BarChart3 />} title={t('dash.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
-                <ActionTile icon={<Settings />} title={t('nav.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
+                <ActionTile icon={<CalendarPlus />} title={t('painel.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+                <ActionTile icon={<ShoppingBag />} title={t('painel.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+                <ActionTile icon={<UserPlus />} title={t('painel.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+                <ActionTile icon={<Wallet />} title={t('painel.viewCash')} onClick={() => navigate('/admin/caixa')} />
+                <ActionTile icon={<BarChart3 />} title={t('painel.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+                <ActionTile icon={<Settings />} title={t('navegacao.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
               </div>
             </section>
           </aside>
@@ -362,7 +362,7 @@ function ActionTile({ icon, title, onClick }: { icon: React.ReactNode; title: st
 function relativeTime(d: Date, t: (k: string) => string) {
   const now = Date.now();
   const diff = Math.floor((now - d.getTime()) / 60_000);
-  if (diff < 60) return `${Math.max(diff, 0)} ${t('dash.minAgo')}`;
-  if (diff < 60 * 24) return `${Math.floor(diff / 60)} ${t('dash.hourAgo')}`;
+  if (diff < 60) return `${Math.max(diff, 0)} ${t('painel.minAgo')}`;
+  if (diff < 60 * 24) return `${Math.floor(diff / 60)} ${t('painel.hourAgo')}`;
   return `${diaMes(d)} ${horaMin(d)}`;
 }

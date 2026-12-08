@@ -22,13 +22,13 @@ export function AppointmentsList({
 }) {
   const t = useT();
   if (appointments.length === 0)
-    return <EmptyState icon={<Calendar className="h-10 w-10" />} title={t('clidet.noAppts')} />;
+    return <EmptyState icon={<Calendar className="h-10 w-10" />} title={t('clienteDetalhe.noAppts')} />;
   return (
     <section>
       <p className="eyebrow">
         {appointments.length === 1 ? t('agenda.countOne') : t('agenda.countMany', { n: appointments.length })}
       </p>
-      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clidet.history')}</h2>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clienteDetalhe.history')}</h2>
       <ul className="anim-stagger divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
         {appointments.map((a) => {
           const pi = getPaymentInfo(a);
@@ -36,7 +36,7 @@ export function AppointmentsList({
           return (
             <li key={a.id} className="flex items-start gap-3 px-4 py-4">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-primary">{a.servicoNome ?? t('common.servico')}</p>
+                <p className="truncate text-base font-semibold text-primary">{a.servicoNome ?? t('comum.servico')}</p>
                 <p className="mt-1 truncate text-sm text-ink-muted">
                   <span className="num">{dataBR(a.dataHora)} · {horaBR(a.dataHora)}</span>
                   {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
@@ -45,11 +45,11 @@ export function AppointmentsList({
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge tone={tomStatusAgendamento(a.status)}>{statusLabel(t, a.status)}</Badge>
                     {pi.isPaid && !blocked ? (
-                      <Badge tone="success">{t('clidet.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                      <Badge tone="success">{t('clienteDetalhe.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
                     ) : pi.isSinal && !blocked ? (
-                      <Badge tone="warning">{t('clidet.sinalBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                      <Badge tone="warning">{t('clienteDetalhe.sinalBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
                     ) : (
-                      <Badge tone="neutral">{t('clidet.unpaidBadge')}</Badge>
+                      <Badge tone="neutral">{t('clienteDetalhe.unpaidBadge')}</Badge>
                     )}
                   </div>
                   {a.valorTotal != null && (
@@ -58,7 +58,7 @@ export function AppointmentsList({
                 </div>
                 {pi.isSinal && !blocked && (
                   <p className="mt-1 text-sm text-ink-muted">
-                    {t('clidet.paid')} <span className="num">{moeda(pi.paidAmount)}</span> · {t('clidet.remaining')}{' '}
+                    {t('clienteDetalhe.paid')} <span className="num">{moeda(pi.paidAmount)}</span> · {t('clienteDetalhe.remaining')}{' '}
                     <span className="num">{moeda(pi.remaining)}</span>
                   </p>
                 )}
@@ -66,8 +66,8 @@ export function AppointmentsList({
               <button
                 type="button"
                 onClick={() => onAction(a)}
-                aria-label={t('common.acoes')}
-                title={t('common.acoes')}
+                aria-label={t('comum.acoes')}
+                title={t('comum.acoes')}
                 className="icon-btn shrink-0"
               >
                 <MoreVertical className="h-4 w-4" />
@@ -83,7 +83,7 @@ export function AppointmentsList({
 export function ProductsList({ products, onOpenDetail }: { products: CompraCliente[]; onOpenDetail: (p: CompraCliente) => void }) {
   const t = useT();
   if (products.length === 0)
-    return <EmptyState icon={<ShoppingBag className="h-10 w-10" />} title={t('clidet.noProducts')} />;
+    return <EmptyState icon={<ShoppingBag className="h-10 w-10" />} title={t('clienteDetalhe.noProducts')} />;
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">
@@ -104,7 +104,7 @@ export function ProductsList({ products, onOpenDetail }: { products: CompraClien
               </div>
               <div className="flex-1 min-w-0">
                 <p className="truncate text-base font-semibold text-primary">
-                  {p.produtos?.nome ?? t('common.produto')}
+                  {p.produtos?.nome ?? t('comum.produto')}
                 </p>
                 <p className="text-xs text-ink-muted">
                   {p.quantidade ?? 1}× · {dataBR(p.criado_em)}
@@ -128,7 +128,7 @@ export function PackagesList({
 }) {
   const t = useT();
   if (packages.length === 0)
-    return <EmptyState icon={<Layers className="h-10 w-10" />} title={t('clidet.noPackages')} />;
+    return <EmptyState icon={<Layers className="h-10 w-10" />} title={t('clienteDetalhe.noPackages')} />;
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {packages.map((pkg) => {
@@ -137,12 +137,12 @@ export function PackagesList({
           <Card key={pkg.id}>
             <div className="flex items-start justify-between gap-2">
               <p className="text-base font-semibold text-primary">
-                {pkg.template?.titulo ?? t('clidet.pkgFallback')}
+                {pkg.template?.titulo ?? t('clienteDetalhe.pkgFallback')}
               </p>
               <Badge tone={situacaoPacote(pkg.status).tom}>{t(situacaoPacote(pkg.status).chave)}</Badge>
             </div>
             <p className="mt-2 text-xs text-ink-muted">
-              {(pkg.sessoesRealizadas ?? 0)}/{pkg.sessoesTotais} {t('clidet.sessionsDone')}
+              {(pkg.sessoesRealizadas ?? 0)}/{pkg.sessoesTotais} {t('clienteDetalhe.sessionsDone')}
             </p>
             <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-divider">
               <div
@@ -152,18 +152,18 @@ export function PackagesList({
             </div>
             <p className="mt-2 text-xs font-bold">
               {pkg.pago || pkg.caixaId ? (
-                <span className="text-status-success">{t('clidet.paidBadge')}</span>
+                <span className="text-status-success">{t('clienteDetalhe.paidBadge')}</span>
               ) : pkg.status === 'cancelado' ? (
                 <span className="text-ink-muted">{t('status.cancelado')}</span>
               ) : (
-                <span className="text-status-error">{t('clidet.unpaidBadge')}</span>
+                <span className="text-status-error">{t('clienteDetalhe.unpaidBadge')}</span>
               )}
             </p>
             <div className="mt-2 flex items-center justify-between">
-              <p className="text-xs text-ink-muted">{t('clidet.contractedOn')} {dataBR(pkg.dataContratacao)}</p>
+              <p className="text-xs text-ink-muted">{t('clienteDetalhe.contractedOn')} {dataBR(pkg.dataContratacao)}</p>
               {pkg.status !== 'cancelado' && (
                 <Button variant="text" size="sm" onClick={() => onOpenDetail(pkg)}>
-                  {t('common.verDetalhes')}
+                  {t('comum.verDetalhes')}
                 </Button>
               )}
             </div>
@@ -183,7 +183,7 @@ export function EvaluationsList({
 }) {
   const t = useT();
   if (evaluations.length === 0)
-    return <EmptyState icon={<Star className="h-10 w-10" />} title={t('clidet.noEvaluations')} />;
+    return <EmptyState icon={<Star className="h-10 w-10" />} title={t('clienteDetalhe.noEvaluations')} />;
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">
@@ -195,7 +195,7 @@ export function EvaluationsList({
             >
               <div className="flex-1 min-w-0">
                 <p className="truncate text-base font-semibold text-primary">
-                  {ev.serviceName ?? t('common.servico')}
+                  {ev.serviceName ?? t('comum.servico')}
                 </p>
                 <div className="mt-1 flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((i) => (

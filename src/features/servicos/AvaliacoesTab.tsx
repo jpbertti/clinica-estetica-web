@@ -34,7 +34,7 @@ export function AvaliacoesTab({
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       <h2 className="font-display text-2xl font-bold md:text-3xl text-primary">
-        {t('cli.svcs.tabReviews')}
+        {t('appCliente.svcs.tabReviews')}
       </h2>
       {avaliacoes.length > 0 && (
         <div className="mt-2 flex items-center gap-2">
@@ -43,7 +43,7 @@ export function AvaliacoesTab({
           </span>
           <Stars nota={Math.round(media)} />
           <span className="text-sm text-ink-muted">
-            ({avaliacoes.length} {avaliacoes.length === 1 ? t('cli.svcs.reviewSingular') : t('cli.svcs.reviewPlural')})
+            ({avaliacoes.length} {avaliacoes.length === 1 ? t('appCliente.svcs.reviewSingular') : t('appCliente.svcs.reviewPlural')})
           </span>
         </div>
       )}
@@ -55,7 +55,7 @@ export function AvaliacoesTab({
           ))
         ) : avaliacoes.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
-            {t('cli.svcs.noReviews')}
+            {t('appCliente.svcs.noReviews')}
           </p>
         ) : (
           avaliacoes.map((a) => (
@@ -75,7 +75,7 @@ export function AvaliacoesTab({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="font-display text-sm font-bold text-primary">
-                      {a.clientName ?? t('common.cliente')}
+                      {a.clientName ?? t('comum.cliente')}
                     </p>
                     {a.criadoEm && (
                       <span className="text-xs text-ink-muted">

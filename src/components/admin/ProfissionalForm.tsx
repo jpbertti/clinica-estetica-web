@@ -82,7 +82,7 @@ export function ProfissionalForm({
           type="button"
           onClick={() => fileRef.current?.click()}
           className="relative shrink-0"
-          aria-label={t('cliadd.choosePhoto')}
+          aria-label={t('clienteNovo.choosePhoto')}
         >
           <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-soft-green">
             {avatarPreview ? (
@@ -104,9 +104,9 @@ export function ProfissionalForm({
             onClick={() => fileRef.current?.click()}
             className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
           >
-            {avatarPreview ? t('form.changePhoto') : t('cliadd.choosePhoto')}
+            {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
           </button>
-          {mode === 'add' && <p className="text-sm text-ink-muted">{t('form.optional')}</p>}
+          {mode === 'add' && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
         </div>
         <input
           ref={fileRef}
@@ -118,28 +118,28 @@ export function ProfissionalForm({
       </div>
 
       <section>
-        <p className="eyebrow">{t('proff.dataEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('prof.perfil.personalData')}</h2>
+        <p className="eyebrow">{t('profissionalForm.dataEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissional.perfil.personalData')}</h2>
         <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <Input
-            label={t('prof.perfil.fullName')}
+            label={t('profissional.perfil.fullName')}
             value={values.nomeCompleto}
             autoComplete="name"
             onChange={(e) => update({ nomeCompleto: e.target.value })}
-            placeholder={t('proff.namePlaceholder')}
+            placeholder={t('profissionalForm.namePlaceholder')}
             leftIcon={<UserIcon className="h-4 w-4" />}
             error={errors?.nomeCompleto}
           />
           <Input
-            label={t('prof.perfil.role')}
+            label={t('profissional.perfil.role')}
             value={values.cargo}
             onChange={(e) => update({ cargo: e.target.value })}
             leftIcon={<Briefcase className="h-4 w-4" />}
-            placeholder={t('proff.rolePlaceholder')}
+            placeholder={t('profissionalForm.rolePlaceholder')}
             error={errors?.cargo}
           />
           <Input
-            label={t('prof.perfil.phone')}
+            label={t('profissional.perfil.phone')}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -153,25 +153,25 @@ export function ProfissionalForm({
       </section>
 
       <section>
-        <p className="eyebrow">{t('proff.accessEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.accessTitle')}</h2>
+        <p className="eyebrow">{t('profissionalForm.accessEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissionalForm.accessTitle')}</h2>
         <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
           <Input
-            label={t('proff.corporateEmail')}
+            label={t('profissionalForm.corporateEmail')}
             type="email"
             inputMode="email"
             autoComplete="email"
             value={values.email}
             onChange={(e) => update({ email: e.target.value })}
-            placeholder={t('proff.emailPlaceholder')}
+            placeholder={t('profissionalForm.emailPlaceholder')}
             leftIcon={<Mail className="h-4 w-4" />}
             disabled={emailReadonly}
-            hint={emailReadonly ? t('proff.emailReadonly') : undefined}
+            hint={emailReadonly ? t('profissionalForm.emailReadonly') : undefined}
             error={errors?.email}
           />
           {mode === 'add' && (
             <Input
-              label={t('cliadd.accessPassword')}
+              label={t('clienteNovo.accessPassword')}
               type={showPwd ? 'text' : 'password'}
               autoComplete="new-password"
               value={values.password ?? ''}
@@ -181,7 +181,7 @@ export function ProfissionalForm({
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  aria-label={showPwd ? t('proff.hidePwd') : t('proff.showPwd')}
+                  aria-label={showPwd ? t('profissionalForm.hidePwd') : t('profissionalForm.showPwd')}
                   className="pointer-events-auto text-ink-muted"
                 >
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -191,7 +191,7 @@ export function ProfissionalForm({
             />
           )}
           <div>
-            <label className="label" htmlFor="proff-tipo">{t('proff.permissionLevel')}</label>
+            <label className="label" htmlFor="proff-tipo">{t('profissionalForm.permissionLevel')}</label>
             <select
               id="proff-tipo"
               value={values.tipo}
@@ -199,22 +199,22 @@ export function ProfissionalForm({
               className="input-field"
               disabled={lockTipoIfAdmin}
             >
-              <option value="profissional">{t('common.profissional')}</option>
+              <option value="profissional">{t('comum.profissional')}</option>
               <option value="admin">{t('papel.admin')}</option>
             </select>
             {lockTipoIfAdmin && (
-              <p className="mt-1 text-xs text-ink-muted">{t('proff.cantDemoteSelf')}</p>
+              <p className="mt-1 text-xs text-ink-muted">{t('profissionalForm.cantDemoteSelf')}</p>
             )}
           </div>
         </div>
       </section>
 
       <section>
-        <p className="eyebrow">{t('proff.commEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.commTitle')}</h2>
+        <p className="eyebrow">{t('profissionalForm.commEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissionalForm.commTitle')}</h2>
         <div className="grid grid-cols-2 gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
           <Input
-            label={t('proff.commissionAgenda')}
+            label={t('profissionalForm.commissionAgenda')}
             type="text"
             inputMode="numeric"
             className="num"
@@ -227,7 +227,7 @@ export function ProfissionalForm({
             rightIcon={<Percent className="h-4 w-4" />}
           />
           <Input
-            label={t('proff.commissionProducts')}
+            label={t('profissionalForm.commissionProducts')}
             type="text"
             inputMode="numeric"
             className="num"
@@ -243,16 +243,16 @@ export function ProfissionalForm({
       </section>
 
       <section>
-        <p className="eyebrow">{t('cliadd.notesEyebrow')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('proff.internalNotes')}</h2>
+        <p className="eyebrow">{t('clienteNovo.notesEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissionalForm.internalNotes')}</h2>
         <div className="rounded-2xl bg-bg-card p-4 shadow-card">
           <textarea
             value={values.observacoesInternas}
             onChange={(e) => update({ observacoesInternas: e.target.value })}
             rows={3}
-            aria-label={t('proff.internalNotes')}
+            aria-label={t('profissionalForm.internalNotes')}
             className="input-field resize-none"
-            placeholder={t('proff.notesPlaceholder')}
+            placeholder={t('profissionalForm.notesPlaceholder')}
           />
         </div>
       </section>
@@ -266,8 +266,8 @@ export function ProfissionalForm({
         className="flex w-full items-center gap-3 rounded-2xl bg-bg-card p-4 text-left shadow-card"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-primary">{t('proff.activeProfessional')}</p>
-          <p className="text-sm text-ink-muted">{values.ativo ? t('proff.activeOn') : t('proff.inactiveHint')}</p>
+          <p className="text-base font-semibold text-primary">{t('profissionalForm.activeProfessional')}</p>
+          <p className="text-sm text-ink-muted">{values.ativo ? t('profissionalForm.activeOn') : t('profissionalForm.inactiveHint')}</p>
         </div>
         <ToggleTrack checked={values.ativo} />
       </button>

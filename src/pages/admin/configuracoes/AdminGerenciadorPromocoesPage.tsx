@@ -82,7 +82,7 @@ export default function AdminGerenciadorPromocoesPage() {
       setPacotes(pkgs);
       setPendingDeletions(new Set());
     } catch (e) {
-      toast.error(humanizeError(e, t('promo.loadError')));
+      toast.error(humanizeError(e, t('promocoes.loadError')));
     } finally {
       setLoading(false);
     }
@@ -100,7 +100,7 @@ export default function AdminGerenciadorPromocoesPage() {
     setPromos((prev) => [
       ...prev,
       {
-        titulo: t('promo.newDefault'),
+        titulo: t('promocoes.newDefault'),
         subtitulo: '',
         imagemUrl: '',
         ordem: prev.length + 1,
@@ -132,7 +132,7 @@ export default function AdminGerenciadorPromocoesPage() {
   const pickImage = async (idx: number, file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     const reader = new FileReader();
@@ -178,10 +178,10 @@ export default function AdminGerenciadorPromocoesPage() {
           ativo: p.ativo,
         });
       }
-      toast.success(t('promo.saved'));
+      toast.success(t('promocoes.saved'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -189,15 +189,15 @@ export default function AdminGerenciadorPromocoesPage() {
 
   if (loading) return <Loading />;
 
-  const novoLabel = t('promo.newBanner');
+  const novoLabel = t('promocoes.newBanner');
   const temAlteracao = pendingDeletions.size > 0 || promos.some((p) => p._dirty || p._new);
 
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back="/admin/configuracoes"
-        title={t('promo.title')}
-        subtitle={t('promo.subtitle')}
+        title={t('promocoes.title')}
+        subtitle={t('promocoes.subtitle')}
         actions={
           <>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo} className="sm:hidden" aria-label={novoLabel}>
@@ -213,8 +213,8 @@ export default function AdminGerenciadorPromocoesPage() {
       {promos.length === 0 ? (
         <EmptyState
           icon={<Tag />}
-          title={t('promo.none')}
-          description={t('promo.noneDesc')}
+          title={t('promocoes.none')}
+          description={t('promocoes.noneDesc')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
               {novoLabel}
@@ -223,9 +223,9 @@ export default function AdminGerenciadorPromocoesPage() {
         />
       ) : (
         <section>
-          <p className="eyebrow">{t('promo.eyebrowList')}</p>
+          <p className="eyebrow">{t('promocoes.eyebrowList')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-            {promos.length === 1 ? t('promo.countOne') : t('promo.countMany', { n: promos.length })}
+            {promos.length === 1 ? t('promocoes.countOne') : t('promocoes.countMany', { n: promos.length })}
           </h2>
           <div className="flex flex-col gap-6">
             {promos.map((p, idx) => (
@@ -248,10 +248,10 @@ export default function AdminGerenciadorPromocoesPage() {
       {(promos.length > 0 || pendingDeletions.size > 0) && (
         <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSaveAll} loading={saving} disabled={!temAlteracao}>
-            {t('common.saveChanges')}
+            {t('comum.saveChanges')}
           </Button>
         </StickyActionBar>
       )}
@@ -274,10 +274,10 @@ export default function AdminGerenciadorPromocoesPage() {
 
       <ConfirmDialog
         open={deleteIndex !== null}
-        title={t('promo.removeTitle')}
-        message={t('promo.removeMsg')}
+        title={t('promocoes.removeTitle')}
+        message={t('promocoes.removeMsg')}
         variant="danger"
-        confirmLabel={t('common.remover')}
+        confirmLabel={t('comum.remover')}
         onConfirm={() => {
           if (deleteIndex !== null) removePromo(deleteIndex);
           setDeleteIndex(null);
@@ -325,7 +325,7 @@ function PromoEditor({
   const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const vinculoNome = promo.servicoNome ?? promo.pacoteNome;
-  const imagemLabel = promo.imagemUrl ? t('promo.changeImage') : t('promo.addImage');
+  const imagemLabel = promo.imagemUrl ? t('promocoes.changeImage') : t('promocoes.addImage');
 
   return (
     <article className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -346,7 +346,7 @@ function PromoEditor({
         )}
         {!promo.ativo && (
           <span className="absolute left-3 top-3 rounded-full bg-bg-card px-3 py-1 text-xs font-semibold text-ink-muted shadow-card">
-            {t('promo.hidden')}
+            {t('promocoes.hidden')}
           </span>
         )}
         <button
@@ -369,14 +369,14 @@ function PromoEditor({
 
       <div className="flex flex-col gap-4 p-4">
         <div className="flex items-center gap-1">
-          <p className="eyebrow flex-1">{t('promo.bannerN', { n: index + 1 })}</p>
+          <p className="eyebrow flex-1">{t('promocoes.bannerN', { n: index + 1 })}</p>
           <button
             type="button"
             onClick={() => onMove(-1)}
             disabled={index === 0}
             className="icon-btn disabled:opacity-30"
-            aria-label={t('promo.moveUp')}
-            title={t('promo.moveUp')}
+            aria-label={t('promocoes.moveUp')}
+            title={t('promocoes.moveUp')}
           >
             <ArrowUp className="h-5 w-5" />
           </button>
@@ -385,8 +385,8 @@ function PromoEditor({
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             className="icon-btn disabled:opacity-30"
-            aria-label={t('promo.moveDown')}
-            title={t('promo.moveDown')}
+            aria-label={t('promocoes.moveDown')}
+            title={t('promocoes.moveDown')}
           >
             <ArrowDown className="h-5 w-5" />
           </button>
@@ -394,23 +394,23 @@ function PromoEditor({
             type="button"
             onClick={onRemove}
             className="icon-btn text-status-error hover:text-status-error"
-            aria-label={t('common.remover')}
-            title={t('common.remover')}
+            aria-label={t('comum.remover')}
+            title={t('comum.remover')}
           >
             <Trash2 className="h-5 w-5" />
           </button>
         </div>
 
-        <Input label={t('promo.titleLabel')} value={promo.titulo} onChange={(e) => onChange({ titulo: e.target.value })} />
+        <Input label={t('promocoes.titleLabel')} value={promo.titulo} onChange={(e) => onChange({ titulo: e.target.value })} />
         <Input
-          label={t('promo.subtitleLabel')}
+          label={t('promocoes.subtitleLabel')}
           value={promo.subtitulo}
           onChange={(e) => onChange({ subtitulo: e.target.value })}
-          placeholder={t('promo.subtitlePlaceholder')}
+          placeholder={t('promocoes.subtitlePlaceholder')}
         />
 
         <div>
-          <p className="label">{t('promo.link')}</p>
+          <p className="label">{t('promocoes.link')}</p>
           <button
             type="button"
             onClick={onLink}
@@ -423,12 +423,12 @@ function PromoEditor({
               {vinculoNome ? (
                 <>
                   <span className="block text-xs text-ink-muted">
-                    {promo.servicoNome ? t('common.servico') : t('clidet.pkgFallback')}
+                    {promo.servicoNome ? t('comum.servico') : t('clienteDetalhe.pkgFallback')}
                   </span>
                   <span className="block truncate font-semibold text-ink">{vinculoNome}</span>
                 </>
               ) : (
-                <span className="block text-sm text-ink-muted">{t('promo.clickToLink')}</span>
+                <span className="block text-sm text-ink-muted">{t('promocoes.clickToLink')}</span>
               )}
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-accent" />
@@ -437,10 +437,10 @@ function PromoEditor({
 
         <div className="flex items-center gap-3 border-t border-divider pt-4">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-primary">{t('promo.showOnHome')}</p>
-            <p className="text-sm text-ink-muted">{t('promo.showOnHomeHint')}</p>
+            <p className="font-semibold text-primary">{t('promocoes.showOnHome')}</p>
+            <p className="text-sm text-ink-muted">{t('promocoes.showOnHomeHint')}</p>
           </div>
-          <Toggle checked={promo.ativo} onChange={(v) => onChange({ ativo: v })} label={t('promo.showOnHome')} />
+          <Toggle checked={promo.ativo} onChange={(v) => onChange({ ativo: v })} label={t('promocoes.showOnHome')} />
         </div>
       </div>
     </article>
@@ -479,10 +479,10 @@ function LinkModal({
   }, [pacotes, search]);
 
   return (
-    <Modal open={open} onClose={onClose} title={t('promo.linkTitle')} icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
+    <Modal open={open} onClose={onClose} title={t('promocoes.linkTitle')} icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
       <Input
         leftIcon={<Search className="h-4 w-4" />}
-        placeholder={t('prof.novoag.searchProc')}
+        placeholder={t('profissional.novoag.searchProc')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
@@ -492,22 +492,22 @@ function LinkModal({
           onClick={() => onPick('clear')}
           className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
         >
-          <X className="h-4 w-4" /> {t('promo.removeCurrentLink')}
+          <X className="h-4 w-4" /> {t('promocoes.removeCurrentLink')}
         </button>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <ListaVinculo
-          titulo={t('nav.servicos')}
+          titulo={t('navegacao.servicos')}
           icone={<Sparkles className="h-4 w-4" />}
-          vazio={t('promo.noServiceFound')}
+          vazio={t('promocoes.noServiceFound')}
           itens={filteredServices.map((s) => ({ id: s.id, nome: s.nome }))}
           selecionado={current?.servicoId ?? null}
           onPick={(id, nome) => onPick('servico', id, nome)}
         />
         <ListaVinculo
-          titulo={t('prof.novoag.packages')}
+          titulo={t('profissional.novoag.packages')}
           icone={<Layers className="h-4 w-4" />}
-          vazio={t('promo.noPackageFound')}
+          vazio={t('promocoes.noPackageFound')}
           itens={filteredPacotes.map((p) => ({ id: p.id, nome: p.titulo }))}
           selecionado={current?.pacoteId ?? null}
           onPick={(id, nome) => onPick('pacote', id, nome)}

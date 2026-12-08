@@ -32,7 +32,7 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
       setSaldo(s);
       setTrans(tr);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.errorLoading')));
+      toast.error(humanizeError(e, t('comum.errorLoading')));
     } finally {
       setLoading(false);
     }
@@ -48,12 +48,12 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
     setBusy(true);
     try {
       await fidelidadeRepo.ajustar(clinicaId, clienteId, sign * n, motivo.trim() || undefined);
-      toast.success(t('fid.adjustDone'));
+      toast.success(t('fidelidade.adjustDone'));
       setPts('');
       setMotivo('');
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setBusy(false);
     }
@@ -64,12 +64,12 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
-        <p className="text-xs font-semibold text-ink-muted">{t('fid.balance')}</p>
+        <p className="text-xs font-semibold text-ink-muted">{t('fidelidade.balance')}</p>
         <p className="num mt-1 text-4xl font-bold text-ink">
-          {saldo} <span className="text-base font-semibold text-ink-muted">{t('cli.fid.points')}</span>
+          {saldo} <span className="text-base font-semibold text-ink-muted">{t('appCliente.fid.points')}</span>
         </p>
         <div className="mt-5 border-t border-divider pt-4">
-          <p className="mb-2 text-sm font-bold text-primary">{t('fid.adjust')}</p>
+          <p className="mb-2 text-sm font-bold text-primary">{t('fidelidade.adjust')}</p>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="number"
@@ -82,27 +82,27 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
             <input
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              placeholder={t('fid.adjustReason')}
+              placeholder={t('fidelidade.adjustReason')}
               className="input-field !py-2 flex-1 min-w-[140px]"
             />
           </div>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" onClick={() => adjust(1)} loading={busy}>{t('fid.adjustAdd')}</Button>
-            <Button size="sm" variant="outline" onClick={() => adjust(-1)} loading={busy}>{t('fid.adjustRemove')}</Button>
+            <Button size="sm" onClick={() => adjust(1)} loading={busy}>{t('fidelidade.adjustAdd')}</Button>
+            <Button size="sm" variant="outline" onClick={() => adjust(-1)} loading={busy}>{t('fidelidade.adjustRemove')}</Button>
           </div>
         </div>
       </Card>
 
       <Card className="!p-0">
-        <p className="px-4 pt-4 text-sm font-bold text-primary">{t('fid.history')}</p>
+        <p className="px-4 pt-4 text-sm font-bold text-primary">{t('fidelidade.history')}</p>
         {trans.length === 0 ? (
-          <EmptyState variant="compact" icon={<Coins />} title={t('cli.fid.empty')} />
+          <EmptyState variant="compact" icon={<Coins />} title={t('appCliente.fid.empty')} />
         ) : (
           <ul className="mt-2 divide-y divide-divider">
             {trans.map((tr) => (
               <li key={tr.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fid.origem.${tr.origem}`)}</p>
+                  <p className="truncate text-sm font-medium text-ink">{tr.descricao ?? t(`fidelidade.origem.${tr.origem}`)}</p>
                   <p className="text-xs text-ink-muted">{dataHoraBR(tr.criadoEm)}</p>
                 </div>
                 <span className={cn('shrink-0 text-sm font-bold', tr.pontos >= 0 ? 'text-status-success' : 'text-status-error')}>

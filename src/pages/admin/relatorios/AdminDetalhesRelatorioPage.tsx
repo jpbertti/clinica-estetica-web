@@ -45,26 +45,26 @@ import { humanizeError } from '@/lib/errors';
 
 /** Título longo: vai no PDF. */
 const CATEGORY_TITLE_KEY: Record<string, string> = {
-  financeiro: 'arep.fin.title',
-  comissoes: 'arep.com.title',
-  comissoes_produtos: 'arep.comprod.title',
-  operacional: 'arep.op.title',
-  pico: 'arep.pico.title',
-  clientes: 'arep.cli.title',
-  vendas_produtos: 'arep.vprod.title',
-  vendas_servicos: 'arep.vserv.title',
+  financeiro: 'adminRelatorios.fin.title',
+  comissoes: 'adminRelatorios.com.title',
+  comissoes_produtos: 'adminRelatorios.comprod.title',
+  operacional: 'adminRelatorios.op.title',
+  pico: 'adminRelatorios.pico.title',
+  clientes: 'adminRelatorios.cli.title',
+  vendas_produtos: 'adminRelatorios.vprod.title',
+  vendas_servicos: 'adminRelatorios.vserv.title',
 };
 
 /** Título curto na tela: já se está dentro de Relatórios (mesmo molde da profissional). */
 const CATEGORY_SHORT_KEY: Record<string, string> = {
-  financeiro: 'reldet.short.financeiro',
-  comissoes: 'arep.com.title',
-  comissoes_produtos: 'arep.comprod.title',
-  operacional: 'reldet.short.operacional',
-  pico: 'reldet.short.pico',
-  clientes: 'arep.cli.title',
-  vendas_produtos: 'reldet.short.vendas_produtos',
-  vendas_servicos: 'reldet.short.vendas_servicos',
+  financeiro: 'relatorioDetalhe.short.financeiro',
+  comissoes: 'adminRelatorios.com.title',
+  comissoes_produtos: 'adminRelatorios.comprod.title',
+  operacional: 'relatorioDetalhe.short.operacional',
+  pico: 'relatorioDetalhe.short.pico',
+  clientes: 'adminRelatorios.cli.title',
+  vendas_produtos: 'relatorioDetalhe.short.vendas_produtos',
+  vendas_servicos: 'relatorioDetalhe.short.vendas_servicos',
 };
 
 export default function AdminDetalhesRelatorioPage() {
@@ -120,7 +120,7 @@ export default function AdminDetalhesRelatorioPage() {
 
   // Payload do PDF (categorias que não são comissão; comissões usam ComissaoPrint).
   const printData = useMemo<{ titulo: string; stats: PrintStat[]; tables: PrintTable[] } | null>(() => {
-    const titulo = t(CATEGORY_TITLE_KEY[category] ?? 'reldet.fallbackTitle');
+    const titulo = t(CATEGORY_TITLE_KEY[category] ?? 'relatorioDetalhe.fallbackTitle');
     const entries = (rec: Record<string, number>): (string | number)[][] =>
       Object.entries(rec)
         .sort((a, b) => b[1] - a[1])
@@ -128,27 +128,27 @@ export default function AdminDetalhesRelatorioPage() {
 
     if (category === 'financeiro' && financial) {
       const tables: PrintTable[] = [
-        { title: t('reldet.fin.evolution'), columns: [t('common.data'), t('common.faturamento')], rows: financial.receitaPorDia.map((d) => [shortDate(d.date), moeda(d.value)]) },
-        { title: t('arepdet.byOrigin'), columns: [t('arepdet.origin'), t('common.faturamento')], rows: [
-          [t('arepdet.online'), moeda(financial.receitaPorOrigem.online)],
-          [t('arepdet.presencial'), moeda(financial.receitaPorOrigem.presencial)],
+        { title: t('relatorioDetalhe.fin.evolution'), columns: [t('comum.data'), t('comum.faturamento')], rows: financial.receitaPorDia.map((d) => [shortDate(d.date), moeda(d.value)]) },
+        { title: t('adminRelatorioDetalhe.byOrigin'), columns: [t('adminRelatorioDetalhe.origin'), t('comum.faturamento')], rows: [
+          [t('adminRelatorioDetalhe.online'), moeda(financial.receitaPorOrigem.online)],
+          [t('adminRelatorioDetalhe.presencial'), moeda(financial.receitaPorOrigem.presencial)],
         ] },
-        { title: t('arepdet.byProfessional'), columns: [t('common.profissional'), t('common.faturamento')], rows: entries(financial.receitaPorProfissional) },
-        { title: t('reldet.byService'), columns: [t('common.servico'), t('common.faturamento')], rows: entries(financial.receitaPorServico) },
-        { title: t('reldet.byPayment'), columns: [t('common.forma'), t('common.faturamento')], rows: entries(relabelFormasPagamento(financial.receitaPorFormaPagamento)) },
-        { title: t('arepdet.commissionByProf'), columns: [t('common.profissional'), t('common.comissao')], rows: entries(financial.comissaoPorProfissional) },
+        { title: t('adminRelatorioDetalhe.byProfessional'), columns: [t('comum.profissional'), t('comum.faturamento')], rows: entries(financial.receitaPorProfissional) },
+        { title: t('relatorioDetalhe.byService'), columns: [t('comum.servico'), t('comum.faturamento')], rows: entries(financial.receitaPorServico) },
+        { title: t('relatorioDetalhe.byPayment'), columns: [t('comum.forma'), t('comum.faturamento')], rows: entries(relabelFormasPagamento(financial.receitaPorFormaPagamento)) },
+        { title: t('adminRelatorioDetalhe.commissionByProf'), columns: [t('comum.profissional'), t('comum.comissao')], rows: entries(financial.comissaoPorProfissional) },
       ];
       if (Object.keys(financial.receitaPorConvenio).length > 0) {
-        tables.push({ title: t('reldet.byConvenio'), columns: [t('common.convenio'), t('common.faturamento')], rows: entries(financial.receitaPorConvenio) });
+        tables.push({ title: t('relatorioDetalhe.byConvenio'), columns: [t('comum.convenio'), t('comum.faturamento')], rows: entries(financial.receitaPorConvenio) });
       }
       return {
         titulo,
         stats: [
-          { label: t('common.faturamento'), value: moeda(financial.receitaTotal) },
-          { label: t('reldet.fin.paidAppointments'), value: String(financial.totalAtendimentos) },
-          { label: t('arep.sum.avgTicket'), value: moeda(financial.ticketMedio) },
-          { label: t('arepdet.discounts'), value: moeda(financial.descontosTotais) },
-          { label: t('arepdet.commission'), value: moeda(financial.comissaoTotal) },
+          { label: t('comum.faturamento'), value: moeda(financial.receitaTotal) },
+          { label: t('relatorioDetalhe.fin.paidAppointments'), value: String(financial.totalAtendimentos) },
+          { label: t('adminRelatorios.sum.avgTicket'), value: moeda(financial.ticketMedio) },
+          { label: t('adminRelatorioDetalhe.discounts'), value: moeda(financial.descontosTotais) },
+          { label: t('adminRelatorioDetalhe.commission'), value: moeda(financial.comissaoTotal) },
         ],
         tables,
       };
@@ -157,15 +157,15 @@ export default function AdminDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: t('reldet.op.total'), value: String(operational.totalAgendamentos) },
-          { label: t('reldet.op.completed'), value: String(operational.concluidos) },
-          { label: t('reldet.op.canceled'), value: String(operational.cancelados) },
-          { label: t('reldet.noShow'), value: String(operational.ausentes) },
-          { label: t('reldet.op.cancelRateShort'), value: `${operational.taxaCancelamento.toFixed(1)}%` },
-          { label: t('reldet.op.noShowRateShort'), value: `${operational.taxaAusencia.toFixed(1)}%` },
+          { label: t('relatorioDetalhe.op.total'), value: String(operational.totalAgendamentos) },
+          { label: t('relatorioDetalhe.op.completed'), value: String(operational.concluidos) },
+          { label: t('relatorioDetalhe.op.canceled'), value: String(operational.cancelados) },
+          { label: t('relatorioDetalhe.noShow'), value: String(operational.ausentes) },
+          { label: t('relatorioDetalhe.op.cancelRateShort'), value: `${operational.taxaCancelamento.toFixed(1)}%` },
+          { label: t('relatorioDetalhe.op.noShowRateShort'), value: `${operational.taxaAusencia.toFixed(1)}%` },
         ],
         tables: [
-          { title: t('reldet.op.apptsByDay'), columns: [t('common.data'), t('reldet.appointments')], rows: operational.agendamentosPorDia.map((d) => [shortDate(d.date), d.value]) },
+          { title: t('relatorioDetalhe.op.apptsByDay'), columns: [t('comum.data'), t('relatorioDetalhe.appointments')], rows: operational.agendamentosPorDia.map((d) => [shortDate(d.date), d.value]) },
         ],
       };
     }
@@ -174,8 +174,8 @@ export default function AdminDetalhesRelatorioPage() {
         titulo,
         stats: [],
         tables: [
-          { title: t('reldet.peak.byHour'), columns: [t('common.hora'), t('reldet.appointments')], rows: peak.dadosPorHora.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
-          { title: t('reldet.peak.byWeekday'), columns: [t('common.dia'), t('reldet.appointments')], rows: peak.dadosPorDiaSemana.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
+          { title: t('relatorioDetalhe.peak.byHour'), columns: [t('comum.hora'), t('relatorioDetalhe.appointments')], rows: peak.dadosPorHora.filter((h) => h.count > 0).map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]) },
+          { title: t('relatorioDetalhe.peak.byWeekday'), columns: [t('comum.dia'), t('relatorioDetalhe.appointments')], rows: peak.dadosPorDiaSemana.map((d) => [DIAS_SEMANA[d.weekday], d.count]) },
         ],
       };
     }
@@ -183,13 +183,13 @@ export default function AdminDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: t('arepdet.totalRegistered'), value: String(clients.totalPacientes) },
-          { label: t('arepdet.newInPeriod'), value: String(clients.novosPacientes) },
-          { label: t('arepdet.recurring'), value: String(clients.recorrentes) },
-          { label: t('arepdet.retention'), value: `${clients.taxaRetencao.toFixed(1)}%` },
+          { label: t('adminRelatorioDetalhe.totalRegistered'), value: String(clients.totalPacientes) },
+          { label: t('adminRelatorioDetalhe.newInPeriod'), value: String(clients.novosPacientes) },
+          { label: t('adminRelatorioDetalhe.recurring'), value: String(clients.recorrentes) },
+          { label: t('adminRelatorioDetalhe.retention'), value: `${clients.taxaRetencao.toFixed(1)}%` },
         ],
         tables: [
-          { title: t('arepdet.newClientsByDay'), columns: [t('common.data'), t('arepdet.newClients')], rows: clients.novosPacientesPorDia.map((d) => [shortDate(d.date), d.value]) },
+          { title: t('adminRelatorioDetalhe.newClientsByDay'), columns: [t('comum.data'), t('adminRelatorioDetalhe.newClients')], rows: clients.novosPacientesPorDia.map((d) => [shortDate(d.date), d.value]) },
         ],
       };
     }
@@ -199,12 +199,12 @@ export default function AdminDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: t('reldet.svc.tableTitle'), value: String(serviceSales.length) },
-          { label: t('common.faturamento'), value: moeda(fat) },
-          { label: t('common.comissao'), value: moeda(com) },
+          { label: t('relatorioDetalhe.svc.tableTitle'), value: String(serviceSales.length) },
+          { label: t('comum.faturamento'), value: moeda(fat) },
+          { label: t('comum.comissao'), value: moeda(com) },
         ],
         tables: [
-          { title: t('reldet.svc.tableTitle'), columns: [t('common.servico'), t('reldet.appointments'), t('common.faturamento'), t('common.comissao')], rows: serviceSales.map((r) => [r.servicoNome, r.count, moeda(r.receitaTotal), moeda(r.comissaoTotal)]) },
+          { title: t('relatorioDetalhe.svc.tableTitle'), columns: [t('comum.servico'), t('relatorioDetalhe.appointments'), t('comum.faturamento'), t('comum.comissao')], rows: serviceSales.map((r) => [r.servicoNome, r.count, moeda(r.receitaTotal), moeda(r.comissaoTotal)]) },
         ],
       };
     }
@@ -214,12 +214,12 @@ export default function AdminDetalhesRelatorioPage() {
       return {
         titulo,
         stats: [
-          { label: t('reldet.prod.tableTitle'), value: String(productSales.length) },
-          { label: t('common.faturamento'), value: moeda(fat) },
-          { label: t('common.comissao'), value: moeda(com) },
+          { label: t('relatorioDetalhe.prod.tableTitle'), value: String(productSales.length) },
+          { label: t('comum.faturamento'), value: moeda(fat) },
+          { label: t('comum.comissao'), value: moeda(com) },
         ],
         tables: [
-          { title: t('reldet.prod.tableTitle'), columns: [t('common.produto'), t('common.quantidade'), t('common.faturamento'), t('common.comissao')], rows: productSales.map((r) => [r.produtoNome, r.quantidade, moeda(r.receitaTotal), moeda(r.comissaoTotal)]) },
+          { title: t('relatorioDetalhe.prod.tableTitle'), columns: [t('comum.produto'), t('comum.quantidade'), t('comum.faturamento'), t('comum.comissao')], rows: productSales.map((r) => [r.produtoNome, r.quantidade, moeda(r.receitaTotal), moeda(r.comissaoTotal)]) },
         ],
       };
     }
@@ -229,36 +229,36 @@ export default function AdminDetalhesRelatorioPage() {
   const handleExport = () => {
     try {
       if (isComissao) {
-        if (commissionsView.length === 0) return toast.error(t('reldet.noExportData'));
-        const qtdLabel = isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments');
-        downloadCsv(slug, [t('common.profissional'), qtdLabel, t('common.faturamento'), t('common.comissao'), t('arepdet.percentOnRev'), t('period.label')],
+        if (commissionsView.length === 0) return toast.error(t('relatorioDetalhe.noExportData'));
+        const qtdLabel = isComissaoProduto ? t('relatorioDetalhe.prod.units') : t('relatorioDetalhe.appointments');
+        downloadCsv(slug, [t('comum.profissional'), qtdLabel, t('comum.faturamento'), t('comum.comissao'), t('adminRelatorioDetalhe.percentOnRev'), t('periodo.label')],
           commissionsView.map((r) => [r.profissionalNome, r.quantidade, csvMoney(r.faturamento), csvMoney(r.comissao),
             `${r.percentual.toFixed(1)}%`, `${shortDate(r.dataInicio)} – ${shortDate(r.dataFim)}`]));
       } else if (category === 'vendas_servicos') {
-        if (serviceSales.length === 0) return toast.error(t('reldet.noExportData'));
-        downloadCsv(slug, [t('common.servico'), t('reldet.appointments'), t('common.faturamento'), t('common.comissao')],
+        if (serviceSales.length === 0) return toast.error(t('relatorioDetalhe.noExportData'));
+        downloadCsv(slug, [t('comum.servico'), t('relatorioDetalhe.appointments'), t('comum.faturamento'), t('comum.comissao')],
           serviceSales.map((r) => [r.servicoNome, r.count, csvMoney(r.receitaTotal), csvMoney(r.comissaoTotal)]));
       } else if (category === 'vendas_produtos') {
-        if (productSales.length === 0) return toast.error(t('reldet.noExportData'));
-        downloadCsv(slug, [t('common.produto'), t('common.quantidade'), t('common.faturamento'), t('common.comissao')],
+        if (productSales.length === 0) return toast.error(t('relatorioDetalhe.noExportData'));
+        downloadCsv(slug, [t('comum.produto'), t('comum.quantidade'), t('comum.faturamento'), t('comum.comissao')],
           productSales.map((r) => [r.produtoNome, r.quantidade, csvMoney(r.receitaTotal), csvMoney(r.comissaoTotal)]));
       } else if (category === 'financeiro' && financial) {
-        downloadCsv(slug, [t('common.data'), t('common.faturamento')],
+        downloadCsv(slug, [t('comum.data'), t('comum.faturamento')],
           financial.receitaPorDia.map((d) => [d.date, csvMoney(d.value)]));
       } else if (category === 'operacional' && operational) {
-        downloadCsv(slug, [t('common.data'), t('reldet.appointments')],
+        downloadCsv(slug, [t('comum.data'), t('relatorioDetalhe.appointments')],
           operational.agendamentosPorDia.map((d) => [d.date, d.value]));
       } else if (category === 'clientes' && clients) {
-        downloadCsv(slug, [t('common.data'), t('arepdet.newClients')],
+        downloadCsv(slug, [t('comum.data'), t('adminRelatorioDetalhe.newClients')],
           clients.novosPacientesPorDia.map((d) => [d.date, d.value]));
       } else if (category === 'pico' && peak) {
-        downloadCsv(slug, [t('common.hora'), t('reldet.appointments')],
+        downloadCsv(slug, [t('comum.hora'), t('relatorioDetalhe.appointments')],
           peak.dadosPorHora.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
       } else {
-        toast.error(t('reldet.exportUnavailable'));
+        toast.error(t('relatorioDetalhe.exportUnavailable'));
       }
     } catch (e) {
-      toast.error(humanizeError(e, t('reldet.exportError')));
+      toast.error(humanizeError(e, t('relatorioDetalhe.exportError')));
     }
   };
 
@@ -299,13 +299,13 @@ export default function AdminDetalhesRelatorioPage() {
 
   const curto = (d: Date) => d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });
   const podeImprimir = !loading && !error && (isComissao ? commissionsView.length > 0 : !!printData);
-  const quantidadeLabel = isComissaoProduto ? t('reldet.prod.units') : t('reldet.appointments');
+  const quantidadeLabel = isComissaoProduto ? t('relatorioDetalhe.prod.units') : t('relatorioDetalhe.appointments');
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate('/admin/reports-admin')}
-        title={t(CATEGORY_SHORT_KEY[category] ?? 'reldet.fallbackTitle')}
+        title={t(CATEGORY_SHORT_KEY[category] ?? 'relatorioDetalhe.fallbackTitle')}
       />
 
       {/* Período, datas e exportar numa linha só (molde do relatório da profissional) */}
@@ -322,7 +322,7 @@ export default function AdminDetalhesRelatorioPage() {
             {curto(range.start)} – {curto(range.end)}
           </span>
           {!loading && !error && (
-            <button type="button" onClick={handleExport} className="icon-btn" aria-label={t('reldet.exportCsv')} title={t('reldet.exportCsv')}>
+            <button type="button" onClick={handleExport} className="icon-btn" aria-label={t('relatorioDetalhe.exportCsv')} title={t('relatorioDetalhe.exportCsv')}>
               <Download className="h-5 w-5" />
             </button>
           )}
@@ -331,8 +331,8 @@ export default function AdminDetalhesRelatorioPage() {
               type="button"
               onClick={() => window.print()}
               className="icon-btn"
-              aria-label={isComissao ? t('arepdet.fechamentoPdf') : t('reldet.exportPdf')}
-              title={isComissao ? t('arepdet.fechamentoPdf') : t('reldet.exportPdf')}
+              aria-label={isComissao ? t('adminRelatorioDetalhe.fechamentoPdf') : t('relatorioDetalhe.exportPdf')}
+              title={isComissao ? t('adminRelatorioDetalhe.fechamentoPdf') : t('relatorioDetalhe.exportPdf')}
             >
               <Printer className="h-5 w-5" />
             </button>
@@ -344,9 +344,9 @@ export default function AdminDetalhesRelatorioPage() {
             value={comissaoProf}
             onChange={(e) => setComissaoProf(e.target.value)}
             className="input-field"
-            aria-label={t('arepdet.filterByProf')}
+            aria-label={t('adminRelatorioDetalhe.filterByProf')}
           >
-            <option value="">{t('arepdet.allProfessionals')}</option>
+            <option value="">{t('adminRelatorioDetalhe.allProfessionals')}</option>
             {comissaoProfs.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nome}
@@ -362,7 +362,7 @@ export default function AdminDetalhesRelatorioPage() {
           periodoLabel={periodoLabel}
           clinicaNome={nomeComercial}
           logoUrl={logoUrl}
-          titulo={isComissaoProduto ? t('arepdet.comissaoTituloProd') : t('arepdet.comissaoTituloAtend')}
+          titulo={isComissaoProduto ? t('adminRelatorioDetalhe.comissaoTituloProd') : t('adminRelatorioDetalhe.comissaoTituloAtend')}
           quantidadeLabel={quantidadeLabel}
         />
       )}
@@ -382,11 +382,11 @@ export default function AdminDetalhesRelatorioPage() {
         <Loading variant="relatorio" />
       ) : error ? (
         <EmptyState
-          title={t('reldet.errorTitle')}
-          description={error === '__LOAD_ERR__' ? t('reldet.loadError') : error}
+          title={t('relatorioDetalhe.errorTitle')}
+          description={error === '__LOAD_ERR__' ? t('relatorioDetalhe.loadError') : error}
           action={
             <Button variant="outline" onClick={() => setTentativa((n) => n + 1)}>
-              {t('common.tryAgain')}
+              {t('comum.tryAgain')}
             </Button>
           }
         />
@@ -405,7 +405,7 @@ export default function AdminDetalhesRelatorioPage() {
       ) : category === 'vendas_produtos' ? (
         <ProductSalesView rows={productSales} />
       ) : (
-        <EmptyState title={t('arepdet.categoryNotFound')} />
+        <EmptyState title={t('adminRelatorioDetalhe.categoryNotFound')} />
       )}
     </div>
   );
@@ -419,75 +419,75 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={t('common.faturamento')}
+        label={t('comum.faturamento')}
         value={moeda(report.receitaTotal)}
         partes={[
-          { label: t('reldet.fin.paidAppointments'), value: String(report.totalAtendimentos) },
-          { label: t('arep.sum.avgTicket'), value: moeda(report.ticketMedio) },
-          { label: t('arepdet.discounts'), value: moeda(report.descontosTotais) },
+          { label: t('relatorioDetalhe.fin.paidAppointments'), value: String(report.totalAtendimentos) },
+          { label: t('adminRelatorios.sum.avgTicket'), value: moeda(report.ticketMedio) },
+          { label: t('adminRelatorioDetalhe.discounts'), value: moeda(report.descontosTotais) },
         ]}
       />
 
-      <Secao eyebrow={t('reldet.inPeriod')} titulo={t('reldet.fin.evolution')}>
+      <Secao eyebrow={t('relatorioDetalhe.inPeriod')} titulo={t('relatorioDetalhe.fin.evolution')}>
         {report.receitaPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={t('reldet.noDataPeriod')} />
+          <EmptyState variant="compact" title={t('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
               dados={report.receitaPorDia.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
               formatar={moeda}
-              titulo={t('reldet.fin.evolution')}
+              titulo={t('relatorioDetalhe.fin.evolution')}
             />
           </Grafico>
         )}
       </Secao>
 
-      <Secao eyebrow={t('reldet.received')} titulo={t('arepdet.byOrigin')}>
+      <Secao eyebrow={t('relatorioDetalhe.received')} titulo={t('adminRelatorioDetalhe.byOrigin')}>
         <Breakdown
           data={{
-            [t('arepdet.online')]: report.receitaPorOrigem.online,
-            [t('arepdet.presencial')]: report.receitaPorOrigem.presencial,
+            [t('adminRelatorioDetalhe.online')]: report.receitaPorOrigem.online,
+            [t('adminRelatorioDetalhe.presencial')]: report.receitaPorOrigem.presencial,
           }}
           format="currency"
         />
       </Secao>
 
-      <Secao eyebrow={t('reldet.received')} titulo={t('reldet.byPayment')}>
+      <Secao eyebrow={t('relatorioDetalhe.received')} titulo={t('relatorioDetalhe.byPayment')}>
         {/* Com uma forma só, o anel repete a lista: mostra só a lista. */}
         {Object.keys(porForma).length > 1 && (
           <Grafico className="mb-3">
             <GraficoRosca
               dados={Object.entries(porForma).map(([nome, valor]) => ({ nome, valor }))}
               formatar={moeda}
-              titulo={t('reldet.byPayment')}
+              titulo={t('relatorioDetalhe.byPayment')}
             />
           </Grafico>
         )}
         <Breakdown data={porForma} format="currency" />
       </Secao>
 
-      <Secao eyebrow={t('reldet.origin')} titulo={t('arepdet.byProfessional')}>
+      <Secao eyebrow={t('relatorioDetalhe.origin')} titulo={t('adminRelatorioDetalhe.byProfessional')}>
         <Breakdown data={report.receitaPorProfissional} format="currency" />
       </Secao>
 
-      <Secao eyebrow={t('reldet.origin')} titulo={t('reldet.byService')}>
+      <Secao eyebrow={t('relatorioDetalhe.origin')} titulo={t('relatorioDetalhe.byService')}>
         <Breakdown data={report.receitaPorServico} format="currency" />
       </Secao>
 
       {Object.keys(report.receitaPorConvenio).length > 0 && (
-        <Secao eyebrow={t('reldet.received')} titulo={t('reldet.byConvenio')}>
+        <Secao eyebrow={t('relatorioDetalhe.received')} titulo={t('relatorioDetalhe.byConvenio')}>
           <Breakdown data={report.receitaPorConvenio} format="currency" />
         </Secao>
       )}
 
-      <Secao eyebrow={t('arepdet.payoutEyebrow')} titulo={t('arepdet.commission')}>
+      <Secao eyebrow={t('adminRelatorioDetalhe.payoutEyebrow')} titulo={t('adminRelatorioDetalhe.commission')}>
         {Object.keys(report.comissaoPorProfissional).length === 0 ? (
-          <EmptyState variant="compact" title={t('arepdet.noCommissions')} />
+          <EmptyState variant="compact" title={t('adminRelatorioDetalhe.noCommissions')} />
         ) : (
           <div className="space-y-3">
             <div className="rounded-2xl bg-bg-card px-4 py-3 shadow-card">
               <span className="num block text-2xl font-bold text-ink">{moeda(report.comissaoTotal)}</span>
-              <span className="block text-sm text-ink-muted">{t('arepdet.payoutSub')}</span>
+              <span className="block text-sm text-ink-muted">{t('adminRelatorioDetalhe.payoutSub')}</span>
             </div>
             <Breakdown data={report.comissaoPorProfissional} format="currency" />
           </div>
@@ -508,7 +508,7 @@ function CommissionsView({
   quantidadeLabel: string;
 }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('arepdet.noCommissionsReg')} />;
+  if (rows.length === 0) return <EmptyState title={t('adminRelatorioDetalhe.noCommissionsReg')} />;
   const totalFat = rows.reduce((acc, r) => acc + r.faturamento, 0);
   const totalCom = rows.reduce((acc, r) => acc + r.comissao, 0);
   const totalQtd = rows.reduce((acc, r) => acc + r.quantidade, 0);
@@ -519,21 +519,21 @@ function CommissionsView({
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={t('reldet.svc.totalCommission')}
+        label={t('relatorioDetalhe.svc.totalCommission')}
         value={moeda(totalCom)}
         partes={[
-          { label: t('arepdet.professionals'), value: String(porProf.size) },
+          { label: t('adminRelatorioDetalhe.professionals'), value: String(porProf.size) },
           { label: quantidadeLabel, value: String(totalQtd) },
-          { label: t('common.faturamento'), value: moeda(totalFat) },
+          { label: t('comum.faturamento'), value: moeda(totalFat) },
         ]}
       />
 
-      <Secao eyebrow={t('arepdet.payoutEyebrow')} titulo={t('arepdet.byProfessional')}>
+      <Secao eyebrow={t('adminRelatorioDetalhe.payoutEyebrow')} titulo={t('adminRelatorioDetalhe.byProfessional')}>
         <ListaVendas
           itens={[...rows]
             .sort((a, b) => b.comissao - a.comissao)
             .map((r, i) => {
-              const detalhe = t(produto ? 'arepdet.comRowProd' : 'arepdet.comRowAtend', {
+              const detalhe = t(produto ? 'adminRelatorioDetalhe.comRowProd' : 'adminRelatorioDetalhe.comRowAtend', {
                 n: r.quantidade,
                 fat: moeda(r.faturamento),
                 pct: r.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 1 }),
@@ -548,7 +548,7 @@ function CommissionsView({
               };
             })}
         />
-        <p className="mt-3 text-sm text-ink-muted">{t('arepdet.commissionNote')}</p>
+        <p className="mt-3 text-sm text-ink-muted">{t('adminRelatorioDetalhe.commissionNote')}</p>
       </Secao>
     </div>
   );
@@ -562,25 +562,25 @@ function ClientsView({ report }: { report: AdminClientReport | null }) {
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={t('arepdet.newInPeriod')}
+        label={t('adminRelatorioDetalhe.newInPeriod')}
         value={String(report.novosPacientes)}
         partes={[
-          { label: t('arepdet.totalRegistered'), value: String(report.totalPacientes) },
-          { label: t('arepdet.recurring'), value: String(report.recorrentes) },
-          { label: t('arepdet.retention'), value: `${report.taxaRetencao.toLocaleString(lang, { maximumFractionDigits: 1 })}%` },
+          { label: t('adminRelatorioDetalhe.totalRegistered'), value: String(report.totalPacientes) },
+          { label: t('adminRelatorioDetalhe.recurring'), value: String(report.recorrentes) },
+          { label: t('adminRelatorioDetalhe.retention'), value: `${report.taxaRetencao.toLocaleString(lang, { maximumFractionDigits: 1 })}%` },
         ]}
       />
-      <Secao eyebrow={t('reldet.inPeriod')} titulo={t('arepdet.newClientsByDay')}>
+      <Secao eyebrow={t('relatorioDetalhe.inPeriod')} titulo={t('adminRelatorioDetalhe.newClientsByDay')}>
         {report.novosPacientesPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={t('arepdet.noNewClients')} />
+          <EmptyState variant="compact" title={t('adminRelatorioDetalhe.noNewClients')} />
         ) : (
           <Grafico>
             <GraficoBarras
               dados={report.novosPacientesPorDia.map((d) => ({ rotulo: shortDate(d.date), valor: d.value }))}
-              nome={t('arepdet.newClients')}
+              nome={t('adminRelatorioDetalhe.newClients')}
               inteiros
               cor={COLOR_ACCENT}
-              titulo={t('arepdet.newClientsByDay')}
+              titulo={t('adminRelatorioDetalhe.newClientsByDay')}
             />
           </Grafico>
         )}
@@ -592,21 +592,21 @@ function ClientsView({ report }: { report: AdminClientReport | null }) {
 // ====== Vendas de serviços =======================================
 function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('reldet.svc.empty')} />;
+  if (rows.length === 0) return <EmptyState title={t('relatorioDetalhe.svc.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={t('common.faturamento')}
+        label={t('comum.faturamento')}
         value={moeda(receitaTotal)}
         partes={[
-          { label: t('reldet.appointments'), value: String(totalCount) },
-          { label: t('common.comissao'), value: moeda(comissaoTotal) },
+          { label: t('relatorioDetalhe.appointments'), value: String(totalCount) },
+          { label: t('comum.comissao'), value: moeda(comissaoTotal) },
         ]}
       />
-      <Secao eyebrow={t('reldet.prod.topEyebrow')} titulo={t('reldet.byService')}>
+      <Secao eyebrow={t('relatorioDetalhe.prod.topEyebrow')} titulo={t('relatorioDetalhe.byService')}>
         <ListaVendas
           itens={[...rows]
             .sort((a, b) => b.receitaTotal - a.receitaTotal)
@@ -614,7 +614,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
               id: r.servicoId,
               nome: r.servicoNome,
               valor: r.receitaTotal,
-              detalhe: t('arepdet.svcRow', { n: r.count, com: moeda(r.comissaoTotal) }),
+              detalhe: t('adminRelatorioDetalhe.svcRow', { n: r.count, com: moeda(r.comissaoTotal) }),
             }))}
         />
       </Secao>
@@ -625,21 +625,21 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
 // ====== Vendas de produtos =======================================
 function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('reldet.prod.empty')} />;
+  if (rows.length === 0) return <EmptyState title={t('relatorioDetalhe.prod.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantidade, 0);
   return (
     <div className="flex flex-col gap-8">
       <Destaque
-        label={t('common.faturamento')}
+        label={t('comum.faturamento')}
         value={moeda(receitaTotal)}
         partes={[
-          { label: t('reldet.prod.units'), value: String(totalQty) },
-          { label: t('common.comissao'), value: moeda(comissaoTotal) },
+          { label: t('relatorioDetalhe.prod.units'), value: String(totalQty) },
+          { label: t('comum.comissao'), value: moeda(comissaoTotal) },
         ]}
       />
-      <Secao eyebrow={t('reldet.prod.topEyebrow')} titulo={t('reldet.com.byProduct')}>
+      <Secao eyebrow={t('relatorioDetalhe.prod.topEyebrow')} titulo={t('relatorioDetalhe.com.byProduct')}>
         <ListaVendas
           itens={[...rows]
             .sort((a, b) => b.receitaTotal - a.receitaTotal)
@@ -647,7 +647,7 @@ function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
               id: r.produtoId,
               nome: r.produtoNome,
               valor: r.receitaTotal,
-              detalhe: t('arepdet.prodRow', { n: r.quantidade, com: moeda(r.comissaoTotal) }),
+              detalhe: t('adminRelatorioDetalhe.prodRow', { n: r.quantidade, com: moeda(r.comissaoTotal) }),
             }))}
         />
       </Secao>

@@ -42,10 +42,10 @@ export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string
       const limpo = rascunho.trim();
       await clientsRepo.salvarObservacoes(clinicaId, clienteId, limpo);
       setTexto(limpo);
-      toast.success(t('clidet.obsSaved'));
+      toast.success(t('clienteDetalhe.obsSaved'));
       setAberto(false);
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSalvando(false);
     }
@@ -53,36 +53,36 @@ export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string
 
   return (
     <section>
-      <p className="eyebrow">{t('clidet.notesEyebrow')}</p>
+      <p className="eyebrow">{t('clienteDetalhe.notesEyebrow')}</p>
       <div className="mb-4 flex items-end justify-between gap-3">
-        <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('common.observacoes')}</h2>
+        <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('comum.observacoes')}</h2>
         <Button variant="outline" size="sm" leftIcon={<Pencil className="h-4 w-4" />} onClick={abrir} disabled={texto === null}>
-          {t('common.editar')}
+          {t('comum.editar')}
         </Button>
       </div>
       <p className="whitespace-pre-line rounded-2xl bg-bg-card p-4 text-sm text-ink shadow-card">
-        {texto?.trim() || <span className="text-ink-muted">{t('clidet.noObs')}</span>}
+        {texto?.trim() || <span className="text-ink-muted">{t('clienteDetalhe.noObs')}</span>}
       </p>
 
       <Modal
         open={aberto}
         onClose={() => setAberto(false)}
-        title={t('clidet.editObs')}
+        title={t('clienteDetalhe.editObs')}
         size="md"
         footer={
           <>
             <Button variant="cancel" onClick={() => setAberto(false)} disabled={salvando}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button onClick={salvar} loading={salvando}>
-              {t('common.salvar')}
+              {t('comum.salvar')}
             </Button>
           </>
         }
       >
         <Textarea
-          label={t('common.observacoes')}
-          hint={t('clidet.obsHint')}
+          label={t('comum.observacoes')}
+          hint={t('clienteDetalhe.obsHint')}
           rows={8}
           maxLength={OBS_MAX}
           value={rascunho}

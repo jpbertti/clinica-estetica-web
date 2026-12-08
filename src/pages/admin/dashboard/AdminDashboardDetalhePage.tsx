@@ -14,16 +14,16 @@ import { useT, useI18n } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 
 const TITLE_KEY: Record<string, string> = {
-  atendimentos: 'dash.apptsInPeriod',
-  concluidos: 'dash.completedProc',
-  confirmados: 'dash.confirmed',
-  cancelados: 'dash.canceled',
-  no_show: 'dash.noShow',
-  clientes: 'dash.clientsBase',
-  avaliacoes: 'dash.reviews',
-  lembretes_enviados: 'dash.remindersSent',
-  lembretes_nao_enviados: 'dash.remindersNotSent',
-  fat_total: 'dash.revenueTotal',
+  atendimentos: 'painel.apptsInPeriod',
+  concluidos: 'painel.completedProc',
+  confirmados: 'painel.confirmed',
+  cancelados: 'painel.canceled',
+  no_show: 'painel.noShow',
+  clientes: 'painel.clientsBase',
+  avaliacoes: 'painel.reviews',
+  lembretes_enviados: 'painel.remindersSent',
+  lembretes_nao_enviados: 'painel.remindersNotSent',
+  fat_total: 'painel.revenueTotal',
   fat_procedimentos: 'admin.detalhe.fatProc',
   fat_produtos: 'admin.detalhe.fatProd',
 };
@@ -152,7 +152,7 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
         value={moeda(soma(items))}
         partes={[
           { label: t(metric === 'fat_produtos' ? 'admin.detalhe.sales' : 'admin.detalhe.listAppts'), value: n(items.length) },
-          { label: t('arep.sum.avgTicket'), value: ticket(items) },
+          { label: t('adminRelatorios.sum.avgTicket'), value: ticket(items) },
         ]}
       />
     );
@@ -251,7 +251,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
   const quando = (iso?: string | null) => (iso ? dataHoraCurta(iso, lang) : undefined);
   const apptItem = (a: ApptLinha): Item => ({
     key: a.id,
-    title: a.cliente?.nome_completo ?? t('common.cliente'),
+    title: a.cliente?.nome_completo ?? t('comum.cliente'),
     subtitle: [a.servico?.nome, a.profissional?.nome_completo].filter(Boolean).join(' · ') || undefined,
     date: quando(a.data_hora),
     valor: a.valor_total != null ? Number(a.valor_total) : undefined,
@@ -260,7 +260,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
 
   const fatApptItem = (a: ApptLinha): Item => ({
     key: a.id,
-    title: a.cliente?.nome_completo ?? t('common.cliente'),
+    title: a.cliente?.nome_completo ?? t('comum.cliente'),
     subtitle: a.servico?.nome ?? undefined,
     date: quando(a.data_pagamento ?? a.data_hora),
     valor: Number(a.valor_total ?? 0),
@@ -270,7 +270,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
   const prodItem = (v: VendaLinha): Item => ({
     key: `prod-${v.id}`,
     // "Venda: Sérum" vira "Sérum": a seção já diz que são produtos.
-    title: String(v.titulo ?? t('common.vendaProduto')).replace(/^Venda:\s*/i, ''),
+    title: String(v.titulo ?? t('comum.vendaProduto')).replace(/^Venda:\s*/i, ''),
     subtitle: v.cliente?.nome_completo ?? v.descricao ?? undefined,
     date: quando(v.data_pagamento),
     valor: Number(v.valor ?? 0),
@@ -291,13 +291,13 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     case 'clientes':
       return (await dashboardRepo.listClientesBase(clinicaId)).map((c) => ({
         key: c.id,
-        title: c.nome_completo ?? t('common.cliente'),
+        title: c.nome_completo ?? t('comum.cliente'),
         subtitle: [c.telefone && mascaraTelefone(c.telefone), c.email].filter(Boolean).join(' · ') || undefined,
       }));
     case 'avaliacoes':
       return (await dashboardRepo.listAvaliacoes(clinicaId, start, end)).map((a) => ({
         key: a.id,
-        title: a.cliente?.nome_completo ?? t('common.cliente'),
+        title: a.cliente?.nome_completo ?? t('comum.cliente'),
         subtitle: [a.agendamentos?.servicos?.nome, a.comentario ? `"${a.comentario}"` : null].filter(Boolean).join(': ') || undefined,
         date: a.criado_em ? dataCurta(a.criado_em, lang) : undefined,
         nota: Number(a.nota ?? 0),
@@ -307,7 +307,7 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
       const enviados = metric === 'lembretes_enviados';
       return (await dashboardRepo.listLembretes(clinicaId, start, end, enviados)).map((l) => ({
         key: l.id,
-        title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && mascaraTelefone(l.telefone)) ?? t('common.cliente'),
+        title: l.agendamento?.cliente?.nome_completo ?? (l.telefone && mascaraTelefone(l.telefone)) ?? t('comum.cliente'),
         subtitle: [l.agendamento?.servicos?.nome, l.erro].filter(Boolean).join(' · ') || undefined,
         date: quando(l.criado_em),
         lembrete: { enviado: enviados, texto: capitalizar(String(l.status)) },

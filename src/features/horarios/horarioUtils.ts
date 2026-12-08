@@ -1,6 +1,6 @@
 /** Utilidades das telas de horário (sem componentes, para não atrapalhar o fast refresh). */
 
-export const DIA_KEYS = ['day.full.0', 'day.full.1', 'day.full.2', 'day.full.3', 'day.full.4', 'day.full.5', 'day.full.6'];
+export const DIA_KEYS = ['dia.full.0', 'dia.full.1', 'dia.full.2', 'dia.full.3', 'dia.full.4', 'dia.full.5', 'dia.full.6'];
 
 export interface LinhaDia {
   diaSemana: number;

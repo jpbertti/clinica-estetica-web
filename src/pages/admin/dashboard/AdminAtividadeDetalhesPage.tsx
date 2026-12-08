@@ -65,7 +65,7 @@ export default function AdminAtividadeDetalhesPage() {
               <LinhaResumo
                 icone={<UserRound />}
                 label={tr('admin.actdet.by')}
-                valor={item.actorName ?? tr('nb.system')}
+                valor={item.actorName ?? tr('centralAtividades.system')}
                 apoio={papel ?? undefined}
                 destaque
               />
@@ -74,19 +74,19 @@ export default function AdminAtividadeDetalhesPage() {
           </Secao>
 
           {changes.length > 0 && (
-            <Secao eyebrow={tr('admin.actdet.eyebrowChanges')} titulo={tr('nb.changedFields')}>
+            <Secao eyebrow={tr('admin.actdet.eyebrowChanges')} titulo={tr('centralAtividades.changedFields')}>
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {changes.map((c, i) => (
                   <li key={i} className="px-5 py-4">
                     <p className="font-display text-lg font-bold leading-snug text-primary">{metaKeyLabel(c.field, tr)}</p>
                     <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-3">
                       <div className="min-w-0">
-                        <p className="eyebrow-sm">{tr('nb.wasBefore')}</p>
+                        <p className="eyebrow-sm">{tr('centralAtividades.wasBefore')}</p>
                         <p className="break-words text-sm text-ink-muted line-through decoration-ink-muted/40">{c.old}</p>
                       </div>
                       <ArrowRight className="mt-5 h-4 w-4 text-accent-bright" aria-hidden />
                       <div className="min-w-0">
-                        <p className="eyebrow-sm">{tr('nb.wasAfter')}</p>
+                        <p className="eyebrow-sm">{tr('centralAtividades.wasAfter')}</p>
                         <p className="break-words text-sm font-semibold text-ink">{c.new}</p>
                       </div>
                     </div>
@@ -117,28 +117,28 @@ export default function AdminAtividadeDetalhesPage() {
 }
 
 const ACTTYPE_KEY: Record<string, string> = {
-  agendamento: 'acttype.agendamento',
-  confirmacao: 'acttype.confirmacao',
-  reagendamento: 'acttype.reagendamento',
-  cancelamento: 'acttype.cancelamento',
-  cliente: 'acttype.cliente',
-  configuracao: 'acttype.configuracao',
-  profissional: 'acttype.profissional',
-  avaliacao: 'acttype.avaliacao',
-  caixa: 'acttype.caixa',
-  edicao: 'acttype.edicao',
-  status_change: 'acttype.mudanca_status',
-  mudanca_status: 'acttype.mudanca_status',
-  pagamento: 'acttype.pagamento',
-  venda: 'acttype.venda',
-  conclusao: 'acttype.conclusao',
-  concluido: 'acttype.conclusao',
+  agendamento: 'tipoAtividade.agendamento',
+  confirmacao: 'tipoAtividade.confirmacao',
+  reagendamento: 'tipoAtividade.reagendamento',
+  cancelamento: 'tipoAtividade.cancelamento',
+  cliente: 'tipoAtividade.cliente',
+  configuracao: 'tipoAtividade.configuracao',
+  profissional: 'tipoAtividade.profissional',
+  avaliacao: 'tipoAtividade.avaliacao',
+  caixa: 'tipoAtividade.caixa',
+  edicao: 'tipoAtividade.edicao',
+  status_change: 'tipoAtividade.mudanca_status',
+  mudanca_status: 'tipoAtividade.mudanca_status',
+  pagamento: 'tipoAtividade.pagamento',
+  venda: 'tipoAtividade.venda',
+  conclusao: 'tipoAtividade.conclusao',
+  concluido: 'tipoAtividade.conclusao',
 };
 
 function tipoLabel(type: string, tr: (k: string) => string): string {
   const key = ACTTYPE_KEY[type];
   if (key) return tr(key);
-  return type ? humanizarChave(type) : tr('acttype.sistema');
+  return type ? humanizarChave(type) : tr('tipoAtividade.sistema');
 }
 
 /** Papel traduzido. */
@@ -155,19 +155,19 @@ function papelLabel(v: unknown, tr: (k: string) => string): string {
 
 /** Chaves de metadados com rótulo amigável. */
 const META_KEY_I18N: Record<string, string> = {
-  origem: 'meta.origem',
-  ator_nome: 'meta.ator_nome',
-  ator_papel: 'meta.ator_papel',
-  data_hora: 'meta.data_hora',
-  cliente: 'meta.cliente',
-  procedimento: 'meta.procedimento',
-  profissional: 'meta.profissional',
-  agendamento_id: 'meta.agendamento_id',
-  duracao_minutos: 'meta.duracao_minutos',
-  changes: 'meta.changes',
-  valor: 'meta.valor',
-  venda_id: 'meta.venda_id',
-  produto_id: 'meta.produto_id',
+  origem: 'metadados.origem',
+  ator_nome: 'metadados.ator_nome',
+  ator_papel: 'metadados.ator_papel',
+  data_hora: 'metadados.data_hora',
+  cliente: 'metadados.cliente',
+  procedimento: 'metadados.procedimento',
+  profissional: 'metadados.profissional',
+  agendamento_id: 'metadados.agendamento_id',
+  duracao_minutos: 'metadados.duracao_minutos',
+  changes: 'metadados.changes',
+  valor: 'metadados.valor',
+  venda_id: 'metadados.venda_id',
+  produto_id: 'metadados.produto_id',
 };
 
 function metaKeyLabel(k: string, tr: (key: string) => string): string {
@@ -215,6 +215,6 @@ function formatMetaValue(k: string, v: unknown, tr: (key: string) => string, lan
     const d = new Date(String(v));
     return Number.isNaN(d.getTime()) ? String(v) : dataHoraCurta(d, lang);
   }
-  if (typeof v === 'boolean') return v ? tr('common.sim') : tr('common.nao');
+  if (typeof v === 'boolean') return v ? tr('comum.sim') : tr('comum.nao');
   return typeof v === 'object' ? JSON.stringify(v) : humanizarValor(String(v));
 }

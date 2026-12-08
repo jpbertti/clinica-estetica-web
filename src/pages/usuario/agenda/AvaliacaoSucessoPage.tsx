@@ -21,19 +21,19 @@ export default function AvaliacaoSucessoPage() {
     <ResultScreen
       onClose={goHome}
       icon={<Star fill="currentColor" />}
-      title={t('succ.review.title')}
-      description={<>{t('succ.review.descA')}{nomeComercial}{t('succ.review.descB')}</>}
-      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
+      title={t('sucesso.review.title')}
+      description={<>{t('sucesso.review.descA')}{nomeComercial}{t('sucesso.review.descB')}</>}
+      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('sucesso.backHome')}</Button>}
       secondary={
         <button type="button" onClick={() => navigate('/historico-avaliacoes')} className="link-action w-full py-3 text-sm">
-          {t('succ.review.viewMine')}
+          {t('sucesso.review.viewMine')}
         </button>
       }
     >
       {appointment && (
         <div className="rounded-2xl bg-bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
-            <span className="meta-label">{t('succ.review.summary')}</span>
+            <span className="meta-label">{t('sucesso.review.summary')}</span>
             <div className="flex" aria-label={`${nota}/5`}>
               {[0, 1, 2, 3, 4].map((i) => (
                 <Star
@@ -44,7 +44,7 @@ export default function AvaliacaoSucessoPage() {
             </div>
           </div>
           <h3 className="mt-4 font-display text-xl font-bold text-primary">
-            {appointment.servicoNome ?? t('succ.review.procedure')}
+            {appointment.servicoNome ?? t('sucesso.review.procedure')}
           </h3>
           <div className="mt-3 flex items-center gap-3">
             {appointment.profissionalAvatar ? (
@@ -55,7 +55,7 @@ export default function AvaliacaoSucessoPage() {
               </div>
             )}
             <span className="text-sm text-ink-muted">
-              {appointment.profissionalNome ?? t('common.profissional')}
+              {appointment.profissionalNome ?? t('comum.profissional')}
             </span>
           </div>
         </div>

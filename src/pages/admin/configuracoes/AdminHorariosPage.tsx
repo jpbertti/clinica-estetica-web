@@ -62,7 +62,7 @@ export default function AdminHorariosPage() {
       );
       setBlocks(bloqueios as BloqueioRow[]);
     } catch (e) {
-      toast.error(humanizeError(e, t('chr.loadError')));
+      toast.error(humanizeError(e, t('horariosClinica.loadError')));
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export default function AdminHorariosPage() {
     if (!clinicaId) return;
     const invalido = diaComHorarioInvalido(hours, t);
     if (invalido) {
-      toast.error(`${t('prof.config.invalidHourPrefix')} ${invalido}.`);
+      toast.error(`${t('profissional.config.invalidHourPrefix')} ${invalido}.`);
       return;
     }
     setSavingHours(true);
@@ -85,10 +85,10 @@ export default function AdminHorariosPage() {
         clinicaId,
         hours.map((h) => ({ id: h.id, diaSemana: h.diaSemana, horaInicio: h.inicio, horaFim: h.fim, fechado: !h.ligado })),
       );
-      toast.success(t('chr.saved'));
+      toast.success(t('horariosClinica.saved'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSavingHours(false);
     }
@@ -100,35 +100,35 @@ export default function AdminHorariosPage() {
       await horariosClinicaRepo.removerBloqueio(deleteBlockId);
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
-      toast.success(t('prof.config.blockRemoved'));
+      toast.success(t('profissional.config.blockRemoved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('prof.config.removeError')));
+      toast.error(humanizeError(e, t('profissional.config.removeError')));
     }
   };
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('chr.title')} subtitle={t('chr.subtitle')} />
+      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('horariosClinica.title')} subtitle={t('horariosClinica.subtitle')} />
 
       {loading ? (
         <Loading />
       ) : (
         <div className="flex flex-col gap-8">
-          <SecaoHorario eyebrow={t('chr.eyebrowHours')} titulo={t('chr.hoursSection')}>
+          <SecaoHorario eyebrow={t('horariosClinica.eyebrowHours')} titulo={t('horariosClinica.hoursSection')}>
             <SemanaHorarios
               linhas={hours}
-              rotuloLigado={t('chr.open')}
-              rotuloDesligado={t('prof.config.closed')}
+              rotuloLigado={t('horariosClinica.open')}
+              rotuloDesligado={t('profissional.config.closed')}
               onChange={(d, patch) => setHours((hs) => hs.map((h) => (h.diaSemana === d ? { ...h, ...patch } : h)))}
             />
           </SecaoHorario>
 
           <SecaoHorario
-            eyebrow={t('chr.eyebrowBlocks')}
-            titulo={t('chr.blocksTitle')}
+            eyebrow={t('horariosClinica.eyebrowBlocks')}
+            titulo={t('horariosClinica.blocksTitle')}
             acao={<BotaoNovoBloqueio onClick={() => setNewBlockOpen(true)} />}
           >
-            <ListaBloqueios bloqueios={blocks} onRemover={setDeleteBlockId} vazio={t('chr.noBlocks')} vazioDesc={t('chr.noBlocksDesc')} />
+            <ListaBloqueios bloqueios={blocks} onRemover={setDeleteBlockId} vazio={t('horariosClinica.noBlocks')} vazioDesc={t('horariosClinica.noBlocksDesc')} />
           </SecaoHorario>
         </div>
       )}
@@ -136,18 +136,18 @@ export default function AdminHorariosPage() {
       {!loading && (
         <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={savingHours}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button loading={savingHours} onClick={saveHours}>
-            {t('prof.config.saveHours')}
+            {t('profissional.config.saveHours')}
           </Button>
         </StickyActionBar>
       )}
 
       <NovoBloqueioModal
         open={newBlockOpen}
-        titulo={t('chr.newBlockTitle')}
-        motivoPlaceholder={t('chr.reasonPlaceholder')}
+        titulo={t('horariosClinica.newBlockTitle')}
+        motivoPlaceholder={t('horariosClinica.reasonPlaceholder')}
         onClose={() => setNewBlockOpen(false)}
         onSalvar={async (b) => {
           if (!clinicaId) return;
@@ -159,16 +159,16 @@ export default function AdminHorariosPage() {
             motivo: b.motivo || 'Bloqueio administrativo (Clínica)',
             usuarioId: userId,
           });
-          toast.success(t('prof.config.blockCreated'));
+          toast.success(t('profissional.config.blockCreated'));
           setNewBlockOpen(false);
           await load();
         }}
       />
       <ConfirmDialog
         open={!!deleteBlockId}
-        title={t('prof.config.removeBlockTitle')}
-        message={t('prof.config.cannotUndo')}
-        confirmLabel={t('common.remover')}
+        title={t('profissional.config.removeBlockTitle')}
+        message={t('profissional.config.cannotUndo')}
+        confirmLabel={t('comum.remover')}
         variant="danger"
         onConfirm={removeBlock}
         onCancel={() => setDeleteBlockId(null)}

@@ -47,8 +47,8 @@ export function DialogosAgenda({
     <>
       {recibo && recibo.valorTotal != null && (
         <ReciboPrint
-          clienteNome={recibo.clienteNome ?? tr('common.cliente')}
-          servicoNome={recibo.servicoNome ?? tr('common.atendimento')}
+          clienteNome={recibo.clienteNome ?? tr('comum.cliente')}
+          servicoNome={recibo.servicoNome ?? tr('comum.atendimento')}
           valor={recibo.valorTotal ?? 0}
           formaPagamento={recibo.formaPagamento}
           data={recibo.dataPagamento ?? recibo.dataHora}
@@ -88,7 +88,7 @@ export function DialogosAgenda({
         open={!!naoPago}
         title={tr('agenda.confirmChange')}
         message={tr(ehAdmin ? 'agenda.unpaidConfirmMsgAdmin' : 'agenda.unpaidConfirmMsg')}
-        confirmLabel={tr('common.confirmar')}
+        confirmLabel={tr('comum.confirmar')}
         variant="danger"
         onConfirm={acoes.confirmarNaoPago}
         onCancel={() => fechar('naoPago')}
@@ -103,7 +103,7 @@ export function DialogosAgenda({
           ehAdmin ? (
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => fechar('caixaFechado')} className="text-accent hover:bg-accent/10">
-                {tr('common.fechar')}
+                {tr('comum.fechar')}
               </Button>
               <Button
                 variant="primary"
@@ -118,7 +118,7 @@ export function DialogosAgenda({
           ) : (
             <div className="flex justify-end">
               <Button variant="primary" onClick={() => fechar('caixaFechado')}>
-                {tr('common.fechar')}
+                {tr('comum.fechar')}
               </Button>
             </div>
           )

@@ -55,18 +55,18 @@ export default function SuperClinicasPage() {
     if (c.ativo) {
       const ok = await confirmar({
         variant: 'danger',
-        title: t('sup.deactivateTitle'),
-        message: t('sup.deactivateDesc', { nome: c.nomeComercial }),
-        confirmLabel: t('sup.deactivate'),
+        title: t('superClinicas.deactivateTitle'),
+        message: t('superClinicas.deactivateDesc', { nome: c.nomeComercial }),
+        confirmLabel: t('superClinicas.deactivate'),
       });
       if (!ok) return;
     }
     try {
       await clinicasRepo.update(c.id, { ativo: !c.ativo });
-      toast.success(c.ativo ? t('sup.deactivated') : t('sup.activated'));
+      toast.success(c.ativo ? t('superClinicas.deactivated') : t('superClinicas.activated'));
       await refetch();
     } catch (e) {
-      toast.error(humanizeError(e, t('sup.statusError')));
+      toast.error(humanizeError(e, t('superClinicas.statusError')));
     }
   };
 
@@ -76,15 +76,15 @@ export default function SuperClinicasPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={t('sup.title')}
-        subtitle={`${list.length} ${list.length === 1 ? t('sup.registeredSingular') : t('sup.registeredPlural')}`}
+        title={t('superClinicas.title')}
+        subtitle={`${list.length} ${list.length === 1 ? t('superClinicas.registeredSingular') : t('superClinicas.registeredPlural')}`}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="sm:hidden" aria-label={t('sup.newClinic')}>
-              <span className="sr-only">{t('sup.newClinic')}</span>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="sm:hidden" aria-label={t('superClinicas.newClinic')}>
+              <span className="sr-only">{t('superClinicas.newClinic')}</span>
             </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="hidden sm:inline-flex">
-              {t('sup.newClinic')}
+              {t('superClinicas.newClinic')}
             </Button>
           </>
         }
@@ -94,26 +94,26 @@ export default function SuperClinicasPage() {
         <Loading variant="lista" />
       ) : isError ? (
         <EmptyState
-          title={t('sup.loadError')}
-          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('common.tryAgain')}</button>}
+          title={t('superClinicas.loadError')}
+          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('comum.tryAgain')}</button>}
         />
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-10 w-10" />}
-          title={t('sup.empty')}
-          action={<Button onClick={novaClinica}>{t('sup.registerFirst')}</Button>}
+          title={t('superClinicas.empty')}
+          action={<Button onClick={novaClinica}>{t('superClinicas.registerFirst')}</Button>}
         />
       ) : (
         <>
           <div className="mb-6 flex flex-col gap-4">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder={t('sup.searchPlaceholder')}
-              aria-label={t('sup.searchPlaceholder')}
+              placeholder={t('superClinicas.searchPlaceholder')}
+              aria-label={t('superClinicas.searchPlaceholder')}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
-            <div role="radiogroup" aria-label={t('sup.filterLabel')} className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={t('superClinicas.filterLabel')} className="flex flex-wrap gap-2">
               {(['todas', 'ativas', 'inativas'] as const).map((f) => (
                 <button
                   key={f}
@@ -126,14 +126,14 @@ export default function SuperClinicasPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`sup.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  {t(`superClinicas.f.${f}`)} <span className="num">{contagem[f]}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {visiveis.length === 0 ? (
-            <EmptyState variant="compact" title={t('sup.noResults')} />
+            <EmptyState variant="compact" title={t('superClinicas.noResults')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {visiveis.map((c) => {
@@ -162,16 +162,16 @@ export default function SuperClinicasPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={cn('font-display text-lg font-bold text-primary', !c.ativo && 'opacity-60')}>{c.nomeComercial}</span>
-                          {!c.ativo && <Badge tone="neutral">{t('sup.inactive')}</Badge>}
+                          {!c.ativo && <Badge tone="neutral">{t('superClinicas.inactive')}</Badge>}
                           {a?.statusAssinatura && (
-                            <Badge tone={STATUS_TOM[a.statusAssinatura] ?? 'neutral'}>{t(`sad.status.${a.statusAssinatura}`)}</Badge>
+                            <Badge tone={STATUS_TOM[a.statusAssinatura] ?? 'neutral'}>{t(`superPainel.status.${a.statusAssinatura}`)}</Badge>
                           )}
                         </span>
                         <span className="block truncate text-sm text-ink-muted">
                           {local}
                           <span className={cn('hidden sm:inline', !local && 'sm:inline')}>{local ? ' · ' : ''}/c/{c.slug}</span>
                         </span>
-                        {a?.plano && <span className="block truncate text-sm text-ink-muted">{t('sup.planRow', { plano: a.plano })}</span>}
+                        {a?.plano && <span className="block truncate text-sm text-ink-muted">{t('superClinicas.planRow', { plano: a.plano })}</span>}
                       </span>
                       <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                     </button>
@@ -179,8 +179,8 @@ export default function SuperClinicasPage() {
                       type="button"
                       onClick={() => toggleAtivo(c)}
                       className={cn('icon-btn shrink-0', c.ativo ? 'text-status-error hover:text-status-error' : 'text-status-success hover:text-status-success')}
-                      aria-label={`${c.ativo ? t('sup.deactivate') : t('sup.activate')} ${c.nomeComercial}`}
-                      title={c.ativo ? t('sup.deactivate') : t('sup.activate')}
+                      aria-label={`${c.ativo ? t('superClinicas.deactivate') : t('superClinicas.activate')} ${c.nomeComercial}`}
+                      title={c.ativo ? t('superClinicas.deactivate') : t('superClinicas.activate')}
                     >
                       <Power className="h-5 w-5" />
                     </button>

@@ -35,9 +35,9 @@ export default function RedefinirSenhaPage() {
     const password = pw.trim();
     const confirmPassword = confirm.trim();
     const novos: Erros = {};
-    if (password.length < 8) novos.senha = t('pwd.minSimple');
-    if (!confirmPassword) novos.confirmacao = t('pwd.confirmRequired');
-    else if (password && password !== confirmPassword) novos.confirmacao = t('pwd.mismatchSimple');
+    if (password.length < 8) novos.senha = t('senha.minSimple');
+    if (!confirmPassword) novos.confirmacao = t('senha.confirmRequired');
+    else if (password && password !== confirmPassword) novos.confirmacao = t('senha.mismatchSimple');
     setErros(novos);
     if (Object.keys(novos).length) return focarErro();
 
@@ -47,7 +47,7 @@ export default function RedefinirSenhaPage() {
       if (userEmail) {
         if (await senhaConfere(password)) {
           // Login funcionou → senha igual
-          setErros({ senha: t('pwd.mustDifferPrev') });
+          setErros({ senha: t('senha.mustDifferPrev') });
           focarErro();
           return;
         }
@@ -60,7 +60,7 @@ export default function RedefinirSenhaPage() {
       await logout();
       setPronto(true);
     } catch (err) {
-      setError(humanizeError(err, t('pwd.resetError')));
+      setError(humanizeError(err, t('senha.resetError')));
     } finally {
       setLoading(false);
     }
@@ -77,48 +77,48 @@ export default function RedefinirSenhaPage() {
       <AuthLayout>
         <AuthSucesso
           icon={<ShieldCheck />}
-          title={t('pwd.resetDoneTitle')}
+          title={t('senha.resetDoneTitle')}
           acoes={
             <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true })}>
-              {t('auth.login.submit')}
+              {t('autenticacao.login.submit')}
             </Button>
           }
         >
-          {t('pwd.resetDoneBody')}
+          {t('senha.resetDoneBody')}
         </AuthSucesso>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout eyebrow={t('pwd.eyebrow')} title={t('pwd.resetTitle')} subtitle={t('pwd.resetSub')}>
+    <AuthLayout eyebrow={t('senha.eyebrow')} title={t('senha.resetTitle')} subtitle={t('senha.resetSub')}>
       <form onSubmit={submit} noValidate className="space-y-4">
         {userEmail && (
           <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink-muted">
-            {t('pwd.resetFor')} <span className="font-semibold text-ink">{userEmail}</span>
+            {t('senha.resetFor')} <span className="font-semibold text-ink">{userEmail}</span>
           </p>
         )}
         <CampoSenha
-          label={t('pwd.newLabel')}
+          label={t('senha.newLabel')}
           autoComplete="new-password"
           value={pw}
           onChange={(e) => {
             setPw(e.target.value);
             setErros((x) => ({ ...x, senha: undefined }));
           }}
-          placeholder={t('pwd.newPlaceholder')}
-          hint={t('auth.register.passwordHint')}
+          placeholder={t('senha.newPlaceholder')}
+          hint={t('autenticacao.register.passwordHint')}
           error={erros.senha}
         />
         <CampoSenha
-          label={t('pwd.confirmNewLabel')}
+          label={t('senha.confirmNewLabel')}
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => {
             setConfirm(e.target.value);
             setErros((x) => ({ ...x, confirmacao: undefined }));
           }}
-          placeholder={t('pwd.repeatPlaceholder')}
+          placeholder={t('senha.repeatPlaceholder')}
           error={erros.confirmacao}
         />
 
@@ -126,10 +126,10 @@ export default function RedefinirSenhaPage() {
 
         <div className="space-y-3 pt-2">
           <Button type="submit" size="lg" className="w-full" loading={loading}>
-            {t('pwd.resetBtn')}
+            {t('senha.resetBtn')}
           </Button>
           <Button type="button" variant="cancel" size="lg" className="w-full" onClick={handleCancel} disabled={loading}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
         </div>
       </form>

@@ -23,7 +23,7 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
     try {
       await appointmentsRepo.reschedule(appointment.id, nova.toISOString());
     } catch (e) {
-      toast.error(humanizeError(e, t('resch.error')));
+      toast.error(humanizeError(e, t('reagendar.error')));
       throw e;
     }
 
@@ -41,8 +41,8 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
         tipo: 'reagendamento',
         metadata: {
           i18n: {
-            titleKey: 'notif.reschedule.title',
-            msgKey: 'notif.reschedule.msg',
+            titleKey: 'notificacoes.reschedule.title',
+            msgKey: 'notificacoes.reschedule.msg',
             params: { servico },
             dt: nova.toISOString(),
           },
@@ -65,7 +65,7 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
       }
     }
 
-    toast.success(t('resch.success'));
+    toast.success(t('reagendar.success'));
     onRescheduled?.();
     onClose();
   };
@@ -73,8 +73,8 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
   return (
     <ReagendarModal
       appointment={appointment}
-      title={t('resch.adminTitle')}
-      subtitle={`${t('resch.adminPickPrefix')}${appointment.clienteNome ?? t('resch.theClient')}.`}
+      title={t('reagendar.adminTitle')}
+      subtitle={`${t('reagendar.adminPickPrefix')}${appointment.clienteNome ?? t('reagendar.theClient')}.`}
       initialDate={new Date(appointment.dataHora)}
       onClose={onClose}
       onConfirm={confirmar}

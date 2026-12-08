@@ -50,9 +50,9 @@ export default function ProfissionalPerfilPage() {
     setUploading(true);
     try {
       await uploadAvatar(file);
-      toast.success(t('prof.perfil.photoUpdated'));
+      toast.success(t('profissional.perfil.photoUpdated'));
     } catch (e) {
-      toast.error(humanizeError(e, t('prof.perfil.photoError')));
+      toast.error(humanizeError(e, t('profissional.perfil.photoError')));
     } finally {
       setUploading(false);
     }
@@ -67,14 +67,14 @@ export default function ProfissionalPerfilPage() {
     const raw = edit.value.trim();
     if (edit.field === 'email') {
       if (!emailValido(raw)) {
-        toast.error(t('prof.perfil.invalidEmail'));
+        toast.error(t('profissional.perfil.invalidEmail'));
         return;
       }
     }
     if (edit.field === 'telefone') {
       const digits = raw.replace(/\D/g, '');
       if (digits.length !== 11 && digits.length !== 10) {
-        toast.error(t('prof.perfil.invalidPhone'));
+        toast.error(t('profissional.perfil.invalidPhone'));
         return;
       }
     }
@@ -86,10 +86,10 @@ export default function ProfissionalPerfilPage() {
       if (edit.field === 'email') updates.email = raw;
       if (edit.field === 'telefone') updates.telefone = raw;
       await updateProfile(updates);
-      toast.success(t('prof.perfil.updated'));
+      toast.success(t('profissional.perfil.updated'));
       setEdit(null);
     } catch (e) {
-      toast.error(humanizeError(e, t('prof.perfil.updateError')));
+      toast.error(humanizeError(e, t('profissional.perfil.updateError')));
     } finally {
       setSaving(false);
     }
@@ -97,7 +97,7 @@ export default function ProfissionalPerfilPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title={t('nav.perfil')} />
+      <PageHeader title={t('navegacao.perfil')} />
 
       {/* Foto, nome e cargo: soltos, sem cartão (molde do perfil da cliente) */}
       <div className="flex flex-col items-center text-center">
@@ -109,7 +109,7 @@ export default function ProfissionalPerfilPage() {
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-accent text-white shadow-card hover:opacity-90 disabled:opacity-50"
-            aria-label={t('prof.perfil.changePhoto')}
+            aria-label={t('profissional.perfil.changePhoto')}
           >
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-5 w-5" />}
           </button>
@@ -122,92 +122,92 @@ export default function ProfissionalPerfilPage() {
           />
         </div>
         <h2 className="mt-5 font-display text-2xl font-bold text-primary md:text-3xl">{userNome}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{userCargo ?? t('prof.perfil.noRole')}</p>
+        <p className="mt-1 text-sm text-ink-muted">{userCargo ?? t('profissional.perfil.noRole')}</p>
       </div>
 
       <section className="mt-8">
-        <p className="eyebrow">{t('cli.perfil.eyebrowData')}</p>
-        <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('prof.perfil.personalData')}</h2>
+        <p className="eyebrow">{t('appCliente.perfil.eyebrowData')}</p>
+        <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('profissional.perfil.personalData')}</h2>
         <ul className="mt-4 divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
           <InfoItem
-            label={t('prof.perfil.fullName')}
-            value={userNome ?? t('common.naoInformado')}
-            onEdit={() => openEdit('nome', t('prof.perfil.editName'), userNome)}
-            editLabel={t('common.editar')}
+            label={t('profissional.perfil.fullName')}
+            value={userNome ?? t('comum.naoInformado')}
+            onEdit={() => openEdit('nome', t('profissional.perfil.editName'), userNome)}
+            editLabel={t('comum.editar')}
           />
           <InfoItem
-            label={t('prof.perfil.role')}
-            value={userCargo ?? t('common.naoInformado')}
-            onEdit={() => openEdit('cargo', t('prof.perfil.role'), userCargo)}
-            editLabel={t('common.editar')}
+            label={t('profissional.perfil.role')}
+            value={userCargo ?? t('comum.naoInformado')}
+            onEdit={() => openEdit('cargo', t('profissional.perfil.role'), userCargo)}
+            editLabel={t('comum.editar')}
           />
           <InfoItem
-            label={t('prof.perfil.email')}
-            value={userEmail ?? t('common.naoInformado')}
-            onEdit={() => openEdit('email', t('prof.perfil.email'), userEmail)}
-            editLabel={t('common.editar')}
+            label={t('profissional.perfil.email')}
+            value={userEmail ?? t('comum.naoInformado')}
+            onEdit={() => openEdit('email', t('profissional.perfil.email'), userEmail)}
+            editLabel={t('comum.editar')}
           />
           <InfoItem
-            label={t('prof.perfil.phone')}
-            value={userTelefone ? mascaraTelefone(userTelefone) : t('common.naoInformado')}
-            onEdit={() => openEdit('telefone', t('prof.perfil.phone'), userTelefone)}
-            editLabel={t('common.editar')}
+            label={t('profissional.perfil.phone')}
+            value={userTelefone ? mascaraTelefone(userTelefone) : t('comum.naoInformado')}
+            onEdit={() => openEdit('telefone', t('profissional.perfil.phone'), userTelefone)}
+            editLabel={t('comum.editar')}
           />
         </ul>
       </section>
 
       <section className="mt-8 pb-8">
-        <p className="eyebrow">{t('cli.perfil.eyebrowSettings')}</p>
-        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('nav.configuracoes')}</h2>
+        <p className="eyebrow">{t('appCliente.perfil.eyebrowSettings')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('navegacao.configuracoes')}</h2>
         <div className="flex flex-col gap-6">
-          <MenuList grupo={t('prof.perfil.grpAgenda')}>
+          <MenuList grupo={t('profissional.perfil.grpAgenda')}>
             <MenuItem
               icone={<Clock />}
-              titulo={t('prof.perfil.workHours')}
-              descricao={t('prof.perfil.workHoursDesc')}
+              titulo={t('profissional.perfil.workHours')}
+              descricao={t('profissional.perfil.workHoursDesc')}
               onClick={() => navigate('/profissional/gerenciar-agenda?tab=0')}
             />
             <MenuItem
               icone={<Utensils />}
-              titulo={t('prof.perfil.lunch')}
-              descricao={t('prof.perfil.lunchDesc')}
+              titulo={t('profissional.perfil.lunch')}
+              descricao={t('profissional.perfil.lunchDesc')}
               onClick={() => navigate('/profissional/gerenciar-agenda?tab=1')}
             />
             <MenuItem
               icone={<Lock />}
-              titulo={t('prof.perfil.block')}
-              descricao={t('prof.perfil.blockDesc')}
+              titulo={t('profissional.perfil.block')}
+              descricao={t('profissional.perfil.blockDesc')}
               onClick={() => navigate('/profissional/gerenciar-agenda?tab=2')}
             />
           </MenuList>
 
-          <MenuList grupo={t('prof.perfil.grpModels')}>
+          <MenuList grupo={t('profissional.perfil.grpModels')}>
             <MenuItem
               icone={<ClipboardList />}
-              titulo={t('prof.perfil.formTemplates')}
-              descricao={t('prof.perfil.formTemplatesDesc')}
+              titulo={t('profissional.perfil.formTemplates')}
+              descricao={t('profissional.perfil.formTemplatesDesc')}
               onClick={() => navigate('/profissional/modelos-ficha')}
             />
             <MenuItem
               icone={<FileSignature />}
-              titulo={t('prof.perfil.consentTemplates')}
-              descricao={t('prof.perfil.consentTemplatesDesc')}
+              titulo={t('profissional.perfil.consentTemplates')}
+              descricao={t('profissional.perfil.consentTemplatesDesc')}
               onClick={() => navigate('/profissional/modelos-termo')}
             />
           </MenuList>
 
-          <MenuList grupo={t('prof.perfil.grpAccount')}>
+          <MenuList grupo={t('profissional.perfil.grpAccount')}>
             <MenuItem
               icone={<KeyRound />}
-              titulo={t('prof.perfil.changePassword')}
-              descricao={t('prof.perfil.changePasswordDesc')}
+              titulo={t('profissional.perfil.changePassword')}
+              descricao={t('profissional.perfil.changePasswordDesc')}
               onClick={() => navigate('/profissional/alterar-senha')}
             />
             <MenuItem
               perigo
               icone={<LogOut />}
-              titulo={t('prof.perfil.logout')}
-              descricao={t('prof.perfil.logoutDesc')}
+              titulo={t('profissional.perfil.logout')}
+              descricao={t('profissional.perfil.logoutDesc')}
               onClick={() => { void sairDaConta(); }}
             />
           </MenuList>
@@ -217,16 +217,16 @@ export default function ProfissionalPerfilPage() {
       <Modal
         open={!!edit}
         onClose={() => !saving && setEdit(null)}
-        title={edit ? `${t('common.editar')} ${edit.label}` : ''}
+        title={edit ? `${t('comum.editar')} ${edit.label}` : ''}
         size="sm"
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="cancel" onClick={() => setEdit(null)} disabled={saving}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </Button>
             <Button onClick={saveEdit} loading={saving}>
-              {t('common.salvar')}
+              {t('comum.salvar')}
             </Button>
           </div>
         }
@@ -246,7 +246,7 @@ export default function ProfissionalPerfilPage() {
             }
             type={edit.field === 'email' ? 'email' : 'text'}
             inputMode={edit.field === 'telefone' ? 'tel' : 'text'}
-            placeholder={`${t('prof.perfil.newValuePrefix')} ${edit.label.toLowerCase()}`}
+            placeholder={`${t('profissional.perfil.newValuePrefix')} ${edit.label.toLowerCase()}`}
             autoFocus
           />
         )}

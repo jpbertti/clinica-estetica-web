@@ -51,11 +51,11 @@ export default function AdminAddProfissionalPage() {
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('proff.invalidImage'));
+      toast.error(t('profissionalForm.invalidImage'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error(t('cliadd.imageTooBig'));
+      toast.error(t('clienteNovo.imageTooBig'));
       return;
     }
     setAvatarFile(file);
@@ -66,25 +66,25 @@ export default function AdminAddProfissionalPage() {
 
   const validate = (): ProfissionalFormErrors => {
     const errs: ProfissionalFormErrors = {};
-    if (!values.nomeCompleto.trim()) errs.nomeCompleto = t('common.requiredField');
-    else if (values.nomeCompleto.trim().length < 3) errs.nomeCompleto = t('procf.invalidName');
+    if (!values.nomeCompleto.trim()) errs.nomeCompleto = t('comum.requiredField');
+    else if (values.nomeCompleto.trim().length < 3) errs.nomeCompleto = t('procedimentoForm.invalidName');
 
-    if (!values.email.trim()) errs.email = t('common.requiredField');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = t('common.invalidEmail');
+    if (!values.email.trim()) errs.email = t('comum.requiredField');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = t('comum.invalidEmail');
 
-    if (!(values.password ?? '').trim()) errs.password = t('common.requiredField');
-    else if ((values.password ?? '').length < 8) errs.password = t('proff.passwordMin');
+    if (!(values.password ?? '').trim()) errs.password = t('comum.requiredField');
+    else if ((values.password ?? '').length < 8) errs.password = t('profissionalForm.passwordMin');
 
-    if (!values.cargo.trim()) errs.cargo = t('common.requiredField');
-    else if (values.cargo.trim().length < 2) errs.cargo = t('proff.invalidRole');
+    if (!values.cargo.trim()) errs.cargo = t('comum.requiredField');
+    else if (values.cargo.trim().length < 2) errs.cargo = t('profissionalForm.invalidRole');
 
-    if (!values.telefone.trim()) errs.telefone = t('common.requiredField');
-    else if (values.telefone.replace(/\D/g, '').length < 10) errs.telefone = t('common.invalidPhone');
+    if (!values.telefone.trim()) errs.telefone = t('comum.requiredField');
+    else if (values.telefone.replace(/\D/g, '').length < 10) errs.telefone = t('comum.invalidPhone');
 
     if (values.comissaoAgendamentosPercentual < 0 || values.comissaoAgendamentosPercentual > 100)
-      errs.comissaoAgendamentosPercentual = t('proff.commissionRange');
+      errs.comissaoAgendamentosPercentual = t('profissionalForm.commissionRange');
     if (values.comissaoProdutosPercentual < 0 || values.comissaoProdutosPercentual > 100)
-      errs.comissaoProdutosPercentual = t('proff.commissionRange');
+      errs.comissaoProdutosPercentual = t('profissionalForm.commissionRange');
     return errs;
   };
 
@@ -95,7 +95,7 @@ export default function AdminAddProfissionalPage() {
       return;
     }
     if (!clinicaAtivaId) {
-      toast.error(t('procf.selectClinic'));
+      toast.error(t('procedimentoForm.selectClinic'));
       return;
     }
     setSaving(true);
@@ -114,10 +114,10 @@ export default function AdminAddProfissionalPage() {
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         avatarFile,
       });
-      toast.success(t('proff.created'));
+      toast.success(t('profissionalForm.created'));
       navigate('/admin/profissionais');
     } catch (e) {
-      toast.error(planErrorMessage(e) ?? humanizeError(e, t('proff.createError')));
+      toast.error(planErrorMessage(e) ?? humanizeError(e, t('profissionalForm.createError')));
     } finally {
       setSaving(false);
     }
@@ -125,7 +125,7 @@ export default function AdminAddProfissionalPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/admin/profissionais')} title={t('proff.newTitle')} />
+      <PageHeader back={() => navigate('/admin/profissionais')} title={t('profissionalForm.newTitle')} />
 
       <ProfissionalForm
         values={values}
@@ -141,10 +141,10 @@ export default function AdminAddProfissionalPage() {
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-          {t('proff.submit')}
+          {t('profissionalForm.submit')}
         </Button>
       </div>
     </div>

@@ -282,7 +282,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   updateProfile: async (input) => {
     const userId = get().userId;
-    if (!userId) throw new Error(t('err.sessao'));
+    if (!userId) throw new Error(t('erro.sessao'));
     const updates: TablesUpdate<'perfis'> = {};
     if (input.nome !== undefined) updates.nome_completo = input.nome;
     if (input.telefone !== undefined) updates.telefone = input.telefone;
@@ -298,7 +298,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   uploadAvatar: async (original) => {
     const userId = get().userId;
-    if (!userId) throw new Error(t('err.sessao'));
+    if (!userId) throw new Error(t('erro.sessao'));
     // Bucket `perfis`, na pasta da própria pessoa (item 2.7).
     const url = await enviarImagemPublica('perfis', userId, original, { prefixo: 'avatar', maxDim: 512 });
     const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: url }).eq('id', userId);
@@ -311,7 +311,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     // refreshProfile bloqueia conta inativa/excluída (desloga e retorna false).
     const ok = await get().refreshProfile(data.user ?? undefined);
     if (!ok) {
-      throw new Error(t('err.semConta'));
+      throw new Error(t('erro.semConta'));
     }
     await get().refreshClinicas();
     set({ isAuthenticated: true });
@@ -360,10 +360,10 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   changePassword: async (currentPassword, newPassword) => {
-    if (!get().userEmail) throw new Error(t('err.sessao'));
+    if (!get().userEmail) throw new Error(t('erro.sessao'));
     // Valida senha atual tentando logar
     if (!(await get().senhaConfere(currentPassword))) {
-      throw new Error(t('err.senhaAtual'));
+      throw new Error(t('erro.senhaAtual'));
     }
     // Atualiza para nova senha
     await unwrap(supabase.auth.updateUser({ password: newPassword }));

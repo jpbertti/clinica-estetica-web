@@ -38,11 +38,11 @@ export default function CadastroPage() {
     setError(null);
     const unmasked = telefone.replace(/\D/g, '');
     const novos: Erros = {};
-    if (!nome.trim()) novos.nome = t('auth.register.errName');
-    if (unmasked.length < 10) novos.telefone = t('auth.register.invalidPhone');
-    if (!emailValido(email)) novos.email = t('pwd.invalidEmail');
-    if (password.length < 8) novos.senha = t('pwd.minSimple');
-    if (!aceito) novos.aceite = t('auth.register.mustAccept');
+    if (!nome.trim()) novos.nome = t('autenticacao.register.errName');
+    if (unmasked.length < 10) novos.telefone = t('autenticacao.register.invalidPhone');
+    if (!emailValido(email)) novos.email = t('senha.invalidEmail');
+    if (password.length < 8) novos.senha = t('senha.minSimple');
+    if (!aceito) novos.aceite = t('autenticacao.register.mustAccept');
     setErros(novos);
     if (Object.keys(novos).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -55,7 +55,7 @@ export default function CadastroPage() {
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setCriada(true);
     } catch (err) {
-      setError(humanizeError(err, t('auth.register.fail')));
+      setError(humanizeError(err, t('autenticacao.register.fail')));
     } finally {
       setLoading(false);
     }
@@ -65,14 +65,14 @@ export default function CadastroPage() {
     return (
       <AuthLayout>
         <AuthSucesso
-          title={t('auth.register.doneTitle')}
+          title={t('autenticacao.register.doneTitle')}
           acoes={
             <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true })}>
-              {t('auth.login.submit')}
+              {t('autenticacao.login.submit')}
             </Button>
           }
         >
-          {t('auth.register.doneBody', { email: email.trim() })}
+          {t('autenticacao.register.doneBody', { email: email.trim() })}
         </AuthSucesso>
       </AuthLayout>
     );
@@ -80,25 +80,25 @@ export default function CadastroPage() {
 
   return (
     <AuthLayout
-      eyebrow={t('auth.register.eyebrow')}
-      title={t('auth.register.title')}
-      subtitle={t('auth.register.subtitle')}
+      eyebrow={t('autenticacao.register.eyebrow')}
+      title={t('autenticacao.register.title')}
+      subtitle={t('autenticacao.register.subtitle')}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <Input
-          label={t('auth.fullName')}
+          label={t('autenticacao.fullName')}
           autoComplete="name"
           value={nome}
           onChange={(e) => {
             setNome(e.target.value);
             limpar('nome');
           }}
-          placeholder={t('auth.register.namePlaceholder')}
+          placeholder={t('autenticacao.register.namePlaceholder')}
           leftIcon={<User className="h-4 w-4" />}
           error={erros.nome}
         />
         <Input
-          label={t('auth.phone')}
+          label={t('autenticacao.phone')}
           type="tel"
           autoComplete="tel"
           inputMode="tel"
@@ -113,7 +113,7 @@ export default function CadastroPage() {
           className="num"
         />
         <Input
-          label={t('auth.email')}
+          label={t('autenticacao.email')}
           type="email"
           autoComplete="email"
           inputMode="email"
@@ -122,20 +122,20 @@ export default function CadastroPage() {
             setEmail(e.target.value);
             limpar('email');
           }}
-          placeholder={t('auth.login.emailPlaceholder')}
+          placeholder={t('autenticacao.login.emailPlaceholder')}
           leftIcon={<Mail className="h-4 w-4" />}
           error={erros.email}
         />
         <CampoSenha
-          label={t('auth.password')}
+          label={t('autenticacao.password')}
           autoComplete="new-password"
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
             limpar('senha');
           }}
-          placeholder={t('auth.register.passwordPlaceholder')}
-          hint={t('auth.register.passwordHint')}
+          placeholder={t('autenticacao.register.passwordPlaceholder')}
+          hint={t('autenticacao.register.passwordHint')}
           error={erros.senha}
         />
 
@@ -158,11 +158,11 @@ export default function CadastroPage() {
               className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
             />
             <span>
-              {t('auth.register.accept1')}{' '}
+              {t('autenticacao.register.accept1')}{' '}
               <Link to="/privacidade" target="_blank" className="link-action">
                 {t('legal.privacy')}
               </Link>{' '}
-              {t('auth.register.accept2')}{' '}
+              {t('autenticacao.register.accept2')}{' '}
               <Link to="/termos" target="_blank" className="link-action">
                 {t('legal.terms')}
               </Link>
@@ -179,21 +179,21 @@ export default function CadastroPage() {
         {error && <AuthAviso>{error}</AuthAviso>}
 
         <Button type="submit" size="lg" className="w-full" loading={loading}>
-          {t('auth.register.submit')}
+          {t('autenticacao.register.submit')}
         </Button>
       </form>
 
       <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
         <p>
-          {t('auth.register.haveAccount')}{' '}
+          {t('autenticacao.register.haveAccount')}{' '}
           <Link to="/login" className="link-action">
-            {t('auth.register.login')}
+            {t('autenticacao.register.login')}
           </Link>
         </p>
         <p>
-          {t('auth.login.ownerQuestion')}{' '}
+          {t('autenticacao.login.ownerQuestion')}{' '}
           <Link to="/cadastro-clinica" className="link-action">
-            {t('auth.login.tryFree')}
+            {t('autenticacao.login.tryFree')}
           </Link>
         </p>
       </div>

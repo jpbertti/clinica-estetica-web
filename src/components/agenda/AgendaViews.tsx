@@ -79,13 +79,13 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
   const statusLabel = t(`status.${appt.status}`);
   const label =
     appt.status === 'no_show'
-      ? t('av.noShow')
+      ? t('agendaVisao.noShow')
       : appt.reembolsoPendente
-        ? `${t('av.refundPending')} – ${statusLabel}`
+        ? `${t('agendaVisao.refundPending')} – ${statusLabel}`
       : pi.isPaid
-        ? `${t('av.paid')} – ${statusLabel}`
+        ? `${t('agendaVisao.paid')} – ${statusLabel}`
         : pi.isSinal
-          ? `${t('av.deposit')} – ${statusLabel}`
+          ? `${t('agendaVisao.deposit')} – ${statusLabel}`
           : statusLabel;
   return (
     <span
@@ -93,7 +93,7 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
         'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold',
         appt.reembolsoPendente ? CLASSES_TOM.error : CLASSES_TOM[tomStatusAgendamento(appt.status)]
       )}
-      title={appt.reembolsoPendente ? t('av.refundPendingHint') : undefined}
+      title={appt.reembolsoPendente ? t('agendaVisao.refundPendingHint') : undefined}
     >
       {label}
     </span>
@@ -159,7 +159,7 @@ export function ActionMenu({
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}
         className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
-        aria-label={t('av.actions')}
+        aria-label={t('agendaVisao.actions')}
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -177,10 +177,10 @@ export function ActionMenu({
           {status !== 'concluido' && (
             <>
               <MenuItem icon={<CalendarDays className="h-4 w-4" />} onClick={() => handle('alterar')}>
-                {t('av.reschedule')}
+                {t('agendaVisao.reschedule')}
               </MenuItem>
               <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('trocar_profissional')}>
-                {t('av.switchProf')}
+                {t('agendaVisao.switchProf')}
               </MenuItem>
             </>
           )}
@@ -188,7 +188,7 @@ export function ActionMenu({
             <>
               <div className="my-1 border-t border-divider" />
               <MenuItem icon={<DollarSign className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
-                {t('av.addPayment')}
+                {t('agendaVisao.addPayment')}
               </MenuItem>
             </>
           )}
@@ -196,35 +196,35 @@ export function ActionMenu({
             <>
               <div className="my-1 border-t border-divider" />
               <MenuItem icon={<DollarSign className="h-4 w-4 text-accent" />} onClick={() => handle('pagar')}>
-                {t('av.editPayment')}
+                {t('agendaVisao.editPayment')}
               </MenuItem>
               <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => handle('nao_pago')}>
-                {t('av.unpaidDelete')}
+                {t('agendaVisao.unpaidDelete')}
               </MenuItem>
             </>
           )}
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<FileText className="h-4 w-4 text-primary" />} onClick={() => handle('nova_ficha')}>
-            {t('av.newRecord')}
+            {t('agendaVisao.newRecord')}
           </MenuItem>
           <MenuItem icon={<FileSignature className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
-            {t('av.collectTerm')}
+            {t('agendaVisao.collectTerm')}
           </MenuItem>
           <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
-            {t('av.beforeAfter')}
+            {t('agendaVisao.beforeAfter')}
           </MenuItem>
           <div className="my-1 border-t border-divider" />
           {appt.pago && (
             <MenuItem icon={<Printer className="h-4 w-4 text-primary" />} onClick={() => handle('imprimir_recibo')}>
-              {t('av.printReceipt')}
+              {t('agendaVisao.printReceipt')}
             </MenuItem>
           )}
           <MenuItem icon={<Receipt className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
-            {t('av.nfse')}
+            {t('agendaVisao.nfse')}
           </MenuItem>
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
-            {t('av.viewClient')}
+            {t('agendaVisao.viewClient')}
           </MenuItem>
         </div>,
         document.body,
@@ -283,17 +283,17 @@ export function AppointmentRow({
           {appt.pacoteNome && (
             <span className="rounded-md bg-soft-gold px-2 py-0.5 text-xs font-bold text-accent">
               {appt.pacoteNome}
-              {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
+              {appt.sessaoNumero ? ` · ${t('agendaVisao.session')} ${appt.sessaoNumero}` : ''}
             </span>
           )}
         </div>
         <p className="truncate text-base font-semibold text-primary">
-          {appt.servicoNome ?? t('common.servico')}
+          {appt.servicoNome ?? t('comum.servico')}
         </p>
-        <p className="truncate text-sm text-ink">{appt.clienteNome ?? t('common.cliente')}</p>
+        <p className="truncate text-sm text-ink">{appt.clienteNome ?? t('comum.cliente')}</p>
         {showProfessional && appt.profissionalNome && (
           <p className="truncate text-sm text-ink-muted">
-            {t('av.with')} {appt.profissionalNome}
+            {t('agendaVisao.with')} {appt.profissionalNome}
           </p>
         )}
         {!compact && appt.valorTotal != null && (
@@ -406,20 +406,20 @@ function GridCard({
         className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight text-primary"
         style={tone ? { color: tone.text } : undefined}
       >
-        {appt.servicoNome ?? t('common.servico')}
+        {appt.servicoNome ?? t('comum.servico')}
       </p>
       {appt.pacoteNome && (
         <p className="mt-1 truncate text-xs font-bold text-accent">
           {appt.pacoteNome}
-          {appt.sessaoNumero ? ` · ${t('av.session')} ${appt.sessaoNumero}` : ''}
+          {appt.sessaoNumero ? ` · ${t('agendaVisao.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
       {!hideClient && (
         <div className="mt-auto flex items-center gap-2 pt-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('common.cliente')}</p>
+            <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('comum.cliente')}</p>
             {showProfessional && appt.profissionalNome && (
-              <p className="truncate text-xs text-ink-muted">{t('av.with')} {appt.profissionalNome}</p>
+              <p className="truncate text-xs text-ink-muted">{t('agendaVisao.with')} {appt.profissionalNome}</p>
             )}
           </div>
         </div>
@@ -496,7 +496,7 @@ export function GridView({
               style={{ top: lunchSlot.top, height: lunchSlot.height }}
             >
               <Utensils className="h-4 w-4" />
-              <span className="text-xs font-semibold">{t('av.lunch')}</span>
+              <span className="text-xs font-semibold">{t('agendaVisao.lunch')}</span>
             </div>
           )}
 
@@ -519,7 +519,7 @@ export function GridView({
                 style={{ top, height }}
               >
                 <Lock className="h-4 w-4" />
-                <span className="text-xs font-semibold">{t('av.closed')}</span>
+                <span className="text-xs font-semibold">{t('agendaVisao.closed')}</span>
                 {b.motivo && <span className="px-3 text-center text-xs">{b.motivo}</span>}
               </div>
             );
@@ -605,7 +605,7 @@ export function MultiProfGridView({
         known.add(a.profissionalId);
         cols.push({
           id: a.profissionalId,
-          nome: a.profissionalNome ?? t('av.professional'),
+          nome: a.profissionalNome ?? t('agendaVisao.professional'),
           avatarUrl: a.profissionalAvatar ?? null,
         });
       }
@@ -677,7 +677,7 @@ export function MultiProfGridView({
                       style={{ top: lunchSlot.top, height: lunchSlot.height }}
                     >
                       <Utensils className="h-3.5 w-3.5" />
-                      <span className="text-xs font-semibold">{t('av.lunch')}</span>
+                      <span className="text-xs font-semibold">{t('agendaVisao.lunch')}</span>
                     </div>
                   )}
 
@@ -700,7 +700,7 @@ export function MultiProfGridView({
                         style={{ top, height }}
                       >
                         <Lock className="h-3.5 w-3.5" />
-                        <span className="text-xs font-semibold">{t('av.closed')}</span>
+                        <span className="text-xs font-semibold">{t('agendaVisao.closed')}</span>
                       </div>
                     );
                   })}

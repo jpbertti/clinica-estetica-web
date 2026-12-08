@@ -34,21 +34,21 @@ export type TipoErro =
 type ErroLike = { message?: unknown; code?: unknown; status?: unknown; name?: unknown };
 
 const CHAVE: Partial<Record<TipoErro, string>> = {
-  offline: 'err.offline',
-  sessao: 'err.sessao',
-  permissao: 'err.permissao',
-  duplicado: 'err.duplicado',
-  emUso: 'err.emUso',
-  valorInvalido: 'err.valorInvalido',
-  obrigatorio: 'err.obrigatorio',
-  muitoLongo: 'err.muitoLongo',
-  tempo: 'err.tempo',
-  limite: 'err.limite',
-  login: 'err.login',
-  emailUsado: 'err.emailUsado',
-  emailNaoConfirmado: 'err.emailNaoConfirmado',
-  emailInvalido: 'err.emailInvalido',
-  senhaFraca: 'err.senhaFraca',
+  offline: 'erro.offline',
+  sessao: 'erro.sessao',
+  permissao: 'erro.permissao',
+  duplicado: 'erro.duplicado',
+  emUso: 'erro.emUso',
+  valorInvalido: 'erro.valorInvalido',
+  obrigatorio: 'erro.obrigatorio',
+  muitoLongo: 'erro.muitoLongo',
+  tempo: 'erro.tempo',
+  limite: 'erro.limite',
+  login: 'erro.login',
+  emailUsado: 'erro.emailUsado',
+  emailNaoConfirmado: 'erro.emailNaoConfirmado',
+  emailInvalido: 'erro.emailInvalido',
+  senhaFraca: 'erro.senhaFraca',
 };
 
 // Sinais de mensagem feita para desenvolvedor, não para quem usa o app.
@@ -133,11 +133,11 @@ export function tipoDoErro(e: unknown): TipoErro {
 export function humanizeError(e: unknown, fallback?: string): string {
   const tipo = tipoDoErro(e);
   if (tipo === 'humano') return lerErro(e).msg.trim();
-  if (tipo === 'tecnico') return fallback || t('err.generico');
+  if (tipo === 'tecnico') return fallback || t('erro.generico');
   if (tipo === 'senhaFraca') {
     // "Password should be at least 8 characters": usa o mínimo informado.
     const n = /at least (\d+)/i.exec(lerErro(e).msg)?.[1] ?? '6';
-    return t('err.senhaFraca', { n });
+    return t('erro.senhaFraca', { n });
   }
   return t(CHAVE[tipo]!);
 }

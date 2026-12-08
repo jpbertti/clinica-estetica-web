@@ -40,16 +40,16 @@ import { useEvento } from '@/hooks/useEvento';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
-  { key: 'estacionamento', labelKey: 'det.parking', icon: Car },
-  { key: 'acessibilidade', labelKey: 'det.accessibility', icon: Accessibility },
-  { key: 'atendimento_crianca', labelKey: 'det.childCare', icon: Baby },
+  { key: 'estacionamento', labelKey: 'detalhesClinica.parking', icon: Car },
+  { key: 'acessibilidade', labelKey: 'detalhesClinica.accessibility', icon: Accessibility },
+  { key: 'atendimento_crianca', labelKey: 'detalhesClinica.childCare', icon: Baby },
 ];
 
 const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'pix', labelKey: 'Pix', icon: PixIcon },
-  { key: 'debito', labelKey: 'forma.cartao_debito', icon: CreditCard },
-  { key: 'credito', labelKey: 'forma.cartao_credito', icon: CreditCard },
-  { key: 'dinheiro', labelKey: 'forma.dinheiro', icon: Banknote },
+  { key: 'debito', labelKey: 'formaPagamento.cartao_debito', icon: CreditCard },
+  { key: 'credito', labelKey: 'formaPagamento.cartao_credito', icon: CreditCard },
+  { key: 'dinheiro', labelKey: 'formaPagamento.dinheiro', icon: Banknote },
 ];
 
 export const REDES_OPCOES: Array<{ value: string; label: string; icon: ComponentType<{ className?: string }> }> = [
@@ -107,7 +107,7 @@ export default function AdminDetalhesPage() {
 
   const handleSave = async () => {
     if (!clinicaAtivaId) {
-      toast.error(t('srv.noActiveClinic'));
+      toast.error(t('servicos.noActiveClinic'));
       return;
     }
     setSaving(true);
@@ -131,9 +131,9 @@ export default function AdminDetalhesPage() {
         await configuracoesRepo.atualizar(config.id, payload);
       }
       await config.loadConfig(clinicaAtivaId);
-      toast.success(t('det.saved'));
+      toast.success(t('detalhesClinica.saved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -141,26 +141,26 @@ export default function AdminDetalhesPage() {
 
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
-  const novaRede = t('det.addSocial');
+  const novaRede = t('detalhesClinica.addSocial');
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back="/admin/configuracoes" title={t('cfg.scDetails')} subtitle={t('det.subtitle')} />
+      <PageHeader back="/admin/configuracoes" title={t('configuracoes.scDetails')} subtitle={t('detalhesClinica.subtitle')} />
 
       <div className="flex flex-col gap-8">
-        <SecaoForm eyebrow={t('det.eyebrowAbout')} titulo={t('det.about')}>
+        <SecaoForm eyebrow={t('detalhesClinica.eyebrowAbout')} titulo={t('detalhesClinica.about')}>
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <Textarea
               value={sobre}
               onChange={(e) => setSobre(e.target.value)}
               rows={4}
-              placeholder={t('det.aboutPlaceholder')}
-              aria-label={t('det.about')}
+              placeholder={t('detalhesClinica.aboutPlaceholder')}
+              aria-label={t('detalhesClinica.about')}
             />
           </div>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('det.eyebrowAmenities')} titulo={t('det.amenities')} apoio={t('det.amenitiesHint')}>
+        <SecaoForm eyebrow={t('detalhesClinica.eyebrowAmenities')} titulo={t('detalhesClinica.amenities')} apoio={t('detalhesClinica.amenitiesHint')}>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {COMODIDADES.map(({ key, labelKey, icon: Icon }) => (
               <li key={key}>
@@ -174,10 +174,10 @@ export default function AdminDetalhesPage() {
                 {key === 'estacionamento' && comodidades.estacionamento && (
                   <div className="flex gap-2 px-4 pb-4 pl-16">
                     <Chip ativo={!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(false)}>
-                      {t('det.free')}
+                      {t('detalhesClinica.free')}
                     </Chip>
                     <Chip ativo={!!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(true)}>
-                      {t('det.paid')}
+                      {t('detalhesClinica.paid')}
                     </Chip>
                   </div>
                 )}
@@ -186,7 +186,7 @@ export default function AdminDetalhesPage() {
           </ul>
         </SecaoForm>
 
-        <SecaoForm eyebrow={t('det.eyebrowPayment')} titulo={t('det.paymentMethods')} apoio={t('det.paymentHint')}>
+        <SecaoForm eyebrow={t('detalhesClinica.eyebrowPayment')} titulo={t('detalhesClinica.paymentMethods')} apoio={t('detalhesClinica.paymentHint')}>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {PAGAMENTOS.map(({ key, labelKey, icon: Icon }) => (
               <li key={key}>
@@ -202,8 +202,8 @@ export default function AdminDetalhesPage() {
         </SecaoForm>
 
         <SecaoForm
-          eyebrow={t('det.eyebrowSocial')}
-          titulo={t('det.social')}
+          eyebrow={t('detalhesClinica.eyebrowSocial')}
+          titulo={t('detalhesClinica.social')}
           acao={
             <>
               <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
@@ -216,7 +216,7 @@ export default function AdminDetalhesPage() {
           }
         >
           {redes.length === 0 ? (
-            <p className="text-sm text-ink-muted">{t('det.noSocial')}</p>
+            <p className="text-sm text-ink-muted">{t('detalhesClinica.noSocial')}</p>
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {redes.map((r, i) => {
@@ -231,7 +231,7 @@ export default function AdminDetalhesPage() {
                         value={r.rede}
                         onChange={(e) => updateRede(i, { rede: e.target.value })}
                         className="input-field !py-2"
-                        aria-label={t('det.network')}
+                        aria-label={t('detalhesClinica.network')}
                       >
                         {REDES_OPCOES.map((o) => (
                           <option key={o.value} value={o.value}>
@@ -242,9 +242,9 @@ export default function AdminDetalhesPage() {
                       <Input
                         value={r.handle}
                         onChange={(e) => updateRede(i, { handle: e.target.value })}
-                        placeholder={t('det.handlePlaceholder')}
+                        placeholder={t('detalhesClinica.handlePlaceholder')}
                         leftIcon={<AtSign className="h-4 w-4" />}
-                        aria-label={t('det.handle')}
+                        aria-label={t('detalhesClinica.handle')}
                         className="!py-2"
                       />
                     </div>
@@ -252,8 +252,8 @@ export default function AdminDetalhesPage() {
                       type="button"
                       onClick={() => removeRede(i)}
                       className="icon-btn text-status-error hover:text-status-error"
-                      aria-label={t('common.remover')}
-                      title={t('common.remover')}
+                      aria-label={t('comum.remover')}
+                      title={t('comum.remover')}
                     >
                       <Trash2 className="h-5 w-5" />
                     </button>
@@ -265,18 +265,18 @@ export default function AdminDetalhesPage() {
         </SecaoForm>
 
         {/* Atalhos para dados configurados em outras telas */}
-        <SecaoForm eyebrow={t('det.eyebrowOther')} titulo={t('det.alsoShownTitle')}>
+        <SecaoForm eyebrow={t('detalhesClinica.eyebrowOther')} titulo={t('detalhesClinica.alsoShownTitle')}>
           <MenuList>
             <MenuItem
               icone={<Clock />}
-              titulo={t('det.serviceHours')}
-              descricao={t('det.serviceHoursDesc')}
+              titulo={t('detalhesClinica.serviceHours')}
+              descricao={t('detalhesClinica.serviceHoursDesc')}
               onClick={() => navigate('/admin/horarios')}
             />
             <MenuItem
               icone={<MapPin />}
-              titulo={t('det.addressContact')}
-              descricao={t('det.addressContactDesc')}
+              titulo={t('detalhesClinica.addressContact')}
+              descricao={t('detalhesClinica.addressContactDesc')}
               onClick={() => navigate('/admin/configuracoes/dados')}
             />
           </MenuList>
@@ -285,10 +285,10 @@ export default function AdminDetalhesPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

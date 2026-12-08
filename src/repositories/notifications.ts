@@ -91,7 +91,7 @@ export const notificationsRepo = {
       tipo: 'boas_vindas',
       // Renderização bilíngue na exibição (só quando temos o primeiro nome).
       metadata: primeiroNome
-        ? { i18n: { titleKey: 'notif.welcome.title', msgKey: 'notif.welcome.msg', params: { nome: primeiroNome } } }
+        ? { i18n: { titleKey: 'notificacoes.welcome.title', msgKey: 'notificacoes.welcome.msg', params: { nome: primeiroNome } } }
         : null,
       is_lida: false,
       data_criacao: new Date().toISOString(),
@@ -120,7 +120,7 @@ export const notificationsRepo = {
       mensagem: `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Este é o seu painel de notificações. É aqui que você vai receber as atualizações sobre os agendamentos da sua clínica, lembretes e avisos importantes do sistema.`,
       tipo: 'boas_vindas',
       metadata: primeiroNome
-        ? { i18n: { titleKey: 'notif.welcomeAdmin.title', msgKey: 'notif.welcomeAdmin.msg', params: { nome: primeiroNome } } }
+        ? { i18n: { titleKey: 'notificacoes.welcomeAdmin.title', msgKey: 'notificacoes.welcomeAdmin.msg', params: { nome: primeiroNome } } }
         : null,
       is_lida: false,
       data_criacao: new Date().toISOString(),

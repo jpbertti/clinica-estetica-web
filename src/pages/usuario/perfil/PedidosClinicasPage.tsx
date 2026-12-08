@@ -22,17 +22,17 @@ export default function PedidosClinicasPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader back={() => navigate('/perfil')} title={t('vinculo.title')} />
+      <PageHeader back={() => navigate('/perfil')} title={t('pedidosVinculo.title')} />
       <p className="mb-6 flex items-start gap-2 text-sm text-ink-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        {t('vinculo.pageHint')}
+        {t('pedidosVinculo.pageHint')}
       </p>
       {isLoading ? (
         <Loading />
       ) : error ? (
-        <p className="text-sm text-status-error">{humanizeError(error, t('vinculo.loadError'))}</p>
+        <p className="text-sm text-status-error">{humanizeError(error, t('pedidosVinculo.loadError'))}</p>
       ) : !data?.length ? (
-        <EmptyState icon={<Building2 className="h-10 w-10" />} title={t('vinculo.empty')} description={t('vinculo.emptyHint')} />
+        <EmptyState icon={<Building2 className="h-10 w-10" />} title={t('pedidosVinculo.empty')} description={t('pedidosVinculo.emptyHint')} />
       ) : (
         <PedidosVinculoCard semTitulo />
       )}

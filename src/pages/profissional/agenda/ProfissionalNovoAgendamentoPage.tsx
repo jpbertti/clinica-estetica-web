@@ -93,14 +93,14 @@ export default function ProfissionalNovoAgendamentoPage() {
   const goNext = () => {
     if (step === 'procedure') {
       if (!selectedService && !selectedPackage) {
-        toast.error(t('prof.novoag.errSelectProc'));
+        toast.error(t('profissional.novoag.errSelectProc'));
         return;
       }
       setStep('client');
       return;
     }
     if (!selectedClient || !userId) {
-      toast.error(t('prof.novoag.errSelectClient'));
+      toast.error(t('profissional.novoag.errSelectClient'));
       return;
     }
     const profissional: ProfessionalModel = {
@@ -144,7 +144,7 @@ export default function ProfissionalNovoAgendamentoPage() {
         setSelectedPackage(p);
         setSelectedService(null);
       }}
-      emptyProceduresText={t('prof.novoag.noProc')}
+      emptyProceduresText={t('profissional.novoag.noProc')}
       loadingClients={loadingClients}
       clientSearch={clientSearch}
       onClientSearch={setClientSearch}
@@ -154,9 +154,9 @@ export default function ProfissionalNovoAgendamentoPage() {
       onRequestLink={async (c) => {
         try {
           await clientsRepo.solicitarVinculo(clinicaAtivaId as string, c.id);
-          toast.success(t('novoag.requestSentToast'));
+          toast.success(t('novoAgendamento.requestSentToast'));
         } catch (e) {
-          toast.error(humanizeError(e, t('novoag.requestError')));
+          toast.error(humanizeError(e, t('novoAgendamento.requestError')));
           throw e;
         }
       }}

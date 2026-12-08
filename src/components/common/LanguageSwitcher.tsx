@@ -59,8 +59,8 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          aria-label={t('common.idioma')}
-          title={t('common.idioma')}
+          aria-label={t('comum.idioma')}
+          title={t('comum.idioma')}
           aria-haspopup="listbox"
           aria-expanded={open}
           className="inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-divider bg-bg-card shadow-elev transition hover:scale-105"
@@ -103,8 +103,8 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={t('common.idioma')}
-        title={t('common.idioma')}
+        aria-label={t('comum.idioma')}
+        title={t('comum.idioma')}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(

@@ -85,9 +85,9 @@ export default function SuperCuponsPage() {
   }, [lista, busca, filtro]);
 
   const filtros: { key: Filtro; label: string }[] = [
-    { key: 'todos', label: t('common.todos') },
-    { key: 'ativos', label: t('cli.active') },
-    { key: 'inativos', label: t('cli.inactive') },
+    { key: 'todos', label: t('comum.todos') },
+    { key: 'ativos', label: t('appCliente.active') },
+    { key: 'inativos', label: t('appCliente.inactive') },
   ];
 
   const novo = () => setForm({ ...VAZIO });
@@ -110,27 +110,27 @@ export default function SuperCuponsPage() {
   const alternar = async (c: CupomModel) => {
     try {
       await couponsRepo.update(c.id, { ativo: !c.ativo });
-      toast.success(c.ativo ? t('scp.deactivated') : t('scp.activated'));
+      toast.success(c.ativo ? t('superCupons.deactivated') : t('superCupons.activated'));
       recarregar();
     } catch (e) {
-      toast.error(humanizeError(e, t('scp.saveError')));
+      toast.error(humanizeError(e, t('superCupons.saveError')));
     }
   };
 
   const excluir = async (c: CupomModel) => {
     const ok = await confirmar({
       variant: 'danger',
-      title: t('scp.deleteConfirm'),
-      message: t('scp.deleteDesc'),
-      confirmLabel: t('common.excluir'),
+      title: t('superCupons.deleteConfirm'),
+      message: t('superCupons.deleteDesc'),
+      confirmLabel: t('comum.excluir'),
     });
     if (!ok) return;
     try {
       await couponsRepo.remove(c.id);
-      toast.success(t('scp.deleted'));
+      toast.success(t('superCupons.deleted'));
       recarregar();
     } catch (e) {
-      toast.error(humanizeError(e, t('scp.saveError')));
+      toast.error(humanizeError(e, t('superCupons.saveError')));
     }
   };
 
@@ -141,31 +141,31 @@ export default function SuperCuponsPage() {
     const valor = c.tipo === 'percentual' ? `${c.valor}%` : moeda(c.valor);
     const quando =
       c.duracaoCobrancas == null
-        ? t('scp.durAllShort')
+        ? t('superCupons.durAllShort')
         : c.duracaoCobrancas === 1
-          ? t('scp.durFirstShort')
-          : t('scp.durNShort', { n: c.duracaoCobrancas });
-    return t('scp.summary', { valor, quando });
+          ? t('superCupons.durFirstShort')
+          : t('superCupons.durNShort', { n: c.duracaoCobrancas });
+    return t('superCupons.summary', { valor, quando });
   };
 
   const onde = (c: CupomModel) => {
-    const p = c.planosIds ? c.planosIds.map(nomePlano).filter(Boolean).join(', ') : t('scp.allPlans');
-    const ci = c.ciclos ? c.ciclos.map((x) => t(`sub.cycle.${x}`)).join(', ') : t('scp.allCycles');
+    const p = c.planosIds ? c.planosIds.map(nomePlano).filter(Boolean).join(', ') : t('superCupons.allPlans');
+    const ci = c.ciclos ? c.ciclos.map((x) => t(`assinatura.cycle.${x}`)).join(', ') : t('superCupons.allCycles');
     return `${p} · ${ci}`;
   };
 
   return (
     <div>
       <PageHeader
-        title={t('scp.title')}
-        subtitle={t('scp.subtitle')}
+        title={t('superCupons.title')}
+        subtitle={t('superCupons.subtitle')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('scp.new')}>
-              <span className="sr-only">{t('scp.new')}</span>
+            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('superCupons.new')}>
+              <span className="sr-only">{t('superCupons.new')}</span>
             </Button>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
-              {t('scp.new')}
+              {t('superCupons.new')}
             </Button>
           </>
         }
@@ -174,10 +174,10 @@ export default function SuperCuponsPage() {
       <div className="mb-8 flex flex-col gap-4">
         <Input
           leftIcon={<Search className="h-4 w-4" />}
-          placeholder={t('scp.search')}
+          placeholder={t('superCupons.search')}
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          aria-label={t('scp.search')}
+          aria-label={t('superCupons.search')}
           className="md:max-w-md"
         />
         <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
@@ -188,10 +188,10 @@ export default function SuperCuponsPage() {
       ) : filtrados.length === 0 ? (
         <EmptyState
           icon={<Ticket className="h-10 w-10" />}
-          title={t('scp.empty')}
+          title={t('superCupons.empty')}
           action={
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
-              {t('scp.new')}
+              {t('superCupons.new')}
             </Button>
           }
         />
@@ -199,31 +199,31 @@ export default function SuperCuponsPage() {
         <section>
           <p className="eyebrow">{filtros.find((f) => f.key === filtro)!.label}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
-            {filtrados.length === 1 ? t('scp.countOne') : t('scp.countMany', { n: filtrados.length })}
+            {filtrados.length === 1 ? t('superCupons.countOne') : t('superCupons.countMany', { n: filtrados.length })}
           </h2>
           <ItemGrid>
             {filtrados.map((c) => (
               <ItemCard
                 key={c.id}
                 onAbrir={() => editar(c)}
-                rotuloAbrir={t('scp.editAria', { codigo: c.codigo })}
+                rotuloAbrir={t('superCupons.editAria', { codigo: c.codigo })}
                 apagado={!c.ativo}
                 midia={<ItemMiniatura icone={<Ticket />} />}
                 titulo={<span className="num">{c.codigo}</span>}
                 selos={
                   <>
-                    {!c.ativo && <Badge tone="neutral">{t('scp.inactiveBadge')}</Badge>}
-                    {c.ativo && expirado(c) && <Badge tone="error">{t('scp.expiredBadge')}</Badge>}
-                    {c.ativo && !expirado(c) && esgotado(c) && <Badge tone="warning">{t('scp.soldOutBadge')}</Badge>}
+                    {!c.ativo && <Badge tone="neutral">{t('superCupons.inactiveBadge')}</Badge>}
+                    {c.ativo && expirado(c) && <Badge tone="error">{t('superCupons.expiredBadge')}</Badge>}
+                    {c.ativo && !expirado(c) && esgotado(c) && <Badge tone="warning">{t('superCupons.soldOutBadge')}</Badge>}
                   </>
                 }
                 menu={<MenuCupom cupom={c} onEditar={() => editar(c)} onAlternar={() => alternar(c)} onExcluir={() => excluir(c)} />}
                 rodape={
                   <div className="flex min-w-0 gap-6">
-                    <ItemDado rotulo={t('scp.validity')} valor={c.validade ? dataBR(c.validade) : t('scp.noExpiry')} tom={expirado(c) ? 'erro' : undefined} />
+                    <ItemDado rotulo={t('superCupons.validity')} valor={c.validade ? dataBR(c.validade) : t('superCupons.noExpiry')} tom={expirado(c) ? 'erro' : undefined} />
                     <ItemDado
-                      rotulo={t('scp.uses')}
-                      valor={c.maxUsos != null ? t('scp.usesOf', { n: c.usos, max: c.maxUsos }) : t('scp.usesFree', { n: c.usos })}
+                      rotulo={t('superCupons.uses')}
+                      valor={c.maxUsos != null ? t('superCupons.usesOf', { n: c.usos, max: c.maxUsos }) : t('superCupons.usesFree', { n: c.usos })}
                       tom={esgotado(c) ? 'alerta' : undefined}
                     />
                   </div>
@@ -274,17 +274,17 @@ function MenuCupom({
   );
   return (
     <div className={cn('relative', aberto && 'z-30')}>
-      <button type="button" onClick={() => setAberto((v) => !v)} className="icon-btn" aria-label={t('common.acoes')} aria-expanded={aberto}>
+      <button type="button" onClick={() => setAberto((v) => !v)} className="icon-btn" aria-label={t('comum.acoes')} aria-expanded={aberto}>
         <MoreVertical className="h-5 w-5" />
       </button>
       {aberto && (
         <>
           <div role="presentation" className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
           <div className="absolute right-0 z-50 mt-1 w-52 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
-            {item(<Pencil />, t('scp.edit'), onEditar)}
-            {item(cupom.ativo ? <Power /> : <Check />, cupom.ativo ? t('scp.deactivate') : t('scp.activate'), onAlternar)}
+            {item(<Pencil />, t('superCupons.edit'), onEditar)}
+            {item(cupom.ativo ? <Power /> : <Check />, cupom.ativo ? t('superCupons.deactivate') : t('superCupons.activate'), onAlternar)}
             <div className="my-1 border-t border-divider" />
-            {item(<Trash2 />, t('scp.delete'), onExcluir, true)}
+            {item(<Trash2 />, t('superCupons.delete'), onExcluir, true)}
           </div>
         </>
       )}
@@ -355,10 +355,10 @@ function CupomModal({
     const valorNum = Number(String(form.valor).replace(',', '.'));
     const cobrancasNum = parseInt(form.cobrancas, 10);
     const e: Erros = {};
-    if (!form.codigo.trim()) e.codigo = t('scp.errCode');
-    if (!(valorNum > 0)) e.valor = t('scp.errValue');
-    else if (form.tipo === 'percentual' && valorNum > 100) e.valor = t('scp.errPercent');
-    if (form.duracao === 'n' && !(cobrancasNum >= 2)) e.cobrancas = t('scp.errCharges');
+    if (!form.codigo.trim()) e.codigo = t('superCupons.errCode');
+    if (!(valorNum > 0)) e.valor = t('superCupons.errValue');
+    else if (form.tipo === 'percentual' && valorNum > 100) e.valor = t('superCupons.errPercent');
+    if (form.duracao === 'n' && !(cobrancasNum >= 2)) e.cobrancas = t('superCupons.errCharges');
     setErros(e);
     if (Object.keys(e).length) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
@@ -381,77 +381,77 @@ function CupomModal({
     try {
       if (form.id) await couponsRepo.update(form.id, input);
       else await couponsRepo.create(input);
-      toast.success(t('scp.saved'));
+      toast.success(t('superCupons.saved'));
       setForm(null);
       onSalvo();
     } catch (err) {
-      if (lerErro(err).code === '23505') setErros({ codigo: t('scp.errCodeTaken') });
-      else toast.error(humanizeError(err, t('scp.saveError')));
+      if (lerErro(err).code === '23505') setErros({ codigo: t('superCupons.errCodeTaken') });
+      else toast.error(humanizeError(err, t('superCupons.saveError')));
     } finally {
       setSalvando(false);
     }
   };
 
   const duracoes: { key: Duracao; label: string }[] = [
-    { key: 'primeira', label: t('scp.durFirst') },
-    { key: 'n', label: t('scp.durN') },
-    { key: 'todas', label: t('scp.durAll') },
+    { key: 'primeira', label: t('superCupons.durFirst') },
+    { key: 'n', label: t('superCupons.durN') },
+    { key: 'todas', label: t('superCupons.durAll') },
   ];
 
   return (
     <Modal
       open
       onClose={() => setForm(null)}
-      title={form.id ? t('scp.editTitle') : t('scp.newTitle')}
-      subtitle={t('scp.formSub')}
+      title={form.id ? t('superCupons.editTitle') : t('superCupons.newTitle')}
+      subtitle={t('superCupons.formSub')}
       icon={<Ticket className="h-5 w-5" />}
       size="lg"
       footer={
         <div className="flex justify-end gap-3">
           <Button variant="cancel" onClick={() => setForm(null)}>
-            {t('scp.cancel')}
+            {t('superCupons.cancel')}
           </Button>
           <Button onClick={salvar} loading={salvando}>
-            {t('scp.save')}
+            {t('superCupons.save')}
           </Button>
         </div>
       }
     >
       <div className="space-y-8">
         <section className="space-y-4">
-          <p className="eyebrow">{t('scp.secCode')}</p>
+          <p className="eyebrow">{t('superCupons.secCode')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label={t('scp.code')}
+              label={t('superCupons.code')}
               value={form.codigo}
               onChange={(e) => set('codigo', e.target.value.toUpperCase().replace(/\s/g, ''))}
               placeholder="BEMVINDO10"
               error={erros.codigo}
               className="num"
             />
-            <Input label={t('scp.desc')} value={form.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder={t('scp.descPh')} />
+            <Input label={t('superCupons.desc')} value={form.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder={t('superCupons.descPh')} />
           </div>
         </section>
 
         <section className="space-y-4">
-          <p className="eyebrow">{t('scp.secDiscount')}</p>
+          <p className="eyebrow">{t('superCupons.secDiscount')}</p>
           <Tabs<CupomTipo>
             items={[
-              { id: 'percentual', label: t('scp.percent') },
-              { id: 'reais', label: t('scp.reais') },
+              { id: 'percentual', label: t('superCupons.percent') },
+              { id: 'reais', label: t('superCupons.reais') },
             ]}
             value={form.tipo}
             onChange={(v) => set('tipo', v)}
           />
           {form.tipo === 'reais' ? (
             <div>
-              <span className="label">{t('scp.value')}</span>
+              <span className="label">{t('superCupons.value')}</span>
               <MoneyInput value={Number(form.valor) || null} onChange={(v) => set('valor', v == null ? '' : v.toFixed(2))} />
               {erros.valor && <p className="mt-1 text-xs text-status-error">{erros.valor}</p>}
             </div>
           ) : (
             <Input
-              label={t('scp.valuePercent')}
+              label={t('superCupons.valuePercent')}
               value={form.valor}
               onChange={(e) => set('valor', e.target.value.replace(/[^\d,.]/g, ''))}
               placeholder="10"
@@ -463,39 +463,39 @@ function CupomModal({
           )}
 
           <div>
-            <span className="label">{t('scp.duration')}</span>
+            <span className="label">{t('superCupons.duration')}</span>
             <FiltroChips opcoes={duracoes} valor={form.duracao} onChange={(v) => set('duracao', v)} />
           </div>
           {form.duracao === 'n' && (
             <Input
-              label={t('scp.howManyCharges')}
+              label={t('superCupons.howManyCharges')}
               value={form.cobrancas}
               onChange={(e) => set('cobrancas', e.target.value.replace(/\D/g, ''))}
               inputMode="numeric"
               error={erros.cobrancas}
-              hint={t('scp.howManyHint')}
+              hint={t('superCupons.howManyHint')}
               className="num sm:max-w-48"
             />
           )}
-          <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink">{t('scp.durationHelp')}</p>
+          <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink">{t('superCupons.durationHelp')}</p>
         </section>
 
         <section className="space-y-4">
-          <p className="eyebrow">{t('scp.secWhere')}</p>
+          <p className="eyebrow">{t('superCupons.secWhere')}</p>
           <div>
-            <span className="label">{t('scp.plans')}</span>
+            <span className="label">{t('superCupons.plans')}</span>
             <ChipsMultiplos
-              todos={t('scp.allPlans')}
-              opcoes={planos.map((p) => ({ key: p.id, label: p.ativo ? p.nome : `${p.nome} (${t('cli.inactive').toLowerCase()})` }))}
+              todos={t('superCupons.allPlans')}
+              opcoes={planos.map((p) => ({ key: p.id, label: p.ativo ? p.nome : `${p.nome} (${t('appCliente.inactive').toLowerCase()})` }))}
               valor={form.planosIds}
               onChange={(v) => set('planosIds', v)}
             />
           </div>
           <div>
-            <span className="label">{t('scp.cycles')}</span>
+            <span className="label">{t('superCupons.cycles')}</span>
             <ChipsMultiplos<CicloCobranca>
-              todos={t('scp.allCycles')}
-              opcoes={CICLOS.map((c) => ({ key: c, label: t(`sub.cycle.${c}`) }))}
+              todos={t('superCupons.allCycles')}
+              opcoes={CICLOS.map((c) => ({ key: c, label: t(`assinatura.cycle.${c}`) }))}
               valor={form.ciclos}
               onChange={(v) => set('ciclos', v)}
             />
@@ -503,24 +503,24 @@ function CupomModal({
         </section>
 
         <section className="space-y-4">
-          <p className="eyebrow">{t('scp.secLimits')}</p>
+          <p className="eyebrow">{t('superCupons.secLimits')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label={t('scp.validity')} type="date" value={form.validade} onChange={(e) => set('validade', e.target.value)} hint={t('scp.validityHint')} />
+            <Input label={t('superCupons.validity')} type="date" value={form.validade} onChange={(e) => set('validade', e.target.value)} hint={t('superCupons.validityHint')} />
             <Input
-              label={t('scp.maxUses')}
+              label={t('superCupons.maxUses')}
               value={form.maxUsos}
               onChange={(e) => set('maxUsos', e.target.value.replace(/\D/g, ''))}
               inputMode="numeric"
-              hint={t('scp.maxUsesHint')}
+              hint={t('superCupons.maxUsesHint')}
               className="num"
             />
           </div>
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="min-w-0">
-              <p className="font-semibold text-primary">{t('scp.active')}</p>
-              <p className="text-sm text-ink-muted">{t('scp.activeHint')}</p>
+              <p className="font-semibold text-primary">{t('superCupons.active')}</p>
+              <p className="text-sm text-ink-muted">{t('superCupons.activeHint')}</p>
             </div>
-            <Toggle checked={form.ativo} onChange={(v) => set('ativo', v)} label={t('scp.active')} />
+            <Toggle checked={form.ativo} onChange={(v) => set('ativo', v)} label={t('superCupons.active')} />
           </div>
         </section>
       </div>

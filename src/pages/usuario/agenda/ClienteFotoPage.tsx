@@ -30,7 +30,7 @@ export default function ClienteFotoPage() {
     fotosAntesDepoisRepo
       .getById(sessaoId)
       .then((s) => { if (!cancel) setSessao(s); })
-      .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('cli.fotoView.loadError'))); })
+      .catch((e: unknown) => { if (!cancel) toast.error(humanizeError(e, t('appCliente.fotoView.loadError'))); })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [sessaoId, t]);
@@ -41,7 +41,7 @@ export default function ClienteFotoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={sessao?.titulo ?? t('cli.fotoView.title')} className="mb-0" />
+        <PageHeader back title={sessao?.titulo ?? t('appCliente.fotoView.title')} className="mb-0" />
 
         {loading ? (
           <div className="space-y-4 py-6">
@@ -53,24 +53,24 @@ export default function ClienteFotoPage() {
           </div>
         ) : !sessao ? (
           <div className="py-6">
-            <EmptyState icon={<Camera />} title={t('cli.fotoView.notFound')} />
+            <EmptyState icon={<Camera />} title={t('appCliente.fotoView.notFound')} />
           </div>
         ) : (
           <div className="space-y-8 py-6">
             <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {sessao.servicoNome && (
-                <LinhaResumo icone={<Sparkles />} label={t('common.atendimento')} valor={sessao.servicoNome} destaque />
+                <LinhaResumo icone={<Sparkles />} label={t('comum.atendimento')} valor={sessao.servicoNome} destaque />
               )}
-              {sessao.regiao && <LinhaResumo icone={<MapPin />} label={t('cli.fotoView.region')} valor={sessao.regiao} destaque />}
+              {sessao.regiao && <LinhaResumo icone={<MapPin />} label={t('appCliente.fotoView.region')} valor={sessao.regiao} destaque />}
               {sessao.profissionalNome && (
-                <LinhaResumo icone={<UserRound />} label={t('common.profissional')} valor={sessao.profissionalNome} destaque />
+                <LinhaResumo icone={<UserRound />} label={t('comum.profissional')} valor={sessao.profissionalNome} destaque />
               )}
-              {quando && <LinhaResumo icone={<CalendarDays />} label={t('apd.session')} valor={dataCurta(quando, lang)} num />}
+              {quando && <LinhaResumo icone={<CalendarDays />} label={t('agendamentoDetalhe.session')} valor={dataCurta(quando, lang)} num />}
             </div>
 
             <section>
-              <p className="eyebrow">{t('cli.fotoView.compareEyebrow')}</p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.fotoView.compareTitle')}</h2>
+              <p className="eyebrow">{t('appCliente.fotoView.compareEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.fotoView.compareTitle')}</h2>
               {sessao.descricao && (
                 <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-ink">{sessao.descricao}</p>
               )}
@@ -80,7 +80,7 @@ export default function ClienteFotoPage() {
             </section>
 
             <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
-              {t('apd.print')}
+              {t('agendamentoDetalhe.print')}
             </Button>
           </div>
         )}

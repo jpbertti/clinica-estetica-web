@@ -11,9 +11,9 @@ export default function SucessoManterAgendamentoPage() {
   return (
     <ResultScreen
       onClose={goHome}
-      title={<>{t('succ.keep.line1')}<br />{t('succ.keep.line2')}</>}
-      description={t('succ.keep.desc')}
-      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('succ.backHome')}</Button>}
+      title={<>{t('sucesso.keep.line1')}<br />{t('sucesso.keep.line2')}</>}
+      description={t('sucesso.keep.desc')}
+      primary={<Button size="lg" className="w-full" onClick={goHome}>{t('sucesso.backHome')}</Button>}
     />
   );
 }

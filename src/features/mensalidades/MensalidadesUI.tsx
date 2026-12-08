@@ -29,7 +29,7 @@ export function LinhaMensalidade({ linha, onAbrir }: { linha: LinhaMes; onAbrir:
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-display text-lg font-bold text-primary">{clinica.nome}</span>
-            <Badge tone={SITUACAO_TOM[situacao]}>{t(`men.s.${situacao}`)}</Badge>
+            <Badge tone={SITUACAO_TOM[situacao]}>{t(`mensalidades.s.${situacao}`)}</Badge>
           </span>
           <span className={cn('block text-sm', situacao === 'vencido' ? 'text-status-error' : 'text-ink-muted')}>
             {detalhe(situacao, fatura, clinica)}
@@ -51,9 +51,9 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
   if (!clinica) return null;
 
   const sub = [
-    clinica.plano ?? t('common.semPlano'),
-    clinica.ciclo ? t(`men.ciclo.${clinica.ciclo}`) : null,
-    clinica.statusAssinatura ? t(`sad.status.${clinica.statusAssinatura}`) : null,
+    clinica.plano ?? t('comum.semPlano'),
+    clinica.ciclo ? t(`mensalidades.ciclo.${clinica.ciclo}`) : null,
+    clinica.statusAssinatura ? t(`superPainel.status.${clinica.statusAssinatura}`) : null,
   ].filter(Boolean).join(' · ');
   const semContato = !clinica.telefone && !clinica.whatsapp && !clinica.email && clinica.responsaveis.length === 0;
 
@@ -66,44 +66,44 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
       subtitle={sub}
       footer={
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="cancel" onClick={onClose}>{t('common.fechar')}</Button>
-          <Button onClick={() => navigate(`/super/clinicas/${clinica.id}`)}>{t('men.d.openClinic')}</Button>
+          <Button variant="cancel" onClick={onClose}>{t('comum.fechar')}</Button>
+          <Button onClick={() => navigate(`/super/clinicas/${clinica.id}`)}>{t('mensalidades.d.openClinic')}</Button>
         </div>
       }
     >
       <div className="flex flex-col gap-6">
         <section>
-          <p className="eyebrow">{t('men.d.eyebrowContact')}</p>
-          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('men.d.contactTitle')}</h3>
+          <p className="eyebrow">{t('mensalidades.d.eyebrowContact')}</p>
+          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('mensalidades.d.contactTitle')}</h3>
           {semContato ? (
-            <p className="text-sm text-ink-muted">{t('men.d.noContact')}</p>
+            <p className="text-sm text-ink-muted">{t('mensalidades.d.noContact')}</p>
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider">
               {clinica.whatsapp && (
-                <LinhaContato icone={<WhatsAppIcon className="h-5 w-5" />} rotulo={t('men.d.whatsapp')} valor={mascaraTelefone(clinica.whatsapp)}>
-                  <AcaoContato href={linkWhatsApp(clinica.whatsapp)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
+                <LinhaContato icone={<WhatsAppIcon className="h-5 w-5" />} rotulo={t('mensalidades.d.whatsapp')} valor={mascaraTelefone(clinica.whatsapp)}>
+                  <AcaoContato href={linkWhatsApp(clinica.whatsapp)} externo rotulo={t('mensalidades.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
                 </LinhaContato>
               )}
               {clinica.telefone && (
-                <LinhaContato icone={<Phone className="h-5 w-5" />} rotulo={t('men.d.phone')} valor={mascaraTelefone(clinica.telefone)}>
-                  <AcaoContato href={`tel:${clinica.telefone.replace(/\D/g, '')}`} rotulo={t('men.d.call')} icone={<Phone className="h-5 w-5" />} />
+                <LinhaContato icone={<Phone className="h-5 w-5" />} rotulo={t('mensalidades.d.phone')} valor={mascaraTelefone(clinica.telefone)}>
+                  <AcaoContato href={`tel:${clinica.telefone.replace(/\D/g, '')}`} rotulo={t('mensalidades.d.call')} icone={<Phone className="h-5 w-5" />} />
                 </LinhaContato>
               )}
               {clinica.email && (
-                <LinhaContato icone={<Mail className="h-5 w-5" />} rotulo={t('men.d.email')} valor={clinica.email}>
-                  <AcaoContato href={`mailto:${clinica.email}`} rotulo={t('men.d.send')} icone={<Mail className="h-5 w-5" />} />
+                <LinhaContato icone={<Mail className="h-5 w-5" />} rotulo={t('mensalidades.d.email')} valor={clinica.email}>
+                  <AcaoContato href={`mailto:${clinica.email}`} rotulo={t('mensalidades.d.send')} icone={<Mail className="h-5 w-5" />} />
                 </LinhaContato>
               )}
               {clinica.responsaveis.map((r) => (
                 <LinhaContato
                   key={r.nome + (r.email ?? '')}
                   icone={<UserRound className="h-5 w-5" />}
-                  rotulo={t('men.d.owner')}
+                  rotulo={t('mensalidades.d.owner')}
                   valor={r.nome}
                   apoio={[r.telefone ? mascaraTelefone(r.telefone) : null, r.email].filter(Boolean).join(' · ')}
                 >
-                  {r.telefone && <AcaoContato href={linkWhatsApp(r.telefone)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />}
-                  {r.email && <AcaoContato href={`mailto:${r.email}`} rotulo={t('men.d.send')} icone={<Mail className="h-5 w-5" />} />}
+                  {r.telefone && <AcaoContato href={linkWhatsApp(r.telefone)} externo rotulo={t('mensalidades.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />}
+                  {r.email && <AcaoContato href={`mailto:${r.email}`} rotulo={t('mensalidades.d.send')} icone={<Mail className="h-5 w-5" />} />}
                 </LinhaContato>
               ))}
             </ul>
@@ -111,10 +111,10 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
         </section>
 
         <section>
-          <p className="eyebrow">{t('men.d.eyebrowHistory')}</p>
-          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('men.title')}</h3>
+          <p className="eyebrow">{t('mensalidades.d.eyebrowHistory')}</p>
+          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('mensalidades.title')}</h3>
           {clinica.faturas.length === 0 ? (
-            <p className="text-sm text-ink-muted">{t('men.d.noHistory')}</p>
+            <p className="text-sm text-ink-muted">{t('mensalidades.d.noHistory')}</p>
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider">
               {clinica.faturas.map((f) => {
@@ -124,13 +124,13 @@ export function ClinicaMensalidadeModal({ clinica, onClose }: { clinica: Mensali
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-primary">{f.vencimento ? nomeDoMes(f.vencimento, lang) : f.descricao}</span>
-                        <Badge tone={SITUACAO_TOM[s]}>{t(`men.s.${s}`)}</Badge>
+                        <Badge tone={SITUACAO_TOM[s]}>{t(`mensalidades.s.${s}`)}</Badge>
                       </span>
                       <span className={cn('block text-sm', s === 'vencido' ? 'text-status-error' : 'text-ink-muted')}>{detalhe(s, f)}</span>
                     </span>
                     <span className="num shrink-0 font-semibold text-ink">{moeda(f.valor)}</span>
                     {f.urlFatura && (
-                      <a href={f.urlFatura} target="_blank" rel="noreferrer" className="icon-btn" aria-label={t('men.d.viewInvoice')} title={t('men.d.viewInvoice')}>
+                      <a href={f.urlFatura} target="_blank" rel="noreferrer" className="icon-btn" aria-label={t('mensalidades.d.viewInvoice')} title={t('mensalidades.d.viewInvoice')}>
                         <ExternalLink className="h-5 w-5" />
                       </a>
                     )}

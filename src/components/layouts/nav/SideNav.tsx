@@ -76,7 +76,7 @@ export function SideNav({
           </div>
         )}
 
-        <nav aria-label={t('nav.principal')} className="no-scrollbar flex-1 overflow-y-auto p-2">
+        <nav aria-label={t('navegacao.principal')} className="no-scrollbar flex-1 overflow-y-auto p-2">
           {items.map((it) => {
             const Icon = it.icon;
             return (
@@ -111,14 +111,14 @@ export function SideNav({
         <div className="border-t border-divider p-2">
           <button type="button"
             onClick={onSair}
-            title={aberto ? undefined : t('common.sair')}
+            title={aberto ? undefined : t('comum.sair')}
             className={cn(
               'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-status-error hover:bg-status-error-light',
               !aberto && 'justify-center px-2',
             )}
           >
             <LogOut className="h-5 w-5 shrink-0" />
-            {aberto && <span>{t('common.sair')}</span>}
+            {aberto && <span>{t('comum.sair')}</span>}
           </button>
         </div>
         )}

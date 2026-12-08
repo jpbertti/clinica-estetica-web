@@ -51,7 +51,7 @@ export function useFichaCliente({
         dados: { appointments, evaluations, packages, products: products ?? [], fichas, termos, fotos },
       });
     } catch (e) {
-      toast.error(humanizeError(e, t('clidet.loadError')));
+      toast.error(humanizeError(e, t('clienteDetalhe.loadError')));
       dispatch({ type: 'falhou' });
     }
   });
@@ -66,7 +66,7 @@ export function useFichaCliente({
       const sessoes = await appointmentsRepo.listByPackageContract(contrato.id);
       dispatch({ type: 'sessoesPacote', contratoId: contrato.id, sessoes });
     } catch (e) {
-      toast.error(humanizeError(e, t('clidet.loadSessionsError')));
+      toast.error(humanizeError(e, t('clienteDetalhe.loadSessionsError')));
       dispatch({ type: 'sessoesPacote', contratoId: contrato.id, sessoes: null });
     }
   };
@@ -76,7 +76,7 @@ export function useFichaCliente({
     if (!contrato || !clinicaId) return;
     const caixa = await caixaRepo.current(clinicaId).catch(() => null);
     if (!caixa) {
-      toast.error(t('clidet.openCashFirst'));
+      toast.error(t('clienteDetalhe.openCashFirst'));
       return;
     }
     await packagesRepo.registerPayment({
@@ -86,7 +86,7 @@ export function useFichaCliente({
       parcelas: result.parcelas,
       valor: result.valor_total,
     });
-    toast.success(t('clidet.pkgPaymentReceived'));
+    toast.success(t('clienteDetalhe.pkgPaymentReceived'));
     dispatch({ type: 'pacotePago' });
     await load();
   };
@@ -94,9 +94,9 @@ export function useFichaCliente({
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(`${label} ${t('clidet.copiedSuffix')}`);
+      toast.success(`${label} ${t('clienteDetalhe.copiedSuffix')}`);
     } catch {
-      toast.error(t('chk.copyError'));
+      toast.error(t('checkout.copyError'));
     }
   };
 

@@ -30,33 +30,33 @@ export default function AlterarSenhaPage() {
     setSuccess(null);
 
     if (!current.trim() || !next.trim() || !confirm.trim()) {
-      setError(t('pwd.fillAll'));
+      setError(t('senha.fillAll'));
       return;
     }
     if (next === current) {
-      setError(t('pwd.mustDiffer'));
+      setError(t('senha.mustDiffer'));
       return;
     }
     if (next !== confirm) {
-      setError(t('pwd.mismatch'));
+      setError(t('senha.mismatch'));
       return;
     }
     if (next.length < 8) {
-      setError(t('pwd.min'));
+      setError(t('senha.min'));
       return;
     }
     if (!userId) {
-      setError(t('pwd.sessionExpired'));
+      setError(t('senha.sessionExpired'));
       return;
     }
 
     setLoading(true);
     try {
       await changePassword(current, next);
-      setSuccess(t('pwd.changed'));
+      setSuccess(t('senha.changed'));
       setTimeout(() => navigate(-1), 1500);
     } catch (err) {
-      setError(humanizeError(err, t('pwd.changeError')));
+      setError(humanizeError(err, t('senha.changeError')));
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function AlterarSenhaPage() {
     >
       <div className="mx-auto w-full max-w-3xl pb-10">
         <div className="gutter pt-6">
-          <PageHeader back title={t('pwd.changeTitle')} className="mb-0" />
+          <PageHeader back title={t('senha.changeTitle')} className="mb-0" />
         </div>
 
         <form onSubmit={submit} className="space-y-6 py-6 px-4 md:px-6 lg:px-8">
@@ -76,30 +76,30 @@ export default function AlterarSenhaPage() {
             <h2
               className="font-display text-2xl font-bold text-primary"
             >
-              {t('pwd.securityHeading')}
+              {t('senha.securityHeading')}
             </h2>
             <p className="mt-2 text-sm text-ink-light">
-              {t('pwd.securitySub')}
+              {t('senha.securitySub')}
             </p>
           </div>
 
           <PasswordField
-            label={t('pwd.currentLabel')}
+            label={t('senha.currentLabel')}
             value={current}
             onChange={setCurrent}
             visible={showCurrent}
             onToggle={() => setShowCurrent((v) => !v)}
           />
           <PasswordField
-            label={t('pwd.newLabel')}
+            label={t('senha.newLabel')}
             value={next}
             onChange={setNext}
             visible={showNext}
             onToggle={() => setShowNext((v) => !v)}
-            placeholder={t('pwd.minPlaceholder')}
+            placeholder={t('senha.minPlaceholder')}
           />
           <PasswordField
-            label={t('pwd.repeatLabel')}
+            label={t('senha.repeatLabel')}
             value={confirm}
             onChange={setConfirm}
             visible={showConfirm}
@@ -123,7 +123,7 @@ export default function AlterarSenhaPage() {
             {loading ? (
               <Spinner size="sm" className="text-white" />
             ) : (
-              t('pwd.saveNew')
+              t('senha.saveNew')
             )}
           </button>
         </form>

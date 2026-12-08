@@ -67,7 +67,7 @@ export function ConfirmDialog({
       {requireText && (
         <label htmlFor={inputId} className="mt-4 block text-left">
           <span className="text-sm text-ink">
-            {t('confirm.typeA')}<strong>{requireText}</strong>{t('confirm.typeB')}
+            {t('confirmarDigitando.typeA')}<strong>{requireText}</strong>{t('confirmarDigitando.typeB')}
           </span>
           <input
             id={inputId}
@@ -87,10 +87,10 @@ export function ConfirmDialog({
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Button variant="cancel" onClick={onCancel} disabled={loading}>
-          {cancelLabel ?? t('common.cancelar')}
+          {cancelLabel ?? t('comum.cancelar')}
         </Button>
         <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={blocked}>
-          {confirmLabel ?? t('common.confirmar')}
+          {confirmLabel ?? t('comum.confirmar')}
         </Button>
       </div>
     </Modal>

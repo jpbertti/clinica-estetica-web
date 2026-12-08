@@ -130,7 +130,7 @@ export default function AnamneseFichaPage() {
           reset(buildClientPrefill(sc, cliente));
         } else {
           const ficha = await anamneseRepo.getById(fichaId);
-          if (!ficha) { if (!cancel) setErro(t('ana.notFound')); return; }
+          if (!ficha) { if (!cancel) setErro(t('anamnese.notFound')); return; }
           if (cancel) return;
           // Schema: snapshot da ficha (preferido) → fallback no schema embutido por tipo.
           const sc = ficha.schemaSnapshot
@@ -148,7 +148,7 @@ export default function AnamneseFichaPage() {
           reset(resp);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('ana.loadError')));
+        if (!cancel) toast.error(humanizeError(e, t('anamnese.loadError')));
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -158,7 +158,7 @@ export default function AnamneseFichaPage() {
   useEffect(() => carregar(), [id, fichaId, carregar]);
 
   const handleSave = async () => {
-    if (!clinicaAtivaId) { toast.error(t('procf.selectClinic')); return; }
+    if (!clinicaAtivaId) { toast.error(t('procedimentoForm.selectClinic')); return; }
     setSaving(true);
     try {
       const { cliente, profissional } = splitRespostas(schema, values);
@@ -177,18 +177,18 @@ export default function AnamneseFichaPage() {
           respostasProfissional: profissional,
         });
         // Notifica o cliente, registrando quem adicionou (profissional ou admin).
-        const quem = `${isProfRole ? t('common.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
+        const quem = `${isProfRole ? t('comum.profissional') : t('papel.admin')} ${userNome ?? ''}`.trim();
         notificationsRepo
           .create({
             userId: id,
             clinicaId: clinicaAtivaId,
-            titulo: t('ana.newNotifTitle'),
-            mensagem: `${quem} ${t('ana.notifAddedA')} "${modeloNome}" ${t('ana.notifAddedB')}`,
+            titulo: t('anamnese.newNotifTitle'),
+            mensagem: `${quem} ${t('anamnese.notifAddedA')} "${modeloNome}" ${t('anamnese.notifAddedB')}`,
             tipo: 'ficha',
             metadata: { fichaId: created.id, adicionadoPor: userNome, papel: isProfRole ? 'profissional' : 'admin' },
           })
           .catch(() => { /* notificação é best-effort */ });
-        toast.success(t('ana.created'));
+        toast.success(t('anamnese.created'));
         navigate(`${basePath}/anamnese/${created.id}`, { replace: true });
         setEditing(false);
       } else {
@@ -196,12 +196,12 @@ export default function AnamneseFichaPage() {
           respostasCliente: cliente,
           respostasProfissional: profissional,
         });
-        toast.success(t('ana.saved'));
+        toast.success(t('anamnese.saved'));
         setSalvos(values);
         setEditing(false);
       }
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -213,7 +213,7 @@ export default function AnamneseFichaPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(basePath)}>{t('common.voltar')}</Button>
+          <Button variant="text" onClick={() => navigate(basePath)}>{t('comum.voltar')}</Button>
         </div>
       </div>
     );
@@ -235,7 +235,7 @@ export default function AnamneseFichaPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         back={() => navigate(basePath)}
-        title={`${t('ana.fichaPrefix')} ${modeloNome}`}
+        title={`${t('anamnese.fichaPrefix')} ${modeloNome}`}
         subtitle={clienteNome}
         actions={
           <>
@@ -247,7 +247,7 @@ export default function AnamneseFichaPage() {
             </Button>
             {!editing && (
               <Button leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
-                {t('ana.edit')}
+                {t('anamnese.edit')}
               </Button>
             )}
           </>
@@ -256,16 +256,16 @@ export default function AnamneseFichaPage() {
 
       <div className="flex flex-col gap-8">
         {/* Dados do cliente, puxados do perfil (ficha inteligente) */}
-        <SecaoForm eyebrow={t('ana.automatic')} titulo={t('ana.clientData')}>
+        <SecaoForm eyebrow={t('anamnese.automatic')} titulo={t('anamnese.clientData')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <dl className="grid gap-4 p-4 sm:grid-cols-2">
-              <InfoField label={t('ana.name')} value={clienteNome || t('common.naoInformado')} destaque={!!clienteNome} />
-              <InfoField label={t('prof.perfil.phone')} value={clienteTelefone ? mascaraTelefone(clienteTelefone) : t('common.naoInformado')} />
-              <InfoField label={t('ana.email')} value={clienteEmail || t('common.naoInformado')} breakAll />
+              <InfoField label={t('anamnese.name')} value={clienteNome || t('comum.naoInformado')} destaque={!!clienteNome} />
+              <InfoField label={t('profissional.perfil.phone')} value={clienteTelefone ? mascaraTelefone(clienteTelefone) : t('comum.naoInformado')} />
+              <InfoField label={t('anamnese.email')} value={clienteEmail || t('comum.naoInformado')} breakAll />
               {!isNew && (cardServico || cardData) && (
                 <InfoField
-                  label={t('common.atendimento')}
-                  value={[cardServico, cardData ? dataHoraBR(cardData) : null].filter(Boolean).join(' · ') || t('common.naoInformado')}
+                  label={t('comum.atendimento')}
+                  value={[cardServico, cardData ? dataHoraBR(cardData) : null].filter(Boolean).join(' · ') || t('comum.naoInformado')}
                 />
               )}
             </dl>
@@ -277,7 +277,7 @@ export default function AnamneseFichaPage() {
                   <option value="">{t('foto.noLink')}</option>
                   {appts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('common.atendimento')}
+                      {dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('comum.atendimento')}
                     </option>
                   ))}
                 </select>
@@ -289,7 +289,7 @@ export default function AnamneseFichaPage() {
         {!editing && (
           <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-            <p className="text-sm text-ink">{t('ana.readMode')}</p>
+            <p className="text-sm text-ink">{t('anamnese.readMode')}</p>
           </div>
         )}
 
@@ -304,10 +304,10 @@ export default function AnamneseFichaPage() {
       {editing && (
         <StickyActionBar>
           <Button variant="cancel" onClick={cancelar} disabled={saving}>
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button loading={saving} onClick={handleSave}>
-            {t('common.salvar')}
+            {t('comum.salvar')}
           </Button>
         </StickyActionBar>
       )}

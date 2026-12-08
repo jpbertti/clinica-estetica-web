@@ -40,11 +40,11 @@ export default function EscolherClinicaPage() {
         <header className="mb-8 flex items-start justify-between">
           <div>
             <h1 className="font-display text-3xl font-bold text-primary">
-              {t('pick.hello')}{userNome ? `, ${userNome.split(' ')[0]}` : ''}
+              {t('escolherClinica.hello')}{userNome ? `, ${userNome.split(' ')[0]}` : ''}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
-              {t('pick.subtitle')}
-              {admin ? t('pick.adminHint') : ''}
+              {t('escolherClinica.subtitle')}
+              {admin ? t('escolherClinica.adminHint') : ''}
             </p>
           </div>
           <button type="button"
@@ -52,18 +52,18 @@ export default function EscolherClinicaPage() {
             className="inline-flex items-center gap-2 text-sm font-semibold text-status-error hover:underline"
           >
             <LogOut className="h-4 w-4" />
-            {t('pick.logout')}
+            {t('escolherClinica.logout')}
           </button>
         </header>
 
         {clinicasAcessiveis.length === 0 && (
           <EmptyState
             icon={<Building2 />}
-            title={t('pick.emptyTitle')}
-            description={t('pick.emptyDesc')}
+            title={t('escolherClinica.emptyTitle')}
+            description={t('escolherClinica.emptyDesc')}
             action={
               <Button variant="outline" onClick={() => navigate('/cadastro-clinica')}>
-                {t('pick.emptyAction')}
+                {t('escolherClinica.emptyAction')}
               </Button>
             }
           />
@@ -95,12 +95,12 @@ export default function EscolherClinicaPage() {
                       {isAdminPapel ? (
                         <>
                           <ShieldCheck className="h-3 w-3" />
-                          {t('pick.admin')}
+                          {t('escolherClinica.admin')}
                         </>
                       ) : (
                         <>
                           <UserCog className="h-3 w-3" />
-                          {t('common.profissional')}
+                          {t('comum.profissional')}
                         </>
                       )}
                     </p>

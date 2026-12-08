@@ -76,7 +76,7 @@ export default function AdminTaxasFinanceirasPage() {
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('taxa.saved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -147,10 +147,10 @@ export default function AdminTaxasFinanceirasPage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

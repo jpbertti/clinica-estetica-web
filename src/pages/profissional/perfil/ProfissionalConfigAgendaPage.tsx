@@ -78,16 +78,16 @@ export default function ProfissionalConfigAgendaPage() {
   // Dias em que a clínica fecha ficam travados; no almoço, também os dias sem expediente.
   const linhasTrabalho: LinhaDia[] = working.map((w) => ({
     ...w,
-    travado: clinicaFechada(w.diaSemana) ? tr('prof.config.clinicClosed') : null,
+    travado: clinicaFechada(w.diaSemana) ? tr('profissional.config.clinicClosed') : null,
   }));
   const linhasAlmoco: LinhaDia[] = lunch.map((l) => {
     const w = working.find((x) => x.diaSemana === l.diaSemana);
     return {
       ...l,
       travado: clinicaFechada(l.diaSemana)
-        ? tr('prof.config.clinicClosed')
+        ? tr('profissional.config.clinicClosed')
         : w && !w.ligado
-          ? tr('prof.config.noExpedient')
+          ? tr('profissional.config.noExpedient')
           : null,
     };
   });
@@ -102,7 +102,7 @@ export default function ProfissionalConfigAgendaPage() {
     if (!userId || !clinicaAtivaId) return;
     const invalido = diaComHorarioInvalido(linhasTrabalho, tr);
     if (invalido) {
-      toast.error(`${tr('prof.config.invalidHourPrefix')} ${invalido}.`);
+      toast.error(`${tr('profissional.config.invalidHourPrefix')} ${invalido}.`);
       return;
     }
     setSaving(true);
@@ -117,14 +117,14 @@ export default function ProfissionalConfigAgendaPage() {
       try {
         await notificationsRepo.create({
           userId,
-          titulo: tr('prof.config.notifHoursTitle'),
-          mensagem: ativos ? `${tr('prof.config.notifHoursMsgA')} (${ativos}).` : tr('prof.config.notifHoursAllClosed'),
+          titulo: tr('profissional.config.notifHoursTitle'),
+          mensagem: ativos ? `${tr('profissional.config.notifHoursMsgA')} (${ativos}).` : tr('profissional.config.notifHoursAllClosed'),
           tipo: 'logger',
         });
       } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.horarios' }); }
-      toast.success(tr('prof.config.hoursSaved'));
+      toast.success(tr('profissional.config.hoursSaved'));
     } catch (e) {
-      toast.error(humanizeError(e, tr('common.saveError')));
+      toast.error(humanizeError(e, tr('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -134,7 +134,7 @@ export default function ProfissionalConfigAgendaPage() {
     if (!userId || !clinicaAtivaId) return;
     const invalido = diaComHorarioInvalido(linhasAlmoco, tr);
     if (invalido) {
-      toast.error(`${tr('prof.config.invalidLunchPrefix')} ${invalido}.`);
+      toast.error(`${tr('profissional.config.invalidLunchPrefix')} ${invalido}.`);
       return;
     }
     setSaving(true);
@@ -148,14 +148,14 @@ export default function ProfissionalConfigAgendaPage() {
       try {
         await notificationsRepo.create({
           userId,
-          titulo: tr('prof.config.notifLunchTitle'),
-          mensagem: ativos ? `${tr('prof.config.notifLunchMsgA')} (${ativos}).` : tr('prof.config.notifLunchAllRemoved'),
+          titulo: tr('profissional.config.notifLunchTitle'),
+          mensagem: ativos ? `${tr('profissional.config.notifLunchMsgA')} (${ativos}).` : tr('profissional.config.notifLunchAllRemoved'),
           tipo: 'logger',
         });
       } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.almoco' }); }
-      toast.success(tr('prof.config.lunchSaved'));
+      toast.success(tr('profissional.config.lunchSaved'));
     } catch (e) {
-      toast.error(humanizeError(e, tr('common.saveError')));
+      toast.error(humanizeError(e, tr('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -167,9 +167,9 @@ export default function ProfissionalConfigAgendaPage() {
       await professionalsRepo.removeAgendaBlock(deleteBlockId);
       setBlocks((b) => b.filter((x) => x.id !== deleteBlockId));
       setDeleteBlockId(null);
-      toast.success(tr('prof.config.blockRemoved'));
+      toast.success(tr('profissional.config.blockRemoved'));
     } catch (e) {
-      toast.error(humanizeError(e, tr('prof.config.removeError')));
+      toast.error(humanizeError(e, tr('profissional.config.removeError')));
     }
   };
 
@@ -181,9 +181,9 @@ export default function ProfissionalConfigAgendaPage() {
   };
 
   const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-    { id: 0, label: tr('prof.perfil.workHours'), icon: <Clock className="h-4 w-4" /> },
-    { id: 1, label: tr('prof.perfil.lunch'), icon: <Utensils className="h-4 w-4" /> },
-    { id: 2, label: tr('prof.perfil.block'), icon: <Lock className="h-4 w-4" /> },
+    { id: 0, label: tr('profissional.perfil.workHours'), icon: <Clock className="h-4 w-4" /> },
+    { id: 1, label: tr('profissional.perfil.lunch'), icon: <Utensils className="h-4 w-4" /> },
+    { id: 2, label: tr('profissional.perfil.block'), icon: <Lock className="h-4 w-4" /> },
   ];
 
   const mudar = (setter: typeof setWorking) => (d: number, patch: Partial<LinhaDia>) =>
@@ -191,41 +191,41 @@ export default function ProfissionalConfigAgendaPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/profissional/perfil')} title={tr('prof.config.title')} subtitle={tr('prof.config.subtitle')} />
+      <PageHeader back={() => navigate('/profissional/perfil')} title={tr('profissional.config.title')} subtitle={tr('profissional.config.subtitle')} />
 
       <Tabs className="mb-8" value={tab} onChange={setTab} items={TABS} />
 
       {loading ? (
         <Loading />
       ) : tab === 0 ? (
-        <SecaoHorario eyebrow={tr('profh.eyebrow')} titulo={tr('prof.config.workTitle')}>
+        <SecaoHorario eyebrow={tr('expediente.eyebrow')} titulo={tr('profissional.config.workTitle')}>
           <SemanaHorarios
             linhas={linhasTrabalho}
-            rotuloLigado={tr('prof.config.work')}
-            rotuloDesligado={tr('prof.config.notWork')}
+            rotuloLigado={tr('profissional.config.work')}
+            rotuloDesligado={tr('profissional.config.notWork')}
             onChange={mudar(setWorking)}
           />
         </SecaoHorario>
       ) : tab === 1 ? (
-        <SecaoHorario eyebrow={tr('profl.eyebrow')} titulo={tr('prof.config.lunchTitle')}>
+        <SecaoHorario eyebrow={tr('almoco.eyebrow')} titulo={tr('profissional.config.lunchTitle')}>
           <SemanaHorarios
             linhas={linhasAlmoco}
-            rotuloLigado={tr('prof.config.withBreak')}
-            rotuloDesligado={tr('prof.config.noBreak')}
+            rotuloLigado={tr('profissional.config.withBreak')}
+            rotuloDesligado={tr('profissional.config.noBreak')}
             onChange={mudar(setLunch)}
           />
         </SecaoHorario>
       ) : (
         <SecaoHorario
-          eyebrow={tr('prof.config.eyebrowBlocks')}
-          titulo={tr('prof.config.blocksTitle')}
+          eyebrow={tr('profissional.config.eyebrowBlocks')}
+          titulo={tr('profissional.config.blocksTitle')}
           acao={<BotaoNovoBloqueio onClick={() => setNewBlockOpen(true)} />}
         >
           <ListaBloqueios
             bloqueios={blocks}
             onRemover={setDeleteBlockId}
-            vazio={tr('prof.config.noBlocks')}
-            vazioDesc={tr('prof.config.noBlocksDesc')}
+            vazio={tr('profissional.config.noBlocks')}
+            vazioDesc={tr('profissional.config.noBlocksDesc')}
           />
         </SecaoHorario>
       )}
@@ -233,23 +233,23 @@ export default function ProfissionalConfigAgendaPage() {
       {!loading && tab !== 2 && (
         <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate('/profissional/perfil')} disabled={saving}>
-            {tr('common.cancelar')}
+            {tr('comum.cancelar')}
           </Button>
           <Button loading={saving} onClick={tab === 0 ? saveWorking : saveLunch}>
-            {tab === 0 ? tr('prof.config.saveHours') : tr('prof.config.saveLunch')}
+            {tab === 0 ? tr('profissional.config.saveHours') : tr('profissional.config.saveLunch')}
           </Button>
         </StickyActionBar>
       )}
 
       <NovoBloqueioModal
         open={newBlockOpen}
-        titulo={tr('prof.config.newBlock')}
-        motivoPlaceholder={tr('prof.config.reasonPlaceholder')}
+        titulo={tr('profissional.config.newBlock')}
+        motivoPlaceholder={tr('profissional.config.reasonPlaceholder')}
         onClose={() => setNewBlockOpen(false)}
         onSalvar={async (b) => {
           if (!userId) return;
           if (!clinicaAtivaId) {
-            toast.error(tr('prof.config.selectClinic'));
+            toast.error(tr('profissional.config.selectClinic'));
             return;
           }
           await professionalsRepo.addAgendaBlock({
@@ -264,23 +264,23 @@ export default function ProfissionalConfigAgendaPage() {
           try {
             await notificationsRepo.create({
               userId,
-              titulo: tr('prof.config.notifBlockTitle'),
+              titulo: tr('profissional.config.notifBlockTitle'),
               mensagem: b.motivo
-                ? `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}: ${b.motivo}.`
-                : `${tr('prof.config.notifBlockMsg')} ${dataBR(b.data)}.`,
+                ? `${tr('profissional.config.notifBlockMsg')} ${dataBR(b.data)}: ${b.motivo}.`
+                : `${tr('profissional.config.notifBlockMsg')} ${dataBR(b.data)}.`,
               tipo: 'logger',
             });
           } catch (e) { /* não bloqueia: segue, mas fica registrado */ captureError(e, { onde: 'aviso.bloqueio' }); }
-          toast.success(tr('prof.config.blockCreated'));
+          toast.success(tr('profissional.config.blockCreated'));
           setNewBlockOpen(false);
           await reloadBlocks();
         }}
       />
       <ConfirmDialog
         open={!!deleteBlockId}
-        title={tr('prof.config.removeBlockTitle')}
-        message={tr('prof.config.cannotUndo')}
-        confirmLabel={tr('common.remover')}
+        title={tr('profissional.config.removeBlockTitle')}
+        message={tr('profissional.config.cannotUndo')}
+        confirmLabel={tr('comum.remover')}
         variant="danger"
         onConfirm={removeBlock}
         onCancel={() => setDeleteBlockId(null)}

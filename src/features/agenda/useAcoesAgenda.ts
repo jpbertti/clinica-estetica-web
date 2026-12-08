@@ -142,10 +142,10 @@ export function useAcoesAgenda({
         comissaoPercentualProfissional: comissao,
       });
       await notificar(appt, novo, pagamento);
-      toast.success(tr('common.updated'));
+      toast.success(tr('comum.updated'));
       await recarregar();
     } catch (e) {
-      toast.error(humanizeError(e, tr('common.updateError')));
+      toast.error(humanizeError(e, tr('comum.updateError')));
     }
   };
 
@@ -237,7 +237,7 @@ export function useAcoesAgenda({
       fechar('naoPago');
       await recarregar();
     } catch (e) {
-      toast.error(humanizeError(e, tr('common.updateError')));
+      toast.error(humanizeError(e, tr('comum.updateError')));
     }
   };
 

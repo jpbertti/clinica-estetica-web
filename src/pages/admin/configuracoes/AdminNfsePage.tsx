@@ -80,7 +80,7 @@ export default function AdminNfsePage() {
         }
         setNotas(ns);
       })
-      .catch((e: unknown) => toast.error(humanizeError(e, t('pag.loadError'))))
+      .catch((e: unknown) => toast.error(humanizeError(e, t('gatewayPagamento.loadError'))))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [clinicaAtivaId, t]);
@@ -95,7 +95,7 @@ export default function AdminNfsePage() {
       await nfseRepo.saveConfig(clinicaAtivaId, cfg);
       toast.success(t('nfse.saved'));
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -137,7 +137,7 @@ export default function AdminNfsePage() {
                 <p className="self-end text-sm text-ink-muted">{t('nfse.asaasEnvNote')}</p>
               ) : (
                 <div>
-                  <label className="label" htmlFor="nfse-ambiente">{t('pag.environment')}</label>
+                  <label className="label" htmlFor="nfse-ambiente">{t('gatewayPagamento.environment')}</label>
                   <select
                     id="nfse-ambiente"
                     className="input-field"
@@ -145,7 +145,7 @@ export default function AdminNfsePage() {
                     onChange={(e) => set('ambiente', e.target.value as NfseConfigModel['ambiente'])}
                   >
                     <option value="homologacao">{t('nfse.homolog')}</option>
-                    <option value="producao">{t('pag.production')}</option>
+                    <option value="producao">{t('gatewayPagamento.production')}</option>
                   </select>
                 </div>
               )}
@@ -242,7 +242,7 @@ export default function AdminNfsePage() {
                   <>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-lg font-bold leading-snug text-primary">
-                        {n.clienteNome ?? t('common.naoInformado')}
+                        {n.clienteNome ?? t('comum.naoInformado')}
                       </p>
                       <p className="text-sm text-ink-muted">
                         {dataBR(n.criadoEm)}
@@ -281,10 +281,10 @@ export default function AdminNfsePage() {
 
       <StickyActionBar>
         <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button loading={saving} onClick={handleSave}>
-          {t('common.salvar')}
+          {t('comum.salvar')}
         </Button>
       </StickyActionBar>
     </div>

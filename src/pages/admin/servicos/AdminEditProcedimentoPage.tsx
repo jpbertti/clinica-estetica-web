@@ -43,11 +43,11 @@ export default function AdminEditProcedimentoPage() {
         try {
           model = await servicesRepo.getById(id);
         } catch (e) {
-          toast.error(humanizeError(e, t('procf.loadError')));
+          toast.error(humanizeError(e, t('procedimentoForm.loadError')));
         }
       }
       if (!model) {
-        toast.error(t('procf.notFound'));
+        toast.error(t('procedimentoForm.notFound'));
         navigate('/admin/servicos');
         return;
       }
@@ -59,7 +59,7 @@ export default function AdminEditProcedimentoPage() {
   const onImageFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('procf.invalidImage'));
+      toast.error(t('procedimentoForm.invalidImage'));
       return;
     }
     setImageFile(file);
@@ -77,7 +77,7 @@ export default function AdminEditProcedimentoPage() {
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
-      toast.error(t('procf.promoLessThanPrice'));
+      toast.error(t('procedimentoForm.promoLessThanPrice'));
       return;
     }
     setSaving(true);
@@ -98,10 +98,10 @@ export default function AdminEditProcedimentoPage() {
         dataInicioPromocao: values.dataInicioPromocao,
         dataFimPromocao: values.dataFimPromocao,
       });
-      toast.success(t('procf.updated'));
+      toast.success(t('procedimentoForm.updated'));
       navigate('/admin/servicos');
     } catch (e) {
-      toast.error(humanizeError(e, t('common.updateError')));
+      toast.error(humanizeError(e, t('comum.updateError')));
     } finally {
       setSaving(false);
     }
@@ -109,7 +109,7 @@ export default function AdminEditProcedimentoPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader back={() => navigate('/admin/servicos')} title={t('procf.editTitle')} subtitle={values.nome} />
+      <PageHeader back={() => navigate('/admin/servicos')} title={t('procedimentoForm.editTitle')} subtitle={values.nome} />
 
       <ProcedimentoForm
         values={values}
@@ -126,10 +126,10 @@ export default function AdminEditProcedimentoPage() {
           onClick={() => navigate('/admin/servicos')}
           disabled={saving}
         >
-          {t('common.cancelar')}
+          {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-          {t('common.saveChanges')}
+          {t('comum.saveChanges')}
         </Button>
       </div>
     </div>

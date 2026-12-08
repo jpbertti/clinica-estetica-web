@@ -90,10 +90,10 @@ export function PendingAppointmentsCard({
     setMenu(null);
     try {
       await appointmentsRepo.updateStatus(id, status);
-      toast.success(t('dash.pending.updated'));
+      toast.success(t('painel.pending.updated'));
       await refetch();
     } catch (e) {
-      toast.error(humanizeError(e, t('srv.statusError')));
+      toast.error(humanizeError(e, t('servicos.statusError')));
     } finally {
       setBusyId(null);
     }
@@ -114,9 +114,9 @@ export function PendingAppointmentsCard({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-status-warning">
-                {t(total === 1 ? 'dash.pending.rowOne' : 'dash.pending.rowMany', { n: total })}
+                {t(total === 1 ? 'painel.pending.rowOne' : 'painel.pending.rowMany', { n: total })}
               </span>
-              <span className="block text-xs text-ink-muted">{t('dash.pending.rowHint')}</span>
+              <span className="block text-xs text-ink-muted">{t('painel.pending.rowHint')}</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-status-warning" />
           </button>
@@ -139,7 +139,7 @@ export function PendingAppointmentsCard({
               alert ? 'text-status-warning' : 'text-ink-muted'
             )}
           >
-            {t('dash.pending.title')}
+            {t('painel.pending.title')}
           </span>
           <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>
             <CalendarClock className="h-5 w-5" />
@@ -159,14 +159,14 @@ export function PendingAppointmentsCard({
       <Modal
         open={open}
         onClose={() => { setOpen(false); setMenu(null); }}
-        title={t('dash.pending.title')}
-        subtitle={t('dash.pending.subtitle')}
+        title={t('painel.pending.title')}
+        subtitle={t('painel.pending.subtitle')}
         icon={<CalendarClock className="h-5 w-5" />}
         size="lg"
         disableBackdropClose
       >
         {total === 0 ? (
-          <EmptyState variant="compact" icon={<CalendarCheck />} title={t('dash.pending.empty')} />
+          <EmptyState variant="compact" icon={<CalendarCheck />} title={t('painel.pending.empty')} />
         ) : (
           <ul className="max-h-[60dvh] space-y-2 overflow-y-auto">
             {pendentes.map((a) => (
@@ -179,10 +179,10 @@ export function PendingAppointmentsCard({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-primary">
-                    {a.clienteNome ?? t('common.cliente')}
+                    {a.clienteNome ?? t('comum.cliente')}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    {a.servicoNome ?? t('common.servico')}
+                    {a.servicoNome ?? t('comum.servico')}
                     {a.profissionalNome ? ` · ${a.profissionalNome}` : ''}
                   </p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-accent">
@@ -196,7 +196,7 @@ export function PendingAppointmentsCard({
                   disabled={busyId === a.id}
                   onClick={(e) => toggleMenu(a.id, e)}
                   className="shrink-0 rounded-full p-1.5 text-ink-muted hover:bg-bg disabled:opacity-50"
-                  aria-label={t('common.acoes')}
+                  aria-label={t('comum.acoes')}
                 >
                   <MoreVertical className="h-4 w-4" />
                 </button>
@@ -219,23 +219,23 @@ export function PendingAppointmentsCard({
             }}
           >
             <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(menu.id, 'confirmado')}>
-              {t('dash.pending.confirm')}
+              {t('painel.pending.confirm')}
             </MenuItem>
             <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(menu.id, 'concluido')}>
-              {t('dash.pending.complete')}
+              {t('painel.pending.complete')}
             </MenuItem>
             <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(menu.id, 'ausente')}>
-              {t('dash.pending.noShow')}
+              {t('painel.pending.noShow')}
             </MenuItem>
             <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(menu.id, 'cancelado')}>
-              {t('common.cancelar')}
+              {t('comum.cancelar')}
             </MenuItem>
             <div className="my-1 border-t border-divider" />
             <MenuItem
               icon={<User className="h-4 w-4 text-accent" />}
               onClick={() => { setMenu(null); setOpen(false); navigate(agendaPath); }}
             >
-              {t('dash.pending.openAgenda')}
+              {t('painel.pending.openAgenda')}
             </MenuItem>
           </div>
         </>,

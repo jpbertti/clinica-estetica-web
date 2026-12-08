@@ -56,20 +56,20 @@ export default function SuperDashboardPage() {
     staleTime: 60 * 1000,
   });
 
-  const statusLabel = (s: AssinaturaStatus | string | null) => (s ? t(`sad.status.${s}`) : t('sad.status.sem'));
+  const statusLabel = (s: AssinaturaStatus | string | null) => (s ? t(`superPainel.status.${s}`) : t('superPainel.status.sem'));
 
   const periods: { key: Period; label: string }[] = [
-    { key: '30', label: t('sad.period.30') },
-    { key: '90', label: t('sad.period.90') },
-    { key: '365', label: t('sad.period.365') },
-    { key: 'all', label: t('sad.period.all') },
+    { key: '30', label: t('superPainel.period.30') },
+    { key: '90', label: t('superPainel.period.90') },
+    { key: '365', label: t('superPainel.period.365') },
+    { key: 'all', label: t('superPainel.period.all') },
   ];
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('sad.title')} subtitle={t('sad.subtitle')} />
+      <PageHeader title={t('superPainel.title')} subtitle={t('superPainel.subtitle')} />
 
-      <div role="radiogroup" aria-label={t('sad.periodLabel')} className="mb-6 flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={t('superPainel.periodLabel')} className="mb-6 flex flex-wrap gap-2">
         {periods.map((p) => (
           <button
             key={p.key}
@@ -91,72 +91,72 @@ export default function SuperDashboardPage() {
         <Loading variant="relatorio" />
       ) : isError || !data ? (
         <EmptyState
-          title={t('sad.loadError')}
+          title={t('superPainel.loadError')}
           action={
             <button type="button" className="btn-outline" onClick={() => refetch()}>
-              {t('common.tryAgain')}
+              {t('comum.tryAgain')}
             </button>
           }
         />
       ) : (
         <div className="flex flex-col gap-8">
           <Destaque
-            label={t('sad.kpi.faturamento')}
+            label={t('superPainel.kpi.faturamento')}
             value={moeda(data.kpis.faturamentoPeriodo)}
             partes={[
-              { label: t('sad.kpi.mrr'), value: moeda(data.kpis.mrr) },
-              { label: t('sad.kpi.inadimplentes'), value: String(data.kpis.assinaturas.inadimplente) },
-              { label: t('sad.kpi.atRiskLabel'), value: moeda(data.kpis.inadimplentesValor) },
+              { label: t('superPainel.kpi.mrr'), value: moeda(data.kpis.mrr) },
+              { label: t('superPainel.kpi.inadimplentes'), value: String(data.kpis.assinaturas.inadimplente) },
+              { label: t('superPainel.kpi.atRiskLabel'), value: moeda(data.kpis.inadimplentesValor) },
             ]}
           />
 
           <ResumoMensalidades />
 
-          <Secao eyebrow={t('sad.eyebrowPlatform')} titulo={t('sad.numbersTitle')}>
+          <Secao eyebrow={t('superPainel.eyebrowPlatform')} titulo={t('superPainel.numbersTitle')}>
             <dl className="grid grid-cols-3 divide-x divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-              <Numero label={t('sad.kpi.clinicas')} valor={data.kpis.clinicasTotal} apoio={`${data.kpis.clinicasAtivas} ${t('sad.kpi.activeSuffix')}`} />
-              <Numero label={t('sad.kpi.profissionais')} valor={data.kpis.profissionaisTotal} apoio={`${data.kpis.adminsTotal} ${t('sad.kpi.admins')}`} />
-              <Numero label={t('sad.kpi.clientes')} valor={data.kpis.clientesTotal} />
+              <Numero label={t('superPainel.kpi.clinicas')} valor={data.kpis.clinicasTotal} apoio={`${data.kpis.clinicasAtivas} ${t('superPainel.kpi.activeSuffix')}`} />
+              <Numero label={t('superPainel.kpi.profissionais')} valor={data.kpis.profissionaisTotal} apoio={`${data.kpis.adminsTotal} ${t('superPainel.kpi.admins')}`} />
+              <Numero label={t('superPainel.kpi.clientes')} valor={data.kpis.clientesTotal} />
             </dl>
           </Secao>
 
-          <Secao eyebrow={t('sad.eyebrowSubs')} titulo={t('sad.byStatus')}>
+          <Secao eyebrow={t('superPainel.eyebrowSubs')} titulo={t('superPainel.byStatus')}>
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {STATUS_ORDEM.map((s) => (
                 <li key={s} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <Badge tone={STATUS_TOM[s]}>{t(`sad.status.${s}`)}</Badge>
+                  <Badge tone={STATUS_TOM[s]}>{t(`superPainel.status.${s}`)}</Badge>
                   <span className="num text-base font-semibold text-ink">{data.kpis.assinaturas[s]}</span>
                 </li>
               ))}
             </ul>
           </Secao>
 
-          <Secao eyebrow={t('sad.eyebrowTrend')} titulo={t('sad.chart.faturamento')}>
+          <Secao eyebrow={t('superPainel.eyebrowTrend')} titulo={t('superPainel.chart.faturamento')}>
             <Grafico>
               <GraficoBarras
                 dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.faturamento }))}
                 formatar={moeda}
                 rotuloEixo={(m) => mesCurto(m)}
-                titulo={t('sad.chart.faturamento')}
+                titulo={t('superPainel.chart.faturamento')}
               />
             </Grafico>
           </Secao>
 
-          <Secao eyebrow={t('sad.eyebrowTrend')} titulo={t('sad.chart.novasClinicas')}>
+          <Secao eyebrow={t('superPainel.eyebrowTrend')} titulo={t('superPainel.chart.novasClinicas')}>
             <Grafico>
               <GraficoBarras
                 dados={data.serie.map((s) => ({ rotulo: s.mes, valor: s.novasClinicas }))}
                 inteiros
                 cor={COLOR_ACCENT}
                 rotuloEixo={(m) => mesCurto(m)}
-                titulo={t('sad.chart.novasClinicas')}
+                titulo={t('superPainel.chart.novasClinicas')}
               />
             </Grafico>
           </Secao>
 
-          <Secao eyebrow={t('sad.eyebrowClinics')} titulo={t('sad.clinicsTitle')}>
+          <Secao eyebrow={t('superPainel.eyebrowClinics')} titulo={t('superPainel.clinicsTitle')}>
             {data.clinicas.length === 0 ? (
-              <EmptyState variant="compact" title={t('sad.empty')} />
+              <EmptyState variant="compact" title={t('superPainel.empty')} />
             ) : (
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {data.clinicas.map((c) => (
@@ -173,21 +173,21 @@ export default function SuperDashboardPage() {
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-display text-lg font-bold text-primary">{c.nome}</span>
                           <Badge tone={STATUS_TOM[c.status ?? ''] ?? 'neutral'}>{statusLabel(c.status)}</Badge>
-                          {!c.ativo && <Badge tone="neutral">{t('sad.inactive')}</Badge>}
+                          {!c.ativo && <Badge tone="neutral">{t('superPainel.inactive')}</Badge>}
                         </span>
                         <span className="block text-sm text-ink-muted">
                           {[
-                            c.plano ?? t('common.semPlano'),
-                            c.proximoVencimento ? t('sad.dueOn', { data: dataBR(c.proximoVencimento) }) : null,
+                            c.plano ?? t('comum.semPlano'),
+                            c.proximoVencimento ? t('superPainel.dueOn', { data: dataBR(c.proximoVencimento) }) : null,
                           ].filter(Boolean).join(' · ')}
                         </span>
                         <span className="block text-sm text-ink-muted">
-                          {t('sad.rowCounts', { p: c.profissionais, c: c.clientes })}
+                          {t('superPainel.rowCounts', { p: c.profissionais, c: c.clientes })}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="num block text-base font-semibold text-ink">{moeda(c.faturamento)}</span>
-                        <span className="num block text-sm text-ink-muted">{t('sad.perMonth', { v: moeda(c.valorMensal) })}</span>
+                        <span className="num block text-sm text-ink-muted">{t('superPainel.perMonth', { v: moeda(c.valorMensal) })}</span>
                       </span>
                       <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                     </button>
@@ -214,15 +214,15 @@ function ResumoMensalidades() {
   const atencao = linhas.filter((l) => l.situacao === 'vencido' || l.situacao === 'aberto');
 
   return (
-    <Secao eyebrow={t('men.dash.eyebrow')} titulo={t('men.dash.title')}>
+    <Secao eyebrow={t('mensalidades.dash.eyebrow')} titulo={t('mensalidades.dash.title')}>
       <div className="flex flex-col gap-3">
         <dl className="grid grid-cols-3 divide-x divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-          <Numero label={t('men.f.pagas')} valor={totais.pagas} />
-          <Numero label={t('men.f.abertas')} valor={totais.abertas} />
-          <Numero label={t('men.f.vencidas')} valor={totais.vencidas} alerta={totais.vencidas > 0} />
+          <Numero label={t('mensalidades.f.pagas')} valor={totais.pagas} />
+          <Numero label={t('mensalidades.f.abertas')} valor={totais.abertas} />
+          <Numero label={t('mensalidades.f.vencidas')} valor={totais.vencidas} alerta={totais.vencidas > 0} />
         </dl>
         {atencao.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t('men.dash.allPaid')}</p>
+          <p className="text-sm text-ink-muted">{t('mensalidades.dash.allPaid')}</p>
         ) : (
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             {atencao.map((l) => (
@@ -231,7 +231,7 @@ function ResumoMensalidades() {
           </ul>
         )}
         <Button variant="outline" className="w-full" onClick={() => navigate('/super/mensalidades')}>
-          {t('men.dash.seeAll')}
+          {t('mensalidades.dash.seeAll')}
         </Button>
       </div>
       <ClinicaMensalidadeModal clinica={aberta} onClose={() => setAberta(null)} />

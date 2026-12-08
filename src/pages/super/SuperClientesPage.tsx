@@ -48,28 +48,28 @@ export default function SuperClientesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('sac.title')} subtitle={t(list.length === 1 ? 'sac.subtitleOne' : 'sac.subtitle', { count: list.length })} />
+      <PageHeader title={t('superClientes.title')} subtitle={t(list.length === 1 ? 'superClientes.subtitleOne' : 'superClientes.subtitle', { count: list.length })} />
 
       {isLoading ? (
         <Loading variant="lista" />
       ) : isError ? (
         <EmptyState
-          title={t('sup.loadError')}
-          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('common.tryAgain')}</button>}
+          title={t('superClinicas.loadError')}
+          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('comum.tryAgain')}</button>}
         />
       ) : list.length === 0 ? (
-        <EmptyState icon={<Users className="h-10 w-10" />} title={t('sac.empty')} />
+        <EmptyState icon={<Users className="h-10 w-10" />} title={t('superClientes.empty')} />
       ) : (
         <>
           <div className="mb-6 flex flex-col gap-4">
             <Input
               leftIcon={<Search className="h-4 w-4" />}
-              placeholder={t('sac.search')}
-              aria-label={t('sac.search')}
+              placeholder={t('superClientes.search')}
+              aria-label={t('superClientes.search')}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
-            <div role="radiogroup" aria-label={t('sac.filterLabel')} className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={t('superClientes.filterLabel')} className="flex flex-wrap gap-2">
               {(['todos', 'ativos', 'inativos'] as const).map((f) => (
                 <button
                   key={f}
@@ -82,14 +82,14 @@ export default function SuperClientesPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`sac.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  {t(`superClientes.f.${f}`)} <span className="num">{contagem[f]}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {visiveis.length === 0 ? (
-            <EmptyState variant="compact" title={t('sac.noResults')} />
+            <EmptyState variant="compact" title={t('superClientes.noResults')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {visiveis.map((c) => (
@@ -105,12 +105,12 @@ export default function SuperClientesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className={cn('font-display text-lg font-bold leading-snug text-primary', !c.ativo && 'opacity-60')}>{c.nome}</span>
-                        {!c.ativo && <Badge tone="neutral">{t('sac.inactive')}</Badge>}
+                        {!c.ativo && <Badge tone="neutral">{t('superClientes.inactive')}</Badge>}
                       </span>
                       <span className="block truncate text-sm text-ink-muted">{c.email}</span>
                       <span className="block truncate text-sm text-ink-muted">
-                        {t(c.totalAgendamentos === 1 ? 'sac.rowUsageOne' : 'sac.rowUsage', { n: c.totalAgendamentos })}
-                        {c.ultimoAgendamento ? ` · ${t('sac.rowLast', { data: dataBR(c.ultimoAgendamento) })}` : ''}
+                        {t(c.totalAgendamentos === 1 ? 'superClientes.rowUsageOne' : 'superClientes.rowUsage', { n: c.totalAgendamentos })}
+                        {c.ultimoAgendamento ? ` · ${t('superClientes.rowLast', { data: dataBR(c.ultimoAgendamento) })}` : ''}
                       </span>
                     </span>
                     {c.totalGasto > 0 && <span className="num shrink-0 font-semibold text-ink">{moeda(c.totalGasto)}</span>}
@@ -137,50 +137,50 @@ function ClienteModal({ cliente: c, onClose }: { cliente: SuperAdminClienteRow |
       onClose={onClose}
       size="lg"
       title={c.nome}
-      subtitle={c.ativo ? t('sac.since', { data: dataBR(c.criadoEm) }) : t('sac.inactive')}
+      subtitle={c.ativo ? t('superClientes.since', { data: dataBR(c.criadoEm) }) : t('superClientes.inactive')}
       footer={
         <div className="grid grid-cols-1">
-          <Button variant="cancel" onClick={onClose}>{t('common.fechar')}</Button>
+          <Button variant="cancel" onClick={onClose}>{t('comum.fechar')}</Button>
         </div>
       }
     >
       <div className="flex flex-col gap-6">
         <section>
-          <p className="eyebrow">{t('sac.eyebrowContact')}</p>
-          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('sac.contactTitle')}</h3>
+          <p className="eyebrow">{t('superClientes.eyebrowContact')}</p>
+          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('superClientes.contactTitle')}</h3>
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl border border-divider">
-            <Linha icone={<Phone className="h-5 w-5" />} rotulo={t('sac.phone')} valor={c.telefone ? mascaraTelefone(c.telefone) : t('sac.none')}>
+            <Linha icone={<Phone className="h-5 w-5" />} rotulo={t('superClientes.phone')} valor={c.telefone ? mascaraTelefone(c.telefone) : t('superClientes.none')}>
               {c.telefone && (
                 <>
-                  <Acao href={linkWhatsApp(c.telefone)} externo rotulo={t('men.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
-                  <Acao href={`tel:${c.telefone.replace(/\D/g, '')}`} rotulo={t('men.d.call')} icone={<Phone className="h-5 w-5" />} />
+                  <Acao href={linkWhatsApp(c.telefone)} externo rotulo={t('mensalidades.d.openWa')} icone={<WhatsAppIcon className="h-5 w-5" />} />
+                  <Acao href={`tel:${c.telefone.replace(/\D/g, '')}`} rotulo={t('mensalidades.d.call')} icone={<Phone className="h-5 w-5" />} />
                 </>
               )}
             </Linha>
-            <Linha icone={<Mail className="h-5 w-5" />} rotulo={t('sac.email')} valor={c.email} umaLinha>
-              <Acao href={`mailto:${c.email}`} rotulo={t('men.d.send')} icone={<Mail className="h-5 w-5" />} />
+            <Linha icone={<Mail className="h-5 w-5" />} rotulo={t('superClientes.email')} valor={c.email} umaLinha>
+              <Acao href={`mailto:${c.email}`} rotulo={t('mensalidades.d.send')} icone={<Mail className="h-5 w-5" />} />
             </Linha>
           </ul>
         </section>
 
         <section>
-          <p className="eyebrow">{t('sac.eyebrowAccount')}</p>
-          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('sac.accountTitle')}</h3>
+          <p className="eyebrow">{t('superClientes.eyebrowAccount')}</p>
+          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('superClientes.accountTitle')}</h3>
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-divider p-4">
-            <Info label={t('sac.cpf')} value={c.cpf ? mascaraCpf(c.cpf) : t('sac.none')} />
-            <Info label={t('sac.registered')} value={dataBR(c.criadoEm)} />
-            <Info label={t('sac.lastLogin')} value={c.ultimoLogin ? dataBR(c.ultimoLogin) : t('sac.never')} />
+            <Info label={t('superClientes.cpf')} value={c.cpf ? mascaraCpf(c.cpf) : t('superClientes.none')} />
+            <Info label={t('superClientes.registered')} value={dataBR(c.criadoEm)} />
+            <Info label={t('superClientes.lastLogin')} value={c.ultimoLogin ? dataBR(c.ultimoLogin) : t('superClientes.never')} />
           </dl>
         </section>
 
         <section>
-          <p className="eyebrow">{t('sac.eyebrowUsage')}</p>
-          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('sac.usageTitle')}</h3>
+          <p className="eyebrow">{t('superClientes.eyebrowUsage')}</p>
+          <h3 className="mb-3 font-display text-lg font-bold text-primary">{t('superClientes.usageTitle')}</h3>
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-divider p-4">
-            <Info label={t('sac.appointments')} value={String(c.totalAgendamentos)} num />
-            <Info label={t('sac.clinics')} value={String(c.clinicasDistintas)} num />
-            <Info label={t('sac.totalSpent')} value={moeda(c.totalGasto)} num />
-            <Info label={t('sac.lastAppointment')} value={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('sac.none')} />
+            <Info label={t('superClientes.appointments')} value={String(c.totalAgendamentos)} num />
+            <Info label={t('superClientes.clinics')} value={String(c.clinicasDistintas)} num />
+            <Info label={t('superClientes.totalSpent')} value={moeda(c.totalGasto)} num />
+            <Info label={t('superClientes.lastAppointment')} value={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('superClientes.none')} />
           </dl>
         </section>
       </div>

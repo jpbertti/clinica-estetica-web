@@ -66,7 +66,7 @@ export default function PacoteSessaoSelecaoPage() {
         setContrato(c);
         setAppointments(a);
       } catch (e) {
-        setError(humanizeError(e, t('cli.sess.loadError')));
+        setError(humanizeError(e, t('appCliente.sess.loadError')));
       } finally {
         setLoading(false);
       }
@@ -78,8 +78,8 @@ export default function PacoteSessaoSelecaoPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<PackageX />}
-        title={t('cli.sess.missing')}
-        action={<Button onClick={() => navigate('/meus-pacotes')}>{t('common.voltar')}</Button>}
+        title={t('appCliente.sess.missing')}
+        action={<Button onClick={() => navigate('/meus-pacotes')}>{t('comum.voltar')}</Button>}
       />
     );
   }
@@ -136,7 +136,7 @@ export default function PacoteSessaoSelecaoPage() {
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
         {/* Passo 2 de 2 só logo depois de contratar; vindo de "Meus pacotes" não é fluxo. */}
         {state?.doFluxo && <FlowSteps passos={PASSOS_PACOTE} atual="sessoes" />}
-        <PageHeader back fit title={t('cli.sess.title')} className="mb-0" />
+        <PageHeader back fit title={t('appCliente.sess.title')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* Resumo: o pacote e quem atende */}
@@ -158,14 +158,14 @@ export default function PacoteSessaoSelecaoPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-display text-lg font-bold leading-snug text-primary">{pacote.titulo}</p>
                 <p className="text-sm text-ink-muted">
-                  <span className="num">{pacote.quantidadeSessoes}</span> {t('cli.sess.totalSessions')}
+                  <span className="num">{pacote.quantidadeSessoes}</span> {t('appCliente.sess.totalSessions')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3 border-t border-divider px-5 py-3">
               <Avatar src={profissional.avatarUrl} name={profissional.nomeCompleto} size={32} />
               <div className="min-w-0 flex-1">
-                <p className="eyebrow-sm">{t('common.profissional')}</p>
+                <p className="eyebrow-sm">{t('comum.profissional')}</p>
                 <p className="truncate font-display text-base font-bold text-primary">{profissional.nomeCompleto}</p>
               </div>
             </div>
@@ -206,7 +206,7 @@ export default function PacoteSessaoSelecaoPage() {
               onClick={() => setShowCancelDialog(true)}
               className="h-11 w-full rounded-xl text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
             >
-              {t('cli.pkg.cancelTitle')}
+              {t('appCliente.pkg.cancelTitle')}
             </button>
           )}
         </div>
@@ -215,10 +215,10 @@ export default function PacoteSessaoSelecaoPage() {
       <ConfirmDialog
         open={!!showCancelDialog}
         variant="danger"
-        title={t('cli.pkg.cancelTitle')}
-        message={t('cli.sess.cancelDesc')}
-        cancelLabel={t('cli.pkg.no')}
-        confirmLabel={t('cli.pkg.cancelTitle')}
+        title={t('appCliente.pkg.cancelTitle')}
+        message={t('appCliente.sess.cancelDesc')}
+        cancelLabel={t('appCliente.pkg.no')}
+        confirmLabel={t('appCliente.pkg.cancelTitle')}
         loading={cancelling}
         onConfirm={handleConfirmCancel}
         onCancel={() => setShowCancelDialog(false)}
@@ -253,10 +253,10 @@ function SessionGroups({
         return (
           <section key={service?.servicoId ?? 'pacote'}>
             <p className="eyebrow">
-              {total} {t('cli.pkgd.sessions')}
+              {total} {t('appCliente.pkgd.sessions')}
             </p>
             <h2 className="font-display text-xl font-bold text-primary md:text-2xl">
-              {service ? service.nome ?? t('common.servico') : t('cli.sess.packageSessions')}
+              {service ? service.nome ?? t('comum.servico') : t('appCliente.sess.packageSessions')}
             </h2>
             <ul className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {Array.from({ length: total }).map((_, idx) => {
@@ -359,12 +359,12 @@ function SessionRow({
   } else if (contractCancelled || !canSchedule) {
     icone = <Lock />;
     iconeCls = 'bg-divider/60 text-ink-muted';
-    subtitulo = contractCancelled ? t('cli.sess.pkgCancelled') : t('cli.sess.waitingPrev');
+    subtitulo = contractCancelled ? t('appCliente.sess.pkgCancelled') : t('appCliente.sess.waitingPrev');
     bloqueada = true;
   } else {
     icone = <CalendarPlus />;
     iconeCls = 'bg-primary/10 text-primary';
-    subtitulo = t('cli.sess.available');
+    subtitulo = t('appCliente.sess.available');
   }
 
   const disabled = isPast || bloqueada;
@@ -384,7 +384,7 @@ function SessionRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className={cn('font-display text-lg font-bold', bloqueada ? 'text-ink-muted' : 'text-primary')}>
-          {t('apd.session')} <span className="num">{sessaoNumero}</span>
+          {t('agendamentoDetalhe.session')} <span className="num">{sessaoNumero}</span>
         </p>
         <p className="text-sm text-ink-muted">{subtitulo}</p>
         {selo && (
@@ -400,18 +400,18 @@ function SessionRow({
 function statusSelo(s: string, t: (k: string) => string): { texto: string; cls: string } {
   switch (s.toLowerCase()) {
     case 'reservado':
-      return { texto: t('cli.sess.statusReserved'), cls: 'bg-soft-gold text-accent' };
+      return { texto: t('appCliente.sess.statusReserved'), cls: 'bg-soft-gold text-accent' };
     case 'pendente':
-      return { texto: t('cli.agenda.waiting'), cls: 'bg-status-warning-light text-status-warning' };
+      return { texto: t('appCliente.agenda.waiting'), cls: 'bg-status-warning-light text-status-warning' };
     case 'confirmado':
       return { texto: t('status.confirmado'), cls: 'bg-status-success-light text-status-success' };
     case 'finalizado':
     case 'concluido':
-      return { texto: t('apd.statusFinished'), cls: 'bg-status-info-light text-status-info' };
+      return { texto: t('agendamentoDetalhe.statusFinished'), cls: 'bg-status-info-light text-status-info' };
     case 'cancelado':
       return { texto: t('status.cancelado'), cls: 'bg-status-error-light text-status-error' };
     case 'falta':
-      return { texto: t('cli.sess.statusMissed'), cls: 'bg-status-warning-light text-status-warning' };
+      return { texto: t('appCliente.sess.statusMissed'), cls: 'bg-status-warning-light text-status-warning' };
     default:
       return { texto: s, cls: 'bg-divider/60 text-ink-muted' };
   }

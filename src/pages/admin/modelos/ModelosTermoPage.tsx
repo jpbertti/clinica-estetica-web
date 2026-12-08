@@ -53,10 +53,10 @@ export default function ModelosTermoPage() {
     setBusy(true);
     try {
       await termosModeloRepo.seedDefault(clinicaAtivaId);
-      toast.success(t('mod.termo.defaultCreated'));
+      toast.success(t('modelos.termo.defaultCreated'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.termo.defaultError')));
+      toast.error(humanizeError(e, t('modelos.termo.defaultError')));
     } finally {
       setBusy(false);
     }
@@ -67,13 +67,13 @@ export default function ModelosTermoPage() {
     setBusy(true);
     try {
       await termosModeloRepo.create({
-        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('mod.copySuffix')}`, descricao: m.descricao, conteudo: m.conteudo, ordem: m.ordem + 1,
+        clinicaId: clinicaAtivaId, nome: `${m.nome}${t('modelos.copySuffix')}`, descricao: m.descricao, conteudo: m.conteudo, ordem: m.ordem + 1,
         compartilhado: isAdmin,
       });
-      toast.success(t('mod.copiedToMine'));
+      toast.success(t('modelos.copiedToMine'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.duplicateError')));
+      toast.error(humanizeError(e, t('modelos.duplicateError')));
     } finally {
       setBusy(false);
     }
@@ -82,18 +82,18 @@ export default function ModelosTermoPage() {
   const inativar = async (m: TermoModeloModel) => {
     const ok = await confirmar({
       variant: 'danger',
-      title: t('mod.inactivateTitle'),
-      message: t('mod.inactivateDesc', { nome: m.nome }),
-      confirmLabel: t('mod.inactivate'),
+      title: t('modelos.inactivateTitle'),
+      message: t('modelos.inactivateDesc', { nome: m.nome }),
+      confirmLabel: t('modelos.inactivate'),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await termosModeloRepo.setAtivo(m.id, false);
-      toast.success(t('mod.inactivated'));
+      toast.success(t('modelos.inactivated'));
       await load();
     } catch (e) {
-      toast.error(humanizeError(e, t('mod.inactivateError')));
+      toast.error(humanizeError(e, t('modelos.inactivateError')));
     } finally {
       setBusy(false);
     }
@@ -101,14 +101,14 @@ export default function ModelosTermoPage() {
 
   if (loading) return <Loading />;
 
-  const novo = t('mod.newModel');
+  const novo = t('modelos.newModel');
 
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
         back={profBack ?? '/admin/configuracoes'}
-        title={t('mod.termo.title')}
-        subtitle={t('mod.termo.subtitle')}
+        title={t('modelos.termo.title')}
+        subtitle={t('modelos.termo.subtitle')}
         actions={
           <>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
@@ -123,12 +123,12 @@ export default function ModelosTermoPage() {
 
       {modelos.length === 0 ? (
         <EmptyState
-          title={t('mod.termo.empty.title')}
-          description={t('mod.termo.empty.desc')}
+          title={t('modelos.termo.empty.title')}
+          description={t('modelos.termo.empty.desc')}
           icon={<FileSignature />}
           action={
             <Button variant="outline" leftIcon={<Sparkles className="h-4 w-4" />} loading={busy} onClick={seed}>
-              {t('mod.termo.createDefault')}
+              {t('modelos.termo.createDefault')}
             </Button>
           }
         />

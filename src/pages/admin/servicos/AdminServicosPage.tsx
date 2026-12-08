@@ -114,21 +114,21 @@ export default function AdminServicosPage() {
     try {
       if (deleteTarget.kind === 'cat') {
         await servicesRepo.removeCategory(deleteTarget.id);
-        toast.success(t('srv.catRemoved'));
+        toast.success(t('servicos.catRemoved'));
       } else if (deleteTarget.kind === 'svc') {
         await servicesRepo.remove(deleteTarget.id);
-        toast.success(t('srv.procRemoved'));
+        toast.success(t('servicos.procRemoved'));
       } else {
         // pacote: soft via update ativo=false (Flutter mostra exclusão definitiva via repo)
         await packagesRepo.updateTemplate(deleteTarget.id, { ativo: false });
-        toast.success(t('srv.pkgDeactivated'));
+        toast.success(t('servicos.pkgDeactivated'));
       }
       await load();
     } catch (e) {
       // Fecha o diálogo SEMPRE para que o toast de erro fique visível —
       // sem isso a modal ficava sobreposta ao toast e parecia que o botão
       // "Remover" não fazia nada.
-      toast.error(humanizeError(e, t('srv.removeFail')));
+      toast.error(humanizeError(e, t('servicos.removeFail')));
     } finally {
       setDeleteTarget(null);
       setDeleting(false);
@@ -141,18 +141,18 @@ export default function AdminServicosPage() {
       : tab === 'pacotes'
         ? navigate('/admin/servicos/pacotes/novo')
         : setNewCategoriaOpen(true);
-  const novoLabel = tab === 'procedimentos' ? t('srv.newProcedure') : tab === 'pacotes' ? t('srv.newPackage') : t('srv.newCategory');
+  const novoLabel = tab === 'procedimentos' ? t('servicos.newProcedure') : tab === 'pacotes' ? t('servicos.newPackage') : t('servicos.newCategory');
 
   const filtrosCategoria = [
-    { key: '', label: t('common.todos') },
+    { key: '', label: t('comum.todos') },
     ...categorias.map((c) => ({ key: c.id, label: c.nome })),
   ];
-  const categoriaAtual = filtrosCategoria.find((f) => f.key === categoriaFilter)?.label ?? t('common.todos');
+  const categoriaAtual = filtrosCategoria.find((f) => f.key === categoriaFilter)?.label ?? t('comum.todos');
 
   return (
     <div>
       <PageHeader
-        title={t('nav.servicos')}
+        title={t('navegacao.servicos')}
         actions={
           <>
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={novoLabel}>
@@ -173,9 +173,9 @@ export default function AdminServicosPage() {
           setSearch('');
         }}
         items={[
-          { id: 'procedimentos', label: t('srv.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
-          { id: 'pacotes', label: t('prof.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-          { id: 'categorias', label: t('srv.tabCategories'), icon: <Folder className="h-4 w-4" /> },
+          { id: 'procedimentos', label: t('servicos.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
+          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+          { id: 'categorias', label: t('servicos.tabCategories'), icon: <Folder className="h-4 w-4" /> },
         ]}
       />
 
@@ -183,8 +183,8 @@ export default function AdminServicosPage() {
         <div className="mb-8 flex flex-col gap-4">
           <Input
             leftIcon={<Search className="h-4 w-4" />}
-            placeholder={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
-            aria-label={tab === 'pacotes' ? t('srv.searchPkg') : t('srv.searchProc')}
+            placeholder={tab === 'pacotes' ? t('servicos.searchPkg') : t('servicos.searchProc')}
+            aria-label={tab === 'pacotes' ? t('servicos.searchPkg') : t('servicos.searchProc')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="md:max-w-md"
@@ -218,7 +218,7 @@ export default function AdminServicosPage() {
               await servicesRepo.update(s.id, { ativo: !s.ativo });
               await load();
             } catch (e) {
-              toast.error(humanizeError(e, t('srv.statusError')));
+              toast.error(humanizeError(e, t('servicos.statusError')));
             }
           }}
         />
@@ -233,7 +233,7 @@ export default function AdminServicosPage() {
               await packagesRepo.updateTemplate(p.id, { ativo: !p.ativo });
               await load();
             } catch (e) {
-              toast.error(humanizeError(e, t('srv.statusError')));
+              toast.error(humanizeError(e, t('servicos.statusError')));
             }
           }}
         />
@@ -255,15 +255,15 @@ export default function AdminServicosPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={deleteTarget?.kind === 'pkg' ? t('srv.deactivatePkgTitle') : t('srv.removeTitle')}
+        title={deleteTarget?.kind === 'pkg' ? t('servicos.deactivatePkgTitle') : t('servicos.removeTitle')}
         message={
           deleteTarget?.kind === 'pkg'
-            ? `${t('srv.deactivatePkgMsgA')} "${deleteTarget?.name}"?`
-            : `${t('srv.removeMsgA')} "${deleteTarget?.name}"? ${t('prof.config.cannotUndo')}`
+            ? `${t('servicos.deactivatePkgMsgA')} "${deleteTarget?.name}"?`
+            : `${t('servicos.removeMsgA')} "${deleteTarget?.name}"? ${t('profissional.config.cannotUndo')}`
         }
         variant="danger"
         loading={deleting}
-        confirmLabel={deleteTarget?.kind === 'pkg' ? t('srv.deactivate') : t('common.remover')}
+        confirmLabel={deleteTarget?.kind === 'pkg' ? t('servicos.deactivate') : t('comum.remover')}
         onConfirm={handleDelete}
         onCancel={() => !deleting && setDeleteTarget(null)}
       />
@@ -332,16 +332,16 @@ function CategoriasList({
     return (
       <EmptyState
         icon={<Folder />}
-        title={t('srv.noCategories')}
-        description={t('srv.noCategoriesDesc')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newCategory')}</Button>}
+        title={t('servicos.noCategories')}
+        description={t('servicos.noCategoriesDesc')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newCategory')}</Button>}
       />
     );
   return (
     <section>
       <Cabecalho
-        eyebrow={t('srv.tabCategories')}
-        titulo={items.length === 1 ? t('srv.catCountOne') : t('srv.catCountMany', { n: items.length })}
+        eyebrow={t('servicos.tabCategories')}
+        titulo={items.length === 1 ? t('servicos.catCountOne') : t('servicos.catCountMany', { n: items.length })}
       />
       <ItemGrid>
         {items.map((c) => {
@@ -352,9 +352,9 @@ function CategoriasList({
               onAbrir={() => onEdit(c)}
               midia={<ItemMiniatura icone={<CategoryIcon iconeUrl={c.iconeUrl} className="h-5 w-5" />} />}
               titulo={c.nome}
-              menu={<BotaoRemover onClick={() => onDelete(c)} label={t('common.remover')} />}
+              menu={<BotaoRemover onClick={() => onDelete(c)} label={t('comum.remover')} />}
             >
-              <p className="num">{count} {count === 1 ? t('srv.procedure1') : t('srv.procedureN')}</p>
+              <p className="num">{count} {count === 1 ? t('servicos.procedure1') : t('servicos.procedureN')}</p>
             </ItemCard>
           );
         })}
@@ -385,16 +385,16 @@ function ProcedimentosList({
     return (
       <EmptyState
         icon={<Sparkles />}
-        title={t('srv.noProcedures')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newProcedure')}</Button>}
+        title={t('servicos.noProcedures')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newProcedure')}</Button>}
       />
     );
-  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('common.semCategoria');
+  const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('comum.semCategoria');
   return (
     <section>
       <Cabecalho
         eyebrow={eyebrow}
-        titulo={items.length === 1 ? t('srv.procCountOne') : t('srv.procCountMany', { n: items.length })}
+        titulo={items.length === 1 ? t('servicos.procCountOne') : t('servicos.procCountMany', { n: items.length })}
       />
       <ItemGrid>
         {items.map((s) => {
@@ -408,19 +408,19 @@ function ProcedimentosList({
               titulo={s.nome}
               selos={
                 <>
-                  {promo && <Badge tone="warning">{t('srv.offer')}</Badge>}
-                  {!s.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                  {promo && <Badge tone="warning">{t('servicos.offer')}</Badge>}
+                  {!s.ativo && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
                 </>
               }
-              menu={<BotaoRemover onClick={() => onDelete(s)} label={t('common.remover')} />}
+              menu={<BotaoRemover onClick={() => onDelete(s)} label={t('comum.remover')} />}
               rodape={
                 <>
                   <div className="flex min-w-0 gap-6">
-                    <ItemDado rotulo={t('prod.price')} valor={<Preco cheio={s.preco} oferta={s.precoPromocional} />} />
-                    <ItemDado rotulo={t('srv.duration')} valor={`${s.duracaoMinutos} min`} />
+                    <ItemDado rotulo={t('produtos.price')} valor={<Preco cheio={s.preco} oferta={s.precoPromocional} />} />
+                    <ItemDado rotulo={t('servicos.duration')} valor={`${s.duracaoMinutos} min`} />
                   </div>
                   <div className="relative z-10">
-                    <Toggle checked={s.ativo} onChange={() => onToggleActive(s)} label={t('srv.activeToggle', { nome: s.nome })} />
+                    <Toggle checked={s.ativo} onChange={() => onToggleActive(s)} label={t('servicos.activeToggle', { nome: s.nome })} />
                   </div>
                 </>
               }
@@ -452,15 +452,15 @@ function PacotesList({
     return (
       <EmptyState
         icon={<Layers />}
-        title={t('srv.noPackages')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('srv.newPackage')}</Button>}
+        title={t('servicos.noPackages')}
+        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newPackage')}</Button>}
       />
     );
   return (
     <section>
       <Cabecalho
-        eyebrow={t('prof.novoag.packages')}
-        titulo={items.length === 1 ? t('srv.pkgCountOne') : t('srv.pkgCountMany', { n: items.length })}
+        eyebrow={t('profissional.novoag.packages')}
+        titulo={items.length === 1 ? t('servicos.pkgCountOne') : t('servicos.pkgCountMany', { n: items.length })}
       />
       <ItemGrid>
         {items.map((p) => {
@@ -474,19 +474,19 @@ function PacotesList({
               titulo={p.titulo}
               selos={
                 <>
-                  {promo && <Badge tone="warning">{t('srv.offer')}</Badge>}
-                  {!p.ativo && <Badge tone="neutral">{t('cli.badgeInactive')}</Badge>}
+                  {promo && <Badge tone="warning">{t('servicos.offer')}</Badge>}
+                  {!p.ativo && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
                 </>
               }
-              menu={<BotaoRemover onClick={() => onDelete(p)} label={t('srv.deactivate')} />}
+              menu={<BotaoRemover onClick={() => onDelete(p)} label={t('servicos.deactivate')} />}
               rodape={
                 <>
                   <div className="flex min-w-0 gap-6">
-                    <ItemDado rotulo={t('prod.price')} valor={<Preco cheio={p.valorTotal} oferta={p.precoPromocional} />} />
-                    <ItemDado rotulo={t('srv.sessionsLabel')} valor={String(p.quantidadeSessoes)} />
+                    <ItemDado rotulo={t('produtos.price')} valor={<Preco cheio={p.valorTotal} oferta={p.precoPromocional} />} />
+                    <ItemDado rotulo={t('servicos.sessionsLabel')} valor={String(p.quantidadeSessoes)} />
                   </div>
                   <div className="relative z-10">
-                    <Toggle checked={p.ativo} onChange={() => onToggleActive(p)} label={t('srv.activeToggle', { nome: p.titulo })} />
+                    <Toggle checked={p.ativo} onChange={() => onToggleActive(p)} label={t('servicos.activeToggle', { nome: p.titulo })} />
                   </div>
                 </>
               }
@@ -537,7 +537,7 @@ function CategoriaFormModal({
   const handlePickFile = (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error(t('srv.selectImage'));
+      toast.error(t('servicos.selectImage'));
       return;
     }
     setUploadFile(file);
@@ -558,7 +558,7 @@ function CategoriaFormModal({
 
   const handleSave = async () => {
     if (!nome.trim()) {
-      toast.error(t('srv.nameRequired'));
+      toast.error(t('servicos.nameRequired'));
       return;
     }
     setSaving(true);
@@ -569,7 +569,7 @@ function CategoriaFormModal({
         if (uploaded) {
           finalIcone = uploaded;
         } else if (!initial) {
-          toast.error(t('srv.uploadFail'));
+          toast.error(t('servicos.uploadFail'));
           setSaving(false);
           return;
         }
@@ -580,21 +580,21 @@ function CategoriaFormModal({
           nome: nome.trim(),
           iconeUrl: finalIcone,
         });
-        toast.success(t('srv.catUpdated'));
+        toast.success(t('servicos.catUpdated'));
       } else {
         if (!clinicaAtivaId) {
-          toast.error(t('srv.noActiveClinic'));
+          toast.error(t('servicos.noActiveClinic'));
           return;
         }
         await servicesRepo.createCategory(clinicaAtivaId, {
           nome: nome.trim(),
           iconeUrl: finalIcone,
         });
-        toast.success(t('srv.catCreated'));
+        toast.success(t('servicos.catCreated'));
       }
       onSaved();
     } catch (e) {
-      toast.error(humanizeError(e, t('common.saveError')));
+      toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
       setSaving(false);
     }
@@ -604,7 +604,7 @@ function CategoriaFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? t('srv.editCategory') : t('srv.newCategoryTitle')}
+      title={initial ? t('servicos.editCategory') : t('servicos.newCategoryTitle')}
       icon={<Folder className="h-5 w-5" />}
       size="sm"
       disableBackdropClose
@@ -614,10 +614,10 @@ function CategoriaFormModal({
             onClick={onClose}
             disabled={saving}
           >
-            {t('common.cancelar')}
+            {t('comum.cancelar')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            {t('common.salvar')}
+            {t('comum.salvar')}
           </Button>
         </div>
       }
@@ -634,12 +634,12 @@ function CategoriaFormModal({
           </div>
         </div>
 
-        <Input label={t('srv.categoryName')} value={nome} onChange={(e) => setNome(e.target.value)} />
+        <Input label={t('servicos.categoryName')} value={nome} onChange={(e) => setNome(e.target.value)} />
 
         {/* Grade de ícones predefinidos + opção de upload */}
         <div>
           <p className="mb-2 text-xs font-semibold text-ink-muted">
-            {t('srv.icon')}
+            {t('servicos.icon')}
           </p>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
             {/* Botão upload */}
@@ -652,7 +652,7 @@ function CategoriaFormModal({
                   ? 'border-accent bg-primary text-white shadow-card'
                   : 'border-divider bg-bg-card text-primary hover:bg-bg'
               )}
-              title={t('srv.sendImage')}
+              title={t('servicos.sendImage')}
             >
               <Camera className="h-5 w-5" />
             </button>
@@ -700,7 +700,7 @@ function CategoriaFormModal({
               }}
               className="mt-2 text-xs font-semibold text-status-error hover:underline"
             >
-              {t('srv.removeImageUseDefault')}
+              {t('servicos.removeImageUseDefault')}
             </button>
           )}
         </div>

@@ -14,7 +14,7 @@ export function ProfissionaisTab({
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       <h2 className="font-display text-2xl font-bold md:text-3xl text-primary">
-        {t('cli.svcs.ourProfessionals')}
+        {t('appCliente.svcs.ourProfessionals')}
       </h2>
 
       <div className="mt-6">
@@ -26,7 +26,7 @@ export function ProfissionaisTab({
           </div>
         ) : profissionais.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink/40">
-            {t('cli.svcs.noProfsRegistered')}
+            {t('appCliente.svcs.noProfsRegistered')}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -58,7 +58,7 @@ export function ProfissionaisTab({
                   <p
                     className="eyebrow-sm mt-1"
                   >
-                    {p.cargo || t('bk.specialist')}
+                    {p.cargo || t('reserva.specialist')}
                   </p>
                 </div>
               </div>

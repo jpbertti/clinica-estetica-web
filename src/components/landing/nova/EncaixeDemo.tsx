@@ -156,21 +156,21 @@ export function EncaixeDemo() {
   return (
     <div className="lpn-demo grid items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
       <div>
-        <p className="lpn-kicker lpn-kicker-dark">{t('lp2.virada.eyebrow')}</p>
-        <h2 className="mt-2 font-display text-[clamp(2.1rem,4.6vw,3.4rem)] font-bold leading-[1.05] text-white [text-wrap:balance]">{t('lp2.virada.title')}</h2>
-        <p className="mt-4 max-w-[36ch] text-lg leading-relaxed text-white/75">{t('lp2.virada.lede')}</p>
+        <p className="lpn-kicker lpn-kicker-dark">{t('landingNova.virada.eyebrow')}</p>
+        <h2 className="mt-2 font-display text-[clamp(2.1rem,4.6vw,3.4rem)] font-bold leading-[1.05] text-white [text-wrap:balance]">{t('landingNova.virada.title')}</h2>
+        <p className="mt-4 max-w-[36ch] text-lg leading-relaxed text-white/75">{t('landingNova.virada.lede')}</p>
         <ol className="mt-8 grid max-w-[40ch] gap-3">
           {(['s1', 's2', 's3'] as const).map((k, i) => (
             <li key={k} className="grid grid-cols-[28px_1fr] items-start gap-3 text-white/90">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-xs font-bold text-accent-bright">{i + 1}</span>
-              <span>{t(`lp2.virada.${k}`)}</span>
+              <span>{t(`landingNova.virada.${k}`)}</span>
             </li>
           ))}
         </ol>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {fase === 0 && (
             <button ref={autoRef} type="button" onClick={liberar} className="lpn-btn-gold">
-              {t('lp2.virada.play')}
+              {t('landingNova.virada.play')}
             </button>
           )}
           {fase === 7 && mexeu.current && (
@@ -180,38 +180,38 @@ export function EncaixeDemo() {
               onClick={recomecar}
               className="rounded-lg px-2 py-3 font-semibold text-accent-bright underline decoration-1 underline-offset-4"
             >
-              {t('lp2.virada.reset')}
+              {t('landingNova.virada.reset')}
             </button>
           )}
         </div>
-        <p className="mt-4 text-sm text-white/60">{t('lp2.virada.note')}</p>
+        <p className="mt-4 text-sm text-white/60">{t('landingNova.virada.note')}</p>
       </div>
 
-      <div ref={palcoRef} className="relative min-w-0" aria-label={t('lp2.virada.stage')} role="group">
+      <div ref={palcoRef} className="relative min-w-0" aria-label={t('landingNova.virada.stage')} role="group">
         <div className="lpn-agenda">
           <div className={cn('lpn-zone', quente && 'hot')} />
           <header className="mb-3 flex items-baseline justify-between gap-3">
-            <h3 className="font-display text-xl font-bold text-primary">{t('lp2.virada.day')}</h3>
-            <span className="text-sm text-ink-muted">{t('lp2.virada.who')}</span>
+            <h3 className="font-display text-xl font-bold text-primary">{t('landingNova.virada.day')}</h3>
+            <span className="text-sm text-ink-muted">{t('landingNova.virada.who')}</span>
           </header>
           <div className="grid">
-            <Linha hora="09:00" nome="Juliana Prado" servico={t('lp2.virada.svcLimpeza')} />
-            <Linha hora="10:30" nome="Beatriz Lopes" servico={t('lp2.virada.svcSobrancelha')} />
+            <Linha hora="09:00" nome="Juliana Prado" servico={t('landingNova.virada.svcLimpeza')} />
+            <Linha hora="10:30" nome="Beatriz Lopes" servico={t('landingNova.virada.svcSobrancelha')} />
             <div className="lpn-row">
               <time>14:00</time>
               <div className="lpn-slot">
-                <div className={cn('lpn-free', fase === 2 || (fase >= 3 && fase < 6) ? 'on' : '')}>{t('lp2.virada.free')}</div>
+                <div className={cn('lpn-free', fase === 2 || (fase >= 3 && fase < 6) ? 'on' : '')}>{t('landingNova.virada.free')}</div>
                 <div className={cn('lpn-appt lpn-fill', fase >= 6 && 'on')} aria-live="polite">
-                  <span className="lpn-tag">{t('lp2.virada.tag')}</span>
+                  <span className="lpn-tag">{t('landingNova.virada.tag')}</span>
                   <span className="n">Carla Mendes</span>
-                  <span className="s">{t('lp2.virada.svcPeeling')} · R$ 220</span>
+                  <span className="s">{t('landingNova.virada.svcPeeling')} · R$ 220</span>
                 </div>
                 <div
                   ref={cardRef}
                   role="button"
                   tabIndex={fase === 0 ? 0 : -1}
                   aria-hidden={fase !== 0}
-                  aria-label={t('lp2.virada.cardAria')}
+                  aria-label={t('landingNova.virada.cardAria')}
                   onPointerDown={onDown}
                   onPointerMove={onMove}
                   onPointerUp={onUp}
@@ -231,13 +231,13 @@ export function EncaixeDemo() {
                       : undefined
                   }
                 >
-                  <span className="lpn-badge">{t('lp2.virada.badge')}</span>
+                  <span className="lpn-badge">{t('landingNova.virada.badge')}</span>
                   <span className="n">Mariana Souza</span>
-                  <span className="s">{t('lp2.virada.svcPeeling')} · R$ 220</span>
+                  <span className="s">{t('landingNova.virada.svcPeeling')} · R$ 220</span>
                 </div>
               </div>
             </div>
-            <Linha hora="16:00" nome="Larissa Rocha" servico={t('lp2.virada.svcMicro')} />
+            <Linha hora="16:00" nome="Larissa Rocha" servico={t('landingNova.virada.svcMicro')} />
           </div>
         </div>
 
@@ -246,12 +246,12 @@ export function EncaixeDemo() {
             <span className="av">C</span>
             <span>
               <b>Carla Mendes</b>
-              <span>{t('lp2.virada.waSub')}</span>
+              <span>{t('landingNova.virada.waSub')}</span>
             </span>
           </div>
           <div className="chat">
             <div className={cn('msg', fase >= 3 && 'on')}>
-              {t('lp2.virada.waMsg')}
+              {t('landingNova.virada.waMsg')}
               <small>13:12</small>
             </div>
             {fase === 4 && (
@@ -262,7 +262,7 @@ export function EncaixeDemo() {
               </div>
             )}
             <div className={cn('msg me', fase >= 5 && 'on')}>
-              {t('lp2.virada.waReply')}
+              {t('landingNova.virada.waReply')}
               <small>13:13</small>
             </div>
           </div>
@@ -274,7 +274,7 @@ export function EncaixeDemo() {
           </span>
           <div>
             <div className="num text-2xl font-bold text-ink">R$ {valor}</div>
-            <div className="text-sm text-ink-muted">{t('lp2.virada.result')}</div>
+            <div className="text-sm text-ink-muted">{t('landingNova.virada.result')}</div>
           </div>
         </div>
       </div>

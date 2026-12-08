@@ -25,10 +25,10 @@ export default function AvaliarAtendimentoPage() {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const TAGS = [
-    t('cli.eval.tag1'),
-    t('cli.eval.tag2'),
-    t('cli.eval.tag3'),
-    t('cli.eval.tag4'),
+    t('appCliente.eval.tag1'),
+    t('appCliente.eval.tag2'),
+    t('appCliente.eval.tag3'),
+    t('appCliente.eval.tag4'),
   ];
   const locState = useLocation().state as {
     appointment?: AppointmentModel;
@@ -103,9 +103,9 @@ export default function AvaliarAtendimentoPage() {
       <EmptyState
         className="min-h-[60dvh]"
         icon={<CalendarX />}
-        title={t('cancelAppt.notFound')}
-        description={t('nf.apptDesc')}
-        action={<Button onClick={() => navigate('/agenda')}>{t('nf.toAgenda')}</Button>}
+        title={t('cancelarAgendamento.notFound')}
+        description={t('naoEncontrado.apptDesc')}
+        action={<Button onClick={() => navigate('/agenda')}>{t('naoEncontrado.toAgenda')}</Button>}
       />
     );
   }
@@ -172,8 +172,8 @@ export default function AvaliarAtendimentoPage() {
             tipo: 'avaliacao',
             metadata: {
               i18n: {
-                titleKey: 'notif.evaluation.title',
-                msgKey: 'notif.evaluation.msg',
+                titleKey: 'notificacoes.evaluation.title',
+                msgKey: 'notificacoes.evaluation.msg',
                 params: { servico: appointment.servicoNome ?? '' },
                 dt: appointment.dataHora,
               },
@@ -219,7 +219,7 @@ export default function AvaliarAtendimentoPage() {
         navigate('/avaliar-sucesso', { state: { appointment, nota: rating }, replace: true });
       }
     } catch (e) {
-      setError(humanizeError(e, t('cli.eval.saveError')));
+      setError(humanizeError(e, t('appCliente.eval.saveError')));
     } finally {
       setSubmitting(false);
     }
@@ -233,28 +233,28 @@ export default function AvaliarAtendimentoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
-        <PageHeader back title={t('apd.rate')} className="mb-0" />
+        <PageHeader back title={t('agendamentoDetalhe.rate')} className="mb-0" />
 
         <div className="space-y-8 py-6">
           {/* Qual atendimento */}
           <div className="flex items-center gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <Avatar src={appointment.profissionalAvatar} name={appointment.profissionalNome} size={56} className="text-xl" />
             <div className="min-w-0 flex-1">
-              <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('common.procedimento')}</p>
+              <p className="font-display text-lg font-bold text-primary">{appointment.servicoNome ?? t('comum.procedimento')}</p>
               <p className="text-sm text-ink-muted">
-                {appointment.profissionalNome ?? t('common.profissional')} · <span className="num">{quando}</span>
+                {appointment.profissionalNome ?? t('comum.profissional')} · <span className="num">{quando}</span>
               </p>
             </div>
           </div>
 
           {/* Nota */}
           <section>
-            <p className="eyebrow">{t('cli.eval.eyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.eval.howWas')}</h2>
-            <p className="mt-1 text-sm text-ink-muted">{t('cli.eval.opinionMatters')}</p>
+            <p className="eyebrow">{t('appCliente.eval.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.eval.howWas')}</h2>
+            <p className="mt-1 text-sm text-ink-muted">{t('appCliente.eval.opinionMatters')}</p>
             <div
               role="radiogroup"
-              aria-label={t('cli.eval.howWas')}
+              aria-label={t('appCliente.eval.howWas')}
               className="mt-4 flex justify-center gap-1 rounded-2xl bg-bg-card px-4 py-5 shadow-card sm:gap-3"
             >
               {[1, 2, 3, 4, 5].map((n) => (
@@ -265,7 +265,7 @@ export default function AvaliarAtendimentoPage() {
                   aria-checked={rating === n}
                   onClick={() => setRating(n)}
                   className="press grid h-14 w-14 place-items-center rounded-full transition-colors hover:bg-accent/10"
-                  aria-label={`${n} ${t('cli.eval.stars')}`}
+                  aria-label={`${n} ${t('appCliente.eval.stars')}`}
                 >
                   <Star
                     className={cn(
@@ -280,12 +280,12 @@ export default function AvaliarAtendimentoPage() {
 
           {/* Detalhes opcionais */}
           <section>
-            <p className="eyebrow">{t('cli.eval.detailsEyebrow')}</p>
-            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('cli.eval.detailsTitle')}</h2>
+            <p className="eyebrow">{t('appCliente.eval.detailsEyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.eval.detailsTitle')}</h2>
 
             <div className="mt-4 space-y-6">
               <div>
-                <p className="label">{t('cli.eval.highlights')}</p>
+                <p className="label">{t('appCliente.eval.highlights')}</p>
                 <div className="flex flex-wrap gap-2">
                   {TAGS.map((tag) => {
                     const sel = selectedTags.has(tag);
@@ -310,15 +310,15 @@ export default function AvaliarAtendimentoPage() {
               </div>
 
               <Textarea
-                label={t('cli.eval.commentLabel')}
+                label={t('appCliente.eval.commentLabel')}
                 rows={4}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder={t('cli.eval.commentPlaceholder')}
+                placeholder={t('appCliente.eval.commentPlaceholder')}
               />
 
               <div>
-                <p className="label">{t('cli.eval.photosLabel')}</p>
+                <p className="label">{t('appCliente.eval.photosLabel')}</p>
                 <div className="flex flex-wrap gap-3">
                   {previews.map((url, i) => (
                     <div key={url} className="relative">
@@ -327,7 +327,7 @@ export default function AvaliarAtendimentoPage() {
                         type="button"
                         onClick={() => removeImage(i)}
                         className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-status-error text-white shadow-card"
-                        aria-label={t('cli.eval.removePhoto')}
+                        aria-label={t('appCliente.eval.removePhoto')}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -340,11 +340,11 @@ export default function AvaliarAtendimentoPage() {
                       className="press flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-divider bg-bg-card text-primary transition-colors hover:bg-bg"
                     >
                       <Camera className="h-6 w-6 text-accent-bright" />
-                      <span className="text-xs font-semibold">{t('cli.eval.add')}</span>
+                      <span className="text-xs font-semibold">{t('appCliente.eval.add')}</span>
                     </button>
                   )}
                 </div>
-                {images.length === 0 && <p className="mt-1 text-xs text-ink-muted">{t('cli.eval.photosHint')}</p>}
+                {images.length === 0 && <p className="mt-1 text-xs text-ink-muted">{t('appCliente.eval.photosHint')}</p>}
                 <input ref={fileRef} type="file" accept="image/*" onChange={onFileChange} className="hidden" />
               </div>
             </div>
@@ -357,9 +357,9 @@ export default function AvaliarAtendimentoPage() {
       <StickyActionBar stack>
         {/* Mesma largura da coluna do conteúdo. */}
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
-          {!canSubmit && <p className="text-center text-sm text-ink-muted">{t('cli.eval.pickStars')}</p>}
+          {!canSubmit && <p className="text-center text-sm text-ink-muted">{t('appCliente.eval.pickStars')}</p>}
           <Button size="lg" className="w-full" disabled={!canSubmit} loading={submitting} onClick={submit}>
-            {t('cli.eval.submit')}
+            {t('appCliente.eval.submit')}
           </Button>
         </div>
       </StickyActionBar>

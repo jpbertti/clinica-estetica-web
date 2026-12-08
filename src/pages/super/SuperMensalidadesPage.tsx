@@ -63,20 +63,20 @@ export default function SuperMensalidadesPage() {
   const ehMesAtual = mes === mesAtual();
 
   const exportar = () => {
-    if (linhas.length === 0) { toast.error(t('reldet.noExportData')); return; }
+    if (linhas.length === 0) { toast.error(t('relatorioDetalhe.noExportData')); return; }
     downloadCsv(
       `mensalidades_${mes}`,
-      [t('men.csv.clinica'), t('men.csv.situacao'), t('men.csv.valor'), t('men.csv.vencimento'), t('men.csv.pagoEm'), t('men.csv.forma'),
-        t('men.d.phone'), t('men.d.whatsapp'), t('men.d.email'), t('men.d.owner'), t('men.csv.respTel'), t('men.csv.respEmail')],
+      [t('mensalidades.csv.clinica'), t('mensalidades.csv.situacao'), t('mensalidades.csv.valor'), t('mensalidades.csv.vencimento'), t('mensalidades.csv.pagoEm'), t('mensalidades.csv.forma'),
+        t('mensalidades.d.phone'), t('mensalidades.d.whatsapp'), t('mensalidades.d.email'), t('mensalidades.d.owner'), t('mensalidades.csv.respTel'), t('mensalidades.csv.respEmail')],
       linhas.map(({ clinica: c, fatura: f, situacao }) => {
         const r = c.responsaveis[0];
         return [
           c.nome,
-          t(`men.s.${situacao}`),
+          t(`mensalidades.s.${situacao}`),
           f ? csvMoney(f.valor) : '',
           f?.vencimento ? dataBR(f.vencimento) : '',
           f?.pagoEm ? dataBR(new Date(f.pagoEm)) : '',
-          f?.formaPagamento ? t(`men.forma.${f.formaPagamento}`) : '',
+          f?.formaPagamento ? t(`mensalidades.forma.${f.formaPagamento}`) : '',
           c.telefone ? mascaraTelefone(c.telefone) : '',
           c.whatsapp ? mascaraTelefone(c.whatsapp) : '',
           c.email ?? '',
@@ -90,11 +90,11 @@ export default function SuperMensalidadesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('men.title')} subtitle={t('men.subtitle')} />
+      <PageHeader title={t('mensalidades.title')} subtitle={t('mensalidades.subtitle')} />
 
       {/* Mês, setas e exportar numa linha só (molde dos relatórios) */}
       <div className="mb-6 flex items-center gap-2">
-        <button type="button" onClick={() => setMes((m) => somarMes(m, -1))} className="icon-btn" aria-label={t('men.prevMonth')} title={t('men.prevMonth')}>
+        <button type="button" onClick={() => setMes((m) => somarMes(m, -1))} className="icon-btn" aria-label={t('mensalidades.prevMonth')} title={t('mensalidades.prevMonth')}>
           <ChevronLeft className="h-5 w-5" />
         </button>
         <span className="min-w-0 flex-1 text-center font-display text-lg font-bold text-primary">{nomeMes}</span>
@@ -103,12 +103,12 @@ export default function SuperMensalidadesPage() {
           onClick={() => setMes((m) => somarMes(m, 1))}
           disabled={ehMesAtual}
           className="icon-btn disabled:opacity-40"
-          aria-label={t('men.nextMonth')}
-          title={t('men.nextMonth')}
+          aria-label={t('mensalidades.nextMonth')}
+          title={t('mensalidades.nextMonth')}
         >
           <ChevronRight className="h-5 w-5" />
         </button>
-        <button type="button" onClick={exportar} className="icon-btn" aria-label={t('reldet.exportCsv')} title={t('reldet.exportCsv')}>
+        <button type="button" onClick={exportar} className="icon-btn" aria-label={t('relatorioDetalhe.exportCsv')} title={t('relatorioDetalhe.exportCsv')}>
           <Download className="h-5 w-5" />
         </button>
       </div>
@@ -117,23 +117,23 @@ export default function SuperMensalidadesPage() {
         <Loading variant="relatorio" />
       ) : isError ? (
         <EmptyState
-          title={t('men.loadError')}
-          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('common.tryAgain')}</button>}
+          title={t('mensalidades.loadError')}
+          action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('comum.tryAgain')}</button>}
         />
       ) : (
         <div className="flex flex-col gap-8">
           <Destaque
-            label={t('men.received', { mes: nomeMes })}
+            label={t('mensalidades.received', { mes: nomeMes })}
             value={moeda(totais.recebido)}
             partes={[
-              { label: t('men.open'), value: moeda(totais.aberto) },
-              { label: t('men.overdue'), value: moeda(totais.vencido) },
-              { label: t('men.expected'), value: moeda(totais.recebido + totais.aberto + totais.vencido) },
+              { label: t('mensalidades.open'), value: moeda(totais.aberto) },
+              { label: t('mensalidades.overdue'), value: moeda(totais.vencido) },
+              { label: t('mensalidades.expected'), value: moeda(totais.recebido + totais.aberto + totais.vencido) },
             ]}
           />
 
-          <Secao eyebrow={t('men.eyebrowMonth')} titulo={t('men.listTitle')}>
-            <div role="radiogroup" aria-label={t('men.filterLabel')} className="mb-4 flex flex-wrap gap-2">
+          <Secao eyebrow={t('mensalidades.eyebrowMonth')} titulo={t('mensalidades.listTitle')}>
+            <div role="radiogroup" aria-label={t('mensalidades.filterLabel')} className="mb-4 flex flex-wrap gap-2">
               {(Object.keys(FILTRO_SITUACOES) as Filtro[]).map((f) => (
                 <button
                   key={f}
@@ -146,12 +146,12 @@ export default function SuperMensalidadesPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`men.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  {t(`mensalidades.f.${f}`)} <span className="num">{contagem[f]}</span>
                 </button>
               ))}
             </div>
             {visiveis.length === 0 ? (
-              <EmptyState variant="compact" title={t('men.empty')} />
+              <EmptyState variant="compact" title={t('mensalidades.empty')} />
             ) : (
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {visiveis.map((l) => (

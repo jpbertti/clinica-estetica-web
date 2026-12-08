@@ -54,11 +54,11 @@ export function PlanoCard({
           <div className="flex items-baseline justify-between gap-3">
             <p className="flex min-w-0 flex-wrap items-center gap-2 text-lg font-semibold text-primary">
               {plano.nome}
-              {atual && <Badge tone="info">{t('as.currentPlan')}</Badge>}
+              {atual && <Badge tone="info">{t('assinar.currentPlan')}</Badge>}
             </p>
             <p className="shrink-0 text-ink">
               <span className="num text-xl font-bold">{moeda(price.mensal)}</span>
-              <span className="text-sm text-ink-muted">{t('reg.perMonth')}</span>
+              <span className="text-sm text-ink-muted">{t('cadastroClinica.perMonth')}</span>
             </p>
           </div>
           <div className="flex items-baseline justify-between gap-3">
@@ -67,7 +67,7 @@ export function PlanoCard({
           </div>
           {cycle !== 'mensal' && (
             <p className="mt-1 text-xs text-ink-muted">
-              {cycle === 'semestral' ? t('lp.plans.billedSemiannually') : t('lp.plans.billedAnnually')}{' '}
+              {cycle === 'semestral' ? t('landing.plans.billedSemiannually') : t('landing.plans.billedAnnually')}{' '}
               <span className="num">{moeda(total)}</span>
             </p>
           )}

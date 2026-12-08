@@ -64,12 +64,12 @@ export const ServiceCard = ({
           </span>
           {showOferta && (
             <span className="mt-0.5 shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-xs font-semibold text-white">
-              {t('cli.svc.offer')}
+              {t('appCliente.svc.offer')}
             </span>
           )}
         </span>
         <span className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
-          {service.categoriaNome ?? t('cli.svcs.general')}
+          {service.categoriaNome ?? t('appCliente.svcs.general')}
           <span aria-hidden>·</span>
           <Clock className="h-3 w-3" />
           {service.duracaoMinutos} min
@@ -81,7 +81,7 @@ export const ServiceCard = ({
               <span className="num text-xs text-ink-muted line-through">{moeda(service.preco)}</span>
               {service.dataFimPromocao && (
                 <span className="text-xs font-semibold text-accent">
-                  {t('cli.svcs.offerValidUntil')}
+                  {t('appCliente.svcs.offerValidUntil')}
                   {parseData(service.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit' })}
                 </span>
               )}
@@ -139,7 +139,7 @@ export function PackageCard({
           <span
             className="absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 text-xs font-semibold text-white bg-accent/90"
           >
-            {t('cli.svc.offer')}
+            {t('appCliente.svc.offer')}
           </span>
         )}
       </div>
@@ -159,7 +159,7 @@ export function PackageCard({
         )}
 
         <div className="mt-2">
-          <p className="text-xs font-semibold text-ink/40">{t('cli.svcs.packageValue')}</p>
+          <p className="text-xs font-semibold text-ink/40">{t('appCliente.svcs.packageValue')}</p>
           {promo ? (
             <>
               <p className="text-xs font-medium line-through text-ink/40">
@@ -172,7 +172,7 @@ export function PackageCard({
                 <div className="mt-0.5 flex items-center gap-1">
                   <CalendarCheck2 className="h-3 w-3 text-accent-bright" />
                   <p className="text-xs font-semibold text-accent">
-                    {t('cli.svcs.offerValidUntil')}{parseData(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
+                    {t('appCliente.svcs.offerValidUntil')}{parseData(pacote.dataFimPromocao).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </p>
                 </div>
               )}
@@ -189,7 +189,7 @@ export function PackageCard({
             className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-bold bg-primary/5 text-primary"
           >
             <Sparkles className="h-3 w-3" />
-            {pacote.quantidadeSessoes} {t('cli.pkgc.sessions')}
+            {pacote.quantidadeSessoes} {t('appCliente.pkgc.sessions')}
           </span>
         </div>
 
@@ -200,7 +200,7 @@ export function PackageCard({
           }}
           className="group/btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl h-9 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[.98] bg-primary"
         >
-          {t('cli.svc.bookNow')}
+          {t('appCliente.svc.bookNow')}
           <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
         </button>
       </div>

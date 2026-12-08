@@ -30,9 +30,9 @@ export function CookieConsentBanner() {
           <Cookie className="h-5 w-5" />
         </span>
         <p className="flex-1 text-sm text-ink">
-          {t('cookie.text')}{' '}
+          {t('cookies.text')}{' '}
           <a href="/privacidade" className="font-semibold text-primary hover:underline">
-            {t('cookie.policy')}
+            {t('cookies.policy')}
           </a>
           .
         </p>
@@ -41,13 +41,13 @@ export function CookieConsentBanner() {
             onClick={recusar}
             className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10"
           >
-            {t('cookie.decline')}
+            {t('cookies.decline')}
           </button>
           <button type="button"
             onClick={aceitar}
             className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
           >
-            {t('cookie.accept')}
+            {t('cookies.accept')}
           </button>
         </div>
       </div>
