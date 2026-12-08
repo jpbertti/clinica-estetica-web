@@ -6,7 +6,13 @@
 // um Supabase falsos.
 // ============================================================================
 import { enviarEmail, type ConfigEnvio, type PedidoEmail, type ResultadoEnvio } from '../_shared/email/enviar.ts';
-import { ehTarefa, pedidoConfirmacao, pedidosTrialAcabando, type LinkApp } from '../_shared/email/tarefas.ts';
+import {
+  ehTarefa,
+  pedidoBoasVindasCliente,
+  pedidoConfirmacao,
+  pedidosTrialAcabando,
+  type LinkApp,
+} from '../_shared/email/tarefas.ts';
 import { json, lerCorpo } from '../_shared/http.ts';
 import { chamadaInterna } from '../_shared/seguranca.ts';
 import type { Modelo } from '../_shared/email/modelos.ts';
@@ -40,6 +46,8 @@ type Corpo = {
   responderPara: string;
   tarefa: string;
   agendamentoId: string;
+  clinicaId: string;
+  clienteId: string;
 };
 
 export async function processarEmail(req: Request, deps: DepsEmail): Promise<Response> {
@@ -70,7 +78,13 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
   const agora = (deps.agora ?? (() => new Date()))();
 
   let pedidos: PedidoEmail[];
-  if (corpo.tarefa === 'agendamento_confirmado') {
+  if (corpo.tarefa === 'boas_vindas_cliente') {
+    const clinicaId = String(corpo.clinicaId ?? '');
+    const clienteId = String(corpo.clienteId ?? '');
+    if (!UUID_RE.test(clinicaId) || !UUID_RE.test(clienteId)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoBoasVindasCliente(deps.svc, clinicaId, clienteId, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'agendamento_confirmado') {
     const id = String(corpo.agendamentoId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoConfirmacao(deps.svc, id, agora, deps.linkApp);

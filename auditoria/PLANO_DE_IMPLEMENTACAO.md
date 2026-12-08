@@ -226,6 +226,7 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
     - Boas-vindas no `cadastrar-clinica`.
     - Fatura (nova, fora do cartão) e inadimplência no `asaas-platform-webhook`.
     - Recibo no `asaas-webhook`, na primeira confirmação.
+    - Boas-vindas da clínica à cliente: trigger `trg_email_boas_vindas_cliente` em `clinica_clientes` (origem `proprio`, `cadastro_clinica` ou `convite`). Cadastrada pela equipe, o botão leva a criar a senha. A importação por planilha não manda (`importar_clientes` liga `lembre.importando_clientes`).
     - Confirmação de agendamento: trigger `trg_email_agendamento_confirmado`. Trial acabando: cron `email_trial_acabando`, 3 e 1 dia antes. Os dois estão na migration `20261208000000_email_transacional.sql`.
   - O `RESEND_API_KEY` está nos secrets de produção (08/12).
   - Modelos separados por quem recebe (`modelos/clientes.ts` e `modelos/clinicas.ts`), com o logo escrito no topo. Os e-mails do login (confirmação, redefinir senha e troca de e-mail) estão em `supabase/templates/`, gerados de `_shared/email/auth.ts`.

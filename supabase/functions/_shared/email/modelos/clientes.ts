@@ -5,10 +5,21 @@
 import { dataHoraBR, diaMesBR, linhaSe, valorBR, type Conteudo } from '../layout.ts';
 import type { Campo } from './campos.ts';
 
-export const MODELOS_CLIENTES = ['agendamento_confirmado', 'recibo'] as const;
+export const MODELOS_CLIENTES = ['boas_vindas_cliente', 'agendamento_confirmado', 'recibo'] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
 export interface DadosClientes {
+  /**
+   * A cliente passou a ser cliente da clínica. Com `linkCriarSenha` (a equipe
+   * cadastrou e a senha é aleatória), o botão leva a criar a senha.
+   */
+  boas_vindas_cliente: {
+    nomeCliente: string;
+    clinica: string;
+    endereco?: string;
+    linkAgendar: string;
+    linkCriarSenha?: string;
+  };
   agendamento_confirmado: {
     nomeCliente: string;
     clinica: string;
@@ -31,6 +42,13 @@ export interface DadosClientes {
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
+  boas_vindas_cliente: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    endereco: { tipo: 'texto', opcional: true },
+    linkAgendar: { tipo: 'link' },
+    linkCriarSenha: { tipo: 'link', opcional: true },
+  },
   agendamento_confirmado: {
     nomeCliente: { tipo: 'texto' },
     clinica: { tipo: 'texto' },
@@ -54,6 +72,25 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
 const rodape = (clinica: string) => `Você recebeu este e-mail porque tem um cadastro em ${clinica}.`;
 
 export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) => Conteudo } = {
+  boas_vindas_cliente: (d) => ({
+    assunto: `Boas-vindas: ${d.clinica}`,
+    resumo: d.linkCriarSenha ? 'Crie a sua senha para agendar pelo Lembrê.' : 'Agora você agenda os seus horários pelo Lembrê.',
+    titulo: 'Boas-vindas!',
+    paragrafos: [
+      d.linkCriarSenha
+        ? `Olá, ${d.nomeCliente}! A clínica criou o seu cadastro no Lembrê. Com ele você agenda, remarca e acompanha os seus horários.`
+        : `Olá, ${d.nomeCliente}! Agora você agenda, remarca e acompanha os seus horários pelo Lembrê.`,
+    ],
+    detalhes: [['Clínica', d.clinica], ...linhaSe('Endereço', d.endereco)],
+    botao: d.linkCriarSenha
+      ? { texto: 'Criar minha senha', link: d.linkCriarSenha }
+      : { texto: 'Agendar horário', link: d.linkAgendar },
+    observacoes: d.linkCriarSenha
+      ? ['Na tela que abrir, informe este e-mail para receber o link de criar a senha. Depois é só entrar e agendar os seus horários.']
+      : ['Se não foi você quem se cadastrou, ignore este e-mail.'],
+    rodape: rodape(d.clinica),
+  }),
+
   // Sai quando a clínica confirma e quando a própria cliente confirma pelo lembrete.
   agendamento_confirmado: (d) => ({
     assunto: `Agendamento confirmado: ${d.servico} em ${diaMesBR(d.inicio)}`,

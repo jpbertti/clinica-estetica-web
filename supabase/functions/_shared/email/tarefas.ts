@@ -2,6 +2,9 @@
 // E-mails que o banco dispara pela send-email (fase 5, item 5.1). Sem Deno
 // (testado em src/edge/emailDisparos.test.ts).
 //
+//   boas_vindas_cliente: trigger em clinica_clientes, quando a cliente entra
+//     na clínica (pela página, pela equipe ou por pedido aceito); a
+//     importação por planilha não dispara.
 //   agendamento_confirmado: trigger em agendamentos, quando o status vira
 //     'confirmado' num horário futuro.
 //   trial_acabando: cron diário; avisa nos dias de DIAS_AVISO_TRIAL antes do
@@ -12,7 +15,10 @@ import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios
 import { emailValido, type PedidoEmail } from './enviar.ts';
 import { diaSP } from './modelos.ts';
 
-export const TAREFAS = ['agendamento_confirmado', 'trial_acabando'] as const;
+export const TAREFAS = ['boas_vindas_cliente', 'agendamento_confirmado', 'trial_acabando'] as const;
+
+/** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
+export const ORIGENS_BOAS_VINDAS = ['proprio', 'cadastro_clinica', 'convite'] as const;
 export type Tarefa = (typeof TAREFAS)[number];
 
 export function ehTarefa(v: unknown): v is Tarefa {
@@ -28,6 +34,49 @@ export type LinkApp = (caminho: string) => string;
 /** Dias de `de` até `ate` (AAAA-MM-DD). */
 export function diasEntre(de: string, ate: string): number {
   return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * Boas-vindas da clínica à cliente nova. Cadastrada pela equipe (senha
+ * aleatória): o botão leva a criar a senha. null sem vínculo ou sem e-mail
+ * (a importada sem e-mail é pulada no envio).
+ */
+export async function pedidoBoasVindasCliente(
+  svc: SupabaseClient,
+  clinicaId: string,
+  clienteId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: vinculo } = await svc
+    .from('clinica_clientes')
+    .select('origem')
+    .eq('clinica_id', clinicaId)
+    .eq('cliente_id', clienteId)
+    .maybeSingle();
+  if (!vinculo || !(ORIGENS_BOAS_VINDAS as readonly string[]).includes(vinculo.origem)) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', clienteId).maybeSingle();
+  if (!cliente?.email) return null;
+  const { data: c } = await svc
+    .from('clinicas')
+    .select('nome_comercial, slug, email_contato, endereco')
+    .eq('id', clinicaId)
+    .maybeSingle();
+  if (!c) return null;
+
+  return {
+    para: cliente.email,
+    modelo: 'boas_vindas_cliente',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c.nome_comercial,
+      ...(c.endereco ? { endereco: c.endereco } : {}),
+      linkAgendar: linkApp(`/c/${encodeURIComponent(c.slug)}`),
+      ...(vinculo.origem === 'cadastro_clinica' ? { linkCriarSenha: linkApp('/esqueci-senha') } : {}),
+    },
+    chave: `boas-vindas-cliente:${clinicaId}:${clienteId}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
 }
 
 /** Confirmação de um agendamento; null se não está confirmado, já passou ou falta e-mail. */
