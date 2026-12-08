@@ -5,9 +5,6 @@
 Versão web do app **Clínica Estética** (originalmente em Flutter) reescrita em
 **React + TypeScript + Vite + Tailwind CSS + Supabase JS**.
 
-Compartilha o **mesmo backend Supabase** do app Flutter — mesmas tabelas, mesma autenticação,
-mesma camada de dados. Você pode rodar Flutter e Web em paralelo.
-
 ---
 
 ## Por que esse stack
