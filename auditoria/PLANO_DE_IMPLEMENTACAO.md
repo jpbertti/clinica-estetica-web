@@ -342,7 +342,7 @@ Acessibilidade e landing:
 
 ## Fase 8: Operação e infra
 
-- [ ] **8.1 (V2)** CI com deploy: `supabase db push` e `supabase functions deploy` na `main`, com aprovação manual
+- [x] **8.1 (V2)** CI com deploy: `supabase db push` e `supabase functions deploy` na `main`, com aprovação manual *(feito: `.github/workflows/deploy.yml`. Depois de cada CI verde na `main`, uma prévia lista as migrations pendentes (`--dry-run`). O deploy só roda à mão (Run workflow na `main`, digitando `PRODUCAO`), confere o CI verde do commit e sobe migrations e funções. O GitHub gratuito não tem revisor obrigatório em repositório privado, por isso a aprovação é o disparo manual. Faltam os secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD`; `security/deploy-supabase.test.ts` guarda as travas)*
 - [ ] **8.2 (V2, AV)** Staging: um segundo projeto Supabase e um preview da Vercel apontando para ele
 - [ ] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`)
 - [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
