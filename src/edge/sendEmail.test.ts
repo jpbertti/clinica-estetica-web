@@ -25,6 +25,12 @@ const ler = (p: string) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, 
 
 const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
   boas_vindas: { nome: 'Ana', clinica: 'Espaço Bella', trialAte: '2027-01-07', linkAcesso: 'https://lembre.app.br/login' },
+  boas_vindas_cliente: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    endereco: 'Rua das Flores, 10',
+    linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+  },
   agendamento_confirmado: {
     nomeCliente: 'Carla',
     clinica: 'Espaço Bella',
@@ -110,6 +116,22 @@ describe('modelos de e-mail', () => {
     expect(email.texto).toContain('Olá, Carla! O seu agendamento está confirmado.');
   });
 
+  it('boas-vindas da cliente: agendar; cadastrada pela equipe, criar a senha primeiro', () => {
+    const propria = montarEmail('boas_vindas_cliente', EXEMPLOS.boas_vindas_cliente);
+    expect(propria.assunto).toBe('Boas-vindas: Espaço Bella');
+    expect(propria.texto).toContain('Clínica: Espaço Bella\nEndereço: Rua das Flores, 10');
+    expect(propria.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
+    expect(propria.texto).not.toContain('senha');
+
+    const pelaEquipe = montarEmail('boas_vindas_cliente', {
+      ...EXEMPLOS.boas_vindas_cliente,
+      linkCriarSenha: 'https://lembre.app.br/esqueci-senha',
+    });
+    expect(pelaEquipe.texto).toContain('A clínica criou o seu cadastro no Lembrê.');
+    expect(pelaEquipe.texto).toContain('Criar minha senha: https://lembre.app.br/esqueci-senha');
+    expect(pelaEquipe.texto).toContain('Depois é só entrar e agendar os seus horários.');
+  });
+
   it('recibo: a clínica é a primeira linha, com data e hora', () => {
     const { texto } = montarEmail('recibo', EXEMPLOS.recibo);
     expect(texto).toContain('Olá, Carla! O seu pagamento foi registrado. Guarde este e-mail como recibo.');
@@ -119,7 +141,7 @@ describe('modelos de e-mail', () => {
   });
 
   it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
-    expect([...MODELOS_CLIENTES]).toEqual(['agendamento_confirmado', 'recibo']);
+    expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
     for (const m of MODELOS_CLINICAS) {

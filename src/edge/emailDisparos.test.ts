@@ -6,7 +6,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { adminsDaClinica, primeiroNome } from '../../supabase/functions/_shared/email/destinatarios.ts';
 import { pedidoRecibo } from '../../supabase/functions/_shared/email/recibo.ts';
-import { diasEntre, pedidoConfirmacao, pedidosTrialAcabando } from '../../supabase/functions/_shared/email/tarefas.ts';
+import {
+  diasEntre,
+  pedidoBoasVindasCliente,
+  pedidoConfirmacao,
+  pedidosTrialAcabando,
+} from '../../supabase/functions/_shared/email/tarefas.ts';
 import { dataBR, validarDados } from '../../supabase/functions/_shared/email/modelos.ts';
 import { processarEmail } from '../../supabase/functions/send-email/handler.ts';
 import { processarWebhook, type DepsWebhook } from '../../supabase/functions/asaas-webhook/handler.ts';
@@ -26,6 +31,7 @@ function banco(extra: Record<string, Record<string, unknown>[]> = {}) {
       {
         id: CLINICA,
         nome_comercial: 'Espaço Bella',
+        slug: 'espaco-bella',
         email_contato: 'contato@bella.com.br',
         endereco: 'Rua das Flores, 10',
       },
@@ -190,6 +196,43 @@ describe('recibo no asaas-webhook', () => {
   });
 });
 
+describe('boas-vindas da cliente', () => {
+  const vinculo = (origem: string) => ({ clinica_clientes: [{ clinica_id: CLINICA, cliente_id: 'cli-1', origem }] });
+
+  it.each(['proprio', 'convite'])('entrou por %s: da clínica, com o link de agendar', async (origem) => {
+    const { svc } = banco(vinculo(origem));
+    const pedido = await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'boas_vindas_cliente',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        endereco: 'Rua das Flores, 10',
+        linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+      },
+      chave: `boas-vindas-cliente:${CLINICA}:cli-1`,
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('boas_vindas_cliente', pedido!.dados).ok).toBe(true);
+  });
+
+  it('cadastrada pela equipe: leva a criar a senha', async () => {
+    const { svc } = banco(vinculo('cadastro_clinica'));
+    const pedido = await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link);
+    expect(pedido?.dados).toMatchObject({ linkCriarSenha: 'https://lembre.app.br/esqueci-senha' });
+  });
+
+  it.each([
+    ['vínculo antigo (legado)', vinculo('legado')],
+    ['vínculo criado pelo servidor', vinculo('servidor')],
+    ['sem vínculo', {}],
+  ])('%s: nada sai', async (_caso, extra) => {
+    const { svc } = banco(extra);
+    expect(await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link)).toBeNull();
+  });
+});
+
 describe('confirmação de agendamento', () => {
   const ag = (extra: Record<string, unknown> = {}) => ({
     agendamentos: [
@@ -312,6 +355,19 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
   });
 
+  it('boas_vindas_cliente: lê o vínculo e envia', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_3"}', { status: 200 }));
+    const CLIENTE = '44444444-5555-4666-8777-888888888888';
+    const { svc, tabelas } = banco({ clinica_clientes: [{ clinica_id: CLINICA, cliente_id: CLIENTE, origem: 'proprio' }] });
+    tabelas.perfis.push({ id: CLIENTE, nome_completo: 'Duda Reis', email: 'duda@exemplo.com' });
+    const r = await processarEmail(
+      pedido({ tarefa: 'boas_vindas_cliente', clinicaId: CLINICA, clienteId: CLIENTE }),
+      deps(svc, fetchFalso),
+    );
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    expect((await processarEmail(pedido({ tarefa: 'boas_vindas_cliente', clinicaId: CLINICA }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
   it('tarefa desconhecida ou id inválido: 400', async () => {
     const fetchFalso = vi.fn();
     const { svc } = banco();
@@ -367,5 +423,20 @@ describe('disparos ligados nas funções e no banco', () => {
     const est = ler('supabase/database/estrutura_completa.sql');
     expect(est).toContain('-- >>> 20261208000000_email_transacional.sql');
     expect(est).toContain('trg_email_agendamento_confirmado');
+    expect(est).toContain('trg_email_boas_vindas_cliente');
+  });
+
+  it('migration: boas-vindas da cliente só ao entrar na clínica, e nunca na importação', () => {
+    const mig = ler('supabase/migrations/20261208000000_email_transacional.sql');
+    expect(mig).toMatch(
+      /AFTER INSERT ON public\.clinica_clientes\s+FOR EACH ROW\s+WHEN \(NEW\.origem IN \('proprio', 'cadastro_clinica', 'convite'\)\)/,
+    );
+    expect(mig).toMatch(/current_setting\('lembre\.importando_clientes', true\), ''\) <> 'on'/);
+    // A importação liga o sinal antes de cadastrar a primeira cliente.
+    const importar = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.importar_clientes'));
+    expect(importar.indexOf("set_config('lembre.importando_clientes', 'on', true)")).toBeGreaterThan(0);
+    expect(importar.indexOf("set_config('lembre.importando_clientes'")).toBeLessThan(
+      importar.indexOf('public.cadastrar_cliente_clinica('),
+    );
   });
 });
