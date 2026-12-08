@@ -3,16 +3,25 @@
 // endereços importados, usa a chave de idempotência do Resend e não devolve o
 // erro do provedor; a função só aceita chamada interna.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   MODELOS,
+  MODELOS_CLIENTES,
+  MODELOS_CLINICAS,
   montarEmail,
+  publico,
   validarDados,
   dataHoraBR,
   type DadosModelo,
   type Modelo,
 } from '../../supabase/functions/_shared/email/modelos.ts';
+import { modelosAuth } from '../../supabase/functions/_shared/email/auth.ts';
 import { enviarEmail, RESEND_URL, type ConfigEnvio } from '../../supabase/functions/_shared/email/enviar.ts';
 import { processarEmail } from '../../supabase/functions/send-email/handler.ts';
+
+const raiz = join(__dirname, '../..');
+const ler = (p: string) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, '\n');
 
 const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
   boas_vindas: { nome: 'Ana', clinica: 'Espaço Bella', trialAte: '2027-01-07', linkAcesso: 'https://lembre.app.br/login' },
@@ -93,14 +102,42 @@ describe('modelos de e-mail', () => {
     expect(dataHoraBR('2026-12-15T17:30:00Z')).toBe('terça-feira, 15/12/2026 às 14:30');
     const email = montarEmail('agendamento_confirmado', EXEMPLOS.agendamento_confirmado);
     expect(email.assunto).toBe('Agendamento confirmado: Limpeza de pele em 15/12');
-    expect(email.texto).toContain('Quando: terça-feira, 15/12/2026 às 14:30');
+    // A clínica vai nas linhas, antes do profissional, e não no texto de cima.
+    expect(email.texto).toContain(
+      'Serviço: Limpeza de pele\nData e hora: terça-feira, 15/12/2026 às 14:30\nClínica: Espaço Bella\nProfissional: Júlia\nEndereço: Rua das Flores, 10',
+    );
     // Vale para a confirmação da clínica e para a da própria cliente.
-    expect(email.texto).toContain('O seu agendamento em Espaço Bella está confirmado.');
+    expect(email.texto).toContain('Olá, Carla! O seu agendamento está confirmado.');
+  });
+
+  it('recibo: a clínica é a primeira linha, com data e hora', () => {
+    const { texto } = montarEmail('recibo', EXEMPLOS.recibo);
+    expect(texto).toContain('Olá, Carla! O seu pagamento foi registrado. Guarde este e-mail como recibo.');
+    expect(texto).toContain(
+      'Clínica: Espaço Bella\nDescrição: Limpeza de pele\nValor: R$ 180,00\nData e hora: terça-feira, 15/12/2026 às 15:40\nForma de pagamento: Pix',
+    );
+  });
+
+  it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
+    expect([...MODELOS_CLIENTES]).toEqual(['agendamento_confirmado', 'recibo']);
+    expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando']);
+    expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
+    for (const m of MODELOS_CLINICAS) {
+      const { texto } = montarEmail(m, EXEMPLOS[m] as never);
+      expect(texto).toContain('Clínica: Espaço Bella');
+      expect(texto).toContain('administra uma clínica no Lembrê');
+    }
+    // A cobrança da clínica é a mensalidade do sistema, nunca "assinatura de <clínica>".
+    for (const m of ['fatura_assinatura', 'inadimplencia'] as const) {
+      const { assunto, texto } = montarEmail(m, EXEMPLOS[m] as never);
+      expect(assunto + texto).toMatch(/mensalidade do Lembrê/i);
+      expect(texto).not.toMatch(/assinatura de/);
+    }
   });
 
   it('data sem hora não anda um dia por causa do fuso', () => {
     const email = montarEmail('fatura_assinatura', EXEMPLOS.fatura_assinatura);
-    expect(email.assunto).toBe('Fatura do Lembrê: R$ 99,90, vence em 07/01/2027');
+    expect(email.assunto).toBe('Mensalidade do Lembrê: R$ 99,90, vence em 07/01/2027');
   });
 
   it('o que vem de fora é escapado no HTML', () => {
@@ -276,5 +313,26 @@ describe('send-email (handler)', () => {
     expect((await processarEmail(pedido(auth, { para: 'ana@exemplo.com', modelo: 'x', dados: {} }), deps())).status).toBe(400);
     fetchFalso.mockResolvedValueOnce(new Response('falhou', { status: 500 }));
     expect((await processarEmail(pedido(auth), deps())).status).toBe(502);
+  });
+});
+
+describe('e-mails do login (Supabase Auth)', () => {
+  it('supabase/templates/ está igual ao que auth.ts gera (rode scripts/email/gerar-modelos-auth.mts)', () => {
+    for (const m of modelosAuth()) {
+      expect(ler(`supabase/templates/${m.arquivo}`), m.arquivo).toBe(m.html);
+    }
+  });
+
+  it('cada modelo tem o link do Supabase no botão, o logo e o assunto no config.toml', () => {
+    const cfg = ler('supabase/config.toml');
+    for (const m of modelosAuth()) {
+      expect(m.html).toContain('href="{{ .ConfirmationURL }}"');
+      expect(m.html).toContain('<img src="https://lembre.app.br/lembre-escrito.jpeg"');
+      expect(cfg).toContain(
+        `[auth.email.template.${m.tipo}]\nsubject = "${m.assunto}"\ncontent_path = "./supabase/templates/${m.arquivo}"`,
+      );
+    }
+    const troca = modelosAuth().find((m) => m.tipo === 'email_change')!;
+    expect(troca.html).toContain('{{ .NewEmail }}');
   });
 });
