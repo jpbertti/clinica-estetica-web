@@ -61,6 +61,22 @@ Sem elas, viram no-op — o app roda normal em dev. Helpers:
 **typecheck → lint → test → build**. Configure os secrets `VITE_SUPABASE_URL` e
 `VITE_SUPABASE_ANON_KEY` no repositório (Settings → Secrets) para o build.
 
+`.github/workflows/deploy.yml` leva as migrations e as Edge Functions da `main`
+para o banco de produção (projeto vellora):
+
+- **Prévia automática:** depois de cada CI verde na `main`, o job *Prévia* lista
+  as migrations que ainda não subiram (`supabase db push --dry-run`). Ela não muda nada.
+- **Deploy à mão:** Actions → **Deploy do Supabase** → **Run workflow** na `main`,
+  digitando `PRODUCAO`. O workflow confere a branch e se o CI daquele commit está
+  verde, roda `supabase db push` e depois `supabase functions deploy` (todas as
+  funções, com o `verify_jwt` do `supabase/config.toml`). Dá para desmarcar as funções.
+- **Secrets necessários:** `SUPABASE_ACCESS_TOKEN` (token pessoal em
+  supabase.com/dashboard/account/tokens) e `SUPABASE_DB_PASSWORD` (senha do banco).
+  Sem eles a prévia é pulada e o deploy para com erro.
+
+Em repositório privado, o plano gratuito do GitHub não tem revisor obrigatório
+por ambiente. Por isso a aprovação é o disparo manual com a confirmação digitada.
+
 ## Banco de dados
 
 Schema versionado em `supabase/migrations/` (Supabase CLI). Veja `supabase/README.md`.
