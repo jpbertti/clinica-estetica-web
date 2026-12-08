@@ -83,7 +83,8 @@ describe('modelos de e-mail', () => {
     expect(email.assunto.length).toBeGreaterThan(5);
     expect(email.assunto).not.toMatch(/[\r\n]/);
     expect(email.html).toMatch(/^<!DOCTYPE html>/);
-    expect(email.html).toContain('Lembrê');
+    expect(email.html).toContain('<img src="https://lembre.app.br/lembre-escrito.jpeg"');
+    expect(email.html).toContain('alt="Lembrê"');
     expect(email.texto).toContain('Lembrê · lembre.app.br');
     expect(email.html + email.texto).not.toMatch(/undefined|null|NaN/);
   });
@@ -93,6 +94,8 @@ describe('modelos de e-mail', () => {
     const email = montarEmail('agendamento_confirmado', EXEMPLOS.agendamento_confirmado);
     expect(email.assunto).toBe('Agendamento confirmado: Limpeza de pele em 15/12');
     expect(email.texto).toContain('Quando: terça-feira, 15/12/2026 às 14:30');
+    // Vale para a confirmação da clínica e para a da própria cliente.
+    expect(email.texto).toContain('O seu agendamento em Espaço Bella está confirmado.');
   });
 
   it('data sem hora não anda um dia por causa do fuso', () => {
