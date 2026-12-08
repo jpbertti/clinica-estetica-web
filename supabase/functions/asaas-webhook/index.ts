@@ -19,6 +19,7 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { consultarNota, getPayment } from '../_shared/asaas.ts';
+import { avisarPorEmail } from '../_shared/email/servidor.ts';
 import { processarWebhook } from './handler.ts';
 
 Deno.serve((req: Request) =>
@@ -26,5 +27,6 @@ Deno.serve((req: Request) =>
     svc: createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!),
     getPayment,
     getInvoice: consultarNota,
+    avisar: avisarPorEmail,
   }),
 );

@@ -190,9 +190,21 @@ export function escaparHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** AAAA-MM-DD (ou ISO) → DD/MM/AAAA, sem mexer no fuso. */
+/** AAAA-MM-DD do instante, no fuso de São Paulo. */
+export function diaSP(instante: Date | string): string {
+  // en-CA formata como AAAA-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(instante),
+  );
+}
+
+/**
+ * → DD/MM/AAAA. Só a data (AAAA-MM-DD) sai como está; com hora (timestamptz
+ * do banco), vale o dia em São Paulo.
+ */
 export function dataBR(iso: string): string {
-  const [a, m, d] = iso.slice(0, 10).split('-');
+  const dia = DATA_HORA_RE.test(iso) ? diaSP(iso) : iso.slice(0, 10);
+  const [a, m, d] = dia.split('-');
   return `${d}/${m}/${a}`;
 }
 

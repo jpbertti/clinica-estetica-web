@@ -222,9 +222,14 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
     - `_shared/email/modelos.ts`: os 6 modelos, com validação dos dados, escape no HTML, link só https e data no fuso de São Paulo.
     - `_shared/email/enviar.ts`: envio pela API do Resend, com `Idempotency-Key` (`chave`) e sem enviar para `@importado.invalid`. As outras funções importam direto.
     - `send-email`: só chamada interna (service_role ou `CRON_SECRET`). Configuração em `supabase/functions/send-email/README.md`.
+  - Disparos ligados (08/12):
+    - Boas-vindas no `cadastrar-clinica`.
+    - Fatura (nova, fora do cartão) e inadimplência no `asaas-platform-webhook`.
+    - Recibo no `asaas-webhook`, na primeira confirmação.
+    - Confirmação de agendamento: trigger `trg_email_agendamento_confirmado`. Trial acabando: cron `email_trial_acabando`, 3 e 1 dia antes. Os dois estão na migration `20261208000000_email_transacional.sql`.
+  - O `RESEND_API_KEY` está nos secrets de produção (08/12).
   - Falta:
-    - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`), o secret `RESEND_API_KEY` e o deploy.
-    - Ligar os disparos: boas-vindas no `cadastrar-clinica`; fatura e inadimplência no `asaas-platform-webhook`; recibo no `asaas-webhook`; confirmação de agendamento; trial acabando num cron diário.
+    - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`) e o deploy.
     - SMTP do Auth e modelos de e-mail do Auth com a marca.
 - [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço

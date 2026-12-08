@@ -2,18 +2,27 @@
 // send-email: a regra, sem Deno.serve nem variáveis de ambiente.
 // ----------------------------------------------------------------------------
 // index.ts lê os segredos e chama processarEmail. Os testes
-// (src/edge/sendEmail.test.ts) chamam com um fetch falso.
+// (src/edge/sendEmail.test.ts e emailDisparos.test.ts) chamam com um fetch e
+// um Supabase falsos.
 // ============================================================================
-import { enviarEmail, type ConfigEnvio, type ResultadoEnvio } from '../_shared/email/enviar.ts';
+import { enviarEmail, type ConfigEnvio, type PedidoEmail, type ResultadoEnvio } from '../_shared/email/enviar.ts';
+import { ehTarefa, pedidoConfirmacao, pedidosTrialAcabando, type LinkApp } from '../_shared/email/tarefas.ts';
 import { json, lerCorpo } from '../_shared/http.ts';
 import { chamadaInterna } from '../_shared/seguranca.ts';
 import type { Modelo } from '../_shared/email/modelos.ts';
+import type { SupabaseClient } from '../_shared/tipos.ts';
 
 export interface DepsEmail {
   segredos: { cronSecret?: string | null; serviceKey?: string | null };
   /** null quando RESEND_API_KEY não está configurada. */
   envio: ConfigEnvio | null;
+  /** Cliente service_role, para as tarefas que leem o banco. */
+  svc?: SupabaseClient;
+  linkApp?: LinkApp;
+  agora?: () => Date;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STATUS: Record<Exclude<ResultadoEnvio, { ok: true }>['code'], number> = {
   modelo_invalido: 400,
@@ -23,14 +32,26 @@ const STATUS: Record<Exclude<ResultadoEnvio, { ok: true }>['code'], number> = {
   provedor: 502,
 };
 
+type Corpo = {
+  para: string;
+  modelo: Modelo;
+  dados: unknown;
+  chave: string;
+  responderPara: string;
+  tarefa: string;
+  agendamentoId: string;
+};
+
 export async function processarEmail(req: Request, deps: DepsEmail): Promise<Response> {
   // Só servidor chama (trigger, cron, outra função): sem CORS.
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   if (!chamadaInterna(req.headers, deps.segredos)) return json({ error: 'unauthorized' }, 401);
   if (!deps.envio) return json({ ok: false, code: 'email_nao_configurado' }, 503);
 
-  const corpo = await lerCorpo<{ para: string; modelo: Modelo; dados: unknown; chave: string; responderPara: string }>(req);
+  const corpo = await lerCorpo<Corpo>(req);
   if (!corpo) return json({ ok: false, code: 'invalid_json' }, 400);
+
+  if (corpo.tarefa !== undefined) return await processarTarefa(corpo, deps, deps.envio);
 
   const resultado = await enviarEmail(deps.envio, {
     para: corpo.para as string,
@@ -40,4 +61,33 @@ export async function processarEmail(req: Request, deps: DepsEmail): Promise<Res
     responderPara: corpo.responderPara,
   });
   return json(resultado, resultado.ok ? 200 : STATUS[resultado.code]);
+}
+
+/** Tarefa disparada pelo banco: monta os pedidos a partir dos dados e envia. */
+async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: ConfigEnvio): Promise<Response> {
+  if (!ehTarefa(corpo.tarefa)) return json({ ok: false, code: 'tarefa_invalida' }, 400);
+  if (!deps.svc || !deps.linkApp) return json({ ok: false, code: 'email_nao_configurado' }, 503);
+  const agora = (deps.agora ?? (() => new Date()))();
+
+  let pedidos: PedidoEmail[];
+  if (corpo.tarefa === 'agendamento_confirmado') {
+    const id = String(corpo.agendamentoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoConfirmacao(deps.svc, id, agora, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else {
+    pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);
+  }
+
+  // Um envio que falha não impede os outros; o detalhe fica no log.
+  const resumo = { ok: true, enviados: 0, pulados: 0, falhas: 0 };
+  for (const pedido of pedidos) {
+    const r = await enviarEmail(envio, pedido);
+    if (!r.ok) {
+      resumo.falhas++;
+      console.error(`[send-email] ${corpo.tarefa}: ${JSON.stringify(r)}`);
+    } else if ('pulado' in r) resumo.pulados++;
+    else resumo.enviados++;
+  }
+  return json(resumo);
 }

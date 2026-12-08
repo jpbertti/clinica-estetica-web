@@ -8,7 +8,9 @@
 //   3. conta a tentativa por IP e por e-mail (cadastro_clinica_tentativa);
 //   4. só então chama register_clinic_owner com o service_role;
 //   5. grava o aceite dos Termos para clínicas e do DPA (fase 4, item 4.2)
-//      em consentimentos, com a versão que a tela mostrou.
+//      em consentimentos, com a versão que a tela mostrou;
+//   6. manda o e-mail de boas-vindas (fase 5, item 5.1), se o Resend estiver
+//      configurado. Erro no e-mail não desfaz o cadastro.
 //
 // Invocação (sem login): POST { ownerEmail, ownerPassword, ownerNome,
 //   ownerTelefone?, clinicaNome, clinicaSlug, clinicaCidade?, clinicaUf?,
@@ -22,6 +24,8 @@
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { fail, json, lerCorpo, preflight } from '../_shared/http.ts';
+import { primeiroNome } from '../_shared/email/destinatarios.ts';
+import { avisarPorEmail, linkApp } from '../_shared/email/servidor.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -136,6 +140,19 @@ Deno.serve(async (req: Request) => {
     user_agent: texto(req.headers.get('user-agent'), 400),
   });
   if (errAceite) console.error('aceite termos_clinica_dpa', data?.clinica_id, errAceite.message);
+
+  // Boas-vindas (5.1). Sem Resend configurado ou com erro, o cadastro segue.
+  await avisarPorEmail({
+    para: email,
+    modelo: 'boas_vindas',
+    dados: {
+      nome: primeiroNome(nome),
+      clinica: clinicaNome,
+      trialAte: String(data?.trial_ate ?? ''),
+      linkAcesso: linkApp('/login'),
+    },
+    chave: `boas-vindas:${data?.clinica_id}`,
+  });
 
   return json({ ok: true, userId: data?.user_id, clinicaId: data?.clinica_id, trialAte: data?.trial_ate });
 });

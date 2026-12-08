@@ -20,10 +20,27 @@ Envia e-mail transacional pelo **Resend**, a partir de um dos modelos de
 - Endereço `@importado.invalid` (cliente importada sem e-mail) não é enviado: volta `{ ok: true, pulado: 'endereco_importado' }`.
 - `chave` vira o `Idempotency-Key` do Resend: o mesmo envio repetido em 24 h não sai em dobro. Use algo como `recibo:<id do pagamento>`.
 
+## Quando cada e-mail sai
+
+| Modelo | Onde | Quando |
+|---|---|---|
+| `boas_vindas` | `cadastrar-clinica` | logo depois de criar a conta |
+| `fatura_assinatura` | `asaas-platform-webhook` | a cobrança da mensalidade chega pela primeira vez, pendente e fora do cartão |
+| `inadimplencia` | `asaas-platform-webhook` | a mensalidade vence (com a data do bloqueio) |
+| `recibo` | `asaas-webhook` | a primeira confirmação de um pagamento online da cliente |
+| `agendamento_confirmado` | trigger `trg_email_agendamento_confirmado` | o status vira `confirmado`, ou o horário muda já confirmado, num horário futuro |
+| `trial_acabando` | cron `email_trial_acabando` (09:00 de Brasília) | faltam 3 ou 1 dia para o fim do teste, e a clínica ainda não escolheu plano |
+
+O e-mail é um aviso a mais: sem `RESEND_API_KEY` ou com erro no Resend, o
+cadastro, o webhook ou o agendamento seguem iguais, e o erro fica no log.
+
 ## De onde chamar
 
-- **De outra Edge Function:** importe `enviarEmail` de `_shared/email/enviar.ts` direto, sem passar por HTTP.
-- **Do banco (trigger com `pg_net`) ou de um cron:** `POST` nesta função com `Authorization: Bearer <service_role>`.
+- **De outra Edge Function:** use `avisarPorEmail` ou `avisarAdmins` de `_shared/email/servidor.ts`, sem passar por HTTP.
+- **Do banco:** `public.invoke_edge_function('send-email', ...)` com uma tarefa:
+  `{ "tarefa": "agendamento_confirmado", "agendamentoId": "<uuid>" }` ou `{ "tarefa": "trial_acabando" }`.
+  A função lê os dados de novo no banco e responde `{ ok, enviados, pulados, falhas }`.
+- **Teste manual:** `POST` com `Authorization: Bearer <service_role>`.
 
 ```bash
 curl -X POST 'https://<PROJECT_REF>.supabase.co/functions/v1/send-email' \
@@ -53,6 +70,7 @@ detalhe fica no log da função), `503` sem `RESEND_API_KEY`.
    supabase secrets set RESEND_API_KEY="re_..." --project-ref hbvhrnapsfgvbiiiecgd
    ```
 
-   Opcional: `EMAIL_REMETENTE` (padrão `naoresponda@lembre.app.br`).
+   Opcionais: `EMAIL_REMETENTE` (padrão `naoresponda@lembre.app.br`) e `APP_URL`
+   (padrão `https://lembre.app.br`, usado nos botões dos e-mails).
 
 3. **Deploy:** pelo `deploy.yml` (Actions → deploy → `confirmacao=PRODUCAO`).
