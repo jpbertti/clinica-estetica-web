@@ -228,9 +228,11 @@ Efeito no item **1.2**: tudo do cadastro seguro é feito agora: tirar o `anon`, 
     - Recibo no `asaas-webhook`, na primeira confirmação.
     - Confirmação de agendamento: trigger `trg_email_agendamento_confirmado`. Trial acabando: cron `email_trial_acabando`, 3 e 1 dia antes. Os dois estão na migration `20261208000000_email_transacional.sql`.
   - O `RESEND_API_KEY` está nos secrets de produção (08/12).
+  - Modelos separados por quem recebe (`modelos/clientes.ts` e `modelos/clinicas.ts`), com o logo escrito no topo. Os e-mails do login (confirmação, redefinir senha e troca de e-mail) estão em `supabase/templates/`, gerados de `_shared/email/auth.ts`.
+  - Turnstile com `lembre.app.br` e as Redirect URLs do Auth: feitos pelo usuário em 08/12.
   - Falta:
     - DNS do Resend no registro.br (DKIM, `send`, `rsend` e `_dmarc`) e o deploy.
-    - SMTP do Auth e modelos de e-mail do Auth com a marca.
+    - No painel do Supabase: o SMTP do Resend, os 3 modelos do login e a confirmação de e-mail obrigatória (passos no README da `send-email`).
 - [x] **5.2 (AV) NFS-e:** criar a `emitir-nfse` com um provedor. Recomendo o Asaas, que já está integrado e emite NFS-e; a alternativa é Focus NFe ou NFE.io
   - Configurar por clínica: inscrição municipal, regime e código de serviço
   - Emitir depois do pagamento e guardar o PDF e o XML

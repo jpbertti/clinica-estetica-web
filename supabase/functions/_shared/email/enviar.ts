@@ -10,7 +10,7 @@
 //   (reenvio de webhook, cron rodando duas vezes) não sai em dobro.
 // - O erro do provedor fica no log; quem chamou recebe só o código.
 // ============================================================================
-import { ehModelo, montarEmail, PUBLICO, validarDados, type Modelo } from './modelos.ts';
+import { ehModelo, montarEmail, publico, validarDados, type Modelo } from './modelos.ts';
 
 export const RESEND_URL = 'https://api.resend.com/emails';
 export const DOMINIO_IMPORTADO = '@importado.invalid';
@@ -54,7 +54,7 @@ export function ehImportado(email: string): boolean {
 
 /** Nome que aparece como remetente, sem caracteres que quebram o cabeçalho. */
 function nomeRemetente(modelo: Modelo, dados: { clinica?: string }): string {
-  const nome = PUBLICO[modelo] === 'cliente' && dados.clinica ? `${dados.clinica} via Lembrê` : 'Lembrê';
+  const nome = publico(modelo) === 'cliente' && dados.clinica ? `${dados.clinica} via Lembrê` : 'Lembrê';
   return nome.replace(/["<>\\\r\n]/g, '').trim();
 }
 

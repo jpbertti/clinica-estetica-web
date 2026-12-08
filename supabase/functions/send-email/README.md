@@ -1,18 +1,31 @@
 # Edge Function: `send-email`
 
-Envia e-mail transacional pelo **Resend**, a partir de um dos modelos de
-`_shared/email/modelos.ts`. Item 5.1 do plano.
+Envia e-mail transacional pelo **Resend**. Item 5.1 do plano.
 
-## Modelos
+Os modelos ficam em `_shared/email/`, separados por quem recebe:
 
-| `modelo` | Para quem | Dados (`dados`) |
-|---|---|---|
-| `boas_vindas` | admin que cadastrou a clínica | `nome`, `clinica`, `trialAte`, `linkAcesso` |
-| `agendamento_confirmado` | cliente da clínica | `nomeCliente`, `clinica`, `servico`, `inicio`, `linkAgendamentos`; opcionais `profissional`, `endereco` |
-| `recibo` | cliente da clínica | `nomeCliente`, `clinica`, `descricao`, `valor`, `pagoEm`; opcionais `formaPagamento`, `linkRecibo` |
-| `fatura_assinatura` | admin da clínica | `nome`, `clinica`, `valor`, `vencimento`, `linkFatura`; opcional `plano` |
-| `inadimplencia` | admin da clínica | `nome`, `clinica`, `valor`, `vencimento`, `bloqueioEm`, `linkFatura` |
-| `trial_acabando` | admin da clínica | `nome`, `clinica`, `trialAte`, `diasRestantes`, `linkAssinatura` |
+| Arquivo | Para quem |
+|---|---|
+| `modelos/clientes.ts` | clientes das clínicas. Remetente "<Clínica> via Lembrê" |
+| `modelos/clinicas.ts` | admins das clínicas: a conta e a mensalidade do Lembrê. Remetente "Lembrê" |
+| `auth.ts` | login (Supabase Auth), para todo mundo. Ver "E-mails do login" abaixo |
+| `layout.ts` | o layout (logo no topo) e a formatação, comuns a todos |
+
+## Modelos para clientes
+
+| `modelo` | Dados (`dados`) |
+|---|---|
+| `agendamento_confirmado` | `nomeCliente`, `clinica`, `servico`, `inicio`, `linkAgendamentos`; opcionais `profissional`, `endereco` |
+| `recibo` | `nomeCliente`, `clinica`, `descricao`, `valor`, `pagoEm`; opcionais `formaPagamento`, `linkRecibo` |
+
+## Modelos para clínicas
+
+| `modelo` | Dados (`dados`) |
+|---|---|
+| `boas_vindas` | `nome`, `clinica`, `trialAte`, `linkAcesso` |
+| `fatura_assinatura` (mensalidade do Lembrê) | `nome`, `clinica`, `valor`, `vencimento`, `linkFatura`; opcional `plano` |
+| `inadimplencia` (mensalidade em atraso) | `nome`, `clinica`, `valor`, `vencimento`, `bloqueioEm`, `linkFatura` |
+| `trial_acabando` | `nome`, `clinica`, `trialAte`, `diasRestantes`, `linkAssinatura` |
 
 - Datas sem hora em `AAAA-MM-DD`. Data com hora (`inicio`, `pagoEm`) em ISO; sai no fuso de São Paulo.
 - `valor` em reais (número). Links só `https`.
@@ -74,3 +87,28 @@ detalhe fica no log da função), `503` sem `RESEND_API_KEY`.
    (padrão `https://lembre.app.br`, usado nos botões dos e-mails).
 
 3. **Deploy:** pelo `deploy.yml` (Actions → deploy → `confirmacao=PRODUCAO`).
+
+## E-mails do login (Supabase Auth)
+
+Quem envia é o próprio Supabase Auth, pelo SMTP do Resend. O HTML fica em
+`supabase/templates/` e é gerado de `_shared/email/auth.ts`:
+
+```bash
+node scripts/email/gerar-modelos-auth.mts
+```
+
+Um teste falha se os arquivos ficarem diferentes do que o script gera.
+
+| Modelo no painel | Arquivo | Assunto |
+|---|---|---|
+| Confirm signup | `confirmacao.html` | Confirme o seu e-mail no Lembrê |
+| Reset password | `recuperacao.html` | Redefinir a sua senha do Lembrê |
+| Change email address | `troca_email.html` | Confirme o seu novo e-mail no Lembrê |
+
+O `config.toml` só vale para o Supabase local. Em produção:
+
+1. **SMTP:** Authentication → Emails → SMTP Settings.
+   - Host `smtp.resend.com`, porta `465`, usuário `resend`, senha = uma API key do Resend.
+   - Remetente `naoresponda@lembre.app.br`, nome `Lembrê`.
+2. **Modelos:** Authentication → Emails → Templates. Em cada um dos três, cole o assunto e o conteúdo do arquivo.
+3. **Confirmação obrigatória:** Authentication → Sign In / Providers → Email → ligue "Confirm email" (item 1.2). Só depois do SMTP: o SMTP padrão do Supabase manda poucos e-mails por hora.
