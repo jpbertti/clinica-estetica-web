@@ -108,7 +108,7 @@ function Boot() {
 
   return (
     <>
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      <RouterProvider router={router} />
       <CookieConsentBanner />
       <AppToaster />
       <ConfirmHost />
