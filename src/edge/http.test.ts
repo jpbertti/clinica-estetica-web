@@ -2,11 +2,13 @@
 // CORS, JSON, erro de regra, preflight e leitura do corpo no mesmo formato.
 import { describe, expect, it } from 'vitest';
 import {
+  comCors,
   cors,
   fail,
   json,
   lerCorpo,
   ORIGEM_PERMITIDA,
+  origemDoApp,
   preflight,
 } from '../../supabase/functions/_shared/http.ts';
 
@@ -76,5 +78,59 @@ describe('lerCorpo', () => {
     ['texto', '"oi"'],
   ])('devolve null para %s', async (_nome, corpo) => {
     expect(await lerCorpo(pedido('POST', corpo))).toBeNull();
+  });
+});
+
+describe('origemDoApp e comCors (só o app chama as funções pelo navegador)', () => {
+  it('aceita o domínio, os previews da Vercel e o localhost', () => {
+    for (const o of [
+      'https://lembre.app.br',
+      'https://www.lembre.app.br',
+      'https://lembre-git-fix-seguranca-banco-emporium-da-arte-s-projects.vercel.app',
+      'https://lembre-a1b2c3d4e-emporium-da-arte-s-projects.vercel.app',
+      'http://localhost:5173',
+      'http://127.0.0.1:4173',
+    ]) {
+      expect(origemDoApp(o), o).toBe(true);
+    }
+  });
+
+  it('recusa outros sites, http no domínio e imitações', () => {
+    for (const o of [
+      null,
+      '',
+      'https://evil.com',
+      'http://lembre.app.br',
+      'https://lembre.app.br.evil.com',
+      'https://evil-emporium-da-arte-s-projects.vercel.app',
+      'https://lembre-x-emporium-da-arte-s-projects.vercel.app.evil.com',
+      'https://localhost.evil.com',
+    ]) {
+      expect(origemDoApp(o), String(o)).toBe(false);
+    }
+  });
+
+  const comOrigem = (origem?: string) =>
+    new Request(URL_FN, { method: 'POST', headers: origem ? { Origin: origem } : {} });
+
+  it('devolve a origem do app no lugar do *', async () => {
+    const r = await comCors(() => json({ ok: true }))(comOrigem('https://lembre.app.br'));
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBe('https://lembre.app.br');
+    expect(r.headers.get('Vary')).toContain('Origin');
+    expect(await r.json()).toEqual({ ok: true });
+  });
+
+  it('tira o cabeçalho para outro site e responde o preflight sem liberar', async () => {
+    const r = await comCors((req) => preflight(req) ?? json({}))(
+      new Request(URL_FN, { method: 'OPTIONS', headers: { Origin: 'https://evil.com' } }),
+    );
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('mantém status e corpo; pedido sem Origin (servidor) segue igual', async () => {
+    const r = await comCors(() => fail('forbidden'))(comOrigem());
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    expect(await r.json()).toMatchObject({ ok: false, code: 'forbidden' });
   });
 });

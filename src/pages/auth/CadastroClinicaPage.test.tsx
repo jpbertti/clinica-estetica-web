@@ -174,7 +174,7 @@ describe('cadastro da clínica: criar', () => {
       // Versão dos termos para clínicas aceitos: o servidor grava o aceite.
       aceiteVersao: '2026-12-05',
     });
-    expect(login).toHaveBeenCalledWith('bruna@x.com', 'segredo123');
+    expect(login).toHaveBeenCalledWith('bruna@x.com', 'segredo123', undefined);
     expect(sb.de('rpc:registrar_consentimento')[0].chamadas[0].a[0]).toMatchObject({ p_contexto: 'cadastro_clinica' });
     expect(arg(sb.de('configuracoes_clinica')[0], 'update')).toMatchObject({ endereco: 'São Paulo - SP', uf: 'SP' });
   });

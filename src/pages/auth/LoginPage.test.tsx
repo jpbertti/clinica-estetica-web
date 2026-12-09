@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+// Sem CAPTCHA aqui (o .env pode ter a chave); o CAPTCHA tem testes em hooks/useCaptcha.test.tsx.
+vi.mock('@/lib/turnstile', () => ({ TURNSTILE_SITE_KEY: '' }));
 
 import { useAuth } from '@/stores/auth';
 import LoginPage from './LoginPage';
@@ -56,7 +58,7 @@ describe('login: campos', () => {
 
   it('e-mail com espaços: entra com ele limpo', async () => {
     await entrar('  ana@x.com ', 'segredo');
-    await waitFor(() => expect(login).toHaveBeenCalledWith('ana@x.com', 'segredo'));
+    await waitFor(() => expect(login).toHaveBeenCalledWith('ana@x.com', 'segredo', undefined));
   });
 });
 
