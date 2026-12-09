@@ -225,22 +225,21 @@ describe('horários e agenda', () => {
 
   it('bloqueios do mês: do profissional ou da clínica toda', async () => {
     await repo.getMonthlyBlocks('c1', 'p1', 2026, 2);
-    const c = sb.de('bloqueios_agenda')[0];
-    expect(chamou(c, 'gte', 'data', '2026-02-01')).toBe(true);
-    expect(chamou(c, 'lte', 'data', '2026-02-28')).toBe(true);
+    const c = sb.de('rpc:bloqueios_agenda_periodo')[0];
+    expect(chamou(c, 'rpc', { p_clinica: 'c1', p_desde: '2026-02-01', p_ate: '2026-02-28' })).toBe(true);
     expect(chamou(c, 'or', 'profissional_id.eq.p1,profissional_id.is.null')).toBe(true);
     await repo.getMonthlyBlocks('c1', null, 2026, 2);
-    expect(chamou(sb.de('bloqueios_agenda')[1], 'or')).toBe(false);
+    expect(chamou(sb.de('rpc:bloqueios_agenda_periodo')[1], 'or')).toBe(false);
   });
 
   it('bloqueios e almoço do dia; sem resposta do banco não dá para dizer que está livre', async () => {
     sb.responder({
-      bloqueios_agenda: { data: [{ id: 'b1' }] },
+      'rpc:bloqueios_agenda_periodo': { data: [{ id: 'b1' }] },
       horarios_trabalho_profissional: { data: { hora_inicio: '09:00' } },
       horarios_almoco_profissional: { error: { message: 'timeout' } },
     });
     await expect(repo.getProfessionalBlocksAndLunch('c1', 'p1', new Date(2026, 10, 3))).rejects.toMatchObject({ message: 'timeout' });
-    sb.responder({ bloqueios_agenda: { data: [{ id: 'b1' }] }, horarios_trabalho_profissional: { data: { hora_inicio: '09:00' } } });
+    sb.responder({ 'rpc:bloqueios_agenda_periodo': { data: [{ id: 'b1' }] }, horarios_trabalho_profissional: { data: { hora_inicio: '09:00' } } });
     expect(await repo.getProfessionalBlocksAndLunch('c1', 'p1', new Date(2026, 10, 3))).toEqual({
       blocks: [{ id: 'b1' }],
       work: { hora_inicio: '09:00' },
@@ -251,7 +250,7 @@ describe('horários e agenda', () => {
   it('vários profissionais de uma vez: bloqueio geral vale para todos', async () => {
     expect(await repo.getBlocksAndLunchForProfessionals('c1', [], new Date())).toEqual({});
     sb.responder({
-      bloqueios_agenda: { data: [{ id: 'b1', profissional_id: 'p1' }, { id: 'geral', profissional_id: null }] },
+      'rpc:bloqueios_agenda_periodo': { data: [{ id: 'b1', profissional_id: 'p1' }, { id: 'geral', profissional_id: null }] },
       horarios_trabalho_profissional: { data: [{ profissional_id: 'p2', hora_inicio: '08:00' }] },
       horarios_almoco_profissional: { data: [{ profissional_id: 'p1' }] },
     });
@@ -290,7 +289,9 @@ describe('horários e agenda', () => {
     await repo.removeAgendaBlock('b1');
     expect(eq(sb.de('bloqueios_agenda')[1], 'id')).toBe('b1');
     await repo.listAgendaBlocks('c1', 'p1', '2026-11-01');
-    expect(chamou(sb.de('bloqueios_agenda')[2], 'gte', 'data', '2026-11-01')).toBe(true);
+    const lista = sb.de('rpc:bloqueios_agenda_periodo')[0];
+    expect(chamou(lista, 'rpc', { p_clinica: 'c1', p_desde: '2026-11-01' })).toBe(true);
+    expect(eq(lista, 'profissional_id')).toBe('p1');
   });
 
   it('utilitários de data', () => {
