@@ -79,8 +79,8 @@ Variables), como está hoje.
 - **`.github/workflows/monitor.yml`** confere o site (`https://lembre.app.br`)
   e a `health` a cada 15 minutos. Se falhar, o GitHub manda e-mail. É uma rede de
   segurança: o agendamento do GitHub pode atrasar e para após 60 dias sem atividade.
-- **Recomendado:** um monitor externo (UptimeRobot ou Better Stack, plano grátis,
-  a cada 5 min) nas mesmas duas URLs, com alerta por e-mail ou WhatsApp.
+- **UptimeRobot** (plano grátis, desde 09/12): confere as mesmas duas URLs a cada
+  5 minutos e manda e-mail ao titular da conta quando uma delas cai.
 
 ## CI/CD
 
