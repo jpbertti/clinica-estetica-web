@@ -367,7 +367,7 @@ Acessibilidade e landing:
 - [ ] **8.2 (V2, AV)** Staging: um segundo projeto Supabase e um preview da Vercel apontando para ele
   - 07/12: adiado. A organização no Supabase já tem 2 projetos ativos (limite do plano gratuito), e um projeto a mais no Pro custa cerca de US$ 10/mês
 - [x] **8.3 (V2)** Confirmar o PITR ativo no Supabase e testar uma restauração (`BACKUP_RESTORE.md`) *(feito em parte: **o PITR está desligado** e o Supabase não lista nenhum backup (plano gratuito); ligar exige o Pro e o add-on pago, e fica para decisão. O teste de restauração ficou automático: `.github/workflows/restauracao.yml` roda toda segunda, faz o dump da produção, restaura num Supabase descartável com Postgres 17 e confere as linhas tabela por tabela. Primeira execução: 93 tabelas e 721 linhas conferidas. `security/teste-restauracao.test.ts` garante que ele só lê a produção e não guarda o dump)*
-- [ ] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
+- [x] **8.4 (V2, AV)** Sentry ligado em produção, com o DSN conferido e alertas configurados. Monitor de uptime na função `health`
   - 07/12: monitor feito. A `health` ficou pública (`verify_jwt = false`) e parou de devolver a mensagem de erro do banco; `.github/workflows/monitor.yml` confere o site e a `health` a cada 15 min. Falta o Sentry: não há `VITE_SENTRY_DSN` na Vercel, então depende do DSN de um projeto criado em sentry.io (passos no README, Observabilidade)
 
 ## Para fazer depois (registrado em 08/12)
@@ -378,7 +378,8 @@ Acessibilidade e landing:
     - PR #100: o `release` vinha vazio (ninguém definia `VITE_APP_VERSION`) e os previews chegariam como produção. Agora `env.ts` usa `VITE_VERCEL_GIT_COMMIT_SHA` (7 caracteres) e `VITE_VERCEL_ENV`. O build de produção leva o DSN, o commit e `production`.
     - Alertas por e-mail para o time `#lembre`: "Erro novo ou que voltou" e "Erro repetido (mais de 20 em 1 h)", no máximo um aviso por hora por erro.
   - Conferido em 09/12: um erro disparado em `lembre.app.br` chegou como LEMBRE-1 com `environment=production` e `release=d112425`, e o e-mail do alerta chegou. Os dois alertas ficaram só em `production` e a issue de teste foi resolvida
-- [ ] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
+- [x] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
+  - Feito em 09/12 no UptimeRobot (plano grátis, a cada 5 min, alerta por e-mail): `https://lembre.app.br` e a função `health` de produção. A `health` responde 503 quando o banco cai, então o monitor HTTP basta
 - [ ] **Marca nos vídeos da landing:** regravar os vídeos (`public/landing/v2/videos/*.mp4`) e as capas (`agendar`, `instalar_android`, `instalar_ios`), que ainda mostram VELLORA e `vellora.app`
 - [x] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
   - Feito em 08/12: `lembre.app.br` na Vercel (HTTPS, `www` com 308), Resend verificado, `SITE_URL` do monitor e links dos e-mails no domínio novo. O e-mail de "esqueci a senha" chegou com o link certo
