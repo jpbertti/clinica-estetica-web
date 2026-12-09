@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { AppError, unwrap } from '@/lib/appError';
 import type { Tables } from '@/types/database';
+import { bloqueiosPeriodo } from './professionals';
 
 export type HorarioClinica = Tables<'horarios_clinica'>;
 export type BloqueioClinica = Tables<'bloqueios_agenda'>;
@@ -35,13 +36,7 @@ export const horariosClinicaRepo = {
   /** Bloqueios da clínica de `desde` em diante — os passados não mudam mais nada na agenda. */
   async listarBloqueiosFuturos(clinicaId: string, desde: string): Promise<BloqueioClinica[]> {
     return unwrap(
-      supabase
-        .from('bloqueios_agenda')
-        .select('*')
-        .eq('clinica_id', clinicaId)
-        .is('profissional_id', null)
-        .gte('data', desde)
-        .order('data', { ascending: true })
+      bloqueiosPeriodo(clinicaId, desde).is('profissional_id', null)
     );
   },
 

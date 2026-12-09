@@ -16,7 +16,7 @@ import AdminHorariosPage from './AdminHorariosPage';
 beforeEach(() => {
   sb.limpar();
   // Leituras voltam vazias; inserts e updates sem erro.
-  sb.responder((c) => (c.chamadas.some((x) => x.m === 'select') ? { data: [] } : undefined));
+  sb.responder((c) => (c.chamadas.some((x) => x.m === 'select' || x.m === 'rpc') ? { data: [] } : undefined));
   useAuth.setState({ clinicaAtivaId: 'c1', userId: 'u1' } as never);
 });
 
@@ -27,7 +27,7 @@ describe('horários da clínica', () => {
     abrirTela(<AdminHorariosPage />);
     await screen.findByText('Salvar horários');
     expect(eq(sb.de('horarios_clinica')[0], 'clinica_id')).toBe('c1');
-    expect(eq(sb.de('bloqueios_agenda')[0], 'clinica_id')).toBe('c1');
+    expect(arg(sb.de('rpc:bloqueios_agenda_periodo')[0], 'rpc')).toMatchObject({ p_clinica: 'c1' });
   });
 
   it('dia sem linha no banco é criado com a clínica ativa', async () => {

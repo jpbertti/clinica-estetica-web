@@ -3662,6 +3662,28 @@ export type Database = {
         }
         Returns: undefined
       }
+      bloqueios_agenda_periodo: {
+        Args: { p_ate?: string; p_clinica: string; p_desde: string }
+        Returns: {
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          data: string
+          dia_todo: boolean | null
+          hora_fim: string | null
+          hora_inicio: string | null
+          id: string
+          motivo: string | null
+          profissional_id: string | null
+          usuario_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "bloqueios_agenda"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       buscar_clientes: {
         Args: { p_clinica: string; p_termo?: string }
         Returns: {
