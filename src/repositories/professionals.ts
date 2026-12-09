@@ -17,6 +17,14 @@ export type HorarioTrabalhoRow = Tables<'horarios_trabalho_profissional'>;
 export type HorarioAlmocoRow = Tables<'horarios_almoco_profissional'>;
 export type BloqueioAgendaRow = Tables<'bloqueios_agenda'>;
 
+/**
+ * Bloqueios da clínica de `desde` até `ate` (sem `ate`: daí em diante), em ordem de data.
+ * A tabela não entrega o motivo ao público; a função devolve o motivo só para a equipe
+ * da clínica e, para os outros, a linha com motivo e autor nulos.
+ */
+export const bloqueiosPeriodo = (clinicaId: string, desde: string, ate?: string) =>
+  supabase.rpc('bloqueios_agenda_periodo', { p_clinica: clinicaId, p_desde: desde, p_ate: ate });
+
 const mapProfessional = (row: PerfilLinha): ProfessionalModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
@@ -248,12 +256,7 @@ export const professionalsRepo = {
   ) {
     const start = new Date(year, month - 1, 1);
     const end = new Date(year, month, 0);
-    let q = supabase
-      .from('bloqueios_agenda')
-      .select('*')
-      .eq('clinica_id', clinicaId)
-      .gte('data', isoDate(start))
-      .lte('data', isoDate(end));
+    let q = bloqueiosPeriodo(clinicaId, isoDate(start), isoDate(end));
     if (profId) {
       q = q.or(`profissional_id.eq.${profId},profissional_id.is.null`);
     }
@@ -265,12 +268,8 @@ export const professionalsRepo = {
     const dateStr = isoDate(date);
     const dow = date.getDay();
     const [blocksRes, workRes, lunchRes] = await Promise.all([
-      supabase
-        .from('bloqueios_agenda')
-        .select('*')
-        .eq('clinica_id', clinicaId)
-        .or(`profissional_id.eq.${profId},profissional_id.is.null`)
-        .eq('data', dateStr),
+      bloqueiosPeriodo(clinicaId, dateStr, dateStr)
+        .or(`profissional_id.eq.${profId},profissional_id.is.null`),
       supabase
         .from('horarios_trabalho_profissional')
         .select('*')
@@ -308,12 +307,8 @@ export const professionalsRepo = {
     const dow = date.getDay();
     const lista = profIds.join(',');
     const [blocksRes, workRes, lunchRes] = await Promise.all([
-      supabase
-        .from('bloqueios_agenda')
-        .select('*')
-        .eq('clinica_id', clinicaId)
-        .or(`profissional_id.in.(${lista}),profissional_id.is.null`)
-        .eq('data', dateStr),
+      bloqueiosPeriodo(clinicaId, dateStr, dateStr)
+        .or(`profissional_id.in.(${lista}),profissional_id.is.null`),
       supabase
         .from('horarios_trabalho_profissional')
         .select('*')
@@ -636,14 +631,9 @@ export const professionalsRepo = {
 
   /** Lista bloqueios do profissional a partir de uma data (ISO yyyy-MM-dd). */
   async listAgendaBlocks(clinicaId: string, profId: string, fromDateIso?: string) {
-    let q = supabase
-      .from('bloqueios_agenda')
-      .select('*')
-      .eq('clinica_id', clinicaId)
-      .eq('profissional_id', profId)
-      .order('data', { ascending: true });
-    if (fromDateIso) q = q.gte('data', fromDateIso);
-    const data = await unwrap(q);
+    const data = await unwrap(
+      bloqueiosPeriodo(clinicaId, fromDateIso ?? '-infinity').eq('profissional_id', profId)
+    );
     return data ?? [];
   },
 
