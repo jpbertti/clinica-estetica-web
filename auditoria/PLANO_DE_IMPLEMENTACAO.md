@@ -372,12 +372,12 @@ Acessibilidade e landing:
 
 ## Para fazer depois (registrado em 08/12)
 
-- [ ] **8.4b Sentry em produção:** criar o projeto React em sentry.io, cadastrar `VITE_SENTRY_DSN` na Vercel (produção), fazer o deploy e conferir que um erro de teste chega com `environment=production` e o `release` do commit. Configurar os alertas (issue novo; mais de N eventos em 1 h). Passos no README, Observabilidade
+- [x] **8.4b Sentry em produção:** criar o projeto React em sentry.io, cadastrar `VITE_SENTRY_DSN` na Vercel (produção), fazer o deploy e conferir que um erro de teste chega com `environment=production` e o `release` do commit. Configurar os alertas (issue novo; mais de N eventos em 1 h). Passos no README, Observabilidade
   - Feito em 08/12:
     - Projeto `lembre` (React) na organização `lembre` do Sentry. `VITE_SENTRY_DSN` na Vercel em Production e Preview (tipo config: o DSN é público).
     - PR #100: o `release` vinha vazio (ninguém definia `VITE_APP_VERSION`) e os previews chegariam como produção. Agora `env.ts` usa `VITE_VERCEL_GIT_COMMIT_SHA` (7 caracteres) e `VITE_VERCEL_ENV`. O build de produção leva o DSN, o commit e `production`.
     - Alertas por e-mail para o time `#lembre`: "Erro novo ou que voltou" e "Erro repetido (mais de 20 em 1 h)", no máximo um aviso por hora por erro.
-  - Falta: o erro de teste chegar ao Sentry e restringir os dois alertas ao ambiente `production` (o Sentry só lista o ambiente depois do primeiro evento)
+  - Conferido em 09/12: um erro disparado em `lembre.app.br` chegou como LEMBRE-1 com `environment=production` e `release=d112425`, e o e-mail do alerta chegou. Os dois alertas ficaram só em `production` e a issue de teste foi resolvida
 - [ ] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
 - [ ] **Marca nos vídeos da landing:** regravar os vídeos (`public/landing/v2/videos/*.mp4`) e as capas (`agendar`, `instalar_android`, `instalar_ios`), que ainda mostram VELLORA e `vellora.app`
 - [x] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
