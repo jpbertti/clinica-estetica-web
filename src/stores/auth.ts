@@ -11,7 +11,8 @@ import { disablePush } from '@/lib/push';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { t } from '@/i18n';
 import type { TablesUpdate } from '@/types/database';
-import { unwrap } from '@/lib/appError';
+import { AppError, unwrap } from '@/lib/appError';
+import { tipoDoErro } from '@/lib/errors';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -38,18 +39,19 @@ interface AuthState {
 
   initialize: () => Promise<void>;
   clearRecoveryMode: () => void;
-  login: (email: string, password: string) => Promise<void>;
+  // `captchaToken`: token do Turnstile (hooks/useCaptcha). O Supabase Auth o
+  // exige no login, cadastro e recuperação quando o CAPTCHA está ligado no painel.
+  login: (email: string, password: string, captchaToken?: string) => Promise<void>;
   register: (data: {
     nome: string;
     email: string;
     telefone?: string;
     password: string;
+    captchaToken?: string;
   }) => Promise<void>;
-  requestPasswordRecovery: (email: string) => Promise<void>;
+  requestPasswordRecovery: (email: string, captchaToken?: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-  /** Diz se `password` é a senha atual da conta logada (tenta entrar com ela). */
-  senhaConfere: (password: string) => Promise<boolean>;
+  changePassword: (currentPassword: string, newPassword: string, captchaToken?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: (presetUser?: User) => Promise<boolean>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
@@ -306,8 +308,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     await get().refreshProfile();
   },
 
-  login: async (email, password) => {
-    const data = await unwrap(supabase.auth.signInWithPassword({ email, password }));
+  login: async (email, password, captchaToken) => {
+    const data = await unwrap(supabase.auth.signInWithPassword({ email, password, options: { captchaToken } }));
     // refreshProfile bloqueia conta inativa/excluída (desloga e retorna false).
     const ok = await get().refreshProfile(data.user ?? undefined);
     if (!ok) {
@@ -328,7 +330,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async ({ nome, email, telefone, password }) => {
+  register: async ({ nome, email, telefone, password, captchaToken }) => {
     // O tipo não vai no cadastro: o banco cria toda conta nova como cliente.
     await unwrap(supabase.auth.signUp({
       email,
@@ -338,13 +340,14 @@ export const useAuth = create<AuthState>((set, get) => ({
           nome_completo: nome,
           telefone,
         },
+        captchaToken,
       },
     }));
   },
 
-  requestPasswordRecovery: async (email) => {
+  requestPasswordRecovery: async (email, captchaToken) => {
     const redirectTo = `${window.location.origin}/redefinir-senha`;
-    await unwrap(supabase.auth.resetPasswordForEmail(email, { redirectTo }));
+    await unwrap(supabase.auth.resetPasswordForEmail(email, { redirectTo, captchaToken }));
   },
 
   updatePassword: async (newPassword) => {
@@ -352,18 +355,20 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ recoveryMode: false });
   },
 
-  senhaConfere: async (password) => {
+  changePassword: async (currentPassword, newPassword, captchaToken) => {
     const email = get().userEmail;
-    if (!email) return false;
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return !error;
-  },
-
-  changePassword: async (currentPassword, newPassword) => {
-    if (!get().userEmail) throw new Error(t('erro.sessao'));
-    // Valida senha atual tentando logar
-    if (!(await get().senhaConfere(currentPassword))) {
-      throw new Error(t('erro.senhaAtual'));
+    if (!email) throw new Error(t('erro.sessao'));
+    // Confere a senha atual entrando de novo com ela. O login recente também é o
+    // que o Supabase exige para trocar a senha com "Secure password change" ligado.
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+      options: { captchaToken },
+    });
+    if (error) {
+      // Só credencial errada vira "senha atual incorreta"; CAPTCHA e limite seguem como são.
+      if (tipoDoErro(error) === 'login') throw new Error(t('erro.senhaAtual'));
+      throw AppError.de(error);
     }
     // Atualiza para nova senha
     await unwrap(supabase.auth.updateUser({ password: newPassword }));

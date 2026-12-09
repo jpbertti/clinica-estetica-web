@@ -24,14 +24,14 @@ import {
   type AsaasAmbiente,
 } from '../_shared/asaas.ts';
 import { withAuth } from '../_shared/auth.ts';
-import { fail, json } from '../_shared/http.ts';
+import { comCors, fail, json } from '../_shared/http.ts';
 
 type Corpo = { action: string; clinicaId: string; ambiente: string; chaveApi: string };
 
 /** Chave e webhook guardados no Vault (rpc pagamento_segredos). */
 type Segredos = { chave_api: string | null; webhook_id: string | null; ambiente: string | null };
 
-Deno.serve(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
+Deno.serve(comCors(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
   const clinicaId = String(body?.clinicaId ?? '');
   const action = String(body?.action ?? '');
@@ -97,4 +97,4 @@ Deno.serve(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   }
 
   return json({ ok: true, chaveFinal: chaveApi.slice(-4) });
-}));
+})));

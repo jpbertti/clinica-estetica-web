@@ -6,7 +6,7 @@ import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout
 import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
-import { humanizeError } from '@/lib/errors';
+import { humanizeError, tipoDoErro } from '@/lib/errors';
 
 type Erros = Partial<Record<'senha' | 'confirmacao', string>>;
 
@@ -17,7 +17,6 @@ export default function RedefinirSenhaPage() {
   const logout = useAuth((s) => s.logout);
   const clearRecoveryMode = useAuth((s) => s.clearRecoveryMode);
   const userEmail = useAuth((s) => s.userEmail);
-  const senhaConfere = useAuth((s) => s.senhaConfere);
 
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -43,23 +42,18 @@ export default function RedefinirSenhaPage() {
 
     setLoading(true);
     try {
-      // Verifica se a nova senha é igual à atual tentando logar com ela
-      if (userEmail) {
-        if (await senhaConfere(password)) {
-          // Login funcionou → senha igual
-          setErros({ senha: t('senha.mustDifferPrev') });
-          focarErro();
-          return;
-        }
-        // Senha diferente → prossegue
-      }
-
       await updatePassword(password);
       clearRecoveryMode();
       // Desloga para garantir que o usuário entre com a nova senha
       await logout();
       setPronto(true);
     } catch (err) {
+      // Senha igual à anterior: o próprio Supabase recusa (same_password).
+      if (tipoDoErro(err) === 'mesmaSenha') {
+        setErros({ senha: t('senha.mustDifferPrev') });
+        focarErro();
+        return;
+      }
       setError(humanizeError(err, t('senha.resetError')));
     } finally {
       setLoading(false);

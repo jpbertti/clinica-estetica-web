@@ -23,7 +23,7 @@
 //   CADASTRO_SEM_CAPTCHA  seja "true" (só para desenvolvimento local).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { fail, json, lerCorpo, preflight } from '../_shared/http.ts';
+import { comCors, fail, json, lerCorpo, preflight } from '../_shared/http.ts';
 import { primeiroNome } from '../_shared/email/destinatarios.ts';
 import { avisarPorEmail, linkApp } from '../_shared/email/servidor.ts';
 
@@ -60,7 +60,7 @@ async function captchaValido(token: string, ip: string | null): Promise<boolean 
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(comCors(async (req: Request) => {
   const resposta = preflight(req);
   if (resposta) return resposta;
 
@@ -155,4 +155,4 @@ Deno.serve(async (req: Request) => {
   });
 
   return json({ ok: true, userId: data?.user_id, clinicaId: data?.clinica_id, trialAte: data?.trial_ate });
-});
+}));

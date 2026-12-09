@@ -6,6 +6,8 @@ import { abrirTela } from '@/test/tela';
 import { sb } from '@/test/supabaseMock';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+// Sem CAPTCHA aqui (o .env pode ter a chave); o CAPTCHA tem testes em hooks/useCaptcha.test.tsx.
+vi.mock('@/lib/turnstile', () => ({ TURNSTILE_SITE_KEY: '' }));
 
 import { useAuth } from '@/stores/auth';
 import CadastroPage from './CadastroPage';
@@ -62,7 +64,7 @@ describe('cadastro da cliente', () => {
   it('o telefone ganha máscara na tela e vai só com números', async () => {
     await preencher(OK);
     expect(screen.queryByLabelText('Telefone')).toBeNull(); // já mostrou a tela de sucesso
-    expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1' });
+    expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1', captchaToken: undefined });
   });
 
   it('conta criada: registra o aceite (LGPD) e leva para o login', async () => {

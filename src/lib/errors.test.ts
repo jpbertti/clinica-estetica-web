@@ -53,6 +53,8 @@ describe('tipoDoErro', () => {
     [{ message: 'Email not confirmed' }, 'emailNaoConfirmado'],
     [{ message: 'Unable to validate email address: invalid format' }, 'emailInvalido'],
     [{ message: 'Password should be at least 6 characters.' }, 'senhaFraca'],
+    [{ message: 'captcha protection: request disallowed (invalid-input-response)', code: 'captcha_failed', status: 400 }, 'captcha'],
+    [{ message: 'New password should be different from the old password.', code: 'same_password', status: 422 }, 'mesmaSenha'],
     [{ message: 'For security purposes, you can only request this after 42 seconds.' }, 'limite'],
     [{ message: 'Email rate limit exceeded' }, 'limite'],
     [{ code: 'P0001', message: 'Horário indisponível para este profissional.' }, 'humano'],

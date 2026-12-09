@@ -2,10 +2,46 @@
 // Sem Deno nem import remoto, para os testes (vitest) importarem direto.
 
 /**
- * Origem liberada no CORS. Hoje é '*' porque o app ainda não tem domínio
- * próprio; quando tiver, a troca é só aqui (item V2 da auditoria).
+ * Origem que os helpers abaixo põem no CORS. As funções chamadas pelo navegador
+ * passam por `comCors`, que troca o '*' pela origem do pedido quando ela é do app
+ * (`origemDoApp`) e tira o cabeçalho quando não é.
  */
 export const ORIGEM_PERMITIDA = '*';
+
+const ORIGENS_DO_APP = new Set(['https://lembre.app.br', 'https://www.lembre.app.br']);
+// Previews da Vercel do projeto lembre (lembre-<hash|git-branch>-<time>.vercel.app).
+const PREVIEW_VERCEL = /^https:\/\/lembre-[a-z0-9-]+-emporium-da-arte-s-projects\.vercel\.app$/;
+// Desenvolvimento local (vite dev e vite preview).
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+
+/** A origem é o próprio app (produção, preview ou máquina local)? */
+export function origemDoApp(origem: string | null | undefined): boolean {
+  if (!origem) return false;
+  return ORIGENS_DO_APP.has(origem) || PREVIEW_VERCEL.test(origem) || LOCAL.test(origem);
+}
+
+/**
+ * Envolve o handler do `Deno.serve`: a resposta só libera o CORS para o app.
+ * Pedido de outro site fica sem `Access-Control-Allow-Origin` e o navegador o
+ * bloqueia. Pedido sem Origin (servidor, cron) não depende de CORS.
+ */
+export function comCors(
+  handler: (req: Request) => Response | Promise<Response>,
+): (req: Request) => Promise<Response> {
+  return async (req) => {
+    const res = await handler(req);
+    if (!res.headers.has('Access-Control-Allow-Origin')) return res;
+    const headers = new Headers(res.headers);
+    const origem = req.headers.get('Origin');
+    if (origemDoApp(origem)) {
+      headers.set('Access-Control-Allow-Origin', origem!);
+      headers.append('Vary', 'Origin');
+    } else {
+      headers.delete('Access-Control-Allow-Origin');
+    }
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  };
+}
 
 /** Cabeçalhos de CORS para os métodos aceitos (OPTIONS entra sempre). */
 export function cors(metodos: readonly string[] = ['POST']): Record<string, string> {

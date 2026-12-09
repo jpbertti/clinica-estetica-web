@@ -3096,6 +3096,8 @@ const ptBR: Dict = {
   'erro.muitoLongo': 'Algum texto passou do tamanho máximo.',
   'erro.tempo': 'Demorou demais para responder. Tente de novo.',
   'erro.limite': 'Muitas tentativas. Aguarde um pouco e tente de novo.',
+  'erro.captcha': 'Não deu para confirmar que você não é um robô. Faça a verificação de novo e tente outra vez.',
+  'autenticacao.captchaPending': 'Aguarde a verificação "não sou um robô" terminar e tente de novo.',
   'erro.login': 'E-mail ou senha incorretos.',
   'erro.emailUsado': 'Este e-mail já tem cadastro. Entre ou recupere a senha.',
   'erro.emailNaoConfirmado': 'Confirme seu e-mail pelo link que enviamos antes de entrar.',
