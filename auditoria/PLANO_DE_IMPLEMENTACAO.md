@@ -373,13 +373,20 @@ Acessibilidade e landing:
 ## Para fazer depois (registrado em 08/12)
 
 - [ ] **8.4b Sentry em produção:** criar o projeto React em sentry.io, cadastrar `VITE_SENTRY_DSN` na Vercel (produção), fazer o deploy e conferir que um erro de teste chega com `environment=production` e o `release` do commit. Configurar os alertas (issue novo; mais de N eventos em 1 h). Passos no README, Observabilidade
+  - Feito em 08/12:
+    - Projeto `lembre` (React) na organização `lembre` do Sentry. `VITE_SENTRY_DSN` na Vercel em Production e Preview (tipo config: o DSN é público).
+    - PR #100: o `release` vinha vazio (ninguém definia `VITE_APP_VERSION`) e os previews chegariam como produção. Agora `env.ts` usa `VITE_VERCEL_GIT_COMMIT_SHA` (7 caracteres) e `VITE_VERCEL_ENV`. O build de produção leva o DSN, o commit e `production`.
+    - Alertas por e-mail para o time `#lembre`: "Erro novo ou que voltou" e "Erro repetido (mais de 20 em 1 h)", no máximo um aviso por hora por erro.
+  - Falta: o erro de teste chegar ao Sentry e restringir os dois alertas ao ambiente `production` (o Sentry só lista o ambiente depois do primeiro evento)
 - [ ] **8.4c Monitor externo:** UptimeRobot ou Better Stack (grátis, a cada 5 min) no site e na `health`, com alerta por e-mail ou WhatsApp. O `monitor.yml` do GitHub fica como rede de segurança
 - [ ] **Marca nos vídeos da landing:** regravar os vídeos (`public/landing/v2/videos/*.mp4`) e as capas (`agendar`, `instalar_android`, `instalar_ios`), que ainda mostram VELLORA e `vellora.app`
 - [x] **Domínio:** ligar o domínio registrado no registro.br na Vercel e no Supabase (URLs de redirecionamento do Auth), trocar `SITE_URL` do monitor e as URLs dos e-mails
   - Feito em 08/12: `lembre.app.br` na Vercel (HTTPS, `www` com 308), Resend verificado, `SITE_URL` do monitor e links dos e-mails no domínio novo. O e-mail de "esqueci a senha" chegou com o link certo
-- [ ] **Marca fora do repositório:** conferir os modelos de e-mail do Supabase Auth, o nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`bellora`), que não ficam no código
+- [ ] **Marca fora do repositório:** conferir os modelos de e-mail do Supabase Auth, o nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`lembre`), que não ficam no código
   - Feito: modelos de e-mail do Supabase Auth com a marca Lembrê (08/12)
-  - Falta: nome da conta e do webhook no Asaas e o nome do projeto na Vercel (`bellora`)
+  - Feito em 08/12: projeto da Vercel renomeado de `bellora` para `lembre` (o domínio e as Redirect URLs do Auth não mudam) e webhook da plataforma no Asaas de produção com o nome "Lembrê Plataforma"
+  - Webhook da plataforma em produção (08/12): URL `asaas-platform-webhook` do projeto `hbvhrnapsfgvbiiiecgd`, envio sequencial, eventos `PAYMENT_CREATED`, `CONFIRMED`, `RECEIVED`, `OVERDUE` e `REFUNDED`. Testado com uma cobrança de R$ 5 (excluída depois): o primeiro envio deu 404 porque `ASAAS_PLATFORM_AMBIENTE` e `ASAAS_PLATFORM_API_KEY` apontavam para o sandbox; com os dois corrigidos, 200
+  - Falta: o nome da conta Asaas. Ela é de pessoa física, então a fatura que a clínica recebe mostra o nome e o CPF do titular. Só muda com a conta de pessoa jurídica (CNPJ, o mesmo do 4.5). Até lá dá para pôr o logo e a cor da marca em Minha conta → Personalização
 - [ ] **Paleta da marca:** o verde do logo novo é mais escuro e mais saturado que o `#2F5E46` do app (`theme_color` do manifest e tokens do Tailwind). Decidir se a paleta acompanha o logo
 
 ## Fase 9: Ideias de produto (depois do piloto)
@@ -392,6 +399,8 @@ A avaliação não verificou se estas já existem. Conferir no código antes de 
 - [ ] **9.4** Link de avaliação no Google depois do atendimento
 - [ ] **9.5** Sincronização com o Google Agenda da profissional
 - [ ] **9.6** Pacote parcelado ou recorrente, com cobrança automática todo mês
+- [ ] **9.7** Avaliações disponivel para todos os clientes visualizarem, tanto avaliações quanto a nota da clinica (soma das avaliações)
+
 
 ---
 
@@ -404,6 +413,8 @@ A avaliação não verificou se estas já existem. Conferir no código antes de 
 5. **Regra de troca de plano:** upgrade com cobrança proporcional na hora e downgrade no fim do ciclo, como proposto em 1.5?
 6. **Conta Meta Business** verificada para o WhatsApp oficial (5.3)
 7. **Staging:** criar o segundo projeto Supabase (há custo) (8.2)
+8. **Login com o google** 
+
 
 ## Ordem resumida
 
