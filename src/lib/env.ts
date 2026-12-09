@@ -5,6 +5,25 @@
  * definida, o recurso simplesmente não liga — nada quebra em dev nem em build.
  */
 
+type Vars = Record<string, string | undefined>;
+
+/**
+ * Ambiente lógico: VITE_APP_ENV, senão o ambiente do deploy na Vercel
+ * (production | preview | development: a Vercel entrega VITE_VERCEL_ENV ao
+ * build), senão o MODE do Vite. O MODE sozinho não serve na Vercel: ele é
+ * 'production' também nos previews.
+ */
+export function ambienteDoApp(v: Vars): string {
+  return v.VITE_APP_ENV || v.VITE_VERCEL_ENV || v.MODE || 'development';
+}
+
+/** Versão da release: VITE_APP_VERSION, senão o commit do deploy na Vercel (7 caracteres). */
+export function versaoDoApp(v: Vars): string | undefined {
+  return v.VITE_APP_VERSION || v.VITE_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || undefined;
+}
+
+const vars = import.meta.env as unknown as Vars;
+
 export const env = {
   /** Supabase — obrigatórias (o cliente em `lib/supabase.ts` valida). */
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL as string | undefined,
@@ -18,14 +37,11 @@ export const env = {
   posthogHost:
     (import.meta.env.VITE_POSTHOG_HOST as string | undefined) ?? 'https://us.i.posthog.com',
 
-  /** Ambiente lógico (development | staging | production). */
-  appEnv:
-    (import.meta.env.VITE_APP_ENV as string | undefined) ??
-    (import.meta.env.MODE as string | undefined) ??
-    'development',
+  /** Ambiente lógico (development | preview | staging | production). Vai como environment no Sentry. */
+  appEnv: ambienteDoApp(vars),
 
-  /** Versão da release (injetada no build/CI). Usada como release no Sentry. */
-  appVersion: import.meta.env.VITE_APP_VERSION as string | undefined,
+  /** Versão da release (commit do deploy). Vai como release no Sentry. */
+  appVersion: versaoDoApp(vars),
 
   /** Flags derivadas do Vite. */
   isProd: import.meta.env.PROD as boolean,
