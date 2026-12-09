@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 
@@ -20,6 +21,7 @@ export default function CadastroPage() {
   const navigate = useNavigate();
   const register = useAuth((s) => s.register);
   const t = useT();
+  const captcha = useCaptcha();
 
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -48,10 +50,14 @@ export default function CadastroPage() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (!captcha.pronto) {
+      setError(t('autenticacao.captchaPending'));
+      return;
+    }
 
     setLoading(true);
     try {
-      await register({ nome, email: email.trim(), telefone: unmasked, password });
+      await register({ nome, email: email.trim(), telefone: unmasked, password, captchaToken: captcha.usar() });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setCriada(true);
     } catch (err) {
@@ -175,6 +181,8 @@ export default function CadastroPage() {
             </p>
           )}
         </div>
+
+        {captcha.widget}
 
         {error && <AuthAviso>{error}</AuthAviso>}
 

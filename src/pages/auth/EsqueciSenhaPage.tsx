@@ -6,12 +6,14 @@ import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
+import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 
 export default function EsqueciSenhaPage() {
   const navigate = useNavigate();
   const t = useT();
+  const captcha = useCaptcha();
   const requestPasswordRecovery = useAuth((s) => s.requestPasswordRecovery);
 
   const [email, setEmail] = useState('');
@@ -27,9 +29,13 @@ export default function EsqueciSenhaPage() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (!captcha.pronto) {
+      setError(t('autenticacao.captchaPending'));
+      return;
+    }
     setLoading(true);
     try {
-      await requestPasswordRecovery(email.trim());
+      await requestPasswordRecovery(email.trim(), captcha.usar());
       setEnviado(true);
     } catch (err) {
       setError(humanizeError(err, t('senha.sendLinkError')));
@@ -54,6 +60,9 @@ export default function EsqueciSenhaPage() {
               <Button size="lg" className="w-full" onClick={() => navigate('/login')}>
                 {t('senha.backToLogin')}
               </Button>
+              {/* Reenviar também passa pelo CAPTCHA (o token anterior já foi usado). */}
+              {captcha.widget}
+              {error && <AuthAviso>{error}</AuthAviso>}
               <Button variant="text" className="w-full" loading={loading} onClick={enviar}>
                 {t('senha.sendAgain')}
               </Button>
@@ -89,6 +98,7 @@ export default function EsqueciSenhaPage() {
           leftIcon={<Mail className="h-4 w-4" />}
           error={erroCampo}
         />
+        {captcha.widget}
         {error && <AuthAviso>{error}</AuthAviso>}
         <Button type="submit" size="lg" className="w-full" loading={loading}>
           {t('senha.sendLink')}

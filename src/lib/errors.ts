@@ -28,6 +28,8 @@ export type TipoErro =
   | 'emailNaoConfirmado'
   | 'emailInvalido'
   | 'senhaFraca'
+  | 'captcha'
+  | 'mesmaSenha'
   | 'humano'
   | 'tecnico';
 
@@ -49,6 +51,8 @@ const CHAVE: Partial<Record<TipoErro, string>> = {
   emailNaoConfirmado: 'erro.emailNaoConfirmado',
   emailInvalido: 'erro.emailInvalido',
   senhaFraca: 'erro.senhaFraca',
+  captcha: 'erro.captcha',
+  mesmaSenha: 'senha.mustDifferPrev',
 };
 
 // Sinais de mensagem feita para desenvolvedor, não para quem usa o app.
@@ -89,7 +93,10 @@ export function tipoDoErro(e: unknown): TipoErro {
   if (m.includes('user already registered') || m.includes('already been registered')) return 'emailUsado';
   if (m.includes('email not confirmed')) return 'emailNaoConfirmado';
   if (m.includes('unable to validate email address') || m.includes('email address is invalid')) return 'emailInvalido';
+  // Antes de senhaFraca: "New password should be different..." também tem "password should be".
+  if (code === 'same_password' || m.includes('different from the old password')) return 'mesmaSenha';
   if (m.includes('password should be') || code === 'weak_password') return 'senhaFraca';
+  if (code === 'captcha_failed' || m.includes('captcha')) return 'captcha';
   if (status === 429 || m.includes('rate limit') || m.includes('for security purposes, you can only request')) {
     return 'limite';
   }

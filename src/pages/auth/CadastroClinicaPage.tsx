@@ -32,9 +32,8 @@ import { VERSAO_TERMOS_CLINICA } from '@/features/legal/documentos';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { Turnstile } from '@/components/auth/Turnstile';
+import { useCaptcha } from '@/hooks/useCaptcha';
 import { ImagemLateral } from '@/components/auth/AuthLayout';
-import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { apagarSessao, gravarSessao } from '@/lib/armazenamento';
@@ -146,11 +145,8 @@ export default function CadastroClinicaPage() {
   // tanto escolhendo um plano quanto pulando.
   const [skipModalOpen, setSkipModalOpen] = useState(false);
   const [planSkipped, setPlanSkipped] = useState(rascunho.planSkipped ?? false);
-  // CAPTCHA (Turnstile). A chave muda para remontar o widget depois de uma
-  // tentativa: cada token vale uma vez só.
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
-  const precisaCaptcha = !!TURNSTILE_SITE_KEY;
+  // CAPTCHA (Turnstile): um token para criar a conta e outro para o login logo depois.
+  const captcha = useCaptcha();
 
   // Guarda o rascunho a cada mudança (sem a senha).
   useEffect(() => {
@@ -339,7 +335,7 @@ export default function CadastroClinicaPage() {
       setStep(1);
       return;
     }
-    if (precisaCaptcha && !captchaToken) {
+    if (!captcha.pronto) {
       toast.error(t('cadastroClinica.captchaPending'));
       return;
     }
@@ -357,15 +353,12 @@ export default function CadastroClinicaPage() {
         clinicaUf: clinicaUf.trim().toUpperCase(),
         clinicaDescricao: clinicaDescricao.trim(),
         planoId,
-        captchaToken,
+        captchaToken: captcha.usar() ?? null,
         aceiteVersao: VERSAO_TERMOS_CLINICA,
       }));
     } catch (e) {
       const msg = humanizeError(e, t('cadastroClinica.submitError'));
       toast.error(msg);
-      // O token do CAPTCHA vale uma vez: monta o widget de novo.
-      setCaptchaToken(null);
-      setCaptchaKey((k) => k + 1);
       // E-mail ou slug em uso: volta ao passo do campo, com o erro nele.
       const { code } = lerErro(e);
       if (code === 'invalid_email' || code === 'weak_password' || msg.includes('E-mail')) {
@@ -383,7 +376,8 @@ export default function CadastroClinicaPage() {
     // passo 1 (o e-mail apareceria como "já cadastrado"): manda para o login.
     apagarSessao(RASCUNHO_KEY);
     try {
-      await login(ownerEmail.trim(), ownerPassword);
+      // O token do cadastro já foi usado: o login espera o widget dar outro.
+      await login(ownerEmail.trim(), ownerPassword, await captcha.proximo());
     } catch {
       toast.success(t('cadastroClinica.createdLoginFailed'), { duration: 8000 });
       navigate('/login', { replace: true });
@@ -762,7 +756,7 @@ export default function CadastroClinicaPage() {
               </span>
             </label>
           )}
-          {step === 4 && <Turnstile key={captchaKey} onToken={setCaptchaToken} />}
+          {step === 4 && captcha.widget}
           {step < 4 ? (
             <Button size="lg" className="w-full" onClick={handleNext} disabled={step === 3 && loadingPlanos}>
               {t('cadastroClinica.continue')}
@@ -773,7 +767,7 @@ export default function CadastroClinicaPage() {
               className="w-full"
               onClick={handleSubmit}
               loading={submitting}
-              disabled={!aceito || (precisaCaptcha && !captchaToken)}
+              disabled={!aceito || !captcha.pronto}
             >
               {t('cadastroClinica.createAccount')}
             </Button>

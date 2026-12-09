@@ -34,9 +34,10 @@ function carregarScript(): Promise<TurnstileApi> {
 }
 
 /**
- * Verificação "não sou um robô" do cadastro de clínica (Fase 1, item 1.2).
- * Chama `onToken` com o token quando a verificação passa e com `null` quando
- * expira ou falha. O servidor confere o token na Edge Function cadastrar-clinica.
+ * Verificação "não sou um robô" (Cloudflare Turnstile). Chama `onToken` com o
+ * token quando a verificação passa e com `null` quando expira ou falha. Quem
+ * confere o token: a Edge Function cadastrar-clinica e o Supabase Auth (login,
+ * cadastro, recuperação de senha). Nas telas, use pelo hook `useCaptcha`.
  */
 export function Turnstile({ onToken }: { onToken: (token: string | null) => void }) {
   const ref = useRef<HTMLDivElement>(null);

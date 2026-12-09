@@ -3012,6 +3012,8 @@ const enUS: Dict = {
   'erro.muitoLongo': 'A text is longer than allowed.',
   'erro.tempo': 'The server took too long to respond. Try again.',
   'erro.limite': 'Too many attempts. Wait a moment and try again.',
+  'erro.captcha': 'We could not confirm you are not a robot. Complete the check again and retry.',
+  'autenticacao.captchaPending': 'Wait for the "not a robot" check to finish and try again.',
   'erro.login': 'Wrong email or password.',
   'erro.emailUsado': 'This email is already registered. Sign in or reset your password.',
   'erro.emailNaoConfirmado': 'Confirm your email with the link we sent before signing in.',

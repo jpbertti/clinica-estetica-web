@@ -39,8 +39,9 @@ import {
   isPaidStatus,
 } from '../_shared/asaas.ts';
 import { processarPagamento } from './handler.ts';
+import { comCors } from '../_shared/http.ts';
 
-Deno.serve((req: Request) => {
+Deno.serve(comCors((req: Request) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
   // Cliente "como usuário" (valida o JWT) e cliente service (ignora RLS).
   const asUser = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -53,4 +54,4 @@ Deno.serve((req: Request) => {
     svc,
     asaas: { cancelPayment, createPayment, findOrCreateCustomer, getPayment, isPaidStatus },
   });
-});
+}));

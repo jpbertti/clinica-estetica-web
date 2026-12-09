@@ -7,10 +7,12 @@ import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/common/PageHeader';
 
 import { humanizeError } from '@/lib/errors';
+import { useCaptcha } from '@/hooks/useCaptcha';
 
 export default function AlterarSenhaPage() {
   const navigate = useNavigate();
   const t = useT();
+  const captcha = useCaptcha();
   const changePassword = useAuth((s) => s.changePassword);
   const userId = useAuth((s) => s.userId);
 
@@ -49,10 +51,14 @@ export default function AlterarSenhaPage() {
       setError(t('senha.sessionExpired'));
       return;
     }
+    if (!captcha.pronto) {
+      setError(t('autenticacao.captchaPending'));
+      return;
+    }
 
     setLoading(true);
     try {
-      await changePassword(current, next);
+      await changePassword(current, next, captcha.usar());
       setSuccess(t('senha.changed'));
       setTimeout(() => navigate(-1), 1500);
     } catch (err) {
@@ -105,6 +111,8 @@ export default function AlterarSenhaPage() {
             visible={showConfirm}
             onToggle={() => setShowConfirm((v) => !v)}
           />
+
+          {captcha.widget}
 
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
           {success && (

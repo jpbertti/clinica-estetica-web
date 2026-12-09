@@ -20,8 +20,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { REMETENTE_PADRAO } from '../_shared/email/enviar.ts';
 import { linkApp } from '../_shared/email/servidor.ts';
 import { processarEmail } from './handler.ts';
+import { comCors } from '../_shared/http.ts';
 
-Deno.serve((req: Request) => {
+Deno.serve(comCors((req: Request) => {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   return processarEmail(req, {
@@ -30,4 +31,4 @@ Deno.serve((req: Request) => {
     svc: createClient(Deno.env.get('SUPABASE_URL')!, serviceKey!),
     linkApp,
   });
-});
+}));

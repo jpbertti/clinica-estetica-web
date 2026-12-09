@@ -22,7 +22,7 @@
 // Secrets: ASAAS_PLATFORM_API_KEY, ASAAS_PLATFORM_AMBIENTE (sandbox|producao).
 // ============================================================================
 import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
-import { fail, json } from '../_shared/http.ts';
+import { comCors, fail, json } from '../_shared/http.ts';
 import {
   cancelSubscription,
   createPayment,
@@ -62,7 +62,7 @@ const addMonths = (iso: string, m: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
+Deno.serve(comCors(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
   if (!apiKey) return fail('platform_not_configured');
@@ -357,4 +357,4 @@ Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
     await devolverCupom();
     return fail('gateway_error', mensagemPublica(e, 'subscription-create'));
   }
-}));
+})));

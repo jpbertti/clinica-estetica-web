@@ -7,6 +7,7 @@ import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n';
+import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import type { EstadoLogin } from '@/types/navegacao';
@@ -25,6 +26,7 @@ export default function LoginPage() {
   const isProfissional = useAuth((s) => s.isProfissional);
   const isSuperAdmin = useAuth((s) => s.isSuperAdmin);
   const t = useT();
+  const captcha = useCaptcha();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,10 +45,14 @@ export default function LoginPage() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
+    if (!captcha.pronto) {
+      setError(t('autenticacao.captchaPending'));
+      return;
+    }
 
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, captcha.usar());
       // Decide a home pelo papel + vínculos. Se `perfis.tipo` ainda for 'cliente'
       // mas o usuário tem vínculo em `profissional_clinicas`, tratamos como
       // admin/profissional pra evitar travar fora da área correta.
@@ -133,6 +139,8 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
+
+        {captcha.widget}
 
         {error && <AuthAviso id="login-erro">{error}</AuthAviso>}
 

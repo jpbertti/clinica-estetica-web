@@ -24,7 +24,7 @@
 // JWT do admin da clínica exigido. Secrets: ASAAS_PLATFORM_API_KEY/_AMBIENTE.
 // ============================================================================
 import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
-import { fail, json } from '../_shared/http.ts';
+import { comCors, fail, json } from '../_shared/http.ts';
 import {
   cancelPayment,
   cancelSubscription,
@@ -59,7 +59,7 @@ function diaUtcMais(dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
+Deno.serve(comCors(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
@@ -398,4 +398,4 @@ Deno.serve(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
   } catch (e) {
     return fail('gateway_error', mensagemPublica(e, 'subscription-manage'));
   }
-}));
+})));
