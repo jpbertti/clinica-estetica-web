@@ -57,4 +57,6 @@ export interface EstadoServico {
 export interface EstadoLogin {
   from?: string;
   fromState?: unknown;
+  /** Aviso no topo do login (ex.: "Para acessar esse conteúdo, faça login."). */
+  aviso?: string;
 }
