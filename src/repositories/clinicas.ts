@@ -66,6 +66,38 @@ export const clinicasRepo = {
   /** Lista todas as clínicas ATIVAS (público — usado na home dos clientes).
    *  O endereço/cidade/uf exibidos vêm de `configuracoes_clinica` (fonte que o
    *  admin edita); cai pro valor de `clinicas` quando ainda não configurado. */
+  /**
+   * Nota (média e total das avaliações) e nomes dos serviços de cada clínica
+   * ativa, para a lista pública. Só números: as avaliações em si seguem privadas.
+   */
+  async vitrine(): Promise<Record<string, { nota: number | null; avaliacoes: number; servicos: string }>> {
+    const data = await unwrap(supabase.rpc('clinicas_vitrine'));
+    const mapa: Record<string, { nota: number | null; avaliacoes: number; servicos: string }> = {};
+    for (const r of data ?? []) {
+      mapa[r.clinica_id] = {
+        nota: r.nota_media == null ? null : Number(r.nota_media),
+        avaliacoes: r.total_avaliacoes ?? 0,
+        servicos: r.servicos ?? '',
+      };
+    }
+    return mapa;
+  },
+
+  /** Ids das clínicas que a pessoa logada favoritou. */
+  async favoritas(): Promise<string[]> {
+    const data = await unwrap(supabase.from('clinicas_favoritas').select('clinica_id'));
+    return (data ?? []).map((r) => r.clinica_id);
+  },
+
+  /** Marca ou desmarca a clínica como favorita da pessoa logada. */
+  async favoritar(clinicaId: string, favorita: boolean): Promise<void> {
+    if (favorita) {
+      await unwrap(supabase.from('clinicas_favoritas').upsert({ clinica_id: clinicaId }, { ignoreDuplicates: true }));
+    } else {
+      await unwrap(supabase.from('clinicas_favoritas').delete().eq('clinica_id', clinicaId));
+    }
+  },
+
   async listAtivas(): Promise<ClinicaModel[]> {
     const data = await unwrap(supabase
       .from('clinicas')

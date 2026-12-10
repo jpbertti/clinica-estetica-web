@@ -22,6 +22,8 @@ export default function LoginPage() {
   // voltamos pra lá após autenticar, preservando o estado de navegação.
   const from = (location.state as EstadoLogin | null)?.from;
   const fromState = (location.state as EstadoLogin | null)?.fromState;
+  // Veio de uma tela que pede login (ex.: favoritar clínica): mostra o motivo.
+  const aviso = (location.state as EstadoLogin | null)?.aviso;
   const login = useAuth((s) => s.login);
   const t = useT();
   const captcha = useCaptcha();
@@ -84,6 +86,7 @@ export default function LoginPage() {
   return (
     <AuthLayout eyebrow={t('autenticacao.login.eyebrow')} title={t('autenticacao.login.title')} subtitle={t('autenticacao.login.subtitle')}>
       <form onSubmit={submit} noValidate className="space-y-4">
+        {aviso && <AuthAviso tom="info">{aviso}</AuthAviso>}
         <Input
           label={t('autenticacao.email')}
           type="email"

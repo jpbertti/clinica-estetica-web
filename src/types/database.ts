@@ -930,6 +930,40 @@ export type Database = {
         }
         Relationships: []
       }
+      clinicas_favoritas: {
+        Row: {
+          cliente_id: string
+          clinica_id: string
+          criado_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id?: string
+          clinica_id: string
+          criado_em?: string
+        }
+        Update: {
+          cliente_id?: string
+          clinica_id?: string
+          criado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinicas_favoritas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinicas_favoritas_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       configuracoes_clinica: {
         Row: {
           atualizado_em: string
@@ -3712,6 +3746,15 @@ export type Database = {
       cadastro_clinica_tentativa: {
         Args: { p_email: string; p_ip_hash: string }
         Returns: boolean
+      }
+      clinicas_vitrine: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          clinica_id: string
+          nota_media: number | null
+          servicos: string | null
+          total_avaliacoes: number
+        }[]
       }
       cliente_cancelar_agendamento: {
         Args: { p_agendamento: string }
