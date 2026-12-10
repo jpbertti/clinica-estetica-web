@@ -15,64 +15,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
-import { gravarLocal } from '@/lib/armazenamento';
+import { ErroLocalizacao, geocodificadoNoCache, geocodificar, haversineKm, obterPosicao } from '@/utils/geolocalizacao';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
-
-type Coord = { lat: number; lng: number };
-
-const toRad = (deg: number) => (deg * Math.PI) / 180;
-
-/** Distância em km entre dois pontos (fórmula de Haversine). */
-function haversineKm(a: Coord, b: Coord): number {
-  const R = 6371;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-const GEO_CACHE = 'lembre:geo:v1';
-
-function lerGeoCache(): Record<string, Coord | null> {
-  try {
-    return JSON.parse(localStorage.getItem(GEO_CACHE) ?? '{}');
-  } catch {
-    return {};
-  }
-}
-
-/**
- * Geocodifica um endereço via Nominatim (OpenStreetMap). Sem chave de API.
- * Endereço de clínica quase não muda: guarda o resultado no navegador para não
- * perguntar de novo (o Nominatim pede no máximo 1 consulta por segundo) e
- * desiste em 8s se o serviço não responder.
- */
-async function geocodeAddress(query: string): Promise<Coord | null> {
-  const cache = lerGeoCache();
-  if (query in cache) return cache[query];
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-      query
-    )}`;
-    const res = await fetch(url, {
-      headers: { 'Accept-Language': 'pt-BR' },
-      signal: AbortSignal.timeout(8_000),
-    });
-    const data = await res.json();
-    const coord =
-      Array.isArray(data) && data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
-    // Sem armazenamento: só não guarda.
-    gravarLocal(GEO_CACHE, JSON.stringify({ ...lerGeoCache(), [query]: coord }));
-    return coord;
-  } catch {
-    return null;
-  }
-}
 
 function formatDistance(km: number): string {
   if (km < 1) return `${Math.round(km * 1000)} m`;
@@ -143,10 +90,14 @@ export default function ClinicasListPage() {
     queryFn: () => clinicasRepo.listAtivas(),
   });
   // Nota e serviços: se falhar, a lista segue sem eles.
-  const { data: vitrine = SEM_VITRINE } = useQuery({
+  const { data: vitrineLida } = useQuery({
     queryKey: ['cliente', 'clinicas-vitrine'],
-    queryFn: () => clinicasRepo.vitrine().catch(() => SEM_VITRINE),
+    queryFn: () => clinicasRepo.vitrine().catch(() => null),
   });
+  const vitrine = vitrineLida ?? SEM_VITRINE;
+  // Notas só aparecem depois de carregadas: carregando ou com erro, o cartão não diz
+  // "Sem avaliações" para uma clínica que tem avaliações.
+  const notasCarregadas = vitrineLida != null;
   const chaveFavoritas = ['cliente', 'clinicas-favoritas', userId] as const;
   const { data: favoritas = SEM_FAVORITAS } = useQuery({
     queryKey: chaveFavoritas,
@@ -175,49 +126,45 @@ export default function ClinicasListPage() {
     navigate('/login', { state: estado });
   };
 
-  const buscarPorProximidade = () => {
-    if (!('geolocation' in navigator)) {
-      toast.error(t('listaClinicas.geoUnsupported'));
-      return;
-    }
+  const buscarPorProximidade = async () => {
     setLocalizando(true);
     setFiltro('proximas');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const me: Coord = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        try {
-          const entries = await Promise.all(
-            clinicas.map(async (c) => {
-              const q = [c.endereco, c.cidade, c.uf].filter(Boolean).join(', ');
-              if (!q) return [c.id, null] as const;
-              const coord = await geocodeAddress(`${q}, Brasil`);
-              return [c.id, coord ? haversineKm(me, coord) : null] as const;
-            })
-          );
-          const map: Record<string, number> = {};
-          entries.forEach(([id, dist]) => {
-            if (dist != null) map[id] = dist;
-          });
-          setDistancias(map);
-          if (Object.keys(map).length === 0) {
-            toast.error(t('listaClinicas.geoNoDistance'));
-            setFiltro('todas');
-          }
-        } finally {
-          setLocalizando(false);
-        }
-      },
-      (err) => {
-        setLocalizando(false);
+    try {
+      const me = await obterPosicao();
+      // Uma clínica por vez: o Nominatim aceita 1 consulta por segundo (em paralelo,
+      // ele recusa e a distância some). O que já está no navegador sai na hora.
+      const map: Record<string, number> = {};
+      let foiARede = false;
+      for (const c of clinicas) {
+        const q = [c.endereco, c.cidade, c.uf].filter(Boolean).join(', ');
+        if (!q) continue;
+        const consulta = `${q}, Brasil`;
+        const noCache = geocodificadoNoCache(consulta);
+        if (!noCache && foiARede) await new Promise((r) => setTimeout(r, 1_100));
+        const coord = await geocodificar(consulta);
+        if (!noCache) foiARede = true;
+        if (coord) map[c.id] = haversineKm(me, coord);
+      }
+      setDistancias(map);
+      if (Object.keys(map).length === 0) {
+        toast.error(t('listaClinicas.geoNoDistance'));
         setFiltro('todas');
-        toast.error(
-          err.code === err.PERMISSION_DENIED
-            ? t('listaClinicas.geoDenied')
-            : t('listaClinicas.geoFail')
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+      }
+    } catch (e) {
+      setFiltro('todas');
+      const motivo = e instanceof ErroLocalizacao ? e.motivo : 'indisponivel';
+      toast.error(
+        motivo === 'negada'
+          ? t('listaClinicas.geoDenied')
+          : motivo === 'sem-suporte'
+            ? t('listaClinicas.geoUnsupported')
+            : motivo === 'demorou'
+              ? t('listaClinicas.geoTimeout')
+              : t('listaClinicas.geoFail'),
+      );
+    } finally {
+      setLocalizando(false);
+    }
   };
 
   const escolherFiltro = (f: Filtro) => {
@@ -226,7 +173,7 @@ export default function ClinicasListPage() {
       return;
     }
     if (f === 'proximas') {
-      if (filtro !== 'proximas') buscarPorProximidade();
+      if (filtro !== 'proximas') void buscarPorProximidade();
       return;
     }
     setFiltro(f);
@@ -434,6 +381,7 @@ export default function ClinicasListPage() {
                 <ClinicaCartao
                   clinica={c}
                   resumo={vitrine[c.id]}
+                  notaCarregada={notasCarregadas}
                   favorita={favoritas.includes(c.id)}
                   distanciaKm={filtro === 'proximas' ? distancias[c.id] : undefined}
                   onPick={() => handlePick(c)}
@@ -476,9 +424,10 @@ function Endereco({ clinica, distanciaKm }: { clinica: ClinicaModel; distanciaKm
 }
 
 /** Nota média das avaliações (ou "Sem avaliações"). */
-function Nota({ resumo }: { resumo: Resumo }) {
+function Nota({ resumo, carregada }: { resumo: Resumo; carregada: boolean }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
+  if (!carregada) return null;
   if (!resumo || resumo.nota == null || resumo.avaliacoes === 0) {
     return <span className="block text-sm text-ink-muted">{t('listaClinicas.semAvaliacoes')}</span>;
   }
@@ -501,6 +450,7 @@ function Nota({ resumo }: { resumo: Resumo }) {
 type CartaoProps = {
   clinica: ClinicaModel;
   resumo: Resumo;
+  notaCarregada: boolean;
   favorita: boolean;
   distanciaKm?: number;
   onPick: () => void;
@@ -511,7 +461,7 @@ type CartaoProps = {
  * Cartão da clínica (celular e computador): foto larga, coração de favoritar,
  * nome, nota e endereço. Os cartões de uma linha têm a mesma altura.
  */
-function ClinicaCartao({ clinica, resumo, favorita, distanciaKm, onPick, onFavoritar }: CartaoProps) {
+function ClinicaCartao({ clinica, resumo, notaCarregada, favorita, distanciaKm, onPick, onFavoritar }: CartaoProps) {
   const t = useT();
   const fotoUrl = clinica.capaUrl ?? clinica.logoUrl ?? null;
   return (
@@ -555,7 +505,7 @@ function ClinicaCartao({ clinica, resumo, favorita, distanciaKm, onPick, onFavor
           >
             {clinica.nomeComercial}
           </button>
-          <Nota resumo={resumo} />
+          <Nota resumo={resumo} carregada={notaCarregada} />
           <Endereco clinica={clinica} distanciaKm={distanciaKm} />
         </span>
         <ChevronRight

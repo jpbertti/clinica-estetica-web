@@ -771,8 +771,9 @@ const ptBR: Dict = {
   'listaClinicas.noAddress': 'Endereço não informado',
   'listaClinicas.geoUnsupported': 'Geolocalização não suportada neste dispositivo.',
   'listaClinicas.geoNoDistance': 'Não foi possível calcular distâncias (endereços sem localização).',
-  'listaClinicas.geoDenied': 'Permissão de localização negada.',
-  'listaClinicas.geoFail': 'Não foi possível obter sua localização.',
+  'listaClinicas.geoDenied': 'Sem permissão para usar sua localização. Libere a localização deste site no navegador e tente de novo.',
+  'listaClinicas.geoFail': 'Não conseguimos sua localização. Confira se a localização do aparelho está ligada e tente de novo.',
+  'listaClinicas.geoTimeout': 'A localização demorou para responder. Tente de novo.',
 
   // Comuns extras
   'comum.requiredField': 'Este campo é obrigatório',
