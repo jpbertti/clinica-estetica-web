@@ -23,6 +23,11 @@ CREATE FUNCTION pg_temp.visitante() RETURNS VOID LANGUAGE sql AS $$
     SELECT set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
     SELECT set_config('role', 'anon', true);
 $$;
+-- Limpa o JWT depois do RESET ROLE: com "anon" no JWT, a trava de clínica
+-- suspensa barraria reativar a clínica.
+CREATE FUNCTION pg_temp.sem_jwt() RETURNS VOID LANGUAGE sql AS $$
+    SELECT set_config('request.jwt.claims', '{}', true);
+$$;
 CREATE FUNCTION pg_temp.id(p TEXT) RETURNS UUID LANGUAGE sql STABLE AS $$
     SELECT v FROM _ctx WHERE k = p;
 $$;
@@ -84,6 +89,7 @@ SELECT pg_temp.ok('V4 clínica sem avaliações: total 0 e sem média',
     bool_and(total_avaliacoes = 0 AND nota_media IS NULL) IS NOT FALSE)
   FROM public.clinicas_vitrine() WHERE total_avaliacoes = 0;
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 
 -- Clínica inativa não aparece
 UPDATE public.clinicas SET ativo = false WHERE id = pg_temp.id('c1');
@@ -91,6 +97,7 @@ SELECT pg_temp.visitante();
 SELECT pg_temp.ok('V5 clínica inativa fica de fora',
     NOT EXISTS (SELECT 1 FROM public.clinicas_vitrine() WHERE clinica_id = pg_temp.id('c1')));
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 UPDATE public.clinicas SET ativo = true WHERE id = pg_temp.id('c1');
 
 -- ── favoritas ──────────────────────────────────────────────────────────────
@@ -105,12 +112,14 @@ EXCEPTION WHEN insufficient_privilege OR check_violation THEN
     PERFORM pg_temp.ok('V7 não favorita em nome de outra pessoa', true);
 END $$;
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 
 SELECT pg_temp.como(pg_temp.id('cli2'));
 SELECT pg_temp.ok('V8 outra pessoa não vê as favoritas de ninguém',
     (SELECT count(*) FROM public.clinicas_favoritas) = 0);
 DELETE FROM public.clinicas_favoritas WHERE cliente_id = pg_temp.id('cli1');
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 SELECT pg_temp.ok('V9 outra pessoa não apaga as favoritas de ninguém',
     EXISTS (SELECT 1 FROM public.clinicas_favoritas WHERE cliente_id = pg_temp.id('cli1')));
 
@@ -122,6 +131,7 @@ EXCEPTION WHEN insufficient_privilege THEN
     PERFORM pg_temp.ok('V10 visitante não lê favoritas', true);
 END $$;
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 
 -- Conta excluída: as favoritas saem junto
 UPDATE public.perfis SET ativo = false WHERE id = pg_temp.id('cli1');
@@ -135,6 +145,7 @@ DELETE FROM public.clinicas_favoritas WHERE clinica_id = pg_temp.id('c1');
 SELECT pg_temp.ok('V11 cliente desmarca a favorita',
     NOT EXISTS (SELECT 1 FROM public.clinicas_favoritas));
 RESET ROLE;
+SELECT pg_temp.sem_jwt();
 
 -- Resultado (o erro desfaz tudo)
 DO $$
