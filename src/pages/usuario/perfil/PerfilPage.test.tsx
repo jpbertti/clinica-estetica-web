@@ -1,0 +1,96 @@
+// Perfil da cliente: topo com folhas, dados lado a lado, "Editar dados" numa janela,
+// histórico em cartões, atalho do 2FA e excluir/sair separados em vermelho.
+import { screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+vi.mock('@/repositories/clients', () => ({ clientsRepo: { meusPedidosVinculo: vi.fn().mockResolvedValue([]) } }));
+vi.mock('@/hooks/usePwaInstall', () => ({ usePwaInstall: () => ({ canInstall: false, promptInstall: vi.fn() }) }));
+vi.mock('@/hooks/usePushNotifications', () => ({ usePushNotifications: () => ({ available: false }) }));
+vi.mock('@/features/auth/useSairDaConta', () => ({ useSairDaConta: () => vi.fn() }));
+vi.mock('@/features/lgpd/consent', () => ({ baixarMeusDados: vi.fn(), excluirMeusDados: vi.fn() }));
+
+import { useAuth } from '@/stores/auth';
+import PerfilPage from './PerfilPage';
+
+const updateProfile = vi.fn();
+
+function abrir() {
+  return abrirTela(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <PerfilPage />
+    </QueryClientProvider>,
+    { caminho: '/perfil' },
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  updateProfile.mockResolvedValue(undefined);
+  useAuth.setState({
+    userId: 'u1',
+    userNome: 'Ana Souza',
+    userEmail: 'ana@exemplo.com',
+    userTelefone: '11987654321',
+    userAvatarUrl: null,
+    userCriadoEm: '2026-01-10T12:00:00Z',
+    userTipo: 'cliente',
+    updateProfile,
+  } as never);
+});
+
+describe('perfil da cliente', () => {
+  it('topo com a imagem de folhas, nome e "Cliente desde" em destaque', () => {
+    const { container } = abrir();
+    expect(container.querySelector('source[srcset="/clinicas/fundo-computador.webp"]')).not.toBeNull();
+    expect(container.querySelector('img[src="/clinicas/fundo-celular.webp"]')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Ana Souza' })).toBeInTheDocument();
+    expect(screen.getByText(/Cliente desde/)).toBeInTheDocument();
+  });
+
+  it('informações pessoais: nome, e-mail e telefone, cada um com seu rótulo', () => {
+    abrir();
+    const dados = screen.getByText('E-mail').closest('dl')!;
+    expect(within(dados).getByText('ana@exemplo.com')).toBeInTheDocument();
+    expect(within(dados).getByText('(11) 98765-4321')).toBeInTheDocument();
+    expect(within(dados).getByText('Ana Souza')).toBeInTheDocument();
+  });
+
+  it('"Editar dados" salva só o que mudou', async () => {
+    const t = abrir();
+    await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
+    const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    const tel = within(janela).getByLabelText('Telefone');
+    await t.user.clear(tel);
+    await t.user.type(tel, '21912345678');
+    await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(updateProfile).toHaveBeenCalledWith({ telefone: '21912345678' });
+  });
+
+  it('"Editar dados": e-mail inválido não salva e avisa', async () => {
+    const t = abrir();
+    await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
+    const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    const email = within(janela).getByLabelText('E-mail');
+    await t.user.clear(email);
+    await t.user.type(email, 'ana@');
+    await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(within(janela).getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('atalho para a verificação em duas etapas em Conta e privacidade', async () => {
+    const t = abrir();
+    await t.user.click(screen.getByRole('button', { name: /Verificação em duas etapas/ }));
+    expect(t.onde()).toBe('/verificacao-duas-etapas');
+  });
+
+  it('excluir conta e sair ficam num cartão só deles', () => {
+    abrir();
+    const excluir = screen.getByRole('button', { name: /Excluir minha conta/ }).closest('ul')!;
+    expect(within(excluir).getAllByRole('button')).toHaveLength(2);
+    expect(within(excluir).getByRole('button', { name: /Sair da conta/ })).toBeInTheDocument();
+  });
+});

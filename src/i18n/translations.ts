@@ -484,6 +484,8 @@ const ptBR: Dict = {
   'appCliente.perfil.grpHistory': 'Seu histórico',
   'appCliente.perfil.grpApp': 'Aplicativo',
   'appCliente.perfil.grpAccount': 'Conta e privacidade',
+  'appCliente.perfil.subtitle': 'Gerencie seus dados, configurações e privacidade.',
+  'appCliente.perfil.editData': 'Editar dados',
   'profissional.rel.title': 'Meu desempenho',
   'profissional.rel.subtitle': 'Seus indicadores e relatórios detalhados',
   'profissional.rel.loading': 'Carregando indicadores...',
