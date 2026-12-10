@@ -8,6 +8,7 @@ interface FakeAuth {
   ready: boolean;
   isAuthenticated: boolean;
   recoveryMode: boolean;
+  mfaPendente?: boolean;
   tipo: Tipo | null;
   clinicas: number;
   clinicaAtivaId: string | null;
@@ -20,6 +21,7 @@ vi.mock('@/stores/auth', () => ({
     ready: auth.ready,
     isAuthenticated: auth.isAuthenticated,
     recoveryMode: auth.recoveryMode,
+    mfaPendente: !!auth.mfaPendente,
     isAdmin: () => auth.tipo === 'admin',
     isProfissional: () => auth.tipo === 'profissional',
     isSuperAdmin: () => auth.tipo === 'super_admin',
@@ -121,6 +123,20 @@ describe('RouteGuard', () => {
     expect(abrir('/login')).toBe('/clinicas');
     logado('super_admin');
     expect(abrir('/cadastro')).toBe('/super/clinicas');
+  });
+
+  it('2FA: senha certa e falta o código, só a tela do código abre', () => {
+    auth.mfaPendente = true;
+    expect(abrir('/admin')).toBe('/verificar-codigo');
+    expect(abrir('/login')).toBe('/verificar-codigo');
+    expect(abrir('/c/clinica-x')).toBe('/verificar-codigo');
+    expect(abrir('/verificar-codigo')).toBe('/verificar-codigo');
+  });
+
+  it('2FA: tela do código sem login pendente volta ao login; já logado vai para a home', () => {
+    expect(abrir('/verificar-codigo')).toBe('/login');
+    logado('admin');
+    expect(abrir('/verificar-codigo')).toBe('/admin');
   });
 
   it('equipe com mais de uma clínica e nenhuma ativa escolhe a clínica primeiro', () => {

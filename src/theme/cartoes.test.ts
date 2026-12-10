@@ -42,6 +42,7 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
   'components/ui/Toggle.tsx': 1, // bolinha do interruptor
   'pages/usuario/agenda/AgendaPage.tsx': 3, // pontos e setas do carrossel, sobre a foto
   'pages/usuario/agenda/DetalhesAgendamentoPage.tsx': 1, // selo de status sobre a foto
+  'pages/usuario/perfil/DuasEtapasPage.tsx': 1, // fundo do QR code: o app autenticador precisa do branco para ler
 };
 
 /** Telas ainda no visual antigo. Só pode encolher. */

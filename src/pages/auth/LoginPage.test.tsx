@@ -62,6 +62,15 @@ describe('login: campos', () => {
   });
 });
 
+describe('login: verificação em duas etapas', () => {
+  it('conta com 2FA: vai para a tela do código levando para onde voltar', async () => {
+    login.mockResolvedValue('codigo');
+    const t = await entrar('ana@x.com', 'segredo', { state: { from: '/c/bella/agendar', fromState: { servicoId: 's1' } } });
+    await waitFor(() => expect(t.onde()).toBe('/verificar-codigo'));
+    expect(t.estado()).toEqual({ from: '/c/bella/agendar', fromState: { servicoId: 's1' } });
+  });
+});
+
 describe('login: para onde vai', () => {
   it('cliente: lista de clínicas', async () => {
     const t = await entrar('ana@x.com', 'segredo');
