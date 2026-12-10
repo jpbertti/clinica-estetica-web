@@ -62,6 +62,13 @@ describe('login: campos', () => {
   });
 });
 
+describe('login: aviso de quem veio de uma tela que pede login', () => {
+  it('mostra o aviso no topo', async () => {
+    abrirTela(<LoginPage />, { state: { from: '/clinicas', aviso: 'Para acessar esse conteúdo, faça login.' } });
+    expect(screen.getByRole('status')).toHaveTextContent('Para acessar esse conteúdo, faça login.');
+  });
+});
+
 describe('login: verificação em duas etapas', () => {
   it('conta com 2FA: vai para a tela do código levando para onde voltar', async () => {
     login.mockResolvedValue('codigo');
