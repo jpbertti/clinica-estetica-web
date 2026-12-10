@@ -13,6 +13,7 @@ import {
   Info,
   KeyRound,
   Receipt,
+  ShieldCheck,
   Tag,
 } from 'lucide-react';
 import { useAppConfig } from '@/stores/appConfig';
@@ -79,6 +80,7 @@ export default function AdminConfiguracoesPage() {
           <MenuList grupo={t('configuracoes.grpAccount')}>
             <MenuItem icone={<Receipt />} titulo={t('configuracoes.scPlan')} descricao={t('configuracoes.scPlanSub')} onClick={() => navigate('/admin/assinatura')} />
             <MenuItem icone={<KeyRound />} titulo={t('profissional.perfil.changePassword')} descricao={t('configuracoes.scPasswordSub')} onClick={() => navigate('/alterar-senha')} />
+            <MenuItem icone={<ShieldCheck />} titulo={t('senha.doisFatores.title')} descricao={t('senha.doisFatores.menuDesc')} onClick={() => navigate('/verificacao-duas-etapas')} />
           </MenuList>
         </div>
       </div>

@@ -13,12 +13,18 @@ import { t } from '@/i18n';
 import type { TablesUpdate } from '@/types/database';
 import { AppError, unwrap } from '@/lib/appError';
 import { tipoDoErro } from '@/lib/errors';
+import { precisaCodigo, verificarCodigo } from '@/lib/mfa';
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
 interface AuthState {
   isAuthenticated: boolean;
   recoveryMode: boolean;
+  /**
+   * Senha certa, mas a pessoa ligou a verificação em duas etapas e ainda falta
+   * o código do app autenticador. Até digitar, o app só mostra /verificar-codigo.
+   */
+  mfaPendente: boolean;
   ready: boolean;
 
   userId: string | null;
@@ -41,7 +47,12 @@ interface AuthState {
   clearRecoveryMode: () => void;
   // `captchaToken`: token do Turnstile (hooks/useCaptcha). O Supabase Auth o
   // exige no login, cadastro e recuperação quando o CAPTCHA está ligado no painel.
-  login: (email: string, password: string, captchaToken?: string) => Promise<void>;
+  // Retorna 'codigo' quando a conta tem 2FA e falta o código do app autenticador.
+  login: (email: string, password: string, captchaToken?: string) => Promise<'ok' | 'codigo'>;
+  /** Confere o código de 6 dígitos do app autenticador e conclui a entrada. */
+  verificarCodigo2fa: (codigo: string) => Promise<void>;
+  /** Carrega perfil e clínicas e marca a sessão como autenticada (fim do login). */
+  concluirEntrada: (user?: User) => Promise<void>;
   register: (data: {
     nome: string;
     email: string;
@@ -80,6 +91,7 @@ interface AuthState {
 export const useAuth = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   recoveryMode: false,
+  mfaPendente: false,
   ready: false,
   userId: null,
   userNome: null,
@@ -95,7 +107,9 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     const { data } = await supabase.auth.getSession();
-    if (data.session) {
+    if (data.session && (await precisaCodigo().catch(() => false))) {
+      set({ mfaPendente: true });
+    } else if (data.session) {
       const ok = await get().refreshProfile(data.session.user);
       // Conta inativa/excluída → refreshProfile já deslogou; não autentica.
       if (ok) {
@@ -114,6 +128,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({
           isAuthenticated: false,
           recoveryMode: false,
+          mfaPendente: false,
           userId: null,
           userNome: null,
           userEmail: null,
@@ -140,6 +155,12 @@ export const useAuth = create<AuthState>((set, get) => ({
         const user = session.user;
         setTimeout(() => {
           void (async () => {
+            // Conta com 2FA e sessão só com a senha: espera o código do app.
+            if (await precisaCodigo().catch(() => false)) {
+              if (!get().mfaPendente) set({ mfaPendente: true, isAuthenticated: false });
+              return;
+            }
+            if (get().mfaPendente) set({ mfaPendente: false });
             // Em refresh de token do MESMO usuário, o perfil não mudou — só
             // garante o estado autenticado, sem refazer as queries.
             if (get().userId !== user.id) {
@@ -181,6 +202,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       await supabase.auth.signOut().catch((e) => captureError(e, { onde: 'auth.perfilInativo.signOut' }));
       set({
         isAuthenticated: false,
+        mfaPendente: false,
         userId: null,
         userNome: null,
         userEmail: null,
@@ -310,13 +332,27 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   login: async (email, password, captchaToken) => {
     const data = await unwrap(supabase.auth.signInWithPassword({ email, password, options: { captchaToken } }));
+    if (await precisaCodigo()) {
+      set({ mfaPendente: true });
+      return 'codigo';
+    }
+    await get().concluirEntrada(data.user ?? undefined);
+    return 'ok';
+  },
+
+  verificarCodigo2fa: async (codigo) => {
+    await verificarCodigo(codigo);
+    await get().concluirEntrada();
+  },
+
+  concluirEntrada: async (user) => {
     // refreshProfile bloqueia conta inativa/excluída (desloga e retorna false).
-    const ok = await get().refreshProfile(data.user ?? undefined);
+    const ok = await get().refreshProfile(user);
     if (!ok) {
       throw new Error(t('erro.semConta'));
     }
     await get().refreshClinicas();
-    set({ isAuthenticated: true });
+    set({ isAuthenticated: true, mfaPendente: false });
     track('login', { tipo: get().userTipo });
     // Boas-vindas do Lembrê (uma vez só; best-effort) — mensagem por papel.
     {
@@ -385,6 +421,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({
       isAuthenticated: false,
       recoveryMode: false,
+      mfaPendente: false,
       userId: null,
       userNome: null,
       userEmail: null,

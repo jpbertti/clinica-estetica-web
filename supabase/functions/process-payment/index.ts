@@ -40,6 +40,7 @@ import {
 } from '../_shared/asaas.ts';
 import { processarPagamento } from './handler.ts';
 import { comCors } from '../_shared/http.ts';
+import { usuarioVerificado } from '../_shared/mfa.ts';
 
 Deno.serve(comCors((req: Request) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -50,7 +51,8 @@ Deno.serve(comCors((req: Request) => {
   const svc = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   return processarPagamento(req, {
-    usuario: async () => (await asUser.auth.getUser()).data?.user ?? null,
+    // Quem ativou o 2FA e só mandou a senha (aal1) conta como sem login.
+    usuario: async () => usuarioVerificado((await asUser.auth.getUser()).data?.user ?? null, req.headers.get('Authorization')),
     svc,
     asaas: { cancelPayment, createPayment, findOrCreateCustomer, getPayment, isPaidStatus },
   });

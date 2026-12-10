@@ -4047,6 +4047,7 @@ export type Database = {
           ultimo_agendamento: string
         }[]
       }
+      mfa_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       meus_pedidos_vinculo: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4233,6 +4234,7 @@ export type Database = {
       }
       super_admin_clientes: { Args: { p_busca?: string }; Returns: Json }
       super_admin_dashboard: { Args: { p_desde?: string }; Returns: Json }
+      super_remover_2fa: { Args: { p_usuario: string }; Returns: number }
       update_clinic_address: {
         Args: {
           p_cidade: string

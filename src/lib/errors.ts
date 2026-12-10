@@ -30,6 +30,7 @@ export type TipoErro =
   | 'senhaFraca'
   | 'captcha'
   | 'mesmaSenha'
+  | 'codigo2fa'
   | 'humano'
   | 'tecnico';
 
@@ -53,6 +54,7 @@ const CHAVE: Partial<Record<TipoErro, string>> = {
   senhaFraca: 'erro.senhaFraca',
   captcha: 'erro.captcha',
   mesmaSenha: 'senha.mustDifferPrev',
+  codigo2fa: 'erro.codigo2fa',
 };
 
 // Sinais de mensagem feita para desenvolvedor, não para quem usa o app.
@@ -96,6 +98,10 @@ export function tipoDoErro(e: unknown): TipoErro {
   // Antes de senhaFraca: "New password should be different..." também tem "password should be".
   if (code === 'same_password' || m.includes('different from the old password')) return 'mesmaSenha';
   if (m.includes('password should be') || code === 'weak_password') return 'senhaFraca';
+  // Código do app autenticador errado ou vencido (verificação em duas etapas).
+  if (code.startsWith('mfa_verification') || code === 'mfa_challenge_expired' || m.includes('invalid totp')) {
+    return 'codigo2fa';
+  }
   if (code === 'captcha_failed' || m.includes('captcha')) return 'captcha';
   if (status === 429 || m.includes('rate limit') || m.includes('for security purposes, you can only request')) {
     return 'limite';

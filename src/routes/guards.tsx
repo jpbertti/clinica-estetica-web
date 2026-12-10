@@ -7,6 +7,7 @@ import { useAuth } from '@/stores/auth';
  *
  * Regras:
  * - Recovery mode → /redefinir-senha
+ * - Falta o código do 2FA (mfaPendente) → só /verificar-codigo
  * - Não autenticado → /login (exceto rotas públicas)
  * - Autenticado em rota de login → home conforme papel:
  *   - super_admin → /super/clinicas
@@ -24,6 +25,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     ready,
     isAuthenticated,
     recoveryMode,
+    mfaPendente,
     isAdmin,
     isProfissional,
     isSuperAdmin,
@@ -39,7 +41,16 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     return <Navigate to="/redefinir-senha" replace />;
   }
 
+  // Senha certa, falta o código do app autenticador: nada além da tela do código.
+  if (mfaPendente) {
+    return path === '/verificar-codigo' ? <>{children}</> : <Navigate to="/verificar-codigo" replace />;
+  }
+  if (path === '/verificar-codigo' && !isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
   const isAuthRoute =
+    path === '/verificar-codigo' ||
     path === '/login' ||
     path === '/cadastro' ||
     path === '/cadastro-clinica' ||

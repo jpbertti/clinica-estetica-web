@@ -69,6 +69,7 @@ export const router = createBrowserRouter([
   { path: '/cadastro-clinica', element: guardedLazy(() => import('@/pages/auth/CadastroClinicaPage')) },
   { path: '/esqueci-senha', element: guardedLazy(() => import('@/pages/auth/EsqueciSenhaPage')) },
   { path: '/redefinir-senha', element: guardedLazy(() => import('@/pages/auth/RedefinirSenhaPage')) },
+  { path: '/verificar-codigo', element: guardedLazy(() => import('@/pages/auth/VerificarCodigoPage')) },
 
   // Páginas legais (públicas, sem guarda — acessíveis logado ou não)
   { path: '/privacidade', element: lazyPage(() => import('@/pages/legal/PoliticaPrivacidadePage')) },
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
       { path: '/historico-avaliacoes', element: lazyPage(() => import('@/pages/usuario/perfil/HistoricoAvaliacoesPage')) },
       { path: '/ajuda-suporte', element: lazyPage(() => import('@/pages/usuario/perfil/AjudaSuportePage')) },
       { path: '/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
+      { path: '/verificacao-duas-etapas', element: lazyPage(() => import('@/pages/usuario/perfil/DuasEtapasPage')) },
       { path: '/detalhes-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/DetalhesAgendamentoPage')) },
       { path: '/checkout', element: lazyPage(() => import('@/pages/usuario/agenda/CheckoutPage')) },
       { path: '/minha-ficha/:fichaId', element: lazyPage(() => import('@/pages/usuario/agenda/ClienteFichaPage')) },
@@ -211,6 +213,7 @@ export const router = createBrowserRouter([
       { path: '/profissional/perfil', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalPerfilPage')) },
       { path: '/profissional/gerenciar-agenda', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalConfigAgendaPage')) },
       { path: '/profissional/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
+      { path: '/profissional/verificacao-duas-etapas', element: lazyPage(() => import('@/pages/usuario/perfil/DuasEtapasPage')) },
       { path: '/profissional/clientes/:id', element: lazyPage(() => import('@/pages/admin/clientes/AdminDetalhesClientePage')) },
       { path: '/profissional/clientes/:id/anamnese/:fichaId', element: lazyPage(() => import('@/pages/admin/clientes/AnamneseFichaPage')) },
       { path: '/profissional/modelos-ficha', element: lazyPage(() => import('@/pages/admin/modelos/ModelosFichaPage')) },

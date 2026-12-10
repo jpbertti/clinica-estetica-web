@@ -219,6 +219,14 @@ export const clinicasRepo = {
       .eq('clinica_id', clinicaId));
   },
 
+  /**
+   * Super admin: desliga a verificação em duas etapas de alguém que perdeu o
+   * celular. Devolve quantos fatores foram apagados (0 = não tinha).
+   */
+  async removerDoisFatores(usuarioId: string): Promise<number> {
+    return (await unwrap(supabase.rpc('super_remover_2fa', { p_usuario: usuarioId }))) ?? 0;
+  },
+
   /** Lista vínculos de profissionais/admins/parceiros de uma clínica. */
   async listMembersOf(clinicaId: string): Promise<
     Array<{
