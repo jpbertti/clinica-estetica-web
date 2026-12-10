@@ -17,6 +17,18 @@ vi.mock('@/components/common/PedidosVinculoCard', () => ({ PedidosVinculoCard: (
 import { useAuth } from '@/stores/auth';
 import ClinicasListPage from './ClinicasListPage';
 
+// O jsdom do Vitest não traz localStorage: um em memória basta.
+const guardado = new Map<string, string>();
+Object.defineProperty(window, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (k: string) => guardado.get(k) ?? null,
+    setItem: (k: string, v: string) => void guardado.set(k, v),
+    removeItem: (k: string) => void guardado.delete(k),
+    clear: () => guardado.clear(),
+  },
+});
+
 const clinica = (id: string, nome: string, cidade: string) => ({
   id, slug: id, nomeComercial: nome, cidade, uf: 'SP', endereco: null, descricao: null, capaUrl: null, logoUrl: null,
 });
@@ -35,6 +47,7 @@ const nomes = () => screen.getAllByRole('article').map((a) => within(a).getAllBy
 
 beforeEach(() => {
   vi.clearAllMocks();
+  guardado.clear();
   repo.listAtivas.mockResolvedValue([
     clinica('a', 'Studio Áurea', 'Belo Horizonte'),
     clinica('b', 'Clínica Bella', 'São Paulo'),
@@ -66,6 +79,39 @@ describe('lista de clínicas', () => {
     expect(screen.getByText('(40 avaliações)')).toBeInTheDocument();
     expect(screen.getByText('(1 avaliação)')).toBeInTheDocument();
     expect(screen.getAllByText('Sem avaliações')).toHaveLength(1);
+  });
+
+  it('notas que não carregaram: não diz "Sem avaliações" (a clínica pode ter)', async () => {
+    repo.vitrine.mockRejectedValue(new Error('function clinicas_vitrine does not exist'));
+    abrir();
+    expect(await screen.findByText('3 clínicas')).toBeInTheDocument();
+    await waitFor(() => expect(repo.vitrine).toHaveBeenCalled());
+    expect(screen.queryByText('Sem avaliações')).not.toBeInTheDocument();
+    expect(screen.queryByText('(40 avaliações)')).not.toBeInTheDocument();
+  });
+
+  it('mais próximas: usa a localização rápida (sem GPS) e ordena pela distância', async () => {
+    // Endereços já conhecidos no navegador: sem ir à rede.
+    localStorage.setItem('lembre:geo:v2', JSON.stringify({
+      'Belo Horizonte, SP, Brasil': { lat: -19.92, lng: -43.94 },
+      'São Paulo, SP, Brasil': { lat: -23.55, lng: -46.63 },
+      'Rio de Janeiro, SP, Brasil': { lat: -22.91, lng: -43.17 },
+    }));
+    const opcoes: PositionOptions[] = [];
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: PositionCallback, _e: PositionErrorCallback, o: PositionOptions) => {
+          opcoes.push(o);
+          ok({ coords: { latitude: -23.56, longitude: -46.65 } } as GeolocationPosition);
+        },
+      },
+    });
+    const t = abrir();
+    await screen.findByText('3 clínicas');
+    await t.user.click(screen.getByRole('button', { name: /Mais próximas/ }));
+    await waitFor(() => expect(nomes()).toEqual(['Clínica Bella', 'Renova', 'Studio Áurea']));
+    expect(opcoes[0].enableHighAccuracy).toBe(false);
   });
 
   it('busca pelo serviço, sem acento', async () => {

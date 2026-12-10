@@ -716,8 +716,9 @@ const enUS: Dict = {
   'listaClinicas.noAddress': 'Address not provided',
   'listaClinicas.geoUnsupported': 'Geolocation is not supported on this device.',
   'listaClinicas.geoNoDistance': 'Could not calculate distances (addresses without location).',
-  'listaClinicas.geoDenied': 'Location permission denied.',
-  'listaClinicas.geoFail': 'Could not get your location.',
+  'listaClinicas.geoDenied': 'No permission to use your location. Allow location for this site in your browser and try again.',
+  'listaClinicas.geoFail': "We couldn't get your location. Check that your device's location is on and try again.",
+  'listaClinicas.geoTimeout': 'Getting your location took too long. Please try again.',
 
   'comum.requiredField': 'This field is required',
   'comum.invalidEmail': 'Invalid email',
