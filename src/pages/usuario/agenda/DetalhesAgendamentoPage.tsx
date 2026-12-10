@@ -347,7 +347,7 @@ export default function DetalhesAgendamentoPage() {
 
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100dvh-7rem)] bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-3xl pb-10 pt-6">
+      <div className="gutter mx-auto w-full max-w-6xl pb-10 pt-6">
         <PageHeader back title={t('agendamentoDetalhe.header')} className="mb-0" />
 
         <div className="space-y-8 py-6">

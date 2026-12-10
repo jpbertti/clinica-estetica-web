@@ -155,7 +155,7 @@ export default function AgendaPage() {
   const grupos = tab === 'proximos' ? gruposProximos : gruposHistorico;
 
   return (
-    <div className="mx-auto w-full max-w-[44rem] pb-10">
+    <div className="mx-auto w-full max-w-6xl pb-10">
       <PageHeader back={() => navigate('/inicio')} title={t('appCliente.agenda.title')} />
 
       <Tabs<Tab>

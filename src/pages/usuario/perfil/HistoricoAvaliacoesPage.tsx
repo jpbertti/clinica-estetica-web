@@ -56,7 +56,7 @@ export default function HistoricoAvaliacoesPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         <PageHeader back title={t('appCliente.aval.title')} className="mb-0" />
 
         <div className="py-6">

@@ -194,7 +194,7 @@ export default function PerfilPage() {
     <div
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
-      <div className="mx-auto w-full max-w-3xl pb-16">
+      <div className="mx-auto w-full max-w-6xl pb-16">
         <div className="gutter pt-6">
           <PageHeader back={() => navigate('/inicio')} title={t('appCliente.perfil.title')} className="mb-0" />
         </div>

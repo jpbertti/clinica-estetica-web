@@ -144,6 +144,7 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
 - Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
+- **Largura das telas do cliente:** todas com a mesma largura da lista de clínicas, `mx-auto w-full max-w-6xl` (1152px, o mesmo limite do `AppShell`). Nada de coluna estreita (`max-w-3xl`, `max-w-[44rem]`) no contêiner da página nem na barra fixa de baixo dos fluxos. O teste `src/theme/cliente-largura.test.ts` cobra.
 
 ## Navegação
 

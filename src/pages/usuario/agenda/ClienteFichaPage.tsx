@@ -96,7 +96,7 @@ export default function ClienteFichaPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         <PageHeader back title={titulo} className="mb-0" />
 
         {loading ? (
@@ -144,7 +144,7 @@ export default function ClienteFichaPage() {
       {ficha && !loading && (
         <StickyActionBar stack>
           {/* Mesma largura da coluna do conteúdo. */}
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:px-6 lg:px-8">
             {editing ? (
               <>
                 <Button size="lg" className="w-full" loading={saving} onClick={handleSave}>
