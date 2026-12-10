@@ -333,7 +333,9 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
 Linha com ícone, nome, descrição e seta que abre outra tela: perfil da cliente e da profissional, relatórios, configurações, meus termos, minhas fotos. Vale para admin, profissional e cliente.
 
 - **Só `MenuList` + `MenuItem`** (`components/ui/MenuList.tsx`). Nunca montar essa linha à mão nem criar `ActionItem`, `ActionCard` ou `ShortcutCard`.
-- **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos nem grade de cartões.
+- **Um cartão só** por grupo, itens separados por fio. Nada de cartões soltos.
+- **Grade de cartõezinhos** só com `MenuList variante="grade"`: o grupo vira título dentro de um cartão e cada item é um cartãozinho de fundo creme claro (1 coluna no celular, 2 no tablet, 3 no computador; o último completa a linha). Uso: "Seu histórico" no perfil da cliente.
+- **Excluir conta e sair** no perfil da cliente: `MenuList variante="perigo"`, cartão de borda vermelha separado, depois de todos os grupos.
 - **Ícone** num círculo verde claro de 40px. Em lista de registros com foto (Minhas fotos), a foto entra no círculo.
 - **Nome** em Playfair verde `font-display text-base font-bold`, **descrição** em Inter cinza `text-sm`.
 - **Seta dourada** (`text-accent`) em todo item. Só o item de perigo (sair, excluir conta) fica todo vermelho: ícone, nome e seta.

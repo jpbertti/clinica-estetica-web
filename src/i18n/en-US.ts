@@ -444,6 +444,8 @@ const enUS: Dict = {
   'appCliente.perfil.grpHistory': 'Your history',
   'appCliente.perfil.grpApp': 'App',
   'appCliente.perfil.grpAccount': 'Account and privacy',
+  'appCliente.perfil.subtitle': 'Manage your details, settings and privacy.',
+  'appCliente.perfil.editData': 'Edit details',
   'profissional.rel.title': 'My Performance',
   'profissional.rel.subtitle': 'Your indicators and detailed reports',
   'profissional.rel.loading': 'Loading indicators...',
