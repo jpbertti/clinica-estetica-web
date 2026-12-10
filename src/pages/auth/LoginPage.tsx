@@ -10,6 +10,7 @@ import { useT } from '@/i18n';
 import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import { destinoAposLogin } from '@/lib/destinoAposLogin';
 import type { EstadoLogin } from '@/types/navegacao';
 
 type Erros = Partial<Record<'email' | 'senha', string>>;
@@ -22,9 +23,6 @@ export default function LoginPage() {
   const from = (location.state as EstadoLogin | null)?.from;
   const fromState = (location.state as EstadoLogin | null)?.fromState;
   const login = useAuth((s) => s.login);
-  const isAdmin = useAuth((s) => s.isAdmin);
-  const isProfissional = useAuth((s) => s.isProfissional);
-  const isSuperAdmin = useAuth((s) => s.isSuperAdmin);
   const t = useT();
   const captcha = useCaptcha();
 
@@ -52,31 +50,14 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await login(email.trim(), password, captcha.usar());
-      // Decide a home pelo papel + vínculos. Se `perfis.tipo` ainda for 'cliente'
-      // mas o usuário tem vínculo em `profissional_clinicas`, tratamos como
-      // admin/profissional pra evitar travar fora da área correta.
-      const st = useAuth.getState();
-      const acessos = st.clinicasAcessiveis;
-      const hasAdminLink = acessos.some((a) => a.papel === 'admin');
-      const hasProfLink = acessos.length > 0;
-      if (isSuperAdmin()) {
-        navigate('/super/clinicas', { replace: true });
-      } else if (isAdmin() || hasAdminLink) {
-        const target =
-          acessos.length > 1 && !st.clinicaAtivaId ? '/escolher-clinica' : '/admin';
-        navigate(target, { replace: true });
-      } else if (isProfissional() || hasProfLink) {
-        const target =
-          acessos.length > 1 && !st.clinicaAtivaId
-            ? '/escolher-clinica'
-            : '/profissional/agenda';
-        navigate(target, { replace: true });
-      } else {
-        // Cliente: se veio de uma tela específica, retorna pra ela; senão, a
-        // lista de clínicas (a raiz `/` agora é a landing pública).
-        navigate(from ?? '/clinicas', { replace: true, state: fromState });
+      const etapa = await login(email.trim(), password, captcha.usar());
+      if (etapa === 'codigo') {
+        // Conta com verificação em duas etapas: falta o código do app autenticador.
+        navigate('/verificar-codigo', { replace: true, state: { from, fromState } });
+        return;
       }
+      const destino = destinoAposLogin(from);
+      navigate(destino, { replace: true, state: destino === from ? fromState : undefined });
     } catch (err) {
       const raw = lerErro(err).msg.toLowerCase();
       const friendly =

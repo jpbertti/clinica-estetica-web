@@ -55,6 +55,8 @@ describe('tipoDoErro', () => {
     [{ message: 'Password should be at least 6 characters.' }, 'senhaFraca'],
     [{ message: 'captcha protection: request disallowed (invalid-input-response)', code: 'captcha_failed', status: 400 }, 'captcha'],
     [{ message: 'New password should be different from the old password.', code: 'same_password', status: 422 }, 'mesmaSenha'],
+    [{ message: 'Invalid TOTP code entered', code: 'mfa_verification_failed', status: 422 }, 'codigo2fa'],
+    [{ message: 'Challenge has expired', code: 'mfa_challenge_expired', status: 422 }, 'codigo2fa'],
     [{ message: 'For security purposes, you can only request this after 42 seconds.' }, 'limite'],
     [{ message: 'Email rate limit exceeded' }, 'limite'],
     [{ code: 'P0001', message: 'Horário indisponível para este profissional.' }, 'humano'],

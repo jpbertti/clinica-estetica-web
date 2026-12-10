@@ -24,6 +24,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { cancelarNota, consultarNota, criarNota, emitirAgora, findOrCreateCustomer } from '../_shared/asaas.ts';
 import { processarNfse } from './handler.ts';
 import { comCors } from '../_shared/http.ts';
+import { usuarioVerificado } from '../_shared/mfa.ts';
 
 Deno.serve(comCors((req: Request) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -33,7 +34,8 @@ Deno.serve(comCors((req: Request) => {
   const svc = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   return processarNfse(req, {
-    usuario: async () => (await asUser.auth.getUser()).data?.user ?? null,
+    // Quem ativou o 2FA e só mandou a senha (aal1) conta como sem login.
+    usuario: async () => usuarioVerificado((await asUser.auth.getUser()).data?.user ?? null, req.headers.get('Authorization')),
     svc,
     asaas: { cancelarNota, consultarNota, criarNota, emitirAgora, findOrCreateCustomer },
   });

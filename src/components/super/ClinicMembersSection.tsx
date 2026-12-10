@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import {
   Plus,
   Search,
+  ShieldOff,
   Trash2,
   UserPlus,
   Users,
@@ -39,6 +40,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [toRemove, setToRemove] = useState<Member | null>(null);
+  const [tirar2fa, setTirar2fa] = useState<Member | null>(null);
 
   const load = useEvento(async () => {
     setLoading(true);
@@ -80,6 +82,17 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       load();
     } catch (e) {
       toast.error(humanizeError(e, t('superClinicas.unlinkError')));
+    }
+  };
+
+  const handleRemover2fa = async () => {
+    if (!tirar2fa) return;
+    try {
+      const n = await clinicasRepo.removerDoisFatores(tirar2fa.profissionalId);
+      toast.success(n > 0 ? `${tirar2fa.nome}: ${t('superClinicas.remove2faDone')}` : `${tirar2fa.nome}: ${t('superClinicas.remove2faNone')}`);
+      setTirar2fa(null);
+    } catch (e) {
+      toast.error(humanizeError(e, t('superClinicas.remove2faError')));
     }
   };
 
@@ -134,6 +147,15 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
                   </div>
                   <button
                     type="button"
+                    onClick={() => setTirar2fa(m)}
+                    className="icon-btn shrink-0"
+                    aria-label={`${t('superClinicas.remove2fa')}: ${m.nome}`}
+                    title={t('superClinicas.remove2fa')}
+                  >
+                    <ShieldOff className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setToRemove(m)}
                     className="icon-btn shrink-0 text-status-error hover:text-status-error"
                     aria-label={`${t('superClinicas.unlinkTitle')}: ${m.nome}`}
@@ -165,6 +187,16 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         title={t('superClinicas.unlinkConfirmTitle')}
         message={`${toRemove?.nome ?? ''} ${t('superClinicas.unlinkConfirmMsg')}`}
         confirmLabel={t('superClinicas.unlink')}
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        open={!!tirar2fa}
+        onCancel={() => setTirar2fa(null)}
+        onConfirm={handleRemover2fa}
+        title={t('superClinicas.remove2faTitle')}
+        message={`${tirar2fa?.nome ?? ''} ${t('superClinicas.remove2faMsg')}`}
+        confirmLabel={t('superClinicas.remove2fa')}
         variant="danger"
       />
     </>

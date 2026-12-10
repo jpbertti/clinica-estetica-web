@@ -2,6 +2,7 @@
 // confere o usuário e lê o corpo antes de entregar para a regra.
 import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { fail, lerCorpo, preflight } from './http.ts';
+import { usuarioVerificado } from './mfa.ts';
 
 export interface Contexto<C extends object> {
   req: Request;
@@ -38,7 +39,8 @@ export function withAuth<C extends object>(
     if (cedo) return cedo;
     const { asUser, svc } = clientes(req);
     const { data } = await asUser.auth.getUser();
-    const user = data?.user;
+    // Quem ativou o 2FA e só mandou a senha (aal1) conta como sem login.
+    const user = usuarioVerificado(data?.user, req.headers.get('Authorization'));
     if (!user) return fail('unauthorized');
     const corpo = await lerCorpo<C>(req);
     if (!corpo) return fail('invalid_json');

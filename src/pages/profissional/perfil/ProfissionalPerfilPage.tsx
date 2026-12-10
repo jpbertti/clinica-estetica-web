@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   Lock,
+  ShieldCheck,
   Utensils,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
@@ -202,6 +203,12 @@ export default function ProfissionalPerfilPage() {
               titulo={t('profissional.perfil.changePassword')}
               descricao={t('profissional.perfil.changePasswordDesc')}
               onClick={() => navigate('/profissional/alterar-senha')}
+            />
+            <MenuItem
+              icone={<ShieldCheck />}
+              titulo={t('senha.doisFatores.title')}
+              descricao={t('senha.doisFatores.menuDesc')}
+              onClick={() => navigate('/profissional/verificacao-duas-etapas')}
             />
             <MenuItem
               perigo
