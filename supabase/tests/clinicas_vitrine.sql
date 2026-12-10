@@ -58,8 +58,10 @@ BEGIN
     -- Começa sem avaliações na clínica e dá duas notas: 5 e 4 (média 4,5).
     DELETE FROM public.avaliacoes WHERE clinica_id = c1;
     FOR i IN 1..2 LOOP
-        INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
-        VALUES (c1, cli1, p1, s1, now() - (i * 30 || ' days')::interval + (i || ' hours')::interval, 100, 'concluido')
+        -- Atendimento já feito: criado antes da data (a regra só barra marcar no passado).
+        INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status, criado_em)
+        VALUES (c1, cli1, p1, s1, now() - (i * 30 || ' days')::interval + (i || ' hours')::interval, 100, 'concluido',
+                now() - (i * 30 + 1 || ' days')::interval)
         RETURNING id INTO ag;
         INSERT INTO public.avaliacoes (agendamento_id, clinica_id, cliente_id, profissional_id, nota, comentario)
         VALUES (ag, c1, cli1, p1, 6 - i, 'comentário privado');
