@@ -11,7 +11,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {
@@ -19,15 +19,20 @@ export default defineConfig({
     host: true,
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Separa bibliotecas grandes em chunks de vendor com cache próprio —
+        // Separa bibliotecas grandes em chunks de vendor com cache próprio:
         // não recarregam quando só o código da aplicação muda.
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-supabase': ['@supabase/supabase-js'],
-          // Sentry e PostHog ficam fora: são baixados sob demanda depois da carga
-          // (src/lib/monitoring.ts e analytics.ts).
+        // Sentry e PostHog ficam fora: são baixados sob demanda depois da carga
+        // (src/lib/monitoring.ts e analytics.ts).
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/]/,
+            },
+            { name: 'vendor-supabase', test: /[\\/]node_modules[\\/]@supabase[\\/]/ },
+          ],
         },
       },
     },
