@@ -299,7 +299,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-3xl flex-1 pt-6">
+      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
         {noFluxo && <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />}
         <PageHeader back fit title={t('checkout.header')} className="mb-0" />
@@ -472,7 +472,7 @@ export default function CheckoutPage() {
       {!pixData && !cartaoData && (
         <StickyActionBar stack>
           {/* Mesma largura da coluna do conteúdo. */}
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:px-6 lg:px-8">
             <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
               {gatewayAtivo ? t('checkout.secure') : simuladoPermitido ? t('checkout.simulated') : t('checkout.unavailable')}

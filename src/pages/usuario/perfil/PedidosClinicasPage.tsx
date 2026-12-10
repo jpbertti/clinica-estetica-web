@@ -21,7 +21,7 @@ export default function PedidosClinicasPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/perfil')} title={t('pedidosVinculo.title')} />
       <p className="mb-6 flex items-start gap-2 text-sm text-ink-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
