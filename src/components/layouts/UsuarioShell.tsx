@@ -4,6 +4,7 @@ import { Building2, CalendarDays, LogIn, SearchX, User, WifiOff } from 'lucide-r
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
+import { clinicasRepo } from '@/repositories/clinicas';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
@@ -40,7 +41,8 @@ export function UsuarioShell() {
   const t = useT();
   const params = useParams<{ slug?: string }>();
   const isAuthenticated = useAuth((s) => s.isAuthenticated);
-  const { setFromSlug, id: clinicaId, status, slugPedido } = useClinicSelection();
+  const userId = useAuth((s) => s.userId);
+  const { setFromSlug, id: clinicaId, slug: slugAtual, status, slugPedido } = useClinicSelection();
   const { loadConfig, clinicaId: configClinicaId } = useAppConfig();
   // Tour guiado: abre com ?guia=1 ("Tour guiado" em Ajuda e suporte).
   const [busca, setBusca] = useSearchParams();
@@ -57,6 +59,13 @@ export function UsuarioShell() {
       setFromSlug(params.slug);
     }
   }, [params.slug, setFromSlug]);
+
+  // Abriu a página de uma clínica: ela entra nas promoções da cliente.
+  useEffect(() => {
+    if (userId && params.slug && clinicaId && slugAtual === params.slug) {
+      void clinicasRepo.registrarVisita(userId, clinicaId);
+    }
+  }, [userId, params.slug, clinicaId, slugAtual]);
 
   // Sincroniza appConfig com a clínica selecionada.
   // Só reage à troca de clínica; a config que já está carregada é lida na hora.

@@ -440,6 +440,8 @@ export interface PromotionModel {
   // Populated joins (when available)
   servico?: ServiceModel | null;
   pacote?: PacoteTemplateModel | null;
+  /** Clínica da promoção (na lista da cliente, que junta várias clínicas). */
+  clinica?: { id: string; slug: string; nome: string } | null;
 }
 
 export interface ProductModel {

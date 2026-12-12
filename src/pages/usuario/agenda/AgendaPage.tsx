@@ -1,7 +1,7 @@
 // Meus agendamentos da cliente. Molde da agenda do admin (DESIGN.md › Agenda):
 // abas Próximos · Histórico, cada dia com sobretítulo + data em Playfair e os
 // atendimentos do dia numa lista de cartão único, horário em .num à esquerda.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +16,6 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
-import { useClinicSelection } from '@/stores/clinicSelection';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
 import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/models';
@@ -86,9 +85,6 @@ export default function AgendaPage() {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const { userId, isAdmin, isProfissional } = useAuth();
-  const clinicaId = useClinicSelection((s) => s.id);
-  const slug = useClinicSelection((s) => s.slug);
-  const prefix = slug ? `/c/${slug}` : '';
   const [tab, setTab] = useState<Tab>('proximos');
   const [avaliacao, setAvaliacao] = useState<EvaluationModel | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -111,10 +107,12 @@ export default function AgendaPage() {
   const upcoming = agendaData?.upcoming ?? EMPTY_APPTS;
   const history = agendaData?.history ?? EMPTY_APPTS;
 
+  // Promoções das clínicas da cliente: agendamento futuro, favoritas, já
+  // atendidas e visitadas (nessa ordem). Erro aqui só esconde a seção.
   const { data: promocoes = EMPTY_PROMOS } = useQuery({
-    queryKey: ['cliente', 'promocoes', clinicaId],
-    enabled: !!clinicaId,
-    queryFn: () => promotionsRepo.listActive(clinicaId as string),
+    queryKey: ['cliente', 'promocoes', userId],
+    enabled: !!userId,
+    queryFn: () => promotionsRepo.listParaCliente(),
   });
 
   // Recarrega ao voltar para a tela: depois de avaliar, a linha já mostra "Atendimento avaliado".
@@ -129,13 +127,6 @@ export default function AgendaPage() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refetch]);
-
-  // Carrossel de promoções gira a cada 5 s.
-  useEffect(() => {
-    if (promocoes.length <= 1) return;
-    const id = window.setInterval(() => setOferta((c) => (c + 1) % promocoes.length), 5000);
-    return () => window.clearInterval(id);
-  }, [promocoes.length]);
 
   const updateStatus = async (id: string, status: 'concluido' | 'ausente') => {
     setUpdating(id);
@@ -202,12 +193,16 @@ export default function AgendaPage() {
         {promocoes.length > 0 && (
           <section className="mt-12">
             <p className="eyebrow">{t('appCliente.agenda.offerEyebrow')}</p>
-            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.agenda.specialOffer')}</h2>
+            <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">
+              {promocoes.length > 1 ? t('appCliente.agenda.specialOffers') : t('appCliente.agenda.specialOffer')}
+            </h2>
             <Carrossel
               promos={promocoes}
               atual={oferta}
               onChange={setOferta}
               onSelect={(p) => {
+                // Abre na clínica da promoção (pode não ser a escolhida por último).
+                const prefix = p.clinica?.slug ? `/c/${p.clinica.slug}` : '';
                 if (p.servicoId && p.servico) {
                   navigate(`${prefix}/servico-detalhes`, { state: { service: p.servico } });
                 } else if (p.pacoteId && p.pacote) {
@@ -354,9 +349,22 @@ function LinhaInfo({ icone, texto }: { icone: React.ReactElement<{ className?: s
 
 /* =============== Promoções =============== */
 
+/** Tempo de cada banner na tela antes de passar para o próximo. */
+export const TEMPO_BANNER_MS = 5000;
+
+function prefereMenosMovimento() {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Banners das promoções, um por vez. Embaixo: a barra mostra quantos são e em
+ * qual está; os pontos levam direto a cada um; as setas passam. Gira sozinho
+ * (pausa com o ponteiro ou o foco em cima, e não gira com "reduzir movimento");
+ * no celular também passa arrastando para o lado.
+ */
 function Carrossel({
   promos,
-  atual,
+  atual: atualBruto,
   onChange,
   onSelect,
 }: {
@@ -366,13 +374,50 @@ function Carrossel({
   onSelect: (p: PromotionModel) => void;
 }) {
   const t = useT();
+  const total = promos.length;
+  const atual = total ? atualBruto % total : 0;
   const item = promos[atual];
+  const varios = total > 1;
+  const [pausado, setPausado] = useState(false);
+  const toqueX = useRef<number | null>(null);
+
+  const ir = (i: number) => onChange((i + total) % total);
+
+  // Gira sozinho; recomeça a contagem a cada troca (inclusive manual).
+  useEffect(() => {
+    if (!varios || pausado || prefereMenosMovimento()) return;
+    const id = window.setTimeout(() => onChange((atual + 1) % total), TEMPO_BANNER_MS);
+    return () => window.clearTimeout(id);
+  }, [atual, total, varios, pausado, onChange]);
+
   if (!item) return null;
   return (
-    <div className="relative">
+    <div
+      role="region"
+      aria-roledescription="carrossel"
+      aria-label={t('appCliente.agenda.specialOffers')}
+      onMouseEnter={() => setPausado(true)}
+      onMouseLeave={() => setPausado(false)}
+      onFocus={() => setPausado(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPausado(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => onSelect(item)}
+        onTouchStart={(e) => {
+          toqueX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const inicio = toqueX.current;
+          toqueX.current = null;
+          const fim = e.changedTouches[0]?.clientX;
+          if (!varios || inicio == null || fim == null || Math.abs(fim - inicio) < 40) return;
+          e.preventDefault();
+          ir(fim < inicio ? atual + 1 : atual - 1);
+        }}
+        aria-label={varios ? `${item.titulo}, ${t('appCliente.agenda.offerCounter', { n: atual + 1, total })}` : undefined}
         className="relative block h-[200px] w-full overflow-hidden rounded-2xl shadow-card transition-shadow hover:shadow-elev md:h-[260px]"
         style={{
           backgroundImage: `linear-gradient(in oklch, ${COLOR_INK}59, ${COLOR_INK}59), url('${item.imagemUrl ?? ''}')`,
@@ -380,6 +425,12 @@ function Carrossel({
           backgroundPosition: 'center',
         }}
       >
+        {item.clinica && (
+          <span className="absolute left-4 top-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary md:left-6 md:top-6">
+            <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{item.clinica.nome}</span>
+          </span>
+        )}
         <span className="absolute inset-0 flex flex-col items-start justify-end p-6 text-left md:p-8">
           <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">
             {t('appCliente.agenda.limitedOffer')}
@@ -389,41 +440,59 @@ function Carrossel({
         </span>
       </button>
 
-      {promos.length > 1 && (
-        <>
-          <div className="absolute right-3 top-3 flex gap-2">
-            <button
-              type="button"
-              onClick={() => onChange((atual - 1 + promos.length) % promos.length)}
-              className="grid h-10 w-10 place-items-center rounded-full bg-white/80 shadow-card hover:bg-white"
-              aria-label={t('appCliente.agenda.prev')}
-            >
-              <ChevronLeft className="h-5 w-5 text-primary" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange((atual + 1) % promos.length)}
-              className="grid h-10 w-10 place-items-center rounded-full bg-white/80 shadow-card hover:bg-white"
-              aria-label={t('appCliente.agenda.next')}
-            >
-              <ChevronRight className="h-5 w-5 text-primary" />
-            </button>
+      {varios && (
+        <div className="mt-4">
+          {/* Barra: o trecho preenchido mostra em qual dos banners está. */}
+          <div className="h-1 overflow-hidden rounded-full bg-primary/10" aria-hidden>
+            <div
+              data-testid="barra-promocoes"
+              className="h-full rounded-full bg-accent transition-[width] duration-base"
+              style={{ width: `${((atual + 1) / total) * 100}%` }}
+            />
           </div>
-          <div className="absolute bottom-4 right-6 flex gap-1.5 md:right-8">
-            {promos.map((_, i) => (
+          <div className="mt-2 flex items-center justify-between gap-4">
+            <div className="flex items-center">
+              {promos.map((p, i) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  onClick={() => ir(i)}
+                  aria-label={`${t('appCliente.agenda.slide')} ${i + 1}`}
+                  aria-current={i === atual ? 'true' : undefined}
+                  className="grid h-8 place-items-center px-1"
+                >
+                  <span
+                    className={cn(
+                      'block h-2 rounded-full transition-[width,background-color] duration-base',
+                      i === atual ? 'w-6 bg-primary' : 'w-2 bg-primary/25',
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="num mr-1 text-sm text-ink-muted">
+                {t('appCliente.agenda.offerCounter', { n: atual + 1, total })}
+              </span>
               <button
                 type="button"
-                key={i}
-                onClick={() => onChange(i)}
-                aria-label={`${t('appCliente.agenda.slide')} ${i + 1}`}
-                className={cn(
-                  'h-1.5 rounded-full transition-[width,background-color]',
-                  i === atual ? 'w-6 bg-white' : 'w-1.5 bg-white/60',
-                )}
-              />
-            ))}
+                onClick={() => ir(atual - 1)}
+                className="grid h-10 w-10 place-items-center rounded-full bg-bg-card text-primary shadow-card transition-colors hover:bg-bg"
+                aria-label={t('appCliente.agenda.prev')}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => ir(atual + 1)}
+                className="grid h-10 w-10 place-items-center rounded-full bg-bg-card text-primary shadow-card transition-colors hover:bg-bg"
+                aria-label={t('appCliente.agenda.next')}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

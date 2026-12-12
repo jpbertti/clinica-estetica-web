@@ -42,6 +42,9 @@ const mapClinica = (row: ClinicaLinha): ClinicaModel => ({
 const CLINICA_COLS =
   'id, nome_comercial, slug, endereco, cidade, uf, telefone, whatsapp, email_contato, descricao, logo_url, capa_url, ativo, criado_em';
 
+// Visitas (pessoa:clínica) já gravadas nesta sessão do app.
+const visitasRegistradas = new Set<string>();
+
 export const clinicasRepo = {
   /** Taxas e desconto máximo — só membros da clínica (RPC; não é público). */
   async getConfigFinanceira(clinicaId: string): Promise<{
@@ -95,6 +98,22 @@ export const clinicasRepo = {
       await unwrap(supabase.from('clinicas_favoritas').upsert({ clinica_id: clinicaId }, { ignoreDuplicates: true }));
     } else {
       await unwrap(supabase.from('clinicas_favoritas').delete().eq('clinica_id', clinicaId));
+    }
+  },
+
+  /**
+   * Marca que a pessoa logada abriu a página da clínica (entra nas promoções
+   * dela). Uma vez por pessoa e clínica a cada sessão do app; falha não
+   * atrapalha a tela.
+   */
+  async registrarVisita(userId: string, clinicaId: string): Promise<void> {
+    const chave = `${userId}:${clinicaId}`;
+    if (visitasRegistradas.has(chave)) return;
+    visitasRegistradas.add(chave);
+    try {
+      await unwrap(supabase.rpc('registrar_visita_clinica', { p_clinica_id: clinicaId }));
+    } catch {
+      visitasRegistradas.delete(chave);
     }
   },
 
