@@ -66,7 +66,7 @@ type ClienteStatsLinha = Database['public']['Functions']['listar_clientes_clinic
 const mapClient = (row: ClienteLinha): ProfileModel => ({
   id: row.id,
   nomeCompleto: row.nome_completo,
-  // A busca não traz o e-mail de cliente de outra clínica achado pelo telefone.
+  // Cliente de outra clínica vem da busca sem e-mail nem telefone (nome abreviado).
   email: emailDeVerdade(row.email),
   telefone: row.telefone,
   tipo: row.tipo as UserType,
@@ -79,7 +79,8 @@ export const clientsRepo = {
   /**
    * Busca de clientes pela equipe da clínica (RPC `buscar_clientes`): clientes
    * da clínica por nome/e-mail/telefone parcial; clientes de fora só aparecem
-   * com e-mail ou telefone exatos (evita listar a base inteira da plataforma).
+   * com e-mail ou telefone exatos, com o nome abreviado e sem contato. A busca
+   * por contato tem limite por clínica por hora (o banco recusa com aviso).
    */
   async list(search: string | undefined, clinicaId: string): Promise<ClienteBusca[]> {
     const data = await unwrap(supabase.rpc('buscar_clientes', {

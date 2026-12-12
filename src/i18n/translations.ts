@@ -393,6 +393,7 @@ const ptBR: Dict = {
   'novoAgendamento.change': 'Trocar',
   'novoAgendamento.outsideTitle': 'Cliente de outra clínica',
   'novoAgendamento.outsideHint': 'Só dá para agendar depois que a pessoa aceitar o pedido. Ele chega como aviso no app.',
+  'novoAgendamento.hasAccount': 'Já tem conta no Lembrê',
   'novoAgendamento.requestLink': 'Pedir permissão',
   'novoAgendamento.requestSent': 'Pedido enviado',
   'novoAgendamento.requestSentToast': 'Pedido enviado. Quando for aceito, você poderá agendar.',

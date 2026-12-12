@@ -355,6 +355,7 @@ const enUS: Dict = {
   'novoAgendamento.change': 'Change',
   'novoAgendamento.outsideTitle': 'Client from another clinic',
   'novoAgendamento.outsideHint': 'You can book once the person accepts. The request arrives as a notice in their app.',
+  'novoAgendamento.hasAccount': 'Already has a Lembrê account',
   'novoAgendamento.requestLink': 'Ask permission',
   'novoAgendamento.requestSent': 'Request sent',
   'novoAgendamento.requestSentToast': 'Request sent. Once it is accepted, you can book.',
