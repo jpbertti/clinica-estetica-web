@@ -133,11 +133,14 @@ SELECT pg_temp.ok('G4 o nome continua editável',
 
 -- O admin da clínica continua ajustando a comissão da equipe.
 SELECT pg_temp.como(pg_temp.id('a1'));
-UPDATE public.perfis SET comissao_agendamentos_percentual = 20 WHERE id = pg_temp.id('exadm');
+-- Desde a auditoria de 12/12 (V1) a comissão é do vínculo com a clínica.
+UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 20
+ WHERE profissional_id = pg_temp.id('exadm') AND clinica_id = pg_temp.id('c1');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('G5 o admin da clínica ainda ajusta a comissão da equipe',
-    (SELECT comissao_agendamentos_percentual = 20 FROM public.perfis WHERE id = pg_temp.id('exadm')));
+    (SELECT comissao_agendamentos_percentual = 20 FROM public.profissional_clinicas
+      WHERE profissional_id = pg_temp.id('exadm') AND clinica_id = pg_temp.id('c1')));
 
 -- ===========================================================================
 -- A: dados internos de clínica e produto

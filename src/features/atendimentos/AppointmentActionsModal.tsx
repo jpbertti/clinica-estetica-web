@@ -147,7 +147,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       return;
     }
     // Sem a comissão o lançamento para; o diálogo de pagamento mostra o erro e fica aberto.
-    const comissao = await comissaoParaLancamento(appointment.profissionalId);
+    const comissao = await comissaoParaLancamento(appointment.profissionalId, appointment.clinicaId ?? clinicaId);
     await appointmentsRepo.updateStatusOrPayment({
       appointmentId: ag,
       newStatus: paymentTarget,

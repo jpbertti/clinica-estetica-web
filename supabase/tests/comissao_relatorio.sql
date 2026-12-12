@@ -77,7 +77,7 @@ BEGIN
     END IF;
 
     -- p1 atende com 10% de comissão e não tem caixa.
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = p1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 10 WHERE profissional_id = p1 AND clinica_id = c1;
     UPDATE public.profissional_clinicas SET permissoes = '{}'::jsonb
      WHERE profissional_id = p1 AND clinica_id = c1;
     UPDATE public.servicos SET preco = 200, preco_promocional = NULL WHERE id = s1;

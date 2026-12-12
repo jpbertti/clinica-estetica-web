@@ -23,14 +23,14 @@ const perfil = (id: string, nome: string, extra: Record<string, unknown> = {}) =
 });
 
 describe('equipe da clínica', () => {
-  it('lista em ordem alfabética, junta os dados internos e esconde contas removidas', async () => {
+  it('lista em ordem alfabética, junta os dados internos da clínica e esconde inativos', async () => {
     sb.responder({
       profissional_clinicas: {
         data: [
-          { profissional: perfil('p2', 'Bia') },
-          { profissional: perfil('p1', 'Ana') },
-          { profissional: perfil('p3', 'Carla', { ativo: false }) },
-          { profissional: null },
+          { ativo: true, profissional: perfil('p2', 'Bia') },
+          { ativo: true, profissional: perfil('p1', 'Ana') },
+          { ativo: true, profissional: perfil('p3', 'Carla', { ativo: false }) },
+          { ativo: true, profissional: null },
         ],
       },
       'rpc:perfis_dados_internos': { data: [{ id: 'p1', comissao_agendamentos_percentual: 40 }] },
@@ -39,10 +39,27 @@ describe('equipe da clínica', () => {
     expect(lista.map((p) => p.nomeCompleto)).toEqual(['Ana', 'Bia']);
     expect(lista[0].comissaoAgendamentosPercentual).toBe(40);
     expect(chamou(sb.de('profissional_clinicas')[0], 'in', 'papel', ['profissional'])).toBe(true);
+    expect(eq(sb.de('profissional_clinicas')[0], 'ativo')).toBe(true);
+    // Dados internos são os do vínculo com ESTA clínica (auditoria 12/12, V3).
+    expect(arg(sb.de('rpc:perfis_dados_internos')[0], 'rpc')).toEqual({ p_ids: ['p2', 'p1', 'p3'], p_clinica: 'c1' });
 
     const todos = await repo.list('c1', false, true);
     expect(todos).toHaveLength(3);
     expect(chamou(sb.de('profissional_clinicas')[1], 'in', 'papel', ['profissional', 'admin', 'parceiro'])).toBe(true);
+  });
+
+  it('gestão da equipe: quem foi desativado na clínica aparece como inativo', async () => {
+    sb.responder({
+      profissional_clinicas: {
+        data: [
+          { ativo: false, profissional: perfil('p1', 'Ana') },
+          { ativo: true, profissional: perfil('p2', 'Bia') },
+        ],
+      },
+    });
+    const todos = await repo.list('c1', false, true);
+    expect(eq(sb.de('profissional_clinicas')[0], 'ativo')).toBeUndefined();
+    expect(todos.map((p) => [p.nomeCompleto, p.ativo])).toEqual([['Ana', false], ['Bia', true]]);
   });
 
   it('sem permissão para os dados internos: lista mesmo assim', async () => {
@@ -81,14 +98,15 @@ describe('equipe da clínica', () => {
 
   it('% de comissão: 0 quando não pode ver', async () => {
     sb.responder({ 'rpc:perfis_dados_internos': { data: [{ id: 'p1', comissao_agendamentos_percentual: '35' }] } });
-    expect(await repo.getCommissionPct('p1')).toBe(35);
+    expect(await repo.getCommissionPct('p1', 'c1')).toBe(35);
+    expect(arg(sb.de('rpc:perfis_dados_internos')[0], 'rpc')).toEqual({ p_ids: ['p1'], p_clinica: 'c1' });
     sb.responder({});
-    expect(await repo.getCommissionPct('p1')).toBe(0);
+    expect(await repo.getCommissionPct('p1', 'c1')).toBe(0);
   });
 
   it('% de comissão: falha na leitura lança (não vira 0)', async () => {
     sb.responder({ 'rpc:perfis_dados_internos': { error: { message: 'sem rede' } } });
-    await expect(repo.getCommissionPct('p1')).rejects.toThrow('sem rede');
+    await expect(repo.getCommissionPct('p1', 'c1')).rejects.toThrow('sem rede');
   });
 
   it('admins ativos da clínica e permissões', async () => {
@@ -99,9 +117,24 @@ describe('equipe da clínica', () => {
     expect(arg(sb.de('profissional_clinicas')[2], 'update')).toEqual({ permissoes: { caixa: false } });
   });
 
-  it('editar: só manda os campos informados', async () => {
-    await repo.update('p1', { nomeCompleto: 'Ana Souza', comissaoAgendamentosPercentual: 50, ativo: false });
-    expect(arg(sb.de('perfis')[0], 'update')).toEqual({ nome_completo: 'Ana Souza', comissao_agendamentos_percentual: 50, ativo: false });
+  it('editar: dados da pessoa no perfil; comissão, observação e ativo no vínculo da clínica', async () => {
+    await repo.update('p1', {
+      nomeCompleto: 'Ana Souza', comissaoAgendamentosPercentual: 50, comissaoProdutosPercentual: 5,
+      observacoesInternas: 'nota', ativo: false,
+    }, 'c1');
+    expect(arg(sb.de('perfis')[0], 'update')).toEqual({ nome_completo: 'Ana Souza' });
+    const vinculo = sb.de('profissional_clinicas')[0];
+    expect(arg(vinculo, 'update')).toEqual({
+      comissao_agendamentos_percentual: 50, comissao_produtos_percentual: 5, observacoes_internas: 'nota', ativo: false,
+    });
+    expect(eq(vinculo, 'profissional_id')).toBe('p1');
+    expect(eq(vinculo, 'clinica_id')).toBe('c1');
+  });
+
+  it('editar só o ativo não toca no perfil global', async () => {
+    await repo.update('p1', { ativo: true }, 'c1');
+    expect(sb.de('perfis')).toHaveLength(0);
+    expect(arg(sb.de('profissional_clinicas')[0], 'update')).toEqual({ ativo: true });
   });
 
   it('criar com acesso: papel de admin para tipo admin, e foto enviada antes', async () => {

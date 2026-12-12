@@ -58,8 +58,8 @@ BEGIN
            (u3, 'Dados Estranho', 'teste.dados3@fase1.test', '11922220003', 'cliente')
     ON CONFLICT (id) DO UPDATE SET tipo = 'cliente', telefone = EXCLUDED.telefone;
 
-    UPDATE public.perfis SET cpf = '52998224725', comissao_agendamentos_percentual = 33
-     WHERE id = p1;
+    UPDATE public.perfis SET cpf = '52998224725' WHERE id = p1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 33 WHERE profissional_id = p1 AND clinica_id = c1;
 
     -- u1 é cliente da Bella (atendimento marcado como concluído; o check exige data futura); u3 não tem vínculo
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
@@ -101,7 +101,7 @@ EXCEPTION WHEN insufficient_privilege THEN
     PERFORM pg_temp.ok('D6 cliente não lê comissão', true);
 END $$;
 SELECT pg_temp.ok('D7 dados internos negados ao cliente', count(*) = 0)
-  FROM public.perfis_dados_internos(ARRAY[pg_temp.id('p1')]);
+  FROM public.perfis_dados_internos(ARRAY[pg_temp.id('p1')], pg_temp.id('c1'));
 -- D8: o próprio usuário lê o próprio CPF pela RPC e não vê outros clientes
 UPDATE public.perfis SET cpf = '11144477735' WHERE id = auth.uid();
 SELECT pg_temp.ok('D8 próprio CPF pela RPC', cpf = '11144477735', cpf)
@@ -114,7 +114,7 @@ RESET ROLE;
 SELECT pg_temp.como(pg_temp.id('a1'));
 SELECT pg_temp.ok('D10 admin lê comissão, não CPF',
     comissao_agendamentos_percentual = 33 AND cpf IS NULL)
-  FROM public.perfis_dados_internos(ARRAY[pg_temp.id('p1')]);
+  FROM public.perfis_dados_internos(ARRAY[pg_temp.id('p1')], pg_temp.id('c1'));
 
 -- D11: profissional/admin não lista clientes de fora da clínica
 SELECT pg_temp.ok('D11 equipe não vê cliente sem vínculo', count(*) = 0)

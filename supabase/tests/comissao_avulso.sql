@@ -60,8 +60,9 @@ BEGIN
     END IF;
 
     -- p1: 10% e sem caixa. p2: sem % definido.
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = p1;
-    UPDATE public.perfis SET comissao_agendamentos_percentual = NULL WHERE id = p2;
+    -- A comissão é do vínculo com a clínica (auditoria 12/12, V1).
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 10 WHERE profissional_id = p1 AND clinica_id = c1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 0 WHERE profissional_id = p2 AND clinica_id = c1;
     UPDATE public.profissional_clinicas SET permissoes = '{}'::jsonb
      WHERE profissional_id = p1 AND clinica_id = c1;
     UPDATE public.servicos SET preco = 200, preco_promocional = NULL WHERE id = s1;
@@ -91,12 +92,12 @@ BEGIN
     INSERT INTO _ctx VALUES ('ag_sem_pct', ag);
 
     -- R$ 99,99 a 12,5% = 12,49875: arredonda para 12,50.
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 12.5 WHERE id = p1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 12.5 WHERE profissional_id = p1 AND clinica_id = c1;
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora,
                                      valor_total, status)
     VALUES (c1, cli, p1, s1, timestamptz '2036-04-02 09:00:00-03', 99.99, 'confirmado') RETURNING id INTO ag;
     INSERT INTO _ctx VALUES ('ag_centavos', ag);
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = p1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 10 WHERE profissional_id = p1 AND clinica_id = c1;
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -113,7 +114,7 @@ SELECT pg_temp.ok('K4 o valor muda (desconto, troca de serviço): a comissão ac
                   pg_temp.com('ag') = 30, pg_temp.com('ag')::text);
 
 -- O % muda antes do pagamento: vale o % do dia em que foi pago.
-UPDATE public.perfis SET comissao_agendamentos_percentual = 20 WHERE id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 20 WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 UPDATE public.agendamentos SET observacoes = 'só uma nota' WHERE id = pg_temp.id('ag');
 SELECT pg_temp.ok('K5 editar outro campo não refaz a conta com o % novo',
                   pg_temp.com('ag') = 30, pg_temp.com('ag')::text);
@@ -126,11 +127,11 @@ SELECT pg_temp.ok('K7 concluir o atendimento pago mantém a comissão (60)',
                   pg_temp.com('ag') = 60, pg_temp.com('ag')::text);
 
 -- Atendimento fechado: o % novo não volta para trás.
-UPDATE public.perfis SET comissao_agendamentos_percentual = 50 WHERE id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 50 WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 UPDATE public.agendamentos SET observacoes = 'outra nota' WHERE id = pg_temp.id('ag');
 SELECT pg_temp.ok('K8 atendimento fechado: mudar o % depois não altera a comissão',
                   pg_temp.com('ag') = 60, pg_temp.com('ag')::text);
-UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 10 WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 
 -- Cancelado: a comissão fica como estava.
 UPDATE public.agendamentos SET status = 'cancelado', valor_total = 1000 WHERE id = pg_temp.id('ag_centavos');

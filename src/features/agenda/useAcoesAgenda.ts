@@ -130,7 +130,7 @@ export function useAcoesAgenda({
     try {
       let comissao: number | undefined;
       if (novo === 'pagar' || (novo === 'concluido' && pagamento)) {
-        comissao = await comissaoParaLancamento(appt.profissionalId);
+        comissao = await comissaoParaLancamento(appt.profissionalId, appt.clinicaId ?? clinicaId);
       }
       await appointmentsRepo.updateStatusOrPayment({
         appointmentId: appt.id,

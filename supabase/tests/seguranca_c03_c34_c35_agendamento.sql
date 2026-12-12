@@ -77,7 +77,8 @@ BEGIN
     -- p1 sem permissão de caixa e sem comissão (a comissão entra no C7).
     UPDATE public.profissional_clinicas SET permissoes = '{}'::jsonb
      WHERE profissional_id = p1 AND clinica_id = c1;
-    UPDATE public.perfis SET comissao_agendamentos_percentual = 0 WHERE id = p1;
+    UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 0
+     WHERE profissional_id = p1 AND clinica_id = c1;
 
     -- Dois clientes de teste.
     INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
@@ -289,7 +290,8 @@ SELECT pg_temp.ok('C6 alternar o status várias vezes não gasta o pacote', sess
 -- Pacote de 1 sessão, profissional com 10% de comissão: finaliza ao concluir
 -- e volta a ativo ao desfazer. (Antes, concluir com comissão quebrava em
 -- ROUND(double precision, integer).)
-UPDATE public.perfis SET comissao_agendamentos_percentual = 10 WHERE id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET comissao_agendamentos_percentual = 10
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 SELECT pg_temp.como(pg_temp.id('p1'));
 DO $$
 DECLARE v_err TEXT;
