@@ -4,7 +4,8 @@
 -- Antes, qualquer membro de clínica (e qualquer pessoa cria uma clínica de
 -- graça) recebia o nome completo de qualquer cliente ao buscar um telefone ou
 -- e-mail exato, sem limite. Agora:
--- 1. Quem não é cliente da clínica vem só com o nome abreviado ("Mariana V."),
+-- 1. Quem não é cliente da clínica vem só com o nome abreviado ("Mariana V.",
+--    fn_nome_abreviado, a mesma das avaliações públicas),
 --    sem e-mail, telefone, foto nem data de cadastro. O id continua vindo, para
 --    o botão "pedir vínculo".
 -- 2. Busca por e-mail ou telefone exatos (a única que acha gente de fora) tem
@@ -22,21 +23,6 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('busca_clientes.sem_permissao', 'Sem permissão para buscar clientes desta clínica.'),
     ('busca_clientes.limite', 'Muitas buscas por e-mail ou telefone na última hora. Tente de novo mais tarde ou busque pelo nome.')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
-
--- "Mariana Vasconcelos" vira "Mariana V."; um nome só fica como está.
-CREATE OR REPLACE FUNCTION public.fn_nome_abreviado(p_nome TEXT)
-RETURNS TEXT
-LANGUAGE sql IMMUTABLE
-SET search_path = ''
-AS $$
-    SELECT CASE
-             WHEN p_nome IS NULL OR btrim(p_nome) = '' THEN NULL
-             WHEN array_length(partes, 1) = 1 THEN initcap(partes[1])
-             ELSE initcap(partes[1]) || ' ' || upper(left(partes[array_length(partes, 1)], 1)) || '.'
-           END
-      FROM (SELECT regexp_split_to_array(btrim(p_nome), '\s+') AS partes) x;
-$$;
-GRANT EXECUTE ON FUNCTION public.fn_nome_abreviado(TEXT) TO anon, authenticated, service_role;
 
 CREATE TABLE IF NOT EXISTS public.busca_clientes_registro (
     id             BIGSERIAL PRIMARY KEY,
