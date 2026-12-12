@@ -1,4 +1,6 @@
-# Vellora — Plano de implementação das auditorias
+# Lembrê (antigo Vellora) — Plano de implementação das auditorias
+
+> **Situação em 12/12/2026:** as fases 0 a 8 estão feitas. O que ainda está aberto aqui (4.1, 4.5, o teste real do 5.2, 5.3, a sobra do 5.4, 8.2, o PITR do 8.3, a marca e as pendências anotadas na 6.11, na 6.12 e na 6.20) e a fase 9 inteira foram levados para o **[PLANO_DE_MELHORIAS.md](PLANO_DE_MELHORIAS.md)**, junto com as correções da auditoria de 12/12 e as funcionalidades que faltam. A partir de agora, o que está aberto fica naquele plano; este arquivo fica como histórico do que foi feito.
 
 04/12/2026 · Fontes: Auditoria completa v2 (22–25/11), Banca de revisão (28/11), Avaliação geral (04/12)
 
@@ -27,6 +29,8 @@ Continua aberto, conferido:
 - Os 34 testes da banca **não estão no repositório**: ficaram na cópia de trabalho. Precisam ser reescritos
 
 ## Deixado para depois: sem domínio e sem WhatsApp (decisão de 04/12)
+
+> Atualizado em 12/12: o domínio `lembre.app.br` existe desde 08/12, e o **1.4** (SMTP do Auth) e o **5.1** (e-mail transacional) foram feitos. A confirmação de e-mail obrigatória continua desligada, por decisão (ver a decisão 2 do plano de melhorias). Os outros itens desta lista seguem abertos e estão no plano de melhorias (fase 10C).
 
 Estes itens ficam parados até existirem um domínio próprio e um número de WhatsApp:
 
@@ -394,6 +398,8 @@ Acessibilidade e landing:
 
 A avaliação não verificou se estas já existem. Conferir no código antes de começar cada uma.
 
+> Conferido em 12/12: nenhuma existe ainda. Todas foram para o [plano de melhorias](PLANO_DE_MELHORIAS.md), com o desenho detalhado: 9.1 → 12.2, 9.2 → 12.3, 9.3 → 11.4, 9.4 → 12.5, 9.5 → 13.4, 9.6 → 14.2, 9.7 → 14.1.
+
 - [ ] **9.1** Clientes sumidos (mais de 60 dias sem voltar), com um botão de mensagem de retorno
 - [ ] **9.2** Aniversariantes do mês, com sugestão de cupom
 - [ ] **9.3** Baixa automática de insumos por procedimento, com alerta de estoque baixo
@@ -406,6 +412,8 @@ A avaliação não verificou se estas já existem. Conferir no código antes de 
 ---
 
 ## Decisões que dependem de você
+
+> Atualizado em 12/12: as decisões 2 (Turnstile), 3 (Resend), 4 (Asaas) e 5 (regra de troca de plano) foram tomadas e aplicadas. As decisões 1, 6, 7 e 8 seguem abertas e estão na seção de decisões do [plano de melhorias](PLANO_DE_MELHORIAS.md) (o login com o Google virou o item 14.6).
 
 1. **Número real do WhatsApp de vendas** (4.1)
 2. **CAPTCHA:** Cloudflare Turnstile (recomendado: grátis e sem quebra-cabeça) ou hCaptcha (1.2)
@@ -422,3 +430,5 @@ A avaliação não verificou se estas já existem. Conferir no código antes de 
 Fase 0 → Fase 1 (sem o 1.4, que fica para depois) → Fase 2 + Fase 3 → Fase 4 → restante da Fase 5 → Fase 6 → Fases 7 e 8 em paralelo → Fase 9.
 
 Concluídas as Fases 1 a 5, a Avaliação estima a nota perto de 8, pronta para um piloto com 3 a 5 clínicas.
+
+Em 12/12, a auditoria completa deu nota geral 7,8. O próximo passo é a fase 10 do [plano de melhorias](PLANO_DE_MELHORIAS.md) (correções da auditoria), seguida das funcionalidades das fases 11 a 15.

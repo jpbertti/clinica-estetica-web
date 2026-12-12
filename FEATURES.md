@@ -2,7 +2,8 @@
 
 Estado em 05/12/2026. Stack: React 18, TypeScript, Vite, Tailwind e Supabase (Postgres, Auth, Storage e Edge Functions), com Asaas para cobrança.
 
-- Plano de trabalho em andamento, com a origem de cada item: [auditoria/PLANO_DE_IMPLEMENTACAO.md](auditoria/PLANO_DE_IMPLEMENTACAO.md)
+- O que está aberto (correções da auditoria de 12/12 e funcionalidades que faltam): [auditoria/PLANO_DE_MELHORIAS.md](auditoria/PLANO_DE_MELHORIAS.md)
+- Histórico das fases 0 a 9 já trabalhadas: [auditoria/PLANO_DE_IMPLEMENTACAO.md](auditoria/PLANO_DE_IMPLEMENTACAO.md)
 
 Ao mudar uma funcionalidade, atualize este arquivo junto.
 
