@@ -1,17 +1,18 @@
 // Meus agendamentos (6.4): dias com sobretítulo + data, atendimentos em lista,
-// sessão de pacote no título e avaliação antiga só para ler.
-import { screen, within } from '@testing-library/react';
+// sessão de pacote no título e avaliação antiga só para ler. Embaixo, as
+// promoções das clínicas da cliente num carrossel com barra, pontos e setas.
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import { useAuth } from '@/stores/auth';
-import { useClinicSelection } from '@/stores/clinicSelection';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { promotionsRepo } from '@/repositories/promotions';
-import AgendaPage from './AgendaPage';
+import type { PromotionModel } from '@/types/models';
+import AgendaPage, { TEMPO_BANNER_MS } from './AgendaPage';
 
 const em = (dias: number, h: number) => {
   const d = new Date();
@@ -46,11 +47,21 @@ function abrir() {
 beforeEach(() => {
   vi.restoreAllMocks();
   useAuth.setState({ userId: 'u1', userTipo: 'cliente' } as never);
-  useClinicSelection.setState({ id: 'c1', slug: 'bella' } as never);
   vi.spyOn(appointmentsRepo, 'getUpcoming').mockResolvedValue(PROXIMOS as never);
   vi.spyOn(appointmentsRepo, 'getPastForUser').mockResolvedValue(HISTORICO as never);
-  vi.spyOn(promotionsRepo, 'listActive').mockResolvedValue([]);
+  vi.spyOn(promotionsRepo, 'listParaCliente').mockResolvedValue([]);
 });
+afterEach(() => vi.useRealTimers());
+
+const promo = (id: string, titulo: string, slug: string, nome: string): PromotionModel => ({
+  id, titulo, subtitulo: null, imagemUrl: null, servicoId: `s-${id}`, pacoteId: null, ordem: 0, ativo: true,
+  servico: { id: `s-${id}`, nome: titulo } as never, pacote: null, clinica: { id: `c-${slug}`, slug, nome },
+});
+const PROMOS = [
+  promo('p1', 'Peeling de diamante', 'aurora', 'Studio Aurora'),
+  promo('p2', 'Limpeza de pele profunda', 'bella', 'Bella Estética'),
+  promo('p3', 'Massagem relaxante', 'lumi', 'Clínica Lumi'),
+];
 
 describe('meus agendamentos', () => {
   it('agrupa por dia: hoje no sobretítulo e os do mesmo dia numa lista só', async () => {
@@ -91,5 +102,90 @@ describe('meus agendamentos', () => {
     await t.user.click(screen.getByRole('button', { name: /Atendimento avaliado/ }));
     const janela = await screen.findByRole('dialog');
     expect(within(janela).getByText('Muito bom')).toBeInTheDocument();
+  });
+});
+
+describe('promoções das clínicas da cliente', () => {
+  it('sem promoção, a seção não aparece', async () => {
+    abrir();
+    await screen.findByText(/^Hoje · /);
+    expect(screen.queryByText(/Promoç/)).toBeNull();
+  });
+
+  it('uma só: banner com a clínica e sem barra, pontos nem setas', async () => {
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue([PROMOS[0]]);
+    abrir();
+    expect(await screen.findByText('Promoção especial')).toBeInTheDocument();
+    expect(screen.getByText('Studio Aurora')).toBeInTheDocument();
+    expect(screen.queryByTestId('barra-promocoes')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
+  });
+
+  it('várias clínicas: barra, pontos e contador embaixo; setas e pontos trocam o banner', async () => {
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue(PROMOS);
+    const t = abrir();
+    expect(await screen.findByText('Promoções especiais')).toBeInTheDocument();
+    expect(screen.getByText('Peeling de diamante')).toBeInTheDocument();
+    expect(screen.getByText('Studio Aurora')).toBeInTheDocument();
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
+    expect(screen.getByTestId('barra-promocoes').style.width).toMatch(/^33\.3/);
+    expect(screen.getAllByRole('button', { name: /^Promoção \d$/ })).toHaveLength(3);
+
+    await t.user.click(screen.getByRole('button', { name: 'Próxima' }));
+    expect(screen.getByText('Limpeza de pele profunda')).toBeInTheDocument();
+    expect(screen.getByText('Bella Estética')).toBeInTheDocument();
+    expect(screen.getByText('2 de 3')).toBeInTheDocument();
+
+    await t.user.click(screen.getByRole('button', { name: 'Promoção 3' }));
+    expect(screen.getByText('Massagem relaxante')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Promoção 3' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByTestId('barra-promocoes').style.width).toBe('100%');
+
+    await t.user.click(screen.getByRole('button', { name: 'Próxima' }));
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
+  });
+
+  it('tocar no banner abre o serviço na clínica daquela promoção', async () => {
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue(PROMOS);
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: /Peeling de diamante/ }));
+    expect(t.onde()).toBe('/c/aurora/servico-detalhes');
+    expect(t.estado().service.id).toBe('s-p1');
+  });
+
+  it('arrastar para o lado passa o banner', async () => {
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue(PROMOS);
+    abrir();
+    const banner = await screen.findByRole('button', { name: /Peeling de diamante/ });
+    fireEvent.touchStart(banner, { touches: [{ clientX: 300 }] });
+    fireEvent.touchEnd(banner, { changedTouches: [{ clientX: 120 }] });
+    expect(screen.getByText('2 de 3')).toBeInTheDocument();
+    fireEvent.touchStart(banner, { touches: [{ clientX: 100 }] });
+    fireEvent.touchEnd(banner, { changedTouches: [{ clientX: 300 }] });
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
+  });
+
+  it('passa sozinho e pausa com o ponteiro em cima', async () => {
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue(PROMOS);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    abrir();
+    await screen.findByText('1 de 3');
+    act(() => vi.advanceTimersByTime(TEMPO_BANNER_MS));
+    expect(screen.getByText('2 de 3')).toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByRole('region', { name: 'Promoções especiais' }));
+    act(() => vi.advanceTimersByTime(TEMPO_BANNER_MS * 3));
+    expect(screen.getByText('2 de 3')).toBeInTheDocument();
+  });
+
+  it('com "reduzir movimento" não passa sozinho', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }) as never,
+    );
+    vi.mocked(promotionsRepo.listParaCliente).mockResolvedValue(PROMOS);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    abrir();
+    await screen.findByText('1 de 3');
+    act(() => vi.advanceTimersByTime(TEMPO_BANNER_MS * 2));
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
   });
 });
