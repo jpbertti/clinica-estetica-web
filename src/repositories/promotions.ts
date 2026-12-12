@@ -56,6 +56,12 @@ const PROMO_SELECT = `
   servico:servicos ( id, nome, descricao, preco, duracao_minutos, categoria_id, imagem_url, ativo, preco_promocional, data_inicio_promocao, data_fim_promocao ),
   pacote:pacotes_templates ( id, titulo, descricao, valor_total, quantidade_sessoes, imagem_url, categoria_id, ativo, comissao_percentual, valor_promocional, data_inicio_promocao, data_fim_promocao )
 `;
+const PROMO_CLIENTE_SELECT = `${PROMO_SELECT}, clinica:clinicas ( id, slug, nome_comercial )`;
+const _consultaCliente = () => supabase.from('promocoes').select(PROMO_CLIENTE_SELECT);
+type LinhaCliente = QueryData<ReturnType<typeof _consultaCliente>>[number];
+
+/** Máximo de banners no carrossel da cliente. */
+export const MAX_PROMOS_CLIENTE = 12;
 
 export const promotionsRepo = {
   async listActive(clinicaId: string): Promise<PromotionModel[]> {
@@ -66,6 +72,32 @@ export const promotionsRepo = {
       .eq('ativo', true)
       .order('ordem'));
     return (data ?? []).map(map);
+  },
+
+  /**
+   * Promoções para a cliente logada: das clínicas com agendamento futuro,
+   * favoritas, já atendidas e visitadas, nessa ordem (minhas_clinicas_promocao).
+   * Dentro de cada clínica, na ordem que a clínica definiu.
+   */
+  async listParaCliente(): Promise<PromotionModel[]> {
+    const clinicas = await unwrap(supabase.rpc('minhas_clinicas_promocao'));
+    const ids = (clinicas ?? []).map((c) => c.clinica_id);
+    if (ids.length === 0) return [];
+    const data = await unwrap(supabase
+      .from('promocoes')
+      .select(PROMO_CLIENTE_SELECT)
+      .in('clinica_id', ids)
+      .eq('ativo', true)
+      .order('ordem'));
+    const posicao = new Map(ids.map((id, i) => [id, i]));
+    return (data ?? [])
+      .slice()
+      .sort((a, b) => (posicao.get(a.clinica_id) ?? 0) - (posicao.get(b.clinica_id) ?? 0) || Number(a.ordem ?? 0) - Number(b.ordem ?? 0))
+      .slice(0, MAX_PROMOS_CLIENTE)
+      .map((row: LinhaCliente) => ({
+        ...map(row),
+        clinica: row.clinica ? { id: row.clinica.id, slug: row.clinica.slug, nome: row.clinica.nome_comercial } : null,
+      }));
   },
 
   async listAll(clinicaId: string): Promise<PromotionModel[]> {

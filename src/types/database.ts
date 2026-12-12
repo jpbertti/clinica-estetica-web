@@ -964,6 +964,40 @@ export type Database = {
           },
         ]
       }
+      clinicas_visitadas: {
+        Row: {
+          cliente_id: string
+          clinica_id: string
+          visitado_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id?: string
+          clinica_id: string
+          visitado_em?: string
+        }
+        Update: {
+          cliente_id?: string
+          clinica_id?: string
+          visitado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinicas_visitadas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinicas_visitadas_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       configuracoes_clinica: {
         Row: {
           atualizado_em: string
@@ -4101,6 +4135,13 @@ export type Database = {
           id: string
         }[]
       }
+      minhas_clinicas_promocao: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          clinica_id: string
+          prioridade: number
+        }[]
+      }
       minhas_compras_produtos: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4252,6 +4293,10 @@ export type Database = {
           p_p256dh: string
           p_user_agent?: string
         }
+        Returns: undefined
+      }
+      registrar_visita_clinica: {
+        Args: { p_clinica_id: string }
         Returns: undefined
       }
       relatorio_comissao_profissional: {
