@@ -3157,8 +3157,11 @@ export type Database = {
         Row: {
           ativo: boolean
           clinica_id: string
+          comissao_agendamentos_percentual: number
+          comissao_produtos_percentual: number
           criado_em: string
           id: string
+          observacoes_internas: string | null
           papel: string
           permissoes: NonNullable<Json>
           profissional_id: string
@@ -3167,8 +3170,11 @@ export type Database = {
         Insert: {
           ativo?: boolean
           clinica_id: string
+          comissao_agendamentos_percentual?: number
+          comissao_produtos_percentual?: number
           criado_em?: string
           id?: string
+          observacoes_internas?: string | null
           papel: string
           permissoes?: NonNullable<Json>
           profissional_id: string
@@ -3176,8 +3182,11 @@ export type Database = {
         Update: {
           ativo?: boolean
           clinica_id?: string
+          comissao_agendamentos_percentual?: number
+          comissao_produtos_percentual?: number
           criado_em?: string
           id?: string
+          observacoes_internas?: string | null
           papel?: string
           permissoes?: NonNullable<Json>
           profissional_id?: string
@@ -4196,7 +4205,7 @@ export type Database = {
         }[]
       }
       perfis_dados_internos: {
-        Args: { p_ids: string[] }
+        Args: { p_clinica?: string; p_ids: string[] }
         Returns: {
           comissao_agendamentos_percentual: number
           comissao_produtos_percentual: number

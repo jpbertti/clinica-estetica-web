@@ -151,7 +151,7 @@ export default function AdminEditProfissionalPage() {
         comissaoAgendamentosPercentual: values.comissaoAgendamentosPercentual,
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         ...(avatarUrl ? { avatarUrl } : {}),
-      });
+      }, clinicaAtivaId ?? undefined);
       // Permissões só se aplicam a profissional (admin tem tudo) e com clínica ativa.
       if (values.tipo === 'profissional' && clinicaAtivaId) {
         await professionalsRepo.setPermissoes(initial.id, clinicaAtivaId, permissoes);

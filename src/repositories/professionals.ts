@@ -61,12 +61,13 @@ export interface OccupiedTime {
 /** Colunas de `perfis` liberadas para leitura direta (o resto via RPC). */
 export const PERFIL_COLS = 'id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em';
 
-/** CPF, comissões e observações internas — só o próprio, super admin ou quem
- *  tem permissão "caixa" numa clínica do profissional (RPC no servidor). */
-async function dadosInternos(ids: string[]): Promise<Map<string, DadosInternos>> {
+/** Comissões e observações internas do vínculo com `clinicaId` (e o CPF, só do
+ *  próprio). Só o próprio, super admin ou quem tem "caixa" na clínica (RPC no
+ *  servidor). Cada clínica vê só os dados dela (auditoria 12/12, V3). */
+async function dadosInternos(ids: string[], clinicaId?: string): Promise<Map<string, DadosInternos>> {
   const map = new Map<string, DadosInternos>();
   if (ids.length === 0) return map;
-  const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: ids });
+  const { data, error } = await supabase.rpc('perfis_dados_internos', { p_ids: ids, p_clinica: clinicaId });
   if (error) {
     // Listas seguem sem os dados internos; a falha fica registrada.
     captureError(error, { onde: 'profissionais.dadosInternos' });
@@ -76,8 +77,11 @@ async function dadosInternos(ids: string[]): Promise<Map<string, DadosInternos>>
   return map;
 }
 
-const comInternos = async <T extends { id: string }>(rows: T[]): Promise<(T & Partial<DadosInternos>)[]> => {
-  const internos = await dadosInternos(rows.map((r) => r.id));
+const comInternos = async <T extends { id: string }>(
+  rows: T[],
+  clinicaId?: string,
+): Promise<(T & Partial<DadosInternos>)[]> => {
+  const internos = await dadosInternos(rows.map((r) => r.id), clinicaId);
   return rows.map((r) => ({ ...r, ...(internos.get(r.id) ?? {}) }));
 };
 
@@ -93,8 +97,9 @@ export const professionalsRepo = {
    * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
    * Quando `excludeAdmins=true` (padrão), retorna apenas papel='profissional'.
    * Quando false, inclui também 'admin' e 'parceiro'.
-   * Por padrão exclui contas removidas (perfil `ativo=false`) — passe
-   * `includeInactive=true` para a tela de gestão de profissionais.
+   * Por padrão exclui quem está desativado na clínica (vínculo `ativo=false`)
+   * e contas encerradas (perfil `ativo=false`). Passe `includeInactive=true`
+   * na tela de gestão, que mostra os desativados para reativar.
    */
   async list(
     clinicaId: string,
@@ -102,14 +107,17 @@ export const professionalsRepo = {
     includeInactive = false,
   ): Promise<ProfessionalModel[]> {
     const papeis = excludeAdmins ? ['profissional'] : ['profissional', 'admin', 'parceiro'];
-    const data = await unwrap(supabase
+    let consulta = supabase
       .from('profissional_clinicas')
-      .select(
-`papel, profissional:perfis!profissional_id(${PERFIL_COLS})`)
-      .eq('clinica_id', clinicaId)
-      .eq('ativo', true)
-      .in('papel', papeis));
-    const rows = await comInternos((data ?? []).flatMap((r) => (r.profissional ? [r.profissional] : [])));
+      .select(`papel, ativo, profissional:perfis!profissional_id(${PERFIL_COLS})`)
+      .eq('clinica_id', clinicaId);
+    if (!includeInactive) consulta = consulta.eq('ativo', true);
+    const data = await unwrap(consulta.in('papel', papeis));
+    // Ativo = conta ativa e vínculo ativo nesta clínica.
+    const perfis = (data ?? []).flatMap((r) =>
+      r.profissional ? [{ ...r.profissional, ativo: r.ativo !== false && r.profissional.ativo !== false }] : [],
+    );
+    const rows = await comInternos(perfis, clinicaId);
     const list = rows
       .map(mapProfessional)
       .filter((p) => includeInactive || p.ativo !== false)
@@ -157,18 +165,19 @@ export const professionalsRepo = {
     return perfisPublicos(links.map((r) => r.profissional_id));
   },
 
-  async getById(id: string): Promise<ProfessionalModel | null> {
+  /** Um profissional; com `clinicaId`, junta os dados internos do vínculo com ela. */
+  async getById(id: string, clinicaId?: string): Promise<ProfessionalModel | null> {
     const data = await unwrap(supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle());
     if (!data) return null;
-    const [row] = await comInternos([data]);
+    const [row] = await comInternos([data], clinicaId);
     return mapProfessional(row);
   },
 
-  /** % de comissão por atendimento do profissional (0 se não puder ver). */
-  async getCommissionPct(id: string): Promise<number> {
+  /** % de comissão por atendimento do profissional NA clínica (0 se não puder ver). */
+  async getCommissionPct(id: string, clinicaId: string): Promise<number> {
     // Falha lança (vai para o lançamento do pagamento); sem permissão a RPC
     // não devolve a linha e a comissão fica 0.
-    const data = await unwrap(supabase.rpc('perfis_dados_internos', { p_ids: [id] }));
+    const data = await unwrap(supabase.rpc('perfis_dados_internos', { p_ids: [id], p_clinica: clinicaId }));
     return Number((data ?? []).find((r) => r.id === id)?.comissao_agendamentos_percentual ?? 0);
   },
 
@@ -497,21 +506,40 @@ export const professionalsRepo = {
     return (data ?? []).map((r) => r.pacote_id);
   },
 
-  async update(id: string, input: Partial<ProfessionalModel>) {
-    const payload: TablesUpdate<'perfis'> = {};
-    if (input.nomeCompleto !== undefined) payload.nome_completo = input.nomeCompleto;
-    if (input.telefone !== undefined) payload.telefone = input.telefone;
-    if (input.cargo !== undefined) payload.cargo = input.cargo;
-    if (input.tipo !== undefined) payload.tipo = input.tipo;
-    if (input.avatarUrl !== undefined) payload.avatar_url = input.avatarUrl;
-    if (input.observacoesInternas !== undefined)
-      payload.observacoes_internas = input.observacoesInternas;
-    if (input.ativo !== undefined) payload.ativo = input.ativo;
-    if (input.comissaoProdutosPercentual !== undefined)
-      payload.comissao_produtos_percentual = input.comissaoProdutosPercentual;
-    if (input.comissaoAgendamentosPercentual !== undefined)
-      payload.comissao_agendamentos_percentual = input.comissaoAgendamentosPercentual;
-    await unwrap(supabase.from('perfis').update(payload).eq('id', id));
+  /**
+   * Edita um membro da equipe. Nome, telefone, cargo, tipo e foto são da pessoa
+   * (perfil); comissão, observações e ativo são do vínculo com `clinicaId`
+   * (cada clínica tem os seus; auditoria 12/12, V1).
+   */
+  async update(id: string, input: Partial<ProfessionalModel>, clinicaId?: string) {
+    const perfil: TablesUpdate<'perfis'> = {};
+    if (input.nomeCompleto !== undefined) perfil.nome_completo = input.nomeCompleto;
+    if (input.telefone !== undefined) perfil.telefone = input.telefone;
+    if (input.cargo !== undefined) perfil.cargo = input.cargo;
+    if (input.tipo !== undefined) perfil.tipo = input.tipo;
+    if (input.avatarUrl !== undefined) perfil.avatar_url = input.avatarUrl;
+
+    const vinculo: TablesUpdate<'profissional_clinicas'> = {};
+    if (input.comissaoAgendamentosPercentual != null)
+      vinculo.comissao_agendamentos_percentual = input.comissaoAgendamentosPercentual;
+    if (input.comissaoProdutosPercentual != null)
+      vinculo.comissao_produtos_percentual = input.comissaoProdutosPercentual;
+    if (input.observacoesInternas !== undefined) vinculo.observacoes_internas = input.observacoesInternas;
+    if (input.ativo !== undefined) vinculo.ativo = input.ativo;
+
+    if (Object.keys(vinculo).length > 0 && !clinicaId) {
+      throw new Error('Comissão, observações e ativo precisam da clínica.');
+    }
+    if (Object.keys(perfil).length > 0) {
+      await unwrap(supabase.from('perfis').update(perfil).eq('id', id));
+    }
+    if (Object.keys(vinculo).length > 0) {
+      await unwrap(supabase
+        .from('profissional_clinicas')
+        .update(vinculo)
+        .eq('profissional_id', id)
+        .eq('clinica_id', clinicaId as string));
+    }
   },
 
   /** Cria novo profissional/admin com usuário/auth via RPC e upload de avatar.

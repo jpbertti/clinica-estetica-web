@@ -137,6 +137,7 @@ function ProfessionalCard({
   onChanged: () => void;
 }) {
   const navigate = useNavigate();
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = prof.tipo === 'admin' || prof.tipo === 'administrador';
@@ -220,7 +221,8 @@ function ProfessionalCard({
                   onClick={async () => {
                     setMenuOpen(false);
                     try {
-                      await professionalsRepo.update(prof.id, { ativo: !isActive });
+                      // Desativa só nesta clínica (vínculo), não a conta da pessoa.
+                      await professionalsRepo.update(prof.id, { ativo: !isActive }, clinicaAtivaId ?? undefined);
                       toast.success(isActive ? t('profissionaisAdmin.inactivated') : t('profissionaisAdmin.activated'));
                       onChanged();
                     } catch (e) {
