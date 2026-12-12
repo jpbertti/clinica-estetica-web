@@ -12546,37 +12546,28 @@ GRANT SELECT (id, profissional_id, clinica_id, papel, ativo, permissoes, criado_
 -- ----------------------------------------------------------------------------
 -- 2. Perfil global: só quem atende apenas nas clínicas do admin
 -- ----------------------------------------------------------------------------
+-- A checagem roda como dono da função: pela RLS, o admin não enxerga os
+-- vínculos da pessoa com outras clínicas, e o "não atende em outra" passaria.
+CREATE OR REPLACE FUNCTION public.fn_admin_edita_perfil(p_pessoa UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (SELECT 1 FROM public.profissional_clinicas pc
+                    WHERE pc.profissional_id = p_pessoa AND pc.ativo
+                      AND public.is_clinic_admin(pc.clinica_id))
+       AND NOT EXISTS (SELECT 1 FROM public.profissional_clinicas pc
+                        WHERE pc.profissional_id = p_pessoa AND pc.ativo
+                          AND NOT public.is_clinic_admin(pc.clinica_id));
+$$;
+REVOKE ALL ON FUNCTION public.fn_admin_edita_perfil(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_admin_edita_perfil(UUID) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS "Perfis: admin atualiza membros da clínica" ON public.perfis;
 CREATE POLICY "Perfis: admin atualiza membros da clínica" ON public.perfis
     FOR UPDATE TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.profissional_clinicas pc
-            WHERE pc.profissional_id = public.perfis.id
-              AND pc.ativo
-              AND public.is_clinic_admin(pc.clinica_id)
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM public.profissional_clinicas pc
-            WHERE pc.profissional_id = public.perfis.id
-              AND pc.ativo
-              AND NOT public.is_clinic_admin(pc.clinica_id)
-        )
-    )
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.profissional_clinicas pc
-            WHERE pc.profissional_id = public.perfis.id
-              AND pc.ativo
-              AND public.is_clinic_admin(pc.clinica_id)
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM public.profissional_clinicas pc
-            WHERE pc.profissional_id = public.perfis.id
-              AND pc.ativo
-              AND NOT public.is_clinic_admin(pc.clinica_id)
-        )
-    );
+    USING (public.fn_admin_edita_perfil(id))
+    WITH CHECK (public.fn_admin_edita_perfil(id));
 
 -- fn_guard_perfil: ativo, comissão e observações do perfil não mudam pelo app
 -- (antes só a própria pessoa era barrada). Super admin e funções do servidor
