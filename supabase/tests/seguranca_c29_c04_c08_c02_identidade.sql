@@ -186,10 +186,14 @@ SELECT pg_temp.ok('R5 continua uma conta só para o e-mail da vítima',
 -- ---------------------------------------------------------------------------
 -- C02: profissional inativado
 -- ---------------------------------------------------------------------------
+-- Desde a auditoria de 12/12 (V1), inativar é desligar o vínculo com a clínica.
 SELECT pg_temp.como(pg_temp.id('a1'));
-UPDATE public.perfis SET ativo = false WHERE id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET ativo = false
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 RESET ROLE;
-SELECT pg_temp.ok('M0 admin inativou o profissional', NOT (pg_temp.perfil(pg_temp.id('p1'))).ativo);
+SELECT pg_temp.ok('M0 admin inativou o profissional',
+    NOT (SELECT ativo FROM public.profissional_clinicas
+          WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1')));
 
 SELECT pg_temp.como(pg_temp.id('p1'));
 SELECT pg_temp.ok('M1 inativado não é mais membro da clínica', NOT public.is_clinic_member(pg_temp.id('c1')));
