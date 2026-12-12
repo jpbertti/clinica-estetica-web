@@ -14,7 +14,10 @@ import { useT } from '@/i18n';
 
 export type NovoAgendamentoStep = 'procedure' | 'client';
 
-/** Cliente na busca da equipe. `vinculado: false` é cliente de outra clínica, achada por e-mail ou telefone exatos. */
+/**
+ * Cliente na busca da equipe. `vinculado: false` é cliente de outra clínica, achada por e-mail ou
+ * telefone exatos: vem só com o nome abreviado ("Mariana V."), sem contato nem foto.
+ */
 export type ClienteOpcao = ProfileModel & { vinculado?: boolean };
 
 /** Busca aparece quando a lista passa disso (mesma regra do pacote). */
@@ -272,9 +275,7 @@ function ClienteDeFora({
       <Avatar src={cliente.avatarUrl} name={cliente.nomeCompleto} size={48} />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-base font-semibold text-primary">{cliente.nomeCompleto}</span>
-        <span className="num block truncate text-sm text-ink-muted">
-          {cliente.telefone ? mascaraTelefone(cliente.telefone) : cliente.email}
-        </span>
+        <span className="block text-sm text-ink-muted">{t('novoAgendamento.hasAccount')}</span>
       </span>
       {estado === 'enviado' ? (
         <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
