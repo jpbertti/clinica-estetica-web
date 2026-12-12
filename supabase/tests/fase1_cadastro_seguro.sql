@@ -120,8 +120,8 @@ SELECT pg_temp.ok('K8 admin cadastra profissional na própria clínica',
   FROM public.perfis p
   LEFT JOIN public.profissional_clinicas pc ON pc.profissional_id = p.id AND pc.clinica_id = pg_temp.id('c1')
  WHERE p.id = pg_temp.id('k8');
-SELECT pg_temp.ok('K9 observação interna é gravada', observacoes_internas = 'nota interna', observacoes_internas)
-  FROM public.perfis WHERE id = pg_temp.id('k8');
+SELECT pg_temp.ok('K9 observação interna é gravada no vínculo', observacoes_internas = 'nota interna', observacoes_internas)
+  FROM public.profissional_clinicas WHERE profissional_id = pg_temp.id('k8') AND clinica_id = pg_temp.id('c1');
 
 -- K12/K13: profissional cadastra cliente na clínica dela, mas não equipe
 SELECT pg_temp.como(pg_temp.id('p1'));

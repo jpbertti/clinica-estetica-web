@@ -160,17 +160,21 @@ SELECT pg_temp.ok('B1 agendar um cliente não dá poder de editar o perfil globa
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.como(pg_temp.id('a1'));
 UPDATE public.perfis
-   SET comissao_agendamentos_percentual = 41, observacoes_internas = 'nota do admin',
-       cargo = 'Esteticista C01', email = 'trocado.c01@seguranca.test', cpf = '52998224725'
+   SET cargo = 'Esteticista C01', email = 'trocado.c01@seguranca.test', cpf = '52998224725'
  WHERE id = pg_temp.id('p1');
-UPDATE public.profissional_clinicas SET permissoes = '{"caixa": true}'::jsonb
+-- Comissão e observações são do vínculo com a clínica (auditoria 12/12, V1).
+UPDATE public.profissional_clinicas
+   SET permissoes = '{"caixa": true}'::jsonb,
+       comissao_agendamentos_percentual = 41, observacoes_internas = 'nota do admin'
  WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 RESET ROLE;
-SELECT pg_temp.ok('C1 admin ainda edita comissão, observações e cargo do próprio profissional',
-                  comissao_agendamentos_percentual = 41 AND observacoes_internas = 'nota do admin'
-                  AND cargo = 'Esteticista C01',
-                  format('comissao=%s obs=%s cargo=%s', comissao_agendamentos_percentual, observacoes_internas, cargo))
-  FROM public.perfis WHERE id = pg_temp.id('p1');
+SELECT pg_temp.ok('C1 admin ainda edita comissão, observações (no vínculo) e cargo do próprio profissional',
+                  pc.comissao_agendamentos_percentual = 41 AND pc.observacoes_internas = 'nota do admin'
+                  AND p.cargo = 'Esteticista C01',
+                  format('comissao=%s obs=%s cargo=%s', pc.comissao_agendamentos_percentual, pc.observacoes_internas, p.cargo))
+  FROM public.perfis p
+  JOIN public.profissional_clinicas pc ON pc.profissional_id = p.id AND pc.clinica_id = pg_temp.id('c1')
+ WHERE p.id = pg_temp.id('p1');
 SELECT pg_temp.ok('C2 admin não troca e-mail nem CPF do profissional',
                   p.email = b.email AND p.cpf IS NOT DISTINCT FROM b.cpf,
                   format('email_mudou=%s cpf_mudou=%s', p.email <> b.email, p.cpf IS DISTINCT FROM b.cpf))
@@ -180,10 +184,18 @@ SELECT pg_temp.ok('C3 admin ainda muda as permissões do vínculo',
   FROM public.profissional_clinicas WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 
 SELECT pg_temp.como(pg_temp.id('a1'));
+-- Inativar é na clínica (vínculo); a conta da pessoa continua ativa.
+UPDATE public.profissional_clinicas SET ativo = false
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 UPDATE public.perfis SET ativo = false WHERE id = pg_temp.id('p1');
 RESET ROLE;
-SELECT pg_temp.ok('C4 admin ainda inativa o próprio profissional', NOT ativo, ativo::text)
-  FROM public.perfis WHERE id = pg_temp.id('p1');
+SELECT pg_temp.ok('C4 admin ainda inativa o próprio profissional (na clínica, não a conta)',
+                  NOT pc.ativo AND p.ativo, format('vinculo=%s conta=%s', pc.ativo, p.ativo))
+  FROM public.perfis p
+  JOIN public.profissional_clinicas pc ON pc.profissional_id = p.id AND pc.clinica_id = pg_temp.id('c1')
+ WHERE p.id = pg_temp.id('p1');
+UPDATE public.profissional_clinicas SET ativo = true
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 
 -- Cadastro de profissional novo pela RPC continua criando o vínculo.
 SELECT pg_temp.como(pg_temp.id('a1'));
