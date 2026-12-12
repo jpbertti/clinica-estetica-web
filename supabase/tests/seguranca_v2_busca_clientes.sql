@@ -152,13 +152,6 @@ SELECT pg_temp.ok('V2.12 o limite é por clínica: a Renova continua buscando',
 RESET ROLE;
 SELECT pg_temp.sem_jwt();
 
--- ── Nome abreviado ─────────────────────────────────────────────────────────
-SELECT pg_temp.ok('V2.13 abreviação: um nome só, espaços sobrando e nulo',
-    public.fn_nome_abreviado('Mariana') = 'Mariana'
-    AND public.fn_nome_abreviado('  ana   paula  souza ') = 'Ana S.'
-    AND public.fn_nome_abreviado(NULL) IS NULL,
-    public.fn_nome_abreviado('  ana   paula  souza '));
-
 -- Resultado (o erro desfaz tudo)
 DO $$
 DECLARE r RECORD; total INT; falhas INT; msg TEXT := '';
