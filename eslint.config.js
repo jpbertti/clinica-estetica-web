@@ -62,7 +62,7 @@ export default tseslint.config(
   },
   {
     // Scripts de Node; o rede-lenta.mjs também roda trechos dentro da página.
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'e2e/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },
