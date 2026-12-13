@@ -8,9 +8,13 @@
 export type AsaasAmbiente = 'sandbox' | 'producao';
 
 export function asaasBase(ambiente: AsaasAmbiente): string {
-  return ambiente === 'producao'
-    ? 'https://api.asaas.com/v3'
-    : 'https://sandbox.asaas.com/api/v3';
+  if (ambiente === 'producao') return 'https://api.asaas.com/v3';
+  // Testes de ponta a ponta (CI): um Asaas falso no lugar do sandbox. Nunca
+  // muda a produção; a variável só existe no Supabase local do CI.
+  const teste = (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get(
+    'ASAAS_SANDBOX_URL_TESTE',
+  );
+  return teste || 'https://sandbox.asaas.com/api/v3';
 }
 
 const ASAAS_TIMEOUT_MS = 15_000;
