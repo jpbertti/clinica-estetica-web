@@ -176,3 +176,90 @@ jobs:
         run: bash scripts/ci/estrutura-completa.sh
         env:
           DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+  # Testes de ponta a ponta (10.21): o app compilado contra o Supabase local
+  # (banco, Auth e Edge Functions), no Chrome do runner. Três fluxos: cadastro
+  # de clínica, reserva com Pix (Asaas falso e webhook com o token de teste) e
+  # caixa. Detalhes em e2e/fluxos.mjs.
+  e2e:
+    name: Testes de ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Supabase local (banco e Auth)
+        run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Seed demo e preparo do E2E
+        run: |
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/dev/seed_demo.sql
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f e2e/preparar.sql
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      # Na rede do Supabase, as Edge Functions chamam http://asaas-falso:4010.
+      - name: Asaas falso
+        run: |
+          rede=$(docker network ls --format '{{.Name}}' | grep '^supabase_network_' | head -1)
+          docker run -d --name asaas-falso --network "$rede" -p 4010:4010 \
+            -v "$PWD/e2e:/e2e:ro" node:22-alpine node /e2e/asaas-falso.mjs
+
+      - name: Edge Functions
+        run: |
+          nohup supabase functions serve --env-file e2e/funcoes.env > funcoes.log 2>&1 &
+          eval "$(supabase status -o env)"
+          for i in $(seq 1 60); do
+            curl -fsS "$API_URL/functions/v1/health" >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          cat funcoes.log; exit 1
+
+      # Chave de TESTE do Turnstile: o widget aparece e sempre passa.
+      - name: Build e app servido em 127.0.0.1:3000
+        run: |
+          eval "$(supabase status -o env)"
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" \
+          VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA VITE_APP_ENV=e2e \
+            npx vite build
+          nohup npx vite preview --host 127.0.0.1 --port 3000 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000 >/dev/null 2>&1 && exit 0; sleep 1; done
+          cat preview.log; exit 1
+
+      - name: Fluxos
+        run: |
+          eval "$(supabase status -o env)"
+          API_URL="$API_URL" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node e2e/fluxos.mjs
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Logs das funções e do Asaas falso
+        if: failure()
+        run: |
+          tail -n 200 funcoes.log || true
+          docker logs asaas-falso 2>&1 | tail -n 100 || true
+
+      # Prints das telas na falha (dados fictícios do teste).
+      - name: Guardar prints da falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-resultados
+          path: e2e-resultados/
+          retention-days: 7
+          if-no-files-found: ignore
