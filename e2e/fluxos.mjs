@@ -202,7 +202,7 @@ async function caixa(page) {
   // Recebe o atendimento em dinheiro pela ficha da cliente.
   await page.goto(`${BASE}/admin/clientes/${clienteId}`);
   await page.getByRole('tab', { name: 'Agendamentos' }).click();
-  await page.getByRole('button', { name: 'Ações' }).first().click();
+  await page.getByRole('button', { name: 'Ações', exact: true }).first().click();
   await page.getByText('Lançar pagamento').click();
   await page.getByRole('button', { name: 'Dinheiro', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar pagamento' }).click();
