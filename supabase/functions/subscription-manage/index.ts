@@ -23,7 +23,8 @@
 //               fn_processar_assinaturas_vencidas marca 'cancelada' no vencimento).
 // JWT do admin da clínica exigido. Secrets: ASAAS_PLATFORM_API_KEY/_AMBIENTE.
 // ============================================================================
-import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
+import { withAuth } from '../_shared/auth.ts';
+import { ehAdminDaClinica } from '../_shared/permissao.ts';
 import { comCors, fail, json } from '../_shared/http.ts';
 import {
   cancelPayment,
@@ -59,15 +60,15 @@ function diaUtcMais(dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-Deno.serve(comCors(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
+Deno.serve(comCors(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
   const { action, clinicaId, planoId, ciclo, forma } = body ?? {};
   if (!clinicaId || !ACOES.includes(action ?? '')) return fail('invalid_input');
 
-  // Admin ativo da clínica?
-  const vinculo = await ehAdminAtivo(svc, user.id, clinicaId);
+  // Admin ativo da clínica (perfil ativo e 2FA, V12)?
+  const vinculo = await ehAdminDaClinica(asUser, clinicaId);
   if (!vinculo) return fail('forbidden');
 
   const { data: ass } = await svc

@@ -77,7 +77,7 @@ export default function AdminPagamentosPage() {
 
   const errMsg = (code?: string, message?: string) => {
     const known = ['invalid_key', 'webhook_error', 'forbidden'];
-    if (code && known.includes(code)) return t(`gatewayPagamento.err.${code}`) + (code === 'webhook_error' && message ? ` (${message})` : '');
+    if (code && known.includes(code)) return t(`gatewayPagamento.err.${code}`);
     return humanizeError({ message }, t('comum.saveError'));
   };
 

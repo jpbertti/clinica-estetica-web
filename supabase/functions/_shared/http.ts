@@ -75,6 +75,19 @@ export function preflight(req: Request, metodos: readonly string[] = ['POST']): 
   return null;
 }
 
+/**
+ * IP de quem chamou, para limites por IP. Nas funções hospedadas, todo pedido
+ * passa pelo Cloudflare, que grava o `cf-connecting-ip` com o IP da conexão
+ * (um valor enviado por quem chama é sobrescrito). Sem ele (ex.: local), vale
+ * o último salto do `x-forwarded-for`: o primeiro é quem chama que escolhe.
+ */
+export function ipDoCliente(headers: Pick<Headers, 'get'>): string | null {
+  const cf = headers.get('cf-connecting-ip')?.trim();
+  if (cf) return cf;
+  const saltos = (headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return saltos.at(-1) ?? null;
+}
+
 /** Corpo JSON como objeto; null se não for JSON ou não for um objeto. */
 export async function lerCorpo<T extends object = Record<string, unknown>>(req: Request): Promise<Partial<T> | null> {
   try {
