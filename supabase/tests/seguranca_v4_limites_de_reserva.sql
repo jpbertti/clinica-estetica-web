@@ -49,6 +49,15 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
     RETURN SQLERRM;
 END $$;
+CREATE FUNCTION pg_temp.reserva_de(p_cli TEXT, p_clinica TEXT, p_prof TEXT, p_serv TEXT, p_quando TIMESTAMPTZ)
+RETURNS TEXT LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, status)
+    VALUES (pg_temp.id(p_clinica), pg_temp.id(p_cli), pg_temp.id(p_prof), pg_temp.id(p_serv), p_quando, 'pendente');
+    RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+    RETURN SQLERRM;
+END $$;
 CREATE FUNCTION pg_temp.espera(p_clinica TEXT) RETURNS TEXT LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO public.lista_espera (clinica_id, cliente_id) VALUES (pg_temp.id(p_clinica), pg_temp.id('cli'));
@@ -61,6 +70,7 @@ DO $$
 DECLARE
     c1 UUID; c2 UUID; a1 UUID; p1 UUID; p2 UUID; s1 UUID; s2 UUID;
     cli UUID := '00000000-0000-4000-a000-0000000000f4';
+    cli2 UUID := '00000000-0000-4000-a000-0000000000f5';
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT id INTO c2 FROM public.clinicas WHERE slug = 'renova';
@@ -83,9 +93,17 @@ BEGIN
             'reserva.v4@auditoria.test', '', now(), now(), now(), '{}', '{}');
     INSERT INTO public.perfis (id, nome_completo, email, tipo)
     VALUES (cli, 'Cliente V4', 'reserva.v4@auditoria.test', 'cliente') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+                            email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    VALUES ('00000000-0000-0000-0000-000000000000', cli2, 'authenticated', 'authenticated',
+            'reserva2.v4@auditoria.test', '', now(), now(), now(), '{}', '{}');
+    INSERT INTO public.perfis (id, nome_completo, email, tipo)
+    VALUES (cli2, 'Cliente V4 Dois', 'reserva2.v4@auditoria.test', 'cliente') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.clinica_clientes (clinica_id, cliente_id, origem)
+    VALUES (c1, cli2, 'servidor') ON CONFLICT DO NOTHING;
 
     INSERT INTO _ctx VALUES ('c1', c1), ('c2', c2), ('a1', a1), ('p1', p1), ('p2', p2),
-                            ('s1', s1), ('s2', s2), ('cli', cli);
+                            ('s1', s1), ('s2', s2), ('cli', cli), ('cli2', cli2);
 END $$;
 
 -- ── Pendentes por clínica ──────────────────────────────────────────────────
@@ -147,6 +165,21 @@ BEGIN
     END LOOP;
     PERFORM pg_temp.ok('R10 a equipe agenda 6 pendentes para a cliente sem limite', v_falhas = 0, v_erro);
 END $$;
+RESET ROLE;
+SELECT pg_temp.sem_jwt();
+
+-- O que a equipe marca para a cliente não gasta o limite dela.
+SELECT pg_temp.como(pg_temp.id('a1'));
+INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, status)
+SELECT pg_temp.id('c1'), pg_temp.id('cli2'), pg_temp.id('p1'), pg_temp.id('s1'),
+       timestamptz '2033-03-01 14:00-03' + make_interval(days => i), 'pendente'
+  FROM generate_series(1, 6) i;
+RESET ROLE;
+SELECT pg_temp.sem_jwt();
+SELECT pg_temp.como(pg_temp.id('cli2'));
+SELECT pg_temp.ok('R11 com 6 pendentes marcados pela equipe, a cliente ainda reserva sozinha',
+    public.limite_reserva_cliente(pg_temp.id('c1')) IS NULL
+    AND pg_temp.reserva_de('cli2', 'c1', 'p1', 's1', timestamptz '2033-03-20 14:00-03') IS NULL);
 RESET ROLE;
 SELECT pg_temp.sem_jwt();
 

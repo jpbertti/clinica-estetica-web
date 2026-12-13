@@ -20,6 +20,7 @@ const repos = vi.hoisted(() => ({
   pagamentosRepo: { getConfigPublica: vi.fn(async () => null) },
   notificationsRepo: { create: vi.fn(async () => undefined) },
 }));
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 vi.mock('@/repositories/appointments', () => ({ appointmentsRepo: repos.appointmentsRepo }));
 vi.mock('@/repositories/professionals', () => ({ professionalsRepo: repos.professionalsRepo }));
 vi.mock('@/repositories/packages', () => ({ packagesRepo: repos.packagesRepo }));
