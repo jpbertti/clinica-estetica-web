@@ -84,7 +84,7 @@ describe('cliente do Asaas preso ao dono (C20)', () => {
 
   it('toda chamada de findOrCreateCustomer informa o dono (externalReference)', () => {
     const arquivos = [
-      'supabase/functions/subscription-create/index.ts',
+      'supabase/functions/subscription-create/handler.ts',
       'supabase/functions/process-payment/index.ts',
     ];
     const semDono = arquivos.filter((f) =>
@@ -98,7 +98,7 @@ describe('cliente do Asaas preso ao dono (C20)', () => {
 });
 
 describe('cupom da mensalidade no servidor (C18, C19)', () => {
-  const fonte = ler('supabase/functions/subscription-create/index.ts');
+  const fonte = ler('supabase/functions/subscription-create/handler.ts');
 
   it('não procura o cupom com ilike (curinga % e _)', () => {
     expect(/\.ilike\(\s*'codigo'/.test(fonte)).toBe(false);
