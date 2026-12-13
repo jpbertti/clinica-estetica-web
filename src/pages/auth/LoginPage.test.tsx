@@ -62,6 +62,18 @@ describe('login: campos', () => {
   });
 });
 
+// Auditoria 12/12, V6: conta criada pela clínica ou dono que ainda não abriu o
+// link do e-mail. O Auth recusa com "Email not confirmed".
+describe('login: e-mail ainda não confirmado', () => {
+  it('explica o link do e-mail e o caminho do "Esqueci a senha"', async () => {
+    login.mockRejectedValue(Object.assign(new Error('Email not confirmed'), { code: 'email_not_confirmed' }));
+    await entrar('ana@x.com', 'segredo');
+    expect(
+      await screen.findByText('Confirme seu e-mail pelo link que enviamos antes de entrar. Não achou? Toque em "Esqueci a senha" para receber um novo link.'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('login: aviso de quem veio de uma tela que pede login', () => {
   it('mostra o aviso no topo', async () => {
     abrirTela(<LoginPage />, { state: { from: '/clinicas', aviso: 'Para acessar esse conteúdo, faça login.' } });

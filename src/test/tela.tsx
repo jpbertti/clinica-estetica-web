@@ -10,7 +10,8 @@ export function abrirTela(
   pagina: ReactElement,
   opts: { caminho?: string; rota?: string; state?: unknown } = {},
 ) {
-  const caminho = opts.caminho ?? '/tela';
+  // O caminho pode trazer a query (ex.: /redefinir-senha?convite=1).
+  const [caminho, query] = (opts.caminho ?? '/tela').split('?');
   // Para onde a tela navegou (fica aqui dentro: o arquivo só exporta funções).
   const Destino = () => {
     const l = useLocation();
@@ -22,7 +23,7 @@ export function abrirTela(
   };
   const user = userEvent.setup();
   const r = render(
-    <MemoryRouter initialEntries={[{ pathname: caminho, state: opts.state }]}>
+    <MemoryRouter initialEntries={[{ pathname: caminho, search: query ? `?${query}` : '', state: opts.state }]}>
       <Routes>
         <Route path={opts.rota ?? caminho} element={pagina} />
         <Route path="*" element={<Destino />} />
