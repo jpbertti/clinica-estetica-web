@@ -70,6 +70,19 @@ for (const [tipo, email] of [['recovery', 'sonda.recovery@auth.test'], ['magicli
   console.log('     ', sql(`SELECT email_confirmed_at, confirmed_at, last_sign_in_at, recovery_sent_at, banned_until, (SELECT count(*) FROM auth.identities i WHERE i.user_id = u.id) FROM auth.users u WHERE email = '${email}'`));
 }
 
+contaNaoConfirmada('sonda.signup@auth.test');
+{
+  const g = await auth('/admin/generate_link', { type: 'signup', email: 'sonda.signup@auth.test', password: SENHA, redirect_to: 'http://127.0.0.1:3000/admin/boas-vindas' }, SERVICE_ROLE_KEY);
+  ok('A7 generate_link signup para conta não confirmada', g.status === 200 && g.json?.action_link, `${g.status} ${g.json?.action_link ? '' : JSON.stringify(g.json)}`);
+  if (g.json?.action_link) {
+    const destino = await abrirLink(g.json.action_link);
+    ok('A7 link signup volta com sessão', destino.includes('access_token='), destino.replace(/#.*/, '#…'));
+    ok('A7 link signup confirma', confirmado('sonda.signup@auth.test'));
+    const d = await entrar('sonda.signup@auth.test');
+    ok('A7 depois do link signup, a senha continua', d.status === 200, `${d.status} ${d.status === 200 ? '' : JSON.stringify(d.json)}`);
+  }
+}
+
 const cad = await auth('/signup', { email: 'sonda.sozinha@auth.test', password: SENHA });
 ok('A6 cliente que se cadastra sozinha já sai com sessão', cad.status === 200 && cad.json?.access_token, `${cad.status}`);
 
