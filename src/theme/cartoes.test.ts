@@ -92,7 +92,6 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'features/servicos/CartoesServicos.tsx': 1,
   'features/termos/components/TermosList.tsx': 1,
   'index.css': 2,
-  'pages/admin/clientes/AdminAddClientePage.tsx': 1,
   'pages/admin/financeiro/AdminCaixaHistoryPage.tsx': 1,
   'pages/admin/financeiro/AdminCaixaPage.tsx': 3,
   'pages/admin/produtos/AdminProdutosPage.tsx': 4,

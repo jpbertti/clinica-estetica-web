@@ -18,7 +18,6 @@ export default function AdminAddProfissionalPage() {
   const [values, setValues] = useState<ProfissionalFormValues>({
     nomeCompleto: '',
     email: '',
-    password: '',
     cargo: '',
     telefone: '',
     tipo: 'profissional',
@@ -72,9 +71,6 @@ export default function AdminAddProfissionalPage() {
     if (!values.email.trim()) errs.email = t('comum.requiredField');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errs.email = t('comum.invalidEmail');
 
-    if (!(values.password ?? '').trim()) errs.password = t('comum.requiredField');
-    else if ((values.password ?? '').length < 8) errs.password = t('profissionalForm.passwordMin');
-
     if (!values.cargo.trim()) errs.cargo = t('comum.requiredField');
     else if (values.cargo.trim().length < 2) errs.cargo = t('profissionalForm.invalidRole');
 
@@ -104,7 +100,6 @@ export default function AdminAddProfissionalPage() {
         clinicaId: clinicaAtivaId,
         nomeCompleto: values.nomeCompleto.trim(),
         email: values.email.trim(),
-        password: values.password!,
         cargo: values.cargo.trim(),
         telefone: values.telefone.trim(),
         tipo: values.tipo,
@@ -114,7 +109,7 @@ export default function AdminAddProfissionalPage() {
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         avatarFile,
       });
-      toast.success(t('profissionalForm.created'));
+      toast.success(t('profissionalForm.createdInvite', { email: values.email.trim() }));
       navigate('/admin/profissionais');
     } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('profissionalForm.createError')));

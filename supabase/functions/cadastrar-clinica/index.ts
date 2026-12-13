@@ -7,15 +7,24 @@
 //   2. confere o CAPTCHA (Cloudflare Turnstile) no servidor;
 //   3. conta a tentativa por IP e por e-mail (cadastro_clinica_tentativa);
 //   4. só então chama register_clinic_owner com o service_role;
-//   5. grava o aceite dos Termos para clínicas e do DPA (fase 4, item 4.2)
-//      em consentimentos, com a versão que a tela mostrou;
-//   6. manda o e-mail de boas-vindas (fase 5, item 5.1), se o Resend estiver
-//      configurado. Erro no e-mail não desfaz o cadastro.
+//   5. grava o aceite dos Termos para clínicas e do DPA (fase 4, item 4.2) e
+//      o da Política de Privacidade em consentimentos, com a versão que a tela
+//      mostrou, e o endereço da clínica;
+//   6. manda o e-mail de boas-vindas (fase 5, item 5.1) com o link de
+//      confirmar o e-mail, se o Resend estiver configurado. Erro no e-mail não
+//      desfaz o cadastro.
+// A conta do dono nasce sem o e-mail confirmado (auditoria 12/12, V6): o
+// painel só abre depois do link. Por isso não há sessão depois do cadastro, e
+// o aceite da privacidade e o endereço são gravados aqui. O link mantém a
+// senha que o dono escolheu; vencido, o "Esqueci a senha" manda outro.
 //
 // Invocação (sem login): POST { ownerEmail, ownerPassword, ownerNome,
 //   ownerTelefone?, clinicaNome, clinicaSlug, clinicaCidade?, clinicaUf?,
-//   clinicaDescricao?, planoId, captchaToken, aceiteVersao }
-// Resposta: { ok: true, userId, clinicaId, trialAte } ou { ok: false, code, message }
+//   clinicaDescricao?, clinicaEndereco?, clinicaCep?, clinicaRua?,
+//   clinicaNumero?, clinicaBairro?, planoId, captchaToken, aceiteVersao,
+//   privacidadeVersao? }
+// Resposta: { ok: true, userId, clinicaId, trialAte, confirmacaoEnviada }
+//   ou { ok: false, code, message }
 //
 // Segredos:
 //   TURNSTILE_SECRET_KEY  chave secreta do Turnstile. Sem ela o cadastro fica
@@ -26,6 +35,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { comCors, fail, ipDoCliente, json, lerCorpo, preflight } from '../_shared/http.ts';
 import { primeiroNome } from '../_shared/email/destinatarios.ts';
 import { avisarPorEmail, linkApp } from '../_shared/email/servidor.ts';
+import { gerarLinkAuth } from '../_shared/email/linkAuth.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -129,30 +139,54 @@ Deno.serve(comCors(async (req: Request) => {
     return fail('server_error', 'Não foi possível cadastrar agora. Tente de novo.');
   }
 
-  // Aceite do contrato. A clínica já existe: se a gravação falhar, fica no log
-  // do servidor em vez de desfazer o cadastro.
-  const { error: errAceite } = await svc.from('consentimentos').insert({
-    user_id: data?.user_id ?? null,
-    email,
-    documento: 'termos_clinica_dpa',
-    versao: aceiteVersao,
-    contexto: 'cadastro_clinica',
-    user_agent: texto(req.headers.get('user-agent'), 400),
-  });
-  if (errAceite) console.error('aceite termos_clinica_dpa', data?.clinica_id, errAceite.message);
+  // Aceites do contrato e da privacidade. A clínica já existe: se a gravação
+  // falhar, fica no log do servidor em vez de desfazer o cadastro.
+  const userAgent = texto(req.headers.get('user-agent'), 400);
+  const privacidadeVersao = texto(body?.privacidadeVersao, 10) ?? '';
+  const aceites = [
+    { documento: 'termos_clinica_dpa', versao: aceiteVersao },
+    ...(VERSAO_RE.test(privacidadeVersao) ? [{ documento: 'privacidade_termos', versao: privacidadeVersao }] : []),
+  ].map((a) => ({ ...a, user_id: data?.user_id ?? null, email, contexto: 'cadastro_clinica', user_agent: userAgent }));
+  const { error: errAceite } = await svc.from('consentimentos').insert(aceites);
+  if (errAceite) console.error('aceites do cadastro', data?.clinica_id, errAceite.message);
 
-  // Boas-vindas (5.1). Sem Resend configurado ou com erro, o cadastro segue.
-  await avisarPorEmail({
+  // Endereço completo (o resto da clínica veio no register_clinic_owner).
+  const endereco = texto(body?.clinicaEndereco, 300);
+  if (endereco && data?.clinica_id) {
+    const { error: errEndereco } = await svc
+      .from('configuracoes_clinica')
+      .update({
+        endereco,
+        cep: texto(body?.clinicaCep, 9),
+        rua: texto(body?.clinicaRua, 150),
+        numero: texto(body?.clinicaNumero, 20),
+        bairro: texto(body?.clinicaBairro, 100),
+        cidade: texto(body?.clinicaCidade, 80),
+        uf: texto(body?.clinicaUf, 2)?.toUpperCase() ?? null,
+      })
+      .eq('clinica_id', data.clinica_id);
+    const { error: errClinica } = await svc
+      .from('clinicas')
+      .update({ endereco, atualizado_em: new Date().toISOString() })
+      .eq('id', data.clinica_id);
+    if (errEndereco || errClinica) console.error('endereço do cadastro', data.clinica_id, (errEndereco ?? errClinica)?.message);
+  }
+
+  // Boas-vindas (5.1) com o link de confirmar o e-mail. Sem Resend configurado
+  // ou com erro, o cadastro segue e a tela orienta o "Esqueci a senha".
+  const linkConfirmar = await gerarLinkAuth(svc, { tipo: 'signup', email, senha, destino: linkApp('/admin/boas-vindas') });
+  const enviado = await avisarPorEmail({
     para: email,
     modelo: 'boas_vindas',
     dados: {
       nome: primeiroNome(nome),
       clinica: clinicaNome,
       trialAte: String(data?.trial_ate ?? ''),
-      linkAcesso: linkApp('/login'),
+      linkAcesso: linkConfirmar ?? linkApp('/login'),
     },
     chave: `boas-vindas:${data?.clinica_id}`,
   });
+  const confirmacaoEnviada = !!linkConfirmar && !!enviado?.ok && !('pulado' in enviado);
 
-  return json({ ok: true, userId: data?.user_id, clinicaId: data?.clinica_id, trialAte: data?.trial_ate });
+  return json({ ok: true, userId: data?.user_id, clinicaId: data?.clinica_id, trialAte: data?.trial_ate, confirmacaoEnviada });
 }));

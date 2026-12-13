@@ -297,17 +297,27 @@ export const subscriptionsRepo = {
     clinicaCidade?: string;
     clinicaUf?: string;
     clinicaDescricao?: string;
+    /** Endereço completo: sem sessão depois do cadastro, o servidor grava. */
+    clinicaEndereco?: string;
+    clinicaCep?: string;
+    clinicaRua?: string;
+    clinicaNumero?: string;
+    clinicaBairro?: string;
     planoId: string;
     captchaToken: string | null;
     /** Versão dos Termos para clínicas e do DPA aceita na revisão. */
     aceiteVersao: string;
-  }): Promise<{ userId: string; clinicaId: string; trialAte: string }> {
+    /** Versão da Política de Privacidade aceita junto. */
+    privacidadeVersao: string;
+  }): Promise<{ userId: string; clinicaId: string; trialAte: string; confirmacaoEnviada: boolean }> {
     const { data, error } = await supabase.functions.invoke('cadastrar-clinica', { body: input });
     if (error) throw AppError.de(error);
     if (!data?.ok) {
       throw new AppError(data?.message ?? 'Erro ao cadastrar clínica.', { code: data?.code });
     }
-    return { userId: data.userId, clinicaId: data.clinicaId, trialAte: data.trialAte };
+    // A conta nasce sem o e-mail confirmado (auditoria 12/12, V6): o e-mail de
+    // boas-vindas leva o link. false quando ele não saiu.
+    return { userId: data.userId, clinicaId: data.clinicaId, trialAte: data.trialAte, confirmacaoEnviada: data.confirmacaoEnviada !== false };
   },
 
   /**

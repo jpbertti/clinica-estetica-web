@@ -17,7 +17,8 @@ export interface DadosClientes {
   };
   /**
    * A cliente passou a ser cliente da clínica. Com `linkCriarSenha` (a equipe
-   * cadastrou e a senha é aleatória), o botão leva a criar a senha.
+   * cadastrou; a conta nasce sem confirmação), o botão abre a tela de criar a
+   * senha.
    */
   boas_vindas_cliente: {
     nomeCliente: string;
@@ -117,7 +118,7 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
       ? { texto: 'Criar minha senha', link: d.linkCriarSenha }
       : { texto: 'Agendar horário', link: d.linkAgendar },
     observacoes: d.linkCriarSenha
-      ? ['Na tela que abrir, informe este e-mail para receber o link de criar a senha. Depois é só entrar e agendar os seus horários.']
+      ? ['Se o botão não abrir a tela de criar a senha, use "Esqueci minha senha" na tela de entrar, com este e-mail.']
       : ['Se não foi você quem se cadastrou, ignore este e-mail.'],
     rodape: rodape(d.clinica),
   }),

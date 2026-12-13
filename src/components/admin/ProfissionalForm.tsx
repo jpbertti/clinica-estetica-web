@@ -1,14 +1,12 @@
 /**
- * Formulário compartilhado por AdminAdd/EditProfissionalPage. Campos comuns,
- * só a senha + e-mail mudam (add: editáveis; edit: e-mail readonly, sem senha).
+ * Formulário compartilhado por AdminAdd/EditProfissionalPage. Campos comuns;
+ * o e-mail muda (add: editável, recebe o convite para criar a senha; edit:
+ * readonly). Ninguém define a senha pela pessoa (auditoria 12/12, V6).
  */
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import {
   Briefcase,
   Camera,
-  Eye,
-  EyeOff,
-  Key,
   Mail,
   Percent,
   Phone,
@@ -31,7 +29,6 @@ function percentToInput(value: number): string {
 export interface ProfissionalFormValues {
   nomeCompleto: string;
   email: string;
-  password?: string;
   cargo: string;
   telefone: string;
   tipo: 'profissional' | 'admin';
@@ -70,7 +67,6 @@ export function ProfissionalForm({
 }: Props) {
   const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [showPwd, setShowPwd] = useState(false);
 
   const update = (patch: Partial<ProfissionalFormValues>) => onChange({ ...values, ...patch });
 
@@ -166,30 +162,9 @@ export function ProfissionalForm({
             placeholder={t('profissionalForm.emailPlaceholder')}
             leftIcon={<Mail className="h-4 w-4" />}
             disabled={emailReadonly}
-            hint={emailReadonly ? t('profissionalForm.emailReadonly') : undefined}
+            hint={emailReadonly ? t('profissionalForm.emailReadonly') : mode === 'add' ? t('profissionalForm.inviteNote') : undefined}
             error={errors?.email}
           />
-          {mode === 'add' && (
-            <Input
-              label={t('clienteNovo.accessPassword')}
-              type={showPwd ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={values.password ?? ''}
-              onChange={(e) => update({ password: e.target.value })}
-              leftIcon={<Key className="h-4 w-4" />}
-              rightIcon={
-                <button
-                  type="button"
-                  onClick={() => setShowPwd((v) => !v)}
-                  aria-label={showPwd ? t('profissionalForm.hidePwd') : t('profissionalForm.showPwd')}
-                  className="pointer-events-auto text-ink-muted"
-                >
-                  {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              }
-              error={errors?.password}
-            />
-          )}
           <div>
             <label className="label" htmlFor="proff-tipo">{t('profissionalForm.permissionLevel')}</label>
             <select

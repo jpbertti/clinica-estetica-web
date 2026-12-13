@@ -234,7 +234,6 @@ function AddMemberModal({
   // Modo "criar novo"
   const [novoNome, setNovoNome] = useState('');
   const [novoEmail, setNovoEmail] = useState('');
-  const [novoPassword, setNovoPassword] = useState('');
   const [novoTelefone, setNovoTelefone] = useState('');
   const [novoCargo, setNovoCargo] = useState('');
   const [novoPapel, setNovoPapel] = useState<ClinicaPapel>('profissional');
@@ -249,7 +248,6 @@ function AddMemberModal({
       setPapelExisting('profissional');
       setNovoNome('');
       setNovoEmail('');
-      setNovoPassword('');
       setNovoTelefone('');
       setNovoCargo('');
       setNovoPapel('profissional');
@@ -294,12 +292,9 @@ function AddMemberModal({
   };
 
   const createNew = async () => {
-    if (!novoNome.trim() || !novoEmail.trim() || !novoPassword.trim()) {
-      toast.error(t('superClinicas.nameEmailPwdRequired'));
-      return;
-    }
-    if (novoPassword.length < 8) {
-      toast.error(t('superClinicas.pwdMin'));
+    // Sem senha: a pessoa recebe o convite por e-mail (auditoria 12/12, V6).
+    if (!novoNome.trim() || !novoEmail.trim()) {
+      toast.error(t('superClinicas.nameEmailRequired'));
       return;
     }
     setSaving(true);
@@ -308,7 +303,6 @@ function AddMemberModal({
         clinicaId,
         nomeCompleto: novoNome.trim(),
         email: novoEmail.trim(),
-        password: novoPassword,
         cargo: novoCargo.trim(),
         telefone: novoTelefone.trim(),
         tipo: novoPapel === 'admin' ? 'admin' : 'profissional',
@@ -432,12 +426,7 @@ function AddMemberModal({
               type="email"
               value={novoEmail}
               onChange={(e) => setNovoEmail(e.target.value)}
-            />
-            <Input
-              label={t('superClinicas.pwdMinLabel')}
-              type="password"
-              value={novoPassword}
-              onChange={(e) => setNovoPassword(e.target.value)}
+              hint={t('profissionalForm.inviteNote')}
             />
             <Input
               label={t('appCliente.perfil.fieldPhone')}

@@ -543,12 +543,13 @@ export const professionalsRepo = {
   },
 
   /** Cria novo profissional/admin com usuário/auth via RPC e upload de avatar.
-   * Vincula automaticamente à clínica indicada via `profissional_clinicas`. */
+   * Vincula automaticamente à clínica indicada via `profissional_clinicas`.
+   * Ninguém define a senha por ela: o convite por e-mail leva o link para
+   * criar a senha (auditoria 12/12, V6). */
   async createWithAuth(input: {
     clinicaId: string;
     nomeCompleto: string;
     email: string;
-    password: string;
     cargo: string;
     telefone: string;
     tipo: 'profissional' | 'admin';
@@ -574,7 +575,7 @@ export const professionalsRepo = {
     await unwrap(supabase.rpc('register_user_as_admin', {
       p_nome: input.nomeCompleto,
       p_email: input.email,
-      p_password: input.password,
+      p_password: '', // o banco ignora; a pessoa cria a senha pelo convite
       p_cargo: input.cargo,
       p_telefone: input.telefone,
       p_tipo: input.tipo,
