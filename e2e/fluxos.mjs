@@ -78,10 +78,20 @@ async function entrar(page, email, senha = SENHA) {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
-/** Campo de dinheiro com máscara: limpa (pode vir preenchido) e digita os centavos. */
+/**
+ * Campo de dinheiro com máscara: limpa e digita os centavos. O modal pode
+ * preencher o campo logo depois de abrir (o fechamento traz o valor esperado),
+ * então confere o que ficou e digita de novo se não bater.
+ */
 const digitarValor = async (campo, centavos) => {
-  await campo.fill('');
-  await campo.pressSequentially(String(centavos));
+  const digitos = (v) => v.replace(/\D/g, '').replace(/^0+/, '');
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    await campo.fill('');
+    await campo.pressSequentially(String(centavos));
+    await new Promise((ok) => setTimeout(ok, 300));
+    if (digitos(await campo.inputValue()) === String(centavos)) return;
+  }
+  throw new Error(`o campo de valor não ficou com ${centavos} centavos: ${await campo.inputValue()}`);
 };
 
 // ── Fluxos ──────────────────────────────────────────────────────────────────
