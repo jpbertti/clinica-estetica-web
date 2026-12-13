@@ -4102,6 +4102,10 @@ export type Database = {
       is_clinic_member: { Args: { p_clinica: string }; Returns: boolean }
       is_profissional: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      limite_reserva_cliente: {
+        Args: { p_clinica: string }
+        Returns: string | null
+      }
       limpar_dados_vencidos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
