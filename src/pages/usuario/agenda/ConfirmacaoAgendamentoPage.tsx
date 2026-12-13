@@ -94,6 +94,13 @@ export default function ConfirmacaoAgendamentoPage() {
         throw new Error(t('confirmacao.errPast'));
       }
 
+      // 0. Limite de reservas da própria cliente (o banco também recusa).
+      //    Perguntar antes evita criar o contrato de pacote à toa.
+      if (!data.clientId) {
+        const limite = await appointmentsRepo.limiteReserva(clinicaId);
+        if (limite) throw new Error(limite);
+      }
+
       const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
       const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59).toISOString();
       const slotEnd = end;

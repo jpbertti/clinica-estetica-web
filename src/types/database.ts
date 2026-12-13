@@ -22,6 +22,7 @@ export type Database = {
           clinica_id: string
           convenio_nome: string | null
           criado_em: string
+          criado_pela_cliente: boolean
           data_hora: string
           data_pagamento: string | null
           desconto_aplicado_em: string | null
@@ -55,6 +56,7 @@ export type Database = {
           clinica_id: string
           convenio_nome?: string | null
           criado_em?: string
+          criado_pela_cliente?: boolean
           data_hora: string
           data_pagamento?: string | null
           desconto_aplicado_em?: string | null
@@ -87,6 +89,7 @@ export type Database = {
           clinica_id?: string
           convenio_nome?: string | null
           criado_em?: string
+          criado_pela_cliente?: boolean
           data_hora?: string
           data_pagamento?: string | null
           desconto_aplicado_em?: string | null
@@ -4102,6 +4105,10 @@ export type Database = {
       is_clinic_member: { Args: { p_clinica: string }; Returns: boolean }
       is_profissional: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      limite_reserva_cliente: {
+        Args: { p_clinica: string }
+        Returns: string | null
+      }
       limpar_dados_vencidos: {
         Args: Record<PropertyKey, never>
         Returns: undefined

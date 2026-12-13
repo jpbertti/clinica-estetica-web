@@ -203,6 +203,15 @@ export const appointmentsRepo = {
       .lte('data_hora', fim));
   },
 
+  /**
+   * Aviso do limite de reservas da cliente logada nesta clínica (3 pendentes
+   * futuros, 5 por hora), ou null. O banco também recusa no insert.
+   */
+  async limiteReserva(clinicaId: string): Promise<string | null> {
+    const data = await unwrap(supabase.rpc('limite_reserva_cliente', { p_clinica: clinicaId }));
+    return data ?? null;
+  },
+
   async create(input: {
     clinicaId: string;
     clienteId: string;

@@ -229,3 +229,13 @@ describe('ações do cliente e avaliação', () => {
     expect(upload.enviarImagemPublica).toHaveBeenCalledWith('avaliacoes', 'u1', expect.any(File), { prefixo: 'avaliacao', maxDim: 1600 });
   });
 });
+
+describe('limite de reserva da cliente (auditoria 12/12, V4)', () => {
+  it('pergunta ao banco pela clínica e devolve o aviso ou null', async () => {
+    sb.responder({ 'rpc:limite_reserva_cliente': { data: 'Você já tem 3 agendamentos aguardando' } });
+    expect(await repo.limiteReserva('c1')).toBe('Você já tem 3 agendamentos aguardando');
+    expect(chamou(sb.de('rpc:limite_reserva_cliente')[0], 'rpc', { p_clinica: 'c1' })).toBe(true);
+    sb.responder({ 'rpc:limite_reserva_cliente': { data: null } });
+    expect(await repo.limiteReserva('c1')).toBeNull();
+  });
+});
