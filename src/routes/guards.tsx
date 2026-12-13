@@ -63,6 +63,12 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     path.startsWith('/c/') || // detalhes de clínicas e procedimentos
     path.startsWith('/lembrete/'); // confirmação/cancelamento via link do lembrete
 
+  // Endereço antigo /inicio: a cliente logada vai para Minha agenda; o
+  // visitante, para a página inicial; a equipe, para a sua área.
+  if (path === '/inicio' && !isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+
   if (!isAuthenticated && !isAuthRoute && !isPublicBrowse) {
     return <Navigate to="/login" replace />;
   }
@@ -80,6 +86,10 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       if (prof) return '/profissional/agenda';
       return '/clinicas';
     };
+
+    if (path === '/inicio') {
+      return <Navigate to={sa || admin || prof ? homeForRole() : '/agenda'} replace />;
+    }
 
     // Redirect from auth routes when already logged in
     if (isAuthRoute && path !== '/redefinir-senha') {

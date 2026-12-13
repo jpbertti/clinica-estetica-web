@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 type Tipo = 'cliente' | 'admin' | 'profissional' | 'super_admin';
 
@@ -143,5 +143,26 @@ describe('RouteGuard', () => {
     logado('admin', { clinicas: 2, clinicaAtivaId: null });
     expect(abrir('/admin/caixa')).toBe('/escolher-clinica');
     expect(abrir('/login')).toBe('/escolher-clinica');
+  });
+
+  it('/inicio (endereço antigo): cliente logada vai para Minha agenda; visitante para a página inicial', () => {
+    // Como no app: /inicio passa pelo guard; o destino não (a página inicial é pública).
+    const inicio = () => {
+      cleanup();
+      render(
+        <MemoryRouter initialEntries={['/inicio']}>
+          <Routes>
+            <Route path="/inicio" element={<RouteGuard><Navigate to="/" replace /></RouteGuard>} />
+            <Route path="*" element={<Onde />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      return screen.queryByTestId('onde')?.textContent ?? null;
+    };
+    expect(inicio()).toBe('/');
+    logado('cliente');
+    expect(inicio()).toBe('/agenda');
+    logado('admin');
+    expect(inicio()).toBe('/admin');
   });
 });

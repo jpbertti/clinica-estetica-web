@@ -241,8 +241,8 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Legacy /inicio → redireciona pra raiz
-  { path: '/inicio', element: <Navigate to="/" replace /> },
+  // Endereço antigo /inicio: o RouteGuard manda para a tela certa de cada um.
+  { path: '/inicio', element: <RouteGuard><Navigate to="/" replace /></RouteGuard> },
   { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
