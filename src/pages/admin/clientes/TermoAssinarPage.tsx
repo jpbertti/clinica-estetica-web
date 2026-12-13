@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Lock, Printer } from 'lucide-react';
+import { Ban, Lock, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientsRepo, notificationsRepo, termosAssinadosRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -171,6 +171,15 @@ export default function TermoAssinarPage() {
         />
 
         <div className="flex flex-col gap-8">
+          {termo.invalidadoEm && (
+            <div role="status" className="flex items-start gap-3 rounded-2xl bg-status-error-light p-4">
+              <Ban className="mt-0.5 h-5 w-5 shrink-0 text-status-error" />
+              <div className="text-sm text-ink">
+                <p className="font-semibold text-status-error">{tr('termo.invalidated')} {dataHoraBR(termo.invalidadoEm)}</p>
+                {termo.motivoInvalidacao && <p>{tr('termo.invalidatedReason')}: {termo.motivoInvalidacao}</p>}
+              </div>
+            </div>
+          )}
           <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
             <p className="text-sm text-ink">{tr('termo.lockedNote')}</p>

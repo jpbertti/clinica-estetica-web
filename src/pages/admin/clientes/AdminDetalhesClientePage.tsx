@@ -158,7 +158,7 @@ export default function AdminDetalhesClientePage() {
       {tab === 'termos' && (
         <TermosList
           termos={dados.termos}
-          canDelete={isAdmin()}
+          canInvalidate={isAdmin()}
           autoNew={autoNew}
           onOpen={(termoId) => navigate(`${basePath}/termo/${termoId}`)}
           onNew={(modeloId: string) =>

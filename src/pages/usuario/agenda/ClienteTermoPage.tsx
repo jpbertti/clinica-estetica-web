@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { FileSignature, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { Ban, FileSignature, PenLine, Sparkles, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { termosAssinadosRepo } from '@/repositories';
 import { useAppConfig } from '@/stores/appConfig';
@@ -50,6 +50,15 @@ export default function ClienteTermoPage() {
           </div>
         ) : (
           <div className="space-y-8 py-6">
+            {termo.invalidadoEm && (
+            <div role="status" className="flex items-start gap-3 rounded-2xl bg-status-error-light p-4">
+              <Ban className="mt-0.5 h-5 w-5 shrink-0 text-status-error" />
+              <div className="text-sm text-ink">
+                <p className="font-semibold text-status-error">{t('termo.invalidated')} {dataHoraCurta(termo.invalidadoEm, lang)}</p>
+                {termo.motivoInvalidacao && <p>{t('termo.invalidatedReason')}: {termo.motivoInvalidacao}</p>}
+              </div>
+            </div>
+          )}
             <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {termo.servicoNome && (
                 <LinhaResumo icone={<Sparkles />} label={t('comum.atendimento')} valor={termo.servicoNome} destaque />

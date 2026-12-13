@@ -3464,8 +3464,11 @@ export type Database = {
           clinica_id: string
           conteudo_snapshot: string
           criado_em: string
+          invalidado_em: string | null
+          invalidado_por: string | null
           id: string
           modelo_id: string | null
+          motivo_invalidacao: string | null
           profissional_id: string | null
           titulo: string
         }
@@ -3479,8 +3482,11 @@ export type Database = {
           clinica_id: string
           conteudo_snapshot: string
           criado_em?: string
+          invalidado_em?: string | null
+          invalidado_por?: string | null
           id?: string
           modelo_id?: string | null
+          motivo_invalidacao?: string | null
           profissional_id?: string | null
           titulo: string
         }
@@ -3493,8 +3499,11 @@ export type Database = {
           clinica_id?: string
           conteudo_snapshot?: string
           criado_em?: string
+          invalidado_em?: string | null
+          invalidado_por?: string | null
           id?: string
           modelo_id?: string | null
+          motivo_invalidacao?: string | null
           profissional_id?: string | null
           titulo?: string
         }
@@ -4105,6 +4114,10 @@ export type Database = {
       is_clinic_member: { Args: { p_clinica: string }; Returns: boolean }
       is_profissional: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      invalidar_termo_assinado: {
+        Args: { p_motivo: string; p_termo: string }
+        Returns: undefined
+      }
       limite_reserva_cliente: {
         Args: { p_clinica: string }
         Returns: string | null

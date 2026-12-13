@@ -51,7 +51,7 @@ export default function MeusTermosPage() {
                   key={termo.id}
                   icone={<FileSignature />}
                   titulo={termo.titulo}
-                  descricao={[termo.servicoNome, dataBR(termo.assinadoEm)].filter(Boolean).join(' · ')}
+                  descricao={[termo.invalidadoEm ? t('appCliente.termos.invalidated') : null, termo.servicoNome, dataBR(termo.assinadoEm)].filter(Boolean).join(' · ')}
                   onClick={() => navigate(`/meu-termo/${termo.id}`)}
                 />
               ))}

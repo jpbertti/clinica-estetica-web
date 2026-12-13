@@ -606,6 +606,9 @@ export interface TermoAssinadoModel {
   assinaturaImagem: string;
   assinadoEm: string;
   criadoEm?: string | null;
+  /** Termo invalidado pelo admin (não é apagado: fica como prova). */
+  invalidadoEm?: string | null;
+  motivoInvalidacao?: string | null;
   // Joined display fields
   profissionalNome?: string | null;
   servicoNome?: string | null;
