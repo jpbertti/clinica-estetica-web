@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { captureError } from '@/lib/monitoring';
 import { unwrap } from '@/lib/appError';
+import { pastaDoUsuario } from '@/lib/uploadPublico';
 
 /**
  * Versão vigente da Política de Privacidade + Termos de Uso. Ao publicar uma nova
@@ -51,7 +52,26 @@ export async function baixarMeusDados(): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** Exclui (anonimiza) a conta do titular autenticado. Irreversível. */
+/**
+ * Fotos que a própria pessoa enviou (a pasta dela no bucket `perfis`). O Storage
+ * só apaga pela API, então isso fica aqui. Melhor esforço: a exclusão segue.
+ */
+async function apagarMinhasFotos(): Promise<void> {
+  try {
+    const pasta = await pastaDoUsuario();
+    const { data } = await supabase.storage.from('perfis').list(pasta, { limit: 100 });
+    const caminhos = (data ?? []).map((f) => `${pasta}/${f.name}`);
+    if (caminhos.length) await supabase.storage.from('perfis').remove(caminhos);
+  } catch (e) {
+    captureError(e, { onde: 'lgpd.apagarMinhasFotos' });
+  }
+}
+
+/**
+ * Exclui a conta do titular autenticado. Irreversível: nome vira "Cliente
+ * removida"; telefone, CPF e foto são apagados; o histórico fica com a clínica.
+ */
 export async function excluirMeusDados(): Promise<void> {
+  await apagarMinhasFotos();
   await unwrap(supabase.rpc('excluir_meus_dados'));
 }
