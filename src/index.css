@@ -320,8 +320,17 @@ body {
 }
 
 /* Troca de tela: aplicada pelo carregador de rotas em toda página.
-   fill-mode "backwards" não deixa transform residual (não quebra position: fixed). */
-.anim-page { animation: v-rise var(--dur-slow) var(--ease-brand) backwards; }
+   fill-mode "backwards" não deixa transform residual (não quebra position: fixed).
+   Começa em 0.01, não em 0: o Chrome não conta como maior elemento (LCP) o que
+   é desenhado com opacity 0, e aí o título da página nunca entrava na conta
+   (auditoria 12/12, 10.24). A diferença não se vê. */
+@keyframes v-page {
+  from { opacity: 0.01; transform: translateY(8px); filter: blur(4px); }
+}
+.anim-page { animation: v-page var(--dur-slow) var(--ease-brand) backwards; }
+/* Imagem só de enfeite (ImagemDecorativa): aparece quando termina de baixar. */
+.img-decorativa { opacity: 0; transition: opacity var(--dur-slow) var(--ease-brand); }
+.img-decorativa.pronta { opacity: 1; }
 .anim-rise { animation: v-rise var(--dur-base) var(--ease-brand) backwards; }
 .anim-fade { animation: v-fade var(--dur-base) var(--ease-brand) backwards; }
 .anim-pop { animation: v-pop var(--dur-slow) var(--ease-pop) backwards; }
