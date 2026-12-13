@@ -231,6 +231,25 @@ describe('LGPD', () => {
     expect(document.querySelector('a[download]')).toBeNull();
   });
 
+  it('excluir a conta: apaga antes as fotos da pasta da pessoa e depois chama o banco', async () => {
+    sb.responder({
+      'auth:getSession': { data: { session: { user: { id: 'u1' } } } },
+      'storage:perfis': (c) => (c.chamadas[0]?.m === 'list' ? { data: [{ name: 'avatar_a.webp' }, { name: 'avatar_b.webp' }] } : { data: [] }),
+    });
+    await excluirMeusDados();
+    const [lista, apaga] = sb.de('storage:perfis');
+    expect(lista.chamadas[0]).toMatchObject({ m: 'list', a: ['u1'] });
+    expect(apaga.chamadas[0]).toEqual({ m: 'remove', a: [['u1/avatar_a.webp', 'u1/avatar_b.webp']] });
+    expect(sb.de('rpc:excluir_meus_dados')).toHaveLength(1);
+  });
+
+  it('excluir a conta: falha ao apagar a foto não impede a exclusão', async () => {
+    sb.responder({ 'auth:getSession': { data: { session: null } } });
+    await excluirMeusDados();
+    expect(sb.de('storage:perfis')).toHaveLength(0);
+    expect(sb.de('rpc:excluir_meus_dados')).toHaveLength(1);
+  });
+
   it('exportar ou excluir com erro: avisa', async () => {
     sb.responder({ 'rpc:exportar_meus_dados': { error: { message: 'x' } }, 'rpc:excluir_meus_dados': { error: { message: 'y' } } });
     await expect(baixarMeusDados()).rejects.toMatchObject({ message: 'x' });
