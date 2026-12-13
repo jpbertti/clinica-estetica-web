@@ -5,6 +5,7 @@ import {
   comCors,
   cors,
   fail,
+  ipDoCliente,
   json,
   lerCorpo,
   ORIGEM_PERMITIDA,
@@ -132,5 +133,25 @@ describe('origemDoApp e comCors (só o app chama as funções pelo navegador)', 
     expect(r.status).toBe(200);
     expect(r.headers.get('Access-Control-Allow-Origin')).toBeNull();
     expect(await r.json()).toMatchObject({ ok: false, code: 'forbidden' });
+  });
+});
+
+// Auditoria 12/12, V11: o limite por IP do cadastro de clínica não pode usar
+// um valor que quem chama escolhe.
+describe('ipDoCliente', () => {
+  const h = (v: Record<string, string>) => new Headers(v);
+
+  it('usa o cf-connecting-ip, que o Cloudflare sobrescreve', () => {
+    expect(ipDoCliente(h({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '1.1.1.1, 203.0.113.7' }))).toBe('203.0.113.7');
+  });
+
+  it('sem cf-connecting-ip, usa o último salto do x-forwarded-for, nunca o primeiro', () => {
+    expect(ipDoCliente(h({ 'x-forwarded-for': '6.6.6.6, 198.51.100.4' }))).toBe('198.51.100.4');
+    expect(ipDoCliente(h({ 'x-forwarded-for': ' 198.51.100.4 ' }))).toBe('198.51.100.4');
+  });
+
+  it('sem nenhum dos dois, devolve null', () => {
+    expect(ipDoCliente(h({}))).toBeNull();
+    expect(ipDoCliente(h({ 'x-forwarded-for': ' , ' }))).toBeNull();
   });
 });
