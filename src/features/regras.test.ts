@@ -238,7 +238,7 @@ describe('LGPD', () => {
     });
     await excluirMeusDados();
     const [lista, apaga] = sb.de('storage:perfis');
-    expect(lista.chamadas[0]).toMatchObject({ m: 'list', a: ['u1'] });
+    expect(lista.chamadas[0]).toEqual({ m: 'list', a: ['u1', { limit: 100 }] });
     expect(apaga.chamadas[0]).toEqual({ m: 'remove', a: [['u1/avatar_a.webp', 'u1/avatar_b.webp']] });
     expect(sb.de('rpc:excluir_meus_dados')).toHaveLength(1);
   });
