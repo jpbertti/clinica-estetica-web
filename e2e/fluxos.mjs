@@ -78,8 +78,9 @@ async function entrar(page, email, senha = SENHA) {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
+/** Campo de dinheiro com máscara: limpa (pode vir preenchido) e digita os centavos. */
 const digitarValor = async (campo, centavos) => {
-  await campo.click();
+  await campo.fill('');
   await campo.pressSequentially(String(centavos));
 };
 
