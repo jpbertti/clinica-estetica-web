@@ -13082,6 +13082,8 @@ GRANT EXECUTE ON FUNCTION public.buscar_clientes(UUID, TEXT) TO authenticated, s
 -- 1. no máximo 3 agendamentos pendentes futuros por clínica;
 -- 2. no máximo 5 reservas criadas por hora, somando todas as clínicas
 --    (criado_em é sempre o do servidor, para não dar para fugir da conta);
+--    as duas contas só olham o que a própria cliente reservou
+--    (criado_pela_cliente): o que a equipe marca para ela não gasta o limite;
 -- 3. uma entrada aberta ("aguardando") na lista de espera por clínica.
 -- A equipe da clínica continua sem limite.
 -- limite_reserva_cliente: a tela pergunta antes de criar o contrato de pacote.
@@ -13095,7 +13097,10 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('lista_espera.ja_na_lista', 'Você já está na lista de espera desta clínica.')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
 
-CREATE INDEX IF NOT EXISTS idx_ag_cliente_criado ON public.agendamentos(cliente_id, criado_em DESC);
+ALTER TABLE public.agendamentos
+    ADD COLUMN IF NOT EXISTS criado_pela_cliente BOOLEAN NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS idx_ag_reservas_da_cliente
+    ON public.agendamentos(cliente_id, criado_em DESC) WHERE criado_pela_cliente;
 
 -- Código da mensagem do limite que a cliente logada já atingiu, ou NULL.
 -- Só conta as reservas de quem chama (auth.uid()).
@@ -13106,11 +13111,13 @@ SET search_path = ''
 AS $$
     SELECT CASE
         WHEN (SELECT count(*) FROM public.agendamentos a
-               WHERE a.cliente_id = auth.uid() AND a.clinica_id = p_clinica
+               WHERE a.cliente_id = auth.uid() AND a.criado_pela_cliente
+                 AND a.clinica_id = p_clinica
                  AND a.status = 'pendente' AND a.data_hora > now()) >= 3
             THEN 'reserva.limite_pendentes'
         WHEN (SELECT count(*) FROM public.agendamentos a
-               WHERE a.cliente_id = auth.uid() AND a.criado_em > now() - interval '1 hour') >= 5
+               WHERE a.cliente_id = auth.uid() AND a.criado_pela_cliente
+                 AND a.criado_em > now() - interval '1 hour') >= 5
             THEN 'reserva.limite_hora'
     END;
 $$;
@@ -13145,12 +13152,20 @@ AS $$
 DECLARE
     v_codigo TEXT;
 BEGIN
-    IF NOT public.fn_requisicao_do_app()
-       OR NEW.cliente_id IS DISTINCT FROM auth.uid()
-       OR public.is_clinic_member(NEW.clinica_id) THEN
+    IF NOT public.fn_requisicao_do_app() THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        NEW.criado_pela_cliente := OLD.criado_pela_cliente;
+        NEW.criado_em := OLD.criado_em;
+        RETURN NEW;
+    END IF;
+    IF NEW.cliente_id IS DISTINCT FROM auth.uid() OR public.is_clinic_member(NEW.clinica_id) THEN
+        NEW.criado_pela_cliente := false;
         RETURN NEW;
     END IF;
 
+    NEW.criado_pela_cliente := true;
     NEW.criado_em := now();
     -- Duas abas ao mesmo tempo não passam juntas do limite.
     PERFORM pg_advisory_xact_lock(hashtextextended('reserva:' || NEW.cliente_id::text, 0));
@@ -13164,7 +13179,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_guard_limite_reserva ON public.agendamentos;
 CREATE TRIGGER trg_guard_limite_reserva
-    BEFORE INSERT ON public.agendamentos
+    BEFORE INSERT OR UPDATE ON public.agendamentos
     FOR EACH ROW EXECUTE FUNCTION public.fn_guard_limite_reserva();
 
 CREATE OR REPLACE FUNCTION public.fn_guard_lista_espera_cliente()

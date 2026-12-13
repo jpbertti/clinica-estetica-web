@@ -22,6 +22,7 @@ export type Database = {
           clinica_id: string
           convenio_nome: string | null
           criado_em: string
+          criado_pela_cliente: boolean
           data_hora: string
           data_pagamento: string | null
           desconto_aplicado_em: string | null
@@ -55,6 +56,7 @@ export type Database = {
           clinica_id: string
           convenio_nome?: string | null
           criado_em?: string
+          criado_pela_cliente?: boolean
           data_hora: string
           data_pagamento?: string | null
           desconto_aplicado_em?: string | null
@@ -87,6 +89,7 @@ export type Database = {
           clinica_id?: string
           convenio_nome?: string | null
           criado_em?: string
+          criado_pela_cliente?: boolean
           data_hora?: string
           data_pagamento?: string | null
           desconto_aplicado_em?: string | null
