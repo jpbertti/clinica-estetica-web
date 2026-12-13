@@ -286,7 +286,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           {/* Termos */}
           <Section title="Termos de consentimento">
             {termos.map((t) => (
-              <DocRow key={t.id} icon={<FileSignature className="h-4 w-4" />} label={t.titulo} onClick={() => go(`${basePath}/termo/${t.id}`)} />
+              <DocRow key={t.id} icon={<FileSignature className="h-4 w-4" />} label={t.invalidadoEm ? `${t.titulo} (invalidado)` : t.titulo} onClick={() => go(`${basePath}/termo/${t.id}`)} />
             ))}
             <LinkBtn label="Assinar termo" onClick={() => go(`${basePath}?tab=termos&novo=1&ag=${ag}`)} />
           </Section>

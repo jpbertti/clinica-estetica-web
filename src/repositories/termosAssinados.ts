@@ -26,6 +26,8 @@ const mapRow = (row: Linha): TermoAssinadoModel => ({
   assinaturaImagem: row.assinatura_imagem,
   assinadoEm: row.assinado_em,
   criadoEm: row.criado_em,
+  invalidadoEm: row.invalidado_em,
+  motivoInvalidacao: row.motivo_invalidacao,
   profissionalNome: row.profissional?.nome_completo ?? null,
   servicoNome: row.agendamento?.servicos?.nome ?? null,
   dataHora: row.agendamento?.data_hora ?? null,
@@ -80,7 +82,8 @@ export const termosAssinadosRepo = {
     return mapRow(data);
   },
 
-  async remove(id: string): Promise<void> {
-    await unwrap(supabase.from('termos_assinados').delete().eq('id', id));
+  /** Invalida um termo assinado (só admin). O termo não é apagado. */
+  async invalidar(id: string, motivo: string): Promise<void> {
+    await unwrap(supabase.rpc('invalidar_termo_assinado', { p_termo: id, p_motivo: motivo }));
   },
 };

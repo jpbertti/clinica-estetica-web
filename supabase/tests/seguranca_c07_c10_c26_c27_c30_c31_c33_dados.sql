@@ -195,6 +195,17 @@ SELECT pg_temp.chamar(format(
 SELECT pg_temp.chamar(format(
     'SELECT public.registrar_consentimento(%L, %L, %L, %L, NULL)',
     pg_temp.txt('email_a1'), 'privacidade_termos', '2026-06-04', 'cadastro_cliente'));
+-- Auditoria 12/12 (V7): sem login, nem a conta recém-criada (oráculo de e-mail).
+SELECT pg_temp.chamar(format(
+    'SELECT public.registrar_consentimento(%L, %L, %L, %L, NULL)',
+    'novo.c3x@seguranca.test', 'privacidade_termos', '2026-06-04', 'cadastro_cliente'));
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+SELECT pg_temp.ok('L0 anônimo não grava aceite nem da conta recém-criada',
+    NOT EXISTS (SELECT 1 FROM public.consentimentos
+                 WHERE user_id = pg_temp.id('novo') AND documento = 'privacidade_termos'));
+-- O cadastro grava logado, logo depois de criar a conta.
+SELECT pg_temp.como(pg_temp.id('novo'));
 SELECT pg_temp.chamar(format(
     'SELECT public.registrar_consentimento(%L, %L, %L, %L, NULL)',
     'novo.c3x@seguranca.test', 'privacidade_termos', '2026-06-04', 'cadastro_cliente'));
@@ -210,7 +221,7 @@ SELECT pg_temp.ok('L1 anônimo não grava "exclusao_conta" no nome de outra pess
 SELECT pg_temp.ok('L2 anônimo não grava aceite para conta antiga de outra pessoa',
     NOT EXISTS (SELECT 1 FROM public.consentimentos
                  WHERE user_id = pg_temp.id('a1') AND aceito_em >= now() AND documento = 'privacidade_termos'));
-SELECT pg_temp.ok('L3 conta recém-criada registra o aceite do cadastro',
+SELECT pg_temp.ok('L3 a conta logada registra o aceite do cadastro',
     EXISTS (SELECT 1 FROM public.consentimentos
              WHERE user_id = pg_temp.id('novo') AND documento = 'privacidade_termos'));
 SELECT pg_temp.ok('L4 aceite repetido não duplica',
