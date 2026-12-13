@@ -195,7 +195,7 @@ describe('cadastro da clínica: criar', () => {
     await t.user.click(screen.getByRole('checkbox'));
     await t.user.click(screen.getByRole('button', { name: 'Criar minha conta' }));
     expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument();
-    expect(screen.getByText(/toque em "Esqueci a senha" e informe este e-mail/)).toBeInTheDocument();
+    expect(screen.getByText(/toque em "Esqueci minha senha" e informe este e-mail/)).toBeInTheDocument();
   });
 
   it('link já usado: volta ao passo da clínica com o erro no campo', async () => {

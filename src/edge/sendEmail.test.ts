@@ -145,14 +145,14 @@ describe('modelos de e-mail', () => {
     expect(pelaEquipe.texto).toContain('A clínica criou o seu cadastro no Lembrê.');
     expect(pelaEquipe.texto).toContain('Criar minha senha: https://lembre.app.br/esqueci-senha');
     // O botão abre direto a tela de criar senha; se o link vencer, o "Esqueci a senha" resolve.
-    expect(pelaEquipe.texto).toContain('use "Esqueci a senha" na tela de entrar, com este e-mail');
+    expect(pelaEquipe.texto).toContain('use "Esqueci minha senha" na tela de entrar, com este e-mail');
   });
 
   it('boas-vindas do dono: o botão confirma o e-mail e entra', () => {
     const { texto } = montarEmail('boas_vindas', EXEMPLOS.boas_vindas);
     expect(texto).toContain('Confirmar e-mail e entrar: https://lembre.app.br/login');
     expect(texto).toContain('Para entrar, confirme o seu e-mail pelo botão abaixo.');
-    expect(texto).toContain('use "Esqueci a senha" na tela de entrar');
+    expect(texto).toContain('use "Esqueci minha senha" na tela de entrar');
   });
 
   it('convite da equipe: a clínica, o acesso e o botão de criar a senha', () => {
@@ -161,7 +161,7 @@ describe('modelos de e-mail', () => {
     expect(email.texto).toContain('Olá, Júlia! Espaço Bella cadastrou você na equipe do Lembrê, o sistema de agenda da clínica.');
     expect(email.texto).toContain('Clínica: Espaço Bella\nAcesso: Profissional');
     expect(email.texto).toContain(`Criar minha senha: ${EXEMPLOS.convite_equipe.linkCriarSenha}`);
-    expect(email.texto).toContain('use "Esqueci a senha" na tela de entrar, com este e-mail');
+    expect(email.texto).toContain('use "Esqueci minha senha" na tela de entrar, com este e-mail');
     expect(email.texto).toContain('Se você não conhece esta clínica, ignore este e-mail.');
     expect(email.texto).toContain('adicionou você à equipe dela no Lembrê');
     expect(publico('convite_equipe')).toBe('clinica');
@@ -261,7 +261,7 @@ describe('enviarEmail', () => {
     expect(corpo.to).toEqual(['ana@exemplo.com']);
     expect(corpo.subject).toBe('Boas-vindas ao Lembrê, Ana');
     expect(corpo.html).toContain('https://lembre.app.br/login');
-    expect(corpo.text).toContain('Acessar o Lembrê: https://lembre.app.br/login');
+    expect(corpo.text).toContain('Confirmar e-mail e entrar: https://lembre.app.br/login');
     expect(corpo.tags).toEqual([{ name: 'modelo', value: 'boas_vindas' }]);
     expect(corpo.reply_to).toBeUndefined();
   });

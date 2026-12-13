@@ -69,7 +69,7 @@ describe('login: e-mail ainda não confirmado', () => {
     login.mockRejectedValue(Object.assign(new Error('Email not confirmed'), { code: 'email_not_confirmed' }));
     await entrar('ana@x.com', 'segredo');
     expect(
-      await screen.findByText('Confirme seu e-mail pelo link que enviamos antes de entrar. Não achou? Toque em "Esqueci a senha" para receber um novo link.'),
+      await screen.findByText('Confirme seu e-mail pelo link que enviamos antes de entrar. Não achou? Toque em "Esqueci minha senha" para receber um novo link.'),
     ).toBeInTheDocument();
   });
 });

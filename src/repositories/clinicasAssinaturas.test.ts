@@ -152,9 +152,12 @@ describe('assinatura da clínica', () => {
   });
 
   it('cadastro de clínica: devolve os ids; recusa vira erro com código', async () => {
-    const input = { ownerEmail: 'a@x', ownerPassword: 'x', ownerNome: 'A', clinicaNome: 'B', clinicaSlug: 'b', planoId: 'p', captchaToken: 't', aceiteVersao: '2026-12-05' };
+    const input = { ownerEmail: 'a@x', ownerPassword: 'x', ownerNome: 'A', clinicaNome: 'B', clinicaSlug: 'b', planoId: 'p', captchaToken: 't', aceiteVersao: '2026-12-05', privacidadeVersao: '2026-12-05' };
     sb.responder({ 'fn:cadastrar-clinica': { data: { ok: true, userId: 'u1', clinicaId: 'c1', trialAte: 'D' } } });
-    expect(await subscriptionsRepo.registerClinicOwner(input)).toEqual({ userId: 'u1', clinicaId: 'c1', trialAte: 'D' });
+    expect(await subscriptionsRepo.registerClinicOwner(input)).toEqual({ userId: 'u1', clinicaId: 'c1', trialAte: 'D', confirmacaoEnviada: true });
+    // E-mail de confirmação que não saiu: a tela orienta a pedir o link pelo "Esqueci a senha".
+    sb.responder({ 'fn:cadastrar-clinica': { data: { ok: true, userId: 'u1', clinicaId: 'c1', trialAte: 'D', confirmacaoEnviada: false } } });
+    expect(await subscriptionsRepo.registerClinicOwner(input)).toMatchObject({ confirmacaoEnviada: false });
     sb.responder({ 'fn:cadastrar-clinica': { data: { ok: false, code: 'slug_em_uso', message: 'Endereço já usado.' } } });
     await expect(subscriptionsRepo.registerClinicOwner(input)).rejects.toMatchObject({ message: 'Endereço já usado.', code: 'slug_em_uso' });
     sb.responder({ 'fn:cadastrar-clinica': { error: { message: 'rede' } } });

@@ -98,26 +98,24 @@ describe('novo profissional', () => {
     await t.user.type(screen.getByLabelText('Cargo'), 'Esteticista');
     await t.user.type(screen.getByLabelText('Telefone'), '11988887777');
     await t.user.type(screen.getByLabelText('E-mail corporativo'), 'ana@bella.com');
-    await t.user.type(screen.getByLabelText('Senha de acesso'), 'segredo1');
   }
 
-  it('tudo vazio: cinco campos obrigatórios', async () => {
+  // Sem campo de senha (auditoria 12/12, V6): quatro obrigatórios.
+  it('tudo vazio: quatro campos obrigatórios', async () => {
     const t = abrir();
     await salvar(t);
-    expect(await screen.findAllByText('Este campo é obrigatório')).toHaveLength(5);
+    expect(await screen.findAllByText('Este campo é obrigatório')).toHaveLength(4);
     expect(sb.de('rpc:register_user_as_admin')).toHaveLength(0);
   });
 
-  it('e-mail inválido e senha curta', async () => {
+  it('e-mail inválido', async () => {
     const t = abrir();
     await preencher(t);
     await t.user.clear(screen.getByLabelText('E-mail corporativo'));
     await t.user.type(screen.getByLabelText('E-mail corporativo'), 'ana@bella');
-    await t.user.clear(screen.getByLabelText('Senha de acesso'));
-    await t.user.type(screen.getByLabelText('Senha de acesso'), '123');
     await salvar(t);
     expect(await screen.findByText('E-mail inválido')).toBeInTheDocument();
-    expect(screen.getByText('A senha deve ter ao menos 8 caracteres.')).toBeInTheDocument();
+    expect(sb.de('rpc:register_user_as_admin')).toHaveLength(0);
   });
 
   it('cria com acesso, comissão e nível de permissão', async () => {
@@ -130,14 +128,14 @@ describe('novo profissional', () => {
     expect(sb.de('rpc:register_user_as_admin')[0].chamadas[0].a[0]).toMatchObject({
       p_nome: 'Ana Lima',
       p_email: 'ana@bella.com',
-      p_password: 'segredo1',
+      p_password: '',
       p_cargo: 'Esteticista',
       p_tipo: 'admin',
       p_papel: 'admin',
       p_clinica: 'c1',
       p_comissao_agendamentos_percentual: 40,
     });
-    expect(toast.success).toHaveBeenCalledWith('Profissional cadastrado.');
+    expect(toast.success).toHaveBeenCalledWith('Profissional cadastrado. Enviamos o convite para ana@bella.com.');
   });
 
   it('limite do plano: explica em vez de mostrar o erro do banco', async () => {
