@@ -84,8 +84,8 @@ describe('como a troca acontece', () => {
 });
 
 describe('subscription-manage e webhook', () => {
-  const manage = ler('supabase/functions/subscription-manage/index.ts');
-  const webhook = ler('supabase/functions/asaas-platform-webhook/index.ts');
+  const manage = ler('supabase/functions/subscription-manage/handler.ts');
+  const webhook = ler('supabase/functions/asaas-platform-webhook/handler.ts');
 
   it('a troca não muda o plano direto na tabela (só pela função do banco)', () => {
     expect(/\.update\(\{[^}]*plano_id:/s.test(manage)).toBe(false);

@@ -191,14 +191,22 @@ async function reservaComPix(page) {
 async function caixa(page) {
   const clinica = sql(`SELECT id FROM public.clinicas WHERE slug = ${lit(SLUG)}`);
   const clienteId = await criarCliente(`cliente.caixa.${marca}@exemplo.com`, 'Cliente Caixa E2E');
-  // Atendimento de hoje, R$ 150, ainda sem pagamento.
+  // Atendimento de R$ 150, ainda sem pagamento, no primeiro horário em que a
+  // profissional está livre: a reserva com Pix, que roda antes, pode ter
+  // ficado com a próxima hora (o banco recusa atendimento sobreposto).
   const ag = sql(`
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
-    SELECT ${lit(clinica)}, ${lit(clienteId)}, pc.profissional_id, s.id, now() + interval '1 hour', 150, 'confirmado'
-      FROM public.profissional_clinicas pc, public.servicos s
+    SELECT ${lit(clinica)}, ${lit(clienteId)}, pc.profissional_id, s.id, now() + make_interval(mins => m), 150, 'confirmado'
+      FROM public.profissional_clinicas pc, public.servicos s, generate_series(60, 720, 30) AS m
      WHERE pc.clinica_id = ${lit(clinica)} AND pc.papel = 'profissional' AND s.clinica_id = ${lit(clinica)}
-     ORDER BY pc.profissional_id, s.nome LIMIT 1
+       AND NOT EXISTS (
+             SELECT 1 FROM public.agendamentos a
+              WHERE a.profissional_id = pc.profissional_id
+                AND a.data_hora > now() + make_interval(mins => m) - interval '4 hours'
+                AND a.data_hora < now() + make_interval(mins => m) + interval '4 hours')
+     ORDER BY m, pc.profissional_id, s.nome LIMIT 1
     RETURNING id`);
+  assert.ok(ag, 'nenhum horário livre para o atendimento do caixa');
 
   await entrar(page, `admin.${SLUG}@demo.com`, SENHA_SEED);
   await page.waitForURL(/\/admin/, { timeout: 30_000 });

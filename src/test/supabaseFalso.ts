@@ -1,6 +1,6 @@
 // Supabase falso, em memória, para testar as Edge Functions (handler.ts) sem
-// banco. Cobre o que elas usam: from().select/insert/update/delete com eq/in,
-// (update devolve as linhas mudadas, como com .select()),
+// banco. Cobre o que elas usam: from().select/insert/upsert/update/delete com
+// eq/in (update devolve as linhas mudadas, como com .select()),
 // maybeSingle/single, e rpc(). Guarda cada escrita e cada rpc para o teste
 // conferir.
 
@@ -17,6 +17,7 @@ export type Opcoes = {
 
 export type Escrita =
   | { op: 'insert'; tabela: string; linha: Linha }
+  | { op: 'upsert'; tabela: string; linha: Linha }
   | { op: 'update'; tabela: string; valores: Linha; ids: unknown[] }
   | { op: 'delete'; tabela: string; ids: unknown[] };
 
@@ -32,17 +33,27 @@ export function supabaseFalso(tabelas: Record<string, Linha[]> = {}, opcoes: Opc
 
   class Consulta {
     private filtros: Array<(l: Linha) => boolean> = [];
-    private op: 'select' | 'insert' | 'update' | 'delete' = 'select';
+    private op: 'select' | 'insert' | 'upsert' | 'update' | 'delete' = 'select';
     private valores: Linha | null = null;
+    private lista: Linha[] = [];
+    private conflito: { coluna: string; ignorar: boolean } | null = null;
 
     constructor(private tabela: string) {}
 
     select() {
       return this;
     }
-    insert(v: Linha) {
+    insert(v: Linha | Linha[]) {
       this.op = 'insert';
+      this.lista = Array.isArray(v) ? v : [v];
+      this.valores = this.lista[0];
+      return this;
+    }
+    /** Upsert pela coluna de onConflict: troca a linha que já existe ou insere. */
+    upsert(v: Linha, o: { onConflict?: string; ignoreDuplicates?: boolean } = {}) {
+      this.op = 'upsert';
       this.valores = v;
+      this.conflito = { coluna: o.onConflict ?? 'id', ignorar: o.ignoreDuplicates === true };
       return this;
     }
     update(v: Linha) {
@@ -79,12 +90,25 @@ export function supabaseFalso(tabelas: Record<string, Linha[]> = {}, opcoes: Opc
 
     private executar(modo: 'um' | 'varios'): Resultado {
       if (this.op === 'insert') {
-        const erro = opcoes.erroInsert?.(this.tabela, this.valores!) ?? null;
-        if (erro) return { data: null, error: erro };
-        const nova = { id: `id-${++seq}`, ...this.valores };
-        linhas(this.tabela).push(nova);
-        escritas.push({ op: 'insert', tabela: this.tabela, linha: nova });
-        return { data: modo === 'um' ? nova : [nova], error: null };
+        for (const v of this.lista) {
+          const erro = opcoes.erroInsert?.(this.tabela, v) ?? null;
+          if (erro) return { data: null, error: erro };
+        }
+        const novas = this.lista.map((v) => ({ id: `id-${++seq}`, ...v }));
+        for (const nova of novas) {
+          linhas(this.tabela).push(nova);
+          escritas.push({ op: 'insert', tabela: this.tabela, linha: nova });
+        }
+        return { data: modo === 'um' ? novas[0] : novas, error: null };
+      }
+      if (this.op === 'upsert') {
+        const { coluna, ignorar } = this.conflito!;
+        const existente = linhas(this.tabela).find((l) => l[coluna] === this.valores![coluna]);
+        if (existente && ignorar) return { data: null, error: null };
+        const linha = existente ? Object.assign(existente, this.valores) : { id: `id-${++seq}`, ...this.valores };
+        if (!existente) linhas(this.tabela).push(linha);
+        escritas.push({ op: 'upsert', tabela: this.tabela, linha: { ...linha } });
+        return { data: modo === 'um' ? linha : [linha], error: null };
       }
       if (this.op === 'update') {
         const alvo = this.achadas();

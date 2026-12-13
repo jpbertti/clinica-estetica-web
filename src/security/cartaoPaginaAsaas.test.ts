@@ -218,7 +218,7 @@ describe('assinatura da clínica: cartão pela página do Asaas', () => {
 
   describe('o número do cartão não passa pelas funções da assinatura', () => {
     it('subscription-create não lê dados de cartão', () => {
-      const src = ler('supabase/functions/subscription-create/index.ts');
+      const src = ler('supabase/functions/subscription-create/handler.ts');
       expect(src).not.toMatch(/card\.number|\bccv\b|card_required|tokenizeCard|holderPhone/);
     });
 
@@ -250,7 +250,7 @@ describe('assinatura da clínica: cartão pela página do Asaas', () => {
     });
 
     it('o webhook da plataforma guarda o cartão de quem pagou', () => {
-      const src = ler('supabase/functions/asaas-platform-webhook/index.ts');
+      const src = ler('supabase/functions/asaas-platform-webhook/handler.ts');
       expect(src).toMatch(/cartaoDaCobranca\(/);
       expect(src).toMatch(/avisarFaturaNova\(/);
     });

@@ -543,7 +543,7 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
 
 describe('disparos ligados nas funções e no banco', () => {
   it('cadastro de clínica: as boas-vindas levam o link de confirmar o e-mail, com a senha que o dono escolheu', () => {
-    const fn = ler('supabase/functions/cadastrar-clinica/index.ts');
+    const fn = ler('supabase/functions/cadastrar-clinica/handler.ts');
     const depoisDoCadastro = fn.slice(fn.indexOf("svc.rpc('register_clinic_owner'"));
     expect(depoisDoCadastro).toMatch(/gerarLinkAuth\(svc, \{ tipo: 'signup', email, senha, destino: linkApp\('\/admin\/boas-vindas'\) \}\)/);
     expect(depoisDoCadastro).toMatch(/linkAcesso: linkConfirmar \?\? linkApp\('\/login'\)/);
@@ -569,13 +569,13 @@ describe('disparos ligados nas funções e no banco', () => {
   });
 
   it('cadastro de clínica manda as boas-vindas depois de criar a conta', () => {
-    const fn = ler('supabase/functions/cadastrar-clinica/index.ts');
+    const fn = ler('supabase/functions/cadastrar-clinica/handler.ts');
     const depoisDoCadastro = fn.slice(fn.indexOf("svc.rpc('register_clinic_owner'"));
     expect(depoisDoCadastro).toMatch(/avisarPorEmail\(\{[\s\S]*modelo: 'boas_vindas'[\s\S]*chave: `boas-vindas:\$\{data\?\.clinica_id\}`/);
   });
 
   it('webhook da plataforma: fatura nova (fora do cartão já salvo) e inadimplência', () => {
-    const fn = ler('supabase/functions/asaas-platform-webhook/index.ts');
+    const fn = ler('supabase/functions/asaas-platform-webhook/handler.ts');
     // Cartão sem cartão salvo também recebe o e-mail: a clínica paga na fatura (item 2.14).
     expect(fn).toMatch(/!faturaAnterior && st === 'PENDING' && avisarFaturaNova\(p\.billingType, ass\?\.card_last4\)/);
     expect(fn).toMatch(/avisarAdmins\(svc, clinicaId, 'fatura_assinatura', `fatura:\$\{p\.id\}`/);
