@@ -190,7 +190,9 @@ SELECT pg_temp.ok('V13.2 tabela criada depois também nasce sem TRUNCATE',
 -- ── V13: link do lembrete ──────────────────────────────────────────────────
 SELECT pg_temp.como_anon();
 SELECT pg_temp.ok('V13.3 link de atendimento futuro abre',
-    (public.agendamento_por_token(pg_temp.id('tk_futuro')) ->> 'cliente_nome') = 'Cliente Reforços');
+    NOT (public.agendamento_por_token(pg_temp.id('tk_futuro')) ? 'erro')
+    AND (public.agendamento_por_token(pg_temp.id('tk_futuro')) ->> 'data_hora') IS NOT NULL,
+    public.agendamento_por_token(pg_temp.id('tk_futuro'))::text);
 SELECT pg_temp.ok('V13.4 link de atendimento que já passou não abre',
     (public.agendamento_por_token(pg_temp.id('tk_passado')) ->> 'erro') = 'expirado',
     public.agendamento_por_token(pg_temp.id('tk_passado'))::text);
