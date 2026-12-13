@@ -23,7 +23,7 @@ GRANT ALL ON _res TO authenticated, anon;
 GRANT USAGE ON SEQUENCE _res_n_seq TO authenticated, anon;
 
 CREATE TEMP TABLE _ctx (k TEXT PRIMARY KEY, v UUID);
-GRANT SELECT ON _ctx TO authenticated, anon;
+GRANT SELECT, INSERT ON _ctx TO authenticated, anon;
 
 CREATE FUNCTION pg_temp.como(p_user UUID) RETURNS VOID LANGUAGE sql AS $$
     SELECT set_config('request.jwt.claims',
