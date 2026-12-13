@@ -39,6 +39,8 @@ const STATUS_KEY: Record<string, string> = {
 };
 
 const APPT_METRICS = ['atendimentos', 'concluidos', 'confirmados', 'cancelados', 'no_show'];
+/** Status que não somam no "Valor somado" de todos os atendimentos. */
+const NAO_SOMA = ['cancelado', 'ausente', 'no_show'];
 
 /** Uma linha da lista. `valor` soma no cartão escuro; `grupo` separa procedimentos de produtos. */
 interface Item {
@@ -164,7 +166,8 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
         ? [
             { label: t('admin.detalhe.completed'), value: n(items.filter((i) => i.status === 'concluido').length) },
             { label: t('admin.detalhe.canceled'), value: n(items.filter((i) => i.status === 'cancelado').length) },
-            { label: t('admin.detalhe.sumValue'), value: moeda(soma(items)) },
+            // Cancelados e faltas não entram no valor.
+            { label: t('admin.detalhe.sumValue'), value: moeda(soma(items.filter((i) => !NAO_SOMA.includes(i.status ?? '')))) },
           ]
         : [
             { label: t('admin.detalhe.listClients'), value: n(clientes) },

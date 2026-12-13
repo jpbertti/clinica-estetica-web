@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/stores/auth';
 
 /**
  * Estado de configurações da clínica ATIVA (1 linha de `configuracoes_clinica`).
@@ -113,6 +114,8 @@ export const useAppConfig = create<AppConfigState>((set) => ({
     }
     // Taxas e desconto máximo não são públicos: vêm da RPC config_financeira
     // (só membros da clínica; para os demais volta vazio e ficam os padrões).
+    // Sem login nem chama: a RPC recusa o visitante (401 no console).
+    const logado = useAuth.getState().isAuthenticated;
     const [{ data, error }, { data: finRows }] = await Promise.all([
       supabase
         .from('configuracoes_clinica')
@@ -123,10 +126,12 @@ export const useAppConfig = create<AppConfigState>((set) => ({
         )
         .eq('clinica_id', clinicaId)
         .maybeSingle(),
-      supabase.rpc('config_financeira', { p_clinica: clinicaId }).then(
-        (r) => r,
-        () => ({ data: null }),
-      ),
+      logado
+        ? supabase.rpc('config_financeira', { p_clinica: clinicaId }).then(
+            (r) => r,
+            () => ({ data: null }),
+          )
+        : Promise.resolve({ data: null }),
     ]);
     const fin: Partial<NonNullable<typeof finRows>[number]> = (Array.isArray(finRows) ? finRows[0] : finRows) ?? {};
     if (error || !data) {

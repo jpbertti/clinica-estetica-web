@@ -173,9 +173,9 @@ export default function AdminServicosPage() {
           setSearch('');
         }}
         items={[
-          { id: 'procedimentos', label: t('servicos.tabProcedures'), icon: <Sparkles className="h-4 w-4" /> },
-          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-          { id: 'categorias', label: t('servicos.tabCategories'), icon: <Folder className="h-4 w-4" /> },
+          { id: 'procedimentos', label: t('servicos.tabProcedures'), icon: <Sparkles className="hidden h-4 w-4 sm:block" /> },
+          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="hidden h-4 w-4 sm:block" /> },
+          { id: 'categorias', label: t('servicos.tabCategories'), icon: <Folder className="hidden h-4 w-4 sm:block" /> },
         ]}
       />
 
