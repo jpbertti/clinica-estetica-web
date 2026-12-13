@@ -3,15 +3,13 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Camera,
-  Copy,
-  Key,
   Mail,
+  MailCheck,
   Phone,
-  RotateCcw,
   Save,
   User as UserIcon,
 } from 'lucide-react';
-import { clientsRepo, generateTempPassword } from '@/repositories/clients';
+import { clientsRepo } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
@@ -35,10 +33,10 @@ export default function AdminAddClientePage() {
   const [observacoes, setObservacoes] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [password, setPassword] = useState(() => generateTempPassword());
   const [saving, setSaving] = useState(false);
   const [credentialsOpen, setCredentialsOpen] = useState(false);
-  // Cadastrada sem e-mail: não há o que copiar, a equipe põe o e-mail na ficha.
+  // Cadastrada sem e-mail: nenhum e-mail sai; a equipe põe o e-mail na ficha.
+  // Com e-mail, ela recebe o link para criar a senha (auditoria 12/12, V6).
   const [salvouSemEmail, setSalvouSemEmail] = useState(false);
   const [errors, setErrors] = useState<{ nome?: string; email?: string; telefone?: string }>({});
 
@@ -67,17 +65,6 @@ export default function AdminAddClientePage() {
   );
   const isValidNome = nome.trim().length >= 3;
 
-  const copyAll = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        `E-mail: ${email}\nSenha temporária: ${password}`
-      );
-      toast.success(t('clienteNovo.copied'));
-    } catch {
-      toast.error(t('clienteNovo.copyFail'));
-    }
-  };
-
   const handleSave = async () => {
     const newErrors: { nome?: string; email?: string; telefone?: string } = {};
     if (!isValidNome) newErrors.nome = nome.trim() ? t('clienteNovo.nameShort') : t('comum.requiredField');
@@ -96,7 +83,6 @@ export default function AdminAddClientePage() {
         nomeCompleto: nome.trim(),
         email: email.trim(),
         telefone: telefone.trim(),
-        password,
         avatarFile,
         observacoes: observacoes.trim(),
       });
@@ -201,34 +187,6 @@ export default function AdminAddClientePage() {
         </section>
 
         <section>
-          <p className="eyebrow">{t('clienteNovo.accessEyebrow')}</p>
-          <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clienteNovo.accessPassword')}</h2>
-          <div className="rounded-2xl bg-bg-card p-4 shadow-card">
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <Input
-                  value={password}
-                  readOnly
-                  aria-label={t('clienteNovo.accessPassword')}
-                  leftIcon={<Key className="h-4 w-4" />}
-                  hint={semEmail ? t('clienteNovo.noEmailHint') : t('clienteNovo.passwordHint')}
-                  className="num"
-                />
-              </div>
-              <button
-                onClick={() => setPassword(generateTempPassword())}
-                title={t('clienteNovo.newPassword')}
-                aria-label={t('clienteNovo.newPassword')}
-                className="icon-btn mt-1"
-                type="button"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section>
           <p className="eyebrow">{t('clienteNovo.notesEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('comum.observacoes')}</h2>
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
@@ -261,16 +219,11 @@ export default function AdminAddClientePage() {
           navigate(`${base}/clientes`);
         }}
         title={t('clienteNovo.registered')}
-        icon={<Key className="h-6 w-6" />}
+        icon={<MailCheck className="h-6 w-6" />}
         size="sm"
         disableBackdropClose
         footer={
           <div className="flex justify-end gap-2">
-            {!salvouSemEmail && (
-              <Button variant="outline" onClick={copyAll} leftIcon={<Copy className="h-4 w-4" />}>
-                {t('clienteNovo.copyCreds')}
-              </Button>
-            )}
             <Button
               onClick={() => {
                 setCredentialsOpen(false);
@@ -282,23 +235,9 @@ export default function AdminAddClientePage() {
           </div>
         }
       >
-        {salvouSemEmail ? (
-          <p className="text-sm text-ink-muted">{t('clienteNovo.noEmailDone')}</p>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-ink-muted">
-              {t('clienteNovo.keepCreds')}
-            </p>
-            <div className="space-y-2 rounded-lg bg-bg p-3 font-mono text-sm">
-              <p>
-                <span className="text-ink-muted">{t('profissional.perfil.email')}:</span> <strong>{email}</strong>
-              </p>
-              <p>
-                <span className="text-ink-muted">{t('comum.senha')}:</span> <strong>{password}</strong>
-              </p>
-            </div>
-          </>
-        )}
+        <p className="text-sm text-ink-muted">
+          {salvouSemEmail ? t('clienteNovo.noEmailDone') : t('clienteNovo.inviteSent', { email: email.trim() })}
+        </p>
       </Modal>
     </div>
   );

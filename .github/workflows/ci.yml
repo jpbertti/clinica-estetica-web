@@ -116,6 +116,40 @@ jobs:
         env:
           DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
+  # Contas e e-mail com o Supabase Auth (GoTrue) de verdade: confirmação,
+  # convite e cadastro sozinha (scripts/ci/testes-auth.mjs).
+  auth:
+    name: Testes do Auth
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Supabase local (banco e Auth)
+        run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Seed demo
+        run: psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/dev/seed_demo.sql
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Testes (Auth)
+        run: |
+          eval "$(supabase status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node scripts/ci/testes-auth.mjs
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
   # supabase/database/estrutura_completa.sql precisa montar do zero o mesmo banco das
   # migrations: roda o arquivo num banco vazio, passa os testes e compara o
   # schema public com o das migrations. Também só no banco local do CI.

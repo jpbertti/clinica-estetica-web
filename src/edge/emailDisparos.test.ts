@@ -11,9 +11,11 @@ import {
   pedidoBoasVindasCliente,
   pedidoBoasVindasConta,
   pedidoConfirmacao,
+  pedidoConviteEquipe,
   pedidosTrialAcabando,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
 import { dataBR, validarDados } from '../../supabase/functions/_shared/email/modelos.ts';
+import { gerarLinkAuth } from '../../supabase/functions/_shared/email/linkAuth.ts';
 import { processarEmail } from '../../supabase/functions/send-email/handler.ts';
 import { processarWebhook, type DepsWebhook } from '../../supabase/functions/asaas-webhook/handler.ts';
 import { supabaseFalso } from '@/test/supabaseFalso';
@@ -22,6 +24,7 @@ const CLINICA = '11111111-2222-4333-8444-555555555555';
 const AG = '33333333-4444-4555-8666-777777777777';
 const AGORA = new Date('2026-12-08T15:00:00Z'); // 08/12 12h em São Paulo
 const link = (c: string) => `https://lembre.app.br${c}`;
+const LINK_SENHA = 'https://proj.supabase.co/auth/v1/verify?token=abc&type=recovery';
 
 const raiz = join(__dirname, '../..');
 const ler = (p: string) => readFileSync(join(raiz, p), 'utf8');
@@ -246,6 +249,23 @@ describe('boas-vindas da clínica', () => {
     expect(pedido?.dados).toMatchObject({ linkCriarSenha: 'https://lembre.app.br/esqueci-senha' });
   });
 
+  // Auditoria 12/12, V6: o botão abre direto a tela de criar senha.
+  it('cadastrada pela equipe: com o link de criar senha gerado para o e-mail dela', async () => {
+    const { svc } = banco(vinculo('cadastro_clinica'));
+    const linkSenha = vi.fn(async () => LINK_SENHA);
+    const pedido = await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link, linkSenha);
+    expect(linkSenha).toHaveBeenCalledWith('carla@exemplo.com');
+    expect(pedido?.dados).toMatchObject({ linkCriarSenha: LINK_SENHA });
+  });
+
+  it('sem e-mail de verdade (@importado.invalid): não gera link', async () => {
+    const { svc, tabelas } = banco(vinculo('cadastro_clinica'));
+    tabelas.perfis.find((p) => p.id === 'cli-1')!.email = 'sem-email.abc@importado.invalid';
+    const linkSenha = vi.fn(async () => LINK_SENHA);
+    await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link, linkSenha);
+    expect(linkSenha).not.toHaveBeenCalled();
+  });
+
   it.each([
     // Entrou sozinha e agendou: já recebeu a do Lembrê e a confirmação.
     ['primeiro agendamento pela página (proprio)', vinculo('proprio')],
@@ -255,6 +275,76 @@ describe('boas-vindas da clínica', () => {
   ])('%s: nada sai', async (_caso, extra) => {
     const { svc } = banco(extra);
     expect(await pedidoBoasVindasCliente(svc as never, CLINICA, 'cli-1', link)).toBeNull();
+  });
+});
+
+// Auditoria 12/12, V6: profissional ou admin adicionado pela clínica recebe
+// o convite com o link de criar a senha (a conta nasce sem confirmação).
+describe('convite da equipe', () => {
+  it('profissional: para ela, com a clínica, o acesso e o link de criar senha', async () => {
+    const { svc } = banco();
+    const linkSenha = vi.fn(async () => LINK_SENHA);
+    const pedido = await pedidoConviteEquipe(svc as never, CLINICA, 'prof-1', link, linkSenha);
+    expect(linkSenha).toHaveBeenCalledWith('julia@bella.com.br');
+    expect(pedido).toEqual({
+      para: 'julia@bella.com.br',
+      modelo: 'convite_equipe',
+      dados: { nome: 'Júlia', clinica: 'Espaço Bella', acesso: 'Profissional', linkCriarSenha: LINK_SENHA },
+      chave: `convite-equipe:${CLINICA}:prof-1`,
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('convite_equipe', pedido!.dados).ok).toBe(true);
+  });
+
+  it('admin: acesso de administração', async () => {
+    const { svc } = banco();
+    const pedido = await pedidoConviteEquipe(svc as never, CLINICA, 'adm-1', link, async () => LINK_SENHA);
+    expect(pedido?.dados).toMatchObject({ acesso: 'Administração' });
+  });
+
+  it('sem o link (Auth fora do ar): o botão leva ao "Esqueci a senha"', async () => {
+    const { svc } = banco();
+    const pedido = await pedidoConviteEquipe(svc as never, CLINICA, 'prof-1', link, async () => null);
+    expect(pedido?.dados).toMatchObject({ linkCriarSenha: 'https://lembre.app.br/esqueci-senha' });
+  });
+
+  it('fora da equipe ou sem e-mail: nada sai', async () => {
+    const { svc } = banco();
+    expect(await pedidoConviteEquipe(svc as never, CLINICA, 'cli-1', link, async () => LINK_SENHA)).toBeNull();
+    expect(await pedidoConviteEquipe(svc as never, CLINICA, 'adm-2', link, async () => LINK_SENHA)).toBeNull();
+  });
+});
+
+describe('link do Auth (gerarLinkAuth)', () => {
+  const comAuth = (generateLink: ReturnType<typeof vi.fn>) => ({ auth: { admin: { generateLink } } }) as never;
+
+  it('criar senha: link de recuperação para a tela de criar senha', async () => {
+    const generateLink = vi.fn(async () => ({ data: { properties: { action_link: LINK_SENHA } }, error: null }));
+    const r = await gerarLinkAuth(comAuth(generateLink), { tipo: 'recovery', email: 'julia@bella.com.br', destino: link('/redefinir-senha?convite=1') });
+    expect(r).toBe(LINK_SENHA);
+    expect(generateLink).toHaveBeenCalledWith({
+      type: 'recovery',
+      email: 'julia@bella.com.br',
+      options: { redirectTo: 'https://lembre.app.br/redefinir-senha?convite=1' },
+    });
+  });
+
+  it('confirmação do dono: link de cadastro com a senha que ele escolheu (o Auth não a apaga)', async () => {
+    const generateLink = vi.fn(async () => ({ data: { properties: { action_link: LINK_SENHA } }, error: null }));
+    await gerarLinkAuth(comAuth(generateLink), { tipo: 'signup', email: 'dono@x.com', senha: 'segredo123', destino: link('/admin/boas-vindas') });
+    expect(generateLink).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'dono@x.com',
+      password: 'segredo123',
+      options: { redirectTo: 'https://lembre.app.br/admin/boas-vindas' },
+    });
+  });
+
+  it('erro ou exceção do Auth: null, sem derrubar quem chamou', async () => {
+    const comErro = vi.fn(async () => ({ data: null, error: { message: 'User not found' } }));
+    expect(await gerarLinkAuth(comAuth(comErro), { tipo: 'recovery', email: 'x@x.com', destino: link('/') })).toBeNull();
+    const lanca = vi.fn(async () => { throw new Error('rede'); });
+    expect(await gerarLinkAuth(comAuth(lanca), { tipo: 'recovery', email: 'x@x.com', destino: link('/') })).toBeNull();
   });
 });
 
@@ -406,6 +496,25 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect((await processarEmail(pedido({ tarefa: 'boas_vindas_conta', usuarioId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
+  it('convite_equipe: gera o link para o e-mail dela e envia em nome do Lembrê', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_5"}', { status: 200 }));
+    const PROF = '66666666-7777-4888-8999-aaaaaaaaaaaa';
+    const { svc, tabelas } = banco();
+    tabelas.perfis.push({ id: PROF, nome_completo: 'Lia Prado', email: 'lia@bella.com.br' });
+    tabelas.profissional_clinicas.push({ profissional_id: PROF, clinica_id: CLINICA, papel: 'profissional', ativo: true });
+    const linkSenha = vi.fn(async () => LINK_SENHA);
+    const r = await processarEmail(
+      pedido({ tarefa: 'convite_equipe', clinicaId: CLINICA, usuarioId: PROF }),
+      { ...deps(svc, fetchFalso), linkSenha },
+    );
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    expect(linkSenha).toHaveBeenCalledWith('lia@bella.com.br');
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.text).toContain(LINK_SENHA);
+    expect((await processarEmail(pedido({ tarefa: 'convite_equipe', clinicaId: CLINICA }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
   it('tarefa desconhecida ou id inválido: 400', async () => {
     const fetchFalso = vi.fn();
     const { svc } = banco();
@@ -433,6 +542,32 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
 });
 
 describe('disparos ligados nas funções e no banco', () => {
+  it('cadastro de clínica: as boas-vindas levam o link de confirmar o e-mail, com a senha que o dono escolheu', () => {
+    const fn = ler('supabase/functions/cadastrar-clinica/index.ts');
+    const depoisDoCadastro = fn.slice(fn.indexOf("svc.rpc('register_clinic_owner'"));
+    expect(depoisDoCadastro).toMatch(/gerarLinkAuth\(svc, \{ tipo: 'signup', email, senha, destino: linkApp\('\/admin\/boas-vindas'\) \}\)/);
+    expect(depoisDoCadastro).toMatch(/linkAcesso: linkConfirmar \?\? linkApp\('\/login'\)/);
+    // Sem sessão depois do cadastro: o aceite da privacidade e o endereço ficam no servidor.
+    expect(depoisDoCadastro).toMatch(/documento: 'privacidade_termos'/);
+    expect(depoisDoCadastro).toMatch(/from\('configuracoes_clinica'\)/);
+  });
+
+  it('send-email gera o link de criar senha com o Auth', () => {
+    const fn = ler('supabase/functions/send-email/index.ts');
+    expect(fn).toMatch(/linkSenha: \(email\) => gerarLinkAuth\(svc, \{ tipo: 'recovery', email, destino: linkApp\('\/redefinir-senha\?convite=1'\) \}\)/);
+  });
+
+  it('migration: conta criada no banco nasce sem confirmação; o convite sai para a equipe; boas-vindas do Lembrê só para quem se cadastrou', () => {
+    const mig = ler('supabase/migrations/20261218000000_convite_por_email.sql');
+    const criar = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_criar_usuario_auth'));
+    expect(criar).toMatch(/NULL, NULL,\s+jsonb_build_object\('provider', 'email', 'providers', array\['email'\], 'origem', 'servidor'\)/);
+    const registrar = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.register_user_as_admin'));
+    expect(registrar).toMatch(/'tarefa',\s+'convite_equipe'/);
+    const conta = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_email_boas_vindas_conta'));
+    expect(conta).toMatch(/COALESCE\(NEW\.raw_app_meta_data->>'origem', ''\) <> 'servidor'/);
+    expect(ler('supabase/database/estrutura_completa.sql')).toContain('-- >>> 20261218000000_convite_por_email.sql');
+  });
+
   it('cadastro de clínica manda as boas-vindas depois de criar a conta', () => {
     const fn = ler('supabase/functions/cadastrar-clinica/index.ts');
     const depoisDoCadastro = fn.slice(fn.indexOf("svc.rpc('register_clinic_owner'"));

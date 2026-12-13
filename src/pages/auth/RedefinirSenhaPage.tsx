@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { LinkIcon, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
 import { CampoSenha } from '@/components/auth/CampoSenha';
@@ -17,6 +17,10 @@ export default function RedefinirSenhaPage() {
   const logout = useAuth((s) => s.logout);
   const clearRecoveryMode = useAuth((s) => s.clearRecoveryMode);
   const userEmail = useAuth((s) => s.userEmail);
+  const recoveryMode = useAuth((s) => s.recoveryMode);
+  const isAuthenticated = useAuth((s) => s.isAuthenticated);
+  // Conta criada pela clínica: o link do convite cai aqui para criar a primeira senha.
+  const convite = useSearchParams()[0].get('convite') === '1';
 
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -84,8 +88,34 @@ export default function RedefinirSenhaPage() {
     );
   }
 
+  // Sem sessão: o link já foi usado ou venceu (o Supabase volta sem o token).
+  if (!recoveryMode && !isAuthenticated) {
+    return (
+      <AuthLayout>
+        <AuthSucesso
+          icon={<LinkIcon />}
+          title={t('senha.linkExpiredTitle')}
+          acoes={
+            <Link
+              to="/esqueci-senha"
+              className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition duration-fast hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              {t('senha.linkExpiredBtn')}
+            </Link>
+          }
+        >
+          {t('senha.linkExpiredBody')}
+        </AuthSucesso>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <AuthLayout eyebrow={t('senha.eyebrow')} title={t('senha.resetTitle')} subtitle={t('senha.resetSub')}>
+    <AuthLayout
+      eyebrow={t('senha.eyebrow')}
+      title={t(convite ? 'senha.inviteTitle' : 'senha.resetTitle')}
+      subtitle={t(convite ? 'senha.inviteSub' : 'senha.resetSub')}
+    >
       <form onSubmit={submit} noValidate className="space-y-4">
         {userEmail && (
           <p className="rounded-xl bg-soft-green px-4 py-3 text-sm text-ink-muted">
@@ -120,7 +150,7 @@ export default function RedefinirSenhaPage() {
 
         <div className="space-y-3 pt-2">
           <Button type="submit" size="lg" className="w-full" loading={loading}>
-            {t('senha.resetBtn')}
+            {t(convite ? 'senha.inviteBtn' : 'senha.resetBtn')}
           </Button>
           <Button type="button" variant="cancel" size="lg" className="w-full" onClick={handleCancel} disabled={loading}>
             {t('comum.cancelar')}

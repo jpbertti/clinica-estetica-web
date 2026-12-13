@@ -158,7 +158,6 @@ export const clientsRepo = {
     nomeCompleto: string;
     email: string;
     telefone: string;
-    password: string;
     avatarFile?: File | null;
     observacoes?: string;
   }) {
@@ -177,7 +176,9 @@ export const clientsRepo = {
     await unwrap(supabase.rpc('cadastrar_cliente_clinica', {
       p_clinica: input.clinicaId,
       p_email: input.email,
-      p_password: input.password,
+      // A equipe não define senha: com e-mail, a cliente recebe o link para
+      // criar a dela (auditoria 12/12, V6). O banco ignora este campo.
+      p_password: '',
       p_nome: input.nomeCompleto,
       p_telefone: input.telefone,
       p_avatar_url: avatarUrl ?? undefined,
@@ -226,12 +227,3 @@ export const clientsRepo = {
   },
 };
 
-/** Gera senha temporária de 12 chars sem caracteres ambíguos (0/O, 1/l/I). */
-export function generateTempPassword(length = 12): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let out = '';
-  for (let i = 0; i < length; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return out;
-}

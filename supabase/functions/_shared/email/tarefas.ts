@@ -6,7 +6,10 @@
 //     sozinha pelo app (e a confirma); apresenta o Lembrê.
 //   boas_vindas_cliente: trigger em clinica_clientes, quando a clínica
 //     cadastra a cliente ou ela aceita o pedido de vínculo; a importação por
-//     planilha não dispara. Quem entrou sozinha e agendou ('proprio') já
+//     planilha não dispara. Cadastrada pela equipe, leva o link de criar a
+//     senha (auditoria 12/12, V6).
+//   convite_equipe: register_user_as_admin, quando a clínica põe um
+//     profissional ou admin na equipe; leva o link de criar a senha. Quem entrou sozinha e agendou ('proprio') já
 //     recebeu a do Lembrê e a confirmação.
 //   agendamento_confirmado: trigger em agendamentos, quando o status vira
 //     'confirmado' num horário futuro.
@@ -15,10 +18,10 @@
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
-import { emailValido, type PedidoEmail } from './enviar.ts';
+import { DOMINIO_IMPORTADO, emailValido, type PedidoEmail } from './enviar.ts';
 import { diaSP } from './modelos.ts';
 
-export const TAREFAS = ['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'trial_acabando'] as const;
+export const TAREFAS = ['boas_vindas_conta', 'boas_vindas_cliente', 'convite_equipe', 'agendamento_confirmado', 'trial_acabando'] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
 export const ORIGENS_BOAS_VINDAS = ['cadastro_clinica', 'convite'] as const;
@@ -33,6 +36,15 @@ export const DIAS_AVISO_TRIAL = [3, 1] as const;
 
 /** Monta link absoluto para uma rota do app. */
 export type LinkApp = (caminho: string) => string;
+
+/** Link do Auth para criar a senha do e-mail; null se não deu para gerar. */
+export type LinkSenha = (email: string) => Promise<string | null>;
+
+/** Link de criar a senha; sem ele (ou e-mail interno), a tela do "Esqueci a senha". */
+async function linkCriarSenha(email: string, linkApp: LinkApp, linkSenha?: LinkSenha): Promise<string> {
+  const direto = linkSenha && !email.endsWith(DOMINIO_IMPORTADO) ? await linkSenha(email) : null;
+  return direto ?? linkApp('/esqueci-senha');
+}
 
 /** Dias de `de` até `ate` (AAAA-MM-DD). */
 export function diasEntre(de: string, ate: string): number {
@@ -56,15 +68,16 @@ export async function pedidoBoasVindasConta(
 }
 
 /**
- * Boas-vindas da clínica à cliente nova. Cadastrada pela equipe (senha
- * aleatória): o botão leva a criar a senha. null sem vínculo ou sem e-mail
- * (a importada sem e-mail é pulada no envio).
+ * Boas-vindas da clínica à cliente nova. Cadastrada pela equipe (conta sem
+ * confirmação): o botão abre a tela de criar a senha. null sem vínculo ou sem
+ * e-mail (a importada sem e-mail é pulada no envio).
  */
 export async function pedidoBoasVindasCliente(
   svc: SupabaseClient,
   clinicaId: string,
   clienteId: string,
   linkApp: LinkApp,
+  linkSenha?: LinkSenha,
 ): Promise<PedidoEmail | null> {
   const { data: vinculo } = await svc
     .from('clinica_clientes')
@@ -91,9 +104,48 @@ export async function pedidoBoasVindasCliente(
       clinica: c.nome_comercial,
       ...(c.endereco ? { endereco: c.endereco } : {}),
       linkAgendar: linkApp(`/c/${encodeURIComponent(c.slug)}`),
-      ...(vinculo.origem === 'cadastro_clinica' ? { linkCriarSenha: linkApp('/esqueci-senha') } : {}),
+      ...(vinculo.origem === 'cadastro_clinica'
+        ? { linkCriarSenha: await linkCriarSenha(cliente.email, linkApp, linkSenha) }
+        : {}),
     },
     chave: `boas-vindas-cliente:${clinicaId}:${clienteId}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
+}
+
+/**
+ * Convite de quem a clínica pôs na equipe (profissional ou admin). null se a
+ * pessoa não é da equipe da clínica ou não tem e-mail.
+ */
+export async function pedidoConviteEquipe(
+  svc: SupabaseClient,
+  clinicaId: string,
+  usuarioId: string,
+  linkApp: LinkApp,
+  linkSenha?: LinkSenha,
+): Promise<PedidoEmail | null> {
+  const { data: vinculo } = await svc
+    .from('profissional_clinicas')
+    .select('papel')
+    .eq('clinica_id', clinicaId)
+    .eq('profissional_id', usuarioId)
+    .maybeSingle();
+  if (!vinculo) return null;
+  const { data: pessoa } = await svc.from('perfis').select('nome_completo, email').eq('id', usuarioId).maybeSingle();
+  if (!pessoa?.email || pessoa.email.endsWith(DOMINIO_IMPORTADO)) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, email_contato').eq('id', clinicaId).maybeSingle();
+  if (!c) return null;
+
+  return {
+    para: pessoa.email,
+    modelo: 'convite_equipe',
+    dados: {
+      nome: primeiroNome(pessoa.nome_completo),
+      clinica: c.nome_comercial,
+      acesso: vinculo.papel === 'admin' ? 'Administração' : 'Profissional',
+      linkCriarSenha: await linkCriarSenha(pessoa.email, linkApp, linkSenha),
+    },
+    chave: `convite-equipe:${clinicaId}:${usuarioId}`,
     ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }

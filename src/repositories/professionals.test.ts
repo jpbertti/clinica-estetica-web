@@ -143,7 +143,6 @@ describe('equipe da clínica', () => {
       clinicaId: 'c1',
       nomeCompleto: 'Ana',
       email: 'a@x',
-      password: 'segredo123',
       cargo: 'Gerente',
       telefone: '11',
       tipo: 'admin',
@@ -152,7 +151,8 @@ describe('equipe da clínica', () => {
       comissaoProdutosPercentual: 0,
     });
     const p = sb.de('rpc:register_user_as_admin')[0].chamadas[0].a[0] as Record<string, unknown>;
-    expect(p).toMatchObject({ p_papel: 'admin', p_clinica: 'c1', p_avatar_url: 'https://img/avatar.webp', p_ativo: true, p_observacoes: '' });
+    // Auditoria 12/12, V6: a senha não sai do navegador; o servidor manda o convite.
+    expect(p).toMatchObject({ p_password: '', p_papel: 'admin', p_clinica: 'c1', p_avatar_url: 'https://img/avatar.webp', p_ativo: true, p_observacoes: '' });
   });
 
   it('criar: foto que falha não impede o cadastro; erro do servidor sobe', async () => {
@@ -161,7 +161,7 @@ describe('equipe da clínica', () => {
     sb.responder({ 'rpc:register_user_as_admin': { error: { message: 'email já existe' } } });
     await expect(
       repo.createWithAuth({
-        clinicaId: 'c1', nomeCompleto: 'Ana', email: 'a@x', password: 'x', cargo: '', telefone: '', tipo: 'profissional',
+        clinicaId: 'c1', nomeCompleto: 'Ana', email: 'a@x', cargo: '', telefone: '', tipo: 'profissional',
         avatarFile: new File(['x'], 'a.png'), comissaoAgendamentosPercentual: 0, comissaoProdutosPercentual: 0,
       }),
     ).rejects.toMatchObject({ message: 'email já existe' });

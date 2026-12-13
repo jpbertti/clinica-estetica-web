@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Building2,
@@ -9,13 +9,12 @@ import {
   Lock,
   Link as LinkIcon,
   Mail,
+  MailCheck,
   MapPin,
   Phone,
   User as UserIcon,
 } from 'lucide-react';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
-import { useAuth } from '@/stores/auth';
-import { useClinicSelection } from '@/stores/clinicSelection';
 import type { CicloCobranca, PlanoModel, PlanoPrecoCicloModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -27,17 +26,16 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { mascaraCep, moeda, mascaraTelefone } from '@/utils/format';
 import { PlanoCard } from '@/components/assinatura/PlanoCard';
-import { registrarConsentimento } from '@/features/lgpd/consent';
+import { CONSENT_VERSION } from '@/features/lgpd/consent';
 import { VERSAO_TERMOS_CLINICA } from '@/features/legal/documentos';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCaptcha } from '@/hooks/useCaptcha';
-import { ImagemLateral } from '@/components/auth/AuthLayout';
+import { AuthLayout, AuthSucesso, ImagemLateral } from '@/components/auth/AuthLayout';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { apagarSessao, gravarSessao } from '@/lib/armazenamento';
-import { captureError } from '@/lib/monitoring';
 
 function slugify(s: string) {
   return s
@@ -100,10 +98,7 @@ const PASSOS = ['conta', 'clinica', 'plano', 'revisao'] as const;
 const MESES_CICLO: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
 
 export default function CadastroClinicaPage() {
-  const navigate = useNavigate();
   const t = useT();
-  const login = useAuth((s) => s.login);
-  const setFromSlug = useClinicSelection((s) => s.setFromSlug);
 
   // Rascunho da aba: o F5 volta ao passo em que estava, sem a senha (que o
   // passo 1 pede de novo).
@@ -145,8 +140,10 @@ export default function CadastroClinicaPage() {
   // tanto escolhendo um plano quanto pulando.
   const [skipModalOpen, setSkipModalOpen] = useState(false);
   const [planSkipped, setPlanSkipped] = useState(rascunho.planSkipped ?? false);
-  // CAPTCHA (Turnstile): um token para criar a conta e outro para o login logo depois.
+  // CAPTCHA (Turnstile): um token para criar a conta.
   const captcha = useCaptcha();
+  // Conta criada: falta confirmar o e-mail para o painel abrir.
+  const [concluido, setConcluido] = useState<{ email: string; enviado: boolean } | null>(null);
 
   // Guarda o rascunho a cada mudança (sem a senha).
   useEffect(() => {
@@ -340,9 +337,11 @@ export default function CadastroClinicaPage() {
       return;
     }
     setSubmitting(true);
-    let clinicaId: string;
+    let confirmacaoEnviada: boolean;
     try {
-      ({ clinicaId } = await subscriptionsRepo.registerClinicOwner({
+      // Sem sessão depois do cadastro (o e-mail precisa ser confirmado): o
+      // servidor grava os aceites e o endereço junto com a clínica.
+      ({ confirmacaoEnviada } = await subscriptionsRepo.registerClinicOwner({
         ownerNome: ownerNome.trim(),
         ownerEmail: ownerEmail.trim(),
         ownerPassword,
@@ -352,9 +351,15 @@ export default function CadastroClinicaPage() {
         clinicaCidade: clinicaCidade.trim(),
         clinicaUf: clinicaUf.trim().toUpperCase(),
         clinicaDescricao: clinicaDescricao.trim(),
+        clinicaEndereco: montarEndereco(),
+        clinicaCep: clinicaCep.trim(),
+        clinicaRua: clinicaRua.trim(),
+        clinicaNumero: clinicaNumero.trim(),
+        clinicaBairro: clinicaBairro.trim(),
         planoId,
         captchaToken: captcha.usar() ?? null,
         aceiteVersao: VERSAO_TERMOS_CLINICA,
+        privacidadeVersao: CONSENT_VERSION,
       }));
     } catch (e) {
       const msg = humanizeError(e, t('cadastroClinica.submitError'));
@@ -372,43 +377,38 @@ export default function CadastroClinicaPage() {
       return;
     }
 
-    // A clínica já existe daqui para baixo. Uma falha agora não pode voltar ao
-    // passo 1 (o e-mail apareceria como "já cadastrado"): manda para o login.
+    // A clínica já existe: o painel abre pelo link de confirmação do e-mail.
     apagarSessao(RASCUNHO_KEY);
-    try {
-      // O token do cadastro já foi usado: o login espera o widget dar outro.
-      await login(ownerEmail.trim(), ownerPassword, await captcha.proximo());
-    } catch {
-      toast.success(t('cadastroClinica.createdLoginFailed'), { duration: 8000 });
-      navigate('/login', { replace: true });
-      return;
-    }
-    try {
-      // Registra o consentimento (LGPD)
-      await registrarConsentimento(ownerEmail.trim(), 'cadastro_clinica');
-      // Grava o endereço completo na config (RLS exige estar logado como admin).
-      const endereco = montarEndereco();
-      if (endereco) {
-        await subscriptionsRepo.setClinicEndereco(clinicaId, {
-          endereco,
-          cep: clinicaCep.trim(),
-          rua: clinicaRua.trim(),
-          numero: clinicaNumero.trim(),
-          bairro: clinicaBairro.trim(),
-          cidade: clinicaCidade.trim(),
-          uf: clinicaUf.trim().toUpperCase(),
-        });
-      }
-    } catch (e) {
-      // Não bloqueia o cadastro; o endereço pode ser ajustado depois nas configurações: segue, mas fica registrado.
-      captureError(e, { onde: 'cadastroClinica.endereco' });
-    }
-    // Seleciona a clínica recém-criada (pra navegação posterior se precisar)
-    await setFromSlug(clinicaSlug.trim()).catch(() => undefined);
     setSubmitting(false);
-    // Primeira tela: boas-vindas, com a pergunta do guia do painel.
-    navigate('/admin/boas-vindas', { replace: true });
+    setConcluido({ email: ownerEmail.trim(), enviado: confirmacaoEnviada });
   };
+
+  if (concluido) {
+    return (
+      <AuthLayout>
+        <AuthSucesso
+          icon={<MailCheck />}
+          title={t('cadastroClinica.confirmTitle')}
+          acoes={
+            <Link
+              to="/login"
+              replace
+              className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition duration-fast hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              {t('cadastroClinica.goLogin')}
+            </Link>
+          }
+        >
+          <p>{t('cadastroClinica.confirmBody')}</p>
+          <p className="mt-1 break-all font-semibold text-ink">{concluido.email}</p>
+          <p className="mt-3">{t('cadastroClinica.confirmNext')}</p>
+          <p className="mt-3 text-sm">
+            {concluido.enviado ? t('cadastroClinica.confirmSpam') : t('cadastroClinica.confirmFalhou')}
+          </p>
+        </AuthSucesso>
+      </AuthLayout>
+    );
+  }
 
   const cicloLabel = (c: CicloCobranca) =>
     c === 'mensal' ? t('landing.plans.monthly') : c === 'semestral' ? t('landing.plans.semestral') : t('landing.plans.annual');

@@ -1,5 +1,7 @@
 // Cadastro manual de cliente: o e-mail é opcional (decisão de 06/12). Sem
 // e-mail, a cliente entra com o e-mail interno e a equipe põe o real depois.
+// Auditoria 12/12, V6: a equipe não vê nem define senha; com e-mail, ela
+// recebe o link para criar a dela.
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -40,11 +42,20 @@ describe('cadastro manual', () => {
     expect(screen.queryByRole('button', { name: 'Copiar credenciais' })).not.toBeInTheDocument();
   });
 
-  it('com e-mail: mostra e-mail e senha para copiar', async () => {
+  it('com e-mail: avisa que ela recebe o link para criar a senha; nada de senha na tela', async () => {
     await preencher('joana@exemplo.com');
     expect(await screen.findByText('Cliente cadastrado!')).toBeInTheDocument();
-    expect(enviado()).toMatchObject({ p_email: 'joana@exemplo.com' });
-    expect(screen.getByRole('button', { name: 'Copiar credenciais' })).toBeInTheDocument();
+    expect(enviado()).toMatchObject({ p_email: 'joana@exemplo.com', p_password: '' });
+    expect(screen.getByText('Enviamos um e-mail para joana@exemplo.com com o link para ela criar a senha.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copiar credenciais' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Senha/)).not.toBeInTheDocument();
+  });
+
+  it('o formulário não tem campo de senha', async () => {
+    abrirTela(<AdminAddClientePage />, { caminho: '/admin/clientes/novo' });
+    await screen.findByLabelText(/Nome/);
+    expect(screen.queryByLabelText('Senha de acesso')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gerar nova senha' })).not.toBeInTheDocument();
   });
 
   it('e-mail digitado errado ainda é recusado', async () => {

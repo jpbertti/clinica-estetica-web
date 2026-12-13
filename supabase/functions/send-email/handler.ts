@@ -11,8 +11,10 @@ import {
   pedidoBoasVindasCliente,
   pedidoBoasVindasConta,
   pedidoConfirmacao,
+  pedidoConviteEquipe,
   pedidosTrialAcabando,
   type LinkApp,
+  type LinkSenha,
 } from '../_shared/email/tarefas.ts';
 import { json, lerCorpo } from '../_shared/http.ts';
 import { chamadaInterna } from '../_shared/seguranca.ts';
@@ -26,6 +28,8 @@ export interface DepsEmail {
   /** Cliente service_role, para as tarefas que leem o banco. */
   svc?: SupabaseClient;
   linkApp?: LinkApp;
+  /** Link do Auth para criar a senha (convite da equipe e cliente cadastrada pela equipe). */
+  linkSenha?: LinkSenha;
   agora?: () => Date;
 }
 
@@ -89,7 +93,13 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const clinicaId = String(corpo.clinicaId ?? '');
     const clienteId = String(corpo.clienteId ?? '');
     if (!UUID_RE.test(clinicaId) || !UUID_RE.test(clienteId)) return json({ ok: false, code: 'invalid_input' }, 400);
-    const pedido = await pedidoBoasVindasCliente(deps.svc, clinicaId, clienteId, deps.linkApp);
+    const pedido = await pedidoBoasVindasCliente(deps.svc, clinicaId, clienteId, deps.linkApp, deps.linkSenha);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'convite_equipe') {
+    const clinicaId = String(corpo.clinicaId ?? '');
+    const usuarioId = String(corpo.usuarioId ?? '');
+    if (!UUID_RE.test(clinicaId) || !UUID_RE.test(usuarioId)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoConviteEquipe(deps.svc, clinicaId, usuarioId, deps.linkApp, deps.linkSenha);
     pedidos = pedido ? [pedido] : [];
   } else if (corpo.tarefa === 'agendamento_confirmado') {
     const id = String(corpo.agendamentoId ?? '');

@@ -157,11 +157,15 @@ describe('cadastro da clínica: criar', () => {
     expect(screen.getByRole('button', { name: 'Criar minha conta' })).toBeDisabled();
   });
 
-  it('cria a conta, entra, salva o endereço e abre as boas-vindas', async () => {
+  // Auditoria 12/12, V6 (D3b): o painel só abre depois de confirmar o e-mail.
+  it('cria a conta e pede para confirmar o e-mail, sem entrar', async () => {
     const t = await ateRevisao();
     await t.user.click(screen.getByRole('checkbox'));
     await t.user.click(screen.getByRole('button', { name: 'Criar minha conta' }));
-    await waitFor(() => expect(t.onde()).toBe('/admin/boas-vindas'));
+    expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument();
+    expect(screen.getByText('bruna@x.com')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para o login' })).toHaveAttribute('href', '/login');
+    expect(t.onde()).toBeNull();
     expect((arg(sb.de('fn:cadastrar-clinica')[0], 'invoke') as any).body).toMatchObject({
       ownerNome: 'Bruna Lima',
       ownerEmail: 'bruna@x.com',
@@ -173,10 +177,25 @@ describe('cadastro da clínica: criar', () => {
       planoId: 'pro',
       // Versão dos termos para clínicas aceitos: o servidor grava o aceite.
       aceiteVersao: '2026-12-05',
+      // Sem sessão depois do cadastro: o servidor grava o aceite da privacidade e o endereço.
+      privacidadeVersao: '2026-12-05',
+      clinicaEndereco: 'São Paulo - SP',
     });
-    expect(login).toHaveBeenCalledWith('bruna@x.com', 'segredo123', undefined);
-    expect(sb.de('rpc:registrar_consentimento')[0].chamadas[0].a[0]).toMatchObject({ p_contexto: 'cadastro_clinica' });
-    expect(arg(sb.de('configuracoes_clinica')[0], 'update')).toMatchObject({ endereco: 'São Paulo - SP', uf: 'SP' });
+    expect(login).not.toHaveBeenCalled();
+    expect(sb.de('rpc:registrar_consentimento')).toHaveLength(0);
+    expect(sb.de('configuracoes_clinica')).toHaveLength(0);
+  });
+
+  it('o e-mail de confirmação não saiu: orienta a pedir o link pelo "Esqueci a senha"', async () => {
+    sb.responder({
+      planos_assinatura: { data: PLANOS },
+      'fn:cadastrar-clinica': { data: { ok: true, userId: 'u1', clinicaId: 'c1', trialAte: '2027-01-03', confirmacaoEnviada: false } },
+    });
+    const t = await ateRevisao();
+    await t.user.click(screen.getByRole('checkbox'));
+    await t.user.click(screen.getByRole('button', { name: 'Criar minha conta' }));
+    expect(await screen.findByRole('heading', { name: 'Confirme seu e-mail' })).toBeInTheDocument();
+    expect(screen.getByText(/toque em "Esqueci minha senha" e informe este e-mail/)).toBeInTheDocument();
   });
 
   it('link já usado: volta ao passo da clínica com o erro no campo', async () => {
@@ -201,15 +220,6 @@ describe('cadastro da clínica: criar', () => {
     await t.user.click(screen.getByRole('checkbox'));
     await t.user.click(screen.getByRole('button', { name: 'Criar minha conta' }));
     expect(await screen.findByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  it('clínica criada mas o login falhou: manda para o login (sem voltar ao passo 1)', async () => {
-    login.mockRejectedValue(new Error('rede'));
-    const t = await ateRevisao();
-    await t.user.click(screen.getByRole('checkbox'));
-    await t.user.click(screen.getByRole('button', { name: 'Criar minha conta' }));
-    await waitFor(() => expect(t.onde()).toBe('/login'));
-    expect(toast.success).toHaveBeenCalledWith('Clínica criada. Entre com seu e-mail e senha para continuar.', expect.anything());
   });
 
   it('testar sem escolher: vai para a revisão com o melhor plano', async () => {

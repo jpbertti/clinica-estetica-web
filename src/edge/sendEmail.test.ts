@@ -25,6 +25,7 @@ const ler = (p: string) => readFileSync(join(raiz, p), 'utf8').replace(/\r\n/g, 
 
 const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
   boas_vindas: { nome: 'Ana', clinica: 'Espaço Bella', trialAte: '2027-01-07', linkAcesso: 'https://lembre.app.br/login' },
+  convite_equipe: { nome: 'Júlia', clinica: 'Espaço Bella', acesso: 'Profissional', linkCriarSenha: 'https://proj.supabase.co/auth/v1/verify?token=abc&type=recovery&redirect_to=https://lembre.app.br/redefinir-senha' },
   boas_vindas_conta: { nome: 'Carla', linkClinicas: 'https://lembre.app.br/clinicas' },
   boas_vindas_cliente: {
     nomeCliente: 'Carla',
@@ -143,7 +144,27 @@ describe('modelos de e-mail', () => {
     });
     expect(pelaEquipe.texto).toContain('A clínica criou o seu cadastro no Lembrê.');
     expect(pelaEquipe.texto).toContain('Criar minha senha: https://lembre.app.br/esqueci-senha');
-    expect(pelaEquipe.texto).toContain('Depois é só entrar e agendar os seus horários.');
+    // O botão abre direto a tela de criar senha; se o link vencer, o "Esqueci a senha" resolve.
+    expect(pelaEquipe.texto).toContain('use "Esqueci minha senha" na tela de entrar, com este e-mail');
+  });
+
+  it('boas-vindas do dono: o botão confirma o e-mail e entra', () => {
+    const { texto } = montarEmail('boas_vindas', EXEMPLOS.boas_vindas);
+    expect(texto).toContain('Confirmar e-mail e entrar: https://lembre.app.br/login');
+    expect(texto).toContain('Para entrar, confirme o seu e-mail pelo botão abaixo.');
+    expect(texto).toContain('use "Esqueci minha senha" na tela de entrar');
+  });
+
+  it('convite da equipe: a clínica, o acesso e o botão de criar a senha', () => {
+    const email = montarEmail('convite_equipe', EXEMPLOS.convite_equipe);
+    expect(email.assunto).toBe('Espaço Bella adicionou você à equipe no Lembrê');
+    expect(email.texto).toContain('Olá, Júlia! Espaço Bella cadastrou você na equipe do Lembrê, o sistema de agenda da clínica.');
+    expect(email.texto).toContain('Clínica: Espaço Bella\nAcesso: Profissional');
+    expect(email.texto).toContain(`Criar minha senha: ${EXEMPLOS.convite_equipe.linkCriarSenha}`);
+    expect(email.texto).toContain('use "Esqueci minha senha" na tela de entrar, com este e-mail');
+    expect(email.texto).toContain('Se você não conhece esta clínica, ignore este e-mail.');
+    expect(email.texto).toContain('adicionou você à equipe dela no Lembrê');
+    expect(publico('convite_equipe')).toBe('clinica');
   });
 
   it('recibo: a clínica é a primeira linha, com data e hora', () => {
@@ -156,9 +177,10 @@ describe('modelos de e-mail', () => {
 
   it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
     expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
-    expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando']);
+    expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
-    for (const m of MODELOS_CLINICAS) {
+    // O convite vai para quem entra na equipe, não para quem administra.
+    for (const m of MODELOS_CLINICAS.filter((x) => x !== 'convite_equipe')) {
       const { texto } = montarEmail(m, EXEMPLOS[m] as never);
       expect(texto).toContain('Clínica: Espaço Bella');
       expect(texto).toContain('administra uma clínica no Lembrê');
@@ -239,7 +261,7 @@ describe('enviarEmail', () => {
     expect(corpo.to).toEqual(['ana@exemplo.com']);
     expect(corpo.subject).toBe('Boas-vindas ao Lembrê, Ana');
     expect(corpo.html).toContain('https://lembre.app.br/login');
-    expect(corpo.text).toContain('Acessar o Lembrê: https://lembre.app.br/login');
+    expect(corpo.text).toContain('Confirmar e-mail e entrar: https://lembre.app.br/login');
     expect(corpo.tags).toEqual([{ name: 'modelo', value: 'boas_vindas' }]);
     expect(corpo.reply_to).toBeUndefined();
   });
