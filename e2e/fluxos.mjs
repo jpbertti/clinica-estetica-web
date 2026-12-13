@@ -28,6 +28,7 @@ const RESULTADOS = 'e2e-resultados';
 fs.mkdirSync(RESULTADOS, { recursive: true });
 const SENHA = 'senha-e2e-123';
 const SLUG = 'bella-estetica';
+const SENHA_SEED = '123456'; // senha das contas do seed demo
 const marca = Date.now().toString(36);
 
 // ── Apoio ───────────────────────────────────────────────────────────────────
@@ -60,11 +61,6 @@ function cpfFicticio() {
   return n.join('');
 }
 
-async function recusarCookies(page) {
-  const b = page.getByRole('button', { name: 'Recusar' });
-  if (await b.count()) await b.first().click().catch(() => {});
-}
-
 /** Espera o Turnstile (chave de teste) entregar o token. */
 async function esperarCaptcha(page) {
   await page.waitForFunction(
@@ -74,11 +70,10 @@ async function esperarCaptcha(page) {
   );
 }
 
-async function entrar(page, email) {
+async function entrar(page, email, senha = SENHA) {
   await page.goto(`${BASE}/login`);
-  await recusarCookies(page);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
   await esperarCaptcha(page);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
@@ -93,7 +88,6 @@ async function cadastroDeClinica(page) {
   const email = `dona.${marca}@exemplo.com`;
   const nomeClinica = `Clínica E2E ${marca}`;
   await page.goto(`${BASE}/cadastro-clinica`);
-  await recusarCookies(page);
   const continuar = () => page.getByRole('button', { name: 'Continuar' }).click();
 
   await page.getByLabel('Nome completo').fill('Dona E2E');
@@ -144,7 +138,6 @@ async function reservaComPix(page) {
   await entrar(page, email);
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 });
   await page.goto(`${BASE}/c/${SLUG}/servicos`);
-  await recusarCookies(page);
   await page.getByText(servico, { exact: true }).first().click();
   await page.getByRole('button', { name: 'Reservar agora' }).first().click();
 
@@ -196,12 +189,11 @@ async function caixa(page) {
      ORDER BY pc.profissional_id, s.nome LIMIT 1
     RETURNING id`);
 
-  await entrar(page, `admin.${SLUG}@demo.com`);
+  await entrar(page, `admin.${SLUG}@demo.com`, SENHA_SEED);
   await page.waitForURL(/\/admin/, { timeout: 30_000 });
 
   // Abre o caixa com R$ 100 na gaveta.
   await page.goto(`${BASE}/admin/caixa`);
-  await recusarCookies(page);
   await page.getByRole('button', { name: 'Abrir caixa hoje' }).click();
   await digitarValor(page.getByLabel('Saldo inicial em dinheiro'), 10000);
   await page.getByRole('button', { name: 'Abrir', exact: true }).click();
@@ -242,6 +234,8 @@ const resumo = ['### Testes de ponta a ponta', '', '| Fluxo | Resultado | Tempo 
 for (const [nome, fn] of fluxos) {
   if (so && !nome.toLowerCase().includes(so.toLowerCase())) continue;
   const ctx = await browser.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport: { width: 1280, height: 900 } });
+  // Cookies recusados antes de cada página (o aviso cobriria os botões de baixo).
+  await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
   const page = await ctx.newPage();
   page.setDefaultTimeout(15_000);
   const erros = [];
