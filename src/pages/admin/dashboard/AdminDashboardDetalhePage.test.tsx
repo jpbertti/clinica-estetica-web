@@ -53,4 +53,18 @@ describe('detalhe do painel', () => {
     expect(await screen.findByText('Confirmado')).toHaveClass('text-status-success');
     expect(screen.getByText('Concluído')).toHaveClass('text-status-info');
   });
+
+  it('atendimentos: "Valor somado" não conta cancelados nem faltas', async () => {
+    repo.listAgendamentos.mockResolvedValue([
+      { id: 'a1', cliente: { nome_completo: 'Maria Lima' }, data_hora: '2026-12-03T15:00:00Z', status: 'concluido', valor_total: 200 },
+      { id: 'a2', cliente: { nome_completo: 'Joana Reis' }, data_hora: '2026-12-03T16:00:00Z', status: 'confirmado', valor_total: 100 },
+      { id: 'a3', cliente: { nome_completo: 'Carla Dias' }, data_hora: '2026-12-03T17:00:00Z', status: 'cancelado', valor_total: 500 },
+      { id: 'a4', cliente: { nome_completo: 'Bia Souza' }, data_hora: '2026-12-03T18:00:00Z', status: 'ausente', valor_total: 300 },
+      { id: 'a5', cliente: { nome_completo: 'Lia Melo' }, data_hora: '2026-12-03T19:00:00Z', status: 'no_show', valor_total: 50 },
+    ]);
+    abrir('atendimentos');
+    const rotulo = await screen.findByText('Valor somado');
+    expect(rotulo.parentElement).toHaveTextContent(/300,00/);
+    expect(rotulo.parentElement).not.toHaveTextContent(/1\.150,00/);
+  });
 });

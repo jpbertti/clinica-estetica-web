@@ -144,4 +144,12 @@ describe('RouteGuard', () => {
     expect(abrir('/admin/caixa')).toBe('/escolher-clinica');
     expect(abrir('/login')).toBe('/escolher-clinica');
   });
+
+  it('/inicio (endereço antigo): cliente logada vai para Minha agenda; visitante para a página inicial', () => {
+    expect(abrir('/inicio')).toBe('/');
+    logado('cliente');
+    expect(abrir('/inicio')).toBe('/agenda');
+    logado('admin');
+    expect(abrir('/inicio')).toBe('/admin');
+  });
 });
