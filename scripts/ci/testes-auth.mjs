@@ -66,7 +66,8 @@ for (const [tipo, email] of [['recovery', 'sonda.recovery@auth.test'], ['magicli
   ok(`A3 link ${tipo} volta ao app com sessão`, destino.includes('access_token='), destino.replace(/access_token=[^&]+/, 'access_token=…').replace(/refresh_token=[^&]+/, 'refresh_token=…').slice(0, 220));
   ok(`A4 link ${tipo} confirma o e-mail`, confirmado(email));
   const depois = await entrar(email);
-  ok(`A5 depois do link ${tipo}, a senha entra`, depois.status === 200, String(depois.status));
+  ok(`A5 depois do link ${tipo}, a senha entra`, depois.status === 200, `${depois.status} ${JSON.stringify(depois.json)}`);
+  console.log('     ', sql(`SELECT email_confirmed_at, confirmed_at, last_sign_in_at, recovery_sent_at, banned_until, (SELECT count(*) FROM auth.identities i WHERE i.user_id = u.id) FROM auth.users u WHERE email = '${email}'`));
 }
 
 const cad = await auth('/signup', { email: 'sonda.sozinha@auth.test', password: SENHA });
