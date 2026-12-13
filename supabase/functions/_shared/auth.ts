@@ -47,16 +47,3 @@ export function withAuth<C extends object>(
     return regra({ req, user, asUser, svc, corpo });
   };
 }
-
-/** O usuário é admin ativo da clínica? */
-export async function ehAdminAtivo(svc: SupabaseClient, userId: string, clinicaId: string): Promise<boolean> {
-  const { data } = await svc
-    .from('profissional_clinicas')
-    .select('id')
-    .eq('profissional_id', userId)
-    .eq('clinica_id', clinicaId)
-    .eq('papel', 'admin')
-    .eq('ativo', true)
-    .maybeSingle();
-  return !!data;
-}

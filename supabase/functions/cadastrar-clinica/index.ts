@@ -23,7 +23,7 @@
 //   CADASTRO_SEM_CAPTCHA  seja "true" (só para desenvolvimento local).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { comCors, fail, json, lerCorpo, preflight } from '../_shared/http.ts';
+import { comCors, fail, ipDoCliente, json, lerCorpo, preflight } from '../_shared/http.ts';
 import { primeiroNome } from '../_shared/email/destinatarios.ts';
 import { avisarPorEmail, linkApp } from '../_shared/email/servidor.ts';
 
@@ -86,7 +86,7 @@ Deno.serve(comCors(async (req: Request) => {
     return fail('aceite_obrigatorio', 'Aceite os Termos de Uso para clínicas e o Acordo de Tratamento de Dados.');
   }
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || null;
+  const ip = ipDoCliente(req.headers);
 
   const captcha = await captchaValido(String(body?.captchaToken ?? ''), ip);
   if (captcha === null) {

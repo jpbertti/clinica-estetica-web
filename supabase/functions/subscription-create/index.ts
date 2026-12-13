@@ -21,7 +21,8 @@
 //
 // Secrets: ASAAS_PLATFORM_API_KEY, ASAAS_PLATFORM_AMBIENTE (sandbox|producao).
 // ============================================================================
-import { ehAdminAtivo, withAuth } from '../_shared/auth.ts';
+import { withAuth } from '../_shared/auth.ts';
+import { ehAdminDaClinica } from '../_shared/permissao.ts';
 import { comCors, fail, json } from '../_shared/http.ts';
 import {
   cancelSubscription,
@@ -62,7 +63,7 @@ const addMonths = (iso: string, m: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-Deno.serve(comCors(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
+Deno.serve(comCors(withAuth<Corpo>(async ({ user, asUser, svc, corpo: body }) => {
   const apiKey = Deno.env.get('ASAAS_PLATFORM_API_KEY');
   const ambiente = (Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
   if (!apiKey) return fail('platform_not_configured');
@@ -75,8 +76,8 @@ Deno.serve(comCors(withAuth<Corpo>(async ({ user, svc, corpo: body }) => {
     return fail('invalid_input');
   }
 
-  // Autorização: o usuário precisa ser admin ativo da clínica.
-  const vinculo = await ehAdminAtivo(svc, user.id, clinicaId);
+  // Autorização: o usuário precisa ser admin ativo da clínica (perfil ativo e 2FA, V12).
+  const vinculo = await ehAdminDaClinica(asUser, clinicaId);
   if (!vinculo) return fail('forbidden');
 
   // Preço do ciclo (fonte única).
