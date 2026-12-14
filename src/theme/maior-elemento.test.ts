@@ -23,10 +23,12 @@ describe('maior elemento (LCP)', () => {
   });
 
   it('a entrada da capa da landing não começa em opacity 0', () => {
-    const capa = ler('pages/landing/LandingNovaPage.tsx');
-    const entrada = capa.match(/gsap\.fromTo\('\[data-entra\]',\s*\{([^}]*)\}/);
-    expect(entrada, 'entrada [data-entra] não encontrada').not.toBeNull();
-    expect(entrada![1]).toMatch(/opacity:\s*0\.01/);
+    // A entrada é CSS (não espera o GSAP, que baixa depois do primeiro desenho; 10.26).
+    const css = ler('pages/landing/landingNova.css');
+    expect(css).toMatch(/\.lpn-hero \[data-entra\]\s*\{[^}]*animation:\s*lpn-entra\b/);
+    const entra = css.slice(css.indexOf('@keyframes lpn-entra'));
+    const de = entra.match(/from\s*\{[^}]*opacity:\s*([\d.]+)/);
+    expect(Number(de?.[1])).toBeGreaterThan(0);
   });
 
   it('o título da capa está na entrada que conta', () => {
