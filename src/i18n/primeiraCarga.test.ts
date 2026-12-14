@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ptBRInicial } from './translations';
 import ptBRResto from './pt-BR-resto';
 import { ROTAS_LEVES, rotaLeve } from './rotasLeves';
+import { scriptPreCarregar } from './preCarregar';
 
 const SRC = join(__dirname, '..');
 const ROTAS = readFileSync(join(SRC, 'routes/index.tsx'), 'utf8');
@@ -103,6 +104,24 @@ describe('i18n: primeira carga só com o pt-BR das telas leves', () => {
   it('nenhuma tela leve monta a chave inteira de uma variável (o teste não teria como conferir)', () => {
     const soltas = arquivos.filter((a) => /\bt\(\s*`\$\{/.test(readFileSync(a, 'utf8')));
     expect(soltas.map((a) => relative(SRC, a))).toEqual([]);
+  });
+
+  it('o script do <head> baixa o resto já na abertura, só fora das telas leves', () => {
+    const roda = (rota: string) => {
+      const links: { rel: string; href: string }[] = [];
+      const documento = {
+        createElement: () => ({ rel: '', href: '', crossOrigin: null }),
+        head: { appendChild: (l: { rel: string; href: string }) => links.push(l) },
+      };
+      new Function('location', 'document', scriptPreCarregar('/assets/pt-BR-resto-x.js'))({ pathname: rota }, documento);
+      return links.map((l) => `${l.rel} ${l.href}`);
+    };
+    expect(roda('/clinicas')).toEqual(['modulepreload /assets/pt-BR-resto-x.js']);
+    expect(roda('/admin/agendamentos')).toEqual(['modulepreload /assets/pt-BR-resto-x.js']);
+    expect(roda('/')).toEqual([]);
+    expect(roda('/login/')).toEqual([]);
+    // O plugin que põe o script no build continua ligado.
+    expect(readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8')).toMatch(/plugins: \[react\(\), textosNaFrente\(\)\]/);
   });
 
   it('nenhuma chave está nas duas partes', () => {
