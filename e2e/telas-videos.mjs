@@ -171,12 +171,17 @@ async function printRolavel(page, nome) {
     return { topo: Math.ceil(topo), base: Math.floor(base), alto };
   });
   await page.screenshot({ path: `${SAIDA}/${nome}_tela.png`, animations: 'disabled' });
+  // Faixas fixas com fundo transparente: só elas, sem a página que passa por trás.
+  const soFixos = await page.addStyleTag({
+    content: 'html,body{background:transparent!important}body *{visibility:hidden!important}[data-fixo-video],[data-fixo-video] *{visibility:visible!important}',
+  });
   if (faixas.topo > 0) {
-    await page.screenshot({ path: `${SAIDA}/${nome}_topo.png`, clip: { x: 0, y: 0, width: 390, height: faixas.topo } });
+    await page.screenshot({ path: `${SAIDA}/${nome}_topo.png`, omitBackground: true, clip: { x: 0, y: 0, width: 390, height: faixas.topo } });
   }
   if (faixas.base < faixas.alto) {
-    await page.screenshot({ path: `${SAIDA}/${nome}_base.png`, clip: { x: 0, y: faixas.base, width: 390, height: faixas.alto - faixas.base } });
+    await page.screenshot({ path: `${SAIDA}/${nome}_base.png`, omitBackground: true, clip: { x: 0, y: faixas.base, width: 390, height: faixas.alto - faixas.base } });
   }
+  await soFixos.evaluate((el) => el.remove());
   const estilo = await page.addStyleTag({ content: '[data-fixo-video]{visibility:hidden!important}' });
   await page.screenshot({ path: `${SAIDA}/${nome}_pagina.png`, fullPage: true, animations: 'disabled' });
   await estilo.evaluate((el) => el.remove());
@@ -288,7 +293,7 @@ async function termoCena() {
   await nome.waitFor();
   if (!(await nome.inputValue())) await nome.fill('Mariana Souza');
   // Como no vídeo antigo: o fim do texto do termo em cima e a assinatura embaixo.
-  await rolarAte(page.getByText('Nome e assinatura').first(), 330);
+  await rolarAte(page.getByText('Nome e assinatura').first(), 250);
   const tela = page.locator('canvas').first();
   await print(page, 'termo_0');
   await guardarPosicao('termo_canvas', tela);
