@@ -51,7 +51,9 @@ const bruno = prof('Bruno Lima');
 assert.ok(ana && bruno, 'profissionais do seed demo não encontradas');
 
 // Foto da clínica (a mesma foto de ambiente da landing) e o catálogo dos vídeos.
-sql(`UPDATE public.clinicas SET logo_url = ${lit(`${BASE}/landing/v2/sala_m.webp`)} WHERE id = ${lit(clinica)}`);
+const FOTO = lit(`${BASE}/landing/v2/sala_m.webp`);
+sql(`UPDATE public.clinicas SET logo_url = ${FOTO} WHERE id = ${lit(clinica)}`);
+sql(`UPDATE public.configuracoes_clinica SET logo_url = ${FOTO}, cidade = 'São Paulo', uf = 'SP' WHERE clinica_id = ${lit(clinica)}`);
 sql(`UPDATE public.servicos SET ativo = false WHERE clinica_id = ${lit(clinica)} AND nome = 'Massagem Relaxante'`);
 const SERVICOS = [
   ['Design de Sobrancelhas', 70, 30],
@@ -127,13 +129,67 @@ async function celular() {
   return { ctx, page };
 }
 
-/** Print da tela (ou da página inteira) depois que as imagens e as fontes chegaram. */
-async function print(page, nome, inteira = false) {
+/** Espera imagens, fontes e as animações de entrada; esconde os avisos (toasts). */
+async function assentar(page) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(700); // fim das animações de entrada
-  await page.screenshot({ path: `${SAIDA}/${nome}.png`, fullPage: inteira, animations: 'disabled' });
+  await page.addStyleTag({ content: '[data-sonner-toaster]{display:none!important}' });
+  await page.waitForTimeout(800);
+}
+
+/** Print da tela visível (o que cabe no celular). */
+async function print(page, nome) {
+  await assentar(page);
+  await page.screenshot({ path: `${SAIDA}/${nome}.png`, animations: 'disabled' });
   console.log(`  ${nome}.png`);
+}
+
+/**
+ * Tela que rola no vídeo, em três camadas: `<nome>_pagina.png` (a página
+ * inteira, sem o que fica fixo), `<nome>_topo.png` e `<nome>_base.png` (as
+ * faixas fixas de cima e de baixo, que ficam paradas enquanto a página rola).
+ * As alturas das faixas vão para o posicoes.json.
+ */
+async function printRolavel(page, nome) {
+  await assentar(page);
+  const faixas = await page.evaluate(() => {
+    const alto = innerHeight;
+    let topo = 0;
+    let base = alto;
+    const fixos = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const pos = getComputedStyle(el).position;
+      if (pos !== 'fixed' && pos !== 'sticky') continue;
+      const r = el.getBoundingClientRect();
+      if (r.height === 0 || r.width < innerWidth * 0.5) continue;
+      if (r.top <= 1 && r.bottom < alto * 0.4) topo = Math.max(topo, r.bottom);
+      else if (r.bottom >= alto - 1 && r.top > alto * 0.6) base = Math.min(base, r.top);
+      else continue;
+      fixos.push(el);
+    }
+    fixos.forEach((el) => el.setAttribute('data-fixo-video', ''));
+    return { topo: Math.ceil(topo), base: Math.floor(base), alto };
+  });
+  await page.screenshot({ path: `${SAIDA}/${nome}_tela.png`, animations: 'disabled' });
+  if (faixas.topo > 0) {
+    await page.screenshot({ path: `${SAIDA}/${nome}_topo.png`, clip: { x: 0, y: 0, width: 390, height: faixas.topo } });
+  }
+  if (faixas.base < faixas.alto) {
+    await page.screenshot({ path: `${SAIDA}/${nome}_base.png`, clip: { x: 0, y: faixas.base, width: 390, height: faixas.alto - faixas.base } });
+  }
+  const estilo = await page.addStyleTag({ content: '[data-fixo-video]{visibility:hidden!important}' });
+  await page.screenshot({ path: `${SAIDA}/${nome}_pagina.png`, fullPage: true, animations: 'disabled' });
+  await estilo.evaluate((el) => el.remove());
+  const altura = await page.evaluate(() => document.documentElement.scrollHeight);
+  posicoes[`${nome}_faixas`] = { ...faixas, altura };
+  console.log(`  ${nome}_{pagina,topo,base}.png`);
+}
+
+/** Rola até o elemento ficar a `topo` px do alto da tela. */
+async function rolarAte(locator, topo) {
+  const caixa = await locator.boundingBox();
+  await locator.page().evaluate((dy) => window.scrollBy(0, dy), caixa.y - topo);
+  await locator.page().waitForTimeout(300);
 }
 
 /** Caixa do elemento em pixels da página (para o toque e a rolagem do vídeo). */
@@ -174,7 +230,7 @@ async function agendarCena() {
   await entrar(page, mariana.email, SENHA);
   await page.goto(`${BASE}/c/${SLUG}`);
   await page.getByText('Design de Sobrancelhas').first().waitFor();
-  await print(page, 'agendar_1_clinica', true);
+  await printRolavel(page, 'agendar_1_clinica');
   await guardarPosicao('agendar_servico', page.getByText('Limpeza de Pele Profunda').first());
 
   await page.getByText('Limpeza de Pele Profunda').first().click();
@@ -187,26 +243,27 @@ async function agendarCena() {
   const horario = page.locator('button').filter({ hasText: /^\s*14:30\s*$/ }).first();
   await horario.waitFor({ timeout: 30_000 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await print(page, 'agendar_2_horarios', true);
+  await printRolavel(page, 'agendar_2_horarios');
   await guardarPosicao('agendar_horario', horario);
+  await guardarPosicao('agendar_mes', page.getByText(/de 20\d\d$/).first());
   await horario.click();
-  await print(page, 'agendar_3_escolhido', true);
-  await guardarPosicao('agendar_continuar', page.getByRole('button', { name: 'Continuar' }));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await printRolavel(page, 'agendar_3_escolhido');
   await ctx.close();
 }
 
 async function lembreteCena() {
   const admin = await celular();
   await entrar(admin.page, `admin.${SLUG}@demo.com`, SENHA_SEED);
-  const abrirAgenda = async () => {
+  const abrirAgenda = async (nome) => {
     await admin.page.goto(`${BASE}/admin/agendamentos`);
-    const dia = admin.page.getByRole('button', { name: new RegExp(rotuloDia(AMANHA), 'i') }).first();
-    await dia.click();
+    await admin.page.getByRole('button', { name: new RegExp(rotuloDia(AMANHA), 'i') }).first().click();
     await admin.page.getByText('Peeling Químico').first().waitFor();
+    await admin.page.evaluate(() => window.scrollTo(0, 0));
+    await printRolavel(admin.page, nome);
+    await guardarPosicao(`${nome}_card`, admin.page.getByText('Peeling Químico').first());
   };
-  await abrirAgenda();
-  await print(admin.page, 'lembrete_4_agenda_antes');
-  await guardarPosicao('lembrete_card', admin.page.getByText('Peeling Químico').first());
+  await abrirAgenda('lembrete_4_agenda_antes');
 
   const { ctx, page } = await celular();
   await page.goto(`${BASE}/lembrete/${token}`);
@@ -219,8 +276,7 @@ async function lembreteCena() {
   await print(page, 'lembrete_3_confirmado');
   await ctx.close();
 
-  await abrirAgenda();
-  await print(admin.page, 'lembrete_5_agenda_depois');
+  await abrirAgenda('lembrete_5_agenda_depois');
   await admin.ctx.close();
 }
 
@@ -231,38 +287,43 @@ async function termoCena() {
   const nome = page.getByLabel('Nome de quem assina');
   await nome.waitFor();
   if (!(await nome.inputValue())) await nome.fill('Mariana Souza');
+  // Como no vídeo antigo: o fim do texto do termo em cima e a assinatura embaixo.
+  await rolarAte(page.getByText('Nome e assinatura').first(), 330);
   const tela = page.locator('canvas').first();
-  await tela.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, 160));
   await print(page, 'termo_0');
   await guardarPosicao('termo_canvas', tela);
 
-  // Assinatura feita com o "dedo": um M e as voltas do nome, depois o traço.
+  // Assinatura feita com o "dedo": um M, as voltas do nome e o traço embaixo.
   const c = await tela.boundingBox();
   const px = (fx, fy) => [c.x + c.width * fx, c.y + c.height * fy];
   const tracos = [
-    [[0.12, 0.72], [0.16, 0.25], [0.22, 0.7], [0.28, 0.28], [0.32, 0.7]],
-    Array.from({ length: 48 }, (_, i) => {
-      const t = i / 47;
-      return [0.32 + t * 0.52, 0.62 - Math.abs(Math.sin(t * Math.PI * 6)) * 0.2];
+    [[0.12, 0.74], [0.15, 0.4], [0.17, 0.24], [0.2, 0.5], [0.23, 0.72], [0.26, 0.42], [0.29, 0.26], [0.31, 0.5], [0.33, 0.7]],
+    Array.from({ length: 60 }, (_, i) => {
+      const t = i / 59;
+      return [0.33 + t * 0.5, 0.68 - Math.sin(t * Math.PI * 6) ** 2 * 0.2];
     }),
-    [[0.2, 0.82], [0.5, 0.8], [0.86, 0.76]],
+    Array.from({ length: 12 }, (_, i) => {
+      const t = i / 11;
+      return [0.18 + t * 0.68, 0.86 - t * 0.06 + Math.sin(t * Math.PI) * 0.03];
+    }),
   ];
   let quadro = 1;
   for (const [n, traco] of tracos.entries()) {
     await page.mouse.move(...px(...traco[0]));
     await page.mouse.down();
     for (let i = 1; i < traco.length; i++) {
-      await page.mouse.move(...px(...traco[i]), { steps: 4 });
-      if (n === 1 && i % 16 === 0) await print(page, `termo_${quadro++}`);
+      await page.mouse.move(...px(...traco[i]), { steps: 3 });
+      if (n === 1 && i % 15 === 0 && i < traco.length - 1) await print(page, `termo_${quadro++}`);
     }
     await page.mouse.up();
-    if (n !== 1) await print(page, `termo_${quadro++}`);
+    await print(page, `termo_${quadro++}`);
   }
+  posicoes.termo_quadros = quadro - 1;
   await page.getByRole('button', { name: 'Salvar termo' }).click();
   await page.waitForURL(/\/termo\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   await page.getByText('Assinado por').first().waitFor();
-  await print(page, 'termo_assinado', true);
+  await page.waitForTimeout(4500); // o aviso "Termo assinado e salvo." some
+  await printRolavel(page, 'termo_assinado');
   await ctx.close();
 }
 
