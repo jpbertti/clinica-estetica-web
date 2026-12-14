@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ptBR } from '@/i18n/translations';
+import { ptBR } from '@/i18n/completo';
 
 const SRC = path.resolve(__dirname, '..');
 const rel = (p: string) => path.relative(SRC, p).split(path.sep).join('/');

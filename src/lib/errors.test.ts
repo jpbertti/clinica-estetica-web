@@ -5,13 +5,13 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ptBR } from '@/i18n/translations';
+import { ptBR } from '@/i18n/completo';
 import enUS from '@/i18n/en-US';
 
 // t() lê o idioma de `idioma.atual` (o store real precisa de localStorage).
 const idioma = vi.hoisted(() => ({ atual: 'pt-BR' }));
 vi.mock('@/i18n', async () => {
-  const { ptBR: pt } = await import('@/i18n/translations');
+  const { ptBR: pt } = await import('@/i18n/completo');
   const en = (await import('@/i18n/en-US')).default as Record<string, string>;
   return {
     t: (k: string, p?: Record<string, string | number>) =>

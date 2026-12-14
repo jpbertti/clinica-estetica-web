@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ptBR } from '@/i18n/translations';
+import { ptBR } from '@/i18n/completo';
 import enUS from '@/i18n/en-US';
 
 const ler = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');

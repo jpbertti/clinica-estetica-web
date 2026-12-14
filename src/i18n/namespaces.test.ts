@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ptBR } from './translations';
+import { ptBR } from './completo';
 import enUS from './en-US';
 import { chaveNotificacao } from '@/features/notificacoes/display';
 
