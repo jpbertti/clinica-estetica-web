@@ -1,20 +1,28 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ptBR, type Dict, type Lang } from './translations';
+import type { Dict, Lang } from './translations';
+import { juntarResto, ptBR } from './dicionario';
+import { rotaLeve } from './rotasLeves';
 
 /**
- * pt-BR vem na primeira carga; os outros idiomas são baixados quando escolhidos
- * (import dinâmico). Enquanto baixam, as chaves caem no pt-BR.
+ * pt-BR: a primeira carga traz só as chaves das telas leves (`ptBRInicial`); o
+ * resto (`pt-BR-resto.ts`) é baixado à parte, por `textosCompletos` (10.25).
+ * Os outros idiomas são baixados inteiros quando escolhidos (import dinâmico).
+ * Enquanto baixam, as chaves caem no pt-BR.
  */
-const dicionarios: Partial<Record<Lang, Dict>> = { 'pt-BR': ptBR };
+const dicionarios: Partial<Record<Exclude<Lang, 'pt-BR'>, Dict>> = {};
 const carregadores: Record<Exclude<Lang, 'pt-BR'>, () => Promise<{ default: Dict }>> = {
   'en-US': () => import('./en-US'),
 };
 const emCurso = new Map<Lang, Promise<void>>();
 
+function dicionarioDe(lang: Lang): Dict | undefined {
+  return lang === 'pt-BR' ? ptBR.atual : dicionarios[lang];
+}
+
 function carregar(lang: Lang): Promise<void> {
-  if (dicionarios[lang] || lang === 'pt-BR') return Promise.resolve();
+  if (lang === 'pt-BR' || dicionarios[lang]) return Promise.resolve();
   let p = emCurso.get(lang);
   if (!p) {
     p = carregadores[lang]()
@@ -32,10 +40,40 @@ function carregar(lang: Lang): Promise<void> {
   return p;
 }
 
+let restoEmCurso: Promise<void> | null = null;
+
+/** Baixa o resto do pt-BR (uma vez só). Rejeita sem rede; a próxima chamada tenta de novo. */
+export function textosCompletos(): Promise<void> {
+  if (ptBR.completo) return Promise.resolve();
+  if (!restoEmCurso) {
+    restoEmCurso = import('./pt-BR-resto')
+      .then((m) => {
+        juntarResto(m.default);
+        useI18n.setState((s) => ({ completos: true, versao: s.versao + 1 }));
+      })
+      .catch((e: unknown) => {
+        restoEmCurso = null;
+        throw e;
+      });
+  }
+  return restoEmCurso;
+}
+
+/** Numa tela leve, o resto do pt-BR baixa depois que a página terminou de carregar. */
+function baixarRestoQuandoOcioso(): void {
+  const baixar = () => void textosCompletos().catch(() => {});
+  const ocioso = () =>
+    'requestIdleCallback' in window ? window.requestIdleCallback(baixar, { timeout: 4000 }) : setTimeout(baixar, 1000);
+  if (document.readyState === 'complete') ocioso();
+  else window.addEventListener('load', ocioso, { once: true });
+}
+
 interface I18nState {
   lang: Lang;
   /** Muda quando um dicionário termina de baixar (re-renderiza quem traduz). */
   versao: number;
+  /** O pt-BR inteiro já chegou (ver `textosCompletos`). */
+  completos: boolean;
   setLang: (l: Lang) => void;
 }
 
@@ -52,6 +90,7 @@ export const useI18n = create<I18nState>()(
     (set) => ({
       lang: 'pt-BR',
       versao: 0,
+      completos: ptBR.completo,
       setLang: (lang) => {
         // Troca só com o dicionário pronto, para a tela não piscar em pt-BR.
         void carregar(lang).then(() => {
@@ -73,9 +112,34 @@ export const useI18n = create<I18nState>()(
   ),
 );
 
-/** Promessa do dicionário do idioma atual (a abertura do app espera por ela). */
-export function idiomaPronto(): Promise<void> {
-  return carregar(useI18n.getState().lang);
+/**
+ * Promessa dos textos que a tela de abertura precisa (a abertura do app espera
+ * por ela): o idioma escolhido e, fora das telas leves, o resto do pt-BR.
+ */
+export function idiomaPronto(pathname: string = window.location.pathname): Promise<void> {
+  const idioma = carregar(useI18n.getState().lang);
+  if (rotaLeve(pathname)) {
+    baixarRestoQuandoOcioso();
+    return idioma;
+  }
+  // Sem rede, a abertura segue; o RootLayout tenta de novo e mostra o aviso.
+  return Promise.all([idioma, textosCompletos().catch(() => {})]).then(() => {});
+}
+
+let avisouChaveAusente = false;
+
+/** Texto da chave. Sem o texto: vazio enquanto o resto do pt-BR baixa, a chave depois. */
+function procurar(dicionario: Dict | undefined, key: string): string {
+  const texto = dicionario?.[key] ?? ptBR.atual[key];
+  if (texto != null) return texto;
+  if (ptBR.completo) return key;
+  // Chave de fora do ptBRInicial numa tela leve: baixa o resto e re-renderiza.
+  if (!avisouChaveAusente) {
+    avisouChaveAusente = true;
+    if (import.meta.env.DEV) console.warn(`[i18n] "${key}" não está no ptBRInicial (src/i18n/translations.ts).`);
+    void textosCompletos().catch(() => {});
+  }
+  return '';
 }
 
 export type TParams = Record<string, string | number>;
@@ -87,7 +151,7 @@ function interpolate(s: string, params?: TParams): string {
 }
 
 function traduzir(lang: Lang, key: string, params?: TParams): string {
-  return interpolate(dicionarios[lang]?.[key] ?? ptBR[key] ?? key, params);
+  return interpolate(procurar(dicionarioDe(lang), key), params);
 }
 
 /** Traduz uma chave usando o idioma atual (uso fora de componentes). */
@@ -100,11 +164,11 @@ export function useT() {
   const lang = useI18n((s) => s.lang);
   // O dicionário do idioma (ou undefined enquanto baixa): quando chega, o
   // `versao` do store muda, este seletor devolve o objeto e a tela re-renderiza.
-  const dicionario = useI18n(() => dicionarios[lang]);
+  const dicionario = useI18n(() => dicionarioDe(lang));
   // Estável entre renders: muda só com o idioma ou o dicionário, então pode
   // entrar nas dependências de efeitos sem recarregar a cada render.
   return useCallback(
-    (key: string, params?: TParams): string => interpolate(dicionario?.[key] ?? ptBR[key] ?? key, params),
+    (key: string, params?: TParams): string => interpolate(procurar(dicionario, key), params),
     [dicionario],
   );
 }

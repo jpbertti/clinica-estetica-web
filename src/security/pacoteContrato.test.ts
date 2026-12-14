@@ -12,7 +12,7 @@ import { arg, sb } from '@/test/supabaseMock';
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import { packagesRepo } from '@/repositories/packages';
-import { ptBR } from '@/i18n/translations';
+import { ptBR } from '@/i18n/completo';
 import enUS from '@/i18n/en-US';
 
 const ler = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
