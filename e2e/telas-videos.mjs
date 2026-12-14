@@ -175,6 +175,21 @@ async function printRolavel(page, nome) {
   const soFixos = await page.addStyleTag({
     content: 'html,body{background:transparent!important}body *{visibility:hidden!important}[data-fixo-video],[data-fixo-video] *{visibility:visible!important}',
   });
+  // O fundo translúcido (com desfoque) das barras deixaria a página aparecer
+  // nítida por trás no vídeo: fica quase opaco, como o desfoque parece no celular.
+  const fundos = await page.evaluate(() => {
+    const antes = [];
+    for (const el of document.querySelectorAll('[data-fixo-video], [data-fixo-video] *')) {
+      // rgba(r, g, b, a) ou oklch(l c h / a): troca só o alfa.
+      const cor = getComputedStyle(el).backgroundColor;
+      const m = cor.match(/^(.*?)(,\s*|\s*\/\s*)([\d.]+)\)$/);
+      if (!m || Number(m[3]) < 0.3 || Number(m[3]) >= 0.97) continue;
+      antes.push([el, el.style.backgroundColor]);
+      el.style.backgroundColor = `${m[1]}${m[2]}0.97)`;
+    }
+    window.__fundosVideo = antes;
+    return antes.length;
+  });
   if (faixas.topo > 0) {
     await page.screenshot({ path: `${SAIDA}/${nome}_topo.png`, omitBackground: true, clip: { x: 0, y: 0, width: 390, height: faixas.topo } });
   }
@@ -182,6 +197,7 @@ async function printRolavel(page, nome) {
     await page.screenshot({ path: `${SAIDA}/${nome}_base.png`, omitBackground: true, clip: { x: 0, y: faixas.base, width: 390, height: faixas.alto - faixas.base } });
   }
   await soFixos.evaluate((el) => el.remove());
+  if (fundos) await page.evaluate(() => window.__fundosVideo.forEach(([el, cor]) => (el.style.backgroundColor = cor)));
   const estilo = await page.addStyleTag({ content: '[data-fixo-video]{visibility:hidden!important}' });
   await page.screenshot({ path: `${SAIDA}/${nome}_pagina.png`, fullPage: true, animations: 'disabled' });
   await estilo.evaluate((el) => el.remove());
