@@ -243,6 +243,12 @@ async function instalar() {
   await page.goto(`${BASE}/c/${SLUG}`);
   await page.getByText('Espaço Bella Estética').first().waitFor();
   await print(page, 'instalar_clinica');
+  // O que sobra de tela sob as barras do navegador no vídeo:
+  // Chrome (status 24 + endereço 56) e Safari (status 47 + barra de baixo 92).
+  for (const [nome, altura] of [['instalar_android', 764], ['instalar_ios', 705]]) {
+    await page.setViewportSize({ width: 390, height: altura });
+    await print(page, nome);
+  }
   await ctx.close();
 }
 
