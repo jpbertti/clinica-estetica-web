@@ -8,10 +8,6 @@ name: Telas dos vídeos
 
 on:
   workflow_dispatch:
-  # TEMPORÁRIO, só enquanto as telas são ajustadas: sai antes do merge.
-  push:
-    branches: [design/videos-lembre]
-    paths: [e2e/telas-videos.mjs, .github/workflows/videos.yml]
 
 permissions:
   contents: read
