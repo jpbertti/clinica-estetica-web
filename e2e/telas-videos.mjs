@@ -1,0 +1,288 @@
+// Telas dos vídeos da landing (auditoria 12/12, item 10.19).
+//
+// Roda no workflow "Telas dos vídeos" (.github/workflows/videos.yml), contra o
+// Supabase local do CI e o app compilado em http://127.0.0.1:3000, como os
+// testes de ponta a ponta. Monta a clínica demo "Espaço Bella Estética" com
+// clientes, atendimentos e um termo, TODOS FICTÍCIOS, e guarda os prints de
+// cada passo em telas-videos/ (celular de 390 x 844, tela 2x). Os vídeos são
+// montados depois, com o HyperFrames, a partir desses prints.
+//
+// Precisa de: API_URL, SERVICE_ROLE_KEY, DB_URL (supabase status -o env).
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright-core');
+
+const BASE = process.env.APP_URL ?? 'http://127.0.0.1:3000';
+const { API_URL, SERVICE_ROLE_KEY, DB_URL } = process.env;
+for (const [k, v] of Object.entries({ API_URL, SERVICE_ROLE_KEY, DB_URL })) {
+  if (!v) throw new Error(`Falta a variável ${k}.`);
+}
+const SAIDA = 'telas-videos';
+fs.mkdirSync(SAIDA, { recursive: true });
+const SLUG = 'bella-estetica';
+const SENHA = 'senha-videos-123';
+const SENHA_SEED = '123456'; // senha das contas do seed demo
+const FUSO = 'America/Sao_Paulo';
+
+const sql = (q) => execFileSync('psql', [DB_URL, '-XAtq', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
+
+async function authAdmin(caminho, corpo) {
+  const r = await fetch(`${API_URL}/auth/v1/admin/${caminho}`, {
+    method: 'POST',
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`Auth admin ${caminho}: ${r.status} ${JSON.stringify(j)}`);
+  return j;
+}
+
+// ── Dados fictícios ─────────────────────────────────────────────────────────
+const clinica = sql(`SELECT id FROM public.clinicas WHERE slug = ${lit(SLUG)}`);
+assert.ok(clinica, 'rode o seed demo antes');
+const prof = (nome) => sql(`SELECT id FROM public.perfis WHERE nome_completo = ${lit(nome)} AND tipo = 'profissional' LIMIT 1`);
+const ana = prof('Ana Souza');
+const bruno = prof('Bruno Lima');
+assert.ok(ana && bruno, 'profissionais do seed demo não encontradas');
+
+// Foto da clínica (a mesma foto de ambiente da landing) e o catálogo dos vídeos.
+sql(`UPDATE public.clinicas SET logo_url = ${lit(`${BASE}/landing/v2/sala_m.webp`)} WHERE id = ${lit(clinica)}`);
+sql(`UPDATE public.servicos SET ativo = false WHERE clinica_id = ${lit(clinica)} AND nome = 'Massagem Relaxante'`);
+const SERVICOS = [
+  ['Design de Sobrancelhas', 70, 30],
+  ['Drenagem Linfática', 140, 50],
+  ['Peeling Químico', 220, 45],
+  ['Microagulhamento', 280, 60],
+];
+for (const [nome, preco, min] of SERVICOS) {
+  sql(`INSERT INTO public.servicos (clinica_id, nome, descricao, preco, duracao_minutos, ativo)
+       SELECT ${lit(clinica)}, ${lit(nome)}, 'Serviço de demonstração.', ${preco}, ${min}, true
+        WHERE NOT EXISTS (SELECT 1 FROM public.servicos WHERE clinica_id = ${lit(clinica)} AND nome = ${lit(nome)})`);
+}
+sql(`INSERT INTO public.profissional_servicos (profissional_id, servico_id)
+     SELECT p, s.id FROM public.servicos s, unnest(array[${lit(ana)}, ${lit(bruno)}]::uuid[]) p
+      WHERE s.clinica_id = ${lit(clinica)} AND s.ativo
+     ON CONFLICT DO NOTHING`);
+const servico = (nome) => sql(`SELECT id FROM public.servicos WHERE clinica_id = ${lit(clinica)} AND nome = ${lit(nome)}`);
+
+/** Cliente fictícia, já confirmada e vinculada à clínica. */
+async function cliente(nome) {
+  const email = `${nome.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ /g, '.')}@exemplo.com`;
+  const id = (await authAdmin('users', { email, password: SENHA, email_confirm: true, user_metadata: { nome_completo: nome, telefone: '11988887777' } })).id;
+  sql(`INSERT INTO public.clinica_clientes (clinica_id, cliente_id, origem) VALUES (${lit(clinica)}, ${lit(id)}, 'servidor') ON CONFLICT DO NOTHING`);
+  return { id, email };
+}
+const mariana = await cliente('Mariana Souza');
+const juliana = await cliente('Juliana Prado');
+const beatriz = await cliente('Beatriz Lopes');
+const larissa = await cliente('Larissa Rocha');
+
+// Amanhã (no fuso da clínica): o dia do lembrete e da agenda do vídeo.
+const AMANHA = sql(`SELECT ((now() AT TIME ZONE '${FUSO}')::date + 1)::text`);
+const quando = (hora) => `((${lit(AMANHA)}::date + time ${lit(hora)}) AT TIME ZONE '${FUSO}')`;
+const agendar = (c, p, s, hora, status) =>
+  sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+       SELECT ${lit(clinica)}, ${lit(c)}, ${lit(p)}, s.id, ${quando(hora)}, s.preco, ${lit(status)}
+         FROM public.servicos s WHERE s.id = ${lit(s)}
+       RETURNING acao_token`);
+agendar(juliana.id, ana, servico('Limpeza de Pele Profunda'), '09:00', 'confirmado');
+agendar(beatriz.id, bruno, servico('Design de Sobrancelhas'), '10:30', 'confirmado');
+const token = agendar(mariana.id, ana, servico('Peeling Químico'), '14:00', 'pendente');
+agendar(larissa.id, bruno, servico('Microagulhamento'), '16:00', 'confirmado');
+
+const TERMO = [
+  'TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO',
+  'Eu, abaixo assinado(a), declaro que fui devidamente informado(a) pelo(a) profissional sobre o procedimento estético a ser realizado, seus objetivos, benefícios, riscos, possíveis reações e cuidados pré e pós-procedimento.',
+  'Declaro que tive a oportunidade de esclarecer todas as minhas dúvidas e que respondi com veracidade às perguntas da ficha de avaliação, informando sobre meu histórico de saúde, alergias e uso de medicamentos.',
+  'Estou ciente de que os resultados podem variar de acordo com as características individuais de cada organismo e autorizo a realização do procedimento, bem como o registro fotográfico para fins de acompanhamento da evolução do tratamento.',
+  'Autorizo livremente a realização do procedimento e assumo o compromisso de seguir todas as orientações recomendadas.',
+].join('\n\n');
+const modelo = sql(`INSERT INTO public.termos_modelo (clinica_id, nome, descricao, conteudo, criado_por)
+                    VALUES (${lit(clinica)}, 'Termo de consentimento geral', 'Para todos os procedimentos.', ${lit(TERMO)}, NULL)
+                    RETURNING id`);
+
+// ── Apoio das telas ─────────────────────────────────────────────────────────
+const posicoes = {};
+const browser = await chromium.launch({ channel: 'chrome' });
+let paginaAtual = null; // para o print da falha
+
+async function celular() {
+  const ctx = await browser.newContext({
+    locale: 'pt-BR',
+    timezoneId: FUSO,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(20_000);
+  paginaAtual = page;
+  return { ctx, page };
+}
+
+/** Print da tela (ou da página inteira) depois que as imagens e as fontes chegaram. */
+async function print(page, nome, inteira = false) {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700); // fim das animações de entrada
+  await page.screenshot({ path: `${SAIDA}/${nome}.png`, fullPage: inteira, animations: 'disabled' });
+  console.log(`  ${nome}.png`);
+}
+
+/** Caixa do elemento em pixels da página (para o toque e a rolagem do vídeo). */
+async function guardarPosicao(nome, locator) {
+  const caixa = await locator.boundingBox();
+  const rolagem = await locator.page().evaluate(() => window.scrollY);
+  assert.ok(caixa, `sem posição para ${nome}`);
+  posicoes[nome] = { x: caixa.x, y: caixa.y + rolagem, w: caixa.width, h: caixa.height };
+}
+
+async function entrar(page, email, senha) {
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('input[name="cf-turnstile-response"]')].some((i) => i.value),
+    null,
+    { timeout: 30_000 },
+  );
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 });
+}
+
+const rotuloDia = (iso) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+// ── Cenas ───────────────────────────────────────────────────────────────────
+async function instalar() {
+  const { ctx, page } = await celular();
+  await page.goto(`${BASE}/c/${SLUG}`);
+  await page.getByText('Espaço Bella Estética').first().waitFor();
+  await print(page, 'instalar_clinica');
+  await ctx.close();
+}
+
+async function agendarCena() {
+  const { ctx, page } = await celular();
+  await entrar(page, mariana.email, SENHA);
+  await page.goto(`${BASE}/c/${SLUG}`);
+  await page.getByText('Design de Sobrancelhas').first().waitFor();
+  await print(page, 'agendar_1_clinica', true);
+  await guardarPosicao('agendar_servico', page.getByText('Limpeza de Pele Profunda').first());
+
+  await page.getByText('Limpeza de Pele Profunda').first().click();
+  await page.getByRole('button', { name: 'Reservar agora' }).first().click();
+  await page.getByText('Selecione um profissional').waitFor();
+  await page.getByRole('button', { name: /Ana Souza/ }).first().click();
+  // Depois de amanhã: o dia de amanhã já tem a agenda do vídeo do lembrete.
+  const dia = sql(`SELECT (${lit(AMANHA)}::date + 1)::text`);
+  await page.getByRole('button', { name: new RegExp(rotuloDia(dia), 'i') }).first().click();
+  const horario = page.locator('button').filter({ hasText: /^\s*14:30\s*$/ }).first();
+  await horario.waitFor({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await print(page, 'agendar_2_horarios', true);
+  await guardarPosicao('agendar_horario', horario);
+  await horario.click();
+  await print(page, 'agendar_3_escolhido', true);
+  await guardarPosicao('agendar_continuar', page.getByRole('button', { name: 'Continuar' }));
+  await ctx.close();
+}
+
+async function lembreteCena() {
+  const admin = await celular();
+  await entrar(admin.page, `admin.${SLUG}@demo.com`, SENHA_SEED);
+  const abrirAgenda = async () => {
+    await admin.page.goto(`${BASE}/admin/agendamentos`);
+    const dia = admin.page.getByRole('button', { name: new RegExp(rotuloDia(AMANHA), 'i') }).first();
+    await dia.click();
+    await admin.page.getByText('Peeling Químico').first().waitFor();
+  };
+  await abrirAgenda();
+  await print(admin.page, 'lembrete_4_agenda_antes');
+  await guardarPosicao('lembrete_card', admin.page.getByText('Peeling Químico').first());
+
+  const { ctx, page } = await celular();
+  await page.goto(`${BASE}/lembrete/${token}`);
+  const confirmar = page.getByRole('button', { name: 'Confirmar agendamento' });
+  await confirmar.waitFor();
+  await print(page, 'lembrete_2_link');
+  await guardarPosicao('lembrete_confirmar', confirmar);
+  await confirmar.click();
+  await page.getByText('Presença confirmada!').waitFor();
+  await print(page, 'lembrete_3_confirmado');
+  await ctx.close();
+
+  await abrirAgenda();
+  await print(admin.page, 'lembrete_5_agenda_depois');
+  await admin.ctx.close();
+}
+
+async function termoCena() {
+  const { ctx, page } = await celular();
+  await entrar(page, `admin.${SLUG}@demo.com`, SENHA_SEED);
+  await page.goto(`${BASE}/admin/clientes/${mariana.id}/termo/novo?modelo=${modelo}`);
+  const nome = page.getByLabel('Nome de quem assina');
+  await nome.waitFor();
+  if (!(await nome.inputValue())) await nome.fill('Mariana Souza');
+  const tela = page.locator('canvas').first();
+  await tela.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 160));
+  await print(page, 'termo_0');
+  await guardarPosicao('termo_canvas', tela);
+
+  // Assinatura feita com o "dedo": um M e as voltas do nome, depois o traço.
+  const c = await tela.boundingBox();
+  const px = (fx, fy) => [c.x + c.width * fx, c.y + c.height * fy];
+  const tracos = [
+    [[0.12, 0.72], [0.16, 0.25], [0.22, 0.7], [0.28, 0.28], [0.32, 0.7]],
+    Array.from({ length: 48 }, (_, i) => {
+      const t = i / 47;
+      return [0.32 + t * 0.52, 0.62 - Math.abs(Math.sin(t * Math.PI * 6)) * 0.2];
+    }),
+    [[0.2, 0.82], [0.5, 0.8], [0.86, 0.76]],
+  ];
+  let quadro = 1;
+  for (const [n, traco] of tracos.entries()) {
+    await page.mouse.move(...px(...traco[0]));
+    await page.mouse.down();
+    for (let i = 1; i < traco.length; i++) {
+      await page.mouse.move(...px(...traco[i]), { steps: 4 });
+      if (n === 1 && i % 16 === 0) await print(page, `termo_${quadro++}`);
+    }
+    await page.mouse.up();
+    if (n !== 1) await print(page, `termo_${quadro++}`);
+  }
+  await page.getByRole('button', { name: 'Salvar termo' }).click();
+  await page.waitForURL(/\/termo\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  await page.getByText('Assinado por').first().waitFor();
+  await print(page, 'termo_assinado', true);
+  await ctx.close();
+}
+
+// ── Execução ────────────────────────────────────────────────────────────────
+let falhou = false;
+for (const [nome, fn] of [
+  ['instalar', instalar],
+  ['agendar', agendarCena],
+  ['lembrete', lembreteCena],
+  ['termo', termoCena],
+]) {
+  try {
+    console.log(`▶ ${nome}`);
+    await fn();
+  } catch (e) {
+    falhou = true;
+    console.log(`✗ ${nome}\n  ${String(e.stack ?? e).split('\n').slice(0, 6).join('\n  ')}\n  url: ${paginaAtual?.url()}`);
+    await paginaAtual?.screenshot({ path: `${SAIDA}/falha_${nome}.png`, fullPage: true }).catch(() => {});
+  }
+}
+await browser.close();
+fs.writeFileSync(`${SAIDA}/posicoes.json`, JSON.stringify({ amanha: AMANHA, ...posicoes }, null, 2));
+if (falhou) process.exit(1);
