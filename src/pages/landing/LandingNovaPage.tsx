@@ -13,6 +13,7 @@ import { useSmoothScroll } from '@/lib/useSmoothScroll';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { EncaixeDemo } from '@/components/landing/nova/EncaixeDemo';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { ImagemDecorativa } from '@/components/ui/ImagemDecorativa';
 import './landingNova.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -223,8 +224,10 @@ function Capa() {
         ease: 'none',
         scrollTrigger: st,
       });
-      // Entrada
-      gsap.fromTo('[data-entra]', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', stagger: 0.08 });
+      // Entrada. Começa em 0.01, não em 0: o Chrome não conta como maior
+      // elemento (LCP) o que é desenhado com opacity 0, e aí o galho levava o
+      // posto do título segundos depois (auditoria 12/12, 10.24).
+      gsap.fromTo('[data-entra]', { y: 24, opacity: 0.01 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', stagger: 0.08 });
       gsap.fromTo('[data-mouse="celular"] > .lpn-phone', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', delay: 0.25 });
     }, raiz);
 
@@ -321,7 +324,7 @@ function Capa() {
         className="lpn-plane bottom-[-6svh] right-[-8vw] z-[4] w-[34vw] max-w-[220px] lg:bottom-[-10svh] lg:right-[3vw] lg:w-[13vw] lg:max-w-[260px]"
       >
         <div data-mouse="galho">
-          <img loading="eager" src={`${IMG}/galho.webp`} alt="" className="lpn-leaf w-full rotate-[8deg]" decoding="async" />
+          <ImagemDecorativa src={`${IMG}/galho.webp`} className="lpn-leaf w-full rotate-[8deg]" />
         </div>
       </div>
     </section>
