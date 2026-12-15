@@ -242,9 +242,11 @@ const ADMIN = [
       await page.evaluate(() => { window.print = () => {}; });
       await page.getByRole('tab', { name: 'Comissões' }).click();
       await page.getByRole('list', { name: 'Fechamentos' }).getByRole('button', { name: 'Recibo' }).first().click();
+      // Margem de folha A4 (a do @page não vale no print da tela).
+      await page.addStyleTag({ content: '@media print { body { padding: 48px 56px !important; } }' });
       await page.waitForTimeout(800);
     },
-    { larguras: ['1440'], impressao: true },
+    { larguras: ['1440'], impressao: true, viewport: { width: 794, height: 1123 }, paginaInteira: false },
   ],
   [
     'admin-financeiro-comissoes',
