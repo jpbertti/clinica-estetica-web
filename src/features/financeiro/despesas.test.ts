@@ -100,4 +100,12 @@ describe('validação do formulário', () => {
       observacao: 'financeiro.erroObservacao',
     });
   });
+
+  it('repetir: de 2 a 60 vezes, inteiro', () => {
+    expect(validarDespesa({ ...ok, vezes: 12 })).toEqual({});
+    expect(validarDespesa({ ...ok, vezes: 60 })).toEqual({});
+    for (const vezes of [1, 61, 2.5, null]) {
+      expect(validarDespesa({ ...ok, vezes })).toEqual({ vezes: 'financeiro.erroVezes' });
+    }
+  });
 });

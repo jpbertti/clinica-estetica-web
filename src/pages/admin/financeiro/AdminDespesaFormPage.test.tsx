@@ -61,7 +61,7 @@ describe('nova despesa', () => {
     expect(sb.de('rpc:criar_despesa')).toHaveLength(0);
   });
 
-  it('lança uma despesa que repete todo mês', async () => {
+  it('lança uma despesa que repete todo mês, quantas vezes a pessoa escolher', async () => {
     const t = abrir();
     await t.user.type(screen.getByLabelText('Nome da despesa'), 'Aluguel');
     await t.user.selectOptions(screen.getByLabelText('Categoria'), 'aluguel');
@@ -70,6 +70,11 @@ describe('nova despesa', () => {
     await t.user.type(screen.getByLabelText('Vencimento'), '2027-01-10');
     await t.user.type(screen.getByLabelText(/Fornecedor/), 'Imobiliária Exemplo');
     await t.user.click(screen.getByRole('switch', { name: /Repetir todo mês/ }));
+    const vezes = screen.getByLabelText('Quantas vezes');
+    expect(vezes).toHaveValue(12);
+    await t.user.clear(vezes);
+    await t.user.type(vezes, '24');
+    expect(screen.getByText('A última vence em dezembro de 2028.')).toBeInTheDocument();
     await t.user.click(screen.getByRole('button', { name: 'Salvar despesa' }));
     await waitFor(() => expect(sb.de('rpc:criar_despesa')).toHaveLength(1));
     expect(arg(sb.de('rpc:criar_despesa')[0], 'rpc')).toMatchObject({
@@ -79,9 +84,31 @@ describe('nova despesa', () => {
       p_valor: 2500,
       p_vencimento: '2027-01-10',
       p_fornecedor: 'Imobiliária Exemplo',
-      p_repetir: true,
+      p_vezes: 24,
     });
     expect(t.onde()).toBe('/admin/financeiro');
+  });
+
+  it('repetir aceita no máximo 60 vezes', async () => {
+    const t = abrir();
+    await t.user.type(screen.getByLabelText('Nome da despesa'), 'Equipamento');
+    await t.user.type(screen.getByLabelText('Valor'), '15000');
+    await t.user.click(screen.getByRole('switch', { name: /Repetir todo mês/ }));
+    const vezes = screen.getByLabelText('Quantas vezes');
+    await t.user.clear(vezes);
+    await t.user.type(vezes, '61');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar despesa' }));
+    expect(await screen.findByText('Escolha de 2 a 60 meses.')).toBeInTheDocument();
+    expect(sb.de('rpc:criar_despesa')).toHaveLength(0);
+  });
+
+  it('sem repetir, lança uma vez só', async () => {
+    const t = abrir();
+    await t.user.type(screen.getByLabelText('Nome da despesa'), 'Luvas');
+    await t.user.type(screen.getByLabelText('Valor'), '8000');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar despesa' }));
+    await waitFor(() => expect(sb.de('rpc:criar_despesa')).toHaveLength(1));
+    expect(arg(sb.de('rpc:criar_despesa')[0], 'rpc')).toMatchObject({ p_vezes: 1 });
   });
 });
 

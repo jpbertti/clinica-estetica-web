@@ -68,10 +68,10 @@ END $$;
 SELECT pg_temp.como(pg_temp.id('adm1'));
 INSERT INTO _ctx
 SELECT 'simples', public.criar_despesa(pg_temp.id('c1'), 'Aluguel de dezembro', 'aluguel', 2500, DATE '2026-12-10',
-                                       'Imobiliária Exemplo', 'boleto', NULL, false, NULL);
+                                       'Imobiliária Exemplo', 'boleto', NULL, 1, NULL);
 INSERT INTO _ctx
 SELECT 'serie', public.criar_despesa(pg_temp.id('c1'), 'Internet', 'outros', 100, DATE '2027-01-31',
-                                     NULL, 'pix', NULL, true, NULL);
+                                     NULL, 'pix', NULL, 12, NULL);
 RESET ROLE;
 SELECT pg_temp.dono();
 
@@ -80,7 +80,7 @@ SELECT pg_temp.ok('D1 despesa simples: uma linha pendente, fora do caixa',
                                        AND tipo_conta = 'pagar' AND fornecedor = 'Imobiliária Exemplo')
        FROM public.contas WHERE id = pg_temp.id('simples')));
 
-SELECT pg_temp.ok('D2 repetir todo mês cria 12, uma por mês (31/01 cai no fim de fevereiro)',
+SELECT pg_temp.ok('D2 repetir 12 vezes cria 12, uma por mês (31/01 cai no fim de fevereiro)',
     (SELECT count(*) = 12 AND min(data_vencimento) = DATE '2027-01-31'
             AND max(data_vencimento) = DATE '2027-12-31'
             AND bool_or(data_vencimento = DATE '2027-02-28')
@@ -94,10 +94,21 @@ SELECT pg_temp.ok('D3 valor zero é recusado',
 SELECT pg_temp.ok('D4 categoria fora da lista é recusada',
     pg_temp.erro(format($q$SELECT public.criar_despesa(%L, 'X', 'viagem', 10, current_date)$q$, pg_temp.id('c1'))) LIKE 'Confira a despesa%');
 SELECT pg_temp.ok('D5 comprovante na pasta de outra clínica é recusado',
-    pg_temp.erro(format($q$SELECT public.criar_despesa(%L, 'X', 'aluguel', 10, current_date, NULL, NULL, NULL, false, %L)$q$,
+    pg_temp.erro(format($q$SELECT public.criar_despesa(%L, 'X', 'aluguel', 10, current_date, NULL, NULL, NULL, 1, %L)$q$,
                         pg_temp.id('c1'), pg_temp.id('c2') || '/recibo.pdf')) IS NOT NULL);
+SELECT pg_temp.ok('D6 repetir mais de 60 vezes é recusado',
+    pg_temp.erro(format($q$SELECT public.criar_despesa(%L, 'X', 'aluguel', 10, current_date, NULL, NULL, NULL, 61)$q$, pg_temp.id('c1'))) LIKE 'Escolha de 1 a 60%');
+SELECT pg_temp.ok('D7 zero vezes é recusado',
+    pg_temp.erro(format($q$SELECT public.criar_despesa(%L, 'X', 'aluguel', 10, current_date, NULL, NULL, NULL, 0)$q$, pg_temp.id('c1'))) LIKE 'Escolha de 1 a 60%');
+INSERT INTO _ctx
+SELECT 'serie60', public.criar_despesa(pg_temp.id('c1'), 'Equipamento parcelado', 'outros', 150, DATE '2027-01-15',
+                                       NULL, 'boleto', NULL, 60, NULL);
 RESET ROLE;
 SELECT pg_temp.dono();
+SELECT pg_temp.ok('D8 repetir 60 vezes cria 60, até dezembro de 2031',
+    (SELECT count(*) = 60 AND max(data_vencimento) = DATE '2031-12-15'
+       FROM public.contas WHERE serie_id = (SELECT serie_id FROM public.contas WHERE id = pg_temp.id('serie60'))));
+DELETE FROM public.contas WHERE serie_id = (SELECT serie_id FROM public.contas WHERE id = pg_temp.id('serie60'));
 
 -- ── Permissões ──────────────────────────────────────────────────────────────
 SELECT pg_temp.como(pg_temp.id('prof'));
@@ -145,7 +156,7 @@ RESET ROLE;
 SELECT pg_temp.dono();
 
 SELECT pg_temp.ok('P12 visitante não chama as funções',
-    NOT has_function_privilege('anon', 'public.criar_despesa(uuid,text,text,numeric,date,text,text,text,boolean,text)', 'EXECUTE')
+    NOT has_function_privilege('anon', 'public.criar_despesa(uuid,text,text,numeric,date,text,text,text,integer,text)', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.pagar_despesa(uuid,date,text,boolean)', 'EXECUTE'));
 
 -- ── Pagar ───────────────────────────────────────────────────────────────────
