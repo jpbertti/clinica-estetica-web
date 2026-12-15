@@ -155,6 +155,28 @@ try {
   console.log(`pacote pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Recebimentos fictícios (este mês e o anterior) para o fluxo e o resultado do
+// financeiro: atendimentos, um pacote e uma venda de produto, já pagos.
+try {
+  sql(`INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, status_pagamento, categoria,
+                                  forma_pagamento, data_vencimento, data_pagamento)
+       SELECT ${lit(clinica)}, r.titulo, r.valor, 'receber', 'pago', r.categoria, r.forma,
+              ((now() AT TIME ZONE '${FUSO}')::date + r.dias),
+              (((now() AT TIME ZONE '${FUSO}')::date + r.dias) + time '15:00') AT TIME ZONE '${FUSO}'
+         FROM (VALUES
+           ('Limpeza de pele', 'procedimento', 150.00, 'pix', -1),
+           ('Massagem relaxante', 'procedimento', 120.00, 'cartao_credito', -3),
+           ('Drenagem linfática', 'procedimento', 180.00, 'dinheiro', -4),
+           ('Pacote Corporal Detox', 'pacote', 1100.00, 'cartao_credito', -6),
+           ('Sérum facial', 'venda_produto', 89.90, 'pix', -2),
+           ('Limpeza de pele', 'procedimento', 150.00, 'pix', -33),
+           ('Massagem relaxante', 'procedimento', 120.00, 'pix', -36),
+           ('Pacote Facial Glow', 'pacote', 650.00, 'cartao_credito', -40)
+         ) AS r(titulo, categoria, valor, forma, dias)`);
+} catch (e) {
+  console.log(`recebimentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -179,6 +201,7 @@ const ADMIN = [
   ['admin-financeiro', '/admin/financeiro'],
   ['admin-financeiro-receber', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'A receber' }).click()],
   ['admin-financeiro-fluxo', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Fluxo de caixa' }).click()],
+  ['admin-financeiro-resultado', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Resultado' }).click()],
   ['admin-despesa-nova', '/admin/financeiro/despesas/nova'],
   // Repetir ligado e 71 digitado: o campo volta para 60 e avisa.
   [

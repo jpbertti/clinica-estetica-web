@@ -3744,6 +3744,10 @@ export type Database = {
       }
     }
     Functions: {
+      financeiro_resultado: {
+        Args: { p_clinica: string; p_mes: string }
+        Returns: { anterior: number; chave: string; mes: number }[]
+      }
       financeiro_fluxo: {
         Args: { p_ate: string; p_clinica: string; p_de: string }
         Returns: {
