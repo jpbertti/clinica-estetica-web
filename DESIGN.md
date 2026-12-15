@@ -416,6 +416,15 @@ Todo conteúdo que abre por cima da tela é um **modal centralizado**. O app nã
 - Um modal sobre outro: acrescente `z-[60]` ao segundo `.modal-overlay`.
 - Exceções: menu lateral do painel no celular (gaveta), aviso de cookies e menus de contexto.
 
+## Aviso de cookies
+
+O `CookieConsentBanner` aparece até a pessoa aceitar ou recusar os cookies de análise (LGPD).
+
+- **No celular ocupa pouco** (cerca de 10% da tela; antes eram 25%): texto curto (`cookies.textCurto`), sem o ícone, e Recusar e Aceitar ao lado do texto.
+- **A partir do `sm`:** volta o texto completo e o ícone.
+- **Fica acima da barra de baixo** (`bottom: var(--bottom-nav-h)`), sem cobrir a navegação.
+- O teste `CookieConsentBanner.test.tsx` cobra.
+
 ## Avisos e confirmações
 
 O app tem só dois jeitos de avisar ou perguntar.

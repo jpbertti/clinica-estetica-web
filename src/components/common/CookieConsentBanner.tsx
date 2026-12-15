@@ -5,6 +5,8 @@ import { useT } from '@/i18n';
 
 /**
  * Banner de consentimento de cookies (LGPD). Aparece enquanto não houver decisão.
+ * No celular é compacto (texto curto, sem ícone, botões ao lado) e fica acima da
+ * barra de baixo (item 10.30: antes cobria cerca de 25% da tela).
  * O analytics (PostHog) só é ativado após "Aceitar" — nenhum cookie de análise é
  * criado antes disso.
  */
@@ -24,33 +26,42 @@ export function CookieConsentBanner() {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-divider bg-bg-card p-4 shadow-elev sm:flex-row sm:items-center">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+    <section
+      aria-label={t('cookies.region')}
+      // Acima da barra de baixo (celular), sem cobrir a navegação.
+      style={{ bottom: 'var(--bottom-nav-h, 0px)' }}
+      className="fixed inset-x-0 z-[60] p-2 sm:p-4"
+    >
+      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-divider bg-bg-card p-3 shadow-elev sm:p-4">
+        {/* Celular: sem o ícone, para o aviso ocupar pouco da tela. */}
+        <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
           <Cookie className="h-5 w-5" />
         </span>
-        <p className="flex-1 text-sm text-ink">
-          {t('cookies.text')}{' '}
-          <a href="/privacidade" className="font-semibold text-primary hover:underline">
-            {t('cookies.policy')}
-          </a>
-          .
-        </p>
-        <div className="flex shrink-0 gap-2">
-          <button type="button"
-            onClick={recusar}
-            className="rounded-lg px-4 py-3 text-sm font-bold text-accent transition hover:bg-accent/10"
-          >
-            {t('cookies.decline')}
-          </button>
-          <button type="button"
-            onClick={aceitar}
-            className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition hover:opacity-90"
-          >
-            {t('cookies.accept')}
-          </button>
+        <div data-linha className="flex flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="min-w-0 flex-1 basis-40 text-xs text-ink sm:basis-64 sm:text-sm">
+            <span className="sm:hidden">{t('cookies.textCurto')}</span>
+            <span className="hidden sm:inline">{t('cookies.text')}</span>{' '}
+            <a href="/privacidade" className="font-semibold text-primary hover:underline">
+              {t('cookies.policy')}
+            </a>
+            .
+          </p>
+          <div className="ml-auto flex shrink-0 gap-1 sm:gap-2">
+            <button type="button"
+              onClick={recusar}
+              className="rounded-lg px-3 py-2 text-sm font-bold text-accent transition hover:bg-accent/10 sm:px-4 sm:py-3"
+            >
+              {t('cookies.decline')}
+            </button>
+            <button type="button"
+              onClick={aceitar}
+              className="rounded-lg bg-primary px-3 py-2 text-sm font-bold text-white transition hover:opacity-90 sm:px-4 sm:py-3"
+            >
+              {t('cookies.accept')}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

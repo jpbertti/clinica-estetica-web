@@ -535,6 +535,8 @@ const ptBRInicial: Dict = {
 
   // cookies
   'cookies.text': 'Usamos cookies para melhorar sua experiência e entender o uso do app. Você pode aceitar ou recusar os cookies de análise. Saiba mais na',
+  'cookies.textCurto': 'Usamos cookies de análise para melhorar o app. Veja a',
+  'cookies.region': 'Aviso de cookies',
   'cookies.policy': 'Política de Privacidade',
   'cookies.decline': 'Recusar',
   'cookies.accept': 'Aceitar',
