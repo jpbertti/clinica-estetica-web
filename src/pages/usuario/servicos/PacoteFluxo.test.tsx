@@ -46,4 +46,18 @@ describe('fluxo de pacote', () => {
     // "Ana Souza" só no topo (profissional do pacote), não nas linhas.
     expect(screen.getAllByText(/Ana Souza/)).toHaveLength(1);
   });
+
+  it('sessão 2: a agenda abre só a partir do dia seguinte ao da sessão 1', async () => {
+    const quando = new Date(Date.now() + 3 * 86_400_000);
+    quando.setHours(16, 0, 0, 0);
+    repos.getContractById.mockResolvedValue({ id: 'ct1', status: 'ativo', sessoesRealizadas: 0 });
+    repos.listByPackageContract.mockResolvedValue([
+      { id: 'a1', sessaoNumero: 1, servicoId: 's1', dataHora: quando.toISOString(), status: 'confirmado', profissionalNome: 'Ana Souza' },
+    ]);
+    const t = abrirTela(<PacoteSessaoSelecaoPage />, { state: { pacote: PACOTE, profissional: ANA, contratoId: 'ct1' } });
+    await t.user.click(await screen.findByRole('button', { name: /Sessão 2/ }));
+    const dia = new Date(quando.getFullYear(), quando.getMonth(), quando.getDate() + 1);
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(dia.getDate()).padStart(2, '0')}`;
+    expect(t.estado()).toMatchObject({ sessaoNumero: 2, aPartirDe: iso, sessaoAnteriorEm: expect.any(String) });
+  });
 });

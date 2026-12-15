@@ -3029,6 +3029,7 @@ const enUS: Dict = {
 
   // Booking — date/time/professional selection
   'reserva.bookPrefix': 'Book ',
+  'reserva.sessaoAPartirDe': 'Session {sessao} comes after session {anterior} ({dia}): pick a day from {inicio}.',
   'reserva.loadProfsError': 'Error loading professionals.',
   'reserva.loginToChoose': 'Log in to choose a professional and book.',
   'reserva.loginToFinish': 'Log in to complete the booking.',

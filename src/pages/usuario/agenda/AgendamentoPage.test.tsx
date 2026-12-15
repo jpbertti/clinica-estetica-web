@@ -141,3 +141,28 @@ describe('reserva: seguir', () => {
     expect(t.estado()).toMatchObject({ from: '/c/bella/agendar', fromState: { service: { id: 's1' } } });
   });
 });
+
+describe('reserva: sessão de pacote', () => {
+  // Sessão 1 na terça, 3/11, às 16h: a sessão 2 só a partir de quarta, 4/11.
+  const abrirSessao = () =>
+    abrirTela(<AgendamentoPage />, {
+      state: { service: SERVICO, sessaoNumero: 2, aPartirDe: '2026-11-04', sessaoAnteriorEm: new Date(2026, 10, 3, 16, 0).toISOString() },
+    });
+
+  it('avisa a partir de quando e trava os dias até a sessão anterior', async () => {
+    const t = abrirSessao();
+    expect(await screen.findByText('A sessão 2 fica depois da sessão 1 (03/11): escolha a partir de 04/11.')).toBeInTheDocument();
+    await t.user.click(await screen.findByRole('button', { name: /Ana Lima/ }));
+    expect(screen.getByRole('button', { name: /quarta-feira, 4 de novembro/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /terça-feira, 3 de novembro/, pressed: false })?.hasAttribute('disabled') ?? true).toBe(true);
+  });
+
+  it('segue para a confirmação no dia liberado', async () => {
+    const t = abrirSessao();
+    await t.user.click(await screen.findByRole('button', { name: /Ana Lima/ }));
+    await t.user.click(await screen.findByRole('button', { name: '11:00' }));
+    await t.user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(new Date(t.estado().bookingData.date).getDate()).toBe(4);
+  });
+});
+
