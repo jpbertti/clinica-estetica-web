@@ -129,6 +129,11 @@ const CLIENTE = [
   ['cliente-pedidos', '/pedidos-clinicas'],
 ];
 const PUBLICO = [['publico-cadastro-clinica', '/cadastro-clinica']];
+// Sem escolha de cookies salva: o aviso aparece (item 10.30).
+const AVISO_COOKIES = [
+  ['aviso-cookies-login', '/login'],
+  ['aviso-cookies-clinicas', '/clinicas'],
+];
 
 // Celular (390), notebook (1440) e monitor grande (1920).
 const LARGURAS = [
@@ -137,7 +142,9 @@ const LARGURAS = [
   ['1920', { viewport: { width: 1920, height: 1080 } }],
 ];
 // Quem entra (null: sem login) e o que fotografa.
+// O 4º item diz se o aviso de cookies fica na tela (sem escolha salva).
 const CONTAS = [
+  [null, null, AVISO_COOKIES, true],
   [null, null, PUBLICO],
   [`admin.${SLUG}@demo.com`, SENHA_SEED, ADMIN],
   ['super@demo.com', SENHA_SEED, SUPER],
@@ -173,10 +180,10 @@ try {
   for (const [rotulo, tela] of LARGURAS) {
     const pasta = `${SAIDA}/${rotulo}`;
     fs.mkdirSync(pasta, { recursive: true });
-    for (const [email, senha, telas] of CONTAS) {
+    for (const [email, senha, telas, comAviso = false] of CONTAS) {
       const ctx = await browser.newContext({ ...tela, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' });
       // Aviso de cookies já respondido, para não cobrir a tela.
-      await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
+      if (!comAviso) await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
       const page = await ctx.newPage();
       if (email) await entrar(page, email, senha);
       for (const [nome, rota] of telas) {
