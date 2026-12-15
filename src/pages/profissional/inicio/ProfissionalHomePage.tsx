@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   Users,
   Wallet,
+  Receipt,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -125,6 +126,7 @@ export default function ProfissionalHomePage() {
     { key: 'novo', label: t('painel.newAppointment'), icon: CalendarPlus, to: '/profissional/novo-agendamento', perm: null },
     { key: 'relatorios', label: t('painel.viewReports'), icon: BarChart3, to: '/profissional/relatorios', perm: null },
     { key: 'caixa', label: t('navegacao.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
+    { key: 'financeiro', label: t('navegacao.financeiro'), icon: Receipt, to: '/profissional/financeiro', perm: 'financeiro' },
     { key: 'clientes', label: t('navegacao.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
     { key: 'lista', label: t('profissional.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
     { key: 'produtos', label: t('profissional.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
