@@ -88,7 +88,7 @@ export function SideNav({
         <nav
           ref={navRef}
           aria-label={t('navegacao.principal')}
-          className="fade-y flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin] [--fade-a:12px] [--fade-b:24px]"
+          className="fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin] [--fade-a:12px] [--fade-b:24px]"
         >
           {items.map((it) => {
             const Icon = it.icon;
@@ -121,7 +121,7 @@ export function SideNav({
         </nav>
 
         {onSair && (
-        <div className="border-t border-divider p-2">
+        <div className="shrink-0 border-t border-divider p-2">
           <button type="button"
             onClick={onSair}
             title={aberto ? undefined : t('comum.sair')}
