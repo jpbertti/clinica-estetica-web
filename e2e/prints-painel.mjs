@@ -155,6 +155,38 @@ try {
   console.log(`pacote pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Pagamento online (Etapa 6, item 3): selos que só o servidor grava. A trava
+// do banco só deixa gravar pago_online e valor_pago_online com
+// app.pagamento_gateway ligado, como fazem fn_pagamento_confirmar e estornar.
+// - Meus pacotes: um pago online e um escolhido online ainda em aberto.
+// - Agenda: um atendimento todo pago online e um com sinal online de 30%.
+try {
+  sql(`SELECT set_config('app.pagamento_gateway', 'on', false);
+       WITH tpl AS (
+          SELECT t.id, t.valor_total, t.quantidade_sessoes,
+                 (SELECT pp.profissional_id FROM public.profissional_pacotes pp WHERE pp.pacote_id = t.id ORDER BY 1 LIMIT 1) AS prof
+            FROM public.pacotes_templates t
+           WHERE t.clinica_id = ${lit(clinica)} AND t.ativo
+           ORDER BY t.valor_total DESC LIMIT 1)
+       INSERT INTO public.pacotes_contratados (clinica_id, template_id, cliente_id, profissional_id, valor_pago, sessoes_totais,
+                                               status, pago, pago_online, pago_em, forma_pagamento, pagamento_escolha, criado_em)
+       SELECT ${lit(clinica)}, tpl.id, ${lit(cliente)}, tpl.prof, tpl.valor_total, tpl.quantidade_sessoes,
+              'ativo', v.pago, v.pago, CASE WHEN v.pago THEN now() END, CASE WHEN v.pago THEN 'pix' END, 'online', now() - v.idade
+         FROM tpl, (VALUES (true, interval '3 days'), (false, interval '1 hour')) AS v(pago, idade);
+       WITH s AS (
+          SELECT a.servico_id, a.profissional_id FROM public.agendamentos a
+           WHERE a.cliente_id = ${lit(cliente)} AND a.pacote_contratado_id IS NULL ORDER BY a.data_hora LIMIT 1)
+       INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status,
+                                        pago, valor_pago, valor_pago_online, pagamento_tipo, forma_pagamento, data_pagamento)
+       SELECT ${lit(clinica)}, ${lit(cliente)}, s.profissional_id, s.servico_id,
+              (((now() AT TIME ZONE '${FUSO}')::date + v.dias) + time '10:00') AT TIME ZONE '${FUSO}', 200, 'confirmado',
+              v.pago, v.online, v.online, v.tipo, 'pix', now()
+         FROM s, (VALUES (3, true, 200.00, 'total'), (4, false, 60.00, 'sinal')) AS v(dias, pago, online, tipo);
+       SELECT set_config('app.pagamento_gateway', 'off', false);`);
+} catch (e) {
+  console.log(`pagamento online pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Recebimentos fictícios (este mês e o anterior) para o fluxo e o resultado do
 // financeiro: atendimentos, um pacote e uma venda de produto, já pagos.
 try {
@@ -317,6 +349,18 @@ const CLIENTE = [
       await page.locator('article button').first().click();
       await page.getByRole('button', { name: /Sessão 2/ }).click();
       await page.waitForLoadState('networkidle').catch(() => {});
+    },
+  ],
+  // Contratar pacote com a escolha de pagamento (online marcado).
+  [
+    'cliente-contratar-pacote',
+    `/c/${SLUG}`,
+    async (page) => {
+      await page.getByRole('button', { name: 'Pacotes', exact: true }).click();
+      await page.locator('main button').filter({ hasText: /sess/i }).first().click();
+      await page.getByRole('button', { name: 'Escolher este pacote' }).click();
+      await page.getByRole('radio').first().click();
+      await page.getByRole('radio', { name: /Pagar online agora/ }).click();
     },
   ],
   ['cliente-clinica', `/c/${SLUG}`],
