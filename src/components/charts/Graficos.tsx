@@ -368,15 +368,33 @@ export function GraficoFluxo({ dados, formatar, rotulos, altura = 260, titulo }:
     ...cima.marcas.filter((m) => m <= topoCima + 1e-9),
     ...baixo.marcas.filter((m) => m > 0 && m <= topoBaixo + 1e-9).map((m) => -m),
   ];
-  const textos = marcas.map((m) => compacto.format(Math.abs(m)));
-  const eixoY = Math.max(...textos.map((t) => t.length)) * 6.5 + 10;
   const topoPx = 8;
   const baseX = 22;
-  const plotW = Math.max(0, largura - eixoY - 4);
   const plotH = altura - topoPx - baseX;
   const total = topoCima + topoBaixo;
   const zero = topoPx + (plotH * topoCima) / total;
   const y = (v: number) => zero - (v / total) * plotH;
+  // Lado pequeno: as marcas ficariam umas sobre as outras. Fica o zero e só as
+  // marcas a 14px ou mais da anterior, saindo do zero para cada lado.
+  const visiveis = (lado: number[]) => {
+    const ficam: number[] = [];
+    let ultimo = zero;
+    for (const m of lado) {
+      if (Math.abs(y(m) - ultimo) >= 14) {
+        ficam.push(m);
+        ultimo = y(m);
+      }
+    }
+    return ficam;
+  };
+  const marcasVisiveis = [
+    0,
+    ...visiveis(marcas.filter((m) => m > 0).sort((a, b) => a - b)),
+    ...visiveis(marcas.filter((m) => m < 0).sort((a, b) => b - a)),
+  ];
+  const textos = marcasVisiveis.map((m) => compacto.format(Math.abs(m)));
+  const eixoY = Math.max(...textos.map((t) => t.length)) * 6.5 + 10;
+  const plotW = Math.max(0, largura - eixoY - 4);
   const faixa = dados.length ? plotW / dados.length : 0;
   const barW = Math.min(28, faixa * 0.7);
   const maiorRotulo = Math.max(1, ...dados.map((d) => d.rotulo.length));
@@ -439,7 +457,7 @@ export function GraficoFluxo({ dados, formatar, rotulos, altura = 260, titulo }:
             </pattern>
           </defs>
 
-          {marcas.map((m, i) => (
+          {marcasVisiveis.map((m, i) => (
             <g key={m}>
               <line x1={eixoY} x2={eixoY + plotW} y1={y(m)} y2={y(m)} stroke={COLOR_DIVIDER} strokeDasharray={m === 0 ? undefined : '3 3'} />
               <text x={eixoY - 6} y={y(m)} dy="0.32em" textAnchor="end" fontSize={FONTE} fill={COLOR_INK_MUTED}>
