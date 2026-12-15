@@ -1,0 +1,86 @@
+# Prints do painel (admin e super admin) para aprovar mudanças visuais.
+#
+# Sobe o app com o Supabase local e a clínica demo, como os testes de ponta a
+# ponta, cria clientes e atendimentos fictícios e guarda um print de página
+# inteira por tela, em 1440 e 1920 px de largura, como artefato.
+# Roda à mão (Actions › Prints do painel › Run workflow, escolhendo a branch) ou
+# num push para uma branch prints/* (para comparar antes e depois).
+name: Prints do painel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['prints/**']
+
+permissions:
+  contents: read
+
+jobs:
+  prints:
+    name: Prints do painel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Supabase local (banco e Auth)
+        run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Seed demo
+        run: |
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/dev/seed_demo.sql
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f e2e/preparar.sql
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Edge Functions
+        run: |
+          nohup supabase functions serve --env-file e2e/funcoes.env > funcoes.log 2>&1 &
+          eval "$(supabase status -o env)"
+          for i in $(seq 1 60); do
+            curl -fsS "$API_URL/functions/v1/health" >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          cat funcoes.log; exit 1
+
+      # Chave de TESTE do Turnstile: o widget aparece e sempre passa.
+      - name: Build e app servido em 127.0.0.1:3000
+        run: |
+          eval "$(supabase status -o env)"
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" \
+          VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA VITE_APP_ENV=e2e \
+            npx vite build
+          nohup npx vite preview --host 127.0.0.1 --port 3000 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000 >/dev/null 2>&1 && exit 0; sleep 1; done
+          cat preview.log; exit 1
+
+      - name: Prints
+        run: |
+          eval "$(supabase status -o env)"
+          API_URL="$API_URL" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node e2e/prints-painel.mjs
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Guardar os prints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prints-painel
+          path: prints-painel/
+          retention-days: 7
+          if-no-files-found: ignore
