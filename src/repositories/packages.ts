@@ -59,6 +59,8 @@ const mapContract = (row: ContratoLinha): PacoteContratadoModel => ({
   caixaId: row.caixa_id,
   pago: row.pago ?? false,
   pagoEm: row.pago_em,
+  pagoOnline: !!row.pago_online,
+  pagamentoEscolha: row.pagamento_escolha === 'online' ? 'online' : 'clinica',
   formaPagamento: row.forma_pagamento,
   parcelas: row.parcelas ?? 1,
   comissaoPercentual: row.comissao_percentual,
@@ -210,7 +212,7 @@ export const packagesRepo = {
     clinicaId: string,
     clienteId: string,
     template: PacoteTemplateModel,
-    options?: { profissionalId?: string }
+    options?: { profissionalId?: string; pagamentoEscolha?: 'online' | 'clinica' }
   ) {
     const valorPago =
       template.precoPromocional != null && template.precoPromocional < template.valorTotal
@@ -228,6 +230,7 @@ export const packagesRepo = {
         valor_pago: valorPago,
         comissao_percentual: template.comissaoPercentual,
         status: 'ativo',
+        pagamento_escolha: options?.pagamentoEscolha ?? 'clinica',
       })
       .select('*')
       .single());

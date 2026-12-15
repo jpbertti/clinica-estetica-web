@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Package, Sparkles } from 'lucide-react';
+import { BadgeCheck, ChevronRight, CreditCard, Package, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
 import { cn } from '@/lib/cn';
+import { moeda } from '@/utils/format';
+import { seloPacote } from '@/utils/seloPagamento';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
@@ -66,6 +68,23 @@ export default function MeusPacotesPage() {
     });
   };
 
+  // Pacote escolhido para pagar online e ainda em aberto: volta ao pagamento.
+  const pagar = (p: PacoteContratadoModel) => {
+    if (!p.clinicaSlug) {
+      setError(t('appCliente.pkg.noClinic'));
+      return;
+    }
+    const valor = Number(p.valorPago ?? 0);
+    navigate(`/c/${p.clinicaSlug}/checkout`, {
+      state: {
+        bookingData: { serviceName: p.template?.titulo ?? t('appCliente.pkg.defaultTitle'), price: moeda(valor), priceValue: valor },
+        contratoId: p.id,
+        clinicaId: p.clinicaId ?? undefined,
+        successTo: '/meus-pacotes',
+      },
+    });
+  };
+
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="mx-auto w-full max-w-6xl flex-1">
@@ -81,7 +100,13 @@ export default function MeusPacotesPage() {
             <EmptyState icon={<Package />} title={t('appCliente.pkg.emptyTitle')} description={t('appCliente.pkg.emptyDesc')} />
           ) : (
             items.map((p) => (
-              <PackageCard key={p.id} pacote={p} onOpen={() => abrir(p)} onCancel={() => setShowCancel(p)} />
+              <PackageCard
+                key={p.id}
+                pacote={p}
+                onOpen={() => abrir(p)}
+                onCancel={() => setShowCancel(p)}
+                onPay={() => pagar(p)}
+              />
             ))
           )}
         </div>
@@ -107,10 +132,12 @@ function PackageCard({
   pacote,
   onOpen,
   onCancel,
+  onPay,
 }: {
   pacote: PacoteContratadoModel;
   onOpen: () => void;
   onCancel: () => void;
+  onPay: () => void;
 }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
@@ -120,7 +147,14 @@ function PackageCard({
   const cancelado = pacote.status === 'cancelado';
   const concluido =
     !cancelado && (pacote.status === 'concluido' || pacote.status === 'finalizado' || realizadas >= totais);
-  const pago = !!pacote.pago || !!pacote.caixaId;
+  // O selo sai do que o servidor gravou (pago_online), nunca de algo da tela.
+  const selo = seloPacote(pacote);
+  const SELO = {
+    online: { texto: t('appCliente.pkg.paidOnline'), cls: 'bg-primary/10 text-primary', icone: true },
+    clinica: { texto: t('appCliente.pkg.paidClinic'), cls: 'bg-primary/10 text-primary', icone: true },
+    aguardando_online: { texto: t('appCliente.pkg.awaitingOnline'), cls: 'bg-soft-gold text-accent', icone: false },
+    pagar_na_clinica: { texto: t('appCliente.pkg.payAtClinic'), cls: 'bg-divider/60 text-ink-muted', icone: false },
+  }[selo];
   const img = pacote.template?.imagemUrl;
   const contratadoEm = pacote.criadoEm ?? pacote.dataContratacao;
 
@@ -164,13 +198,9 @@ function PackageCard({
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', status.cls)}>{status.texto}</span>
           {!cancelado && (
-            <span
-              className={cn(
-                'rounded-full px-3 py-1 text-xs font-semibold',
-                pago ? 'bg-primary/10 text-primary' : 'bg-divider/60 text-ink-muted',
-              )}
-            >
-              {pago ? t('appCliente.pkg.paid') : t('appCliente.pkg.unpaid')}
+            <span className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold', SELO.cls)}>
+              {SELO.icone && <BadgeCheck className="h-3.5 w-3.5" aria-hidden />}
+              {SELO.texto}
             </span>
           )}
         </div>
@@ -193,6 +223,19 @@ function PackageCard({
           </div>
         </div>
       </div>
+
+      {selo === 'aguardando_online' && !cancelado && (
+        <div className="border-t border-divider">
+          <button
+            type="button"
+            onClick={onPay}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
+          >
+            <CreditCard className="h-4 w-4" aria-hidden />
+            {t('appCliente.pkg.payNow')}
+          </button>
+        </div>
+      )}
 
       {realizadas === 0 && !cancelado && (
         <div className="border-t border-divider">

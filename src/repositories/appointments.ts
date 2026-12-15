@@ -17,13 +17,13 @@ const APPT_SELECT = `
   id, clinica_id, cliente_id, profissional_id, servico_id, data_hora, status, observacoes, criado_em,
   valor_total, valor_original, desconto_valor, desconto_motivo, desconto_tipo, desconto_aplicado_por,
   desconto_aplicado_em, pago, valor_pago, pagamento_tipo, forma_pagamento, parcelas, convenio_nome,
-  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, pacote_contratado_id, sessao_numero,
+  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, pacote_contratado_id, sessao_numero, valor_pago_online,
   clinica:clinica_id (nome_comercial),
   servicos:servico_id (nome, imagem_url, duracao_minutos, preco),
   cliente:perfis!cliente_id(nome_completo, avatar_url),
   profissional:perfis!profissional_id(nome_completo, avatar_url, cargo),
   evaluation:avaliacoes!agendamento_id (id, agendamento_id, cliente_id, profissional_id, nota, comentario, tags, fotos, criado_em),
-  pacote_contratado:pacote_contratado_id ( pacotes_templates!template_id ( titulo ) )
+  pacote_contratado:pacote_contratado_id ( pago_online, pacotes_templates!template_id ( titulo ) )
 `;
 
 // O embed `evaluation:avaliacoes!agendamento_id` vem como OBJETO (avaliacoes.agendamento_id
@@ -81,6 +81,8 @@ const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel |
   reembolsoPendente: !!row.reembolso_pendente,
   pacoteContratadoId: row.pacote_contratado_id,
   pacoteNome: row.pacote_contratado?.pacotes_templates?.titulo,
+  valorPagoOnline: Number(row.valor_pago_online ?? 0),
+  pacotePagoOnline: !!row.pacote_contratado?.pago_online,
   sessaoNumero: row.sessao_numero,
   clienteNome: row.cliente?.nome_completo,
   clienteAvatar: row.cliente?.avatar_url,

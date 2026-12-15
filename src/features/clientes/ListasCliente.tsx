@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { moeda, dataBR, horaBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
+import { seloAgendamento } from '@/utils/seloPagamento';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { progressoPacote, situacaoPacote, statusLabel } from './fichaCliente';
@@ -32,6 +33,7 @@ export function AppointmentsList({
       <ul className="anim-stagger divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
         {appointments.map((a) => {
           const pi = getPaymentInfo(a);
+          const selo = seloAgendamento(a);
           const blocked = a.status === 'no_show' || a.status === 'ausente';
           return (
             <li key={a.id} className="flex items-start gap-3 px-4 py-4">
@@ -44,7 +46,11 @@ export function AppointmentsList({
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge tone={tomStatusAgendamento(a.status)}>{statusLabel(t, a.status)}</Badge>
-                    {pi.isPaid && !blocked ? (
+                    {selo?.tipo === 'online' && !blocked ? (
+                      <Badge tone="success">{t('agendamentoDetalhe.paidOnline')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
+                    ) : selo?.tipo === 'parcial' && !blocked ? (
+                      <Badge tone="warning">{t('agendamentoDetalhe.paidPartial', { pct: selo.pct })}</Badge>
+                    ) : pi.isPaid && !blocked ? (
                       <Badge tone="success">{t('clienteDetalhe.paidBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
                     ) : pi.isSinal && !blocked ? (
                       <Badge tone="warning">{t('clienteDetalhe.sinalBadge')}{pi.formaLabel ? ` · ${pi.formaLabel}` : ''}</Badge>
@@ -151,7 +157,9 @@ export function PackagesList({
               />
             </div>
             <p className="mt-2 text-xs font-bold">
-              {pkg.pago || pkg.caixaId ? (
+              {pkg.pagoOnline ? (
+                <span className="text-status-success">{t('appCliente.pkg.paidOnline')}</span>
+              ) : pkg.pago || pkg.caixaId ? (
                 <span className="text-status-success">{t('clienteDetalhe.paidBadge')}</span>
               ) : pkg.status === 'cancelado' ? (
                 <span className="text-ink-muted">{t('status.cancelado')}</span>

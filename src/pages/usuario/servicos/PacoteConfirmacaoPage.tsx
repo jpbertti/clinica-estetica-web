@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { SearchX, Sparkles, UserX } from 'lucide-react';
+import { Building2, CreditCard, SearchX, Sparkles, UserX } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
 import { professionalsRepo } from '@/repositories/professionals';
-import type { ProfessionalModel } from '@/types/models';
+import { pagamentosRepo } from '@/repositories/pagamentos';
+import { perfilRepo } from '@/repositories/perfil';
+import { CpfModal } from '@/components/dialogs/CpfModal';
+import type { PagamentoConfigPublico, ProfessionalModel } from '@/types/models';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -35,6 +38,16 @@ export default function PacoteConfirmacaoPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Pagamento online (item 3 da Etapa 6): só aparece se a clínica cobra pelo Asaas.
+  const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
+  const [escolha, setEscolha] = useState<'online' | 'clinica' | null>(null);
+  const [showCpf, setShowCpf] = useState(false);
+
+  useEffect(() => {
+    if (!clinicaId) return;
+    pagamentosRepo.getConfigPublica(clinicaId).then(setPayCfg).catch(() => {});
+  }, [clinicaId]);
+  const pagaOnline = !!payCfg?.ativo && payCfg.provedor === 'asaas' && (payCfg.aceitaPix || payCfg.aceitaCartao);
 
   useEffect(() => {
     if (!pacote) return;
@@ -63,6 +76,12 @@ export default function PacoteConfirmacaoPage() {
   }
 
   const promo = pacote.precoPromocional != null && pacote.precoPromocional < pacote.valorTotal;
+  const valor = promo ? pacote.precoPromocional! : pacote.valorTotal;
+  // Com pagamento online, a cliente escolhe; sem ele, é sempre na clínica.
+  const escolhaFinal = pagaOnline ? escolha : 'clinica';
+  const online = escolhaFinal === 'online';
+  const passos = online ? (['contratar', 'pagamento', 'sessoes'] as const) : PASSOS_PACOTE;
+  const podeConfirmar = !!selectedProf && !!escolhaFinal;
 
   // Selecionar o profissional exige login (o pacote é contratado por cliente).
   // Sem login, manda pro /login preservando o retorno (com o pacote no state).
@@ -74,24 +93,39 @@ export default function PacoteConfirmacaoPage() {
     setSelectedProf(p);
   };
 
-  const confirmar = async () => {
-    if (!selectedProf || !userId || !clinicaId) return;
+  const contratar = async () => {
+    if (!selectedProf || !userId || !clinicaId || !escolhaFinal) return;
     setSaving(true);
     setError(null);
     try {
       const contrato = await packagesRepo.hire(clinicaId, userId, pacote, {
         profissionalId: selectedProf.id,
+        pagamentoEscolha: escolhaFinal,
       });
-      navigate(`${prefix}/pacote-sessao-selecao`, {
-        state: {
-          pacote,
-          profissional: selectedProf,
-          contratoId: contrato.id,
-          sessaoNumero: 1,
-          // Veio do fluxo de contratação: a tela das sessões mostra o passo 2 de 2.
-          doFluxo: true,
-        },
-      });
+      const sessoes = {
+        pacote,
+        profissional: selectedProf,
+        contratoId: contrato.id,
+        sessaoNumero: 1,
+        // Veio do fluxo de contratação: a tela das sessões mostra o último passo.
+        doFluxo: true,
+        pagouOnline: online,
+      };
+      if (online) {
+        // O valor cobrado sai do contrato, no servidor; aqui é só o resumo.
+        navigate(`${prefix}/checkout`, {
+          state: {
+            bookingData: { serviceName: pacote.titulo, price: moeda(valor), priceValue: valor },
+            contratoId: contrato.id,
+            clinicaId,
+            payCfg,
+            successTo: `${prefix}/pacote-sessao-selecao`,
+            successState: sessoes,
+          },
+        });
+        return;
+      }
+      navigate(`${prefix}/pacote-sessao-selecao`, { state: sessoes });
     } catch (e) {
       setError(humanizeError(e, t('appCliente.pkgc.confirmError')));
     } finally {
@@ -99,10 +133,19 @@ export default function PacoteConfirmacaoPage() {
     }
   };
 
+  // Pagamento online exige CPF (Asaas). Pede uma vez, antes de contratar.
+  const confirmar = async () => {
+    if (!online || !userId) return contratar();
+    // Sem conseguir ler o CPF, pede de novo.
+    const cpf = await perfilRepo.getCpf(userId).catch(() => null);
+    if (cpf) return contratar();
+    setShowCpf(true);
+  };
+
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <FlowSteps passos={PASSOS_PACOTE} atual="contratar" />
+        <FlowSteps<string> passos={passos} atual="contratar" />
         <PageHeader back fit title={t('appCliente.pkgc.title')} className="mb-0" />
 
         <div className="space-y-8 py-6">
@@ -137,11 +180,17 @@ export default function PacoteConfirmacaoPage() {
                   {promo && (
                     <span className="num text-sm text-ink-muted line-through">{moeda(pacote.valorTotal)}</span>
                   )}
-                  <span className="num text-xl font-bold text-primary">
-                    {moeda(promo ? pacote.precoPromocional! : pacote.valorTotal)}
-                  </span>
+                  <span className="num text-xl font-bold text-primary">{moeda(valor)}</span>
                 </span>
               </div>
+              {pagaOnline && escolha && (
+                <div className="flex items-center justify-between gap-3 border-t border-divider px-5 py-4">
+                  <span className="eyebrow-sm">{t('appCliente.pkgc.paymentRow')}</span>
+                  <span className="text-sm font-semibold text-ink">
+                    {escolha === 'online' ? t('opcoesPagamento.payOnlineTitle') : t('opcoesPagamento.payClinicTitle')}
+                  </span>
+                </div>
+              )}
             </div>
           </section>
 
@@ -206,8 +255,33 @@ export default function PacoteConfirmacaoPage() {
               </div>
             )}
 
-            {error && <p className="mt-3 text-sm font-semibold text-status-error">{error}</p>}
           </section>
+
+          {/* Como pagar: online agora ou na clínica */}
+          {pagaOnline && (
+            <section>
+              <p className="eyebrow">{t('appCliente.pkgc.payEyebrow')}</p>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.pkgc.payTitle')}</h2>
+              <div role="radiogroup" aria-label={t('appCliente.pkgc.payTitle')} className="mt-4 space-y-3">
+                <OpcaoPagamento
+                  ativo={escolha === 'online'}
+                  icone={<CreditCard />}
+                  titulo={t('opcoesPagamento.payOnlineTitle')}
+                  descricao={t('appCliente.pkgc.payOnlineSub')}
+                  onClick={() => setEscolha('online')}
+                />
+                <OpcaoPagamento
+                  ativo={escolha === 'clinica'}
+                  icone={<Building2 />}
+                  titulo={t('opcoesPagamento.payClinicTitle')}
+                  descricao={t('appCliente.pkgc.payClinicSub')}
+                  onClick={() => setEscolha('clinica')}
+                />
+              </div>
+            </section>
+          )}
+
+          {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
         </div>
       </div>
 
@@ -215,13 +289,75 @@ export default function PacoteConfirmacaoPage() {
         {/* Mesma largura da coluna do conteúdo. */}
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:px-6 lg:px-8">
           <p className="text-center text-xs text-ink-muted">
-            {selectedProf ? t('appCliente.pkgc.finePrint') : t('appCliente.pkgc.pickProf')}
+            {!selectedProf
+              ? t('appCliente.pkgc.pickProf')
+              : !escolhaFinal
+                ? t('appCliente.pkgc.payTitle')
+                : online
+                  ? t('appCliente.pkgc.finePrintOnline')
+                  : t('appCliente.pkgc.finePrint')}
           </p>
-          <Button size="lg" className="w-full" disabled={!selectedProf} loading={saving} onClick={confirmar}>
-            {t('appCliente.pkgc.confirmBtn')}
+          <Button size="lg" className="w-full" disabled={!podeConfirmar} loading={saving} onClick={confirmar}>
+            {online ? t('appCliente.pkgc.confirmPayBtn') : t('appCliente.pkgc.confirmBtn')}
           </Button>
         </div>
       </StickyActionBar>
+
+      {showCpf && userId && (
+        <CpfModal
+          userId={userId}
+          onDone={() => {
+            setShowCpf(false);
+            void contratar();
+          }}
+          onClose={() => setShowCpf(false)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Opção de pagamento (rádio): ícone, nome em Playfair e o marcador à direita. */
+function OpcaoPagamento({
+  ativo,
+  icone,
+  titulo,
+  descricao,
+  onClick,
+}: {
+  ativo: boolean;
+  icone: React.ReactNode;
+  titulo: string;
+  descricao: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={ativo}
+      onClick={onClick}
+      className={cn(
+        'press flex w-full items-center gap-4 rounded-2xl border bg-bg-card p-4 text-left shadow-card transition-colors duration-fast',
+        ativo ? 'border-primary ring-2 ring-primary/15' : 'border-divider hover:border-primary/40',
+      )}
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+        {icone}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-primary">{titulo}</span>
+        <span className="block text-sm text-ink-muted">{descricao}</span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          'grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors duration-fast',
+          ativo ? 'border-primary' : 'border-divider',
+        )}
+      >
+        {ativo && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
+      </span>
+    </button>
   );
 }

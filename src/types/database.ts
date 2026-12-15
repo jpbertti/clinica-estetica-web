@@ -111,6 +111,7 @@ export type Database = {
           valor_comissao: number | null
           valor_original: number | null
           valor_pago: number
+          valor_pago_online: number
           valor_total: number | null
         }
         ComputedFields: never
@@ -145,6 +146,7 @@ export type Database = {
           valor_comissao?: number | null
           valor_original?: number | null
           valor_pago?: number
+          valor_pago_online?: number
           valor_total?: number | null
         }
         Update: {
@@ -178,6 +180,7 @@ export type Database = {
           valor_comissao?: number | null
           valor_original?: number | null
           valor_pago?: number
+          valor_pago_online?: number
           valor_total?: number | null
         }
         Relationships: [
@@ -2723,6 +2726,8 @@ export type Database = {
           status: string
           template_id: string | null
           valor_pago: number
+          pago_online: boolean
+          pagamento_escolha: string
         }
         ComputedFields: never
         Insert: {
@@ -2742,6 +2747,8 @@ export type Database = {
           status?: string
           template_id?: string | null
           valor_pago: number
+          pago_online?: boolean
+          pagamento_escolha?: string
         }
         Update: {
           caixa_id?: string | null
@@ -2760,6 +2767,8 @@ export type Database = {
           status?: string
           template_id?: string | null
           valor_pago?: number
+          pago_online?: boolean
+          pagamento_escolha?: string
         }
         Relationships: [
           {
@@ -2941,6 +2950,7 @@ export type Database = {
       pagamentos_transacoes: {
         Row: {
           agendamento_id: string | null
+          pacote_contratado_id: string | null
           atualizado_em: string
           cliente_id: string | null
           clinica_id: string
@@ -2962,6 +2972,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agendamento_id?: string | null
+          pacote_contratado_id?: string | null
           atualizado_em?: string
           cliente_id?: string | null
           clinica_id: string
@@ -2982,6 +2993,7 @@ export type Database = {
         }
         Update: {
           agendamento_id?: string | null
+          pacote_contratado_id?: string | null
           atualizado_em?: string
           cliente_id?: string | null
           clinica_id?: string

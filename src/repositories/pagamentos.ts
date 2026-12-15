@@ -37,6 +37,9 @@ const mapConfig = (row: Tables<'pagamentos_config'>): PagamentoConfigModel => ({
   percentualSinal: Number(row.percentual_sinal ?? 50),
 });
 
+/** A cobrança é de um agendamento ou do contrato de um pacote. */
+type CampoAlvo = 'agendamento_id' | 'pacote_contratado_id';
+
 export const pagamentosRepo = {
   /** Config do admin (sem a chave: ela fica no Vault; só os 4 últimos dígitos). */
   async getConfig(clinicaId: string): Promise<PagamentoConfigModel | null> {
@@ -107,7 +110,9 @@ export const pagamentosRepo = {
    * gateway ativo (o chamador cai no fluxo simulado).
    */
   async processPayment(input: {
-    appointmentId: string;
+    /** Um dos dois: o agendamento ou o contrato do pacote (pacote paga o valor todo). */
+    appointmentId?: string;
+    contratoId?: string;
     metodo: 'pix' | 'cartao_credito';
     tipo: 'total' | 'sinal';
     parcelas?: number;
@@ -124,12 +129,13 @@ export const pagamentosRepo = {
    */
   async cartaoPendente(
     appointmentId: string,
+    campo: CampoAlvo = 'agendamento_id',
   ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; parcelas: number; link: string } | null> {
     const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
     const data = await unwrap(supabase
       .from('pagamentos_transacoes')
       .select('id, tipo, parcelas, link_pagamento')
-      .eq('agendamento_id', appointmentId)
+      .eq(campo, appointmentId)
       .eq('metodo', 'cartao_credito')
       .eq('status', 'pendente')
       .gte('criado_em', hojeUtc)
@@ -153,12 +159,13 @@ export const pagamentosRepo = {
    */
   async pixPendente(
     appointmentId: string,
+    campo: CampoAlvo = 'agendamento_id',
   ): Promise<{ transacaoId: string; tipo: 'total' | 'sinal'; payload: string; qrBase64: string } | null> {
     const hojeUtc = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
     const data = await unwrap(supabase
       .from('pagamentos_transacoes')
       .select('id, tipo, pix_payload, pix_qr_base64')
-      .eq('agendamento_id', appointmentId)
+      .eq(campo, appointmentId)
       .eq('metodo', 'pix')
       .eq('status', 'pendente')
       .gte('criado_em', hojeUtc)

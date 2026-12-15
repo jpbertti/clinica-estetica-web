@@ -23,6 +23,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
+import { seloAgendamento } from '@/utils/seloPagamento';
 import {
   GRID_START_HOUR,
   GRID_END_HOUR,
@@ -146,7 +147,8 @@ export function ActionMenu({
   }, [open]);
 
   const status = appt.status;
-  const isEditablePayment = appt.caixaId === activeCaixaId;
+  // Pago online: só o servidor mexe (estorno pelo Asaas); a equipe não edita nem desmarca.
+  const isEditablePayment = appt.caixaId === activeCaixaId && seloAgendamento(appt)?.tipo !== 'online';
 
   const handle = (a: ActionId) => {
     setOpen(false);
