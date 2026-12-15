@@ -1,8 +1,9 @@
-# Prints do painel (admin e super admin) para aprovar mudanças visuais.
+# Prints do painel (admin e super admin), da área da cliente e do cadastro de
+# clínica, para aprovar mudanças visuais.
 #
 # Sobe o app com o Supabase local e a clínica demo, como os testes de ponta a
 # ponta, cria clientes e atendimentos fictícios e guarda um print de página
-# inteira por tela, em 1440 e 1920 px de largura, como artefato.
+# inteira por tela, em 390, 1440 e 1920 px de largura, como artefato.
 # Roda à mão (Actions › Prints do painel › Run workflow, escolhendo a branch) ou
 # num push para uma branch prints/* (para comparar antes e depois).
 name: Prints do painel
