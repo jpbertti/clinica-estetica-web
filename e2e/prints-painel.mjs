@@ -119,6 +119,29 @@ try {
   console.log(`despesas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Pacote da cliente com a sessão 1 marcada daqui a 2 dias, às 14h: a sessão 2
+// só abre a partir do dia seguinte (regra da ordem das sessões).
+try {
+  sql(`WITH tpl AS (
+          SELECT t.id, t.valor_total, t.quantidade_sessoes, ps.servico_id,
+                 (SELECT pp.profissional_id FROM public.profissional_pacotes pp WHERE pp.pacote_id = t.id ORDER BY 1 LIMIT 1) AS prof
+            FROM public.pacotes_templates t
+            JOIN public.pacote_servicos ps ON ps.pacote_id = t.id
+           WHERE t.clinica_id = ${lit(clinica)} AND t.ativo
+           ORDER BY t.valor_total LIMIT 1),
+        contrato AS (
+          INSERT INTO public.pacotes_contratados (clinica_id, template_id, cliente_id, profissional_id, valor_pago, sessoes_totais, status, pago)
+          SELECT ${lit(clinica)}, tpl.id, ${lit(cliente)}, tpl.prof, tpl.valor_total, tpl.quantidade_sessoes, 'ativo', false FROM tpl
+          RETURNING id)
+   INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status,
+                                    pacote_contratado_id, sessao_numero)
+   SELECT ${lit(clinica)}, ${lit(cliente)}, tpl.prof, tpl.servico_id,
+          (((now() AT TIME ZONE '${FUSO}')::date + 2) + time '14:00') AT TIME ZONE '${FUSO}', 0, 'confirmado', contrato.id, 1
+     FROM tpl, contrato`);
+} catch (e) {
+  console.log(`pacote pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -190,6 +213,16 @@ const CLIENTE = [
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-avaliacoes', '/historico-avaliacoes'],
   ['cliente-pedidos', '/pedidos-clinicas'],
+  // Sessão 2 do pacote: a agenda começa no dia seguinte ao da sessão 1.
+  [
+    'cliente-pacote-sessao-2',
+    '/meus-pacotes',
+    async (page) => {
+      await page.locator('article button').first().click();
+      await page.getByRole('button', { name: /Sessão 2/ }).click();
+      await page.waitForLoadState('networkidle').catch(() => {});
+    },
+  ],
   ['cliente-clinica', `/c/${SLUG}`],
   // A aba de avaliações abre com um toque, depois de carregar.
   ['cliente-clinica-avaliacoes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Avaliações', exact: true }).click()],
