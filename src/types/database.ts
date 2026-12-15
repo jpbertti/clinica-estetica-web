@@ -14,6 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
+      comissoes_fechamentos: {
+        Row: {
+          clinica_id: string
+          conta_id: string | null
+          criado_em: string
+          criado_por: string | null
+          forma_pagamento: string
+          id: string
+          observacao: string | null
+          pago_em: string
+          periodo_fim: string
+          periodo_inicio: string
+          profissional_id: string
+          qtd_atendimentos: number
+          qtd_produtos: number
+          valor_atendimentos: number
+          valor_produtos: number
+          valor_total: number
+        }
+        Insert: {
+          clinica_id: string
+          conta_id?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          forma_pagamento: string
+          id?: string
+          observacao?: string | null
+          pago_em: string
+          periodo_fim: string
+          periodo_inicio: string
+          profissional_id: string
+          qtd_atendimentos?: number
+          qtd_produtos?: number
+          valor_atendimentos?: number
+          valor_produtos?: number
+          valor_total?: number
+        }
+        Update: {
+          clinica_id?: string
+          conta_id?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          forma_pagamento?: string
+          id?: string
+          observacao?: string | null
+          pago_em?: string
+          periodo_fim?: string
+          periodo_inicio?: string
+          profissional_id?: string
+          qtd_atendimentos?: number
+          qtd_produtos?: number
+          valor_atendimentos?: number
+          valor_produtos?: number
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comissoes_fechamentos_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agendamentos: {
         Row: {
           acao_token: string
@@ -3744,6 +3809,42 @@ export type Database = {
       }
     }
     Functions: {
+      comissao_a_pagar: {
+        Args: { p_clinica: string; p_fim: string; p_inicio: string; p_profissional: string }
+        Returns: {
+          cliente: string | null
+          comissao: number
+          data: string
+          descricao: string | null
+          id: string
+          origem: string
+          valor_base: number
+        }[]
+      }
+      desfazer_fechamento_comissao: { Args: { p_id: string }; Returns: undefined }
+      fechar_comissao: {
+        Args: {
+          p_clinica: string
+          p_data: string
+          p_fim: string
+          p_forma: string
+          p_inicio: string
+          p_observacao?: string | null
+          p_profissional: string
+        }
+        Returns: string
+      }
+      itens_fechamento_comissao: {
+        Args: { p_id: string }
+        Returns: {
+          cliente: string | null
+          comissao: number
+          data: string
+          descricao: string | null
+          origem: string
+          valor_base: number
+        }[]
+      }
       financeiro_resultado: {
         Args: { p_clinica: string; p_mes: string }
         Returns: { anterior: number; chave: string; mes: number }[]

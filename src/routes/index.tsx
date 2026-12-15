@@ -237,6 +237,7 @@ export const router = createBrowserRouter([
       { path: '/profissional/relatorios', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalRelatoriosPage')) },
       { path: '/profissional/relatorios/detalhes/:category', element: lazyPage(() => import('@/pages/profissional/relatorios/ProfissionalDetalhesRelatorioPage')) },
       { path: '/profissional/perfil', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalPerfilPage')) },
+      { path: '/profissional/comissoes', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalComissoesPage')) },
       { path: '/profissional/gerenciar-agenda', element: lazyPage(() => import('@/pages/profissional/perfil/ProfissionalConfigAgendaPage')) },
       { path: '/profissional/alterar-senha', element: lazyPage(() => import('@/pages/usuario/perfil/AlterarSenhaPage')) },
       { path: '/profissional/verificacao-duas-etapas', element: lazyPage(() => import('@/pages/usuario/perfil/DuasEtapasPage')) },

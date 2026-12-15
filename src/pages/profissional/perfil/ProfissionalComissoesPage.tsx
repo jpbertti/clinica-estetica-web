@@ -1,0 +1,65 @@
+// Minhas comissões (item 11.1.5): a profissional vê os próprios fechamentos de
+// comissão (período, valor, quando e como foi pago) e abre o recibo.
+import { useQuery } from '@tanstack/react-query';
+import { FileText, HandCoins } from 'lucide-react';
+import { useAuth } from '@/stores/auth';
+import { useAppConfig } from '@/stores/appConfig';
+import { comissoesRepo } from '@/repositories/comissoes';
+import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/Button';
+import { moeda, parseData } from '@/utils/format';
+import { useI18n, useT } from '@/i18n';
+import { useRecibo } from '@/features/financeiro/useRecibo';
+import { ReciboComissaoPrint } from '@/features/financeiro/ReciboComissaoPrint';
+
+export default function ProfissionalComissoesPage() {
+  const t = useT();
+  const lang = useI18n((s) => s.lang);
+  const userId = useAuth((s) => s.userId);
+  const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const { nomeComercial, logoUrl } = useAppConfig();
+  const { recibo, abrir } = useRecibo();
+  const { data: fechamentos = [], isLoading } = useQuery({
+    queryKey: ['profissional', 'comissoes', clinicaAtivaId, userId],
+    enabled: !!clinicaAtivaId && !!userId,
+    queryFn: () => comissoesRepo.fechamentos(clinicaAtivaId as string, userId as string),
+  });
+  const dia = (iso: string) => parseData(iso.slice(0, 10)).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <PageHeader back="/profissional/perfil" title={t('financeiro.comMinhasTitulo')} subtitle={t('financeiro.comMinhasSubtitulo')} />
+      {isLoading ? (
+        <div className="space-y-3" aria-busy="true">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-20 rounded-2xl" />)}
+        </div>
+      ) : fechamentos.length === 0 ? (
+        <EmptyState icon={<HandCoins className="h-6 w-6" />} title={t('financeiro.comMinhasVazio')} description={t('financeiro.comMinhasVazioTexto')} />
+      ) : (
+        <ul aria-label={t('financeiro.comFechamentos')} className="flex flex-col gap-3">
+          {fechamentos.map((f) => (
+            <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-primary">{t('financeiro.comPeriodoDe', { de: dia(f.inicio), ate: dia(f.fim) })}</p>
+                <p className="text-sm text-ink-muted">
+                  {t('financeiro.comItens', { atendimentos: f.qtdAtendimentos, produtos: f.qtdProdutos })}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  {t('financeiro.comPagoEm', { data: dia(f.pagoEm), forma: t(`formaPagamento.${f.forma}`) })}
+                </p>
+              </div>
+              <span className="num font-bold text-ink">{moeda(f.total)}</span>
+              <Button size="sm" variant="outline" leftIcon={<FileText className="h-4 w-4" />} onClick={() => abrir(f)}>
+                {t('financeiro.comRecibo')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {recibo && (
+        <ReciboComissaoPrint fechamento={recibo.fechamento} itens={recibo.itens} clinicaNome={nomeComercial} logoUrl={logoUrl} />
+      )}
+    </div>
+  );
+}
