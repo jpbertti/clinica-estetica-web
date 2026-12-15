@@ -177,6 +177,35 @@ try {
   console.log(`recebimentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Comissão (item 11.1.5): três atendimentos concluídos ficam pagos, com 30% de
+// comissão, e um fechamento fictício do mês passado. Gatilhos desligados só
+// nesta marcação (não mexe em caixa nem estoque).
+let profComissao = '';
+let emailProfComissao = '';
+try {
+  profComissao = sql(`SELECT a.profissional_id FROM public.agendamentos a
+                       WHERE a.clinica_id = ${lit(clinica)} AND a.status = 'concluido' AND NOT a.pago
+                       GROUP BY 1 ORDER BY count(*) DESC LIMIT 1`);
+  emailProfComissao = sql(`SELECT email FROM public.perfis WHERE id = ${lit(profComissao)}`);
+  sql(`ALTER TABLE public.agendamentos DISABLE TRIGGER USER;
+       UPDATE public.agendamentos a
+          SET pago = true, valor_pago = a.valor_total, forma_pagamento = 'pix',
+              data_pagamento = a.data_hora + interval '1 hour', valor_comissao = round(a.valor_total * 0.30, 2)
+        WHERE a.id IN (SELECT id FROM public.agendamentos
+                        WHERE clinica_id = ${lit(clinica)} AND profissional_id = ${lit(profComissao)}
+                          AND status = 'concluido' AND NOT pago
+                          AND data_hora >= date_trunc('month', now() AT TIME ZONE '${FUSO}') AT TIME ZONE '${FUSO}'
+                        ORDER BY data_hora LIMIT 3);
+       ALTER TABLE public.agendamentos ENABLE TRIGGER USER;
+       INSERT INTO public.comissoes_fechamentos (clinica_id, profissional_id, periodo_inicio, periodo_fim,
+              qtd_atendimentos, valor_atendimentos, qtd_produtos, valor_produtos, valor_total, forma_pagamento, pago_em)
+       VALUES (${lit(clinica)}, ${lit(profComissao)},
+              (date_trunc('month', now()) - interval '1 month')::date, (date_trunc('month', now()) - interval '1 day')::date,
+              8, 312, 1, 9, 321, 'pix', date_trunc('month', now()) + interval '4 days 12 hours')`);
+} catch (e) {
+  console.log(`comissão pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -202,6 +231,15 @@ const ADMIN = [
   ['admin-financeiro-receber', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'A receber' }).click()],
   ['admin-financeiro-fluxo', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Fluxo de caixa' }).click()],
   ['admin-financeiro-resultado', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Resultado' }).click()],
+  [
+    'admin-financeiro-comissoes',
+    '/admin/financeiro',
+    async (page) => {
+      await page.getByRole('tab', { name: 'Comissões' }).click();
+      if (profComissao) await page.getByLabel('Profissional').selectOption(profComissao);
+      await page.waitForLoadState('networkidle').catch(() => {});
+    },
+  ],
   ['admin-despesa-nova', '/admin/financeiro/despesas/nova'],
   // Repetir ligado e 71 digitado: o campo volta para 60 e avisa.
   [
@@ -289,6 +327,7 @@ const CONTAS = [
   [`admin.${SLUG}@demo.com`, SENHA_SEED, ADMIN],
   ['super@demo.com', SENHA_SEED, SUPER],
   ['mariana.souza.prints@exemplo.com', SENHA_CLIENTE, CLIENTE],
+  ...(emailProfComissao ? [[emailProfComissao, SENHA_SEED, [['profissional-comissoes', '/profissional/comissoes']]]] : []),
 ];
 
 async function entrar(page, email, senha) {
