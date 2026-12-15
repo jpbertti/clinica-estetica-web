@@ -3104,6 +3104,8 @@ const ptBRResto: Dict = {
   'agendamentoDetalhe.partOfPackage': 'Parte de um pacote contratado',
   'agendamentoDetalhe.location': 'Local',
   'agendamentoDetalhe.clinicPhone': 'Telefone',
+  'agendamentoDetalhe.openMaps': 'Abrir no Google Maps',
+  'agendamentoDetalhe.openWhatsapp': 'Abrir no WhatsApp',
   'agendamentoDetalhe.duration': 'Duração',
   'agendamentoDetalhe.totalPackage': 'Total do pacote',
   'agendamentoDetalhe.onRequest': 'Sob consulta',

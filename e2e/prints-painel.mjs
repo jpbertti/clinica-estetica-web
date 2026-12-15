@@ -122,6 +122,16 @@ try {
   console.log(`despesas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Endereço e WhatsApp fictícios da clínica (o seed demo não tem), para os links
+// de Maps e WhatsApp nos detalhes do atendimento.
+try {
+  sql(`UPDATE public.configuracoes_clinica
+          SET endereco = 'Rua das Flores, 100 - Jardins, São Paulo - SP', whatsapp = '11999990000'
+        WHERE clinica_id = ${lit(clinica)}`);
+} catch (e) {
+  console.log(`endereço pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Pacote da cliente com a sessão 1 marcada daqui a 2 dias, às 14h: a sessão 2
 // só abre a partir do dia seguinte (regra da ordem das sessões).
 try {
@@ -207,6 +217,8 @@ const SUPER = [
 const CLIENTE = [
   ['cliente-inicio', '/clinicas'],
   ['cliente-agenda', '/agenda'],
+  // Detalhes do primeiro atendimento: local abre o Maps, telefone abre o WhatsApp.
+  ['cliente-detalhe-agendamento', '/agenda', (page) => page.locator('main li button').first().click()],
   ['cliente-agenda-historico', '/agenda', (page) => page.getByRole('tab', { name: 'Histórico' }).click()],
   ['cliente-perfil', '/perfil'],
   ['cliente-pontos', '/fidelidade'],

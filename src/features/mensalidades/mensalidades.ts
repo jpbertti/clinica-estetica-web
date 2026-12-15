@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { linkWhatsApp as linkWhatsAppDe } from '@/utils/links';
 import { parseData } from '@/utils/format';
 
 /** Uma cobrança da mensalidade do Lembrê (tabela assinaturas_faturas). */
@@ -130,8 +131,7 @@ export function totaisDoMes(linhas: LinhaMes[]) {
 
 /** Link do WhatsApp (wa.me) a partir de um telefone brasileiro. */
 export function linkWhatsApp(telefone: string): string {
-  const d = telefone.replace(/\D/g, '');
-  return `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
+  return linkWhatsAppDe(telefone) ?? '';
 }
 
 /** Lê clínicas, assinaturas, cobranças e responsáveis (o super admin lê tudo pela RLS). */
