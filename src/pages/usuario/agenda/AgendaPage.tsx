@@ -174,7 +174,8 @@ export default function AgendaPage() {
               <section key={g.chave}>
                 <p className="eyebrow">{g.sobretitulo}</p>
                 <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{g.titulo}</h2>
-                <ul className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
+                {/* Um cartão por agendamento, com espaço entre eles. */}
+                <ul className="mt-4 flex flex-col gap-3">
                   {g.items.map((a) => (
                     <LinhaAgendamento
                       key={a.id}
@@ -307,7 +308,7 @@ function LinhaAgendamento({
   }
 
   return (
-    <li>
+    <li className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
       <button type="button" onClick={onAbrir} className="flex w-full items-start gap-4 px-4 py-4 text-left transition-colors hover:bg-bg">
         <span className="flex w-12 shrink-0 flex-col items-center pt-0.5">
           <span className="num text-base font-semibold text-ink">{horaMin(inicio)}</span>
