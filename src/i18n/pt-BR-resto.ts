@@ -3376,6 +3376,7 @@ const ptBRResto: Dict = {
   'appCliente.svcs.reviewSingular': 'avaliação',
   'appCliente.svcs.reviewPlural': 'avaliações',
   'appCliente.svcs.noReviews': 'Esta clínica ainda não possui avaliações.',
+  'appCliente.svcs.reviewsRecentes': 'Mostrando as {n} mais recentes.',
   'appCliente.svcs.noResults': 'Nenhum resultado encontrado.',
   'appCliente.svcs.advFiltersTitle': 'Filtros avançados',
   'appCliente.svcs.maxPrice': 'Preço máximo:',

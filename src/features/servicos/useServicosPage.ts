@@ -7,6 +7,7 @@ import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { promotionsRepo } from '@/repositories/promotions';
 import { servicesRepo } from '@/repositories/services';
 import { evaluationsRepo } from '@/repositories/evaluations';
+import { clinicasRepo } from '@/repositories/clinicas';
 import type { EvaluationModel, ProfessionalModel } from '@/types/models';
 import {
   estadoInicial,
@@ -59,6 +60,14 @@ export function useServicosPage({
 
   const dados = useMemo(() => montarDados(pageData), [pageData]);
 
+  // Nota da clínica: mesma consulta e mesmo cache da lista de clínicas, para os
+  // números baterem. Se falhar, a página segue sem a nota no topo.
+  const { data: vitrine } = useQuery({
+    queryKey: ['cliente', 'clinicas-vitrine'],
+    queryFn: () => clinicasRepo.vitrine().catch(() => null),
+  });
+  const resumo = (clinicaId && vitrine?.[clinicaId]) || null;
+
   // Chegou apontando para um serviço (ex.: atalho da home): abre na categoria dele, com destaque.
   useEffect(() => {
     if (!pageData || !initialServiceId) return;
@@ -91,6 +100,7 @@ export function useServicosPage({
   return {
     dados,
     loading,
+    resumo,
     estado,
     dispatch,
     servicosFiltrados,

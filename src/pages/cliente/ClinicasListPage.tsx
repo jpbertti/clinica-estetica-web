@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { FundoFolhas } from '@/components/common/TopoFolhas';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
-import { normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
+import { formatarNota, normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
 import { ErroLocalizacao, geocodificadoNoCache, geocodificar, haversineKm, obterPosicao } from '@/utils/geolocalizacao';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
@@ -50,10 +50,6 @@ const SEM_FAVORITAS: string[] = [];
 export interface EstadoClinicas {
   filtro?: Filtro;
 }
-
-/** Nota com uma casa, no formato do idioma (4,8 / 4.8). */
-const formatarNota = (nota: number, lang: string) =>
-  nota.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Tela de tablet para cima? (o texto da busca encurta no celular). */
 const TELA_LARGA = '(min-width: 768px)';

@@ -16,3 +16,6 @@ export function notaParaOrdenar(r: { nota: number | null; avaliacoes: number } |
 export const normalizar = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** Nota com uma casa decimal, no formato do idioma (4,8 em português). */
+export const formatarNota = (nota: number, lang: string) =>
+  nota.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });

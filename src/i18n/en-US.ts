@@ -3487,6 +3487,7 @@ const enUS: Dict = {
   'appCliente.svcs.reviewSingular': 'review',
   'appCliente.svcs.reviewPlural': 'reviews',
   'appCliente.svcs.noReviews': "This clinic doesn't have reviews yet.",
+  'appCliente.svcs.reviewsRecentes': 'Showing the {n} most recent.',
   'appCliente.svcs.noResults': 'No results found.',
   'appCliente.svcs.advFiltersTitle': 'Advanced Filters',
   'appCliente.svcs.maxPrice': 'Max Price:',
