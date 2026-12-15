@@ -230,7 +230,8 @@ export default function AdminDespesaFormPage() {
           <p className="eyebrow">{t('financeiro.quantoEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('financeiro.quanto')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
-            <div className="grid grid-cols-2 gap-3">
+            {/* Um por linha no celular: a data não cabe em meia largura. */}
+            <div className="grid gap-3 sm:grid-cols-2">
               <MoneyInput
                 label={t('financeiro.valor')}
                 value={valor}
