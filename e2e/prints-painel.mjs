@@ -162,6 +162,13 @@ const ADMIN = [
   ['admin-assinatura', '/admin/assinatura'],
   ['admin-relatorios', '/admin/reports-admin'],
   ['admin-relatorio-financeiro', '/admin/reports-admin/detalhes/financeiro?periodo=mes'],
+  // Menu lateral fixado num notebook de pouca altura (só a tela, sem rolar a página).
+  [
+    'admin-menu-notebook',
+    '/admin/configuracoes',
+    (page) => page.getByRole('button', { name: 'Alternar menu' }).click(),
+    { larguras: ['1440'], viewport: { width: 1366, height: 657 }, paginaInteira: false },
+  ],
 ];
 const SUPER = [
   ['super-painel', '/super/dashboard'],
@@ -224,7 +231,9 @@ async function entrar(page, email, senha) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 });
 }
 
-async function fotografar(page, pasta, nome, rota, acao) {
+async function fotografar(page, pasta, nome, rota, acao, opcoes = {}) {
+  const tamanhoAntes = page.viewportSize();
+  if (opcoes.viewport) await page.setViewportSize(opcoes.viewport);
   await page.goto(`${BASE}${rota}`);
   await page.waitForLoadState('networkidle').catch(() => {});
   if (acao) {
@@ -234,7 +243,8 @@ async function fotografar(page, pasta, nome, rota, acao) {
   // Esqueletos e spinners somem antes do print.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse'), null, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: true });
+  await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: opcoes.paginaInteira ?? true });
+  if (opcoes.viewport && tamanhoAntes) await page.setViewportSize(tamanhoAntes);
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -249,9 +259,10 @@ try {
       if (!comAviso) await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
       const page = await ctx.newPage();
       if (email) await entrar(page, email, senha);
-      for (const [nome, rota, acao] of telas) {
+      for (const [nome, rota, acao, opcoes = {}] of telas) {
+        if (opcoes.larguras && !opcoes.larguras.includes(rotulo)) continue;
         try {
-          await fotografar(page, pasta, nome, rota, acao);
+          await fotografar(page, pasta, nome, rota, acao, opcoes);
           console.log(`ok ${rotulo} ${nome}`);
         } catch (e) {
           falhas += 1;

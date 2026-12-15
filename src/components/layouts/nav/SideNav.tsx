@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { LogOut, Menu } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -12,6 +12,10 @@ const STORAGE_KEY = 'sidebar-pinned';
  * Menu lateral do tablet e do computador (DESIGN.md › Navegação). Fica só com os
  * ícones e abre ao passar o mouse; o botão ☰ fixa aberto (lembrado no aparelho).
  * No celular não aparece: lá a navegação é a barra de baixo.
+ *
+ * Notebook de pouca altura: o topo é uma linha só (☰ + logo + nome), os itens
+ * ficam mais baixos e a lista rola com barra fina e pontas que somem. O item
+ * ativo rola para a vista ao trocar de tela.
  */
 export function SideNav({
   items,
@@ -34,6 +38,13 @@ export function SideNav({
   });
   const [hover, setHover] = useState(false);
   const aberto = fixado || hover;
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+
+  // Item ativo à vista: em tela baixa ele pode estar abaixo da dobra do menu.
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [pathname]);
 
   useEffect(() => {
     gravarLocal(STORAGE_KEY, fixado ? '1' : '0'); // sem armazenamento: só não lembra
@@ -50,33 +61,35 @@ export function SideNav({
           aberto && !fixado && 'shadow-elev',
         )}
       >
-        <div className={cn('flex px-3 pt-3', !aberto && 'justify-center')}>
+        {/* Topo numa linha: ☰ + logo + nome. Fechado, só o ☰ (o logo volta ao abrir). */}
+        <div className={cn('flex shrink-0 items-center gap-2 border-b border-divider px-3 py-3', !aberto && 'justify-center')}>
           <button type="button"
             onClick={() => setFixado((v) => !v)}
-            className="icon-btn text-primary hover:bg-bg"
+            className="icon-btn shrink-0 text-primary hover:bg-bg"
             title={fixado ? t('admin.shell.collapseMenu') : t('admin.shell.expandMenu')}
             aria-label={t('admin.shell.toggleMenu')}
             aria-pressed={fixado}
           >
             <Menu className="h-5 w-5" />
           </button>
-        </div>
-
-        {marca && (
-          <div className={cn('flex items-center gap-3 p-4', !aberto && 'justify-center')}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-divider bg-soft-green">
-              {marca.logo}
-            </span>
-            {aberto && (
+          {marca && aberto && (
+            <>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-divider bg-soft-green">
+                {marca.logo}
+              </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-display text-base font-bold text-primary">{marca.titulo}</div>
+                <div className="truncate font-display text-base font-bold leading-tight text-primary">{marca.titulo}</div>
                 <div className="eyebrow-sm truncate">{marca.subtitulo}</div>
               </div>
-            )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
 
-        <nav aria-label={t('navegacao.principal')} className="no-scrollbar flex-1 overflow-y-auto p-2">
+        <nav
+          ref={navRef}
+          aria-label={t('navegacao.principal')}
+          className="fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin] [--fade-a:12px] [--fade-b:24px]"
+        >
           {items.map((it) => {
             const Icon = it.icon;
             return (
@@ -88,7 +101,7 @@ export function SideNav({
                 data-guia={it.to}
                 className={({ isActive }) =>
                   cn(
-                    'relative mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors',
+                    'relative mb-1 flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors [@media(max-height:820px)]:mb-0.5 [@media(max-height:820px)]:py-2',
                     !aberto && 'justify-center px-2',
                     isActive ? 'bg-primary-50 font-semibold text-primary' : 'text-ink hover:bg-bg hover:text-primary',
                   )
@@ -108,12 +121,12 @@ export function SideNav({
         </nav>
 
         {onSair && (
-        <div className="border-t border-divider p-2">
+        <div className="shrink-0 border-t border-divider p-2">
           <button type="button"
             onClick={onSair}
             title={aberto ? undefined : t('comum.sair')}
             className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-status-error hover:bg-status-error-light',
+              'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-status-error hover:bg-status-error-light [@media(max-height:820px)]:py-2',
               !aberto && 'justify-center px-2',
             )}
           >
