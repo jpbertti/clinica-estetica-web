@@ -357,7 +357,8 @@ const CLIENTE = [
     `/c/${SLUG}`,
     async (page) => {
       await page.getByRole('button', { name: 'Pacotes', exact: true }).click();
-      await page.locator('main button').filter({ hasText: /sess/i }).first().click();
+      const titulo = sql(`SELECT titulo FROM public.pacotes_templates WHERE clinica_id = ${lit(clinica)} AND ativo ORDER BY valor_total LIMIT 1`);
+      await page.getByText(titulo, { exact: true }).first().click();
       await page.getByRole('button', { name: 'Escolher este pacote' }).click();
       await page.getByRole('radio').first().click();
       await page.getByRole('radio', { name: /Pagar online agora/ }).click();
