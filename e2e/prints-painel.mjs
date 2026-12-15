@@ -62,9 +62,11 @@ clientes.forEach((c, i) => {
     const [s, p] = servicos[(i + dia + 20) % servicos.length].split('|');
     // Uma regra do banco (horário, conflito) pode recusar um horário: segue sem ele.
     try {
-      sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
+      sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
          SELECT ${lit(clinica)}, ${lit(c)}, ${lit(p)}, s.id,
-                (((now() AT TIME ZONE '${FUSO}')::date + ${dia}) + time ${lit(hora)}) AT TIME ZONE '${FUSO}', s.preco, ${lit(status)}
+                (((now() AT TIME ZONE '${FUSO}')::date + ${dia}) + time ${lit(hora)}) AT TIME ZONE '${FUSO}',
+                -- A regra chk_data_hora_futura compara com criado_em: o passado nasce no passado.
+                LEAST(now(), (((now() AT TIME ZONE '${FUSO}')::date + ${dia}) AT TIME ZONE '${FUSO}')), s.preco, ${lit(status)}
            FROM public.servicos s WHERE s.id = ${lit(s)}`);
     } catch (e) {
       console.log(`atendimento pulado (${dia} ${hora}): ${String(e.stderr ?? e.message).split('\n')[0]}`);
@@ -120,6 +122,12 @@ async function entrar(page, email) {
   await page.goto(`${BASE}/login`);
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(SENHA_SEED);
+  // CAPTCHA com a chave de teste: espera o token antes de entrar.
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('input[name="cf-turnstile-response"]')].some((i) => i.value),
+    null,
+    { timeout: 30_000 },
+  );
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 });
 }
