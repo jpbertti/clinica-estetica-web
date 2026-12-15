@@ -146,7 +146,7 @@ export default function AdminLembretesPage() {
   const temOpcao = ANTECEDENCIA_OPCOES.some((o) => o.horas === config.antecedenciaHoras);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('lembretes.title')} subtitle={t('lembretes.subtitle')} />
 
       <div className="flex flex-col gap-8">

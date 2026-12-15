@@ -252,7 +252,7 @@ export default function AdminListaEsperaPage() {
   const adicionar = () => setAddOpen(true);
 
   return (
-    <div className="w-full">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack}
         title={t('listaEspera.title')}

@@ -145,6 +145,13 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
 - Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
 - **Largura das telas do cliente:** todas com a mesma largura da lista de clínicas, `mx-auto w-full max-w-6xl` (1152px, o mesmo limite do `AppShell`). Nada de coluna estreita (`max-w-3xl`, `max-w-[44rem]`) no contêiner da página nem na barra fixa de baixo dos fluxos. O teste `src/theme/cliente-largura.test.ts` cobra.
+- **Largura das telas do painel (admin e super admin):** uma largura por tipo de tela, sempre no contêiner da página `mx-auto w-full max-w-X`:
+  - **lista e painel:** `max-w-6xl` (1152px, como as telas do cliente). Exemplos: clientes, serviços, caixa, painel inicial.
+  - **relatório e detalhe:** `max-w-4xl`. Exemplos: relatório, detalhe do painel, ficha da cliente.
+  - **formulário:** `max-w-2xl`. Exemplos: novo e editar, dados da clínica, horários.
+  - Carregando, erro e vazio usam a mesma largura da tela pronta.
+  - Fogem da regra, com motivo: a agenda (largura toda), as boas-vindas (`ResultScreen`) e a escolha de plano (fluxo em coluna).
+  - Tela nova entra no mapa do teste `src/theme/admin-largura.test.ts`, que cobra.
 
 ## Navegação
 

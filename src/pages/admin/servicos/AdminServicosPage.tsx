@@ -150,7 +150,7 @@ export default function AdminServicosPage() {
   const categoriaAtual = filtrosCategoria.find((f) => f.key === categoriaFilter)?.label ?? t('comum.todos');
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         title={t('navegacao.servicos')}
         actions={

@@ -77,7 +77,7 @@ export default function AdminProfessionalWorkingHoursPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate(-1)} title={t('expediente.title')} subtitle={prof?.nomeCompleto ?? ''} />
 
       {loading ? (

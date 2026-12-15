@@ -154,7 +154,7 @@ export default function AdminPagamentosPage() {
   const sinal = percentualSinalDe(sinalTexto) ?? cfg.percentualSinal ?? 50;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate('/admin/configuracoes')} title={t('configuracoes.scPayments')} subtitle={t('gatewayPagamento.subtitle')} />
 
       <div className="flex flex-col gap-8">

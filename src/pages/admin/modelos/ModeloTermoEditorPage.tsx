@@ -84,7 +84,7 @@ export default function ModeloTermoEditorPage() {
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader
         back={() => navigate(base)}
         title={isNew ? t('modelos.termoEditor.newTitle') : t('modelos.termoEditor.editTitle')}

@@ -87,7 +87,7 @@ export default function AdminTaxasFinanceirasPage() {
   const lista = 'divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card';
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate('/admin/configuracoes')} title={t('taxa.title')} subtitle={t('taxa.subtitle')} />
 
       <div className="flex flex-col gap-8">

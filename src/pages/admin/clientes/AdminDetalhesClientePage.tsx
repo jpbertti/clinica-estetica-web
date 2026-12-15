@@ -68,7 +68,7 @@ export default function AdminDetalhesClientePage() {
   if (!client) return <EmptyState title={t('clienteDetalhe.notFound')} />;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-4xl">
       <PageHeader
         back={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}
         title={client.nomeCompleto}

@@ -166,7 +166,7 @@ export default function AdminFidelidadePage() {
   const lista = 'divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card';
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back="/admin/configuracoes" title={t('fidelidade.title')} subtitle={t('fidelidade.subtitle')} />
 
       <div className="flex flex-col gap-8">

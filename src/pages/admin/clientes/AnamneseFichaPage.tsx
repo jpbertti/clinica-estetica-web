@@ -210,7 +210,7 @@ export default function AnamneseFichaPage() {
   if (loading) return <Loading />;
   if (erro) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
           <Button variant="text" onClick={() => navigate(basePath)}>{t('comum.voltar')}</Button>
@@ -232,7 +232,7 @@ export default function AnamneseFichaPage() {
   const imprimir = t('foto.print');
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader
         back={() => navigate(basePath)}
         title={`${t('anamnese.fichaPrefix')} ${modeloNome}`}

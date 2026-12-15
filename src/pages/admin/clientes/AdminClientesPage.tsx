@@ -77,7 +77,7 @@ export default function AdminClientesPage() {
   const filtroLabel = t(FILTERS.find((f) => f.key === filter)!.labelKey);
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack}
         title={t('navegacao.clientes')}

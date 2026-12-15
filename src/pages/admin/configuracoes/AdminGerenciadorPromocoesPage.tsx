@@ -193,7 +193,7 @@ export default function AdminGerenciadorPromocoesPage() {
   const temAlteracao = pendingDeletions.size > 0 || promos.some((p) => p._dirty || p._new);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader
         back="/admin/configuracoes"
         title={t('promocoes.title')}

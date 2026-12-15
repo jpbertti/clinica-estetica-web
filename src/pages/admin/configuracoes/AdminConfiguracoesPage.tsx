@@ -42,7 +42,7 @@ export default function AdminConfiguracoesPage() {
   const endereco = [config.cidade, config.uf].filter(Boolean).join(' - ');
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.configuracoes')} />
 
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start">

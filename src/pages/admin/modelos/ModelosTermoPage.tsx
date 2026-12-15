@@ -104,7 +104,7 @@ export default function ModelosTermoPage() {
   const novo = t('modelos.newModel');
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack ?? '/admin/configuracoes'}
         title={t('modelos.termo.title')}
