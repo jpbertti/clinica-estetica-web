@@ -128,14 +128,6 @@ SELECT pg_temp.tx('t1', NULL, pg_temp.id('k1'), 'total', 600);
 SELECT pg_temp.ok('P5 só um Pix pendente por contrato',
     pg_temp.erro(format($q$INSERT INTO public.pagamentos_transacoes (clinica_id, pacote_contratado_id, metodo, valor, status)
                            VALUES (%L, %L, 'pix', 600, 'pendente')$q$, pg_temp.id('c1'), pg_temp.id('k1'))) LIKE '%uq_pgtx_pacote_um_pix_pendente%');
-CREATE TEMP TABLE _erro (k TEXT PRIMARY KEY, e TEXT);
-INSERT INTO _erro SELECT 'p6', pg_temp.erro(format(
-    $q$INSERT INTO public.pagamentos_transacoes (clinica_id, agendamento_id, pacote_contratado_id, metodo, valor)
-       VALUES (%L, (SELECT id FROM public.agendamentos WHERE clinica_id = %L LIMIT 1), %L, 'cartao_credito', 600)$q$,
-    pg_temp.id('c1'), pg_temp.id('c1'), pg_temp.id('k2')));
-SELECT pg_temp.ok('P6 transação não aponta para agendamento e pacote ao mesmo tempo',
-    (SELECT e LIKE '%chk_pgtx_um_alvo%' FROM _erro WHERE k = 'p6'), (SELECT e FROM _erro WHERE k = 'p6'));
-
 SELECT pg_temp.ok('P7 confirmar o Pix marca o pacote pago online',
     public.fn_pagamento_confirmar(pg_temp.id('t1')));
 SELECT pg_temp.ok('P8 pacote pago, pago online, por Pix, com uma entrada no caixa',
@@ -213,6 +205,14 @@ INSERT INTO _ctx SELECT 'ag2', id FROM public.agendamentos
  WHERE cliente_id = pg_temp.id('cli') AND data_hora = '2033-04-07 10:00:00-03';
 INSERT INTO _ctx SELECT 'ag3', id FROM public.agendamentos
  WHERE cliente_id = pg_temp.id('cli') AND data_hora = '2033-04-08 10:00:00-03';
+
+CREATE TEMP TABLE _erro (k TEXT PRIMARY KEY, e TEXT);
+INSERT INTO _erro SELECT 'p6', pg_temp.erro(format(
+    $q$INSERT INTO public.pagamentos_transacoes (clinica_id, agendamento_id, pacote_contratado_id, metodo, valor)
+       VALUES (%L, %L, %L, 'cartao_credito', 600)$q$,
+    pg_temp.id('c1'), pg_temp.id('ag2'), pg_temp.id('k2')));
+SELECT pg_temp.ok('P6 transação não aponta para agendamento e pacote ao mesmo tempo',
+    (SELECT e LIKE '%chk_pgtx_um_alvo%' FROM _erro WHERE k = 'p6'), (SELECT e FROM _erro WHERE k = 'p6'));
 
 -- Todo pago online.
 SELECT pg_temp.tx('t3', pg_temp.id('ag2'), NULL, 'total', 200, 'cartao_credito');
