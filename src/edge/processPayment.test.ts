@@ -28,11 +28,17 @@ function agendamento(extra: Record<string, unknown> = {}) {
   };
 }
 
+const PC = 'pc-1';
+function contrato(extra: Record<string, unknown> = {}) {
+  return { id: PC, clinica_id: 'cl-1', cliente_id: CLIENTE.id, valor_pago: 600, pago: false, status: 'ativo', ...extra };
+}
+
 const CONFIG = { clinica_id: 'cl-1', aceita_pix: true, aceita_cartao: true, permite_sinal: true, percentual_sinal: 30 };
 const SEGREDOS = { ativo: true, provedor: 'asaas', chave_api: 'chave-secreta', ambiente: 'sandbox' };
 
 type Cenario = {
   ag?: Record<string, unknown> | null;
+  pacote?: Record<string, unknown> | null;
   config?: Record<string, unknown> | null;
   segredos?: Record<string, unknown> | null;
   pendentes?: Record<string, unknown>[];
@@ -67,6 +73,7 @@ beforeEach(() => {
 function montar(c: Cenario = {}) {
   const tabelas: Record<string, Record<string, unknown>[]> = {
     agendamentos: c.ag === null ? [] : [agendamento(c.ag ?? {})],
+    pacotes_contratados: c.pacote === null ? [] : [contrato(c.pacote ?? {})],
     pagamentos_config: c.config === null ? [] : [{ ...CONFIG, ...(c.config ?? {}) }],
     pagamentos_transacoes: (c.pendentes ?? []).map((p) => ({ agendamento_id: AG, status: 'pendente', ...p })),
     perfis: [
@@ -401,5 +408,84 @@ describe('process-payment: erro genérico', () => {
       { erroInsert: () => ({ code: '42501', message: 'permission denied for table pagamentos_transacoes' }) },
     );
     expect(corpo).toEqual({ ok: false, code: 'gateway_error', message: MENSAGEM_ERRO_GATEWAY });
+  });
+});
+
+describe('process-payment: pacote', () => {
+  it('cobra o valor do contrato, não o do app, e grava a transação no pacote', async () => {
+    const { corpo, banco } = await chamar({ contratoId: PC, metodo: 'pix', valor: 1 });
+    expect(corpo).toMatchObject({ ok: true, status: 'pendente', pix: { payload: 'pix-novo' } });
+    expect(asaas.createPayment.mock.calls[0][2]).toMatchObject({ valor: 600, externalReference: PC, description: `Pacote ${PC}` });
+    const insert = banco.escritas.find((e) => e.op === 'insert');
+    expect(insert).toMatchObject({
+      tabela: 'pagamentos_transacoes',
+      linha: { pacote_contratado_id: PC, valor: 600, tipo: 'total', metodo: 'pix', status: 'pendente' },
+    });
+    expect((insert as { linha: Record<string, unknown> }).linha).not.toHaveProperty('agendamento_id');
+  });
+
+  it('pacote é pago inteiro: sinal, ou agendamento e pacote juntos, são recusados', async () => {
+    expect((await chamar({ contratoId: PC, metodo: 'pix', tipo: 'sinal' })).corpo.code).toBe('invalid_input');
+    expect((await chamar({ contratoId: PC, appointmentId: AG, metodo: 'pix' })).corpo.code).toBe('invalid_input');
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('pacote de outra pessoa, inexistente, já pago ou cancelado não é cobrado', async () => {
+    expect((await chamar({ contratoId: PC, metodo: 'pix' }, { pacote: { cliente_id: 'outra' } })).corpo.code).toBe('forbidden');
+    expect((await chamar({ contratoId: PC, metodo: 'pix' }, { pacote: null })).corpo.code).toBe('package_not_found');
+    expect((await chamar({ contratoId: PC, metodo: 'pix' }, { pacote: { pago: true } })).corpo.code).toBe('already_paid');
+    expect((await chamar({ contratoId: PC, metodo: 'pix' }, { pacote: { status: 'cancelado' } })).corpo.code).toBe(
+      'package_not_payable',
+    );
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('Pix pendente do mesmo pacote é reaproveitado, sem nova cobrança', async () => {
+    const { corpo } = await chamar(
+      { contratoId: PC, metodo: 'pix' },
+      {
+        pendentes: [
+          {
+            id: 'tx-pc',
+            agendamento_id: null,
+            pacote_contratado_id: PC,
+            metodo: 'pix',
+            tipo: 'total',
+            valor: 600,
+            parcelas: 1,
+            criado_em: HOJE,
+            pix_payload: 'pix-velho',
+            pix_qr_base64: 'qr-velho',
+            gateway_payment_id: 'pay-velho',
+          },
+        ],
+      },
+    );
+    expect(corpo).toMatchObject({ ok: true, reaproveitado: true, transacaoId: 'tx-pc', pix: { payload: 'pix-velho' } });
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('Pix pendente de um agendamento não serve para o pacote', async () => {
+    await chamar(
+      { contratoId: PC, metodo: 'pix' },
+      {
+        pendentes: [
+          { id: 'tx-ag', metodo: 'pix', tipo: 'total', valor: 600, parcelas: 1, criado_em: HOJE, pix_payload: 'pix-ag' },
+        ],
+      },
+    );
+    expect(asaas.createPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('cartão confirmado na criação, mas o pacote mudou: avisa que a clínica devolve', async () => {
+    asaas.createPayment.mockResolvedValueOnce({ id: 'pay-novo', status: 'CONFIRMED', invoiceUrl: 'https://sandbox.asaas.com/i/novo' });
+    const { banco, deps } = montar();
+    banco.rpcs.length = 0;
+    const svc = deps.svc as unknown as { rpc: (n: string, a: unknown) => unknown };
+    const rpcOriginal = svc.rpc.bind(svc);
+    svc.rpc = (nome: string, args: unknown) =>
+      nome === 'fn_pagamento_confirmar' ? Promise.resolve({ data: false, error: null }) : rpcOriginal(nome, args);
+    const res = await processarPagamento(pedido({ contratoId: PC, metodo: 'cartao_credito' }), deps);
+    expect(await res.json()).toMatchObject({ ok: false, code: 'package_not_payable' });
   });
 });
