@@ -70,6 +70,9 @@ describe('menu lateral', () => {
     abrir();
     const nav = screen.getByRole('navigation');
     expect(nav.className).toMatch(/\boverflow-y-auto\b/);
+    // Sem min-h-0 a lista não encolhe: passa da altura da tela e o fim
+    // (Configurações) fica cortado, sem rolagem.
+    expect(nav.className).toMatch(/\bmin-h-0\b/);
     expect(nav.className).toMatch(/\bfade-y\b/);
     expect(nav.className).not.toMatch(/\bno-scrollbar\b/);
     expect(nav.className).toMatch(/scrollbar-width:thin/);
