@@ -246,8 +246,8 @@ export default function AnamneseFichaPage() {
               {imprimir}
             </Button>
             {!editing && (
-              <Button leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>
-                {t('anamnese.edit')}
+              <Button leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)} aria-label={t('anamnese.edit')}>
+                <span className="hidden sm:inline">{t('anamnese.edit')}</span>
               </Button>
             )}
           </>

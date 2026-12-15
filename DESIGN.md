@@ -141,9 +141,10 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - **Título alinhado à esquerda**, em Playfair (`text-2xl`, `md:text-3xl`). Não centralize o título.
 - **O `h1` é o título que se vê.** Com `fit`, o próprio `h1` diminui na escala (`<FitText as="h1">`). Nada de `h1` com o texto num elemento de dentro, nem de `h1` usado como rótulo do passo: o passo é o `FlowSteps`, acima do cabeçalho. O teste `PageHeader.test.tsx` cobra.
 - **Ações sempre à direita**: botões de ícone (`.icon-btn`, 40px), um link (`.link-action`) ou `Button`s. Uma ação de perigo em texto usa `text-status-error`.
-  - No celular, ações de ícone ficam na linha do título.
-  - Botões com texto que não cabem descem para a linha de baixo, ainda alinhados à direita.
-  - Para caber ao lado do título no celular, o "Novo" vira só o ícone `+` (`sm:hidden`) e o botão com texto aparece a partir do `sm`.
+  - No celular, título e ações ficam numa linha só. Todo `Button` do topo mostra só o ícone até o `sm`: o texto vai em `<span className="hidden sm:inline">` e o botão leva `aria-label`. Também vale o par de botões `sm:hidden` (só ícone) + `hidden sm:inline-flex` (com texto).
+  - Se ainda assim faltar espaço, as ações descem para a linha de baixo, alinhadas à direita.
+  - A ação principal de um formulário (Salvar, Criar) não fica no topo: vai no fim do formulário.
+  - O teste `src/theme/acoes-topo.test.ts` cobra.
 - O fio de baixo já vem no `PageHeader`; não desenhe outro divisor logo depois.
 - Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.

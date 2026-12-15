@@ -212,13 +212,6 @@ export default function FotoSessaoPage() {
         <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
           title={t('foto.newTitle')}
           subtitle={t('foto.newSubtitle')}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleCreate}>
-                {t('foto.createSession')}
-              </Button>
-            </div>
-          }
         />
         <Card className="space-y-4">
           <Input label={t('promocoes.titleLabel')} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={t('foto.titlePlaceholder')} />
@@ -237,6 +230,12 @@ export default function FotoSessaoPage() {
             </select>
           </div>
         </Card>
+        {/* Ação do formulário no fim (DESIGN.md › Formulários do admin). */}
+        <div className="mt-6 flex justify-end">
+          <Button leftIcon={<Save className="h-4 w-4" />} loading={saving} onClick={handleCreate} className="w-full sm:w-auto">
+            {t('foto.createSession')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -260,11 +259,12 @@ export default function FotoSessaoPage() {
           .join(' · ') || undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)}>
-              {t('profissionaisAdmin.editData')}
+            {/* Celular: só ícone, para caber na linha do título */}
+            <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)} aria-label={t('profissionaisAdmin.editData')}>
+              <span className="hidden sm:inline">{t('profissionaisAdmin.editData')}</span>
             </Button>
-            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
-              {t('foto.print')}
+            <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} aria-label={t('foto.print')}>
+              <span className="hidden sm:inline">{t('foto.print')}</span>
             </Button>
           </div>
         }
