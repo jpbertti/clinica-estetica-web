@@ -19,12 +19,6 @@ GRANT ALL ON _ctx TO authenticated, anon;
 -- Despesas do resultado do mês atual antes e depois de fechar.
 CREATE TEMP TABLE _desp (quando TEXT, total NUMERIC, chaves TEXT);
 GRANT ALL ON _desp TO authenticated;
-CREATE FUNCTION pg_temp.despesas(p_quando TEXT) RETURNS VOID LANGUAGE sql AS $$
-    INSERT INTO _desp
-    SELECT p_quando, COALESCE(sum(mes), 0), string_agg(chave, ',')
-      FROM public.financeiro_resultado(pg_temp.id('c1'), current_date)
-     WHERE chave LIKE 'despesa_%' OR chave = 'saidas_caixa';
-$$;
 
 CREATE FUNCTION pg_temp.como(p_user UUID) RETURNS VOID LANGUAGE sql AS $$
     SELECT set_config('request.jwt.claims',
@@ -36,6 +30,12 @@ CREATE FUNCTION pg_temp.dono() RETURNS VOID LANGUAGE sql AS $$
 $$;
 CREATE FUNCTION pg_temp.id(p TEXT) RETURNS UUID LANGUAGE sql STABLE AS $$
     SELECT v FROM _ctx WHERE k = p;
+$$;
+CREATE FUNCTION pg_temp.despesas(p_quando TEXT) RETURNS VOID LANGUAGE sql AS $$
+    INSERT INTO _desp
+    SELECT p_quando, COALESCE(sum(mes), 0), string_agg(chave, ',')
+      FROM public.financeiro_resultado(pg_temp.id('c1'), current_date)
+     WHERE chave LIKE 'despesa_%' OR chave = 'saidas_caixa';
 $$;
 CREATE FUNCTION pg_temp.ok(p_teste TEXT, p_ok BOOLEAN, p_detalhe TEXT DEFAULT NULL) RETURNS VOID LANGUAGE sql AS $$
     INSERT INTO _res (teste, ok, detalhe) VALUES (p_teste, COALESCE(p_ok, false), p_detalhe);
