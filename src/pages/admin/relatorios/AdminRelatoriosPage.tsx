@@ -105,7 +105,7 @@ export default function AdminRelatoriosPage() {
   }, {});
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         title={t('navegacao.relatorios')}
         subtitle={t('adminRelatorios.subtitle')}

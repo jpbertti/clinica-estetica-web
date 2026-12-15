@@ -73,7 +73,7 @@ export default function AdminProfissionaisPage() {
   ];
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         title={t('navegacao.profissionais')}
         actions={

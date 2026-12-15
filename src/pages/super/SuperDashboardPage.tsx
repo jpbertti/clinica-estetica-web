@@ -66,7 +66,7 @@ export default function SuperDashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('superPainel.title')} subtitle={t('superPainel.subtitle')} />
 
       <div role="radiogroup" aria-label={t('superPainel.periodLabel')} className="mb-6 flex flex-wrap gap-2">

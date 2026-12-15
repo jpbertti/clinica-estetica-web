@@ -115,7 +115,7 @@ export default function ModelosFichaPage() {
   const novo = t('modelos.newModel');
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack ?? '/admin/configuracoes'}
         title={t('modelos.ficha.title')}

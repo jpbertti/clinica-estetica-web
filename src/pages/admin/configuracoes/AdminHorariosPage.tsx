@@ -107,7 +107,7 @@ export default function AdminHorariosPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate('/admin/configuracoes')} title={t('horariosClinica.title')} subtitle={t('horariosClinica.subtitle')} />
 
       {loading ? (

@@ -74,7 +74,7 @@ export default function SuperClinicasPage() {
   const contagem: Record<Filtro, number> = { todas: list.length, ativas, inativas: list.length - ativas };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         title={t('superClinicas.title')}
         subtitle={`${list.length} ${list.length === 1 ? t('superClinicas.registeredSingular') : t('superClinicas.registeredPlural')}`}

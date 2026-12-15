@@ -207,7 +207,7 @@ export default function AdminDashboardPage() {
   );
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.painel')} actions={periodPicker} />
 
       {loading ? (

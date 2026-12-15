@@ -222,7 +222,7 @@ export default function AdminAddEditPacotePage() {
   const promoInvalida = temPromo && precoPromocional! >= valorTotal && valorTotal > 0;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader
         back={() => navigate('/admin/servicos?aba=pacotes')}
         title={isEdit ? t('pacoteForm.editTitle') : t('pacoteForm.newTitle')}

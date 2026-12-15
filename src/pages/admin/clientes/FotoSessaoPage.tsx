@@ -196,7 +196,7 @@ export default function FotoSessaoPage() {
   if (loading) return <Loading />;
   if (erro) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-4xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
           <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>{t('comum.voltar')}</Button>
@@ -208,7 +208,7 @@ export default function FotoSessaoPage() {
   // ----- Modo criação -----
   if (isNew) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-4xl">
         <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
           title={t('foto.newTitle')}
           subtitle={t('foto.newSubtitle')}
@@ -248,7 +248,7 @@ export default function FotoSessaoPage() {
   const depois = arquivos.filter((a) => a.momento === 'depois');
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
         title={sessao.titulo}
         subtitle={[

@@ -80,7 +80,7 @@ export default function AdminAddProcedimentoPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate('/admin/servicos')} title={t('painel.newProcedure')} />
 
       <ProcedimentoForm

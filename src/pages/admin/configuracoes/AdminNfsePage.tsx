@@ -104,7 +104,7 @@ export default function AdminNfsePage() {
   if (loading) return <Loading variant="formulario" linhas={4} />;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate('/admin/configuracoes')} title={t('nfse.title')} subtitle={t('nfse.subtitle')} />
 
       <div className="flex flex-col gap-8">

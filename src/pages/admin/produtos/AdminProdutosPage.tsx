@@ -141,7 +141,7 @@ export default function AdminProdutosPage() {
   ];
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack}
         title={t('navegacao.produtos')}

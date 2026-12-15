@@ -184,7 +184,7 @@ export default function AdminAssinaturaPage() {
     assinatura?.status === 'ativa' ? 'success' : assinatura?.status === 'trial' ? 'info' : assinatura?.status === 'cancelada' ? 'warning' : 'error';
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('assinatura.title')} />
 
       {aviso && <div className="mb-8">{aviso}</div>}

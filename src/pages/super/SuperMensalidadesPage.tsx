@@ -89,7 +89,7 @@ export default function SuperMensalidadesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('mensalidades.title')} subtitle={t('mensalidades.subtitle')} />
 
       {/* Mês, setas e exportar numa linha só (molde dos relatórios) */}

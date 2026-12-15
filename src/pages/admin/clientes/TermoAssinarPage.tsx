@@ -142,7 +142,7 @@ export default function TermoAssinarPage() {
   if (loading) return <Loading />;
   if (erro) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
           <Button variant="text" onClick={() => navigate(basePath)}>{tr('comum.voltar')}</Button>
@@ -154,7 +154,7 @@ export default function TermoAssinarPage() {
   // ----- Modo leitura (termo assinado) -----
   if (!isNew && termo) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         <PageHeader back={() => navigate(basePath)}
           title={termo.titulo}
           subtitle={`${tr('termo.signedByPrefix')} ${termo.assinanteNome}`}
@@ -225,7 +225,7 @@ export default function TermoAssinarPage() {
 
   // ----- Modo criação (coletar assinatura) -----
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate(basePath)}
         title={titulo}
         subtitle={tr('termo.createSubtitle')}

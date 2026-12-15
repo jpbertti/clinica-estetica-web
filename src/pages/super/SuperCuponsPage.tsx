@@ -155,7 +155,7 @@ export default function SuperCuponsPage() {
   };
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         title={t('superCupons.title')}
         subtitle={t('superCupons.subtitle')}

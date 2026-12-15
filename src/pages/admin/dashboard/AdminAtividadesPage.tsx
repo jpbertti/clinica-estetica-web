@@ -118,7 +118,7 @@ export default function AdminAtividadesPage() {
   const quem = (a: DashboardAtividade) => (a.actorName ? t('admin.act.byWho', { nome: a.actorName }) : undefined);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/admin')}
         title={t('admin.act.title')}

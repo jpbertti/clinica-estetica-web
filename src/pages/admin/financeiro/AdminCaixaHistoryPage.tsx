@@ -99,7 +99,7 @@ export default function AdminCaixaHistoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate(`${base}/caixa`)}
         title={t('caixaHistorico.title')}

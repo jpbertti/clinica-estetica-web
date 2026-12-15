@@ -47,7 +47,7 @@ export default function SuperClientesPage() {
   }, [list, busca, filtro]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('superClientes.title')} subtitle={t(list.length === 1 ? 'superClientes.subtitleOne' : 'superClientes.subtitle', { count: list.length })} />
 
       {isLoading ? (

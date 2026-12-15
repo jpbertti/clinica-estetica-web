@@ -25,6 +25,8 @@ const LIVRES: Record<string, string> = {
 /** Telas cujo contêiner fica num componente compartilhado. */
 const NO_COMPONENTE: Record<string, string> = {
   'admin/agendamentos/AdminNovoAgendamentoPage.tsx': 'components/agenda/NovoAgendamentoForm.tsx',
+  'admin/profissionais/AdminVincularPacotesPage.tsx': 'components/common/VincularLista.tsx',
+  'admin/profissionais/AdminVincularServicosPage.tsx': 'components/common/VincularLista.tsx',
 };
 
 const TIPOS: Record<string, Tipo> = {

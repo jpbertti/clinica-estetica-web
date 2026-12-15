@@ -96,7 +96,7 @@ export default function AdminAddClientePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader back={() => navigate(`${base}/clientes`)} title={t('clienteNovo.title')} />
 
       <div className="flex flex-col gap-8">
