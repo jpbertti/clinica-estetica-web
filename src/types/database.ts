@@ -3744,6 +3744,16 @@ export type Database = {
       }
     }
     Functions: {
+      financeiro_fluxo: {
+        Args: { p_ate: string; p_clinica: string; p_de: string }
+        Returns: {
+          dia: string
+          entradas: number
+          entradas_previstas: number
+          saidas: number
+          saidas_previstas: number
+        }[]
+      }
       financeiro_a_receber: {
         Args: { p_clinica: string }
         Returns: {

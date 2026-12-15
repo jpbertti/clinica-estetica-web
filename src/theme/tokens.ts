@@ -40,6 +40,12 @@ export const SHADOW_CARD = '0 2px 8px rgba(0,0,0,0.06)';
 export const SHADOW_ELEV = '0 4px 16px rgba(0,0,0,0.08)';
 
 /** Séries de gráfico, nesta ordem: marca primeiro, depois tons de apoio que não brigam com ela. */
+/** Fluxo de caixa: entradas e saídas. Validadas (claridade, croma, daltonismo e contraste
+ *  contra o cartão branco) com o validador de paleta; o verde e o dourado da marca são
+ *  apagados demais para barras lado a lado. */
+export const CHART_ENTRADA = '#2F7A50';
+export const CHART_SAIDA = '#C08A2E';
+
 export const CHART_PALETTE = [
   COLOR_PRIMARY, COLOR_ACCENT, COLOR_INK_MUTED, COLOR_INFO, COLOR_WARNING, COLOR_ERROR, '#6B5B95', '#3E8A84',
 ];
