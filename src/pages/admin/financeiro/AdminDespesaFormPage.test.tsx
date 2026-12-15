@@ -89,16 +89,23 @@ describe('nova despesa', () => {
     expect(t.onde()).toBe('/admin/financeiro');
   });
 
-  it('repetir aceita no máximo 60 vezes', async () => {
+  it('repetir: acima de 60 não entra e avisa ao digitar; menos de 2 avisa ao sair do campo', async () => {
     const t = abrir();
     await t.user.type(screen.getByLabelText('Nome da despesa'), 'Equipamento');
     await t.user.type(screen.getByLabelText('Valor'), '15000');
     await t.user.click(screen.getByRole('switch', { name: /Repetir todo mês/ }));
     const vezes = screen.getByLabelText('Quantas vezes');
     await t.user.clear(vezes);
-    await t.user.type(vezes, '61');
-    await t.user.click(screen.getByRole('button', { name: 'Salvar despesa' }));
+    await t.user.type(vezes, '71');
+    // Ao digitar: não passa de 60 e avisa na hora.
+    expect(vezes).toHaveValue(60);
+    expect(screen.getByText('O máximo é 60 meses.')).toBeInTheDocument();
+    // Menos de 2: avisa ao sair do campo e não salva.
+    await t.user.clear(vezes);
+    await t.user.type(vezes, '1');
+    await t.user.tab();
     expect(await screen.findByText('Escolha de 2 a 60 meses.')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Salvar despesa' }));
     expect(sb.de('rpc:criar_despesa')).toHaveLength(0);
   });
 
