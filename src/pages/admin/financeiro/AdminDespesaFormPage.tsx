@@ -315,8 +315,18 @@ export default function AdminDespesaFormPage() {
                 step={1}
                 value={vezes ?? ''}
                 onChange={(e) => {
-                  setVezes(e.target.value === '' ? null : Number(e.target.value));
+                  const n = e.target.value === '' ? null : Math.trunc(Number(e.target.value));
+                  // Acima do máximo não entra: volta para 60 e avisa na hora.
+                  if (n != null && n > VEZES_MAX) {
+                    setVezes(VEZES_MAX);
+                    setErros((x) => ({ ...x, vezes: 'financeiro.erroVezesMax' }));
+                    return;
+                  }
+                  setVezes(n);
                   limparErro('vezes');
+                }}
+                onBlur={() => {
+                  if (vezes == null || vezes < VEZES_MIN) setErros((x) => ({ ...x, vezes: 'financeiro.erroVezes' }));
                 }}
                 hint={vezes && vezes >= VEZES_MIN && vezes <= VEZES_MAX && /^\d{4}-\d{2}-\d{2}$/.test(vencimento)
                   ? t('financeiro.vezesAte', { fim: fimDaSerie(vezes) })

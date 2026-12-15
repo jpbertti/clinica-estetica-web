@@ -918,6 +918,7 @@ const enUS: Dict = {
   'financeiro.vezesDica': 'From 2 to {max} months.',
   'financeiro.vezesAte': 'The last one is due in {fim}.',
   'financeiro.erroVezes': 'Choose from 2 to {max} months.',
+  'financeiro.erroVezesMax': 'The maximum is {max} months.',
   'financeiro.repetirDica': 'Adds this expense every month, on the same day, as many times as you choose.',
   'financeiro.repetirResumo': '{n} expenses of {valor}, one per month.',
   'financeiro.extrasEyebrow': 'Details',

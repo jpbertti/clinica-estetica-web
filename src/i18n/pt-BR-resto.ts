@@ -907,6 +907,7 @@ const ptBRResto: Dict = {
   'financeiro.vezesDica': 'De 2 a {max} meses.',
   'financeiro.vezesAte': 'A última vence em {fim}.',
   'financeiro.erroVezes': 'Escolha de 2 a {max} meses.',
+  'financeiro.erroVezesMax': 'O máximo é {max} meses.',
   'financeiro.repetirDica': 'Lança esta despesa todo mês, no mesmo dia, quantas vezes você escolher.',
   'financeiro.repetirResumo': '{n} despesas de {valor}, uma por mês.',
   'financeiro.extrasEyebrow': 'Detalhes',
