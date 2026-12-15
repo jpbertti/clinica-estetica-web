@@ -18,7 +18,7 @@ import type {
   ServiceModel,
 } from '@/types/models';
 import { isServicePromo } from '@/types/models';
-import { capitalizar, moeda, horaMin } from '@/utils/format';
+import { capitalizar, moeda, horaMin, parseData } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
@@ -43,6 +43,10 @@ interface NavState {
   clientId?: string;
   clientName?: string;
   contratoId?: string;
+  /** Sessão de pacote: primeiro dia liberado (AAAA-MM-DD), o seguinte ao da sessão anterior. */
+  aPartirDe?: string;
+  /** Quando é a sessão anterior (ISO), para o aviso. */
+  sessaoAnteriorEm?: string;
 }
 
 interface Slot {
@@ -64,7 +68,14 @@ export default function AgendamentoPage() {
 
   const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProf, setSelectedProf] = useState<ProfessionalModel | null>(null);
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  // Primeiro dia que pode: hoje, ou o dia seguinte ao da sessão anterior do pacote.
+  const inicio = (() => {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const apos = state.aPartirDe ? parseData(state.aPartirDe) : null;
+    return apos && apos > hoje ? apos : hoje;
+  })();
+  const [selectedDate, setSelectedDate] = useState<Date>(() => (inicio > new Date() ? new Date(inicio) : new Date()));
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [loadingProfs, setLoadingProfs] = useState(true);
   const [loadingTimes, setLoadingTimes] = useState(false);
@@ -95,14 +106,15 @@ export default function AgendamentoPage() {
     autoDateAdjusted.current = true;
 
     const now = new Date();
-    // Só ajusta se o usuário ainda estiver em "hoje" (não mexeu na data).
-    if (selectedDate.toDateString() !== now.toDateString()) return;
+    // Só ajusta se o usuário ainda estiver no primeiro dia possível (não mexeu na data).
+    if (selectedDate.toDateString() !== inicio.toDateString()) return;
+    const ehHoje = inicio.toDateString() === now.toDateString();
 
     const duration = state.service?.duracaoMinutos ?? 60;
     const isOpen = diaAberto;
 
     for (let offset = 0; offset <= 7; offset++) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + offset);
       const cfg = clinicConfigMap[d.getDay()];
       if (!isOpen(cfg) || !cfg.hora_fim) continue;
 
@@ -111,6 +123,7 @@ export default function AgendamentoPage() {
       const lastStart = new Date(closing.getTime() - duration * 60000);
 
       if (offset === 0) {
+        if (!ehHoje) return; // dia futuro aberto: fica nele
         // Hoje só serve se ainda dá tempo de encaixar um atendimento.
         if (now < lastStart) return; // hoje ainda é válido — não muda nada
         continue; // hoje já passou — procura o próximo dia
@@ -452,8 +465,8 @@ export default function AgendamentoPage() {
     paraOutroCliente: !!state.clientId,
   });
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Antes de `inicio` não pode (passado ou antes da sessão anterior do pacote).
+  const today = inicio;
 
   // Dia sem vaga: passado, fechado (profissional ou clínica) ou bloqueado o dia todo.
   // Só valores marcados `fechado === true` contam como fechado; sem dado = aberto.
@@ -626,6 +639,16 @@ export default function AgendamentoPage() {
               <ChevronRight className="h-6 w-6" />
             </button>
           </div>
+          {state.aPartirDe && state.sessaoAnteriorEm && state.sessaoNumero && (
+            <p className="mt-3 rounded-xl bg-soft-gold px-3 py-2 text-sm text-accent">
+              {t('reserva.sessaoAPartirDe', {
+                sessao: state.sessaoNumero,
+                anterior: state.sessaoNumero - 1,
+                dia: new Date(state.sessaoAnteriorEm).toLocaleDateString(lang, { day: '2-digit', month: '2-digit' }),
+                inicio: inicio.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' }),
+              })}
+            </p>
+          )}
           <DayStrip
             className="mt-4"
             value={selectedDate}

@@ -72,6 +72,18 @@ describe('meus agendamentos', () => {
     expect(within(listas[1]).getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('cada agendamento é um cartão, com espaço entre eles', async () => {
+    abrir();
+    await screen.findByText(/^Hoje · /);
+    const lista = screen.getAllByRole('list')[1];
+    expect(lista.className).toMatch(/\bgap-3\b/);
+    expect(lista.className).not.toMatch(/\bdivide-y\b/);
+    for (const item of within(lista).getAllByRole('listitem')) {
+      expect(item.className).toMatch(/\brounded-2xl\b/);
+      expect(item.className).toMatch(/\bshadow-card\b/);
+    }
+  });
+
   it('sessão de pacote vai no título; pacote na linha de baixo', async () => {
     abrir();
     expect(await screen.findByText('Drenagem · Sessão 3')).toBeInTheDocument();
