@@ -37,6 +37,8 @@ CREATE INDEX IF NOT EXISTS idx_comissoes_fechamentos_clinica
     ON public.comissoes_fechamentos (clinica_id, profissional_id, pago_em DESC);
 
 ALTER TABLE public.comissoes_fechamentos ENABLE ROW LEVEL SECURITY;
+-- Só leitura para quem está logado (a gravação é só pelas funções).
+REVOKE ALL ON public.comissoes_fechamentos FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.comissoes_fechamentos TO authenticated;
 
 -- Lê: quem tem 'financeiro' na clínica, e a própria profissional.
@@ -61,6 +63,7 @@ CREATE TABLE IF NOT EXISTS public.comissoes_fechamento_itens (
 CREATE INDEX IF NOT EXISTS idx_comissoes_fechamento_itens ON public.comissoes_fechamento_itens (fechamento_id);
 -- Só pelas funções (sem policy: ninguém lê nem grava direto).
 ALTER TABLE public.comissoes_fechamento_itens ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.comissoes_fechamento_itens FROM PUBLIC, anon, authenticated;
 
 -- ── 2. A despesa da comissão ────────────────────────────────────────────────
 ALTER TABLE public.contas
