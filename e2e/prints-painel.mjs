@@ -177,9 +177,10 @@ try {
   console.log(`recebimentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
-// Comissão (item 11.1.5): três atendimentos concluídos ficam pagos, com 30% de
-// comissão, e um fechamento fictício do mês passado. Gatilhos desligados só
-// nesta marcação (não mexe em caixa nem estoque).
+// Comissão (item 11.1.5): cinco atendimentos concluídos ficam pagos, com 30% de
+// comissão (gatilhos desligados só nesta marcação: não mexe em caixa nem
+// estoque). Os dois primeiros são fechados de verdade, pela função do banco e
+// como o admin, para o histórico e o recibo em PDF; os outros ficam a pagar.
 let profComissao = '';
 let emailProfComissao = '';
 try {
@@ -187,6 +188,8 @@ try {
                        WHERE a.clinica_id = ${lit(clinica)} AND a.status = 'concluido' AND NOT a.pago
                        GROUP BY 1 ORDER BY count(*) DESC LIMIT 1`);
   emailProfComissao = sql(`SELECT email FROM public.perfis WHERE id = ${lit(profComissao)}`);
+  const admin = sql(`SELECT profissional_id FROM public.profissional_clinicas
+                      WHERE clinica_id = ${lit(clinica)} AND papel = 'admin' AND ativo ORDER BY 1 LIMIT 1`);
   sql(`ALTER TABLE public.agendamentos DISABLE TRIGGER USER;
        UPDATE public.agendamentos a
           SET pago = true, valor_pago = a.valor_total, forma_pagamento = 'pix',
@@ -194,14 +197,14 @@ try {
         WHERE a.id IN (SELECT id FROM public.agendamentos
                         WHERE clinica_id = ${lit(clinica)} AND profissional_id = ${lit(profComissao)}
                           AND status = 'concluido' AND NOT pago
-                          AND data_hora >= date_trunc('month', now() AT TIME ZONE '${FUSO}') AT TIME ZONE '${FUSO}'
-                        ORDER BY data_hora LIMIT 3);
-       ALTER TABLE public.agendamentos ENABLE TRIGGER USER;
-       INSERT INTO public.comissoes_fechamentos (clinica_id, profissional_id, periodo_inicio, periodo_fim,
-              qtd_atendimentos, valor_atendimentos, qtd_produtos, valor_produtos, valor_total, forma_pagamento, pago_em)
-       VALUES (${lit(clinica)}, ${lit(profComissao)},
-              (date_trunc('month', now()) - interval '1 month')::date, (date_trunc('month', now()) - interval '1 day')::date,
-              8, 312, 1, 9, 321, 'pix', date_trunc('month', now()) + interval '4 days 12 hours')`);
+                        ORDER BY data_hora LIMIT 5);
+       ALTER TABLE public.agendamentos ENABLE TRIGGER USER;`);
+  const ate = sql(`SELECT ((data_pagamento AT TIME ZONE '${FUSO}')::date)::text FROM public.agendamentos
+                    WHERE clinica_id = ${lit(clinica)} AND profissional_id = ${lit(profComissao)} AND pago
+                    ORDER BY data_pagamento OFFSET 1 LIMIT 1`);
+  sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(admin)}, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+       SELECT public.fechar_comissao(${lit(clinica)}, ${lit(profComissao)}, (${lit(ate)}::date - 30), ${lit(ate)}::date,
+                                     'pix', (now() AT TIME ZONE '${FUSO}')::date, 'Comissão das primeiras semanas');`);
 } catch (e) {
   console.log(`comissão pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
@@ -231,6 +234,18 @@ const ADMIN = [
   ['admin-financeiro-receber', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'A receber' }).click()],
   ['admin-financeiro-fluxo', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Fluxo de caixa' }).click()],
   ['admin-financeiro-resultado', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Resultado' }).click()],
+  // Recibo do fechamento em PDF (A4), como o navegador salva ao clicar em Recibo.
+  [
+    'admin-recibo-comissao',
+    '/admin/financeiro',
+    async (page) => {
+      await page.evaluate(() => { window.print = () => {}; });
+      await page.getByRole('tab', { name: 'Comissões' }).click();
+      await page.getByRole('list', { name: 'Fechamentos' }).getByRole('button', { name: 'Recibo' }).first().click();
+      await page.waitForTimeout(800);
+    },
+    { larguras: ['1440'], pdf: true },
+  ],
   [
     'admin-financeiro-comissoes',
     '/admin/financeiro',
@@ -356,7 +371,13 @@ async function fotografar(page, pasta, nome, rota, acao, opcoes = {}) {
   // Esqueletos e spinners somem antes do print.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse'), null, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(600);
-  await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: opcoes.paginaInteira ?? true });
+  if (opcoes.pdf) {
+    await page.emulateMedia({ media: 'print' });
+    await page.pdf({ path: `${pasta}/${nome}.pdf`, format: 'A4', printBackground: true });
+    await page.emulateMedia({ media: 'screen' });
+  } else {
+    await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: opcoes.paginaInteira ?? true });
+  }
   if (opcoes.viewport && tamanhoAntes) await page.setViewportSize(tamanhoAntes);
 }
 
