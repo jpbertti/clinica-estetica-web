@@ -34,10 +34,10 @@ export function PageHeader({
 }) {
   return (
     <header className={cn('mb-6 border-b border-divider/60 pb-4', className)}>
-      {/* O bloco do título pede ~224px: no celular, ações largas (botões) descem para a linha de baixo;
-          ações de ícone (40px) continuam ao lado. */}
+      {/* O bloco do título pede ~208px: no celular (390px), até dois botões de ícone cabem ao
+          lado dele; botões com texto descem para a linha de baixo, à direita. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-3">
-        <div className="flex min-w-0 grow basis-56 items-start gap-2">
+        <div className="flex min-w-0 grow basis-52 items-start gap-2">
           {back && (
             <BackButton
               className={eyebrow ? 'mt-5' : '-mt-1'}
