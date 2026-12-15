@@ -26,7 +26,12 @@ export function AReceberLista({ clinicaId, base }: { clinicaId: string; base: st
     queryFn: () => aReceberRepo.daClinica(clinicaId),
   });
   const total = lista.reduce((s, r) => s + r.saldo, 0);
-  const dia = (iso: string) => parseData(iso).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  // Dia e mês; o ano só quando não é o atual (cabe numa linha no celular).
+  const dia = (iso: string) => {
+    const d = parseData(iso);
+    const outroAno = d.getFullYear() !== new Date().getFullYear();
+    return d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit', ...(outroAno ? { year: 'numeric' } : {}) });
+  };
 
   if (isLoading) {
     return (
