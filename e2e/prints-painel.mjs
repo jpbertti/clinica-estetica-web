@@ -179,6 +179,7 @@ const ADMIN = [
   ['admin-financeiro', '/admin/financeiro'],
   ['admin-financeiro-receber', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'A receber' }).click()],
   ['admin-financeiro-fluxo', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Fluxo de caixa' }).click()],
+  ['admin-financeiro-resultado', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Resultado' }).click()],
   ['admin-despesa-nova', '/admin/financeiro/despesas/nova'],
   // Repetir ligado e 71 digitado: o campo volta para 60 e avisa.
   [
