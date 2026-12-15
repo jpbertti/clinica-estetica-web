@@ -258,6 +258,7 @@ O caminho do cliente: página da clínica → detalhes do serviço → **Horári
 
 - **Cartão de serviço:** baixo, e o cartão inteiro abre os detalhes. Tem foto de 64px (ou ✦), nome, "categoria · duração", preço e seta. Não tem botão de reservar no cartão: a reserva começa nos detalhes. Lista com 12px entre cartões.
 - **Abas da clínica:** rótulos curtos (Serviços · Detalhes · Equipe · Pacotes · Avaliações), em Inter, para as cinco caberem numa tela de 390px.
+- **Nota da clínica:** abaixo do endereço vai a nota (★ 4,8 (12 avaliações) ›), que abre a aba de avaliações. Os números são os da lista de clínicas (`clinicas_vitrine`, média e total de todas as avaliações), nunca uma conta feita com as avaliações carregadas. Sem avaliações, não aparece nada no topo. A aba mostra as 50 mais recentes e avisa quando há mais.
 - **Passo:** toda tela do fluxo começa com `<FlowSteps>` (traços finos e "Passo 2 de 3 · Confirmação"). O pagamento só conta como passo quando a clínica cobra online e há valor (`usePassosReserva`).
 - **Título das telas do fluxo em uma linha:** `PageHeader` com `fit`, que diminui a fonte na escala (3xl → base) até caber na largura da tela. Nunca quebra em duas linhas nem corta com reticências.
 - **Fontes das seções (regra fixa):** cada seção abre com o sobretítulo em itálico dourado (`.eyebrow`, ex.: "Quem vai te atender", "Escolha o melhor horário") e o título em Playfair (`font-display text-xl font-bold`, `md:text-2xl`). O nome da profissional também vai em Playfair, com o cargo embaixo em itálico dourado (`.eyebrow-sm`).
