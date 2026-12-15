@@ -4011,6 +4011,8 @@ const enUS: Dict = {
   'landingNova.footer.access': 'Access',
   'landingNova.footer.images': 'Room photos created with AI. App screens show sample data.',
   'cookies.text': 'We use cookies to improve your experience and understand how the app is used. You can accept or decline analytics cookies. Learn more in our',
+  'cookies.textCurto': 'We use analytics cookies to improve the app. See our',
+  'cookies.region': 'Cookie notice',
   'cookies.policy': 'Privacy Policy',
   'cookies.decline': 'Decline',
   'cookies.accept': 'Accept',

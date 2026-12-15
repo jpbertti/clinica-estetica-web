@@ -33,7 +33,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       - name: Supabase local (banco e Auth)
         run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta

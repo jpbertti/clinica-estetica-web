@@ -101,7 +101,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       - name: Banco local com as migrations
         run: supabase db start
@@ -128,7 +128,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -163,7 +163,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       # O pg_dump do runner é o 16, que não lê um servidor 17 (o da produção).
       - name: Cliente do Postgres 17
@@ -201,7 +201,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       - name: Supabase local (banco e Auth)
         run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
