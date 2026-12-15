@@ -14,6 +14,7 @@ const TENTA_E_SEGUE = new Set([
   'repositories/dashboard.ts', // registro de atividade
   'repositories/notifications.ts', // aviso para outra pessoa
   'repositories/fotosAntesDepois.ts', // limpeza de arquivo no storage
+  'repositories/despesas.ts', // limpeza do comprovante no storage (a despesa já foi salva ou excluída)
   'repositories/subscriptions.ts', // sincroniza endereço na lista de clínicas
   'features/lgpd/consent.ts', // registro de consentimento no cadastro
   'repositories/auditoriaAcesso.ts', // aviso de leitura do prontuário (o log não trava o atendimento)

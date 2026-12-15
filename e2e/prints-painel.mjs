@@ -97,6 +97,28 @@ try {
   console.log(`avaliações puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Despesas do financeiro (item 11.1): uma atrasada, umas pagas, umas a vencer
+// e o aluguel repetindo todo mês.
+try {
+  sql(`WITH base AS (SELECT (now() AT TIME ZONE '${FUSO}')::date AS hoje),
+        serie AS (SELECT gen_random_uuid() AS id)
+   INSERT INTO public.contas (clinica_id, titulo, categoria, valor, tipo_conta, status_pagamento,
+                              data_vencimento, data_pagamento, forma_pagamento, fornecedor, despesa, serie_id)
+   SELECT ${lit(clinica)}, d.titulo, d.categoria, d.valor, 'pagar', d.status,
+          b.hoje + d.dias, CASE WHEN d.status = 'pago' THEN now() - interval '1 day' END,
+          d.forma, d.fornecedor, true, CASE WHEN d.serie THEN s.id END
+     FROM base b, serie s, (VALUES
+       ('Conta de luz', 'outros', 286.40, 'pendente', -6, 'boleto', 'Energia Exemplo', false),
+       ('Toxina botulínica (caixa)', 'insumos', 1890.00, 'pago', -3, 'pix', 'Distribuidora Exemplo', false),
+       ('Pró-labore', 'pessoal', 3500.00, 'pago', -2, 'transferencia', NULL, false),
+       ('Anúncios no Instagram', 'marketing', 450.00, 'pendente', 0, 'cartao_credito', NULL, false),
+       ('Simples Nacional', 'impostos', 812.75, 'pendente', 5, 'boleto', NULL, false),
+       ('Aluguel da sala', 'aluguel', 2800.00, 'pendente', 8, 'boleto', 'Imobiliária Exemplo', true)
+     ) AS d(titulo, categoria, valor, status, dias, forma, fornecedor, serie)`);
+} catch (e) {
+  console.log(`despesas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -118,6 +140,19 @@ const ADMIN = [
   ['admin-produto-novo', '/admin/produtos/novo'],
   ['admin-caixa', '/admin/caixa'],
   ['admin-caixa-historico', '/admin/caixa/historico'],
+  ['admin-financeiro', '/admin/financeiro'],
+  ['admin-despesa-nova', '/admin/financeiro/despesas/nova'],
+  // Repetir ligado e 71 digitado: o campo volta para 60 e avisa.
+  [
+    'admin-despesa-repetir',
+    '/admin/financeiro/despesas/nova',
+    async (page) => {
+      await page.getByRole('switch', { name: /Repetir todo mês/ }).click();
+      const vezes = page.getByLabel('Quantas vezes');
+      await vezes.fill('');
+      await vezes.pressSequentially('71');
+    },
+  ],
   ['admin-configuracoes', '/admin/configuracoes'],
   ['admin-config-dados', '/admin/configuracoes/dados'],
   ['admin-config-pagamentos', '/admin/configuracoes/pagamentos'],

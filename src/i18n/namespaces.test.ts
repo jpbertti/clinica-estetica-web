@@ -12,7 +12,7 @@ const NAMESPACES = [
   'caixaHistorico', 'cancelarAgendamento', 'centralAtividades', 'checkout',
   'clienteDetalhe', 'clienteNovo', 'clinica', 'comum', 'configuracoes', 'confirmacao',
   'confirmarDigitando', 'cookies', 'cpf', 'data', 'detalhesClinica', 'dia', 'erro',
-  'erroAgendamento', 'escolherClinica', 'etapas', 'expediente', 'fidelidade',
+  'erroAgendamento', 'escolherClinica', 'etapas', 'expediente', 'fidelidade', 'financeiro',
   'formaPagamento', 'formulario', 'foto', 'gatewayPagamento', 'gerenciadorPacotes',
   'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'landing', 'legal',
   'landingNova', 'lembreteAcao', 'lembretes', 'listaClinicas', 'listaEspera', 'mensalidades',
