@@ -180,7 +180,7 @@ try {
 // Comissão (item 11.1.5): cinco atendimentos concluídos ficam pagos, com 30% de
 // comissão (gatilhos desligados só nesta marcação: não mexe em caixa nem
 // estoque). Os dois primeiros são fechados de verdade, pela função do banco e
-// como o admin, para o histórico e o recibo em PDF; os outros ficam a pagar.
+// como o admin, para o histórico e o print do recibo; os outros ficam a pagar.
 let profComissao = '';
 let emailProfComissao = '';
 try {
@@ -234,7 +234,7 @@ const ADMIN = [
   ['admin-financeiro-receber', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'A receber' }).click()],
   ['admin-financeiro-fluxo', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Fluxo de caixa' }).click()],
   ['admin-financeiro-resultado', '/admin/financeiro', (page) => page.getByRole('tab', { name: 'Resultado' }).click()],
-  // Recibo do fechamento em PDF (A4), como o navegador salva ao clicar em Recibo.
+  // Recibo do fechamento como sai na impressão (mídia print), ao clicar em Recibo.
   [
     'admin-recibo-comissao',
     '/admin/financeiro',
@@ -244,7 +244,7 @@ const ADMIN = [
       await page.getByRole('list', { name: 'Fechamentos' }).getByRole('button', { name: 'Recibo' }).first().click();
       await page.waitForTimeout(800);
     },
-    { larguras: ['1440'], pdf: true },
+    { larguras: ['1440'], impressao: true },
   ],
   [
     'admin-financeiro-comissoes',
@@ -371,13 +371,9 @@ async function fotografar(page, pasta, nome, rota, acao, opcoes = {}) {
   // Esqueletos e spinners somem antes do print.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse'), null, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(600);
-  if (opcoes.pdf) {
-    await page.emulateMedia({ media: 'print' });
-    await page.pdf({ path: `${pasta}/${nome}.pdf`, format: 'A4', printBackground: true });
-    await page.emulateMedia({ media: 'screen' });
-  } else {
-    await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: opcoes.paginaInteira ?? true });
-  }
+  if (opcoes.impressao) await page.emulateMedia({ media: 'print' });
+  await page.screenshot({ path: `${pasta}/${nome}.png`, fullPage: opcoes.paginaInteira ?? true });
+  if (opcoes.impressao) await page.emulateMedia({ media: 'screen' });
   if (opcoes.viewport && tamanhoAntes) await page.setViewportSize(tamanhoAntes);
 }
 
