@@ -142,6 +142,17 @@ const ADMIN = [
   ['admin-caixa-historico', '/admin/caixa/historico'],
   ['admin-financeiro', '/admin/financeiro'],
   ['admin-despesa-nova', '/admin/financeiro/despesas/nova'],
+  // Repetir ligado e 71 digitado: o campo volta para 60 e avisa.
+  [
+    'admin-despesa-repetir',
+    '/admin/financeiro/despesas/nova',
+    async (page) => {
+      await page.getByRole('switch', { name: /Repetir todo mês/ }).click();
+      const vezes = page.getByLabel('Quantas vezes');
+      await vezes.fill('');
+      await vezes.pressSequentially('71');
+    },
+  ],
   ['admin-configuracoes', '/admin/configuracoes'],
   ['admin-config-dados', '/admin/configuracoes/dados'],
   ['admin-config-pagamentos', '/admin/configuracoes/pagamentos'],
