@@ -48,7 +48,7 @@ $$;
 -- Maio de 2032 (no futuro: o seed demo não tem nada lá, e o previsto vale).
 DO $$
 DECLARE
-    c1 UUID; adm1 UUID; adm2 UUID; prof UUID; s1 UUID; cli UUID;
+    c1 UUID; adm1 UUID; adm2 UUID; prof UUID; s1 UUID; cli UUID := '00000000-0000-4000-a000-0000000007f1';
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT pc.profissional_id INTO adm1 FROM public.profissional_clinicas pc
@@ -58,11 +58,18 @@ BEGIN
     SELECT pc.profissional_id INTO adm2 FROM public.profissional_clinicas pc
      WHERE pc.clinica_id <> c1 AND pc.papel = 'admin' AND pc.ativo ORDER BY 1 LIMIT 1;
     SELECT id INTO s1 FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
-    SELECT cc.cliente_id INTO cli FROM public.clinica_clientes cc WHERE cc.clinica_id = c1 ORDER BY 1 LIMIT 1;
-    IF c1 IS NULL OR adm1 IS NULL OR prof IS NULL OR adm2 IS NULL OR s1 IS NULL OR cli IS NULL THEN
+    IF c1 IS NULL OR adm1 IS NULL OR prof IS NULL OR adm2 IS NULL OR s1 IS NULL THEN
         RAISE EXCEPTION 'Rode o seed demo antes.';
     END IF;
     DELETE FROM auth.mfa_factors WHERE user_id IN (adm1, adm2, prof);
+    INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+                            email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    VALUES ('00000000-0000-0000-0000-000000000000', cli, 'authenticated', 'authenticated',
+            'cliente.fluxo@financeiro.test', '', now(), now(), now(), '{}', '{"full_name":"Cliente Fluxo"}');
+    INSERT INTO public.perfis (id, nome_completo, email, telefone, tipo)
+    VALUES (cli, 'Cliente Fluxo', 'cliente.fluxo@financeiro.test', '11955550071', 'cliente')
+    ON CONFLICT (id) DO UPDATE SET tipo = 'cliente';
+    INSERT INTO public.clinica_clientes (clinica_id, cliente_id, origem) VALUES (c1, cli, 'servidor') ON CONFLICT DO NOTHING;
     UPDATE public.profissional_clinicas SET permissoes = '{}'::jsonb WHERE profissional_id = prof AND clinica_id = c1;
     INSERT INTO _ctx VALUES ('c1', c1), ('adm1', adm1), ('adm2', adm2), ('prof', prof);
 
