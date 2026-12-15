@@ -109,11 +109,24 @@ export default function PacoteSessaoSelecaoPage() {
     } else {
       // Pacote cancelado: bloqueia novos agendamentos.
       if (contrato?.status === 'cancelado') return;
+      // A sessão seguinte fica num dia depois da anterior (o banco confere também).
+      const anterior = appointments.find(
+        (a) =>
+          a.sessaoNumero === sessaoNumero - 1 &&
+          a.status !== 'cancelado' &&
+          (service == null || a.servicoId === service.servicoId),
+      );
+      const diaSeguinte = anterior ? new Date(anterior.dataHora) : null;
+      if (diaSeguinte) diaSeguinte.setDate(diaSeguinte.getDate() + 1);
+      const iso = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       navigate(`${prefix}/agendamento`, {
         state: {
           pacote,
           profissional,
           sessaoNumero,
+          aPartirDe: diaSeguinte ? iso(diaSeguinte) : undefined,
+          sessaoAnteriorEm: anterior?.dataHora,
           serviceId: service?.servicoId,
           serviceName: service?.nome,
           contratoId,

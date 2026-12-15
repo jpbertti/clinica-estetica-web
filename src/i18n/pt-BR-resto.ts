@@ -2965,6 +2965,7 @@ const ptBRResto: Dict = {
 
   // Agendamento — seleção de data/horário/profissional (booking)
   'reserva.bookPrefix': 'Reservar ',
+  'reserva.sessaoAPartirDe': 'A sessão {sessao} fica depois da sessão {anterior} ({dia}): escolha a partir de {inicio}.',
   'reserva.loadProfsError': 'Erro ao carregar profissionais.',
   'reserva.loginToChoose': 'Faça login para escolher um profissional e agendar.',
   'reserva.loginToFinish': 'Faça login para concluir o agendamento.',
