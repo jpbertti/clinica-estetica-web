@@ -28,6 +28,7 @@ import {
 } from '@/features/financeiro/despesas';
 import { PagarDespesaModal } from '@/features/financeiro/PagarDespesaModal';
 import { AReceberLista } from '@/features/financeiro/AReceberLista';
+import { FluxoCaixa } from '@/features/financeiro/FluxoCaixa';
 import { Tabs } from '@/components/ui/Tabs';
 
 const COR_SITUACAO: Record<SituacaoDespesa, string> = {
@@ -48,7 +49,7 @@ export default function AdminFinanceiroPage() {
   const qc = useQueryClient();
   const hoje = hojeLocal();
   const [mes, setMes] = useState(hoje.slice(0, 7));
-  const [aba, setAba] = useState<'pagar' | 'receber'>('pagar');
+  const [aba, setAba] = useState<'pagar' | 'receber' | 'fluxo'>('pagar');
   const [pagando, setPagando] = useState<Despesa | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -152,16 +153,18 @@ export default function AdminFinanceiroPage() {
       />
 
       <Tabs
-        className="mb-6 md:max-w-md"
+        className="mb-6 md:max-w-xl"
         value={aba}
         onChange={setAba}
         items={[
           { id: 'pagar', label: t('financeiro.abaPagar') },
           { id: 'receber', label: t('financeiro.abaReceber') },
+          { id: 'fluxo', label: t('financeiro.abaFluxo') },
         ]}
       />
 
       {aba === 'receber' && clinicaAtivaId && <AReceberLista clinicaId={clinicaAtivaId} base={base} />}
+      {aba === 'fluxo' && clinicaAtivaId && <FluxoCaixa clinicaId={clinicaAtivaId} />}
 
       {aba === 'pagar' && (
       <>

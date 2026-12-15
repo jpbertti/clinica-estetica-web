@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CHART_PALETTE, COLOR_DIVIDER, COLOR_INK_MUTED, COLOR_PRIMARY } from '@/theme/tokens';
+import { CHART_ENTRADA, CHART_PALETTE, CHART_SAIDA, COLOR_BG_CARD, COLOR_DIVIDER, COLOR_INK, COLOR_INK_MUTED, COLOR_PRIMARY } from '@/theme/tokens';
 import { useI18n } from '@/i18n';
 
 /**
@@ -37,7 +37,7 @@ function useDica(ref: React.RefObject<HTMLElement>) {
   return [ativo, setAtivo] as const;
 }
 
-function Dica({ x, y, titulo, linha }: { x: number; y: number; titulo: string; linha: string }) {
+function Dica({ x, y, titulo, linha }: { x: number; y: number; titulo: string; linha: string | string[] }) {
   return (
     <div
       role="tooltip"
@@ -45,7 +45,9 @@ function Dica({ x, y, titulo, linha }: { x: number; y: number; titulo: string; l
       style={{ left: x, top: y }}
     >
       <p className="font-semibold text-primary">{titulo}</p>
-      <p className="num text-ink">{linha}</p>
+      {(Array.isArray(linha) ? linha : [linha]).map((l) => (
+        <p key={l} className="num text-ink">{l}</p>
+      ))}
     </div>
   );
 }
@@ -324,3 +326,180 @@ function DicaRosca({
     />
   );
 }
+
+// ====== Fluxo de caixa ===========================================
+export interface ColunaFluxo {
+  rotulo: string;
+  rotuloLongo: string;
+  entradas: number;
+  saidas: number;
+  entradasPrevistas: number;
+  saidasPrevistas: number;
+}
+
+interface FluxoProps {
+  dados: ColunaFluxo[];
+  formatar: (v: number) => string;
+  /** Rótulos da dica, já traduzidos. */
+  rotulos: { entrou: string; saiu: string; aEntrar: string; aSair: string; saldo: string };
+  altura?: number;
+  titulo: string;
+}
+
+/**
+ * Colunas que divergem da linha do zero: entradas para cima, saídas para baixo.
+ * O previsto empilha depois do realizado, na mesma cor com hachura (a hachura
+ * também separa sem depender da cor). Dica por coluna, ao passar o mouse ou tocar.
+ */
+export function GraficoFluxo({ dados, formatar, rotulos, altura = 260, titulo }: FluxoProps) {
+  const [ref, largura] = useLargura<HTMLDivElement>();
+  const [ativo, setAtivo] = useDica(ref);
+  const lang = useI18n((s) => s.lang);
+  const compacto = useMemo(() => new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }), [lang]);
+
+  const maxCima = Math.max(0, ...dados.map((d) => d.entradas + d.entradasPrevistas));
+  const maxBaixo = Math.max(0, ...dados.map((d) => d.saidas + d.saidasPrevistas));
+  const cima = escala(maxCima, false);
+  const baixo = escala(maxBaixo, false);
+  // Sem nada de um lado, ele fica com um quarto da altura (o zero não encosta na borda).
+  const topoCima = maxCima > 0 ? cima.topo : (maxBaixo > 0 ? baixo.topo / 3 : 1);
+  const topoBaixo = maxBaixo > 0 ? baixo.topo : (maxCima > 0 ? cima.topo / 3 : 1);
+  const marcas = [
+    ...cima.marcas.filter((m) => m <= topoCima + 1e-9),
+    ...baixo.marcas.filter((m) => m > 0 && m <= topoBaixo + 1e-9).map((m) => -m),
+  ];
+  const textos = marcas.map((m) => compacto.format(Math.abs(m)));
+  const eixoY = Math.max(...textos.map((t) => t.length)) * 6.5 + 10;
+  const topoPx = 8;
+  const baseX = 22;
+  const plotW = Math.max(0, largura - eixoY - 4);
+  const plotH = altura - topoPx - baseX;
+  const total = topoCima + topoBaixo;
+  const zero = topoPx + (plotH * topoCima) / total;
+  const y = (v: number) => zero - (v / total) * plotH;
+  const faixa = dados.length ? plotW / dados.length : 0;
+  const barW = Math.min(28, faixa * 0.7);
+  const maiorRotulo = Math.max(1, ...dados.map((d) => d.rotulo.length));
+  const pulo = faixa > 0 ? Math.max(1, Math.ceil((maiorRotulo * 7 + 8) / faixa)) : 1;
+  const GAP = 2;
+
+  const indicePorX = (clientX: number) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || faixa === 0) return null;
+    const i = Math.floor((clientX - box.left - eixoY) / faixa);
+    return i >= 0 && i < dados.length ? i : null;
+  };
+
+  /** Barra com a ponta de fora arredondada (4px) e a base reta no zero. */
+  const barra = (x: number, y0: number, y1: number, ponta: 'cima' | 'baixo' | 'nenhuma') => {
+    const h = Math.abs(y1 - y0);
+    if (h <= 0.5) return '';
+    const top = Math.min(y0, y1);
+    const r = ponta === 'nenhuma' ? 0 : Math.min(4, barW / 2, h);
+    if (ponta === 'cima') {
+      return `M${x},${top + h}V${top + r}Q${x},${top} ${x + r},${top}H${x + barW - r}Q${x + barW},${top} ${x + barW},${top + r}V${top + h}Z`;
+    }
+    if (ponta === 'baixo') {
+      return `M${x},${top}V${top + h - r}Q${x},${top + h} ${x + r},${top + h}H${x + barW - r}Q${x + barW},${top + h} ${x + barW},${top + h - r}V${top}Z`;
+    }
+    return `M${x},${top}H${x + barW}V${top + h}H${x}Z`;
+  };
+
+  const d = ativo !== null ? dados[ativo] : null;
+  const linhasDica = d
+    ? [
+        `${rotulos.entrou}: ${formatar(d.entradas)}`,
+        `${rotulos.saiu}: ${formatar(d.saidas)}`,
+        ...(d.entradasPrevistas > 0 ? [`${rotulos.aEntrar}: ${formatar(d.entradasPrevistas)}`] : []),
+        ...(d.saidasPrevistas > 0 ? [`${rotulos.aSair}: ${formatar(d.saidasPrevistas)}`] : []),
+        `${rotulos.saldo}: ${formatar(d.entradas - d.saidas)}`,
+      ]
+    : [];
+
+  return (
+    <div ref={ref} role="img" aria-label={titulo} className="relative w-full select-none" style={{ height: altura }}>
+      {largura > 0 && (
+        <svg
+          width={largura}
+          height={altura}
+          aria-hidden
+          className="block touch-pan-y"
+          onPointerMove={(e) => e.pointerType === 'mouse' && setAtivo(indicePorX(e.clientX))}
+          onPointerDown={(e) => setAtivo(indicePorX(e.clientX))}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setAtivo(null)}
+        >
+          <defs>
+            <pattern id="hachura-entrada" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill={COLOR_BG_CARD} />
+              <line x1="0" y1="0" x2="0" y2="6" stroke={CHART_ENTRADA} style={{ strokeWidth: 3 }} />
+            </pattern>
+            <pattern id="hachura-saida" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
+              <rect width="6" height="6" fill={COLOR_BG_CARD} />
+              <line x1="0" y1="0" x2="0" y2="6" stroke={CHART_SAIDA} style={{ strokeWidth: 3 }} />
+            </pattern>
+          </defs>
+
+          {marcas.map((m, i) => (
+            <g key={m}>
+              <line x1={eixoY} x2={eixoY + plotW} y1={y(m)} y2={y(m)} stroke={COLOR_DIVIDER} strokeDasharray={m === 0 ? undefined : '3 3'} />
+              <text x={eixoY - 6} y={y(m)} dy="0.32em" textAnchor="end" fontSize={FONTE} fill={COLOR_INK_MUTED}>
+                {m < 0 ? `−${textos[i]}` : textos[i]}
+              </text>
+            </g>
+          ))}
+
+          {ativo !== null && (
+            <rect x={eixoY + ativo * faixa} y={topoPx} width={faixa} height={plotH} fill={COLOR_DIVIDER} opacity={0.4} />
+          )}
+
+          {dados.map((c, i) => {
+            const x = eixoY + i * faixa + (faixa - barW) / 2;
+            const yEnt = y(c.entradas);
+            const yEntPrev = y(c.entradas + c.entradasPrevistas);
+            const ySai = y(-c.saidas);
+            const ySaiPrev = y(-(c.saidas + c.saidasPrevistas));
+            const temEntPrev = c.entradasPrevistas > 0;
+            const temSaiPrev = c.saidasPrevistas > 0;
+            return (
+              <g key={i}>
+                <path d={barra(x, zero, yEnt, temEntPrev ? 'nenhuma' : 'cima')} fill={CHART_ENTRADA} />
+                {temEntPrev && (
+                  <path
+                    d={barra(x, c.entradas > 0 ? yEnt - GAP : zero, yEntPrev, 'cima')}
+                    fill="url(#hachura-entrada)"
+                    stroke={CHART_ENTRADA}
+                    style={{ strokeWidth: 1 }}
+                  />
+                )}
+                <path d={barra(x, zero, ySai, temSaiPrev ? 'nenhuma' : 'baixo')} fill={CHART_SAIDA} />
+                {temSaiPrev && (
+                  <path
+                    d={barra(x, c.saidas > 0 ? ySai + GAP : zero, ySaiPrev, 'baixo')}
+                    fill="url(#hachura-saida)"
+                    stroke={CHART_SAIDA}
+                    style={{ strokeWidth: 1 }}
+                  />
+                )}
+                {i % pulo === 0 && (
+                  <text x={eixoY + i * faixa + faixa / 2} y={altura - 6} textAnchor="middle" fontSize={FONTE} fill={COLOR_INK_MUTED}>
+                    {c.rotulo}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          <line x1={eixoY} x2={eixoY + plotW} y1={zero} y2={zero} stroke={COLOR_INK} strokeOpacity={0.35} />
+        </svg>
+      )}
+      {d && ativo !== null && (
+        <Dica
+          x={Math.min(Math.max(eixoY + ativo * faixa + faixa / 2, 90), largura - 90)}
+          y={Math.max(Math.min(y(d.entradas + d.entradasPrevistas), zero) - 6, 110)}
+          titulo={d.rotuloLongo}
+          linha={linhasDica}
+        />
+      )}
+    </div>
+  );
+}
+
