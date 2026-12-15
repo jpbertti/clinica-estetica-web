@@ -128,10 +128,13 @@ SELECT pg_temp.tx('t1', NULL, pg_temp.id('k1'), 'total', 600);
 SELECT pg_temp.ok('P5 só um Pix pendente por contrato',
     pg_temp.erro(format($q$INSERT INTO public.pagamentos_transacoes (clinica_id, pacote_contratado_id, metodo, valor, status)
                            VALUES (%L, %L, 'pix', 600, 'pendente')$q$, pg_temp.id('c1'), pg_temp.id('k1'))) LIKE '%uq_pgtx_pacote_um_pix_pendente%');
+CREATE TEMP TABLE _erro (k TEXT PRIMARY KEY, e TEXT);
+INSERT INTO _erro SELECT 'p6', pg_temp.erro(format(
+    $q$INSERT INTO public.pagamentos_transacoes (clinica_id, agendamento_id, pacote_contratado_id, metodo, valor)
+       VALUES (%L, (SELECT id FROM public.agendamentos WHERE clinica_id = %L LIMIT 1), %L, 'cartao_credito', 600)$q$,
+    pg_temp.id('c1'), pg_temp.id('c1'), pg_temp.id('k2')));
 SELECT pg_temp.ok('P6 transação não aponta para agendamento e pacote ao mesmo tempo',
-    pg_temp.erro(format($q$INSERT INTO public.pagamentos_transacoes (clinica_id, agendamento_id, pacote_contratado_id, metodo, valor)
-                           VALUES (%L, (SELECT id FROM public.agendamentos LIMIT 1), %L, 'cartao_credito', 600)$q$,
-                        pg_temp.id('c1'), pg_temp.id('k2'))) LIKE '%chk_pgtx_um_alvo%');
+    (SELECT e LIKE '%chk_pgtx_um_alvo%' FROM _erro WHERE k = 'p6'), (SELECT e FROM _erro WHERE k = 'p6'));
 
 SELECT pg_temp.ok('P7 confirmar o Pix marca o pacote pago online',
     public.fn_pagamento_confirmar(pg_temp.id('t1')));
@@ -140,9 +143,9 @@ SELECT pg_temp.ok('P8 pacote pago, pago online, por Pix, com uma entrada no caix
             AND (SELECT count(*) FROM public.contas c
                   WHERE c.categoria = 'pacote' AND c.metadata ->> 'pacote_contratado_id' = pc.id::text) = 1
        FROM public.pacotes_contratados pc WHERE pc.id = pg_temp.id('k1')));
-SELECT pg_temp.ok('P9 confirmar de novo não lança outra entrada',
-    public.fn_pagamento_confirmar(pg_temp.id('t1'))
-    AND (SELECT count(*) FROM public.contas c
+SELECT pg_temp.ok('P9 confirmar de novo devolve true', public.fn_pagamento_confirmar(pg_temp.id('t1')));
+SELECT pg_temp.ok('P9b e não lança outra entrada no caixa',
+    (SELECT count(*) FROM public.contas c
           WHERE c.categoria = 'pacote' AND c.metadata ->> 'pacote_contratado_id' = pg_temp.id('k1')::text) = 1);
 SELECT pg_temp.ok('P10 a trava fica desligada depois da confirmação',
     NOT public.fn_pagamento_pelo_gateway());
@@ -184,9 +187,10 @@ SELECT pg_temp.ok('P17 pacote sem pago e sem pago_online; sessão solta; saída 
 -- Pacote cancelado antes de o Pix ser pago: não marca, fica para devolver.
 UPDATE public.pacotes_contratados SET status = 'cancelado' WHERE id = pg_temp.id('k2');
 SELECT pg_temp.tx('t2', NULL, pg_temp.id('k2'), 'total', 600);
-SELECT pg_temp.ok('P18 pacote cancelado não é marcado pago pelo Pix',
-    NOT public.fn_pagamento_confirmar(pg_temp.id('t2'))
-    AND (SELECT NOT pago AND NOT pago_online FROM public.pacotes_contratados WHERE id = pg_temp.id('k2'))
+SELECT pg_temp.ok('P18 confirmar o Pix de pacote cancelado devolve false',
+    NOT public.fn_pagamento_confirmar(pg_temp.id('t2')));
+SELECT pg_temp.ok('P19 pacote cancelado não fica pago e a transação fica para devolver',
+    (SELECT NOT pago AND NOT pago_online FROM public.pacotes_contratados WHERE id = pg_temp.id('k2'))
     AND (SELECT mensagem LIKE '%Valor a devolver%' FROM public.pagamentos_transacoes WHERE id = pg_temp.id('t2')));
 
 -- ── Agendamento ────────────────────────────────────────────────────────────
@@ -212,9 +216,9 @@ INSERT INTO _ctx SELECT 'ag3', id FROM public.agendamentos
 
 -- Todo pago online.
 SELECT pg_temp.tx('t3', pg_temp.id('ag2'), NULL, 'total', 200, 'cartao_credito');
-SELECT pg_temp.ok('A2 confirmar grava o valor pago online',
-    public.fn_pagamento_confirmar(pg_temp.id('t3'))
-    AND (SELECT pago AND valor_pago_online = 200 FROM public.agendamentos WHERE id = pg_temp.id('ag2')));
+SELECT pg_temp.ok('A2 confirmar o cartão do agendamento', public.fn_pagamento_confirmar(pg_temp.id('t3')));
+SELECT pg_temp.ok('A2b agendamento pago, com o valor pago online',
+    (SELECT pago AND valor_pago_online = 200 FROM public.agendamentos WHERE id = pg_temp.id('ag2')));
 
 SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT pg_temp.ok('A3 admin não marca "não pago" no agendamento pago online',
@@ -234,24 +238,25 @@ SELECT pg_temp.dono();
 
 -- Sinal online de 30%.
 SELECT pg_temp.tx('t4', pg_temp.id('ag3'), NULL, 'sinal', 60);
-SELECT pg_temp.ok('A7 sinal confirmado: 60 pago online, ainda não pago',
-    public.fn_pagamento_confirmar(pg_temp.id('t4'))
-    AND (SELECT NOT pago AND valor_pago_online = 60 AND valor_pago = 60 FROM public.agendamentos WHERE id = pg_temp.id('ag3')));
+SELECT pg_temp.ok('A7 confirmar o sinal', public.fn_pagamento_confirmar(pg_temp.id('t4')));
+SELECT pg_temp.ok('A7b sinal confirmado: 60 pago online, ainda não pago',
+    (SELECT NOT pago AND valor_pago_online = 60 AND valor_pago = 60 FROM public.agendamentos WHERE id = pg_temp.id('ag3')));
 SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT pg_temp.ok('A8 admin não baixa o valor pago abaixo do sinal online',
     pg_temp.erro(format($q$UPDATE public.agendamentos SET valor_pago = 0 WHERE id = %L$q$,
                         pg_temp.id('ag3'))) LIKE 'Este pagamento foi feito online%');
 SELECT pg_temp.ok('A9 admin recebe o resto na clínica',
     pg_temp.erro(format($q$UPDATE public.agendamentos SET pago = true, valor_pago = 200, forma_pagamento = 'dinheiro' WHERE id = %L$q$,
-                        pg_temp.id('ag3'))) IS NULL
-    AND (SELECT pago AND valor_pago_online = 60 FROM public.agendamentos WHERE id = pg_temp.id('ag3')));
+                        pg_temp.id('ag3'))) IS NULL);
+SELECT pg_temp.ok('A9b pago, e o valor online continua 60',
+    (SELECT pago AND valor_pago_online = 60 FROM public.agendamentos WHERE id = pg_temp.id('ag3')));
 RESET ROLE;
 SELECT pg_temp.dono();
 
 -- Estorno do agendamento todo pago online.
-SELECT pg_temp.ok('A10 estorno zera o valor pago online e o pago',
-    public.fn_pagamento_estornar(pg_temp.id('t3'))
-    AND (SELECT NOT pago AND valor_pago_online = 0 FROM public.agendamentos WHERE id = pg_temp.id('ag2')));
+SELECT pg_temp.ok('A10 estornar o cartão', public.fn_pagamento_estornar(pg_temp.id('t3')));
+SELECT pg_temp.ok('A10b estorno zera o valor pago online e o pago',
+    (SELECT NOT pago AND valor_pago_online = 0 FROM public.agendamentos WHERE id = pg_temp.id('ag2')));
 SELECT pg_temp.ok('A11 depois do estorno, a trava continua desligada', NOT public.fn_pagamento_pelo_gateway());
 
 -- Resultado (o erro desfaz tudo)
