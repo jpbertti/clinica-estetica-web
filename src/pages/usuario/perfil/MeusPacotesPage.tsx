@@ -8,7 +8,7 @@ import type { PacoteContratadoModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
@@ -68,8 +68,9 @@ export default function MeusPacotesPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <PageHeader back title={t('appCliente.pkg.title')} className="mb-0" />
+      <div className="mx-auto w-full max-w-6xl flex-1">
+        <TopoFolhas titulo={t('appCliente.pkg.title')} />
+        <div className="gutter">
 
         <div className="space-y-4 py-6">
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}
@@ -83,6 +84,7 @@ export default function MeusPacotesPage() {
               <PackageCard key={p.id} pacote={p} onOpen={() => abrir(p)} onCancel={() => setShowCancel(p)} />
             ))
           )}
+        </div>
         </div>
       </div>
 

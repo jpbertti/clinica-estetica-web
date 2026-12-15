@@ -12,12 +12,15 @@ export function FitText({
   children,
   className,
   steps = STEPS,
+  as: Tag = 'div',
 }: {
   children: React.ReactNode;
   className?: string;
   steps?: string[];
+  /** Elemento renderizado: `h1` no título das telas, para o próprio h1 levar o tamanho. */
+  as?: 'div' | 'h1';
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLHeadingElement & HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   // Chave em texto: um array novo a cada render (steps={[...]}) não remede à toa.
   const chaveDegraus = steps.join(' ');
@@ -55,12 +58,12 @@ export function FitText({
   }, [children, chaveDegraus]);
 
   return (
-    <div
+    <Tag
       ref={ref}
       className={cn('min-w-0 overflow-hidden text-ellipsis whitespace-nowrap', steps[step], className)}
       title={typeof children === 'string' ? children : undefined}
     >
       {children}
-    </div>
+    </Tag>
   );
 }

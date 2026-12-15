@@ -22,7 +22,7 @@ import type { AppointmentModel, EvaluationModel, PromotionModel } from '@/types/
 import { cn } from '@/lib/cn';
 import { useT, useI18n, type Lang } from '@/i18n';
 import { Loading } from '@/components/common/Loading';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Tabs } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
@@ -146,9 +146,11 @@ export default function AgendaPage() {
   const grupos = tab === 'proximos' ? gruposProximos : gruposHistorico;
 
   return (
+    <div className="-mx-4 -mt-6 md:-mx-6 lg:-mx-8">
     <div className="mx-auto w-full max-w-6xl pb-10">
-      <PageHeader back={() => navigate('/inicio')} title={t('appCliente.agenda.title')} />
+      <TopoFolhas voltar={() => navigate('/inicio')} titulo={t('appCliente.agenda.title')} />
 
+      <div className="gutter pt-6">
       <Tabs<Tab>
         items={[
           { id: 'proximos', label: t('appCliente.agenda.upcoming') },
@@ -215,6 +217,8 @@ export default function AgendaPage() {
       </div>
 
       <ResumoAvaliacao avaliacao={avaliacao} onClose={() => setAvaliacao(null)} />
+      </div>
+    </div>
     </div>
   );
 }

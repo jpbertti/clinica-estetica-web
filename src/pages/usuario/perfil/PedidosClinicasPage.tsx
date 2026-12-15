@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Building2, ShieldCheck } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
 import { PEDIDOS_VINCULO_KEY, PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Loading } from '@/components/common/Loading';
 import { humanizeError } from '@/lib/errors';
@@ -21,8 +21,10 @@ export default function PedidosClinicasPage() {
   });
 
   return (
+    <div className="-mx-4 -mt-6 md:-mx-6 lg:-mx-8">
     <div className="mx-auto w-full max-w-6xl">
-      <PageHeader back={() => navigate('/perfil')} title={t('pedidosVinculo.title')} />
+      <TopoFolhas voltar={() => navigate('/perfil')} titulo={t('pedidosVinculo.title')} />
+      <div className="gutter pt-6">
       <p className="mb-6 flex items-start gap-2 text-sm text-ink-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         {t('pedidosVinculo.pageHint')}
@@ -36,6 +38,8 @@ export default function PedidosClinicasPage() {
       ) : (
         <PedidosVinculoCard semTitulo />
       )}
+      </div>
+    </div>
     </div>
   );
 }

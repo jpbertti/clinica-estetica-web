@@ -12,6 +12,7 @@ import type { EstadoLogin } from '@/types/navegacao';
 import { Skeleton } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { FundoFolhas } from '@/components/common/TopoFolhas';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
@@ -260,18 +261,7 @@ export default function ClinicasListPage() {
         Tablet e computador: banner arredondado alinhado aos cartões, com a imagem larga.
       */}
       <section className="relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8">
-        <picture aria-hidden>
-          <source media="(min-width: 768px)" srcSet="/clinicas/fundo-computador.webp" />
-          <img
-            src="/clinicas/fundo-celular.webp"
-            alt=""
-            loading="eager"
-            decoding="async"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-right-top"
-          />
-        </picture>
-        {/* Funde o fim da imagem com o fundo da página. */}
-        <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-16 bg-gradient-to-b from-transparent to-bg md:hidden" />
+        <FundoFolhas />
 
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-8 pt-8 md:max-w-none md:px-10 md:pb-10 md:pt-12">
           <header className="max-w-[85%] md:max-w-2xl">
