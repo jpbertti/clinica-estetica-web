@@ -124,6 +124,17 @@ describe('recibo', () => {
     expect(pedido?.dados).toMatchObject({ descricao: 'Sinal: Limpeza de pele', formaPagamento: 'Pix' });
   });
 
+  it('pacote pago online: o nome do pacote na descrição', async () => {
+    const dados = tx({ agendamento_id: null, pacote_contratado_id: 'pc-1', metodo: 'pix', parcelas: 1, valor: 600 });
+    const { svc } = banco({
+      ...dados,
+      pacotes_contratados: [{ id: 'pc-1', template_id: 'tpl-1' }],
+      pacotes_templates: [{ id: 'tpl-1', titulo: 'Pacote Glow' }],
+    });
+    const pedido = await pedidoRecibo(svc as never, 'tx-1', AGORA);
+    expect(pedido?.dados).toMatchObject({ descricao: 'Pacote: Pacote Glow', valor: 600, formaPagamento: 'Pix' });
+  });
+
   it('sem cliente com e-mail: não monta', async () => {
     const { svc, tabelas } = banco(tx());
     tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;

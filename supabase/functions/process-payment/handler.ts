@@ -35,6 +35,15 @@ export type DepsPagamento = {
   agora?: () => Date;
 };
 
+/** O que está sendo pago, com o valor lido do banco. */
+type Alvo = {
+  campo: 'agendamento_id' | 'pacote_contratado_id';
+  id: string;
+  clinicaId: string;
+  base: number;
+  descricao: string;
+};
+
 export async function processarPagamento(req: Request, deps: DepsPagamento): Promise<Response> {
   const resposta = preflight(req);
   if (resposta) return resposta;
@@ -50,6 +59,8 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   // frontend ramificar sem ler o corpo de um erro do functions.invoke.
   const body = await lerCorpo<{
     appointmentId: string;
+    /** Contrato de pacote (no lugar do agendamento): sempre o valor todo. */
+    contratoId: string;
     metodo: 'pix' | 'cartao_credito';
     tipo: 'total' | 'sinal';
     parcelas: number;
@@ -58,39 +69,72 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   }>(req);
   if (!body) return fail('invalid_json');
 
-  const { appointmentId, metodo, tipo = 'total', parcelas = 1 } = body;
+  const { appointmentId, contratoId, metodo, tipo = 'total', parcelas = 1 } = body;
   if (
-    !appointmentId ||
+    !!appointmentId === !!contratoId ||
     (metodo !== 'pix' && metodo !== 'cartao_credito') ||
-    (tipo !== 'total' && tipo !== 'sinal')
+    (tipo !== 'total' && tipo !== 'sinal') ||
+    (contratoId && tipo !== 'total')
   ) {
     return fail('invalid_input');
   }
 
-  // Agendamento + autorização (o cliente só paga o próprio).
-  const { data: ag, error: agErr } = await svc
-    .from('agendamentos')
-    .select('id, clinica_id, cliente_id, valor_total, valor_original, pago, status, data_hora')
-    .eq('id', appointmentId)
-    .maybeSingle();
-  if (agErr || !ag) return fail('appointment_not_found');
-  if (ag.cliente_id !== user.id) return fail('forbidden');
-  if (ag.pago) return fail('already_paid');
-  // Só agendamento ativo e futuro recebe pagamento online.
-  if (
-    (ag.status !== 'pendente' && ag.status !== 'confirmado') ||
-    !(new Date(ag.data_hora).getTime() > agora().getTime())
-  ) {
-    return fail('appointment_not_payable', 'Este agendamento não está mais disponível para pagamento.');
+  // O que está sendo pago: o agendamento ou o contrato do pacote. O valor
+  // sai do banco; o app só diz qual é.
+  let alvo: Alvo;
+  if (contratoId) {
+    const { data: pc, error: pcErr } = await svc
+      .from('pacotes_contratados')
+      .select('id, clinica_id, cliente_id, valor_pago, pago, status')
+      .eq('id', contratoId)
+      .maybeSingle();
+    if (pcErr || !pc) return fail('package_not_found');
+    if (pc.cliente_id !== user.id) return fail('forbidden');
+    if (pc.pago) return fail('already_paid');
+    if (pc.status !== 'ativo') {
+      return fail('package_not_payable', 'Este pacote não está mais disponível para pagamento.');
+    }
+    alvo = {
+      campo: 'pacote_contratado_id',
+      id: pc.id,
+      clinicaId: pc.clinica_id,
+      base: Number(pc.valor_pago ?? 0),
+      descricao: `Pacote ${pc.id}`,
+    };
+  } else {
+    // Agendamento + autorização (o cliente só paga o próprio).
+    const { data: ag, error: agErr } = await svc
+      .from('agendamentos')
+      .select('id, clinica_id, cliente_id, valor_total, valor_original, pago, status, data_hora')
+      .eq('id', appointmentId)
+      .maybeSingle();
+    if (agErr || !ag) return fail('appointment_not_found');
+    if (ag.cliente_id !== user.id) return fail('forbidden');
+    if (ag.pago) return fail('already_paid');
+    // Só agendamento ativo e futuro recebe pagamento online.
+    if (
+      (ag.status !== 'pendente' && ag.status !== 'confirmado') ||
+      !(new Date(ag.data_hora).getTime() > agora().getTime())
+    ) {
+      return fail('appointment_not_payable', 'Este agendamento não está mais disponível para pagamento.');
+    }
+    alvo = {
+      campo: 'agendamento_id',
+      id: ag.id,
+      clinicaId: ag.clinica_id,
+      base: Number(ag.valor_total ?? 0),
+      descricao: `Agendamento ${ag.id}`,
+    };
   }
+  const ehPacote = alvo.campo === 'pacote_contratado_id';
 
   // Config de pagamento da clínica (a chave de API vem do Vault).
   const { data: cfgRow } = await svc
     .from('pagamentos_config')
     .select('aceita_pix, aceita_cartao, permite_sinal, percentual_sinal')
-    .eq('clinica_id', ag.clinica_id)
+    .eq('clinica_id', alvo.clinicaId)
     .maybeSingle();
-  const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: ag.clinica_id }).maybeSingle();
+  const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: alvo.clinicaId }).maybeSingle();
   const s = seg as SegredosPagamento | null;
   if (!cfgRow || !s || !s.ativo || s.provedor !== 'asaas' || !s.chave_api) {
     return fail('gateway_not_configured');
@@ -104,17 +148,17 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   const ambiente = (s.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
 
   // Valor recalculado no servidor.
-  const base = Number(ag.valor_total ?? 0);
+  const base = alvo.base;
   const pct = cfgRow.permite_sinal ? Math.min(Math.max(Number(cfgRow.percentual_sinal ?? 50), 1), 100) : 100;
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
 
-  // Cobranças pendentes deste agendamento: no máximo um Pix (item 1.6) e um
-  // cartão (item 2.14), garantido pelo banco.
+  // Cobranças pendentes deste agendamento ou pacote: no máximo um Pix (item
+  // 1.6) e um cartão (item 2.14), garantido pelo banco.
   const { data: pendentes } = await svc
     .from('pagamentos_transacoes')
     .select('id, metodo, tipo, valor, parcelas, criado_em, pix_payload, pix_qr_base64, link_pagamento, gateway_payment_id')
-    .eq('agendamento_id', appointmentId)
+    .eq(alvo.campo, alvo.id)
     .in('metodo', ['pix', 'cartao_credito'])
     .eq('status', 'pendente');
   for (const p of pendentes ?? []) {
@@ -157,7 +201,9 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) {
       return fail(
         'payment_in_progress',
-        'Já recebemos o pagamento deste agendamento. A confirmação chega em instantes.',
+        ehPacote
+          ? 'Já recebemos o pagamento deste pacote. A confirmação chega em instantes.'
+          : 'Já recebemos o pagamento deste agendamento. A confirmação chega em instantes.',
       );
     }
     // Não serve mais (outro valor, outro dia, vencido) ou a pessoa trocou de
@@ -205,8 +251,8 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
       valor,
       parcelas: qtdParcelas,
       dueDate: hoje,
-      description: `Agendamento ${appointmentId}`,
-      externalReference: appointmentId,
+      description: alvo.descricao,
+      externalReference: alvo.id,
     });
 
     // Cartão: sem a página do Asaas não há onde pagar. Não deixa cobrança órfã.
@@ -221,8 +267,8 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     const { data: tx, error: txErr } = await svc
       .from('pagamentos_transacoes')
       .insert({
-        clinica_id: ag.clinica_id,
-        agendamento_id: appointmentId,
+        clinica_id: alvo.clinicaId,
+        [alvo.campo]: alvo.id,
         cliente_id: user.id,
         provedor: 'asaas',
         gateway_payment_id: payment.id,
@@ -245,7 +291,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
       const { data: outro } = await svc
         .from('pagamentos_transacoes')
         .select('id, pix_payload, pix_qr_base64, link_pagamento')
-        .eq('agendamento_id', appointmentId)
+        .eq(alvo.campo, alvo.id)
         .eq('metodo', metodo)
         .eq('status', 'pendente')
         .maybeSingle();
@@ -270,14 +316,13 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     }
     if (txErr) throw txErr;
 
-    // Cobrança já paga na criação (raro) → marca o agendamento pago.
-    // Se o agendamento mudou durante a cobrança, ele não é confirmado e fica
-    // marcado para a clínica devolver o valor.
+    // Cobrança já paga na criação (raro) → marca o agendamento ou o pacote
+    // pago. Se ele mudou durante a cobrança, não é confirmado e fica para a
+    // clínica devolver o valor.
     if (confirmed && !(await markAppointmentPaid(svc, tx.id))) {
-      return fail(
-        'appointment_not_payable',
-        'O agendamento mudou durante o pagamento. A clínica vai devolver o valor.',
-      );
+      return ehPacote
+        ? fail('package_not_payable', 'O pacote mudou durante o pagamento. A clínica vai devolver o valor.')
+        : fail('appointment_not_payable', 'O agendamento mudou durante o pagamento. A clínica vai devolver o valor.');
     }
 
     return json({
