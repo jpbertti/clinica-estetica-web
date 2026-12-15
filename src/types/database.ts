@@ -3744,6 +3744,21 @@ export type Database = {
       }
     }
     Functions: {
+      financeiro_a_receber: {
+        Args: { p_clinica: string }
+        Returns: {
+          cliente_id: string | null
+          cliente_nome: string | null
+          data: string
+          descricao: string | null
+          id: string
+          origem: string
+          saldo: number
+          situacao: string
+          valor_pago: number
+          valor_total: number
+        }[]
+      }
       atualizar_despesa: {
         Args: {
           p_categoria: string

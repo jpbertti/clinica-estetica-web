@@ -27,6 +27,8 @@ import {
   type SituacaoDespesa,
 } from '@/features/financeiro/despesas';
 import { PagarDespesaModal } from '@/features/financeiro/PagarDespesaModal';
+import { AReceberLista } from '@/features/financeiro/AReceberLista';
+import { Tabs } from '@/components/ui/Tabs';
 
 const COR_SITUACAO: Record<SituacaoDespesa, string> = {
   paga: 'bg-status-success-light text-status-success',
@@ -46,6 +48,7 @@ export default function AdminFinanceiroPage() {
   const qc = useQueryClient();
   const hoje = hojeLocal();
   const [mes, setMes] = useState(hoje.slice(0, 7));
+  const [aba, setAba] = useState<'pagar' | 'receber'>('pagar');
   const [pagando, setPagando] = useState<Despesa | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -134,6 +137,7 @@ export default function AdminFinanceiroPage() {
         title={t('financeiro.titulo')}
         subtitle={t('financeiro.subtitulo')}
         actions={
+          aba === 'pagar' && (
           <>
             {/* Celular: só ícone, para caber na linha do título */}
             <Button leftIcon={<Plus className="h-4 w-4" />} onClick={nova} className="sm:hidden" aria-label={t('financeiro.nova')}>
@@ -143,8 +147,24 @@ export default function AdminFinanceiroPage() {
               {t('financeiro.nova')}
             </Button>
           </>
+          )
         }
       />
+
+      <Tabs
+        className="mb-6 md:max-w-md"
+        value={aba}
+        onChange={setAba}
+        items={[
+          { id: 'pagar', label: t('financeiro.abaPagar') },
+          { id: 'receber', label: t('financeiro.abaReceber') },
+        ]}
+      />
+
+      {aba === 'receber' && clinicaAtivaId && <AReceberLista clinicaId={clinicaAtivaId} base={base} />}
+
+      {aba === 'pagar' && (
+      <>
 
       <div className="mb-6 flex items-center justify-between gap-2">
         <button type="button" className="icon-btn press" onClick={() => setMes(somarMes(mes, -1))} aria-label={t('financeiro.mesAnterior')}>
@@ -197,6 +217,9 @@ export default function AdminFinanceiroPage() {
             )}
           </section>
         </div>
+      )}
+
+      </>
       )}
 
       {pagando && (
