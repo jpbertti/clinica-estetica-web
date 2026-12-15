@@ -60,7 +60,10 @@ const servicos = sql(`SELECT s.id || '|' || ps.profissional_id FROM public.servi
   WHERE s.clinica_id = ${lit(clinica)} AND s.ativo ORDER BY s.nome`).split('\n').filter(Boolean);
 assert.ok(servicos.length, 'serviços do seed demo não encontrados');
 clientes.forEach((c, i) => {
-  for (const [dia, hora, status] of [[-(i + 2), '10:00', 'concluido'], [-(i + 9), '15:00', 'concluido'], [1, `${9 + i}:00`, 'confirmado']]) {
+  // A primeira cliente (a que entra nos prints) tem dois no mesmo dia, nos
+  // próximos e no histórico, para mostrar o espaço entre os cartões.
+  const extras = i === 0 ? [[1, '16:00', 'confirmado'], [-(i + 2), '16:00', 'cancelado']] : [];
+  for (const [dia, hora, status] of [[-(i + 2), '10:00', 'concluido'], [-(i + 9), '15:00', 'concluido'], [1, `${9 + i}:00`, 'confirmado'], ...extras]) {
     const [s, p] = servicos[(i + dia + 20) % servicos.length].split('|');
     // Uma regra do banco (horário, conflito) pode recusar um horário: segue sem ele.
     try {
@@ -181,6 +184,7 @@ const SUPER = [
 const CLIENTE = [
   ['cliente-inicio', '/clinicas'],
   ['cliente-agenda', '/agenda'],
+  ['cliente-agenda-historico', '/agenda', (page) => page.getByRole('tab', { name: 'Histórico' }).click()],
   ['cliente-perfil', '/perfil'],
   ['cliente-pontos', '/fidelidade'],
   ['cliente-termos', '/meus-termos'],
