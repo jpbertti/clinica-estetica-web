@@ -13,6 +13,7 @@ import {
   Lock,
   ShieldCheck,
   Utensils,
+  HandCoins,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -198,6 +199,12 @@ export default function ProfissionalPerfilPage() {
           </MenuList>
 
           <MenuList grupo={t('profissional.perfil.grpAccount')}>
+            <MenuItem
+              icone={<HandCoins />}
+              titulo={t('financeiro.comMinhasTitulo')}
+              descricao={t('financeiro.comMinhasMenu')}
+              onClick={() => navigate('/profissional/comissoes')}
+            />
             <MenuItem
               icone={<KeyRound />}
               titulo={t('profissional.perfil.changePassword')}

@@ -30,6 +30,7 @@ import { PagarDespesaModal } from '@/features/financeiro/PagarDespesaModal';
 import { AReceberLista } from '@/features/financeiro/AReceberLista';
 import { FluxoCaixa } from '@/features/financeiro/FluxoCaixa';
 import { ResultadoMes } from '@/features/financeiro/ResultadoMes';
+import { ComissoesFechamento } from '@/features/financeiro/ComissoesFechamento';
 import { Tabs } from '@/components/ui/Tabs';
 
 const COR_SITUACAO: Record<SituacaoDespesa, string> = {
@@ -50,7 +51,7 @@ export default function AdminFinanceiroPage() {
   const qc = useQueryClient();
   const hoje = hojeLocal();
   const [mes, setMes] = useState(hoje.slice(0, 7));
-  const [aba, setAba] = useState<'pagar' | 'receber' | 'fluxo' | 'resultado'>('pagar');
+  const [aba, setAba] = useState<'pagar' | 'receber' | 'fluxo' | 'resultado' | 'comissoes'>('pagar');
   const [pagando, setPagando] = useState<Despesa | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -101,7 +102,12 @@ export default function AdminFinanceiroPage() {
     const detalhe = [t(`financeiro.cat.${d.categoria}`), d.fornecedor].filter(Boolean).join(' · ');
     return (
       <li key={d.id} className="flex items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
-        <button type="button" onClick={() => abrir(d)} className="press min-w-0 flex-1 text-left">
+        <button
+          type="button"
+          onClick={() => d.categoria !== 'comissao' && abrir(d)}
+          aria-disabled={d.categoria === 'comissao' || undefined}
+          className="press min-w-0 flex-1 text-left"
+        >
           <p className="truncate font-semibold text-primary">{d.titulo}</p>
           <p className="truncate text-sm text-ink-muted">{detalhe}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
@@ -154,7 +160,7 @@ export default function AdminFinanceiroPage() {
       />
 
       <Tabs
-        className="mb-6 md:max-w-2xl"
+        className="mb-6 md:max-w-3xl"
         value={aba}
         onChange={setAba}
         items={[
@@ -162,12 +168,14 @@ export default function AdminFinanceiroPage() {
           { id: 'receber', label: t('financeiro.abaReceber') },
           { id: 'fluxo', label: t('financeiro.abaFluxo') },
           { id: 'resultado', label: t('financeiro.abaResultado') },
+          { id: 'comissoes', label: t('financeiro.abaComissoes') },
         ]}
       />
 
       {aba === 'receber' && clinicaAtivaId && <AReceberLista clinicaId={clinicaAtivaId} base={base} />}
       {aba === 'fluxo' && clinicaAtivaId && <FluxoCaixa clinicaId={clinicaAtivaId} />}
       {aba === 'resultado' && clinicaAtivaId && <ResultadoMes clinicaId={clinicaAtivaId} />}
+      {aba === 'comissoes' && clinicaAtivaId && <ComissoesFechamento clinicaId={clinicaAtivaId} />}
 
       {aba === 'pagar' && (
       <>
