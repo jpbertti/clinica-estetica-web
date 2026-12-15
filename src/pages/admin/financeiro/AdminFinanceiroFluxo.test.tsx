@@ -7,6 +7,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 import { arg, sb } from '@/test/supabaseMock';
 
+// O jsdom não tem ResizeObserver (o gráfico mede a largura com ele).
+vi.hoisted(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
@@ -72,16 +81,19 @@ describe('fluxo de caixa', () => {
     for (const nome of ['Entradas', 'Saídas', 'Previsto']) {
       expect(within(screen.getByTestId('fluxo-legenda')).getByText(nome)).toBeInTheDocument();
     }
+    // Por dia, a tabela traz só os dias com movimento: cabeçalho + 3 dias.
     const tabela = screen.getByRole('table');
-    expect(within(tabela).getAllByRole('row').length).toBeGreaterThan(5);
+    expect(within(tabela).getAllByRole('row')).toHaveLength(4);
   });
 
-  it('agrupar por semana muda o período da tabela', async () => {
+  it('agrupar por semana: uma linha por semana do mês, com o intervalo de dias', async () => {
     const t = abrir();
     await t.user.click(screen.getByRole('tab', { name: 'Fluxo de caixa' }));
     await screen.findByRole('table');
-    const porDia = within(screen.getByRole('table')).getAllByRole('row').length;
     await t.user.click(screen.getByRole('radio', { name: 'Semana' }));
-    expect(within(screen.getByRole('table')).getAllByRole('row').length).toBeLessThan(porDia);
+    expect(screen.getByRole('radio', { name: 'Semana' })).toHaveAttribute('aria-checked', 'true');
+    const linhas = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas[0].textContent).toMatch(/\d{2}\/\d{2} – \d{2}\/\d{2}/);
   });
 });

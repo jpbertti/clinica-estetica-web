@@ -62,6 +62,7 @@ const RAIO_AVULSO_PENDENTE: Record<string, number> = {
 /** Tabela de colunas só onde não vaza no celular: impressão A4 e o campo de tabela da ficha. */
 const TABELA_PERMITIDA: Record<string, number> = {
   'features/anamnese/components/fields/TableField.tsx': 1, // campo "tabela" da ficha, com rolagem própria
+  'features/financeiro/FluxoCaixa.tsx': 1, // tabela com os números do gráfico do fluxo (acessibilidade)
   'features/recibo/ReciboPrint.tsx': 1, // impressão A4
   'features/relatorios/ComissaoPrint.tsx': 1, // impressão A4
   'features/relatorios/RelatorioPrint.tsx': 1, // impressão A4
