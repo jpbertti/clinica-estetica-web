@@ -181,6 +181,8 @@ const SUPER = [
 const CLIENTE = [
   ['cliente-inicio', '/clinicas'],
   ['cliente-agenda', '/agenda'],
+  // Detalhes do primeiro atendimento: local abre o Maps, telefone abre o WhatsApp.
+  ['cliente-detalhe-agendamento', '/agenda', (page) => page.locator('main li button').first().click()],
   ['cliente-perfil', '/perfil'],
   ['cliente-pontos', '/fidelidade'],
   ['cliente-termos', '/meus-termos'],
