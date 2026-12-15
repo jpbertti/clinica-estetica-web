@@ -25,7 +25,7 @@ export function PaginaDocumento({
     <div className="min-h-dvh bg-bg px-4 pb-10 pt-6 md:px-6">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
         <Link to="/" aria-label={t('autenticacao.home')}>
-          <img loading="eager" decoding="async" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
+          <img loading="eager" decoding="async" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
         </Link>
         <LanguageSwitcher />
       </header>

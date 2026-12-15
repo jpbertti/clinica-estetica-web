@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useMovimento } from '@/lib/movimento';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /** Valor do horário de exemplo (Peeling químico na clínica demo). */
 const VALOR = 220;
@@ -38,6 +35,8 @@ export function EncaixeDemo() {
   const autoRef = useRef<HTMLButtonElement>(null);
   const palcoRef = useRef<HTMLDivElement>(null);
 
+  // GSAP chega depois do primeiro desenho (auditoria 12/12, 10.26).
+  const mov = useMovimento();
   const [fase, setFase] = useState(0); // 0 parado · 1 saiu · 2 livre · 3 convite · 4 digitando · 5 resposta · 6 encaixe · 7 resultado
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null);
   const [quente, setQuente] = useState(false);
@@ -100,7 +99,8 @@ export function EncaixeDemo() {
   // Depois que a pessoa arrasta ou toca no botão, a cena passa a ser dela e a rolagem para de mandar.
   useEffect(() => {
     const palco = palcoRef.current;
-    if (!palco) return;
+    if (!mov || !palco) return;
+    const { gsap, ScrollTrigger } = mov;
     const aplicar = (p: number) => {
       if (mexeu.current) return;
       setFase(faseDoProgresso(p));
@@ -126,7 +126,7 @@ export function EncaixeDemo() {
       });
     });
     return () => mm.revert();
-  }, []);
+  }, [mov]);
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (fase !== 0) return;

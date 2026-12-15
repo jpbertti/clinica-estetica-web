@@ -7,6 +7,7 @@ import { scriptPreCarregar } from './src/i18n/preCarregar';
  * Põe no <head> um script pequeno, em arquivo próprio, que começa a baixar o
  * resto do pt-BR (src/i18n/pt-BR-resto.ts) fora das telas leves, sem esperar o
  * app subir. Um <script> no index.html não serve: o Vite junta com o main.tsx.
+ * Na landing, o mesmo script já pede o JS e o CSS dela (auditoria 12/12, 10.26).
  */
 function textosNaFrente(): Plugin {
   let arquivo = '';
@@ -21,7 +22,40 @@ function textosNaFrente(): Plugin {
           (c) => c.type === 'chunk' && c.facadeModuleId?.replace(/\\/g, '/').endsWith('/src/i18n/pt-BR-resto.ts'),
         );
         if (!resto) this.error('o chunk do src/i18n/pt-BR-resto.ts sumiu do build');
-        const ref = this.emitFile({ type: 'asset', name: 'textos.js', source: scriptPreCarregar(`/${resto.fileName}`) });
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+        const landing = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith('/src/pages/landing/LandingNovaPage.tsx'));
+        if (!landing) this.error('o chunk do src/pages/landing/LandingNovaPage.tsx sumiu do build');
+        // O que a entrada já traz não precisa ser pedido de novo.
+        const naEntrada = new Set<string>();
+        const juntar = (nome: string) => {
+          if (naEntrada.has(nome)) return;
+          naEntrada.add(nome);
+          chunks.find((c) => c.fileName === nome)?.imports.forEach(juntar);
+        };
+        chunks.filter((c) => c.isEntry).forEach((c) => juntar(c.fileName));
+        const daLanding = [
+          landing.fileName,
+          ...landing.imports.filter((f) => !naEntrada.has(f)),
+          ...(landing.viteMetadata?.importedCss ?? []),
+        ].map((f) => `/${f}`);
+        // Fora da landing o app espera a sessão e os guardas antes de desenhar:
+        // pede tudo isso já na abertura, em paralelo (src/lib/sessao.ts, src/routes/comSessao.tsx).
+        const comSessao = new Set<string>();
+        const fechar = (nome: string) => {
+          if (naEntrada.has(nome) || comSessao.has(nome)) return;
+          comSessao.add(nome);
+          chunks.find((c) => c.fileName === nome)?.imports.forEach(fechar);
+        };
+        for (const fim of ['/src/routes/comSessao.tsx', '/src/stores/auth.ts', '/src/stores/clinicSelection.ts']) {
+          const c = chunks.find((x) => x.moduleIds.some((id) => id.replace(/\\/g, '/').endsWith(fim)));
+          if (!c) this.error(`o chunk de ${fim} sumiu do build`);
+          fechar(c.fileName);
+        }
+        const ref = this.emitFile({
+          type: 'asset',
+          name: 'textos.js',
+          source: scriptPreCarregar(`/${resto.fileName}`, { '/': daLanding, '*': [...comSessao].map((f) => `/${f}`) }),
+        });
         arquivo = this.getFileName(ref);
       },
     },

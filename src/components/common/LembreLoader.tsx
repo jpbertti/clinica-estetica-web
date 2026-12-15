@@ -46,7 +46,7 @@ export function LembreLoader({
         role="status"
         aria-label={label}
       >
-        <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="vl-word h-9 w-auto" />
+        <img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="vl-word h-9 w-auto" />
         {marca}
       </div>
     );

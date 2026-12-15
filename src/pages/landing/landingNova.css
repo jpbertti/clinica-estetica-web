@@ -119,6 +119,28 @@
     0 30px 60px -20px rgb(20 32 26 / 0.55),
     0 12px 24px -12px rgb(20 32 26 / 0.4);
 }
+/*
+ * Entrada da capa em CSS: começa no primeiro desenho, sem esperar o GSAP, que
+ * baixa depois (auditoria 12/12, 10.26). O texto começa em 0.01, não em 0: o
+ * Chrome não conta como maior elemento (LCP) o que é desenhado com opacity 0,
+ * e aí o galho levava o posto do título segundos depois (10.24).
+ */
+@keyframes lpn-entra {
+  from { opacity: 0.01; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lpn-celular-entra {
+  from { opacity: 0; transform: translateY(60px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lpn-hero [data-entra] { animation: lpn-entra 0.7s cubic-bezier(0.215, 0.61, 0.355, 1) both; }
+  .lpn-hero [data-entra]:nth-child(2) { animation-delay: 0.08s; }
+  .lpn-hero [data-entra]:nth-child(3) { animation-delay: 0.16s; }
+  .lpn-hero [data-entra]:nth-child(4) { animation-delay: 0.24s; }
+  .lpn-hero [data-entra]:nth-child(5) { animation-delay: 0.32s; }
+  .lpn-hero [data-mouse='celular'] > .lpn-phone { animation: lpn-celular-entra 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) 0.25s both; }
+}
 .lpn-phone-screen {
   position: relative;
   width: 100%;

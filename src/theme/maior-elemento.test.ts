@@ -1,7 +1,7 @@
 /**
  * Guarda do maior elemento da tela (LCP; auditoria 12/12, 10.24).
  * O Chrome não conta como maior elemento o que é desenhado com opacity 0. A
- * entrada de página (.anim-page) e a entrada da capa da landing ([data-entra])
+ * entrada de página (.anim-page) e a entrada da capa da landing (lpn-entra, CSS)
  * começam em 0.01: para o olho é igual, mas o título entra na conta desde o
  * primeiro desenho. Se voltarem a 0, o LCP passa a ser o que chegar por
  * último (o galho, o aviso de cookies), e o número deixa de medir a página.

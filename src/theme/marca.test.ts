@@ -38,7 +38,7 @@ describe('marca Lembrê', () => {
 
   it('os arquivos de marca existem', () => {
     for (const p of [
-      'public/favicon.ico', 'public/lembre_escrito.webp', 'public/og-lembre.jpg',
+      'public/favicon.ico', 'public/lembre_escrito.webp', 'public/lembre_escrito_360.webp', 'public/og-lembre.jpg',
       'public/icons/icon-32.png', 'public/icons/icon-180.png', 'public/icons/icon-192.png', 'public/icons/icon-512.png',
     ]) expect(existsSync(join(raiz, p)), p).toBe(true);
     expect(existsSync(join(raiz, 'public/vellora_escrito.webp'))).toBe(false);

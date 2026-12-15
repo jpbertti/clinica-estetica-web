@@ -8,6 +8,7 @@
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { scriptPreCarregar } from '@/i18n/preCarregar';
 
 const SRC = join(__dirname, '../..');
 
@@ -62,5 +63,42 @@ describe('landing: primeira carga sem Supabase, GSAP e Lenis', () => {
       .flatMap(([f, pacotes]) => pacotes.filter((p) => PROIBIDO.test(p)).map((p) => `${nome(f)} -> ${p}`))
       .sort();
     expect(achados, 'Use import() depois do primeiro desenho (src/lib/movimento.ts, src/lib/sessao.ts).').toEqual([]);
+  });
+});
+
+describe('landing: o script do <head> já pede o pedaço da landing', () => {
+  const roda = (rota: string) => {
+    const links: { rel: string; href: string }[] = [];
+    const documento = {
+      createElement: () => ({ rel: '', href: '', crossOrigin: null }),
+      head: { appendChild: (l: { rel: string; href: string }) => links.push(l) },
+    };
+    const paginas = {
+      '/': ['/assets/LandingNovaPage-x.js', '/assets/format-x.js', '/assets/LandingNovaPage-x.css'],
+      '*': ['/assets/comSessao-x.js', '/assets/vendor-supabase-x.js'],
+    };
+    new Function('location', 'document', scriptPreCarregar('/assets/pt-BR-resto-x.js', paginas))({ pathname: rota }, documento);
+    return links.map((l) => `${l.rel} ${l.href}`);
+  };
+
+  it('na landing: o JS e o CSS dela, sem o resto dos textos', () => {
+    expect(roda('/')).toEqual([
+      'modulepreload /assets/LandingNovaPage-x.js',
+      'modulepreload /assets/format-x.js',
+      'stylesheet /assets/LandingNovaPage-x.css',
+    ]);
+  });
+
+  it('nas outras telas: nada da landing, e a sessão e os guardas já na abertura', () => {
+    expect(roda('/login')).toEqual(['modulepreload /assets/comSessao-x.js', 'modulepreload /assets/vendor-supabase-x.js']);
+    expect(roda('/clinicas')).toEqual([
+      'modulepreload /assets/pt-BR-resto-x.js',
+      'modulepreload /assets/comSessao-x.js',
+      'modulepreload /assets/vendor-supabase-x.js',
+    ]);
+  });
+
+  it('o build passa o pedaço da landing para o script', () => {
+    expect(readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8')).toMatch(/src\/pages\/landing\/LandingNovaPage\.tsx/);
   });
 });
