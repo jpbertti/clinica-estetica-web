@@ -119,6 +119,16 @@ try {
   console.log(`despesas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Endereço e WhatsApp fictícios da clínica (o seed demo não tem), para os links
+// de Maps e WhatsApp nos detalhes do atendimento.
+try {
+  sql(`UPDATE public.configuracoes_clinica
+          SET endereco = 'Rua das Flores, 100 - Jardins, São Paulo - SP', whatsapp = '11999990000'
+        WHERE clinica_id = ${lit(clinica)}`);
+} catch (e) {
+  console.log(`endereço pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
