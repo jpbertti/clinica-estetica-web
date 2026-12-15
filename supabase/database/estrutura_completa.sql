@@ -13724,8 +13724,8 @@ REVOKE ALL ON FUNCTION public.fn_email_boas_vindas_conta() FROM PUBLIC, anon, au
 -- saída. Toda escrita de despesa passa pelas funções abaixo; a policy de
 -- gerência das contas deixa de alcançar as despesas.
 --
--- Recorrência mensal: "repetir todo mês" cria a despesa e as 11 seguintes
--- (12 no total) com o mesmo serie_id. Editar ou excluir vale para "só esta"
+-- Recorrência mensal: "repetir todo mês" cria a despesa nos próximos N meses
+-- (N de 2 a 60, escolhido na tela) com o mesmo serie_id. Editar ou excluir vale para "só esta"
 -- ou "esta e as próximas" (só as pendentes).
 --
 -- Comprovante: bucket privado 'comprovantes', caminho {clinica_id}/{arquivo}.
@@ -13789,7 +13789,8 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('financeiro.sem_caixa_aberto', 'Não há caixa aberto. Abra o caixa ou registre o pagamento por fora dele.'),
     ('financeiro.caixa_fechado', 'O caixa deste pagamento já foi fechado, e o pagamento não pode ser desfeito.'),
     ('financeiro.data_futura', 'A data do pagamento não pode ser no futuro.'),
-    ('financeiro.comprovante_invalido', 'O comprovante não é desta clínica.')
+    ('financeiro.comprovante_invalido', 'O comprovante não é desta clínica.'),
+    ('financeiro.vezes_invalidas', 'Escolha de 1 a 60 meses para repetir a despesa.')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
 
 -- ── 4. Funções ──────────────────────────────────────────────────────────────
@@ -13833,7 +13834,7 @@ BEGIN
 END;
 $$;
 
--- Cria a despesa (e as 11 seguintes, se repetir). Devolve o id da primeira.
+-- Cria a despesa p_vezes vezes, uma por mês (1 a 60). Devolve o id da primeira.
 CREATE OR REPLACE FUNCTION public.criar_despesa(
     p_clinica     UUID,
     p_titulo      TEXT,
@@ -13843,14 +13844,14 @@ CREATE OR REPLACE FUNCTION public.criar_despesa(
     p_fornecedor  TEXT DEFAULT NULL,
     p_forma       TEXT DEFAULT NULL,
     p_observacao  TEXT DEFAULT NULL,
-    p_repetir     BOOLEAN DEFAULT false,
+    p_vezes       INT DEFAULT 1,
     p_comprovante TEXT DEFAULT NULL
 ) RETURNS UUID
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-    v_serie    UUID := CASE WHEN p_repetir THEN gen_random_uuid() END;
+    v_serie    UUID := CASE WHEN COALESCE(p_vezes, 1) > 1 THEN gen_random_uuid() END;
     v_primeira UUID;
     v_id       UUID;
     i          INT;
@@ -13860,8 +13861,11 @@ BEGIN
     END IF;
     PERFORM public.fn_despesa_valida(p_titulo, p_categoria, p_valor, p_vencimento, p_fornecedor, p_forma, p_observacao);
     PERFORM public.fn_comprovante_valido(p_clinica, p_comprovante);
+    IF p_vezes IS NULL OR p_vezes < 1 OR p_vezes > 60 THEN
+        RAISE EXCEPTION '%', public.msg('financeiro.vezes_invalidas') USING ERRCODE = 'check_violation';
+    END IF;
 
-    FOR i IN 0 .. CASE WHEN p_repetir THEN 11 ELSE 0 END LOOP
+    FOR i IN 0 .. p_vezes - 1 LOOP
         INSERT INTO public.contas (
             clinica_id, titulo, descricao, valor, tipo_conta, status_pagamento,
             categoria, forma_pagamento, data_vencimento, criado_por,
@@ -14068,7 +14072,7 @@ $$;
 REVOKE ALL ON FUNCTION public.fn_despesa_valida(TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.fn_comprovante_valido(UUID, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.fn_despesa_para_mexer(UUID) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.criar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, BOOLEAN, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.criar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, INT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.atualizar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.excluir_despesa(UUID, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.pagar_despesa(UUID, DATE, TEXT, BOOLEAN) FROM PUBLIC, anon;
@@ -14076,7 +14080,7 @@ REVOKE ALL ON FUNCTION public.desfazer_pagamento_despesa(UUID) FROM PUBLIC, anon
 GRANT EXECUTE ON FUNCTION public.fn_despesa_valida(TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.fn_comprovante_valido(UUID, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.fn_despesa_para_mexer(UUID) TO service_role;
-GRANT EXECUTE ON FUNCTION public.criar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, BOOLEAN, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.criar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, INT, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.atualizar_despesa(UUID, TEXT, TEXT, NUMERIC, DATE, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.excluir_despesa(UUID, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.pagar_despesa(UUID, DATE, TEXT, BOOLEAN) TO authenticated, service_role;

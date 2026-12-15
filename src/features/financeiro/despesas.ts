@@ -119,8 +119,15 @@ export type FormDespesa = {
   vencimento: string;
   fornecedor: string;
   observacao: string;
+  /** Quantas vezes repetir (só quando "repetir todo mês" está ligado). */
+  vezes?: number | null;
 };
-export type ErrosDespesa = Partial<Record<'titulo' | 'valor' | 'vencimento' | 'fornecedor' | 'observacao', string>>;
+export type ErrosDespesa = Partial<Record<'titulo' | 'valor' | 'vencimento' | 'fornecedor' | 'observacao' | 'vezes', string>>;
+
+/** Repetir todo mês: de 2 a 60 vezes (o banco aceita de 1 a 60). */
+export const VEZES_MIN = 2;
+export const VEZES_MAX = 60;
+export const VEZES_PADRAO = 12;
 
 /** Erros do formulário, como chaves de tradução (mesmos limites do banco). */
 export function validarDespesa(f: FormDespesa): ErrosDespesa {
@@ -131,5 +138,8 @@ export function validarDespesa(f: FormDespesa): ErrosDespesa {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.vencimento)) e.vencimento = 'financeiro.erroVencimento';
   if (f.fornecedor.trim().length > 120) e.fornecedor = 'financeiro.erroFornecedor';
   if (f.observacao.trim().length > 500) e.observacao = 'financeiro.erroObservacao';
+  if (f.vezes !== undefined && (!Number.isInteger(f.vezes) || (f.vezes ?? 0) < VEZES_MIN || (f.vezes ?? 0) > VEZES_MAX)) {
+    e.vezes = 'financeiro.erroVezes';
+  }
   return e;
 }

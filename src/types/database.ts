@@ -3767,7 +3767,7 @@ export type Database = {
           p_forma?: string | null
           p_fornecedor?: string | null
           p_observacao?: string | null
-          p_repetir?: boolean
+          p_vezes?: number
           p_titulo: string
           p_valor: number
           p_vencimento: string

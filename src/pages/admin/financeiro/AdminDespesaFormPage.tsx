@@ -21,6 +21,10 @@ import { useI18n, useT } from '@/i18n';
 import {
   CATEGORIAS_DESPESA,
   FORMAS_DESPESA,
+  VEZES_MAX,
+  VEZES_MIN,
+  VEZES_PADRAO,
+  somarMes,
   comprovanteAceito,
   hojeLocal,
   validarDespesa,
@@ -52,6 +56,7 @@ export default function AdminDespesaFormPage() {
   const [forma, setForma] = useState(inicial?.forma ?? '');
   const [observacao, setObservacao] = useState(inicial?.observacao ?? '');
   const [repetir, setRepetir] = useState(false);
+  const [vezes, setVezes] = useState<number | null>(VEZES_PADRAO);
   const [comprovante, setComprovante] = useState<string | null>(inicial?.comprovantePath ?? null);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erros, setErros] = useState<ErrosDespesa>({});
@@ -93,8 +98,9 @@ export default function AdminDespesaFormPage() {
         }
         await terminar(t('financeiro.salva'));
       } else {
-        await despesasRepo.criar(clinicaAtivaId, dados, repetir);
-        await terminar(repetir ? t('financeiro.criadaSerie') : t('financeiro.criada'));
+        const n = repetir ? (vezes as number) : 1;
+        await despesasRepo.criar(clinicaAtivaId, dados, n);
+        await terminar(n > 1 ? t('financeiro.criadaSerie', { n }) : t('financeiro.criada'));
       }
     } catch (e) {
       if (enviado) await despesasRepo.apagarComprovante(enviado);
@@ -105,7 +111,15 @@ export default function AdminDespesaFormPage() {
   };
 
   const pedirSalvar = () => {
-    const e = validarDespesa({ titulo, categoria, valor, vencimento, fornecedor, observacao });
+    const e = validarDespesa({
+      titulo,
+      categoria,
+      valor,
+      vencimento,
+      fornecedor,
+      observacao,
+      ...(repetir && !editando ? { vezes } : {}),
+    });
     setErros(e);
     if (Object.keys(e).length) return;
     if (inicial?.serieId && !paga) setPergunta('salvar');
@@ -158,6 +172,12 @@ export default function AdminDespesaFormPage() {
     } catch (e) {
       toast.error(humanizeError(e));
     }
+  };
+
+  // Mês da última despesa da série, ex.: "dezembro de 2027".
+  const fimDaSerie = (n: number) => {
+    const [ano, mes] = somarMes(vencimento.slice(0, 7), n - 1).split('-').map(Number);
+    return new Date(ano, mes - 1, 1).toLocaleDateString(lang, { month: 'long', year: 'numeric' });
   };
 
   const nomeArquivo = arquivo?.name ?? (comprovante ? t('financeiro.comprovanteAnexado') : null);
@@ -276,11 +296,33 @@ export default function AdminDespesaFormPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-semibold text-primary">{t('financeiro.repetir')}</span>
                   <span className="block text-sm text-ink-muted">
-                    {repetir && valor ? t('financeiro.repetirResumo', { valor: moeda(valor) }) : t('financeiro.repetirDica')}
+                    {repetir && valor && vezes && vezes >= VEZES_MIN && vezes <= VEZES_MAX
+                      ? t('financeiro.repetirResumo', { n: vezes, valor: moeda(valor) })
+                      : t('financeiro.repetirDica')}
                   </span>
                 </span>
                 <ToggleTrack checked={repetir} />
               </button>
+            )}
+            {!editando && repetir && (
+              <Input
+                className="anim-swap num"
+                label={t('financeiro.vezes')}
+                type="number"
+                inputMode="numeric"
+                min={VEZES_MIN}
+                max={VEZES_MAX}
+                step={1}
+                value={vezes ?? ''}
+                onChange={(e) => {
+                  setVezes(e.target.value === '' ? null : Number(e.target.value));
+                  limparErro('vezes');
+                }}
+                hint={vezes && vezes >= VEZES_MIN && vezes <= VEZES_MAX && /^\d{4}-\d{2}-\d{2}$/.test(vencimento)
+                  ? t('financeiro.vezesAte', { fim: fimDaSerie(vezes) })
+                  : t('financeiro.vezesDica', { max: VEZES_MAX })}
+                error={erros.vezes ? t(erros.vezes, { max: VEZES_MAX }) : undefined}
+              />
             )}
           </div>
         </section>

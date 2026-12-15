@@ -54,8 +54,8 @@ export const despesasRepo = {
     return (data ?? []).map(despesaDaLinha);
   },
 
-  /** Cria a despesa (e as 11 seguintes, se repetir). Devolve o id da primeira. */
-  async criar(clinicaId: string, d: DadosDespesa, repetir: boolean): Promise<string> {
+  /** Cria a despesa `vezes` vezes, uma por mês (1 a 60). Devolve o id da primeira. */
+  async criar(clinicaId: string, d: DadosDespesa, vezes = 1): Promise<string> {
     return unwrap(supabase.rpc('criar_despesa', {
       p_clinica: clinicaId,
       p_titulo: d.titulo.trim(),
@@ -65,7 +65,7 @@ export const despesasRepo = {
       p_fornecedor: vazioNulo(d.fornecedor),
       p_forma: d.forma ?? null,
       p_observacao: vazioNulo(d.observacao),
-      p_repetir: repetir,
+      p_vezes: vezes,
       p_comprovante: d.comprovantePath ?? null,
     }));
   },
