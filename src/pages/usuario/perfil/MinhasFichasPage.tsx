@@ -7,7 +7,7 @@ import type { FichaAnamneseModel } from '@/types/models';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 
 const EMPTY: FichaAnamneseModel[] = [];
@@ -30,8 +30,9 @@ export default function MinhasFichasPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <PageHeader back title={t('appCliente.fichas.title')} className="mb-0" />
+      <div className="mx-auto w-full max-w-6xl flex-1">
+        <TopoFolhas titulo={t('appCliente.fichas.title')} />
+        <div className="gutter">
 
         <div className="py-6">
           {loading ? (
@@ -63,6 +64,7 @@ export default function MinhasFichasPage() {
               ))}
             </MenuList>
           )}
+        </div>
         </div>
       </div>
     </div>

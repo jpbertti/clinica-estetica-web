@@ -1,9 +1,10 @@
-// Prints das telas do painel (admin e super admin) para aprovar mudanças visuais.
+// Prints das telas do painel (admin e super admin), da área da cliente e do
+// cadastro de clínica, para aprovar mudanças visuais.
 //
 // Roda no workflow "Prints do painel" (.github/workflows/prints.yml), contra o
 // Supabase local do CI com o seed demo (dados fictícios) e o app compilado em
 // http://127.0.0.1:3000. Guarda um print de página inteira por tela e largura
-// em prints-painel/<largura>/<tela>.png.
+// (390, 1440 e 1920 px) em prints-painel/<largura>/<tela>.png.
 //
 // Antes dos prints, cria clientes e atendimentos FICTÍCIOS na clínica demo, para
 // as listas e o painel não saírem vazios.
@@ -25,6 +26,7 @@ for (const [k, v] of Object.entries({ API_URL, SERVICE_ROLE_KEY, DB_URL })) {
 const SAIDA = 'prints-painel';
 const SLUG = 'bella-estetica';
 const SENHA_SEED = '123456'; // senha das contas do seed demo
+const SENHA_CLIENTE = 'senha-prints-123'; // clientes fictícias criadas aqui
 const FUSO = 'America/Sao_Paulo';
 
 const sql = (q) => execFileSync('psql', [DB_URL, '-XAtq', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
@@ -39,7 +41,7 @@ async function novaCliente(nome) {
   const r = await fetch(`${API_URL}/auth/v1/admin/users`, {
     method: 'POST',
     headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: 'senha-prints-123', email_confirm: true, user_metadata: { nome_completo: nome, telefone: '11988887777' } }),
+    body: JSON.stringify({ email, password: SENHA_CLIENTE, email_confirm: true, user_metadata: { nome_completo: nome, telefone: '11988887777' } }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(`Auth admin users: ${r.status} ${JSON.stringify(j)}`);
@@ -113,15 +115,39 @@ const SUPER = [
   ['super-mensalidades', '/super/mensalidades'],
   ['super-cupons', '/super/cupons'],
 ];
+const CLIENTE = [
+  ['cliente-inicio', '/clinicas'],
+  ['cliente-agenda', '/agenda'],
+  ['cliente-perfil', '/perfil'],
+  ['cliente-pontos', '/fidelidade'],
+  ['cliente-termos', '/meus-termos'],
+  ['cliente-pacotes', '/meus-pacotes'],
+  ['cliente-produtos', '/meus-produtos'],
+  ['cliente-fichas', '/minhas-fichas'],
+  ['cliente-fotos', '/minhas-fotos'],
+  ['cliente-avaliacoes', '/historico-avaliacoes'],
+  ['cliente-pedidos', '/pedidos-clinicas'],
+];
+const PUBLICO = [['publico-cadastro-clinica', '/cadastro-clinica']];
+
+// Celular (390), notebook (1440) e monitor grande (1920).
 const LARGURAS = [
-  ['1440', { width: 1440, height: 900 }],
-  ['1920', { width: 1920, height: 1080 }],
+  ['390', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+  ['1440', { viewport: { width: 1440, height: 900 } }],
+  ['1920', { viewport: { width: 1920, height: 1080 } }],
+];
+// Quem entra (null: sem login) e o que fotografa.
+const CONTAS = [
+  [null, null, PUBLICO],
+  [`admin.${SLUG}@demo.com`, SENHA_SEED, ADMIN],
+  ['super@demo.com', SENHA_SEED, SUPER],
+  ['mariana.souza.prints@exemplo.com', SENHA_CLIENTE, CLIENTE],
 ];
 
-async function entrar(page, email) {
+async function entrar(page, email, senha) {
   await page.goto(`${BASE}/login`);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(SENHA_SEED);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
   // CAPTCHA com a chave de teste: espera o token antes de entrar.
   await page.waitForFunction(
     () => [...document.querySelectorAll('input[name="cf-turnstile-response"]')].some((i) => i.value),
@@ -144,15 +170,15 @@ async function fotografar(page, pasta, nome, rota) {
 const browser = await chromium.launch({ channel: 'chrome' });
 let falhas = 0;
 try {
-  for (const [rotulo, viewport] of LARGURAS) {
+  for (const [rotulo, tela] of LARGURAS) {
     const pasta = `${SAIDA}/${rotulo}`;
     fs.mkdirSync(pasta, { recursive: true });
-    for (const [email, telas] of [[`admin.${SLUG}@demo.com`, ADMIN], ['super@demo.com', SUPER]]) {
-      const ctx = await browser.newContext({ viewport, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' });
+    for (const [email, senha, telas] of CONTAS) {
+      const ctx = await browser.newContext({ ...tela, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' });
       // Aviso de cookies já respondido, para não cobrir a tela.
       await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
       const page = await ctx.newPage();
-      await entrar(page, email);
+      if (email) await entrar(page, email, senha);
       for (const [nome, rota] of telas) {
         try {
           await fotografar(page, pasta, nome, rota);

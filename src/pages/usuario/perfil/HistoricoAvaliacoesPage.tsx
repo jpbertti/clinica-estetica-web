@@ -7,7 +7,7 @@ import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dataCurta } from '@/utils/format';
 
@@ -56,8 +56,9 @@ export default function HistoricoAvaliacoesPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <PageHeader back title={t('appCliente.aval.title')} className="mb-0" />
+      <div className="mx-auto w-full max-w-6xl flex-1">
+        <TopoFolhas titulo={t('appCliente.aval.title')} />
+        <div className="gutter">
 
         <div className="py-6">
           {loading ? (
@@ -114,6 +115,7 @@ export default function HistoricoAvaliacoesPage() {
               ))}
             </ul>
           )}
+        </div>
         </div>
       </div>
     </div>

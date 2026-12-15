@@ -34,10 +34,10 @@ export function PageHeader({
 }) {
   return (
     <header className={cn('mb-6 border-b border-divider/60 pb-4', className)}>
-      {/* O bloco do título pede ~256px: no celular, ações largas (botões) descem para a linha de baixo;
-          ações de ícone (40px) continuam ao lado. */}
+      {/* O bloco do título pede ~208px: no celular (390px), até dois botões de ícone cabem ao
+          lado dele; botões com texto descem para a linha de baixo, à direita. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-3">
-        <div className="flex min-w-0 grow basis-64 items-start gap-2">
+        <div className="flex min-w-0 grow basis-52 items-start gap-2">
           {back && (
             <BackButton
               className={eyebrow ? 'mt-5' : '-mt-1'}
@@ -48,16 +48,17 @@ export function PageHeader({
           <div className="min-w-0 flex-1">
             {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
             {fit ? (
-              <h1 className="font-display font-bold leading-tight text-primary">
-                <FitText steps={TITLE_STEPS}>{title}</FitText>
-              </h1>
+              <FitText as="h1" steps={TITLE_STEPS} className="font-display font-bold leading-tight text-primary">
+                {title}
+              </FitText>
             ) : (
               <h1 className="font-display text-2xl font-bold leading-tight text-primary md:text-3xl">{title}</h1>
             )}
             {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
           </div>
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-3 self-center">{actions}</div>}
+        {/* Sempre à direita, também quando descem para a linha de baixo. */}
+        {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-3 self-center">{actions}</div>}
       </div>
     </header>
   );

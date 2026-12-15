@@ -39,7 +39,7 @@ import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT, useI18n } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import toast from 'react-hot-toast';
@@ -199,33 +199,12 @@ export default function PerfilPage() {
       className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg"
     >
       <div className="mx-auto w-full max-w-6xl pb-16">
-        {/*
-          Topo com o fundo de folhas (o mesmo da lista de clínicas). Celular: de ponta a
-          ponta; tablet e computador: faixa arredondada alinhada ao conteúdo.
-        */}
-        <section className="relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8">
-          {/* No celular, a arte vertical: a larga punha a estrela em cima do subtítulo. */}
-          <picture aria-hidden>
-            <source media="(min-width: 768px)" srcSet="/clinicas/fundo-computador.webp" />
-            <img
-              src="/clinicas/fundo-celular.webp"
-              alt=""
-              loading="eager"
-              decoding="async"
-              className="absolute inset-0 -z-10 h-full w-full object-cover object-right-top"
-            />
-          </picture>
-          {/* Funde o fim da imagem com o fundo da página. */}
-          <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-16 bg-gradient-to-b from-transparent to-bg md:hidden" />
-
-          <div className="max-w-[70%] px-4 pt-6 md:max-w-none md:px-8">
-            <PageHeader
-              back={() => navigate('/inicio')}
-              title={t('appCliente.perfil.title')}
-              subtitle={t('appCliente.perfil.subtitle')}
-              className="mb-0 border-b-0 pb-0"
-            />
-          </div>
+        {/* Topo com folhas (DESIGN.md › Topo da área da cliente), com o cartão do perfil dentro. */}
+        <TopoFolhas
+          voltar={() => navigate('/inicio')}
+          titulo={t('appCliente.perfil.title')}
+          subtitulo={t('appCliente.perfil.subtitle')}
+        >
 
           {/* Cartão de perfil: foto, nome e desde quando é cliente */}
           <div className="px-4 pb-6 pt-4 md:px-8 md:pb-8">
@@ -271,7 +250,7 @@ export default function PerfilPage() {
             </div>
           </div>
           </div>
-        </section>
+        </TopoFolhas>
 
         <div className="gutter space-y-10 pt-6">
 

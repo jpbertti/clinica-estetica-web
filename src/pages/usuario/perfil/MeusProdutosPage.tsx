@@ -7,7 +7,7 @@ import { moeda, dataCurta, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Spinner';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
@@ -41,8 +41,9 @@ export default function MeusProdutosPage() {
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
-      <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <PageHeader back title={t('appCliente.prod.title')} className="mb-0" />
+      <div className="mx-auto w-full max-w-6xl flex-1">
+        <TopoFolhas titulo={t('appCliente.prod.title')} />
+        <div className="gutter">
 
         <div className="py-6">
           {loading ? (
@@ -104,6 +105,7 @@ export default function MeusProdutosPage() {
               ))}
             </ul>
           )}
+        </div>
         </div>
       </div>
 

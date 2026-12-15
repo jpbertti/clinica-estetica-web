@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
-import { PageHeader } from '@/components/common/PageHeader';
+import { TopoFolhas } from '@/components/common/TopoFolhas';
 
 
 export default function ClienteFidelidadePage() {
@@ -50,11 +50,9 @@ export default function ClienteFidelidadePage() {
   return (
     <div className="-mx-4 -mt-6 min-h-[calc(100dvh-80px)] md:-mx-6 lg:-mx-8 bg-bg">
       <div className="mx-auto w-full max-w-6xl pb-10">
-        <div className="gutter pt-6">
-          <PageHeader back title={t('appCliente.fid.title')} className="mb-0" />
-        </div>
+        <TopoFolhas titulo={t('appCliente.fid.title')} />
 
-        <div className="px-4 md:px-6 lg:px-8">
+        <div className="gutter pt-6">
           {isLoading ? (
             <Loading />
           ) : !data || (data.saldos.length === 0 && data.trans.length === 0) ? (

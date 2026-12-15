@@ -139,11 +139,22 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 
 - **Seta de voltar** à esquerda, na linha do título, com área de toque de 40px: `<PageHeader back … />`. `back` aceita `true` (volta uma página), uma rota (`back="/admin/configuracoes"`) ou uma função. Nada de botão "← Voltar" em texto nas ações nem no rodapé.
 - **Título alinhado à esquerda**, em Playfair (`text-2xl`, `md:text-3xl`). Não centralize o título.
-- **Ações à direita**: botões de ícone (`.icon-btn`, 40px), um link (`.link-action`) ou `Button`s. Uma ação de perigo em texto usa `text-status-error`.
+- **O `h1` é o título que se vê.** Com `fit`, o próprio `h1` diminui na escala (`<FitText as="h1">`). Nada de `h1` com o texto num elemento de dentro, nem de `h1` usado como rótulo do passo: o passo é o `FlowSteps`, acima do cabeçalho. O teste `PageHeader.test.tsx` cobra.
+- **Ações sempre à direita**: botões de ícone (`.icon-btn`, 40px), um link (`.link-action`) ou `Button`s. Uma ação de perigo em texto usa `text-status-error`.
+  - No celular, título e ações ficam numa linha só. Todo `Button` do topo mostra só o ícone até o `sm`: o texto vai em `<span className="hidden sm:inline">` e o botão leva `aria-label`. Também vale o par de botões `sm:hidden` (só ícone) + `hidden sm:inline-flex` (com texto).
+  - Se ainda assim faltar espaço, as ações descem para a linha de baixo, alinhadas à direita.
+  - A ação principal de um formulário (Salvar, Criar) não fica no topo: vai no fim do formulário.
+  - O teste `src/theme/acoes-topo.test.ts` cobra.
 - O fio de baixo já vem no `PageHeader`; não desenhe outro divisor logo depois.
 - Telas que ocupam a tela inteira (sem shell): `<div className="gutter pt-6"><PageHeader … className="mb-0" /></div>`. O conteúdo abaixo começa com `py-6`.
 - Telas reaproveitadas do admin dentro da área do profissional: `back={useProfBack()}`.
 - Tela de resultado (sucesso, cancelamento) não usa `PageHeader`: use `<ResultScreen>` (veja abaixo).
+- **Topo da área da cliente:** sempre com folhas, nunca o cabeçalho liso. Vale para o início (lista de clínicas), a agenda, o perfil e as listas "Meus…" (pontos, termos, pacotes, produtos, fichas, fotos, avaliações e pedidos).
+  - Use `<TopoFolhas titulo=… voltar=…>` (`components/common/TopoFolhas.tsx`): celular de ponta a ponta, tablet e computador numa faixa arredondada.
+  - A tela fica sem recuo (`-mx-4 -mt-6 md:-mx-6 lg:-mx-8`) e o conteúdo de baixo usa `gutter`.
+  - A arte (`<FundoFolhas />`) só existe no componente.
+  - Fluxos (reserva, pagamento), detalhes e formulários (alterar senha, duas etapas) seguem com o `PageHeader` liso.
+  - O teste `src/theme/cliente-topo.test.ts` cobra.
 - **Largura das telas do cliente:** todas com a mesma largura da lista de clínicas, `mx-auto w-full max-w-6xl` (1152px, o mesmo limite do `AppShell`). Nada de coluna estreita (`max-w-3xl`, `max-w-[44rem]`) no contêiner da página nem na barra fixa de baixo dos fluxos. O teste `src/theme/cliente-largura.test.ts` cobra.
 - **Largura das telas do painel (admin e super admin):** uma largura por tipo de tela, sempre no contêiner da página `mx-auto w-full max-w-X`:
   - **lista e painel:** `max-w-6xl` (1152px, como as telas do cliente). Exemplos: clientes, serviços, caixa, painel inicial.

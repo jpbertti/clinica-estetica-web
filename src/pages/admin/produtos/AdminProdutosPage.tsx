@@ -147,8 +147,14 @@ export default function AdminProdutosPage() {
         title={t('navegacao.produtos')}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" leftIcon={<ShoppingBag className="h-4 w-4" />} onClick={() => setPickProductOpen(true)}>
-              {t('produtos.registerSale')}
+            {/* Celular: só ícone, para caber na linha do título */}
+            <Button
+              variant="outline"
+              leftIcon={<ShoppingBag className="h-4 w-4" />}
+              onClick={() => setPickProductOpen(true)}
+              aria-label={t('produtos.registerSale')}
+            >
+              <span className="hidden sm:inline">{t('produtos.registerSale')}</span>
             </Button>
             {!isProf && (
               <>
