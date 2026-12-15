@@ -156,13 +156,15 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
           <ul aria-label={t('financeiro.comFechamentos')} className="flex flex-col gap-3">
             {fechamentos.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                   <p className="truncate font-semibold text-primary">{f.profissionalNome}</p>
                   <p className="text-sm text-ink-muted">{t('financeiro.comPeriodoDe', { de: dia(f.inicio), ate: dia(f.fim) })}</p>
                   <p className="text-xs text-ink-muted">
                     {t('financeiro.comPagoEm', { data: dia(f.pagoEm), forma: t(`formaPagamento.${f.forma}`) })}
                   </p>
                 </div>
+                {/* No celular, valor e ações numa segunda linha */}
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
                 <span className="num font-bold text-ink">{moeda(f.total)}</span>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" leftIcon={<FileText className="h-4 w-4" />} onClick={() => abrirRecibo(f)}>
@@ -171,6 +173,7 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
                   <Button size="sm" variant="text" leftIcon={<Undo2 className="h-4 w-4" />} onClick={() => setDesfazendo(f)}>
                     {t('financeiro.desfazer')}
                   </Button>
+                </div>
                 </div>
               </li>
             ))}

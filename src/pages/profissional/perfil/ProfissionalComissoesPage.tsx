@@ -25,6 +25,11 @@ export default function ProfissionalComissoesPage() {
     enabled: !!clinicaAtivaId && !!userId,
     queryFn: () => comissoesRepo.fechamentos(clinicaAtivaId as string, userId as string),
   });
+  const itens = (a: number, p: number) =>
+    [
+      t(a === 1 ? 'financeiro.comAtend1' : 'financeiro.comAtendN', { n: a }),
+      t(p === 1 ? 'financeiro.comProd1' : 'financeiro.comProdN', { n: p }),
+    ].join(' · ');
   const dia = (iso: string) => parseData(iso.slice(0, 10)).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -40,19 +45,22 @@ export default function ProfissionalComissoesPage() {
         <ul aria-label={t('financeiro.comFechamentos')} className="flex flex-col gap-3">
           {fechamentos.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <p className="font-semibold text-primary">{t('financeiro.comPeriodoDe', { de: dia(f.inicio), ate: dia(f.fim) })}</p>
                 <p className="text-sm text-ink-muted">
-                  {t('financeiro.comItens', { atendimentos: f.qtdAtendimentos, produtos: f.qtdProdutos })}
+                  {itens(f.qtdAtendimentos, f.qtdProdutos)}
                 </p>
                 <p className="text-xs text-ink-muted">
                   {t('financeiro.comPagoEm', { data: dia(f.pagoEm), forma: t(`formaPagamento.${f.forma}`) })}
                 </p>
               </div>
-              <span className="num font-bold text-ink">{moeda(f.total)}</span>
-              <Button size="sm" variant="outline" leftIcon={<FileText className="h-4 w-4" />} onClick={() => abrir(f)}>
-                {t('financeiro.comRecibo')}
-              </Button>
+              {/* No celular, valor e recibo numa segunda linha */}
+              <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+                <span className="num font-bold text-ink">{moeda(f.total)}</span>
+                <Button size="sm" variant="outline" leftIcon={<FileText className="h-4 w-4" />} onClick={() => abrir(f)}>
+                  {t('financeiro.comRecibo')}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
