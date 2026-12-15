@@ -11,11 +11,13 @@ import {
   History,
   Hourglass,
   Images,
+  ExternalLink,
   MapPin,
   Phone,
   Sparkles,
   Star,
   XCircle, CalendarX } from 'lucide-react';
+import { linkMaps, linkWhatsApp } from '@/utils/links';
 import type {
   FichaAnamneseModel,
   FotoSessaoModel,
@@ -61,7 +63,7 @@ export default function DetalhesAgendamentoPage() {
   const { nomeComercial, endereco, cidade, uf, logoUrl, telefoneFixo, whatsapp } = useAppConfig();
   // Contato da clínica DO agendamento (pode diferir da clínica ativa). Sempre
   // exibimos nome, endereço e telefone nos detalhes.
-  const [clinicInfo, setClinicInfo] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
+  const [clinicInfo, setClinicInfo] = useState<{ nome: string | null; endereco: string | null; telefone: string | null; whatsapp: string | null } | null>(null);
   const [showReschedule, setShowReschedule] = useState(false);
   const [reciboOpen, setReciboOpen] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
@@ -109,6 +111,7 @@ export default function DetalhesAgendamentoPage() {
           nome: data.nome_comercial ?? null,
           endereco: data.endereco ?? null,
           telefone: data.telefone_fixo || data.whatsapp || null,
+          whatsapp: data.whatsapp || data.telefone_fixo || null,
         });
       })
       // Informativo: sem os dados da clínica a tela segue, mas a falha fica registrada.
@@ -329,6 +332,9 @@ export default function DetalhesAgendamentoPage() {
   const temRegistros = fichas.length + termos.length + fotos.length > 0;
   const endereco_ = clinicInfo?.endereco || endereco || null;
   const telefone_ = clinicInfo?.telefone || telefoneFixo || whatsapp || null;
+  const nomeClinica_ = clinicInfo?.nome || appointment.clinicaNome || nomeComercial;
+  // WhatsApp: o número de WhatsApp da clínica; sem ele, o telefone.
+  const whatsapp_ = clinicInfo?.whatsapp || whatsapp || telefone_;
 
   const totalLabel =
     appointment.sessaoNumero != null && appointment.sessaoNumero > 1
@@ -408,15 +414,19 @@ export default function DetalhesAgendamentoPage() {
                 <Linha
                   icone={<MapPin />}
                   label={t('agendamentoDetalhe.location')}
-                  valor={clinicInfo?.nome || appointment.clinicaNome || nomeComercial}
+                  valor={nomeClinica_}
                   destaque
                   apoio={endereco_ ?? undefined}
+                  href={linkMaps(nomeClinica_, endereco_)}
+                  acao={t('agendamentoDetalhe.openMaps')}
                 />
                 <Linha
                   icone={<Phone />}
                   label={t('agendamentoDetalhe.clinicPhone')}
                   valor={telefone_ ?? t('comum.naoInformado')}
                   num={!!telefone_}
+                  href={linkWhatsApp(telefone_ ? whatsapp_ : null)}
+                  acao={t('agendamentoDetalhe.openWhatsapp')}
                 />
               </div>
 
@@ -600,6 +610,8 @@ function Linha({
   apoio,
   destaque,
   num,
+  href,
+  acao,
 }: {
   icone: React.ReactNode;
   semFundo?: boolean;
@@ -608,9 +620,13 @@ function Linha({
   apoio?: React.ReactNode;
   destaque?: boolean;
   num?: boolean;
+  /** Com link, a linha inteira abre fora do app (Maps, WhatsApp). */
+  href?: string | null;
+  /** O que o link faz, para o leitor de tela ("Abrir no Google Maps"). */
+  acao?: string;
 }) {
-  return (
-    <div className="flex items-center gap-4 px-5 py-4">
+  const conteudo = (
+    <>
       <span
         className={
           semFundo
@@ -625,8 +641,23 @@ function Linha({
         <p className={`text-base font-semibold ${destaque ? 'text-primary' : 'text-ink'} ${num ? 'num' : ''}`}>{valor}</p>
         {apoio && <p className="text-sm text-ink-muted">{apoio}</p>}
       </div>
-    </div>
+      {href && <ExternalLink className="h-4 w-4 shrink-0 text-accent-bright" aria-hidden />}
+    </>
   );
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={acao ? `${label}: ${valor}. ${acao}` : undefined}
+        className="press flex items-center gap-4 px-5 py-4 transition-colors hover:bg-bg"
+      >
+        {conteudo}
+      </a>
+    );
+  }
+  return <div className="flex items-center gap-4 px-5 py-4">{conteudo}</div>;
 }
 
 function Selo({ icone, className, children }: { icone: React.ReactNode; className: string; children: React.ReactNode }) {

@@ -3210,6 +3210,8 @@ const enUS: Dict = {
   'agendamentoDetalhe.partOfPackage': 'Part of a purchased package',
   'agendamentoDetalhe.location': 'Location',
   'agendamentoDetalhe.clinicPhone': 'Phone',
+  'agendamentoDetalhe.openMaps': 'Open in Google Maps',
+  'agendamentoDetalhe.openWhatsapp': 'Open in WhatsApp',
   'agendamentoDetalhe.duration': 'Duration',
   'agendamentoDetalhe.totalPackage': 'Package Total',
   'agendamentoDetalhe.onRequest': 'On request',
