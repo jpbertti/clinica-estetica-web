@@ -178,6 +178,8 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 
 ### Tablet e computador: menu lateral
 - `SideNav` a partir de `md`: fechado mostra só os ícones (80px) e abre ao passar o mouse. O ☰ fixa aberto (256px, lembrado no aparelho). O item ativo tem fundo `primary-50` e o mesmo ponto dourado. "Sair" fica no rodapé.
+- **Topo numa linha:** ☰ + logo (40px) + nome e papel. Fechado, só o ☰.
+- **Notebook de pouca altura (até 820px):** itens mais baixos (`py-2`). A lista rola com barra fina e pontas que somem (`fade-y`), e o item ativo rola para a vista ao trocar de tela.
 - No computador não existe barra de baixo.
 
 ### Topo (igual em todos)
