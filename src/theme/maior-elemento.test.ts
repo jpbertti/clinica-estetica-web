@@ -1,7 +1,7 @@
 /**
  * Guarda do maior elemento da tela (LCP; auditoria 12/12, 10.24).
  * O Chrome não conta como maior elemento o que é desenhado com opacity 0. A
- * entrada de página (.anim-page) e a entrada da capa da landing ([data-entra])
+ * entrada de página (.anim-page) e a entrada da capa da landing (lpn-entra, CSS)
  * começam em 0.01: para o olho é igual, mas o título entra na conta desde o
  * primeiro desenho. Se voltarem a 0, o LCP passa a ser o que chegar por
  * último (o galho, o aviso de cookies), e o número deixa de medir a página.
@@ -23,10 +23,12 @@ describe('maior elemento (LCP)', () => {
   });
 
   it('a entrada da capa da landing não começa em opacity 0', () => {
-    const capa = ler('pages/landing/LandingNovaPage.tsx');
-    const entrada = capa.match(/gsap\.fromTo\('\[data-entra\]',\s*\{([^}]*)\}/);
-    expect(entrada, 'entrada [data-entra] não encontrada').not.toBeNull();
-    expect(entrada![1]).toMatch(/opacity:\s*0\.01/);
+    // A entrada é CSS (não espera o GSAP, que baixa depois do primeiro desenho; 10.26).
+    const css = ler('pages/landing/landingNova.css');
+    expect(css).toMatch(/\.lpn-hero \[data-entra\]\s*\{[^}]*animation:\s*lpn-entra\b/);
+    const entra = css.slice(css.indexOf('@keyframes lpn-entra'));
+    const de = entra.match(/from\s*\{[^}]*opacity:\s*([\d.]+)/);
+    expect(Number(de?.[1])).toBeGreaterThan(0);
   });
 
   it('o título da capa está na entrada que conta', () => {

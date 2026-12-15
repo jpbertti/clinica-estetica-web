@@ -59,11 +59,19 @@ export function textosCompletos(): Promise<void> {
   return restoEmCurso;
 }
 
-/** Numa tela leve, o resto do pt-BR baixa depois que a página terminou de carregar. */
+/**
+ * Numa tela leve, o resto do pt-BR baixa com folga depois do load. Num app de
+ * página única o load vem antes das imagens da tela; sem a folga, o resto
+ * disputava a rede com a landing e, ao chegar, redesenhava os textos antes do
+ * título aparecer (auditoria 12/12, 10.26).
+ */
 function baixarRestoQuandoOcioso(): void {
   const baixar = () => void textosCompletos().catch(() => {});
   const ocioso = () =>
-    'requestIdleCallback' in window ? window.requestIdleCallback(baixar, { timeout: 4000 }) : setTimeout(baixar, 1000);
+    setTimeout(() => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(baixar, { timeout: 4000 });
+      else baixar();
+    }, 3000);
   if (document.readyState === 'complete') ocioso();
   else window.addEventListener('load', ocioso, { once: true });
 }

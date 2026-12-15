@@ -71,7 +71,7 @@ export function AppShell({
             <div className="min-w-0 flex-1 md:hidden">
               {typeof titulo === 'string' ? <FitText className="font-display text-primary">{titulo}</FitText> : titulo}
             </div>
-            <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="hidden h-8 w-auto md:block" />
+            <img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="hidden h-8 w-auto md:block" />
             <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
               <span className="hidden md:inline-flex">
                 <LanguageSwitcher compact />

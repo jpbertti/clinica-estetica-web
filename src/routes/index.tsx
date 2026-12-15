@@ -1,16 +1,9 @@
-import { Suspense, lazy, type ComponentType, type JSX } from 'react';
+import { Suspense, lazy, type ComponentType, type JSX, type ReactNode } from 'react';
 import { LembreLoader } from '@/components/common/LembreLoader';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import { RouteGuard } from './guards';
-import { PermissaoGuard } from '@/components/common/PermissaoGuard';
 import { RootLayout } from './RootLayout';
-
-// Layouts e guard ficam EAGER (são leves e usados em toda navegação).
-import { UsuarioShell } from '@/components/layouts/UsuarioShell';
-import { AdminShell } from '@/components/layouts/AdminShell';
-import { ProfissionalShell } from '@/components/layouts/ProfissionalShell';
-import { SuperAdminShell } from '@/components/layouts/SuperAdminShell';
 import { gravarSessao, lerSessao } from '@/lib/armazenamento';
+import { iniciarSessao } from '@/lib/sessao';
 
 /** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
@@ -24,20 +17,47 @@ function PageLoader() {
  * Janela de 10s evita loop quando o chunk está realmente quebrado (aí o
  * ErrorBoundary da rota assume).
  */
-function importWithReload(
-  factory: () => Promise<{ default: ComponentType<unknown> }>,
-): () => Promise<{ default: ComponentType<unknown> }> {
+function importWithReload<M>(factory: () => Promise<M>): () => Promise<M> {
   return () =>
     factory().catch((err) => {
       // Sem sessionStorage não dá para evitar o loop: não recarrega e propaga o erro.
       const last = Number(lerSessao('chunkReloadAt') || 0);
       if (Date.now() - last > 10_000 && gravarSessao('chunkReloadAt', String(Date.now()))) {
         window.location.reload();
-        return new Promise<{ default: ComponentType<unknown> }>(() => {}); // segura até recarregar
+        return new Promise<M>(() => {}); // segura até recarregar
       }
       throw err;
     });
 }
+
+/**
+ * Guardas e layouts das áreas com login, num pedaço à parte: trazem a loja de
+ * login e o Supabase, que a landing não baixa na primeira carga (auditoria
+ * 12/12, 10.26). Só montam depois que a sessão foi lida. Fora da landing, o
+ * main.tsx já espera os dois antes de desenhar.
+ */
+const carregarComSessao = importWithReload(() =>
+  Promise.all([import('./comSessao'), iniciarSessao()]).then(([m]) => m),
+);
+type ComSessao = Awaited<ReturnType<typeof carregarComSessao>>;
+
+function comSessao<K extends keyof ComSessao>(nome: K) {
+  const C = lazy(() => carregarComSessao().then((m) => ({ default: m[nome] as ComponentType<{ children?: ReactNode; perm?: string }> })));
+  return function ComSessao(props: { children?: ReactNode; perm?: string }) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <C {...props} />
+      </Suspense>
+    );
+  };
+}
+
+const RouteGuard = comSessao('RouteGuard') as (p: { children: ReactNode }) => JSX.Element;
+const PermissaoGuard = comSessao('PermissaoGuard') as (p: { perm: string; children: ReactNode }) => JSX.Element;
+const UsuarioShell = comSessao('UsuarioShell');
+const AdminShell = comSessao('AdminShell');
+const ProfissionalShell = comSessao('ProfissionalShell');
+const SuperAdminShell = comSessao('SuperAdminShell');
 
 /** Carrega a página sob demanda (code-splitting) e envolve em Suspense. */
 function lazyPage(factory: () => Promise<{ default: ComponentType<unknown> }>): JSX.Element {

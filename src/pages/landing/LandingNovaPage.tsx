@@ -1,26 +1,45 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check, ChevronDown, Menu, X } from 'lucide-react';
-import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { PlanoModel } from '@/types/models';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { useSmoothScroll } from '@/lib/useSmoothScroll';
+import { depoisDoDesenho, useMovimento } from '@/lib/movimento';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { EncaixeDemo } from '@/components/landing/nova/EncaixeDemo';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { ImagemDecorativa } from '@/components/ui/ImagemDecorativa';
 import './landingNova.css';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const IMG = '/landing/v2';
 /** Mesmo número de contato da landing atual (ainda provisório lá também). */
 const LEMBRE_WHATSAPP = '5511999999999';
+
+/**
+ * Os planos vêm do banco, mas ficam lá embaixo: o cliente Supabase só baixa
+ * quando a seção chega perto da tela (auditoria 12/12, 10.26).
+ */
+const repoPlanos = () => import('@/repositories/subscriptions').then((m) => m.subscriptionsRepo);
+
+/** true quando o elemento chega a uma tela e meia de distância (e fica true). */
+function usePerto(ref: RefObject<HTMLElement | null>) {
+  const [perto, setPerto] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (perto || !el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setPerto(true);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setPerto(true), { rootMargin: '150% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, perto]);
+  return perto;
+}
 
 /** Movimento reduzido: sem pin, sem parallax e sem vídeo em loop. */
 function useReduzido() {
@@ -36,7 +55,15 @@ function useReduzido() {
 }
 
 export default function LandingNovaPage() {
-  useSmoothScroll();
+  // GSAP e Lenis chegam depois do primeiro desenho (auditoria 12/12, 10.26).
+  const mov = useMovimento();
+  useSmoothScroll(mov);
+  // O primeiro desenho leva só o cabeçalho e a capa. As outras seções entram no
+  // quadro seguinte: montar a página inteira no primeiro quadro custava segundos
+  // de layout num celular lento e atrasava o título (auditoria 12/12, 10.26).
+  // Com âncora no endereço (#planos), monta tudo de uma vez para a rolagem achar o alvo.
+  const [resto, setResto] = useState(() => typeof window !== 'undefined' && window.location.hash.length > 1);
+  useEffect(() => (resto ? undefined : depoisDoDesenho(() => setResto(true))), [resto]);
   const t = useT();
   const lang = useI18n((s) => s.lang);
 
@@ -46,38 +73,44 @@ export default function LandingNovaPage() {
 
   // Fontes e imagens mudam as alturas: recalcula pin e parallax quando tudo carrega e ao trocar idioma.
   useEffect(() => {
-    const refresh = () => ScrollTrigger.refresh();
+    if (!mov) return;
+    const refresh = () => mov.ScrollTrigger.refresh();
     if (document.readyState === 'complete') refresh();
     else window.addEventListener('load', refresh);
     return () => window.removeEventListener('load', refresh);
-  }, []);
+  }, [mov, resto]);
   useEffect(() => {
-    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    if (!mov) return;
+    const id = requestAnimationFrame(() => mov.ScrollTrigger.refresh());
     return () => cancelAnimationFrame(id);
-  }, [lang]);
+  }, [lang, mov]);
 
   return (
     <div className="lpn min-h-dvh overflow-x-clip text-ink">
       <Cabecalho />
       <main>
         <Capa />
-        <Manha />
-        {/* Cena principal: fica presa na tela por mais tempo (o maior trecho de rolagem da página); a rolagem conduz a cena. */}
-        <section id="como-funciona" className="relative bg-[#1f3f30] py-24 md:py-32 lg:min-h-[280dvh] lg:py-0">
-          <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:pt-16">
-            <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
-              <EncaixeDemo />
-            </div>
-          </div>
-        </section>
-        <PorDentro />
-        <DoisLados />
-        <NoBolso />
-        <Planos />
-        <Duvidas />
-        <Fecho />
+        {resto && (
+          <>
+            <Manha />
+            {/* Cena principal: fica presa na tela por mais tempo (o maior trecho de rolagem da página); a rolagem conduz a cena. */}
+            <section id="como-funciona" className="relative bg-[#1f3f30] py-24 md:py-32 lg:min-h-[280dvh] lg:py-0">
+              <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:pt-16">
+                <div className="mx-auto w-full max-w-6xl px-4 md:px-6">
+                  <EncaixeDemo />
+                </div>
+              </div>
+            </section>
+            <PorDentro />
+            <DoisLados />
+            <NoBolso />
+            <Planos />
+            <Duvidas />
+            <Fecho />
+          </>
+        )}
       </main>
-      <Rodape />
+      {resto && <Rodape />}
       <WhatsFlutuante />
     </div>
   );
@@ -127,7 +160,7 @@ function Cabecalho() {
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 md:px-6">
         <Link to="/" aria-label="Lembrê" className="shrink-0">
-          <img loading="eager" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
+          <img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />
         </Link>
         <nav aria-label={t('landingNova.nav.label')} className="ml-6 hidden items-center gap-6 text-sm font-medium text-primary lg:flex">
           {links.map((l) => (
@@ -188,11 +221,13 @@ function Cabecalho() {
 
 function Capa() {
   const t = useT();
+  const mov = useMovimento();
   const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    if (reduzido || !raiz.current) return;
+    if (!mov || reduzido || !raiz.current) return;
+    const { gsap } = mov;
     const ctx = gsap.context(() => {
       // Cada plano anda numa velocidade: fundo devagar, celular mais rápido, galho na frente mais rápido ainda.
       const st = {
@@ -224,11 +259,7 @@ function Capa() {
         ease: 'none',
         scrollTrigger: st,
       });
-      // Entrada. Começa em 0.01, não em 0: o Chrome não conta como maior
-      // elemento (LCP) o que é desenhado com opacity 0, e aí o galho levava o
-      // posto do título segundos depois (auditoria 12/12, 10.24).
-      gsap.fromTo('[data-entra]', { y: 24, opacity: 0.01 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', stagger: 0.08 });
-      gsap.fromTo('[data-mouse="celular"] > .lpn-phone', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', delay: 0.25 });
+      // A entrada do texto e do celular é CSS (lpn-entra, no landingNova.css): não espera o GSAP.
     }, raiz);
 
     // Profundidade com o mouse (só computador): os planos se separam um pouco.
@@ -262,7 +293,7 @@ function Capa() {
       ctx.revert();
       if (fino) el.removeEventListener('pointermove', onMove);
     };
-  }, [reduzido]);
+  }, [mov, reduzido]);
 
   return (
     <section ref={raiz} className="lpn-hero" aria-labelledby="capa-titulo">
@@ -382,6 +413,7 @@ function Destaque({ texto }: { texto: string }) {
 
 function Manha() {
   const t = useT();
+  const mov = useMovimento();
   const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   const msgs = [
@@ -392,7 +424,8 @@ function Manha() {
   ];
 
   useLayoutEffect(() => {
-    if (reduzido || !raiz.current) return;
+    if (!mov || reduzido || !raiz.current) return;
+    const { gsap } = mov;
     const ctx = gsap.context(() => {
       // As mensagens chegam uma a uma, no ritmo da rolagem.
       gsap.fromTo(
@@ -414,7 +447,7 @@ function Manha() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [reduzido]);
+  }, [mov, reduzido]);
 
   return (
     <section ref={raiz} className="relative py-24 md:py-32" aria-labelledby="manha-titulo">
@@ -456,12 +489,14 @@ const EXTRAS = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
 
 function PorDentro() {
   const t = useT();
+  const mov = useMovimento();
   const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   const trilho = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (reduzido || !raiz.current || !trilho.current) return;
+    if (!mov || reduzido || !raiz.current || !trilho.current) return;
+    const { gsap } = mov;
     const mm = gsap.matchMedia();
     mm.add('(min-width: 1024px)', () => {
       const el = trilho.current!;
@@ -486,7 +521,7 @@ function PorDentro() {
       });
     });
     return () => mm.revert();
-  }, [reduzido]);
+  }, [mov, reduzido]);
 
   return (
     <section
@@ -551,11 +586,13 @@ function PorDentro() {
 
 function DoisLados() {
   const t = useT();
+  const mov = useMovimento();
   const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    if (reduzido || !raiz.current) return;
+    if (!mov || reduzido || !raiz.current) return;
+    const { gsap } = mov;
     const ctx = gsap.context(() => {
       // Os dois lados se revelam de fora para dentro, cada um vindo do seu canto.
       gsap.fromTo(
@@ -588,7 +625,7 @@ function DoisLados() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [reduzido]);
+  }, [mov, reduzido]);
 
   return (
     <section ref={raiz} className="py-24 md:py-32" aria-labelledby="lados-titulo">
@@ -638,15 +675,19 @@ type Ciclo = 'mensal' | 'semestral' | 'anual';
 function Planos() {
   const t = useT();
   const [ciclo, setCiclo] = useState<Ciclo>('anual');
-  const { data: planos = [], isLoading } = useQuery({
+  const secao = useRef<HTMLElement>(null);
+  const perto = usePerto(secao);
+  const { data: planos = [], isPending } = useQuery({
     queryKey: ['landing', 'planos'],
-    queryFn: () => subscriptionsRepo.listAtivos(),
+    queryFn: async () => (await repoPlanos()).listAtivos(),
     staleTime: 5 * 60 * 1000,
+    enabled: perto,
   });
   const { data: precos = [] } = useQuery({
     queryKey: ['landing', 'precosCiclo'],
-    queryFn: () => subscriptionsRepo.listPrecosCiclo(),
+    queryFn: async () => (await repoPlanos()).listPrecosCiclo(),
     staleTime: 5 * 60 * 1000,
+    enabled: perto,
   });
   const preco = (p: PlanoModel, c: Ciclo) => {
     const row = precos.find((x) => x.planoId === p.id && x.ciclo === c);
@@ -664,7 +705,7 @@ function Planos() {
   const destaque = planos.length > 2 ? Math.floor(planos.length / 2) : -1;
 
   return (
-    <section className="border-t border-divider pt-24 pb-24 md:pt-32 md:pb-32" aria-labelledby="planos-titulo">
+    <section ref={secao} className="border-t border-divider pt-24 pb-24 md:pt-32 md:pb-32" aria-labelledby="planos-titulo">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <div>
           <p className="lpn-kicker">{t('landingNova.planos.eyebrow')}</p>
@@ -705,7 +746,7 @@ function Planos() {
           </div>
         </div>
 
-        {isLoading ? (
+        {isPending ? (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="skeleton h-96" />
@@ -954,10 +995,12 @@ function Duvidas() {
 
 function Fecho() {
   const t = useT();
+  const mov = useMovimento();
   const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (reduzido || !raiz.current) return;
+    if (!mov || reduzido || !raiz.current) return;
+    const { gsap } = mov;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '[data-fecho-img]',
@@ -975,7 +1018,7 @@ function Fecho() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [reduzido]);
+  }, [mov, reduzido]);
   return (
     <section ref={raiz} className="relative isolate overflow-hidden" aria-labelledby="fecho-titulo">
       <img
@@ -1012,7 +1055,7 @@ function Rodape() {
     <footer className="bg-[#16261d] text-white/75">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[2fr_1fr_1fr] md:px-6">
         <div>
-          <img loading="lazy" src="/lembre_escrito.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto brightness-0 invert" />
+          <img loading="lazy" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto brightness-0 invert" />
           <p className="mt-4 max-w-[36ch] text-sm">{t('landingNova.footer.about')}</p>
           <div className="mt-5">
             <LanguageSwitcher />

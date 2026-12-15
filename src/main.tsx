@@ -5,7 +5,6 @@ import { AppToaster } from '@/components/feedback/AppToaster';
 import { ConfirmHost } from '@/components/dialogs/ConfirmDialog';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router } from '@/routes';
-import { useAuth } from '@/stores/auth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { CookieConsentBanner } from '@/components/common/CookieConsentBanner';
 import { queryClient } from '@/lib/queryClient';
@@ -13,6 +12,7 @@ import { captureError, initMonitoring } from '@/lib/monitoring';
 import { initAnalytics } from '@/lib/analytics';
 import { iniciarVitais } from '@/lib/vitais';
 import { idiomaPronto } from '@/i18n';
+import { iniciarSessao, iniciarSessaoDepois, rotaSemSessao } from '@/lib/sessao';
 import './index.css';
 import { LembreLoader } from '@/components/common/LembreLoader';
 
@@ -73,27 +73,20 @@ function Boot() {
     (async () => {
       // Dicionário do idioma salvo (inglês é baixado à parte) junto da sessão.
       const idioma = idiomaPronto();
-      try {
-        await useAuth.getState().initialize();
-        // Em modo multi-clínica, NÃO carregamos config aqui — ela depende de
-        // qual clínica está ativa. Os shells (UsuarioShell via slug,
-        // AdminShell/ProfissionalShell via auth.clinicaAtivaId) chamam
-        // `useAppConfig.loadConfig(clinicaId)` quando souberem qual clínica.
-        // Restauramos só a seleção persistida do cliente.
-        try {
-          const { useClinicSelection } = await import('@/stores/clinicSelection');
-          await useClinicSelection.getState().restoreFromStorage();
-        } catch (e) {
-          // Opcional: segue, mas fica registrado.
-          captureError(e, { onde: 'init.restaurarClinica' });
-        }
-      } catch (e) {
-        // Mesmo se a inicialização falhar, renderiza (guard manda p/ login): segue, mas fica registrado.
-        captureError(e, { onde: 'init.auth' });
-      } finally {
-        await idioma;
-        finish();
+      if (rotaSemSessao(window.location.pathname)) {
+        // Landing: desenha sem esperar a sessão nem o Supabase (auditoria 12/12, 10.26).
+        iniciarSessaoDepois();
+      } else {
+        // As outras telas esperam a sessão e os guardas/layouts, como sempre.
+        // iniciarSessao nunca rejeita; o import pode falhar (deploy novo) e o
+        // guard tenta de novo, recarregando a página.
+        await Promise.all([
+          iniciarSessao(),
+          import('@/routes/comSessao').catch((e) => captureError(e, { onde: 'init.guardas' })),
+        ]);
       }
+      await idioma;
+      finish();
     })();
     // Rede travada / sessão pendurada não podem prender o app no spinner.
     const t = setTimeout(finish, 8000);
