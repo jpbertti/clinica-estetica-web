@@ -76,6 +76,27 @@ clientes.forEach((c, i) => {
   }
 });
 
+// Avaliações dos atendimentos concluídos (aparecem na página da clínica).
+const COMENTARIOS = [
+  'Atendimento impecável, saí muito satisfeita.',
+  'Ambiente tranquilo e profissional atenciosa.',
+  'Gostei do resultado, voltarei com certeza.',
+  null,
+  'Pontual e cuidadosa do início ao fim.',
+];
+try {
+  sql(`INSERT INTO public.avaliacoes (agendamento_id, clinica_id, cliente_id, profissional_id, nota, comentario, criado_em)
+       SELECT a.id, a.clinica_id, a.cliente_id, a.profissional_id,
+              (ARRAY[5, 5, 4, 5, 4, 3])[1 + (row_number() OVER (ORDER BY a.data_hora) % 6)],
+              (ARRAY[${COMENTARIOS.map((c) => (c == null ? 'NULL' : lit(c))).join(', ')}]::text[])[1 + (row_number() OVER (ORDER BY a.data_hora) % ${COMENTARIOS.length})],
+              a.data_hora + interval '3 hours'
+         FROM public.agendamentos a
+        WHERE a.status = 'concluido' AND a.cliente_id IN (${clientes.map(lit).join(', ')})
+       ON CONFLICT (agendamento_id) DO NOTHING`);
+} catch (e) {
+  console.log(`avaliações puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -127,6 +148,9 @@ const CLIENTE = [
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-avaliacoes', '/historico-avaliacoes'],
   ['cliente-pedidos', '/pedidos-clinicas'],
+  ['cliente-clinica', `/c/${SLUG}`],
+  // A aba de avaliações abre com um toque, depois de carregar.
+  ['cliente-clinica-avaliacoes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Avaliações', exact: true }).click()],
 ];
 const PUBLICO = [['publico-cadastro-clinica', '/cadastro-clinica']];
 // Sem escolha de cookies salva: o aviso aparece (item 10.30).
@@ -165,9 +189,13 @@ async function entrar(page, email, senha) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 });
 }
 
-async function fotografar(page, pasta, nome, rota) {
+async function fotografar(page, pasta, nome, rota, acao) {
   await page.goto(`${BASE}${rota}`);
   await page.waitForLoadState('networkidle').catch(() => {});
+  if (acao) {
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse, .skeleton'), null, { timeout: 15_000 }).catch(() => {});
+    await acao(page);
+  }
   // Esqueletos e spinners somem antes do print.
   await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .animate-pulse'), null, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(600);
@@ -186,9 +214,9 @@ try {
       if (!comAviso) await ctx.addInitScript(() => localStorage.setItem('cookie_consent', 'rejected'));
       const page = await ctx.newPage();
       if (email) await entrar(page, email, senha);
-      for (const [nome, rota] of telas) {
+      for (const [nome, rota, acao] of telas) {
         try {
-          await fotografar(page, pasta, nome, rota);
+          await fotografar(page, pasta, nome, rota, acao);
           console.log(`ok ${rotulo} ${nome}`);
         } catch (e) {
           falhas += 1;

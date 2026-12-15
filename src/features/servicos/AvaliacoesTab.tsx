@@ -2,6 +2,8 @@ import { Star, User } from 'lucide-react';
 import type { EvaluationModel } from '@/types/models';
 import { COLOR_ACCENT } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { formatarNota } from '@/utils/clinicasLista';
+import type { ResumoNota } from './NotaClinica';
 
 function Stars({ nota }: { nota: number }) {
   return (
@@ -20,32 +22,44 @@ function Stars({ nota }: { nota: number }) {
 export function AvaliacoesTab({
   loading,
   avaliacoes,
+  resumo,
 }: {
   loading: boolean;
+  /** As mais recentes (a consulta traz no máximo 50). */
   avaliacoes: EvaluationModel[];
+  /** Média e total de todas, os mesmos números da lista de clínicas. */
+  resumo: ResumoNota | null;
 }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const media =
+  const calculada =
     avaliacoes.length > 0
       ? avaliacoes.reduce((acc, a) => acc + (a.nota ?? 0), 0) / avaliacoes.length
       : 0;
+  const temResumo = resumo != null && resumo.nota != null && resumo.avaliacoes > 0;
+  const media = temResumo ? (resumo.nota as number) : calculada;
+  const total = temResumo ? resumo.avaliacoes : avaliacoes.length;
 
   return (
     <section className="px-4 py-6 md:px-6 lg:px-8 lg:py-8">
       <h2 className="font-display text-2xl font-bold md:text-3xl text-primary">
         {t('appCliente.svcs.tabReviews')}
       </h2>
-      {avaliacoes.length > 0 && (
+      {total > 0 && (
         <div className="mt-2 flex items-center gap-2">
           <span className="font-display text-2xl font-bold text-primary">
-            {media.toFixed(1).replace('.', ',')}
+            {formatarNota(media, lang)}
           </span>
           <Stars nota={Math.round(media)} />
           <span className="text-sm text-ink-muted">
-            ({avaliacoes.length} {avaliacoes.length === 1 ? t('appCliente.svcs.reviewSingular') : t('appCliente.svcs.reviewPlural')})
+            ({total} {total === 1 ? t('appCliente.svcs.reviewSingular') : t('appCliente.svcs.reviewPlural')})
           </span>
         </div>
+      )}
+      {!loading && avaliacoes.length > 0 && total > avaliacoes.length && (
+        <p className="mt-1 text-xs text-ink-muted">
+          {t('appCliente.svcs.reviewsRecentes', { n: avaliacoes.length })}
+        </p>
       )}
 
       <div className="mt-6 space-y-3">

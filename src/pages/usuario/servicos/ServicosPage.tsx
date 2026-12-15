@@ -14,6 +14,7 @@ import { DetalhesTab } from '@/features/servicos/DetalhesTab';
 import { ProfissionaisTab } from '@/features/servicos/ProfissionaisTab';
 import { PacotesTab } from '@/features/servicos/PacotesTab';
 import { AvaliacoesTab } from '@/features/servicos/AvaliacoesTab';
+import { NotaClinica } from '@/features/servicos/NotaClinica';
 import { SearchResults } from '@/features/servicos/BuscaServicos';
 import { FilterModal } from '@/features/servicos/FiltroAvancado';
 
@@ -28,7 +29,7 @@ export default function ServicosPage() {
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
 
-  const { dados, loading, estado, dispatch, servicosFiltrados, advancedActive, onSearchChange } = useServicosPage({
+  const { dados, loading, resumo, estado, dispatch, servicosFiltrados, advancedActive, onSearchChange } = useServicosPage({
     clinicaId,
     initialCategory: initialState.initialCategory,
     initialServiceId: initialState.initialServiceId,
@@ -39,6 +40,12 @@ export default function ServicosPage() {
 
   // Rola até o serviço destacado depois de carregar.
   const targetServiceRef = useRef<HTMLButtonElement>(null);
+  const abasRef = useRef<HTMLDivElement>(null);
+  // A nota no topo leva à aba de avaliações, com as abas no alto da tela.
+  const abrirAvaliacoes = () => {
+    setActiveTab('avaliacoes');
+    abasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   useEffect(() => {
     if (!loading && highlightedId && targetServiceRef.current) {
       targetServiceRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -116,11 +123,14 @@ export default function ServicosPage() {
               </p>
             </div>
           )}
+
+          <NotaClinica resumo={resumo} onAbrir={abrirAvaliacoes} />
         </div>
 
         {/* Abas grudadas logo abaixo do topo do app (h-16) — trocam o conteúdo exibido abaixo */}
         <div
-          className="sticky top-16 z-10 border-b bg-bg border-accent/10"
+          ref={abasRef}
+          className="sticky top-16 z-10 scroll-mt-16 border-b bg-bg border-accent/10"
         >
           <nav className="no-scrollbar fade-x mx-auto flex max-w-3xl items-center justify-between gap-3 overflow-x-auto px-4 md:px-6">
             <TabItem label={t('appCliente.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
@@ -160,7 +170,7 @@ export default function ServicosPage() {
         )}
 
         {activeTab === 'avaliacoes' && (
-          <AvaliacoesTab loading={loading} avaliacoes={dados.avaliacoes} />
+          <AvaliacoesTab loading={loading} avaliacoes={dados.avaliacoes} resumo={resumo} />
         )}
 
         <div className="h-24" />
