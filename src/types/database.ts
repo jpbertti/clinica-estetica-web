@@ -1148,15 +1148,19 @@ export type Database = {
           categoria: string | null
           cliente_id: string | null
           clinica_id: string
+          comprovante_path: string | null
           criado_em: string
           criado_por: string | null
           data_pagamento: string | null
           data_vencimento: string
           descricao: string | null
+          despesa: boolean
           forma_pagamento: string | null
+          fornecedor: string | null
           id: string
           metadata: Json | null
           profissional_id: string | null
+          serie_id: string | null
           status_pagamento: string
           tipo_conta: string
           titulo: string
@@ -1168,15 +1172,19 @@ export type Database = {
           categoria?: string | null
           cliente_id?: string | null
           clinica_id: string
+          comprovante_path?: string | null
           criado_em?: string
           criado_por?: string | null
           data_pagamento?: string | null
           data_vencimento: string
           descricao?: string | null
+          despesa?: boolean
           forma_pagamento?: string | null
+          fornecedor?: string | null
           id?: string
           metadata?: Json | null
           profissional_id?: string | null
+          serie_id?: string | null
           status_pagamento?: string
           tipo_conta: string
           titulo: string
@@ -1187,15 +1195,19 @@ export type Database = {
           categoria?: string | null
           cliente_id?: string | null
           clinica_id?: string
+          comprovante_path?: string | null
           criado_em?: string
           criado_por?: string | null
           data_pagamento?: string | null
           data_vencimento?: string
           descricao?: string | null
+          despesa?: boolean
           forma_pagamento?: string | null
+          fornecedor?: string | null
           id?: string
           metadata?: Json | null
           profissional_id?: string | null
+          serie_id?: string | null
           status_pagamento?: string
           tipo_conta?: string
           titulo?: string
@@ -3732,6 +3744,50 @@ export type Database = {
       }
     }
     Functions: {
+      atualizar_despesa: {
+        Args: {
+          p_categoria: string
+          p_comprovante?: string | null
+          p_escopo?: string
+          p_forma?: string | null
+          p_fornecedor?: string | null
+          p_id: string
+          p_observacao?: string | null
+          p_titulo: string
+          p_valor: number
+          p_vencimento: string
+        }
+        Returns: undefined
+      }
+      criar_despesa: {
+        Args: {
+          p_categoria: string
+          p_clinica: string
+          p_comprovante?: string | null
+          p_forma?: string | null
+          p_fornecedor?: string | null
+          p_observacao?: string | null
+          p_vezes?: number
+          p_titulo: string
+          p_valor: number
+          p_vencimento: string
+        }
+        Returns: string
+      }
+      desfazer_pagamento_despesa: { Args: { p_id: string }; Returns: undefined }
+      excluir_despesa: {
+        Args: { p_escopo?: string; p_id: string }
+        Returns: string[]
+      }
+      pagar_despesa: {
+        Args: {
+          p_data: string | null
+          p_do_caixa?: boolean
+          p_forma: string
+          p_id: string
+        }
+        Returns: undefined
+      }
       agendamento_acao_token: {
         Args: { p_acao: string; p_token: string }
         Returns: Json

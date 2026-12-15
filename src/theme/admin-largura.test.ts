@@ -54,6 +54,8 @@ const TIPOS: Record<string, Tipo> = {
   'admin/dashboard/AdminDashboardDetalhePage.tsx': 'detalhe',
   'admin/dashboard/AdminDashboardPage.tsx': 'painel',
   'admin/financeiro/AdminCaixaHistoryPage.tsx': 'lista',
+  'admin/financeiro/AdminDespesaFormPage.tsx': 'formulario',
+  'admin/financeiro/AdminFinanceiroPage.tsx': 'lista',
   'admin/financeiro/AdminCaixaPage.tsx': 'painel',
   'admin/lembretes/AdminLembretesPage.tsx': 'lista',
   'admin/modelos/ModeloFichaEditorPage.tsx': 'formulario',
