@@ -421,11 +421,12 @@ Todo conteúdo que abre por cima da tela é um **modal centralizado**. O app nã
 
 ## Financeiro
 
-Tela `/admin/financeiro` (e `/profissional/financeiro` para quem tem a permissão `financeiro`). No PR A é só "contas a pagar"; as abas (Resumo, A receber, Comissões) entram nos PRs seguintes.
+Tela `/admin/financeiro` (e `/profissional/financeiro` para quem tem a permissão `financeiro`), com as abas **A pagar** e **A receber** (`Tabs`). As próximas (fluxo de caixa, resultado, comissões) entram nos PRs seguintes.
 
 - **Mês no topo:** setas dos dois lados e o nome do mês em Playfair. Embaixo, quatro cartões: total do mês, pago, a pagar e atrasado (vermelho quando há atraso). Dois por linha no celular, quatro no computador.
 - **Lista:** "Atrasadas" primeiro (a mais antiga no topo), depois "Despesas de <mês>", pendentes por vencimento e as pagas no fim. Cada linha: nome, "categoria · fornecedor", selo da situação (Atrasada em vermelho, Vence hoje em âmbar, A vencer neutro, Paga em verde), ícone de série e de comprovante, valor e o botão "Pagar". Tocar na linha abre a despesa.
 - **Pagar:** modal com a forma e a data (hoje ou antes). Em dinheiro, com caixa aberto e permissão de caixa, aparece "Sai do caixa aberto": aí a data some e o valor entra no caixa como saída.
+- **A receber:** total no topo e a lista do que as clientes devem: atendido sem pagamento (selo vermelho), resto depois do sinal (selo dourado, com "Sinal pago: R$ X") e pacote em aberto (âmbar). Os dados vêm de `financeiro_a_receber` (só com a permissão). "Receber" abre a ficha da cliente, onde o caixa recebe.
 - **Série:** salvar ou excluir uma despesa que repete pergunta "Só esta" ou "Esta e as próximas". As já pagas nunca mudam.
 
 ## Aviso de cookies
