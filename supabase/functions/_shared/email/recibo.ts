@@ -12,7 +12,7 @@ const FORMA: Record<string, string> = { pix: 'Pix', cartao_credito: 'Cartão de 
 export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Date = new Date()): Promise<PedidoEmail | null> {
   const { data: tx } = await svc
     .from('pagamentos_transacoes')
-    .select('id, clinica_id, agendamento_id, cliente_id, metodo, tipo, parcelas, valor')
+    .select('id, clinica_id, agendamento_id, pacote_contratado_id, cliente_id, metodo, tipo, parcelas, valor')
     .eq('id', txId)
     .maybeSingle();
   if (!tx) return null;
@@ -33,6 +33,7 @@ export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Dat
     ? await svc.from('servicos').select('nome').eq('id', ag.servico_id).maybeSingle()
     : { data: null };
   const nomeServico: string = servico?.nome ?? 'Atendimento';
+  const nomePacote = tx.pacote_contratado_id ? await tituloDoPacote(svc, tx.pacote_contratado_id) : null;
   const parcelas = Number(tx.parcelas ?? 1);
   const forma = FORMA[tx.metodo] ?? null;
 
@@ -42,7 +43,11 @@ export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Dat
     dados: {
       nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
       clinica: clinica.nome,
-      descricao: tx.tipo === 'sinal' ? `Sinal: ${nomeServico}` : nomeServico,
+      descricao: tx.pacote_contratado_id
+        ? `Pacote: ${nomePacote ?? 'pacote'}`
+        : tx.tipo === 'sinal'
+          ? `Sinal: ${nomeServico}`
+          : nomeServico,
       valor: Number(tx.valor ?? 0),
       pagoEm: agora.toISOString(),
       ...(forma ? { formaPagamento: parcelas > 1 ? `${forma} em ${parcelas}x` : forma } : {}),
@@ -50,4 +55,12 @@ export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Dat
     chave: `recibo:${tx.id}`,
     ...(emailValido(clinica.emailContato) ? { responderPara: clinica.emailContato } : {}),
   };
+}
+
+/** Nome do pacote do contrato (o modelo pode ter sido apagado). */
+async function tituloDoPacote(svc: SupabaseClient, contratoId: string): Promise<string | null> {
+  const { data: pc } = await svc.from('pacotes_contratados').select('template_id').eq('id', contratoId).maybeSingle();
+  if (!pc?.template_id) return null;
+  const { data: tpl } = await svc.from('pacotes_templates').select('titulo').eq('id', pc.template_id).maybeSingle();
+  return (tpl?.titulo as string | undefined) ?? null;
 }
