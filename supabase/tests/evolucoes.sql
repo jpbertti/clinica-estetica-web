@@ -343,7 +343,10 @@ SELECT pg_temp.ok('T11 o adendo não muda',
     pg_temp.erro(format($q$UPDATE public.evolucao_adendos SET texto = 'mudou' WHERE id = %L$q$, pg_temp.id('adendo'))) LIKE '%evolução já fechou%');
 SELECT pg_temp.ok('T12 o prazo e a cliente da evolução nunca mudam',
     pg_temp.erro(format($q$UPDATE public.evolucoes SET fecha_em = now() + interval '1 day' WHERE id = %L$q$, pg_temp.id('ev_admin'))) LIKE 'Confira a evolução%'
-    AND pg_temp.erro(format($q$UPDATE public.evolucoes SET cliente_id = %L WHERE id = %L$q$, pg_temp.id('p1'), pg_temp.id('ev_admin'))) LIKE 'Confira a evolução%');
+    AND pg_temp.erro(format($q$UPDATE public.evolucoes SET cliente_id = %L WHERE id = %L$q$, pg_temp.id('p1'), pg_temp.id('ev_admin'))) LIKE 'Confira a evolução%',
+    format('prazo: %s | cliente: %s',
+           pg_temp.erro(format($q$UPDATE public.evolucoes SET fecha_em = now() + interval '1 day' WHERE id = %L$q$, pg_temp.id('ev_admin'))),
+           pg_temp.erro(format($q$UPDATE public.evolucoes SET cliente_id = %L WHERE id = %L$q$, pg_temp.id('p1'), pg_temp.id('ev_admin')))));
 
 -- ---------------------------------------------------------------------------
 -- L. Busca por lote
