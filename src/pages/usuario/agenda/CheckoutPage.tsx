@@ -45,6 +45,11 @@ export default function CheckoutPage() {
   // Sem isso, segue o fluxo padrão de novo agendamento (tela de sucesso).
   const successTo = stateData.successTo;
   const clinicaId = stateData.clinicaId;
+  // Contrato de pacote: paga o valor todo, sem sinal nem recompensa.
+  const contratoId = stateData.contratoId;
+  const ehPacote = !!contratoId;
+  const alvoId = contratoId ?? appointmentId;
+  const campoAlvo = ehPacote ? 'pacote_contratado_id' : 'agendamento_id';
 
   // Config de pagamento da clínica (meios aceitos + sinal). Vem no state ou é
   // buscada via RPC público; fallback permissivo se indisponível.
@@ -58,7 +63,7 @@ export default function CheckoutPage() {
 
   const aceitaPix = cfg ? cfg.aceitaPix : true;
   const aceitaCartao = cfg ? cfg.aceitaCartao : true;
-  const permiteSinal = !!cfg?.permiteSinal;
+  const permiteSinal = !!cfg?.permiteSinal && !ehPacote;
   const pctSinal = Math.min(Math.max(cfg?.percentualSinal ?? 50, 1), 100);
 
   const [metodo, setMetodo] = useState<Metodo>('pix');
@@ -72,7 +77,7 @@ export default function CheckoutPage() {
   const [saldo, setSaldo] = useState(0);
   const [rewardId, setRewardId] = useState('');
   useEffect(() => {
-    if (!clinicaId || !userId) return;
+    if (!clinicaId || !userId || ehPacote) return;
     fidelidadeRepo
       .listRedeemable(clinicaId, userId)
       .then((r) => {
@@ -81,7 +86,7 @@ export default function CheckoutPage() {
         setSaldo(r.saldo);
       })
       .catch(() => {});
-  }, [clinicaId, userId, data?.serviceId]);
+  }, [clinicaId, userId, data?.serviceId, ehPacote]);
 
   // Ajusta o método default ao que a clínica aceita.
   useEffect(() => {
@@ -99,10 +104,10 @@ export default function CheckoutPage() {
   // Voltou ao checkout com um Pix (item 1.6) ou uma página de cartão (item
   // 2.14) de hoje: mostra o mesmo QR ou o mesmo link.
   useEffect(() => {
-    if (!gatewayAtivo || !appointmentId) return;
+    if (!gatewayAtivo || !alvoId) return;
     let ativo = true;
     (async () => {
-      const pix = await pagamentosRepo.pixPendente(appointmentId).catch(() => null);
+      const pix = await pagamentosRepo.pixPendente(alvoId, campoAlvo).catch(() => null);
       if (!ativo) return;
       if (pix) {
         setMetodo('pix');
@@ -110,7 +115,7 @@ export default function CheckoutPage() {
         setPixData({ transacaoId: pix.transacaoId, payload: pix.payload, qrBase64: pix.qrBase64 });
         return;
       }
-      const cartao = await pagamentosRepo.cartaoPendente(appointmentId).catch(() => null);
+      const cartao = await pagamentosRepo.cartaoPendente(alvoId, campoAlvo).catch(() => null);
       if (!ativo || !cartao) return;
       setMetodo('cartao_credito');
       setTipo(cartao.tipo);
@@ -120,12 +125,12 @@ export default function CheckoutPage() {
     return () => {
       ativo = false;
     };
-  }, [gatewayAtivo, appointmentId]);
+  }, [gatewayAtivo, alvoId, campoAlvo]);
 
   const goSuccess = (sinal: boolean) => {
-    toast.success(sinal ? t('checkout.depositPaid') : t('checkout.paymentApproved'));
+    toast.success(ehPacote ? t('checkout.pkgPaid') : sinal ? t('checkout.depositPaid') : t('checkout.paymentApproved'));
     if (successTo) {
-      navigate(successTo, { replace: true });
+      navigate(successTo, { replace: true, state: stateData.successState });
       return;
     }
     const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
@@ -181,7 +186,7 @@ export default function CheckoutPage() {
     return `${parcelas}${t('checkout.installmentOf')}${(valorACobrar / parcelas).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
   }, [metodo, parcelas, valorACobrar, t]);
 
-  if (!appointmentId || !data) {
+  if (!alvoId || !data) {
     return (
       <EmptyState
         className="min-h-[60dvh]"
@@ -214,7 +219,7 @@ export default function CheckoutPage() {
     }
     toast.error(t('checkout.unavailable'));
     if (successTo) {
-      navigate(successTo, { replace: true });
+      navigate(successTo, { replace: true, state: stateData.successState });
       return;
     }
     const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
@@ -232,23 +237,23 @@ export default function CheckoutPage() {
       if (!resgatou) return;
       resgatou = false;
       try {
-        await fidelidadeRepo.desfazerResgate(appointmentId);
+        if (appointmentId) await fidelidadeRepo.desfazerResgate(appointmentId);
       } catch (e) {
         // Fica aplicado; a próxima tentativa reaproveita o mesmo resgate: segue, mas fica registrado.
         captureError(e, { onde: 'checkout.desfazerResgate' });
       }
     };
     try {
-      if (rewardId && clinicaId && userId) {
+      if (rewardId && clinicaId && userId && appointmentId) {
         await fidelidadeRepo.resgatar(clinicaId, userId, rewardId, appointmentId);
         resgatou = true;
       }
 
       if (gatewayAtivo) {
         const res = await pagamentosRepo.processPayment({
-          appointmentId,
+          ...(ehPacote ? { contratoId } : { appointmentId }),
           metodo,
-          tipo,
+          tipo: ehPacote ? 'total' : tipo,
           parcelas: metodo === 'cartao_credito' ? parcelas : 1,
         });
 
@@ -295,13 +300,14 @@ export default function CheckoutPage() {
   };
 
   const noFluxo = /^\/c\/[^/]+\/checkout/.test(window.location.pathname);
+  const passosFluxo = ehPacote ? ['contratar', 'pagamento', 'sessoes'] : ['horario', 'confirmacao', 'pagamento'];
   const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('checkout.alreadyPaid') : t('checkout.payNow');
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
-        {noFluxo && <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />}
+        {noFluxo && <FlowSteps<string> passos={passosFluxo} atual="pagamento" />}
         <PageHeader back fit title={t('checkout.header')} className="mb-0" />
 
         <div className="space-y-8 py-6">

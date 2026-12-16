@@ -201,3 +201,17 @@ describe('promoções das clínicas da cliente', () => {
     expect(screen.getByText('1 de 3')).toBeInTheDocument();
   });
 });
+
+describe('selo do pagamento (registro do servidor)', () => {
+  it('"Pago (online)" quando o online cobriu o total; "Pago (parcial - 30%)" no sinal', async () => {
+    vi.spyOn(appointmentsRepo, 'getUpcoming').mockResolvedValue([
+      { ...base, id: 'o1', dataHora: em(1, 10), status: 'confirmado', servicoNome: 'Peeling', pago: true, valorTotal: 200, valorPagoOnline: 200 },
+      { ...base, id: 'o2', dataHora: em(2, 10), status: 'confirmado', servicoNome: 'Drenagem', pago: false, valorTotal: 200, valorPagoOnline: 60 },
+      { ...base, id: 'o3', dataHora: em(3, 10), status: 'confirmado', servicoNome: 'Massagem', pago: true, valorTotal: 200, valorPagoOnline: 0 },
+    ] as never);
+    abrir();
+    expect(await screen.findByText('Pago (online)')).toBeInTheDocument();
+    expect(screen.getByText('Pago (parcial - 30%)')).toBeInTheDocument();
+    expect(screen.getByText('Pago')).toBeInTheDocument();
+  });
+});

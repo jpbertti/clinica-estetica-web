@@ -156,3 +156,49 @@ describe('checkout', () => {
     expect(t.estado()).toEqual({ paid: false, sinal: false });
   });
 });
+
+describe('checkout do pacote (pagamento online do pacote)', () => {
+  const SESSOES = { pacote: { id: 'pk1' }, contratoId: 'ct1', sessaoNumero: 1, doFluxo: true, pagouOnline: true };
+  const abrirPacote = () =>
+    abrirTela(<CheckoutPage />, {
+      caminho: '/c/bella/checkout',
+      state: {
+        bookingData: { serviceName: 'Pacote Glow', priceValue: 600 },
+        contratoId: 'ct1',
+        clinicaId: 'c1',
+        payCfg: CFG,
+        successTo: '/c/bella/pacote-sessao-selecao',
+        successState: SESSOES,
+      },
+    });
+
+  it('cobra o contrato inteiro: sem sinal, sem recompensa e sem agendamento no pedido', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx9', pix: { payload: 'PIX-PACOTE', qrBase64: 'qr' } });
+    const t = abrirPacote();
+    expect(screen.queryByText('Sinal (30%)')).not.toBeInTheDocument();
+    expect(fid.listRedeemable).not.toHaveBeenCalled();
+    expect(total()).toContain('600,00');
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith({ contratoId: 'ct1', metodo: 'pix', tipo: 'total', parcelas: 1 });
+    expect(await screen.findByText('PIX-PACOTE')).toBeInTheDocument();
+  });
+
+  it('confirmado: "Pacote pago!" e segue para agendar as sessões com o pacote', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx9', pix: { payload: 'PIX-PACOTE', qrBase64: 'qr' } });
+    pag.getTransacaoStatus.mockResolvedValue('confirmado');
+    const t = abrirPacote();
+    await pagar(t);
+    await screen.findByText('PIX-PACOTE');
+    intervalos[0]();
+    await waitFor(() => expect(t.onde()).toBe('/c/bella/pacote-sessao-selecao'));
+    expect(t.estado()).toEqual(SESSOES);
+    expect(toast.success).toHaveBeenCalledWith('Pacote pago!');
+  });
+
+  it('volta à tela com um Pix de hoje do pacote: mostra o mesmo código', async () => {
+    pag.pixPendente.mockResolvedValue({ transacaoId: 'tx9', tipo: 'total', payload: 'PIX-DE-HOJE', qrBase64: 'qr' });
+    abrirPacote();
+    expect(await screen.findByText('PIX-DE-HOJE')).toBeInTheDocument();
+    expect(pag.pixPendente).toHaveBeenCalledWith('ct1', 'pacote_contratado_id');
+  });
+});

@@ -30,10 +30,14 @@ export type DadosCobranca = Pick<DadosAgendamento, 'serviceId' | 'serviceName' |
 export interface EstadoPagamento {
   bookingData?: DadosCobranca;
   appointmentId?: string;
+  /** Contrato de pacote (no lugar do agendamento): paga o valor todo. */
+  contratoId?: string;
   clinicaId?: string;
   payCfg?: PagamentoConfigPublico | null;
   /** Para onde ir depois de pagar (sem isso, a tela de sucesso). */
   successTo?: string;
+  /** State levado para o `successTo` (ex.: o pacote e a profissional, para agendar as sessões). */
+  successState?: unknown;
 }
 
 /** State da tela de sucesso do agendamento. */

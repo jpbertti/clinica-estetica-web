@@ -40,6 +40,8 @@ export default function PacoteSessaoSelecaoPage() {
     profissional?: ProfileModel;
     contratoId?: string;
     doFluxo?: boolean;
+    /** Pagou online na contratação: o fluxo teve o passo do pagamento. */
+    pagouOnline?: boolean;
   };
   const pacote = state?.pacote;
   const profissional = state?.profissional;
@@ -148,7 +150,12 @@ export default function PacoteSessaoSelecaoPage() {
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         {/* Passo 2 de 2 só logo depois de contratar; vindo de "Meus pacotes" não é fluxo. */}
-        {state?.doFluxo && <FlowSteps passos={PASSOS_PACOTE} atual="sessoes" />}
+        {state?.doFluxo && (
+          <FlowSteps<string>
+            passos={state.pagouOnline ? ['contratar', 'pagamento', 'sessoes'] : PASSOS_PACOTE}
+            atual="sessoes"
+          />
+        )}
         <PageHeader back fit title={t('appCliente.sess.title')} className="mb-0" />
 
         <div className="space-y-8 py-6">

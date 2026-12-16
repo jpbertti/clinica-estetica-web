@@ -313,6 +313,10 @@ export interface AppointmentModel {
   valorComissao?: number | null;
   /** Cliente cancelou depois de pagar: a clínica precisa reembolsar. */
   reembolsoPendente?: boolean;
+  /** Quanto entrou pelo pagamento online (só o servidor grava). */
+  valorPagoOnline?: number | null;
+  /** Sessão de um pacote pago online. */
+  pacotePagoOnline?: boolean;
 
   // Package info
   pacoteContratadoId?: string | null;
@@ -391,6 +395,10 @@ export interface PacoteContratadoModel {
   caixaId?: string | null;
   pago?: boolean;
   pagoEm?: string | null;
+  /** Pago pelo pagamento online (só o servidor grava). */
+  pagoOnline?: boolean;
+  /** Como a cliente escolheu pagar na contratação. */
+  pagamentoEscolha?: 'online' | 'clinica';
   formaPagamento?: string | null;
   parcelas?: number | null;
   dataExpiracao?: string | null;

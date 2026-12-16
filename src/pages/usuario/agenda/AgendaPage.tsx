@@ -30,6 +30,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { COLOR_INK } from '@/theme/tokens';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { horaMin } from '@/utils/format';
+import { seloAgendamento } from '@/utils/seloPagamento';
 import { humanizeError } from '@/lib/errors';
 
 const EMPTY_APPTS: AppointmentModel[] = [];
@@ -264,6 +265,8 @@ function LinhaAgendamento({
   const concluido = status === 'concluido';
   const cancelado = status === 'cancelado' || status === 'ausente' || status === 'no_show';
   const avaliado = !!a.evaluation;
+  // Selo lido do registro do servidor (valor pago online), não do "pago" da tela.
+  const selo = seloAgendamento(a);
   const titulo = a.sessaoNumero
     ? `${a.servicoNome ?? t('comum.servico')} · ${t('agendamentoDetalhe.session')} ${a.sessaoNumero}`
     : a.servicoNome ?? t('comum.servico');
@@ -321,16 +324,14 @@ function LinhaAgendamento({
           {a.pacoteNome && <LinhaInfo icone={<Package />} texto={a.pacoteNome} />}
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
-            {a.pago && !a.caixaId && (
-              <Selo className="bg-primary/10 text-primary">
+            {selo && (
+              <Selo className={selo.tipo === 'parcial' ? 'bg-soft-gold text-accent' : 'bg-primary/10 text-primary'}>
                 <BadgeCheck />
-                {t('agendamentoDetalhe.paid')}
-              </Selo>
-            )}
-            {!a.pago && a.pagamentoTipo === 'sinal' && (a.valorPago ?? 0) > 0 && (
-              <Selo className="bg-soft-gold text-accent">
-                <BadgeCheck />
-                {t('agendamentoDetalhe.depositPaid')}
+                {selo.tipo === 'online'
+                  ? t('agendamentoDetalhe.paidOnline')
+                  : selo.tipo === 'parcial'
+                    ? t('agendamentoDetalhe.paidPartial', { pct: selo.pct })
+                    : t('agendamentoDetalhe.paid')}
               </Selo>
             )}
           </span>

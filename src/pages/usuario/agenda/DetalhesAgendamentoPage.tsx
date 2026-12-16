@@ -32,6 +32,7 @@ import { perfilRepo } from '@/repositories/perfil';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { captureError } from '@/lib/monitoring';
 import { moeda, dataLonga, horaMin } from '@/utils/format';
+import { seloAgendamento } from '@/utils/seloPagamento';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
@@ -243,6 +244,8 @@ export default function DetalhesAgendamentoPage() {
   const canPayOnline =
     !isPaid && !sinalPago && !isCancelado && !isPacote && valorAPagar > 0 && !!payCfg?.ativo;
   const formaPaga = appointment.formaPagamento ? t(`formaPagamento.${appointment.formaPagamento}`) : null;
+  // Selo lido do registro do servidor (valor pago online), não do "pago" da tela.
+  const selo = seloAgendamento(appointment);
 
   const doCheckout = () => {
     navigate('/checkout', {
@@ -438,7 +441,15 @@ export default function DetalhesAgendamentoPage() {
                 {!isPacote && (
                   <div className="flex items-center justify-between gap-3">
                     <span className="eyebrow-sm">{t('agendamentoDetalhe.payment')}</span>
-                    {isPaid ? (
+                    {selo?.tipo === 'online' ? (
+                      <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
+                        {formaPaga ? `${t('agendamentoDetalhe.paidOnline')} · ${formaPaga}` : t('agendamentoDetalhe.paidOnline')}
+                      </Selo>
+                    ) : selo?.tipo === 'parcial' ? (
+                      <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
+                        {t('agendamentoDetalhe.paidPartial', { pct: selo.pct })}
+                      </Selo>
+                    ) : isPaid ? (
                       <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
                         {formaPaga ? `${t('agendamentoDetalhe.paid')} · ${formaPaga}` : t('agendamentoDetalhe.paid')}
                       </Selo>
