@@ -332,8 +332,9 @@ try {
 // Fotos antes e depois da Mariana (item 11.3, PR C: linha do tempo e comparar).
 // As "fotos" são gradientes com um rótulo, desenhados aqui: nada de pessoa real.
 let temFotos = false;
+// Fechado no finally: aberto, ele segura o processo até o timeout do job.
+const nav = await chromium.launch({ channel: 'chrome' });
 try {
-  const nav = await chromium.launch({ channel: 'chrome' });
   const pg = await nav.newPage({ viewport: { width: 600, height: 750 } });
   const desenhar = async (rotulo, de, para) => {
     await pg.setContent(`<body style="margin:0"><div style="width:600px;height:750px;display:flex;align-items:flex-end;
@@ -375,10 +376,11 @@ try {
            VALUES (${lit(sessao)}, ${lit(momento)}, ${lit(caminho)}, ${i})`);
     }
   }
-  await nav.close();
   temFotos = true;
 } catch (e) {
   console.log(`fotos puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+} finally {
+  await nav.close();
 }
 
 const ADMIN = [

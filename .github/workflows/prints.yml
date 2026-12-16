@@ -39,8 +39,9 @@ jobs:
         with:
           version: 3.6.0
 
-      - name: Supabase local (banco e Auth)
-        run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+      # Storage ligado: as fotos antes e depois dos prints (item 11.3) sobem para o bucket privado.
+      - name: Supabase local (banco, Auth e Storage)
+        run: supabase start -x studio,imgproxy,inbucket,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: Seed demo
         run: |
