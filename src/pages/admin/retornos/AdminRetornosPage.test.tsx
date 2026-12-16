@@ -123,8 +123,7 @@ describe('retornos do mês', () => {
     await t.user.click(within(await cartao('Ana Souza')).getByRole('button', { name: 'WhatsApp' }));
     const modal = await screen.findByRole('dialog');
     const texto = (within(modal).getByLabelText('Mensagem') as HTMLTextAreaElement).value;
-    expect(texto).toContain('Oi, Ana!');
-    expect(texto).toContain('Limpeza de pele na Clínica Exemplo');
+    expect(texto).toMatch(/^Clínica Exemplo: oi, Ana! Já está na hora do retorno de Limpeza de pele\./);
     expect(texto).toContain('/c/clinica-exemplo/servico-detalhes?id=s1');
     await t.user.click(within(modal).getByRole('button', { name: 'Abrir o WhatsApp' }));
     expect(abrirJanela.mock.calls[0][0]).toContain('?text=');
@@ -156,7 +155,7 @@ describe('clientes sumidas', () => {
     const t = abrir('/admin/retornos?aba=sumidas');
     await t.user.click(within(await cartao('Carla Dias')).getByRole('button', { name: 'Enviar pelo app' }));
     const modal = await screen.findByRole('dialog');
-    expect(within(modal).getByText(/Sentimos sua falta na Clínica Exemplo/)).toBeInTheDocument();
+    expect(within(modal).getByText(/^Clínica Exemplo: oi, Carla! Sentimos sua falta\./)).toBeInTheDocument();
     await t.user.click(within(modal).getByRole('button', { name: 'Enviar' }));
     await waitFor(() => expect(sb.de('rpc:contatar_cliente_retorno')).toHaveLength(1));
     expect(arg(sb.de('rpc:contatar_cliente_retorno')[0], 'rpc')).toMatchObject({ p_tipo: 'sumida', p_agendamento: 'ult9', p_canal: 'app' });

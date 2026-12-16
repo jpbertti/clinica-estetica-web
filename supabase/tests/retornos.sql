@@ -283,6 +283,11 @@ SELECT pg_temp.ok('K2 pelo app: notificação "Sentimos sua falta" e o e-mail',
     EXISTS (SELECT 1 FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
                                                AND titulo = 'Sentimos sua falta' AND metadata->>'link' = '/c/bella-estetica')
     AND pg_temp.emails(pg_temp.id('kA')) = 1);
+SELECT pg_temp.ok('K2b texto padrão neutro: a clínica na frente, sem "na <clínica>"',
+    (SELECT mensagem FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
+      ORDER BY criado_em DESC LIMIT 1) LIKE '%: oi, %! Sentimos sua falta. Que tal marcar um horário?%',
+    (SELECT mensagem FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
+      ORDER BY criado_em DESC LIMIT 1));
 
 SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT pg_temp.ok('K3 pelo app de novo em menos de 30 dias: recusado',
