@@ -229,7 +229,7 @@ SELECT pg_temp.ok('A2 não avisa atrasado há mais de 3 dias, quem já marcou ne
     pg_temp.avisos('agB') = 0 AND pg_temp.avisos('agC') = 0 AND pg_temp.avisos('agD2') = 0);
 INSERT INTO _ctx SELECT 'avA', id FROM public.retornos_contatos WHERE agendamento_id = pg_temp.id('agA');
 SELECT pg_temp.ok('A3 notificação no app com o texto da clínica preenchido e o link do serviço',
-    (SELECT titulo = 'Hora do retorno' AND tipo = 'retorno' AND mensagem LIKE 'Oi, Cliente!%'
+    (SELECT titulo = 'Hora do retorno' AND tipo = 'retorno' AND mensagem LIKE '%: oi, Cliente! Já está na hora do retorno de %'
             AND position('{{' IN mensagem) = 0
             AND metadata->>'link' = '/c/bella-estetica/servico-detalhes?id=' || pg_temp.id('s1')
        FROM public.notificacoes WHERE user_id = pg_temp.id('cliA') AND tipo = 'retorno'));
