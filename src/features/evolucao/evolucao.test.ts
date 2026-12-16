@@ -5,7 +5,12 @@ import {
   editavel,
   evolucaoPendente,
   lerQuantidade,
+  lerMapa,
+  moverPonto,
+  novoPonto,
   paraSalvar,
+  somaPorProduto,
+  type PontoMapa,
   podeTerEvolucao,
   produtoVazio,
   validadeVencida,
@@ -92,6 +97,8 @@ describe('paraSalvar', () => {
         { produto: 'Toxina 100U', lote: 'C3456A', validade: '2027-08-31', quantidade: 24, unidade: 'U' },
         { produto: 'Anestésico', lote: null, validade: null, quantidade: null, unidade: null },
       ],
+      // Sem mapa: lista vazia (o banco grava [] e não guarda o mapa anterior).
+      p_mapa: [],
     });
   });
 });
@@ -111,5 +118,79 @@ describe('quando o atendimento aceita evolução', () => {
     expect(evolucaoPendente({ status: 'concluido' }, com, 'b')).toBe(true);
     expect(evolucaoPendente({ status: 'concluido' }, com, 'a')).toBe(false);
     expect(evolucaoPendente({ status: 'confirmado' }, com, 'b')).toBe(false);
+  });
+});
+
+describe('mapa de aplicação', () => {
+  const toxina = { produto: 'Toxina 100U', lote: 'C3456A', validade: '', quantidade: '24', unidade: 'U' as const };
+  const ponto = (over: Partial<PontoMapa> = {}): PontoMapa => ({
+    vista: 'rosto',
+    x: 50,
+    y: 20,
+    produto: 'Toxina 100U',
+    quantidade: '4',
+    unidade: 'U',
+    ...over,
+  });
+
+  it('vai para o banco com x e y de uma casa e a quantidade como número', () => {
+    const args = paraSalvar('ag1', {
+      ...form({ produtos: [toxina] }),
+      areas: [],
+      parametros: [],
+      mapa: [ponto({ x: 33.333, y: 12.06, produto: ' Toxina 100U ', quantidade: '2,5' }), ponto({ quantidade: '', unidade: '' })],
+    });
+    expect(args.p_mapa).toEqual([
+      { vista: 'rosto', x: 33.3, y: 12.1, produto: 'Toxina 100U', quantidade: 2.5, unidade: 'U' },
+      { vista: 'rosto', x: 50, y: 20, produto: 'Toxina 100U', quantidade: null, unidade: null },
+    ]);
+  });
+
+  it('confere o produto e a quantidade de cada ponto', () => {
+    const base = form({ produtos: [toxina] });
+    expect(conferir({ ...base, mapa: [ponto()] })).toBeNull();
+    expect(conferir({ ...base, mapa: [ponto({ produto: '' })] })).toEqual({ erro: 'mapaSemProduto' });
+    expect(conferir({ ...base, mapa: [ponto({ produto: 'Ácido hialurônico' })] })).toEqual({ erro: 'mapaProdutoFora' });
+    expect(conferir({ ...base, mapa: [ponto({ quantidade: '-1' })] })).toEqual({ erro: 'mapaQuantidade' });
+    expect(conferir({ ...base, mapa: Array.from({ length: 201 }, () => ponto()) })).toEqual({ erro: 'muitosPontos' });
+  });
+
+  it('o ponto novo repete o produto e a dose do último; sem ponto, usa o primeiro produto', () => {
+    const acido = { ...toxina, produto: 'Ácido hialurônico', unidade: 'ml' as const };
+    expect(novoPonto('rosto', 10, 20, [], [produtoVazio(), toxina, acido])).toEqual(
+      ponto({ x: 10, y: 20, quantidade: '' }),
+    );
+    expect(novoPonto('corpo_frente', 101, -3, [ponto({ produto: 'Ácido hialurônico', quantidade: '0,5', unidade: 'ml' })], [toxina, acido])).toEqual({
+      vista: 'corpo_frente',
+      x: 100,
+      y: 0,
+      produto: 'Ácido hialurônico',
+      quantidade: '0,5',
+      unidade: 'ml',
+    });
+  });
+
+  it('as setas movem o ponto sem sair do desenho', () => {
+    expect(moverPonto(ponto({ x: 99.5 }), 1, -0.5)).toMatchObject({ x: 100, y: 19.5 });
+  });
+
+  it('soma por produto e unidade, contando os pontos', () => {
+    expect(
+      somaPorProduto([ponto(), ponto({ quantidade: '2,5' }), ponto({ quantidade: '' }), ponto({ produto: 'Ácido', quantidade: '', unidade: 'ml' })]),
+    ).toEqual([
+      { produto: 'Toxina 100U', unidade: 'U', total: 6.5, pontos: 3 },
+      { produto: 'Ácido', unidade: 'ml', total: null, pontos: 1 },
+    ]);
+  });
+
+  it('lê o que veio do banco e deixa de fora ponto mal formado', () => {
+    expect(
+      lerMapa([
+        { vista: 'rosto', x: 50, y: 20, produto: 'Toxina 100U', quantidade: 4, unidade: 'U' },
+        { vista: 'mao', x: 1, y: 1 },
+        { vista: 'rosto', x: '1', y: 1 },
+      ]),
+    ).toEqual([ponto()]);
+    expect(lerMapa(null)).toEqual([]);
   });
 });
