@@ -1,6 +1,9 @@
 // Notificação de retorno (12.1 e 12.2): o botão Agendar só segue links da área
 // da cliente (a clínica ou um serviço dela), nunca um endereço qualquer.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
 import type { NotificationModel } from '@/types/models';
 import { linkDaNotificacao } from './UserNotificationsModal';
 
