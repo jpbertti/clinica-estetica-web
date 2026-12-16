@@ -241,14 +241,17 @@ try {
   console.log(`comissão pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
-// Retornos (12.1 e 12.2): os serviços pedem retorno em 30 dias e cinco
+// Retornos (12.1 e 12.2): o primeiro serviço pede retorno em 30 dias e cinco
 // clientes fictícias só têm atendimentos antigos: duas com o retorno atrasado,
-// uma vencendo nesta semana e duas sumidas (75 e 100 dias). Uma já recebeu o
-// aviso automático.
+// uma vencendo nesta semana e duas sumidas (75 e 100 dias, num serviço sem
+// retorno: quem tem retorno atrasado fica só na aba Retornos). Uma já recebeu
+// o aviso automático.
 try {
-  sql(`UPDATE public.servicos SET retorno_dias = 30 WHERE clinica_id = ${lit(clinica)} AND ativo`);
-  const [s, p] = servicos[0].split('|');
-  for (const [nome, dias] of [['Renata Alves', -40], ['Fernanda Lima', -33], ['Patrícia Gomes', -26], ['Tatiane Reis', -75], ['Sandra Moura', -100]]) {
+  const [sRet, pRet] = servicos[0].split('|');
+  const [sSem, pSem] = (servicos.find((x) => x.split('|')[0] !== sRet) ?? servicos[0]).split('|');
+  sql(`UPDATE public.servicos SET retorno_dias = 30 WHERE id = ${lit(sRet)}`);
+  for (const [nome, dias, sumida] of [['Renata Alves', -40], ['Fernanda Lima', -33], ['Patrícia Gomes', -26], ['Tatiane Reis', -75, true], ['Sandra Moura', -100, true]]) {
+    const [s, p] = sumida ? [sSem, pSem] : [sRet, pRet];
     const c = await novaCliente(nome);
     const ag = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
        SELECT ${lit(clinica)}, ${lit(c)}, ${lit(p)}, s.id,
