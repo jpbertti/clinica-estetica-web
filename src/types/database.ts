@@ -1629,6 +1629,7 @@ export type Database = {
           fecha_em: string
           id: string
           intercorrencias: string | null
+          mapa: Json
           orientacoes: string | null
           parametros: Json
           procedimento: string | null
@@ -1649,6 +1650,7 @@ export type Database = {
           fecha_em?: string
           id?: string
           intercorrencias?: string | null
+          mapa?: Json
           orientacoes?: string | null
           parametros?: Json
           procedimento?: string | null
@@ -1668,6 +1670,7 @@ export type Database = {
           fecha_em?: string
           id?: string
           intercorrencias?: string | null
+          mapa?: Json
           orientacoes?: string | null
           parametros?: Json
           procedimento?: string | null
@@ -4712,6 +4715,7 @@ export type Database = {
           p_agendamento: string
           p_areas?: string[]
           p_intercorrencias?: string
+          p_mapa?: Json
           p_orientacoes?: string
           p_parametros?: Json
           p_procedimento?: string

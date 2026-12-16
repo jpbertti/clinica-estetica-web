@@ -31,8 +31,10 @@ import {
   validadeVencida,
   type Evolucao,
   type ParametroEvolucao,
+  type PontoMapa,
   type ProdutoEvolucao,
 } from '@/features/evolucao/evolucao';
+import { MapaAplicacao } from '@/features/evolucao/MapaAplicacao';
 import type { ProdutoRecente } from '@/repositories/evolucoes';
 import { LeituraEvolucao } from '@/features/evolucao/LeituraEvolucao';
 
@@ -43,6 +45,7 @@ interface Form {
   intercorrencias: string;
   orientacoes: string;
   produtos: ProdutoEvolucao[];
+  mapa: PontoMapa[];
 }
 
 const formDe = (ev: Evolucao | null, parametros: ParametroEvolucao[]): Form => ({
@@ -52,6 +55,7 @@ const formDe = (ev: Evolucao | null, parametros: ParametroEvolucao[]): Form => (
   intercorrencias: ev?.intercorrencias ?? '',
   orientacoes: ev?.orientacoes ?? '',
   produtos: ev?.produtos.length ? ev.produtos : [produtoVazio()],
+  mapa: ev?.mapa ?? [],
 });
 
 export default function EvolucaoPage() {
@@ -382,6 +386,8 @@ function FormularioEvolucao({
           </Button>
         )}
       </Card>
+
+      <MapaAplicacao mapa={form.mapa} onChange={(mapa) => muda('mapa', mapa)} produtos={form.produtos} />
 
       <Card className="space-y-3">
         <h2 className="font-display text-lg text-primary">{t('evolucao.parametros')}</h2>

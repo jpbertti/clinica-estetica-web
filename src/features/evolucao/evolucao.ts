@@ -40,6 +40,27 @@ export interface ParametroEvolucao {
   valor: string;
 }
 
+/** Desenhos do mapa de aplicação (item 11.3, PR D). */
+export const VISTAS = ['rosto', 'corpo_frente', 'corpo_costas'] as const;
+export type Vista = (typeof VISTAS)[number];
+export const LIMITE_PONTOS = 200;
+/** Tamanho de cada desenho (viewBox); os pontos ficam em % dele. */
+export const CAIXA: Record<Vista, { largura: number; altura: number }> = {
+  rosto: { largura: 200, altura: 240 },
+  corpo_frente: { largura: 200, altura: 420 },
+  corpo_costas: { largura: 200, altura: 420 },
+};
+
+/** Ponto do mapa: x e y em % do desenho (0 a 100). */
+export interface PontoMapa {
+  vista: Vista;
+  x: number;
+  y: number;
+  produto: string;
+  quantidade: string; // como digitado ('4', '0,5') ou ''
+  unidade: Unidade | '';
+}
+
 export interface Adendo {
   id: string;
   texto: string;
@@ -62,6 +83,7 @@ export interface Evolucao {
   intercorrencias: string | null;
   orientacoes: string | null;
   produtos: ProdutoEvolucao[];
+  mapa: PontoMapa[];
   adendos: Adendo[];
   criadoEm: string;
   fechaEm: string;
@@ -99,7 +121,15 @@ export function lerQuantidade(q: string): number | null {
   return /^\d+(\.\d+)?$/.test(limpo) ? Number(limpo) : Number.NaN;
 }
 
-export type ErroEvolucao = 'produtoSemNome' | 'quantidadeInvalida' | 'muitosProdutos' | 'textoLongo';
+export type ErroEvolucao =
+  | 'produtoSemNome'
+  | 'quantidadeInvalida'
+  | 'muitosProdutos'
+  | 'textoLongo'
+  | 'mapaSemProduto'
+  | 'mapaProdutoFora'
+  | 'mapaQuantidade'
+  | 'muitosPontos';
 
 /** Confere o que o banco também confere, para a mensagem sair na linha certa. */
 export function conferir(f: {
@@ -107,6 +137,7 @@ export function conferir(f: {
   intercorrencias: string;
   orientacoes: string;
   produtos: ProdutoEvolucao[];
+  mapa?: PontoMapa[];
 }): { erro: ErroEvolucao; linha?: number } | null {
   if ([f.procedimento, f.intercorrencias, f.orientacoes].some((x) => x.length > LIMITES.texto)) {
     return { erro: 'textoLongo' };
@@ -118,6 +149,16 @@ export function conferir(f: {
     if (!p.produto.trim()) return { erro: 'produtoSemNome', linha: i };
     const q = lerQuantidade(p.quantidade);
     if (q !== null && (Number.isNaN(q) || q <= 0 || q > 99999)) return { erro: 'quantidadeInvalida', linha: i };
+  }
+  // Mapa: o banco só aceita ponto com um dos produtos da lista.
+  const mapa = f.mapa ?? [];
+  if (mapa.length > LIMITE_PONTOS) return { erro: 'muitosPontos' };
+  const nomes = new Set(usados.map((p) => p.produto.trim()));
+  for (const ponto of mapa) {
+    if (!ponto.produto.trim()) return { erro: 'mapaSemProduto' };
+    if (!nomes.has(ponto.produto.trim())) return { erro: 'mapaProdutoFora' };
+    const q = lerQuantidade(ponto.quantidade);
+    if (q !== null && (Number.isNaN(q) || q <= 0 || q > 99999)) return { erro: 'mapaQuantidade' };
   }
   return null;
 }
@@ -134,6 +175,7 @@ export function paraSalvar(agendamentoId: string, f: {
   intercorrencias: string;
   orientacoes: string;
   produtos: ProdutoEvolucao[];
+  mapa?: PontoMapa[];
 }) {
   return {
     p_agendamento: agendamentoId,
@@ -151,7 +193,74 @@ export function paraSalvar(agendamentoId: string, f: {
       quantidade: lerQuantidade(p.quantidade),
       unidade: p.unidade || null,
     })),
+    p_mapa: (f.mapa ?? []).map((m) => ({
+      vista: m.vista,
+      x: Math.round(m.x * 10) / 10,
+      y: Math.round(m.y * 10) / 10,
+      produto: m.produto.trim(),
+      quantidade: lerQuantidade(m.quantidade),
+      unidade: m.unidade || null,
+    })),
   };
+}
+
+/** Lê o mapa gravado (jsonb); ponto mal formado fica de fora. */
+export function lerMapa(j: unknown): PontoMapa[] {
+  if (!Array.isArray(j)) return [];
+  return j.flatMap((m) => {
+    if (!m || typeof m !== 'object') return [];
+    const r = m as Record<string, unknown>;
+    if (!(VISTAS as readonly string[]).includes(r.vista as string) || typeof r.x !== 'number' || typeof r.y !== 'number') return [];
+    return [
+      {
+        vista: r.vista as Vista,
+        x: r.x,
+        y: r.y,
+        produto: typeof r.produto === 'string' ? r.produto : '',
+        quantidade: typeof r.quantidade === 'number' ? quantidadeTexto(r.quantidade) : '',
+        unidade: (UNIDADES as readonly string[]).includes(r.unidade as string) ? (r.unidade as Unidade) : '',
+      },
+    ];
+  });
+}
+
+/** Ponto novo no lugar tocado, com o produto (e a unidade) do último ponto ou do primeiro da lista. */
+export function novoPonto(vista: Vista, x: number, y: number, mapa: PontoMapa[], produtos: ProdutoEvolucao[]): PontoMapa {
+  const usados = produtos.filter((p) => p.produto.trim());
+  const ultimo = mapa[mapa.length - 1];
+  const base = (ultimo && usados.find((p) => p.produto.trim() === ultimo.produto.trim())) || usados[0];
+  const limitar = (v: number) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
+  return {
+    vista,
+    x: limitar(x),
+    y: limitar(y),
+    produto: base?.produto.trim() ?? '',
+    quantidade: ultimo && base && ultimo.produto.trim() === base.produto.trim() ? ultimo.quantidade : '',
+    unidade: base?.unidade ?? '',
+  };
+}
+
+/** Move o ponto pelo teclado, sem sair do desenho. */
+export const moverPonto = (p: PontoMapa, dx: number, dy: number): PontoMapa => ({
+  ...p,
+  x: Math.min(100, Math.max(0, Math.round((p.x + dx) * 10) / 10)),
+  y: Math.min(100, Math.max(0, Math.round((p.y + dy) * 10) / 10)),
+});
+
+/** Soma das quantidades por produto e unidade, na ordem em que aparecem. */
+export function somaPorProduto(mapa: PontoMapa[]): { produto: string; unidade: Unidade | ''; total: number | null; pontos: number }[] {
+  const grupos = new Map<string, { produto: string; unidade: Unidade | ''; total: number | null; pontos: number }>();
+  for (const m of mapa) {
+    const produto = m.produto.trim();
+    if (!produto) continue;
+    const chave = `${produto}|${m.unidade}`;
+    const g = grupos.get(chave) ?? { produto, unidade: m.unidade, total: null, pontos: 0 };
+    g.pontos += 1;
+    const q = lerQuantidade(m.quantidade);
+    if (q !== null && !Number.isNaN(q)) g.total = Math.round(((g.total ?? 0) + q) * 100) / 100;
+    grupos.set(chave, g);
+  }
+  return [...grupos.values()];
 }
 
 /** Quantidade para mostrar: 24 → '24', 1.5 → '1,5'. */

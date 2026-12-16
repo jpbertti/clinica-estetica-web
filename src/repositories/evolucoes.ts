@@ -7,6 +7,7 @@ import { unwrap } from '@/lib/appError';
 import type { Json } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
 import {
+  lerMapa,
   quantidadeTexto,
   UNIDADES,
   type Evolucao,
@@ -67,6 +68,7 @@ const mapRow = (r: Linha): Evolucao => ({
   intercorrencias: r.intercorrencias,
   orientacoes: r.orientacoes,
   produtos: [...(r.produtos ?? [])].sort((a, b) => a.ordem - b.ordem).map(lerProduto),
+  mapa: lerMapa(r.mapa),
   adendos: [...(r.adendos ?? [])]
     .sort((a, b) => a.criado_em.localeCompare(b.criado_em))
     .map((a) => ({ id: a.id, texto: a.texto, autorNome: a.autor?.nome_completo ?? null, criadoEm: a.criado_em })),
@@ -180,7 +182,12 @@ export const evolucoesRepo = {
 
   async salvar(agendamentoId: string, form: Parameters<typeof paraSalvar>[1]): Promise<string> {
     const args = paraSalvar(agendamentoId, form);
-    return unwrap(supabase.rpc('salvar_evolucao', { ...args, p_parametros: args.p_parametros as Json, p_produtos: args.p_produtos as Json }));
+    return unwrap(supabase.rpc('salvar_evolucao', {
+      ...args,
+      p_parametros: args.p_parametros as Json,
+      p_produtos: args.p_produtos as Json,
+      p_mapa: args.p_mapa as Json,
+    }));
   },
 
   async adicionarAdendo(evolucaoId: string, texto: string): Promise<string> {
