@@ -495,7 +495,7 @@ RETURNS TABLE (
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
-    SELECT e.id, e.clinica_id, c.nome, e.agendamento_id, e.data_atendimento, pr.nome_completo,
+    SELECT e.id, e.clinica_id, c.nome_comercial, e.agendamento_id, e.data_atendimento, pr.nome_completo,
            e.servico_nome, e.procedimento, e.areas, e.intercorrencias, e.orientacoes,
            COALESCE((SELECT jsonb_agg(jsonb_build_object(
                         'produto', p.produto, 'lote', p.lote, 'validade', p.validade,
