@@ -50,6 +50,22 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     pagoEm: '2026-12-15T18:40:00Z',
     formaPagamento: 'Pix',
   },
+  retorno_procedimento: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    servico: 'Toxina botulínica',
+    feitoEm: '2026-08-18T17:00:00Z',
+    retornoDias: 120,
+    linkAgendar: 'https://lembre.app.br/c/espaco-bella/servico-detalhes?id=srv-1',
+    linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+  },
+  sentimos_sua_falta: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    ultimaVisita: '2026-09-02T17:00:00Z',
+    linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+    linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+  },
   fatura_assinatura: {
     nome: 'Ana',
     clinica: 'Espaço Bella',
@@ -175,8 +191,40 @@ describe('modelos de e-mail', () => {
     );
   });
 
+  it('retorno: o serviço, quando foi feito, o prazo, o botão de agendar e o link de parar no rodapé', () => {
+    const email = montarEmail('retorno_procedimento', EXEMPLOS.retorno_procedimento);
+    expect(email.assunto).toBe('Hora do retorno: Toxina botulínica');
+    expect(email.texto).toContain(
+      'Olá, Carla! Você fez Toxina botulínica em 18/08/2026, e o retorno recomendado pela clínica é em 120 dias.',
+    );
+    expect(email.texto).toContain('Agendar o retorno: https://lembre.app.br/c/espaco-bella/servico-detalhes?id=srv-1');
+    expect(email.texto).toContain('Parar de receber os avisos de retorno: https://lembre.app.br/retorno/parar/tok-1');
+    expect(email.html).toContain('<a href="https://lembre.app.br/retorno/parar/tok-1"');
+    expect(publico('retorno_procedimento')).toBe('cliente');
+  });
+
+  it('sentimos sua falta: a última visita, agendar e o link de parar', () => {
+    const email = montarEmail('sentimos_sua_falta', EXEMPLOS.sentimos_sua_falta);
+    expect(email.assunto).toBe('Sentimos sua falta: Espaço Bella');
+    expect(email.texto).toContain('a sua última visita foi em 02/09/2026');
+    expect(email.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
+    expect(email.texto).toContain('Parar de receber estes avisos: https://lembre.app.br/retorno/parar/tok-1');
+  });
+
+  it('sem descadastro, o rodapé não ganha link', () => {
+    const { html } = montarEmail('recibo', EXEMPLOS.recibo);
+    expect(html).not.toContain('Parar de receber');
+  });
+
   it('e-mails separados: clientes (agendamento e recibo) e clínicas (conta e mensalidade do Lembrê)', () => {
-    expect([...MODELOS_CLIENTES]).toEqual(['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo']);
+    expect([...MODELOS_CLIENTES]).toEqual([
+      'boas_vindas_conta',
+      'boas_vindas_cliente',
+      'agendamento_confirmado',
+      'recibo',
+      'retorno_procedimento',
+      'sentimos_sua_falta',
+    ]);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
     // O convite vai para quem entra na equipe, não para quem administra.
