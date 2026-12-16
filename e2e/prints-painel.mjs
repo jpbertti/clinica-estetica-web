@@ -267,6 +267,23 @@ try {
   console.log(`retornos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Lado da cliente (PR C): o aviso de retorno na notificação da Mariana, o link
+// do serviço e o token da página "parar de receber".
+let tokenRetorno = '';
+let servicoRetorno = '';
+try {
+  servicoRetorno = servicos[0].split('|')[0];
+  tokenRetorno = sql(`SELECT retorno_token FROM public.clinica_clientes WHERE clinica_id = ${lit(clinica)} AND cliente_id = ${lit(cliente)}`);
+  sql(`INSERT INTO public.notificacoes (user_id, clinica_id, titulo, mensagem, tipo, metadata)
+       SELECT ${lit(cliente)}, ${lit(clinica)}, 'Hora do retorno',
+              c.nome_comercial || ': oi, Mariana! Já está na hora do retorno de ' || s.nome || '. Quer agendar?', 'retorno',
+              jsonb_build_object('link', '/c/${SLUG}/servico-detalhes?id=' || s.id, 'url', '/c/${SLUG}/servico-detalhes?id=' || s.id,
+                                 'servicoId', s.id, 'clinicaSlug', ${lit(SLUG)}, 'tipoRetorno', 'retorno')
+         FROM public.clinicas c, public.servicos s WHERE c.id = ${lit(clinica)} AND s.id = ${lit(servicoRetorno)}`);
+} catch (e) {
+  console.log(`retorno da cliente pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -378,6 +395,16 @@ const CLIENTE = [
   ['cliente-fichas', '/minhas-fichas'],
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-avaliacoes', '/historico-avaliacoes'],
+  // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
+  [
+    'cliente-notificacao-retorno',
+    '/agenda',
+    async (page) => {
+      await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+      await page.getByText('Hora do retorno').first().click();
+    },
+  ],
+  ...(servicoRetorno ? [['cliente-servico-link', `/c/${SLUG}/servico-detalhes?id=${servicoRetorno}`]] : []),
   ['cliente-pedidos', '/pedidos-clinicas'],
   // Sessão 2 do pacote: a agenda começa no dia seguinte ao da sessão 1.
   [
@@ -406,7 +433,10 @@ const CLIENTE = [
   // A aba de avaliações abre com um toque, depois de carregar.
   ['cliente-clinica-avaliacoes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Avaliações', exact: true }).click()],
 ];
-const PUBLICO = [['publico-cadastro-clinica', '/cadastro-clinica']];
+const PUBLICO = [
+  ['publico-cadastro-clinica', '/cadastro-clinica'],
+  ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
+];
 // Sem escolha de cookies salva: o aviso aparece (item 10.30).
 const AVISO_COOKIES = [
   ['aviso-cookies-login', '/login'],
