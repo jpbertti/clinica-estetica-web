@@ -395,7 +395,7 @@ SELECT pg_temp.ok('A2 quem é de fora não grava leitura em nome da clínica',
     pg_temp.log(pg_temp.id('ev'), 'ver', pg_temp.id('a2')) = 0);
 
 SELECT pg_temp.ok('A3 anon não roda nenhuma das funções novas',
-    NOT has_function_privilege('anon', 'public.salvar_evolucao(uuid, text, text[], jsonb, text, text, jsonb)', 'EXECUTE')
+    NOT has_function_privilege('anon', 'public.salvar_evolucao(uuid, text, text[], jsonb, text, text, jsonb, jsonb)', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.adicionar_adendo_evolucao(uuid, text)', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.minhas_evolucoes(uuid)', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.buscar_lote(uuid, text)', 'EXECUTE'));

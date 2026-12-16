@@ -1,7 +1,7 @@
 // Evolução do atendimento (item 11.3): registrar com produto e lote, aviso de
 // validade vencida, trava de 24 h com adendo, e só leitura para quem não é a
 // profissional do atendimento nem admin.
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -225,5 +225,76 @@ describe('evolução existente', () => {
     await screen.findByText('Toxina 100U');
     await waitFor(() => expect(sb.de('rpc:registrar_acesso_prontuario')).toHaveLength(1));
     expect(arg(sb.de('rpc:registrar_acesso_prontuario')[0], 'rpc')).toEqual({ p_recurso: 'evolucao', p_ids: ['ev1'] });
+  });
+});
+
+describe('mapa de aplicação', () => {
+  /** O desenho do rosto com 200 x 240 px na tela: o toque em (100, 48) é x 50%, y 20%. */
+  function tocarNoRosto(clientX: number, clientY: number) {
+    const desenho = screen.getByRole('group', { name: /Rosto: toque para marcar um ponto/ });
+    vi.spyOn(desenho, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 200, height: 240 } as DOMRect);
+    fireEvent.click(desenho, { clientX, clientY });
+  }
+
+  it('sem produto escrito, pede o produto antes de marcar', async () => {
+    responder(null);
+    abrir();
+    expect(await screen.findByText(/Escreva os produtos usados acima/)).toBeInTheDocument();
+    tocarNoRosto(100, 48);
+    expect(screen.queryByRole('button', { name: /^Ponto 1/ })).not.toBeInTheDocument();
+  });
+
+  it('toque no desenho marca o ponto com o produto da lista; vai para o banco com a soma na tela', async () => {
+    responder(null);
+    const t = abrir();
+    const produto = await screen.findByRole('group', { name: 'Produto 1' });
+    await t.user.type(within(produto).getByLabelText('Produto'), 'Toxina 100U');
+    await t.user.selectOptions(within(produto).getByLabelText('Unidade'), 'U');
+
+    tocarNoRosto(100, 48);
+    tocarNoRosto(50, 60);
+    expect(screen.getByRole('button', { name: 'Ponto 1 · Toxina 100U · U' })).toBeInTheDocument();
+    const quantidades = screen.getAllByLabelText('Quantidade').slice(1);
+    await t.user.type(quantidades[0], '4');
+    await t.user.type(quantidades[1], '2,5');
+    expect(screen.getByText(/6,5 U · 2 pontos/)).toBeInTheDocument();
+
+    // Teclado: seta para a direita move o ponto 2 em 1%.
+    screen.getByRole('button', { name: /^Ponto 2/ }).focus();
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Ponto 2/ }), { key: 'ArrowRight' });
+
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+    await waitFor(() => expect(sb.de('rpc:salvar_evolucao')).toHaveLength(1));
+    expect(arg(sb.de('rpc:salvar_evolucao')[0], 'rpc').p_mapa).toEqual([
+      { vista: 'rosto', x: 50, y: 20, produto: 'Toxina 100U', quantidade: 4, unidade: 'U' },
+      { vista: 'rosto', x: 26, y: 25, produto: 'Toxina 100U', quantidade: 2.5, unidade: 'U' },
+    ]);
+  });
+
+  it('ponto com produto que saiu da lista não vai para o banco', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T20:00:00Z'));
+    responder(linhaEvolucao({ mapa: [{ vista: 'rosto', x: 50, y: 20, produto: 'Outro produto', quantidade: 4, unidade: 'U' }] }));
+    const t = abrir();
+    await screen.findByDisplayValue('C3456A');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/não está na lista/));
+    expect(sb.de('rpc:salvar_evolucao')).toHaveLength(0);
+  });
+
+  it('fechada: mostra o mapa só para leitura, com a soma por produto', async () => {
+    responder(
+      linhaEvolucao({
+        mapa: [
+          { vista: 'rosto', x: 50, y: 20, produto: 'Toxina 100U', quantidade: 4, unidade: 'U' },
+          { vista: 'rosto', x: 40, y: 22, produto: 'Toxina 100U', quantidade: 4, unidade: 'U' },
+        ],
+      }),
+    );
+    abrir();
+    expect(await screen.findByText('Mapa de aplicação')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Ponto 1 · Toxina 100U · 4 U' })).toBeInTheDocument();
+    expect(screen.getByText(/8 U · 2 pontos/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ponto 1/ })).not.toBeInTheDocument();
   });
 });
