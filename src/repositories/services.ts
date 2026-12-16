@@ -20,10 +20,11 @@ const mapService = (row: Linha): ServiceModel => ({
   precoPromocional: row.preco_promocional,
   dataInicioPromocao: row.data_inicio_promocao,
   dataFimPromocao: row.data_fim_promocao,
+  retornoDias: row.retorno_dias,
 });
 
 const SERVICE_SELECT =
-  'id, nome, descricao, preco, duracao_minutos, categoria_id, imagem_url, ativo, preco_promocional, data_inicio_promocao, data_fim_promocao, categoria:categorias ( id, nome )';
+  'id, nome, descricao, preco, duracao_minutos, categoria_id, imagem_url, ativo, preco_promocional, data_inicio_promocao, data_fim_promocao, retorno_dias, categoria:categorias ( id, nome )';
 
 export const servicesRepo = {
   async listActive(clinicaId: string): Promise<ServiceModel[]> {
@@ -99,6 +100,7 @@ export const servicesRepo = {
         preco_promocional: input.precoPromocional,
         data_inicio_promocao: input.dataInicioPromocao,
         data_fim_promocao: input.dataFimPromocao,
+        retorno_dias: input.retornoDias ?? null,
       })
       .select(SERVICE_SELECT)
       .single());
@@ -119,6 +121,7 @@ export const servicesRepo = {
         preco_promocional: input.precoPromocional,
         data_inicio_promocao: input.dataInicioPromocao,
         data_fim_promocao: input.dataFimPromocao,
+        retorno_dias: input.retornoDias,
       })
       .eq('id', id));
   },

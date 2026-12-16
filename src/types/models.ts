@@ -337,6 +337,8 @@ export interface ServiceModel {
   precoPromocional?: number | null;
   dataInicioPromocao?: string | null;
   dataFimPromocao?: string | null;
+  /** Em quantos dias a cliente deve voltar (12.1); null = sem retorno. */
+  retornoDias?: number | null;
 }
 
 /** Promoção valendo agora: preço menor, já começou e não passou do dia do fim. */

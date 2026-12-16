@@ -912,6 +912,8 @@ export type Database = {
           clinica_id: string
           criado_em: string
           origem: string
+          recebe_retorno: boolean
+          retorno_token: string
         }
         ComputedFields: never
         Insert: {
@@ -919,12 +921,16 @@ export type Database = {
           clinica_id: string
           criado_em?: string
           origem: string
+          recebe_retorno?: boolean
+          retorno_token?: string
         }
         Update: {
           cliente_id?: string
           clinica_id?: string
           criado_em?: string
           origem?: string
+          recebe_retorno?: boolean
+          retorno_token?: string
         }
         Relationships: [
           {
@@ -3469,6 +3475,108 @@ export type Database = {
           },
         ]
       }
+      retornos_config: {
+        Row: {
+          antecedencia_dias: number
+          ativo: boolean
+          atualizado_em: string
+          canal_app: boolean
+          canal_email: boolean
+          clinica_id: string
+          texto_retorno: string
+          texto_sumida: string
+        }
+        ComputedFields: never
+        Insert: {
+          antecedencia_dias?: number
+          ativo?: boolean
+          atualizado_em?: string
+          canal_app?: boolean
+          canal_email?: boolean
+          clinica_id: string
+          texto_retorno?: string
+          texto_sumida?: string
+        }
+        Update: {
+          antecedencia_dias?: number
+          ativo?: boolean
+          atualizado_em?: string
+          canal_app?: boolean
+          canal_email?: boolean
+          clinica_id?: string
+          texto_retorno?: string
+          texto_sumida?: string
+        }
+        Relationships: []
+      }
+      retornos_contatos: {
+        Row: {
+          agendamento_id: string
+          canal: string
+          cliente_id: string
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          email: boolean
+          id: string
+          servico_id: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id: string
+          canal: string
+          cliente_id: string
+          clinica_id: string
+          criado_em?: string
+          criado_por?: string | null
+          email?: boolean
+          id?: string
+          servico_id?: string | null
+          tipo: string
+        }
+        Update: {
+          agendamento_id?: string
+          canal?: string
+          cliente_id?: string
+          clinica_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          email?: boolean
+          id?: string
+          servico_id?: string | null
+          tipo?: string
+        }
+        Relationships: []
+      }
+      retornos_dispensados: {
+        Row: {
+          agendamento_id: string
+          cliente_id: string
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id: string
+          cliente_id: string
+          clinica_id: string
+          criado_em?: string
+          criado_por?: string | null
+          tipo: string
+        }
+        Update: {
+          agendamento_id?: string
+          cliente_id?: string
+          clinica_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          tipo?: string
+        }
+        Relationships: []
+      }
       servicos: {
         Row: {
           admin_promocao_id: string | null
@@ -3485,6 +3593,7 @@ export type Database = {
           nome: string
           preco: number
           preco_promocional: number | null
+          retorno_dias: number | null
         }
         ComputedFields: never
         Insert: {
@@ -3502,6 +3611,7 @@ export type Database = {
           nome: string
           preco: number
           preco_promocional?: number | null
+          retorno_dias?: number | null
         }
         Update: {
           admin_promocao_id?: string | null
@@ -3518,6 +3628,7 @@ export type Database = {
           nome?: string
           preco?: number
           preco_promocional?: number | null
+          retorno_dias?: number | null
         }
         Relationships: [
           {
@@ -3821,6 +3932,77 @@ export type Database = {
       }
     }
     Functions: {
+      listar_retornos: {
+        Args: { p_clinica: string; p_mes: string }
+        Returns: {
+          agendado_em: string | null
+          agendado_id: string | null
+          agendamento_id: string
+          aviso_em: string
+          cliente_id: string
+          cliente_nome: string
+          cliente_telefone: string | null
+          cliente_tem_email: boolean
+          data_retorno: string
+          feito_em: string
+          recebe_retorno: boolean
+          retorno_dias: number
+          servico_id: string
+          servico_nome: string
+          situacao: string
+          ultimo_contato_canal: string | null
+          ultimo_contato_em: string | null
+        }[]
+      }
+      listar_clientes_sumidas: {
+        Args: { p_clinica: string; p_dias?: number }
+        Returns: {
+          cliente_id: string
+          cliente_nome: string
+          cliente_telefone: string | null
+          cliente_tem_email: boolean
+          recebe_retorno: boolean
+          total_gasto: number
+          ultima_visita: string
+          ultimo_agendamento_id: string
+          ultimo_contato_canal: string | null
+          ultimo_contato_em: string | null
+          ultimo_servico: string | null
+          visitas: number
+        }[]
+      }
+      dispensar_retorno: {
+        Args: { p_agendamento: string; p_clinica: string; p_desfazer?: boolean; p_tipo: string }
+        Returns: undefined
+      }
+      contatar_cliente_retorno: {
+        Args: { p_agendamento: string; p_canal: string; p_clinica: string; p_tipo: string }
+        Returns: string
+      }
+      definir_recebe_retorno: {
+        Args: { p_cliente: string; p_clinica: string; p_recebe: boolean }
+        Returns: undefined
+      }
+      retornos_da_cliente: {
+        Args: { p_cliente: string; p_clinica: string }
+        Returns: {
+          agendado_em: string | null
+          agendamento_id: string
+          data_retorno: string
+          feito_em: string
+          servico_id: string
+          servico_nome: string
+          situacao: string
+        }[]
+      }
+      retorno_info_token: {
+        Args: { p_token: string }
+        Returns: { clinica: string; recebe: boolean }[]
+      }
+      retorno_definir_por_token: {
+        Args: { p_recebe: boolean; p_token: string }
+        Returns: boolean
+      }
       comissao_a_pagar: {
         Args: { p_clinica: string; p_fim: string; p_inicio: string; p_profissional: string }
         Returns: {

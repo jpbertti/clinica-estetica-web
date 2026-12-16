@@ -229,7 +229,7 @@ SELECT pg_temp.ok('A2 não avisa atrasado há mais de 3 dias, quem já marcou ne
     pg_temp.avisos('agB') = 0 AND pg_temp.avisos('agC') = 0 AND pg_temp.avisos('agD2') = 0);
 INSERT INTO _ctx SELECT 'avA', id FROM public.retornos_contatos WHERE agendamento_id = pg_temp.id('agA');
 SELECT pg_temp.ok('A3 notificação no app com o texto da clínica preenchido e o link do serviço',
-    (SELECT titulo = 'Hora do retorno' AND tipo = 'retorno' AND mensagem LIKE 'Oi, Cliente!%'
+    (SELECT titulo = 'Hora do retorno' AND tipo = 'retorno' AND mensagem LIKE '%: oi, Cliente! Já está na hora do retorno de %'
             AND position('{{' IN mensagem) = 0
             AND metadata->>'link' = '/c/bella-estetica/servico-detalhes?id=' || pg_temp.id('s1')
        FROM public.notificacoes WHERE user_id = pg_temp.id('cliA') AND tipo = 'retorno'));
@@ -283,6 +283,11 @@ SELECT pg_temp.ok('K2 pelo app: notificação "Sentimos sua falta" e o e-mail',
     EXISTS (SELECT 1 FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
                                                AND titulo = 'Sentimos sua falta' AND metadata->>'link' = '/c/bella-estetica')
     AND pg_temp.emails(pg_temp.id('kA')) = 1);
+SELECT pg_temp.ok('K2b texto padrão neutro: a clínica na frente, sem "na <clínica>"',
+    (SELECT mensagem FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
+      ORDER BY data_criacao DESC LIMIT 1) LIKE '%: oi, %! Sentimos sua falta. Que tal marcar um horário?%',
+    (SELECT mensagem FROM public.notificacoes WHERE user_id = pg_temp.id('cliE') AND tipo = 'retorno'
+      ORDER BY data_criacao DESC LIMIT 1));
 
 SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT pg_temp.ok('K3 pelo app de novo em menos de 30 dias: recusado',
@@ -310,6 +315,23 @@ SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT public.dispensar_retorno(pg_temp.id('c1'), 'retorno', pg_temp.id('agB'), true);
 RESET ROLE;
 SELECT pg_temp.ok('D2 desfazer volta a atrasado', pg_temp.sit('agB') = 'atrasado');
+
+-- ── Retornos de uma cliente (ficha) ─────────────────────────────────────────
+SELECT pg_temp.como(pg_temp.id('adm1'));
+SELECT pg_temp.ok('F1 a ficha mostra só o retorno em aberto, um por serviço',
+    (SELECT count(*) = 1 AND bool_and(agendamento_id = pg_temp.id('agD2'))
+       FROM public.retornos_da_cliente(pg_temp.id('c1'), pg_temp.id('cliD'))));
+SELECT pg_temp.ok('F2 já marcado aparece como agendado',
+    (SELECT situacao = 'agendado' AND agendado_em IS NOT NULL
+       FROM public.retornos_da_cliente(pg_temp.id('c1'), pg_temp.id('cliC'))));
+SELECT pg_temp.ok('F3 serviço sem prazo: nada',
+    NOT EXISTS (SELECT 1 FROM public.retornos_da_cliente(pg_temp.id('c1'), pg_temp.id('cliE'))));
+RESET ROLE;
+SELECT pg_temp.como(pg_temp.id('prof'));
+SELECT pg_temp.ok('F4 profissional sem a permissão clientes não vê',
+    pg_temp.erro(format('SELECT * FROM public.retornos_da_cliente(%L, %L)', pg_temp.id('c1'), pg_temp.id('cliD')))
+    LIKE 'Você não tem permissão%');
+RESET ROLE;
 
 -- ── Parar de receber ────────────────────────────────────────────────────────
 INSERT INTO _ctx SELECT 'tokA', retorno_token FROM public.clinica_clientes
