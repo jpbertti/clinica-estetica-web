@@ -28,6 +28,7 @@ describe('ficha da cliente: partes puras', () => {
     expect(abaInicial('prontuario')).toBe('prontuario');
     expect(abaInicial('termos')).toBe('termos');
     expect(abaInicial('fotos')).toBe('fotos');
+    expect(abaInicial('linha')).toBe('linha');
     expect(abaInicial('acessos')).toBe('info');
     expect(abaInicial(null)).toBe('info');
   });
