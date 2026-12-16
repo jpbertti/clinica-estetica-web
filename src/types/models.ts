@@ -322,6 +322,9 @@ export interface AppointmentModel {
   pacoteContratadoId?: string | null;
   pacoteNome?: string | null;
   sessaoNumero?: number | null;
+
+  /** Concluído e ainda sem evolução registrada (item 11.3; só a agenda preenche). */
+  evolucaoPendente?: boolean;
 }
 
 export interface ServiceModel {

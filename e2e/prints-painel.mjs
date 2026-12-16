@@ -284,6 +284,51 @@ try {
   console.log(`retorno da cliente pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Evolução por sessão (item 11.3), da Mariana: uma fechada com adendo, uma
+// aberta (com um produto vencido na data) e um atendimento concluído hoje sem
+// evolução (o selo "Evolução pendente" na agenda e a tela da evolução nova).
+// Gravadas pelas funções do banco, como a profissional de cada atendimento.
+let agEvolucaoFechada = '';
+let agEvolucaoAberta = '';
+let agEvolucaoNova = '';
+try {
+  const comoProf = (ag) => {
+    const prof = sql(`SELECT profissional_id FROM public.agendamentos WHERE id = ${lit(ag)}`);
+    return `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(prof)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
+  };
+  const concluidos = sql(`SELECT id FROM public.agendamentos
+                           WHERE cliente_id = ${lit(cliente)} AND status = 'concluido' AND pacote_contratado_id IS NULL
+                           ORDER BY data_hora DESC`).split('\n').filter(Boolean);
+  [agEvolucaoAberta, agEvolucaoFechada] = concluidos;
+  sql(`${comoProf(agEvolucaoFechada)}
+       SELECT public.salvar_evolucao(${lit(agEvolucaoFechada)}, 'Aplicação de toxina botulínica no terço superior.',
+         ARRAY['Testa', 'Glabela', 'Pés de galinha'],
+         '[{"nome": "Diluição", "valor": "2,5 ml de soro"}, {"nome": "Agulha", "valor": "30G 4 mm"}]'::jsonb,
+         NULL, 'Não deitar por 4 horas e não massagear a região. Retorno em 15 dias.',
+         ('[{"produto": "Toxina botulínica 100U", "lote": "C3456A", "validade": "' || ((now() + interval '300 days')::date) || '", "quantidade": 24, "unidade": "U"}]')::jsonb);
+       SELECT set_config('request.jwt.claims', '{}', false);
+       ALTER TABLE public.evolucoes DISABLE TRIGGER trg_evolucoes_trava;
+       UPDATE public.evolucoes SET criado_em = now() - interval '9 days', fecha_em = now() - interval '8 days'
+        WHERE agendamento_id = ${lit(agEvolucaoFechada)};
+       ALTER TABLE public.evolucoes ENABLE TRIGGER trg_evolucoes_trava;
+       ${comoProf(agEvolucaoFechada)}
+       SELECT public.adicionar_adendo_evolucao(e.id, 'Correção: foram 22 U, e não 24. Retorno marcado para daqui a 15 dias.')
+         FROM public.evolucoes e WHERE e.agendamento_id = ${lit(agEvolucaoFechada)};`);
+  sql(`${comoProf(agEvolucaoAberta)}
+       SELECT public.salvar_evolucao(${lit(agEvolucaoAberta)}, 'Preenchimento labial com ácido hialurônico.',
+         ARRAY['Lábios'], '[]'::jsonb, 'Leve edema no lábio superior, esperado.', 'Compressa fria nas primeiras 24 horas.',
+         ('[{"produto": "Ácido hialurônico 1 ml", "lote": "HA-22981", "validade": "' || ((now() - interval '20 days')::date) || '", "quantidade": 1, "unidade": "seringa"},
+           {"produto": "Anestésico tópico", "lote": "AT-0457", "validade": "' || ((now() + interval '200 days')::date) || '", "quantidade": null, "unidade": null}]')::jsonb);`);
+  const [s0, p0] = servicos[0].split('|');
+  agEvolucaoNova = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+     SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p0)}, s.id,
+            (((now() AT TIME ZONE '${FUSO}')::date) + time '08:00') AT TIME ZONE '${FUSO}',
+            (((now() AT TIME ZONE '${FUSO}')::date) AT TIME ZONE '${FUSO}'), s.preco, 'concluido'
+       FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
+} catch (e) {
+  console.log(`evoluções puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -297,6 +342,21 @@ const ADMIN = [
   ['admin-cliente-novo', '/admin/clientes/novo'],
   ['admin-clientes-importar', '/admin/clientes/importar'],
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
+  ...(agEvolucaoFechada ? [['admin-cliente-evolucoes', `/admin/clientes/${cliente}?tab=evolucoes`]] : []),
+  ...(agEvolucaoNova ? [['admin-evolucao-nova', `/admin/clientes/${cliente}/evolucao/${agEvolucaoNova}`]] : []),
+  ...(agEvolucaoAberta ? [['admin-evolucao-aberta', `/admin/clientes/${cliente}/evolucao/${agEvolucaoAberta}`]] : []),
+  ...(agEvolucaoFechada ? [['admin-evolucao-fechada', `/admin/clientes/${cliente}/evolucao/${agEvolucaoFechada}`]] : []),
+  [
+    'admin-busca-lote',
+    '/admin/clientes/lote',
+    async (page) => {
+      await page.getByLabel('Lote').fill('c345');
+      await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+      await page.waitForLoadState('networkidle').catch(() => {});
+    },
+  ],
+  // Agenda de hoje, com o atendimento concluído sem evolução (selo "Evolução pendente").
+  ['admin-agenda', '/admin/agendamentos'],
   ['admin-retornos', '/admin/retornos'],
   ['admin-retornos-sumidas', '/admin/retornos?aba=sumidas'],
   [
@@ -394,6 +454,7 @@ const CLIENTE = [
   ['cliente-produtos', '/meus-produtos'],
   ['cliente-fichas', '/minhas-fichas'],
   ['cliente-fotos', '/minhas-fotos'],
+  ['cliente-evolucoes', '/minhas-evolucoes'],
   ['cliente-avaliacoes', '/historico-avaliacoes'],
   // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
   [

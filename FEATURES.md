@@ -20,6 +20,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Perfil:
   - agendamentos, pacotes, produtos, avaliações e fichas;
   - termos assinados ("Meus termos");
+  - evoluções dos atendimentos ("Minhas evoluções"), só para leitura: o que foi feito, o produto, o lote, as orientações e os adendos, sem os parâmetros do aparelho;
   - baixar os próprios dados e excluir a conta (LGPD).
 - Notificações no app e por push (PWA), em português e inglês.
 
@@ -31,6 +32,8 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe.
 - Clientes com prontuário:
   - fichas de anamnese a partir de modelos personalizáveis;
+  - evolução por atendimento (aba **Evoluções** e item "Evolução" na agenda): o que foi feito, áreas, produtos com lote, validade e dose, parâmetros do aparelho, intercorrências e orientações. Registram só a profissional do atendimento e o admin. Pode ser editada por 24 horas depois de criada; depois disso, a correção é por adendo. A validade vencida gera aviso, e o atendimento concluído sem evolução ganha o selo "Evolução pendente" (não é obrigatória);
+  - busca por lote (`/admin/clientes/lote`, só o admin), para recall: quem recebeu, quando, quem aplicou e quanto;
   - termos de consentimento assinados na tela, que não podem ser alterados depois;
   - fotos antes e depois em armazenamento privado;
   - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.

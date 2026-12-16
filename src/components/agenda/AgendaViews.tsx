@@ -15,6 +15,7 @@ import {
   Images,
   Lock,
   MoreVertical,
+  NotebookPen,
   Printer,
   Receipt,
   RefreshCcw,
@@ -71,6 +72,7 @@ export type ActionId =
   | 'nova_ficha'
   | 'coletar_termo'
   | 'nova_foto'
+  | 'evolucao'
   | 'imprimir_recibo'
   | 'nfse';
 
@@ -97,6 +99,27 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
       title={appt.reembolsoPendente ? t('agendaVisao.refundPendingHint') : undefined}
     >
       {label}
+    </span>
+  );
+}
+
+/** Concluído sem evolução (item 11.3): aviso, não obrigatório. */
+export function SeloEvolucaoPendente({ appt, compacto }: { appt: AppointmentModel; compacto?: boolean }) {
+  const t = useT();
+  if (!appt.evolucaoPendente) return null;
+  const nome = t('agendaVisao.evolucaoPendente');
+  // No cartão da grade o texto quebrava em duas linhas e empurrava o nome do serviço para fora.
+  return (
+    <span
+      title={compacto ? nome : undefined}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full text-xs font-bold',
+        compacto ? 'p-1' : 'px-2 py-0.5',
+        CLASSES_TOM.warning
+      )}
+    >
+      <NotebookPen className="h-3 w-3" aria-hidden="true" />
+      <span className={compacto ? 'sr-only' : undefined}>{nome}</span>
     </span>
   );
 }
@@ -215,6 +238,11 @@ export function ActionMenu({
           <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
             {t('agendaVisao.beforeAfter')}
           </MenuItem>
+          {status !== 'cancelado' && status !== 'no_show' && (
+            <MenuItem icon={<NotebookPen className="h-4 w-4 text-primary" />} onClick={() => handle('evolucao')}>
+              {t('agendaVisao.evolucao')}
+            </MenuItem>
+          )}
           <div className="my-1 border-t border-divider" />
           {appt.pago && (
             <MenuItem icon={<Printer className="h-4 w-4 text-primary" />} onClick={() => handle('imprimir_recibo')}>
@@ -282,6 +310,7 @@ export function AppointmentRow({
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <StatusBadge appt={appt} />
+          <SeloEvolucaoPendente appt={appt} />
           {appt.pacoteNome && (
             <span className="rounded-md bg-soft-gold px-2 py-0.5 text-xs font-bold text-accent">
               {appt.pacoteNome}
@@ -399,6 +428,7 @@ function GridCard({
             {horaMin(date)}–{horaMin(endDate)}
           </span>
           <StatusBadge appt={appt} />
+          <SeloEvolucaoPendente appt={appt} compacto />
         </div>
         <div className="-mr-1.5 shrink-0">
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />

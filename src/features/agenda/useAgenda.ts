@@ -6,6 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import { caixaRepo } from '@/repositories/caixa';
+import { evolucoesRepo } from '@/repositories/evolucoes';
+import { evolucaoPendente } from '@/features/evolucao/evolucao';
 import type { AppointmentModel, AppointmentStatus, ProfessionalModel } from '@/types/models';
 import { groupByDay, type AgendaBlock, type LunchTime } from '@/components/agenda/AgendaViews';
 import { humanizeError } from '@/lib/errors';
@@ -160,6 +162,12 @@ export function useAgenda({
           end.toISOString(),
           status,
         );
+      }
+      // Concluídos sem evolução ganham o aviso (item 11.3). Falhou: segue sem o aviso.
+      const concluidos = appointments.filter((a) => a.status === 'concluido').map((a) => a.id);
+      if (concluidos.length) {
+        const com = await evolucoesRepo.agendamentosComEvolucao(concluidos).catch(() => null);
+        if (com) appointments = appointments.map((a) => ({ ...a, evolucaoPendente: evolucaoPendente(a, com, a.id) }));
       }
       return { activeCaixaId: caixaId, lunch, agendaBlocks, lunchByProf, blocksByProf, openHour, closeHour, appointments };
     },

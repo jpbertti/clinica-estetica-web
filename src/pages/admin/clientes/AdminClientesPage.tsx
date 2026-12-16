@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSpreadsheet, Plus, Search, UserPlus } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, PackageSearch, Plus, Search, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -83,6 +83,17 @@ export default function AdminClientesPage() {
         title={t('navegacao.clientes')}
         actions={
           <>
+            {/* Busca por lote (item 11.3, recall): só o admin */}
+            {base === '/admin' && (
+              <Button
+                variant="outline"
+                leftIcon={<PackageSearch className="h-4 w-4" />}
+                onClick={() => navigate('/admin/clientes/lote')}
+                aria-label={t('lote.button')}
+              >
+                <span className="hidden sm:inline">{t('lote.button')}</span>
+              </Button>
+            )}
             {/* Importar planilha (item 5.4): só o admin */}
             {base === '/admin' && (
               <Button
