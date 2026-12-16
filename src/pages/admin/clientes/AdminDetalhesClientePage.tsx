@@ -6,6 +6,7 @@ import {
   Coins,
   FileSignature,
   FileText,
+  History,
   Images,
   ShieldCheck,
   Layers,
@@ -22,6 +23,7 @@ import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
 import { EvolucoesLista } from '@/features/evolucao/EvolucoesLista';
+import { LinhaDoTempo } from '@/features/linhaTempo/LinhaDoTempo';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
@@ -101,6 +103,7 @@ export default function AdminDetalhesClientePage() {
           { id: 'produtos', label: t('navegacao.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
           { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
           { id: 'avaliacoes', label: t('painel.reviews'), icon: <Star className="h-4 w-4" /> },
+          { id: 'linha', label: t('clienteDetalhe.tabLinhaTempo'), icon: <History className="h-4 w-4" /> },
           { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
           { id: 'evolucoes', label: t('clienteDetalhe.tabEvolucoes'), icon: <NotebookPen className="h-4 w-4" /> },
           { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
@@ -141,6 +144,17 @@ export default function AdminDetalhesClientePage() {
         <EvaluationsList
           evaluations={dados.evaluations}
           onOpenDetail={(avaliacao) => dispatch({ type: 'avaliacao', avaliacao })}
+        />
+      )}
+
+      {tab === 'linha' && clinicaAtivaId && id && (
+        <LinhaDoTempo
+          clinicaId={clinicaAtivaId}
+          clienteId={id}
+          basePath={basePath}
+          fichas={dados.fichas}
+          termos={dados.termos}
+          fotos={dados.fotos}
         />
       )}
 

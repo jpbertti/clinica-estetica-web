@@ -329,6 +329,58 @@ try {
   console.log(`evoluções puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Fotos antes e depois da Mariana (item 11.3, PR C: linha do tempo e comparar).
+// As "fotos" são gradientes com um rótulo, desenhados aqui: nada de pessoa real.
+let temFotos = false;
+try {
+  const nav = await chromium.launch({ channel: 'chrome' });
+  const pg = await nav.newPage({ viewport: { width: 600, height: 750 } });
+  const desenhar = async (rotulo, de, para) => {
+    await pg.setContent(`<body style="margin:0"><div style="width:600px;height:750px;display:flex;align-items:flex-end;
+      background:radial-gradient(circle at 50% 38%, ${de} 0 32%, ${para} 33% 100%);font:600 40px system-ui;color:#fff;padding:32px;box-sizing:border-box">${rotulo}</div></body>`);
+    return pg.screenshot({ type: 'png' });
+  };
+  const subir = async (caminho, png) => {
+    const r = await fetch(`${API_URL}/storage/v1/object/antes-depois/${caminho}`, {
+      method: 'POST',
+      headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'image/png' },
+      body: png,
+    });
+    if (!r.ok) throw new Error(`storage: ${r.status} ${await r.text()}`);
+  };
+  const prof = sql(`SELECT profissional_id FROM public.agendamentos WHERE id = ${lit(agEvolucaoFechada)}`);
+  const sessoes = [
+    { titulo: 'Avaliação inicial', regiao: 'Rosto', dias: 60, ag: null, fotos: [['antes', 'Antes', '#c9a27e', '#6b4f3a']] },
+    {
+      titulo: 'Toxina, terço superior',
+      regiao: 'Testa e glabela',
+      ag: agEvolucaoFechada,
+      fotos: [['antes', 'Antes', '#c9a27e', '#5d6b4f'], ['depois', 'Depois', '#d8b894', '#2f5d4a']],
+    },
+    { titulo: 'Retorno', regiao: 'Testa e glabela', ag: agEvolucaoAberta, fotos: [['depois', 'Retorno', '#e2c6a4', '#24493b']] },
+  ];
+  for (const s of sessoes) {
+    const dia = s.ag
+      ? `((SELECT data_hora FROM public.agendamentos WHERE id = ${lit(s.ag)}) AT TIME ZONE '${FUSO}')::date`
+      : `((now() - interval '${s.dias} days') AT TIME ZONE '${FUSO}')::date`;
+    const sessao = sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(prof)}, 'role', 'authenticated')::text, false);
+      INSERT INTO public.fotos_sessoes (clinica_id, cliente_id, profissional_id, agendamento_id, titulo, regiao, data_sessao)
+      VALUES (${lit(clinica)}, ${lit(cliente)}, ${lit(prof)}, ${s.ag ? lit(s.ag) : 'NULL'}, ${lit(s.titulo)}, ${lit(s.regiao)}, ${dia})
+      RETURNING id`).split('\n').filter(Boolean).pop();
+    for (const [i, [momento, rotulo, de, para]] of s.fotos.entries()) {
+      const caminho = `${clinica}/${cliente}/${sessao}/${momento}-${i}.png`;
+      await subir(caminho, await desenhar(rotulo, de, para));
+      sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(prof)}, 'role', 'authenticated')::text, false);
+           INSERT INTO public.fotos_arquivos (sessao_id, momento, storage_path, ordem)
+           VALUES (${lit(sessao)}, ${lit(momento)}, ${lit(caminho)}, ${i})`);
+    }
+  }
+  await nav.close();
+  temFotos = true;
+} catch (e) {
+  console.log(`fotos puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -343,6 +395,25 @@ const ADMIN = [
   ['admin-clientes-importar', '/admin/clientes/importar'],
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
   ...(agEvolucaoFechada ? [['admin-cliente-evolucoes', `/admin/clientes/${cliente}?tab=evolucoes`]] : []),
+  ...(cliente ? [['admin-cliente-linha', `/admin/clientes/${cliente}?tab=linha`]] : []),
+  ...(temFotos ? [['admin-cliente-fotos', `/admin/clientes/${cliente}?tab=fotos`]] : []),
+  ...(temFotos
+    ? [
+        [
+          'admin-fotos-comparar',
+          `/admin/clientes/${cliente}?tab=fotos`,
+          async (page) => {
+            await page.getByRole('button', { name: 'Comparar', exact: true }).click();
+            const dialogo = page.getByRole('dialog');
+            const fotos = dialogo.locator('ul button');
+            await fotos.first().click();
+            await fotos.last().click();
+            await dialogo.getByRole('button', { name: 'Comparar', exact: true }).click();
+            await dialogo.getByRole('figure').last().locator('img').evaluate((img) => img.decode?.().catch(() => {}));
+          },
+        ],
+      ]
+    : []),
   ...(agEvolucaoNova ? [['admin-evolucao-nova', `/admin/clientes/${cliente}/evolucao/${agEvolucaoNova}`]] : []),
   ...(agEvolucaoAberta ? [['admin-evolucao-aberta', `/admin/clientes/${cliente}/evolucao/${agEvolucaoAberta}`]] : []),
   ...(agEvolucaoFechada ? [['admin-evolucao-fechada', `/admin/clientes/${cliente}/evolucao/${agEvolucaoFechada}`]] : []),
