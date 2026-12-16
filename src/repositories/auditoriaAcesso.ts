@@ -5,8 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { unwrap } from '@/lib/appError';
 import { captureError } from '@/lib/monitoring';
 
-export type RecursoProntuario = 'ficha' | 'termo' | 'fotos';
-export type AcaoProntuario = 'ver' | 'criar' | 'editar' | 'excluir';
+export type RecursoProntuario = 'ficha' | 'termo' | 'fotos' | 'evolucao';
+export type AcaoProntuario = 'ver' | 'criar' | 'editar' | 'excluir' | 'adendo';
 
 export interface AcessoProntuario {
   criadoEm: string;

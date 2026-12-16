@@ -16,6 +16,7 @@ export { modelosFichaRepo } from './modelosFicha';
 export { termosModeloRepo } from './termosModelo';
 export { termosAssinadosRepo } from './termosAssinados';
 export { fotosAntesDepoisRepo } from './fotosAntesDepois';
+export { evolucoesRepo } from './evolucoes';
 export { nfseRepo } from './nfse';
 export { pagamentosRepo } from './pagamentos';
 export { perfilRepo } from './perfil';

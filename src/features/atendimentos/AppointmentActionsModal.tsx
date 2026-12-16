@@ -9,6 +9,7 @@ import {
   FileSignature,
   FileText,
   Images,
+  NotebookPen,
   Printer,
   Receipt,
   UserX,
@@ -19,6 +20,7 @@ import {
   anamneseRepo,
   appointmentsRepo,
   caixaRepo,
+  evolucoesRepo,
   fotosAntesDepoisRepo,
   nfseRepo,
   packagesRepo,
@@ -44,6 +46,7 @@ import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { moeda, dataHoraBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
+import { podeTerEvolucao } from '@/features/evolucao/evolucao';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -71,6 +74,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
   const [notas, setNotas] = useState<NfseNotaModel[]>([]);
+  const [temEvolucao, setTemEvolucao] = useState<boolean | null>(null);
 
   const [statusOpen, setStatusOpen] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<'pagar' | 'concluido' | null>(null);
@@ -88,6 +92,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
     termosAssinadosRepo.listByAppointment(ag).then(setTermos).catch(() => setTermos([]));
     fotosAntesDepoisRepo.listByAppointment(ag).then(setFotos).catch(() => setFotos([]));
     nfseRepo.listByAppointment(ag).then(setNotas).catch(() => setNotas([]));
+    evolucoesRepo.agendamentosComEvolucao([ag]).then((c) => setTemEvolucao(c.has(ag))).catch(() => setTemEvolucao(null));
   };
   useEffect(loadDocs, [ag]);
 
@@ -281,6 +286,22 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
               <DocRow key={f.id} icon={<FileText className="h-4 w-4" />} label={`Ficha ${f.modeloNome ?? f.tipo}`} onClick={() => go(`${basePath}/anamnese/${f.id}`)} />
             ))}
             <LinkBtn label="Nova ficha" onClick={() => go(`${basePath}?tab=prontuario&novo=1&ag=${ag}`)} />
+          </Section>
+
+          {/* Evolução (item 11.3): uma por atendimento */}
+          <Section title="Evolução">
+            {temEvolucao ? (
+              <DocRow icon={<NotebookPen className="h-4 w-4" />} label="Ver evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
+            ) : podeTerEvolucao(appointment) ? (
+              <>
+                {appointment.status === 'concluido' && temEvolucao === false && (
+                  <p className="px-3 py-1 text-sm font-semibold text-status-warning">Evolução pendente</p>
+                )}
+                <LinkBtn label="Registrar evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
+              </>
+            ) : (
+              <p className="px-3 py-2 text-sm text-ink-muted">Disponível a partir do dia do atendimento.</p>
+            )}
           </Section>
 
           {/* Termos */}

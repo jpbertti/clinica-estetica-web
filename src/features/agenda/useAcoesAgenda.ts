@@ -294,6 +294,9 @@ export function useAcoesAgenda({
       case 'ver_cliente':
         navigate(`${fichas}/${appt.clienteId}`);
         break;
+      case 'evolucao':
+        navigate(`${fichas}/${appt.clienteId}/evolucao/${appt.id}`);
+        break;
       case 'nova_ficha':
       case 'coletar_termo':
       case 'nova_foto': {

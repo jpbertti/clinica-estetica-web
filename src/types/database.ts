@@ -1528,6 +1528,170 @@ export type Database = {
           },
         ]
       }
+      evolucao_adendos: {
+        Row: {
+          autor_id: string | null
+          clinica_id: string
+          criado_em: string
+          evolucao_id: string
+          id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id?: string | null
+          clinica_id: string
+          criado_em?: string
+          evolucao_id: string
+          id?: string
+          texto: string
+        }
+        Update: {
+          autor_id?: string | null
+          clinica_id?: string
+          criado_em?: string
+          evolucao_id?: string
+          id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolucao_adendos_autor_id_fkey"
+            columns: ["autor_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolucao_adendos_evolucao_id_fkey"
+            columns: ["evolucao_id"]
+            isOneToOne: false
+            referencedRelation: "evolucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evolucao_produtos: {
+        Row: {
+          clinica_id: string
+          evolucao_id: string
+          id: string
+          lote: string | null
+          ordem: number
+          produto: string
+          quantidade: number | null
+          unidade: string | null
+          validade: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinica_id: string
+          evolucao_id: string
+          id?: string
+          lote?: string | null
+          ordem?: number
+          produto: string
+          quantidade?: number | null
+          unidade?: string | null
+          validade?: string | null
+        }
+        Update: {
+          clinica_id?: string
+          evolucao_id?: string
+          id?: string
+          lote?: string | null
+          ordem?: number
+          produto?: string
+          quantidade?: number | null
+          unidade?: string | null
+          validade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolucao_produtos_evolucao_id_fkey"
+            columns: ["evolucao_id"]
+            isOneToOne: false
+            referencedRelation: "evolucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evolucoes: {
+        Row: {
+          agendamento_id: string | null
+          areas: string[]
+          atualizado_em: string
+          clinica_id: string
+          cliente_id: string
+          criado_em: string
+          criado_por: string | null
+          data_atendimento: string
+          fecha_em: string
+          id: string
+          intercorrencias: string | null
+          orientacoes: string | null
+          parametros: Json
+          procedimento: string | null
+          profissional_id: string | null
+          servico_id: string | null
+          servico_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id?: string | null
+          areas?: string[]
+          atualizado_em?: string
+          clinica_id: string
+          cliente_id: string
+          criado_em?: string
+          criado_por?: string | null
+          data_atendimento: string
+          fecha_em?: string
+          id?: string
+          intercorrencias?: string | null
+          orientacoes?: string | null
+          parametros?: Json
+          procedimento?: string | null
+          profissional_id?: string | null
+          servico_id?: string | null
+          servico_nome?: string | null
+        }
+        Update: {
+          agendamento_id?: string | null
+          areas?: string[]
+          atualizado_em?: string
+          clinica_id?: string
+          cliente_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          data_atendimento?: string
+          fecha_em?: string
+          id?: string
+          intercorrencias?: string | null
+          orientacoes?: string | null
+          parametros?: Json
+          procedimento?: string | null
+          profissional_id?: string | null
+          servico_id?: string | null
+          servico_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolucoes_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolucoes_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: true
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fichas_anamnese: {
         Row: {
           agendamento_id: string | null
@@ -4505,6 +4669,55 @@ export type Database = {
       limpar_dados_vencidos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      adicionar_adendo_evolucao: {
+        Args: { p_evolucao: string; p_texto: string }
+        Returns: string
+      }
+      buscar_lote: {
+        Args: { p_clinica: string; p_lote: string }
+        Returns: {
+          cliente_id: string
+          cliente_nome: string
+          data_atendimento: string
+          evolucao_id: string
+          lote: string
+          produto: string
+          profissional_nome: string
+          quantidade: number
+          unidade: string
+          validade: string
+        }[]
+      }
+      minhas_evolucoes: {
+        Args: { p_clinica?: string }
+        Returns: {
+          adendos: Json
+          agendamento_id: string
+          areas: string[]
+          clinica_id: string
+          clinica_nome: string
+          data_atendimento: string
+          id: string
+          intercorrencias: string
+          orientacoes: string
+          procedimento: string
+          produtos: Json
+          profissional_nome: string
+          servico_nome: string
+        }[]
+      }
+      salvar_evolucao: {
+        Args: {
+          p_agendamento: string
+          p_areas?: string[]
+          p_intercorrencias?: string
+          p_orientacoes?: string
+          p_parametros?: Json
+          p_procedimento?: string
+          p_produtos?: Json
+        }
+        Returns: string
       }
       listar_acessos_prontuario: {
         Args: { p_cliente: string; p_clinica: string; p_limite?: number }

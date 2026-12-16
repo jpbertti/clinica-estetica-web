@@ -9,6 +9,7 @@ import {
   Images,
   ShieldCheck,
   Layers,
+  NotebookPen,
   ShoppingBag,
   Star,
   User as UserIcon,
@@ -20,6 +21,7 @@ import type { AppointmentModel, PacoteContratadoModel } from '@/types/models';
 import { ProntuarioList } from '@/features/anamnese/components/ProntuarioList';
 import { TermosList } from '@/features/termos/components/TermosList';
 import { FotosList } from '@/features/fotos/components/FotosList';
+import { EvolucoesLista } from '@/features/evolucao/EvolucoesLista';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
@@ -100,6 +102,7 @@ export default function AdminDetalhesClientePage() {
           { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
           { id: 'avaliacoes', label: t('painel.reviews'), icon: <Star className="h-4 w-4" /> },
           { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'evolucoes', label: t('clienteDetalhe.tabEvolucoes'), icon: <NotebookPen className="h-4 w-4" /> },
           { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
           { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Images className="h-4 w-4" /> },
           { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Coins className="h-4 w-4" /> },
@@ -153,6 +156,10 @@ export default function AdminDetalhesClientePage() {
           }
           onChanged={load}
         />
+      )}
+
+      {tab === 'evolucoes' && clinicaAtivaId && id && (
+        <EvolucoesLista clinicaId={clinicaAtivaId} clienteId={id} basePath={basePath} />
       )}
 
       {tab === 'termos' && (
