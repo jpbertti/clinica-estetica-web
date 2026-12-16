@@ -21,7 +21,7 @@ export function InfoCliente({
 }) {
   const t = useT();
   return (
-    <div className="grid gap-8 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       <section>
         <p className="eyebrow">{t('clienteDetalhe.contact')}</p>
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('clienteDetalhe.contactData')}</h2>
