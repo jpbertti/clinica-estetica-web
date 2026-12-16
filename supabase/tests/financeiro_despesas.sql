@@ -7,6 +7,9 @@
 -- a mensagem diz "0 falha(s)".
 -- ============================================================================
 BEGIN;
+-- current_date no dia de São Paulo, como as funções: depois das 21h o dia em UTC
+-- já é amanhã e "hoje" vira data no futuro.
+SET LOCAL timezone = 'America/Sao_Paulo';
 
 CREATE TEMP TABLE _res (n SERIAL, teste TEXT, ok BOOLEAN, detalhe TEXT);
 GRANT ALL ON _res TO authenticated, anon;
