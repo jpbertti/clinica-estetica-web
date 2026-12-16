@@ -308,7 +308,7 @@ try {
          ('[{"produto": "Toxina botulínica 100U", "lote": "C3456A", "validade": "' || ((now() + interval '300 days')::date) || '", "quantidade": 24, "unidade": "U"}]')::jsonb,
          (SELECT jsonb_agg(jsonb_build_object('vista', 'rosto', 'x', p[1], 'y', p[2], 'produto', 'Toxina botulínica 100U', 'quantidade', p[3], 'unidade', 'U'))
             FROM (VALUES (ARRAY[38, 26, 2]), (ARRAY[50, 24, 2]), (ARRAY[62, 26, 2]), (ARRAY[45, 37, 4]), (ARRAY[55, 37, 4]),
-                         (ARRAY[24, 44, 3]), (ARRAY[24, 48, 2]), (ARRAY[76, 44, 3]), (ARRAY[76, 48, 2])) v(p)));
+                         (ARRAY[23, 42, 3]), (ARRAY[25, 49, 2]), (ARRAY[77, 42, 3]), (ARRAY[75, 49, 2])) v(p)));
        SELECT set_config('request.jwt.claims', '{}', false);
        ALTER TABLE public.evolucoes DISABLE TRIGGER trg_evolucoes_trava;
        UPDATE public.evolucoes SET criado_em = now() - interval '9 days', fecha_em = now() - interval '8 days'
@@ -322,9 +322,9 @@ try {
          ARRAY['Lábios'], '[]'::jsonb, 'Leve edema no lábio superior, esperado.', 'Compressa fria nas primeiras 24 horas.',
          ('[{"produto": "Ácido hialurônico 1 ml", "lote": "HA-22981", "validade": "' || ((now() - interval '20 days')::date) || '", "quantidade": 1, "unidade": "seringa"},
            {"produto": "Anestésico tópico", "lote": "AT-0457", "validade": "' || ((now() + interval '200 days')::date) || '", "quantidade": null, "unidade": null}]')::jsonb,
-         '[{"vista": "rosto", "x": 44, "y": 67, "produto": "Ácido hialurônico 1 ml", "quantidade": 0.3, "unidade": "ml"},
+         '[{"vista": "rosto", "x": 40, "y": 67, "produto": "Ácido hialurônico 1 ml", "quantidade": 0.3, "unidade": "ml"},
            {"vista": "rosto", "x": 50, "y": 66, "produto": "Ácido hialurônico 1 ml", "quantidade": 0.4, "unidade": "ml"},
-           {"vista": "rosto", "x": 56, "y": 67, "produto": "Ácido hialurônico 1 ml", "quantidade": 0.3, "unidade": "ml"}]'::jsonb);`);
+           {"vista": "rosto", "x": 60, "y": 67, "produto": "Ácido hialurônico 1 ml", "quantidade": 0.3, "unidade": "ml"}]'::jsonb);`);
   const [s0, p0] = servicos[0].split('|');
   agEvolucaoNova = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
      SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p0)}, s.id,

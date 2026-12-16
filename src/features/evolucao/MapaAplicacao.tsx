@@ -42,7 +42,7 @@ export function MapaAplicacao({ mapa, onChange, produtos = [] }: Props) {
   const nomes = [...new Set(produtos.map((p) => p.produto.trim()).filter(Boolean))];
   const podeMarcar = editavel && nomes.length > 0 && mapa.length < LIMITE_PONTOS;
   const { largura, altura } = CAIXA[vista];
-  const r = vista === 'rosto' ? 7 : 6;
+  const r = vista === 'rosto' ? 6 : 5;
 
   if (!editavel && mapa.length === 0) return null;
 
@@ -161,13 +161,13 @@ export function MapaAplicacao({ mapa, onChange, produtos = [] }: Props) {
             editavel ? (
               <li
                 key={i}
-                className={cn('flex items-end gap-2 rounded-xl border p-2', escolhido === i ? 'border-accent' : 'border-divider')}
+                className={cn('space-y-2 rounded-xl border p-2', escolhido === i ? 'border-accent' : 'border-divider')}
               >
-                <span className="mb-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
-                  {n}
-                </span>
-                <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                  <div>
+                <div className="flex items-end gap-2">
+                  <span className="mb-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
+                    {n}
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <label className="label" htmlFor={`ponto-produto-${i}`}>{t('evolucao.produto')}</label>
                     <select
                       id={`ponto-produto-${i}`}
@@ -184,6 +184,12 @@ export function MapaAplicacao({ mapa, onChange, produtos = [] }: Props) {
                       ))}
                     </select>
                   </div>
+                  <Button variant="text" aria-label={t('evolucao.mapaRemover', { n })} onClick={() => tira(i)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                {/* Quantidade e unidade lado a lado, alinhadas ao produto. */}
+                <div className="grid grid-cols-2 gap-2 pl-10">
                   <Input
                     label={t('evolucao.quantidade')}
                     inputMode="decimal"
@@ -205,9 +211,6 @@ export function MapaAplicacao({ mapa, onChange, produtos = [] }: Props) {
                     </select>
                   </div>
                 </div>
-                <Button variant="text" aria-label={t('evolucao.mapaRemover', { n })} onClick={() => tira(i)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
               </li>
             ) : (
               <li key={i} className="flex items-center gap-2 text-sm text-ink">
