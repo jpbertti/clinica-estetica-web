@@ -241,6 +241,29 @@ try {
   console.log(`comissão pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Retornos (12.1 e 12.2): os serviços pedem retorno em 30 dias e cinco
+// clientes fictícias só têm atendimentos antigos: duas com o retorno atrasado,
+// uma vencendo nesta semana e duas sumidas (75 e 100 dias). Uma já recebeu o
+// aviso automático.
+try {
+  sql(`UPDATE public.servicos SET retorno_dias = 30 WHERE clinica_id = ${lit(clinica)} AND ativo`);
+  const [s, p] = servicos[0].split('|');
+  for (const [nome, dias] of [['Renata Alves', -40], ['Fernanda Lima', -33], ['Patrícia Gomes', -26], ['Tatiane Reis', -75], ['Sandra Moura', -100]]) {
+    const c = await novaCliente(nome);
+    const ag = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+       SELECT ${lit(clinica)}, ${lit(c)}, ${lit(p)}, s.id,
+              (((now() AT TIME ZONE '${FUSO}')::date + ${dias}) + time '11:00') AT TIME ZONE '${FUSO}',
+              (((now() AT TIME ZONE '${FUSO}')::date + ${dias}) AT TIME ZONE '${FUSO}'), s.preco, 'concluido'
+         FROM public.servicos s WHERE s.id = ${lit(s)} RETURNING id`);
+    if (nome === 'Renata Alves') {
+      sql(`INSERT INTO public.retornos_contatos (clinica_id, cliente_id, tipo, agendamento_id, servico_id, canal, email, criado_em)
+           VALUES (${lit(clinica)}, ${lit(c)}, 'retorno', ${lit(ag)}, ${lit(s)}, 'automatico', true, now() - interval '17 days')`);
+    }
+  }
+} catch (e) {
+  console.log(`retornos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
@@ -254,6 +277,18 @@ const ADMIN = [
   ['admin-cliente-novo', '/admin/clientes/novo'],
   ['admin-clientes-importar', '/admin/clientes/importar'],
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
+  ['admin-retornos', '/admin/retornos'],
+  ['admin-retornos-sumidas', '/admin/retornos?aba=sumidas'],
+  [
+    'admin-retornos-aviso',
+    '/admin/retornos',
+    (page) => page.getByRole('button', { name: 'Aviso automático' }).locator('visible=true').first().click(),
+  ],
+  [
+    'admin-retornos-whatsapp',
+    '/admin/retornos',
+    (page) => page.getByRole('button', { name: 'WhatsApp', exact: true }).first().click(),
+  ],
   ['admin-modelos-ficha', '/admin/modelos-ficha'],
   ['admin-modelos-termo', '/admin/modelos-termo'],
   ['admin-profissionais', '/admin/profissionais'],
