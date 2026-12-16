@@ -12,6 +12,7 @@ import {
   pedidoBoasVindasConta,
   pedidoConfirmacao,
   pedidoConviteEquipe,
+  pedidoRetornoCliente,
   pedidosTrialAcabando,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
 import { dataBR, validarDados } from '../../supabase/functions/_shared/email/modelos.ts';
@@ -444,6 +445,71 @@ describe('fim do teste', () => {
   });
 });
 
+describe('retorno e sentimos sua falta (12.1 e 12.2)', () => {
+  const CONTATO = '77777777-8888-4999-8aaa-bbbbbbbbbbbb';
+  const base = (contato: Record<string, unknown>, vinculo: Record<string, unknown> = {}) => {
+    const r = banco({
+      retornos_contatos: [
+        { id: CONTATO, clinica_id: CLINICA, cliente_id: 'cli-1', agendamento_id: AG, servico_id: 'srv-1', ...contato },
+      ],
+      clinica_clientes: [
+        { clinica_id: CLINICA, cliente_id: 'cli-1', recebe_retorno: true, retorno_token: 'tok-1', ...vinculo },
+      ],
+      agendamentos: [{ id: AG, clinica_id: CLINICA, data_hora: '2026-08-18T17:00:00+00:00' }],
+    });
+    r.tabelas.servicos[0].retorno_dias = 120;
+    return r;
+  };
+
+  it('retorno: o serviço, o prazo, o link do serviço na clínica e o de parar', async () => {
+    const { svc } = base({ tipo: 'retorno' });
+    expect(await pedidoRetornoCliente(svc as never, CONTATO, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'retorno_procedimento',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        servico: 'Limpeza de pele',
+        feitoEm: '2026-08-18T17:00:00.000Z',
+        retornoDias: 120,
+        linkAgendar: 'https://lembre.app.br/c/espaco-bella/servico-detalhes?id=srv-1',
+        linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+      },
+      chave: `retorno:${CONTATO}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('sumida: a última visita e o link da clínica', async () => {
+    const { svc } = base({ tipo: 'sumida' });
+    const pedido = await pedidoRetornoCliente(svc as never, CONTATO, link);
+    expect(pedido?.modelo).toBe('sentimos_sua_falta');
+    expect(pedido?.dados).toEqual({
+      nomeCliente: 'Carla',
+      clinica: 'Espaço Bella',
+      ultimaVisita: '2026-08-18T17:00:00.000Z',
+      linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+      linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+    });
+    expect(pedido?.chave).toBe(`sumida:${CONTATO}`);
+  });
+
+  it('parou de receber, sem vínculo, sem e-mail ou contato que não existe: nada sai', async () => {
+    expect(await pedidoRetornoCliente(base({ tipo: 'retorno' }, { recebe_retorno: false }).svc as never, CONTATO, link)).toBeNull();
+    expect(await pedidoRetornoCliente(base({ tipo: 'retorno' }, { cliente_id: 'outra' }).svc as never, CONTATO, link)).toBeNull();
+    const semEmail = base({ tipo: 'retorno' });
+    semEmail.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoRetornoCliente(semEmail.svc as never, CONTATO, link)).toBeNull();
+    expect(await pedidoRetornoCliente(base({ tipo: 'retorno' }).svc as never, AG, link)).toBeNull();
+  });
+
+  it('serviço sem prazo de retorno: o e-mail de retorno não sai', async () => {
+    const r = base({ tipo: 'retorno' });
+    r.tabelas.servicos[0].retorno_dias = null;
+    expect(await pedidoRetornoCliente(r.svc as never, CONTATO, link)).toBeNull();
+  });
+});
+
 describe('send-email com tarefa (chamada pelo banco)', () => {
   const deps = (svc: unknown, fetchFalso: ReturnType<typeof vi.fn>) => ({
     segredos: { cronSecret: 'segredo-cron' },
@@ -524,6 +590,25 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Lembrê" <naoresponda@lembre.app.br>');
     expect(corpo.text).toContain(LINK_SENHA);
     expect((await processarEmail(pedido({ tarefa: 'convite_equipe', clinicaId: CLINICA }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('retorno_cliente: lê o contato e envia em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_6"}', { status: 200 }));
+    const CONTATO = '88888888-9999-4aaa-8bbb-cccccccccccc';
+    const { svc, tabelas } = banco({
+      retornos_contatos: [
+        { id: CONTATO, clinica_id: CLINICA, cliente_id: 'cli-1', tipo: 'sumida', agendamento_id: AG, servico_id: 'srv-1' },
+      ],
+      clinica_clientes: [{ clinica_id: CLINICA, cliente_id: 'cli-1', recebe_retorno: true, retorno_token: 'tok-1' }],
+      agendamentos: [{ id: AG, clinica_id: CLINICA, data_hora: '2026-09-02T17:00:00+00:00' }],
+    });
+    expect(tabelas.retornos_contatos).toHaveLength(1);
+    const r = await processarEmail(pedido({ tarefa: 'retorno_cliente', contatoId: CONTATO }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Sentimos sua falta: Espaço Bella');
+    expect((await processarEmail(pedido({ tarefa: 'retorno_cliente', contatoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
   it('tarefa desconhecida ou id inválido: 400', async () => {
