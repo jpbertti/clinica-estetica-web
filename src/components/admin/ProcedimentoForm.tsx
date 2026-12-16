@@ -12,6 +12,7 @@ import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { PRAZOS_SUGERIDOS, prazoValido } from '@/features/retornos/retornos';
 
 type TFn = (k: string) => string;
 
@@ -26,6 +27,8 @@ export interface ProcedimentoFormValues {
   imagemUrl: string | null;
   dataInicioPromocao: string | null; // yyyy-mm-dd
   dataFimPromocao: string | null;
+  /** Retorno recomendado em dias (12.1); null = sem retorno. */
+  retornoDias: number | null;
 }
 
 const DURATIONS = [15, 20, 30, 40, 45, 60, 75, 80, 90, 100, 120, 150, 180, 200, 240];
@@ -78,6 +81,8 @@ export function ProcedimentoForm({
     return [...DURATIONS, values.duracaoMinutos].sort((a, b) => a - b);
   })();
 
+  const prazoOutro = values.retornoDias != null && !(PRAZOS_SUGERIDOS as readonly number[]).includes(values.retornoDias);
+  const [outro, setOutro] = useState(prazoOutro);
   const temFoto = !!(imagePreview || values.imagemUrl);
   const temPromo = values.precoPromocional != null && values.precoPromocional > 0;
 
@@ -238,6 +243,64 @@ export function ProcedimentoForm({
         </div>
       </section>
 
+      <section>
+        <p className="eyebrow">{t('procedimentoForm.returnEyebrow')}</p>
+        <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procedimentoForm.returnTitle')}</h2>
+        <div className="flex flex-col gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('procedimentoForm.returnTitle')}>
+            {[null, ...PRAZOS_SUGERIDOS].map((d) => {
+              const ativo = !outro && values.retornoDias === d;
+              return (
+                <button
+                  key={d ?? 'sem'}
+                  type="button"
+                  role="radio"
+                  aria-checked={ativo}
+                  onClick={() => {
+                    setOutro(false);
+                    update({ retornoDias: d });
+                  }}
+                  className={cn(
+                    'press h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
+                    ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
+                  )}
+                >
+                  {d == null ? t('procedimentoForm.returnNone') : t('procedimentoForm.returnDays', { dias: d })}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={outro}
+              onClick={() => {
+                setOutro(true);
+                if (values.retornoDias == null) update({ retornoDias: 45 });
+              }}
+              className={cn(
+                'press h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
+                outro ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
+              )}
+            >
+              {t('procedimentoForm.returnOther')}
+            </button>
+          </div>
+          {outro && (
+            <Input
+              label={t('procedimentoForm.returnDaysLabel')}
+              type="number"
+              inputMode="numeric"
+              min={7}
+              max={730}
+              value={values.retornoDias ?? ''}
+              onChange={(e) => update({ retornoDias: e.target.value === '' ? null : Number(e.target.value) })}
+              error={prazoValido(values.retornoDias) ? undefined : t('procedimentoForm.returnInvalid')}
+            />
+          )}
+          <p className="text-sm text-ink-muted">{t('procedimentoForm.returnHint')}</p>
+        </div>
+      </section>
+
       {/* Ativo: interruptor numa linha, sem caixa de marcar */}
       <button
         type="button"
@@ -268,6 +331,7 @@ export function buildProcedimentoInitial(model?: ServiceModel | null): Procedime
     imagemUrl: model?.imagemUrl ?? null,
     dataInicioPromocao: model?.dataInicioPromocao ? model.dataInicioPromocao.slice(0, 10) : null,
     dataFimPromocao: model?.dataFimPromocao ? model.dataFimPromocao.slice(0, 10) : null,
+    retornoDias: model?.retornoDias ?? null,
   };
 }
 
@@ -278,5 +342,6 @@ export function validateProcedimento(v: ProcedimentoFormValues, t: TFn): string 
   if (v.duracaoMinutos < 5 || v.duracaoMinutos > 720) return t('procedimentoForm.invalidDuration');
   if (v.precoPromocional != null && v.precoPromocional >= v.preco)
     return t('procedimentoForm.promoLessThanPrice');
+  if (!prazoValido(v.retornoDias)) return t('procedimentoForm.returnInvalid');
   return null;
 }

@@ -12,6 +12,7 @@ import {
   Users,
   Wallet,
   Receipt,
+  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -128,6 +129,7 @@ export default function ProfissionalHomePage() {
     { key: 'caixa', label: t('navegacao.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
     { key: 'financeiro', label: t('navegacao.financeiro'), icon: Receipt, to: '/profissional/financeiro', perm: 'financeiro' },
     { key: 'clientes', label: t('navegacao.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
+    { key: 'retornos', label: t('navegacao.retornos'), icon: RotateCcw, to: '/profissional/retornos', perm: 'clientes' },
     { key: 'lista', label: t('profissional.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
     { key: 'produtos', label: t('profissional.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
     { key: 'fichas', label: t('profissional.card.fichas.label'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },

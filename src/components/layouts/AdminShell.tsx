@@ -14,6 +14,7 @@ import {
   UserCog,
   Users,
   Receipt,
+  RotateCcw,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
@@ -31,6 +32,7 @@ import type { NavItem } from './nav/types';
 const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: LayoutDashboard, end: true };
 const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: CalendarDays };
 const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: Users };
+const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: RotateCcw };
 const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
 const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: Receipt };
 const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
@@ -40,6 +42,7 @@ const MAIS: NavItem[] = [
   { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
   { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
+  RETORNOS,
   { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   FINANCEIRO,
@@ -55,6 +58,7 @@ const MENU: NavItem[] = [
   { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
   { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
   CLIENTES,
+  RETORNOS,
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   CAIXA,

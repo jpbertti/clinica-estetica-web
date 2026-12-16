@@ -69,6 +69,7 @@ export default function AdminAddProcedimentoPage() {
         ativo: values.ativo,
         dataInicioPromocao: values.dataInicioPromocao,
         dataFimPromocao: values.dataFimPromocao,
+        retornoDias: values.retornoDias,
       });
       toast.success(t('procedimentoForm.registered'));
       navigate('/admin/servicos');

@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { ObservacoesCliente } from './ObservacoesCliente';
+import { RetornosCliente } from '@/features/retornos/RetornosCliente';
 import type { ClienteFicha } from './fichaCliente';
 
 export function InfoCliente({
@@ -41,6 +42,7 @@ export function InfoCliente({
         </div>
       </section>
       {clinicaAtivaId && <ObservacoesCliente clinicaId={clinicaAtivaId} clienteId={client.id} />}
+      {clinicaAtivaId && <RetornosCliente clinicaId={clinicaAtivaId} clienteId={client.id} />}
     </div>
   );
 }
