@@ -130,7 +130,7 @@ function Linha({ titulo, detalhe, selo }: { titulo: string; detalhe: string; sel
         <p className="min-w-0 truncate font-semibold text-ink">{titulo}</p>
         {selo}
       </div>
-      <p className="truncate text-sm text-ink-muted">{detalhe}</p>
+      <p className="text-sm text-ink-muted">{detalhe}</p>
     </>
   );
 }
@@ -150,7 +150,7 @@ function Conteudo({ item }: { item: ItemLinha }) {
           {ev.produtos.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-sm text-ink">
               {ev.produtos.map((p, i) => (
-                <li key={i} className="truncate">
+                <li key={i} className="break-words">
                   <span className="font-semibold">{p.produto}</span>
                   {[p.lote && `${t('evolucao.lote')} ${p.lote}`, dose(p)].filter(Boolean).map((x) => ` · ${x}`).join('')}
                 </li>
