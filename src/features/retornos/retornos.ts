@@ -64,9 +64,9 @@ export interface ConfigRetornos {
 
 /** Os mesmos padrões do banco (retornos_config). */
 export const TEXTO_RETORNO_PADRAO =
-  'Oi, {{cliente}}! Já está na hora do retorno de {{servico}} na {{clinica}}. Quer agendar? {{link}}';
+  '{{clinica}}: oi, {{cliente}}! Já está na hora do retorno de {{servico}}. Quer agendar? {{link}}';
 export const TEXTO_SUMIDA_PADRAO =
-  'Oi, {{cliente}}! Sentimos sua falta na {{clinica}}. Que tal marcar um horário? {{link}}';
+  '{{clinica}}: oi, {{cliente}}! Sentimos sua falta. Que tal marcar um horário? {{link}}';
 
 export const CONFIG_PADRAO: ConfigRetornos = {
   ativo: true,
