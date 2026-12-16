@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronRight, Images, Lock, Plus, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { appointmentsRepo, evolucoesRepo } from '@/repositories';
+import { appointmentsRepo, evolucoesRepo, fotosAntesDepoisRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -17,7 +17,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
-import { dataHoraBR } from '@/utils/format';
+import { dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import {
   AREAS_SUGERIDAS,
@@ -144,6 +144,12 @@ export default function EvolucaoPage() {
       <PageHeader back={voltar} title={t('evolucao.title')} subtitle={subtitulo || undefined} />
 
       <Prazo evolucao={evolucao} podeEscrever={podeEscrever && aceita} />
+
+      <FotosDoAtendimento
+        agendamentoId={agendamentoId}
+        basePath={basePath}
+        podeRegistrar={podeEscrever && aceita}
+      />
 
       {podeEditar ? (
         <FormularioEvolucao
@@ -433,6 +439,76 @@ function FormularioEvolucao({
         />
       </Card>
     </div>
+  );
+}
+
+/** As fotos do dia ficam a um toque (item 11.3, PR C). */
+function FotosDoAtendimento({
+  agendamentoId,
+  basePath,
+  podeRegistrar,
+}: {
+  agendamentoId: string;
+  basePath: string;
+  podeRegistrar: boolean;
+}) {
+  const t = useT();
+  const navigate = useNavigate();
+  const q = useQuery({
+    queryKey: ['fotos', 'agendamento', agendamentoId],
+    queryFn: () => fotosAntesDepoisRepo.listByAppointment(agendamentoId),
+  });
+  const sessoes = q.data ?? [];
+  // Carregando, com erro, ou sem fotos e sem poder registrar: não ocupa espaço.
+  if (q.isLoading || q.isError || (!sessoes.length && !podeRegistrar)) return null;
+
+  return (
+    <Card className="mb-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-lg text-primary">
+          <Images className="h-5 w-5" aria-hidden />
+          {t('evolucao.fotosTitulo')}
+        </h2>
+        {!sessoes.length && (
+          <Button size="sm" variant="outline" onClick={() => navigate(`${basePath}/foto/nova?ag=${agendamentoId}`)}>
+            {t('evolucao.fotosRegistrar')}
+          </Button>
+        )}
+      </div>
+      {sessoes.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t('evolucao.fotosNenhuma')}</p>
+      ) : (
+        sessoes.map((s) => {
+          const comUrl = (s.arquivos ?? []).filter((a) => a.url);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => navigate(`${basePath}/foto/${s.id}`)}
+              className="flex w-full items-center gap-3 rounded-xl text-left transition-colors hover:bg-bg"
+            >
+              <span className="flex shrink-0 gap-1.5">
+                {comUrl.slice(0, 3).map((a) => (
+                  <img key={a.id} src={a.url as string} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-xl object-cover" />
+                ))}
+                {!comUrl.length && (
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-soft-green">
+                    <Images className="h-5 w-5 text-primary" aria-hidden />
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-ink">{s.titulo}</span>
+                <span className="block truncate text-sm text-ink-muted">
+                  {[dataBR(s.dataSessao ?? s.criadoEm), s.regiao].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
+            </button>
+          );
+        })
+      )}
+    </Card>
   );
 }
 

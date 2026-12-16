@@ -18,6 +18,7 @@ export type AbaFicha =
   | 'produtos'
   | 'pacotes'
   | 'avaliacoes'
+  | 'linha'
   | 'prontuario'
   | 'evolucoes'
   | 'termos'
@@ -26,8 +27,9 @@ export type AbaFicha =
   | 'acessos';
 
 /** Atalho vindo da agenda (?tab=): só abre direto nas abas de registro clínico. */
+const ABAS_CLINICAS: AbaFicha[] = ['linha', 'prontuario', 'evolucoes', 'termos', 'fotos'];
 export const abaInicial = (queryTab: string | null): AbaFicha =>
-  queryTab === 'prontuario' || queryTab === 'evolucoes' || queryTab === 'termos' || queryTab === 'fotos' ? queryTab : 'info';
+  ABAS_CLINICAS.find((a) => a === queryTab) ?? 'info';
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'formaPagamento.dinheiro',

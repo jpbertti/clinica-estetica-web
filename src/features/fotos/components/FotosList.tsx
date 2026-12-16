@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Images, Plus, Trash2 } from 'lucide-react';
+import { Columns2, Images, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { FotoSessaoModel } from '@/types/models';
 import { fotosAntesDepoisRepo } from '@/repositories';
@@ -9,6 +9,9 @@ import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
+import { useT } from '@/i18n';
+import { fotosComparaveis } from '@/features/linhaTempo/linhaTempo';
+import { CompararFotos } from './CompararFotos';
 
 interface Props {
   fotos: FotoSessaoModel[];
@@ -24,6 +27,10 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
   const autoFired = useRef(false);
   const [toDelete, setToDelete] = useState<FotoSessaoModel | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [comparar, setComparar] = useState(false);
+  const t = useT();
+  // Comparar pede pelo menos duas fotos, de qualquer sessão.
+  const podeComparar = fotosComparaveis(fotos).length >= 2;
 
   useEffect(() => {
     if (autoNew && !autoFired.current) {
@@ -49,12 +56,20 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-ink-muted">{fotos.length} {fotos.length === 1 ? 'sessão de fotos' : 'sessões de fotos'}</p>
-        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>
-          Nova sessão
-        </Button>
+        <div className="flex gap-2">
+          {podeComparar && (
+            <Button variant="outline" leftIcon={<Columns2 className="h-4 w-4" />} onClick={() => setComparar(true)}>
+              {t('foto.comparar')}
+            </Button>
+          )}
+          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>
+            Nova sessão
+          </Button>
+        </div>
       </div>
+      <CompararFotos sessoes={fotos} open={comparar} onClose={() => setComparar(false)} />
 
       {fotos.length === 0 ? (
         <EmptyState

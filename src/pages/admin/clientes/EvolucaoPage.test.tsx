@@ -186,6 +186,39 @@ describe('evolução existente', () => {
     expect(screen.queryByLabelText('Novo adendo')).not.toBeInTheDocument();
   });
 
+  it('as fotos do atendimento ficam a um toque', async () => {
+    const fotos = [
+      {
+        id: 'fs1',
+        clinica_id: 'c1',
+        cliente_id: 'cli1',
+        agendamento_id: 'ag1',
+        titulo: 'Toxina, terço superior',
+        data_sessao: '2026-12-10',
+        criado_em: '2026-12-10T13:00:00Z',
+        arquivos: [{ id: 'fa1', sessao_id: 'fs1', momento: 'antes', storage_path: 'c1/cli1/fs1/antes.webp', ordem: 0 }],
+      },
+    ];
+    sb.responder((c) => {
+      if (c.alvo === 'evolucoes') return ehDoAtendimento(c) ? { data: linhaEvolucao() } : { data: [] };
+      if (c.alvo === 'fotos_sessoes') return { data: fotos };
+      if (c.alvo === 'storage:antes-depois') return { data: [{ path: 'c1/cli1/fs1/antes.webp', signedUrl: 'https://x/antes.webp' }] };
+      return c.alvo.startsWith('rpc:') ? {} : undefined;
+    });
+    const t = abrir();
+    const link = await screen.findByRole('button', { name: /Toxina, terço superior/ });
+    expect(sb.de('fotos_sessoes').some((c) => c.chamadas.some((x) => x.m === 'eq' && x.a[0] === 'agendamento_id' && x.a[1] === 'ag1'))).toBe(true);
+    await t.user.click(link);
+    expect(t.onde()).toBe('/admin/clientes/cli1/foto/fs1');
+  });
+
+  it('sem fotos do atendimento, a profissional vai direto para registrar', async () => {
+    responder(linhaEvolucao());
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Registrar fotos' }));
+    expect(t.onde()).toBe('/admin/clientes/cli1/foto/nova');
+  });
+
   it('abrir a evolução avisa o log de acesso', async () => {
     responder(linhaEvolucao());
     abrir();

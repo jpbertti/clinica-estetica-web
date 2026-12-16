@@ -35,7 +35,8 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - evolução por atendimento (aba **Evoluções** e item "Evolução" na agenda): o que foi feito, áreas, produtos com lote, validade e dose, parâmetros do aparelho, intercorrências e orientações. Registram só a profissional do atendimento e o admin. Pode ser editada por 24 horas depois de criada; depois disso, a correção é por adendo. A validade vencida gera aviso, e o atendimento concluído sem evolução ganha o selo "Evolução pendente" (não é obrigatória);
   - busca por lote (`/admin/clientes/lote`, só o admin), para recall: quem recebeu, quando, quem aplicou e quanto;
   - termos de consentimento assinados na tela, que não podem ser alterados depois;
-  - fotos antes e depois em armazenamento privado;
+  - fotos antes e depois em armazenamento privado, com o botão **Comparar** (duas fotos de qualquer data, lado a lado). As fotos do atendimento aparecem também na tela da evolução;
+  - aba **Linha do tempo**: anamneses, termos, evoluções (com os adendos) e fotos em ordem de data, separadas por mês e com filtro por tipo;
   - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.
 - Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão.
 - Retornos (`/admin/retornos`):
