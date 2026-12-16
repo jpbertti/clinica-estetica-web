@@ -57,4 +57,11 @@ describe('selo da agenda', () => {
     rerender(<SeloEvolucaoPendente appt={{ ...appt, evolucaoPendente: false }} />);
     expect(screen.queryByText('Evolução pendente')).not.toBeInTheDocument();
   });
+
+  it('no cartão da grade mostra só o ícone, com o nome para leitor de tela', () => {
+    render(<SeloEvolucaoPendente appt={{ ...appt, evolucaoPendente: true }} compacto />);
+    const nome = screen.getByText('Evolução pendente');
+    expect(nome).toHaveClass('sr-only');
+    expect(nome.parentElement).toHaveAttribute('title', 'Evolução pendente');
+  });
 });
