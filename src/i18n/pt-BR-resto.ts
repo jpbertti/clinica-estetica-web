@@ -3956,6 +3956,17 @@ const ptBRResto: Dict = {
   'retornos.inicioAtrasados': 'Retornos atrasados',
   'retornos.inicioSumidas': 'Clientes sumidas',
   'retornos.verRetornos': 'Ver retornos',
+  'notificacoesUsuario.cat.retorno': 'Retorno',
+  'notificacoesUsuario.agendarRetorno': 'Agendar',
+  'retornos.pararTitulo': 'Avisos de retorno',
+  'retornos.pararInvalido': 'Este link não é mais válido.',
+  'retornos.pararRecebe': 'Você recebe os avisos de retorno desta clínica.',
+  'retornos.pararVoltou': 'Pronto, você voltou a receber os avisos.',
+  'retornos.pararParou': 'Pronto, você não recebe mais os avisos de retorno desta clínica.',
+  'retornos.pararExplica': 'São os lembretes de quando é hora de voltar e os de "sentimos sua falta". Os lembretes dos seus horários marcados continuam.',
+  'retornos.pararExplicaParou': 'Os lembretes dos seus horários marcados continuam. Mudou de ideia? Dá para voltar a receber.',
+  'retornos.pararBotao': 'Parar de receber',
+  'retornos.pararVoltarBotao': 'Voltar a receber',
 };
 
 export default ptBRResto;

@@ -233,6 +233,9 @@ SELECT pg_temp.ok('A3 notificação no app com o texto da clínica preenchido e 
             AND position('{{' IN mensagem) = 0
             AND metadata->>'link' = '/c/bella-estetica/servico-detalhes?id=' || pg_temp.id('s1')
        FROM public.notificacoes WHERE user_id = pg_temp.id('cliA') AND tipo = 'retorno'));
+SELECT pg_temp.ok('A3b o push abre o mesmo link (metadata.url)',
+    (SELECT metadata->>'url' = metadata->>'link'
+       FROM public.notificacoes WHERE user_id = pg_temp.id('cliA') AND tipo = 'retorno'));
 SELECT pg_temp.ok('A4 e o e-mail pedido à send-email',
     pg_temp.emails(pg_temp.id('avA')) = 1
     AND (SELECT email FROM public.retornos_contatos WHERE id = pg_temp.id('avA')));

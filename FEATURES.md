@@ -16,6 +16,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Pagamento online, se a clínica ativar: Pix com QR e copia-e-cola, ou cartão pela página do Asaas. Aceita sinal ou valor total. Também dá para pagar na clínica.
 - Pacotes de sessões e pontos de fidelidade com resgate.
 - Lembrete por WhatsApp com link para confirmar ou cancelar.
+- Aviso de retorno no app e por e-mail ("hora do retorno" e "sentimos sua falta"). O aviso abre o serviço para agendar, e o e-mail tem um link para parar de receber (`/retorno/parar/:token`, sem login).
 - Perfil:
   - agendamentos, pacotes, produtos, avaliações e fichas;
   - termos assinados ("Meus termos");
@@ -24,7 +25,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 
 ### Profissional
 - Início com indicadores, agenda, relatórios e perfil.
-- Com permissão dada pela clínica: caixa, clientes, lista de espera, venda de produtos e modelos de ficha e de termo. A permissão é conferida no banco (`has_permissao`), não só na tela.
+- Com permissão dada pela clínica: caixa, clientes (com a página Retornos), lista de espera, venda de produtos e modelos de ficha e de termo. A permissão é conferida no banco (`has_permissao`), não só na tela.
 
 ### Admin da clínica
 - Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe.
@@ -34,6 +35,12 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - fotos antes e depois em armazenamento privado;
   - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.
 - Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão.
+- Retornos (`/admin/retornos`):
+  - cada serviço pode ter um retorno recomendado, de 7 a 730 dias;
+  - aba "Retornos do mês", com atrasados, vencendo e agendados, e aba "Clientes sumidas" (60, 90 ou 180 dias sem vir);
+  - por cliente: mensagem pronta no WhatsApp, envio pelo app, Agendar e Dispensar;
+  - aviso automático todo dia, de 0 a 14 dias antes, no app e por e-mail, com textos da clínica (até 80 e-mails por dia);
+  - cartão no Painel e "Próximo retorno" na ficha da cliente, com a chave para ela não receber os avisos.
 - Caixa: abrir, sangria e fechar. O valor esperado na gaveta conta só o dinheiro. Só pode haver um caixa aberto por clínica.
 - Relatórios em CSV e PDF, com a comissão calculada no banco.
 - Configurações:

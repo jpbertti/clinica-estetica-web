@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   Layers,
   MapPin,
   Phone,
+  RotateCcw,
   Sparkles,
   UserPlus,
   Wallet,
@@ -29,6 +31,7 @@ import { renderNotif } from '@/features/notificacoes/display';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/Button';
 import { useEvento } from '@/hooks/useEvento';
 
 type TFunc = (key: string, params?: TParams) => string;
@@ -56,6 +59,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'novo_usuario': return <UserPlus className={className} />;
     case 'novo_procedimento': return <Layers className={className} />;
     case 'novo_profissional': return <Construction className={className} />;
+    case 'retorno': return <RotateCcw className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -78,6 +82,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'assinatura': return t('notificacoesUsuario.cat.assinatura');
     case 'fidelidade': return t('notificacoesUsuario.cat.fidelidade');
     case 'no_show': return t('notificacoesUsuario.cat.noShow');
+    case 'retorno': return t('notificacoesUsuario.cat.retorno');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -218,7 +223,7 @@ export function UserNotificationsModal({
         </div>
       </div>
 
-      {detail && <DetalheNotificacao n={detail} onClose={() => setDetail(null)} />}
+      {detail && <DetalheNotificacao n={detail} onClose={() => setDetail(null)} onSair={onClose} />}
     </div>
   );
 }
@@ -265,8 +270,16 @@ function NotifRow({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   );
 }
 
-function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () => void }) {
+/** Link interno da notificação (retorno: o serviço na página da clínica). Só caminhos da área da cliente. */
+export function linkDaNotificacao(n: NotificationModel): string | null {
+  const link = n.metadata?.link;
+  return typeof link === 'string' && /^\/c\/[^/?#]+(\/servico-detalhes\?id=[\w-]+)?$/.test(link) ? link : null;
+}
+
+function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
+  const navigate = useNavigate();
+  const link = n.tipo === 'retorno' ? linkDaNotificacao(n) : null;
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -329,6 +342,19 @@ function DetalheNotificacao({ n, onClose }: { n: NotificationModel; onClose: () 
               </>
             )}
             <p className="mt-2 whitespace-pre-line text-base text-ink">{mensagem}</p>
+
+            {/* Retorno: abre o serviço (ou a clínica) para agendar. */}
+            {link && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(link);
+                }}
+              >
+                {t('notificacoesUsuario.agendarRetorno')}
+              </Button>
+            )}
 
             {/* Pedido de clínica: aceitar ou recusar aqui mesmo (some depois de respondido). */}
             {n.tipo === 'vinculo_clinica' && typeof conviteId === 'string' && (

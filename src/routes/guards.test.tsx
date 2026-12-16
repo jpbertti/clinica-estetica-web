@@ -80,6 +80,7 @@ describe('RouteGuard', () => {
     expect(abrir('/clinicas')).toBe('/clinicas');
     expect(abrir('/c/clinica-x')).toBe('/c/clinica-x');
     expect(abrir('/lembrete/abc')).toBe('/lembrete/abc');
+    expect(abrir('/retorno/parar/abc')).toBe('/retorno/parar/abc');
     expect(abrir('/cadastro-clinica')).toBe('/cadastro-clinica');
   });
 

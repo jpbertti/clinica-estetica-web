@@ -4347,6 +4347,17 @@ const enUS: Dict = {
   'retornos.inicioAtrasados': 'Overdue follow-ups',
   'retornos.inicioSumidas': 'Lapsed clients',
   'retornos.verRetornos': 'See follow-ups',
+  'notificacoesUsuario.cat.retorno': 'Follow-up',
+  'notificacoesUsuario.agendarRetorno': 'Book',
+  'retornos.pararTitulo': 'Follow-up reminders',
+  'retornos.pararInvalido': 'This link is no longer valid.',
+  'retornos.pararRecebe': 'You get follow-up reminders from this clinic.',
+  'retornos.pararVoltou': 'Done, you will get the reminders again.',
+  'retornos.pararParou': 'Done, you will no longer get follow-up reminders from this clinic.',
+  'retornos.pararExplica': 'These are the reminders for when it is time to come back and the "we miss you" ones. Reminders for your booked appointments continue.',
+  'retornos.pararExplicaParou': 'Reminders for your booked appointments continue. Changed your mind? You can turn them back on.',
+  'retornos.pararBotao': 'Stop receiving',
+  'retornos.pararVoltarBotao': 'Receive again',
 };
 
 export default enUS;

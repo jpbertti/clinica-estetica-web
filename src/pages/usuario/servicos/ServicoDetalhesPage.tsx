@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
 import { isServicePromo } from '@/types/models';
 import { moeda, dataBR } from '@/utils/format';
@@ -8,6 +9,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { Loading } from '@/components/common/Loading';
+import { servicesRepo } from '@/repositories/services';
 import type { EstadoServico } from '@/types/navegacao';
 
 
@@ -17,7 +20,17 @@ export default function ServicoDetalhesPage() {
   const lang = useI18n((s) => s.lang);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
-  const service = (useLocation().state as EstadoServico | null)?.service;
+  const doEstado = (useLocation().state as EstadoServico | null)?.service;
+  // Aberto por link (aviso de retorno, e-mail): ?id= do serviço, sem o state.
+  const id = useSearchParams()[0].get('id');
+  const { data: doLink, isLoading } = useQuery({
+    queryKey: ['servico', 'link', id],
+    enabled: !doEstado && !!id,
+    queryFn: () => servicesRepo.getById(id as string),
+  });
+  const service = doEstado ?? (doLink?.ativo ? doLink : null);
+
+  if (!doEstado && id && isLoading) return <Loading variant="simples" />;
 
   if (!service) {
     return (
