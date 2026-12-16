@@ -428,5 +428,8 @@ BEGIN
     SELECT string_agg(format('[%s] %s%s', CASE WHEN ok THEN 'ok' ELSE 'FALHA' END, teste,
                              COALESCE(' (' || detalhe || ')', '')), E'\n' ORDER BY n)
       INTO v_lista FROM _res;
-    RAISE EXCEPTION E'RESULTADO: % teste(s), % falha(s)\n%', v_total, v_falhas, v_lista;
+    -- As falhas também vão na primeira linha: o log do CI só mostra ela.
+    RAISE EXCEPTION E'RESULTADO: % teste(s), % falha(s) %\n%', v_total, v_falhas,
+        COALESCE((SELECT string_agg(teste || COALESCE(' (' || detalhe || ')', ''), ' | ' ORDER BY n)
+                    FROM _res WHERE NOT ok), ''), v_lista;
 END $$;
