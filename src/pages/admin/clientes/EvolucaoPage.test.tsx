@@ -1,0 +1,196 @@
+// Evolução do atendimento (item 11.3): registrar com produto e lote, aviso de
+// validade vencida, trava de 24 h com adendo, e só leitura para quem não é a
+// profissional do atendimento nem admin.
+import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { abrirTela } from '@/test/tela';
+import { arg, sb, type Consulta } from '@/test/supabaseMock';
+
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
+
+import { useAuth } from '@/stores/auth';
+import { appointmentsRepo } from '@/repositories';
+import type { AppointmentModel } from '@/types/models';
+import EvolucaoPage from './EvolucaoPage';
+
+const appt: AppointmentModel = {
+  id: 'ag1',
+  clinicaId: 'c1',
+  clienteId: 'cli1',
+  profissionalId: 'p1',
+  servicoId: 's1',
+  dataHora: '2026-12-10T12:00:00Z',
+  status: 'concluido',
+  servicoNome: 'Toxina botulínica',
+  profissionalNome: 'Ana Souza',
+};
+
+const linhaEvolucao = (over: Record<string, unknown> = {}) => ({
+  id: 'ev1',
+  clinica_id: 'c1',
+  cliente_id: 'cli1',
+  agendamento_id: 'ag1',
+  profissional_id: 'p1',
+  servico_id: 's1',
+  servico_nome: 'Toxina botulínica',
+  data_atendimento: '2026-12-10T12:00:00Z',
+  procedimento: 'Toxina no terço superior.',
+  areas: ['Testa', 'Glabela'],
+  parametros: [{ nome: 'Diluição', valor: '2,5 ml' }],
+  intercorrencias: null,
+  orientacoes: 'Não deitar por 4 horas.',
+  criado_por: 'p1',
+  criado_em: '2026-12-10T13:00:00Z',
+  atualizado_em: '2026-12-10T13:00:00Z',
+  fecha_em: '2026-12-11T13:00:00Z',
+  profissional: { nome_completo: 'Ana Souza' },
+  produtos: [{ id: 'pr1', evolucao_id: 'ev1', clinica_id: 'c1', ordem: 0, produto: 'Toxina 100U', lote: 'C3456A', validade: '2027-08-31', quantidade: 24, unidade: 'U' }],
+  adendos: [],
+  ...over,
+});
+
+/** A primeira consulta a evolucoes com agendamento_id é a do atendimento. */
+const ehDoAtendimento = (c: Consulta) => c.chamadas.some((x) => x.m === 'maybeSingle');
+
+function responder(evolucao: unknown, parametrosAnteriores: unknown[] = []) {
+  sb.responder((c) => {
+    if (c.alvo === 'evolucoes') {
+      if (ehDoAtendimento(c)) return { data: evolucao };
+      if (c.chamadas.some((x) => x.m === 'eq' && x.a[0] === 'servico_id')) return { data: parametrosAnteriores };
+      return { data: [] };
+    }
+    if (c.alvo === 'rpc:salvar_evolucao') return { data: 'ev1' };
+    if (c.alvo === 'rpc:adicionar_adendo_evolucao') return { data: 'ad1' };
+    if (c.alvo.startsWith('rpc:')) return {};
+    return undefined;
+  });
+}
+
+function abrir() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return abrirTela(
+    <QueryClientProvider client={qc}>
+      <EvolucaoPage />
+    </QueryClientProvider>,
+    { caminho: '/admin/clientes/cli1/evolucao/ag1', rota: '/admin/clientes/:id/evolucao/:agendamentoId' },
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useRealTimers();
+  sb.limpar();
+  vi.spyOn(appointmentsRepo, 'getById').mockResolvedValue(appt);
+  useAuth.setState({ userId: 'p1', clinicaAtivaId: 'c1', isAdmin: () => false } as never);
+});
+
+describe('evolução nova', () => {
+  it('registra procedimento, área, produto com lote e repete os parâmetros da última sessão', async () => {
+    responder(null, [{ parametros: [{ nome: 'Diluição', valor: '2,5 ml' }], agendamento_id: 'ag0' }]);
+    const t = abrir();
+    expect(await screen.findByText(/pode ser editada por 24 horas/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Diluição')).toBeInTheDocument();
+
+    await t.user.type(screen.getByLabelText('O que foi feito'), 'Toxina no terço superior.');
+    await t.user.click(screen.getByRole('button', { name: 'Testa' }));
+    const produto = screen.getByRole('group', { name: 'Produto 1' });
+    await t.user.type(within(produto).getByLabelText('Produto'), 'Toxina 100U');
+    await t.user.type(within(produto).getByLabelText('Lote'), 'C3456A');
+    await t.user.type(within(produto).getByLabelText('Validade'), '2027-08-31');
+    await t.user.type(within(produto).getByLabelText('Quantidade'), '24');
+    await t.user.selectOptions(within(produto).getByLabelText('Unidade'), 'U');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+
+    await waitFor(() => expect(sb.de('rpc:salvar_evolucao')).toHaveLength(1));
+    expect(arg(sb.de('rpc:salvar_evolucao')[0], 'rpc')).toMatchObject({
+      p_agendamento: 'ag1',
+      p_procedimento: 'Toxina no terço superior.',
+      p_areas: ['Testa'],
+      p_parametros: [{ nome: 'Diluição', valor: '2,5 ml' }],
+      p_produtos: [{ produto: 'Toxina 100U', lote: 'C3456A', validade: '2027-08-31', quantidade: 24, unidade: 'U' }],
+    });
+    expect(toast.success).toHaveBeenCalledWith('Evolução salva.');
+  });
+
+  it('avisa a validade vencida, mas deixa salvar', async () => {
+    responder(null);
+    const t = abrir();
+    const produto = await screen.findByRole('group', { name: 'Produto 1' });
+    await t.user.type(within(produto).getByLabelText('Produto'), 'Ácido hialurônico');
+    await t.user.type(within(produto).getByLabelText('Validade'), '2026-11-30');
+    expect(within(produto).getByText('Vencido na data do atendimento')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+    await waitFor(() => expect(sb.de('rpc:salvar_evolucao')).toHaveLength(1));
+  });
+
+  it('produto sem nome não vai para o banco', async () => {
+    responder(null);
+    const t = abrir();
+    const produto = await screen.findByRole('group', { name: 'Produto 1' });
+    await t.user.type(within(produto).getByLabelText('Lote'), 'C3456A');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+    expect(toast.error).toHaveBeenCalledWith('Dê o nome do produto ou apague a linha.');
+    expect(sb.de('rpc:salvar_evolucao')).toHaveLength(0);
+  });
+
+  it('atendimento futuro não recebe evolução', async () => {
+    vi.spyOn(appointmentsRepo, 'getById').mockResolvedValue({ ...appt, status: 'confirmado', dataHora: '2099-01-01T12:00:00Z' });
+    responder(null);
+    abrir();
+    expect(await screen.findByText(/a partir do dia do atendimento/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar evolução' })).not.toBeInTheDocument();
+  });
+});
+
+describe('evolução existente', () => {
+  it('aberta: mostra até quando dá para editar e salva de novo', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T20:00:00Z'));
+    responder(linhaEvolucao());
+    const t = abrir();
+    expect(await screen.findByText(/Pode ser editada até/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('C3456A')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+    await waitFor(() => expect(sb.de('rpc:salvar_evolucao')).toHaveLength(1));
+  });
+
+  it('fechada: só leitura, sem salvar, e a profissional adiciona adendo', async () => {
+    responder(
+      linhaEvolucao({
+        adendos: [{ id: 'a0', evolucao_id: 'ev1', clinica_id: 'c1', autor_id: 'p1', texto: 'Retorno em 15 dias.', criado_em: '2026-12-12T10:00:00Z', autor: { nome_completo: 'Ana Souza' } }],
+      }),
+    );
+    const t = abrir();
+    expect(await screen.findByText(/Fechada em/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar evolução' })).not.toBeInTheDocument();
+    expect(screen.getByText('Toxina 100U')).toBeInTheDocument();
+    expect(screen.getByText(/Lote C3456A/)).toBeInTheDocument();
+    expect(screen.getByText('Diluição: 2,5 ml')).toBeInTheDocument();
+    expect(screen.getByText('Retorno em 15 dias.')).toBeInTheDocument();
+
+    await t.user.type(screen.getByLabelText('Novo adendo'), 'Correção: foram 22 U.');
+    await t.user.click(screen.getByRole('button', { name: 'Adicionar adendo' }));
+    await waitFor(() => expect(sb.de('rpc:adicionar_adendo_evolucao')).toHaveLength(1));
+    expect(arg(sb.de('rpc:adicionar_adendo_evolucao')[0], 'rpc')).toEqual({ p_evolucao: 'ev1', p_texto: 'Correção: foram 22 U.' });
+  });
+
+  it('outra profissional só lê: sem salvar e sem adendo', async () => {
+    useAuth.setState({ userId: 'p2', clinicaAtivaId: 'c1', isAdmin: () => false } as never);
+    responder(linhaEvolucao());
+    abrir();
+    expect(await screen.findByText('Toxina 100U')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar evolução' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Novo adendo')).not.toBeInTheDocument();
+  });
+
+  it('abrir a evolução avisa o log de acesso', async () => {
+    responder(linhaEvolucao());
+    abrir();
+    await screen.findByText('Toxina 100U');
+    await waitFor(() => expect(sb.de('rpc:registrar_acesso_prontuario')).toHaveLength(1));
+    expect(arg(sb.de('rpc:registrar_acesso_prontuario')[0], 'rpc')).toEqual({ p_recurso: 'evolucao', p_ids: ['ev1'] });
+  });
+});
