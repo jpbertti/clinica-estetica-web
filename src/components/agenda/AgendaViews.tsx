@@ -104,13 +104,22 @@ export function StatusBadge({ appt }: { appt: AppointmentModel }) {
 }
 
 /** Concluído sem evolução (item 11.3): aviso, não obrigatório. */
-export function SeloEvolucaoPendente({ appt }: { appt: AppointmentModel }) {
+export function SeloEvolucaoPendente({ appt, compacto }: { appt: AppointmentModel; compacto?: boolean }) {
   const t = useT();
   if (!appt.evolucaoPendente) return null;
+  const nome = t('agendaVisao.evolucaoPendente');
+  // No cartão da grade o texto quebrava em duas linhas e empurrava o nome do serviço para fora.
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold', CLASSES_TOM.warning)}>
-      <NotebookPen className="h-3 w-3" />
-      {t('agendaVisao.evolucaoPendente')}
+    <span
+      title={compacto ? nome : undefined}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full text-xs font-bold',
+        compacto ? 'p-1' : 'px-2 py-0.5',
+        CLASSES_TOM.warning
+      )}
+    >
+      <NotebookPen className="h-3 w-3" aria-hidden="true" />
+      <span className={compacto ? 'sr-only' : undefined}>{nome}</span>
     </span>
   );
 }
@@ -419,7 +428,7 @@ function GridCard({
             {horaMin(date)}–{horaMin(endDate)}
           </span>
           <StatusBadge appt={appt} />
-          <SeloEvolucaoPendente appt={appt} />
+          <SeloEvolucaoPendente appt={appt} compacto />
         </div>
         <div className="-mr-1.5 shrink-0">
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
