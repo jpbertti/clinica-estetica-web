@@ -107,6 +107,8 @@ export const router = createBrowserRouter([
 
   // Página pública de confirmação/cancelamento (aberta pelo link do lembrete WhatsApp)
   { path: '/lembrete/:token', element: guardedLazy(() => import('@/pages/publico/LembreteAcaoPage')) },
+  // Parar (ou voltar a) receber os avisos de retorno de uma clínica (link do e-mail)
+  { path: '/retorno/parar/:token', element: guardedLazy(() => import('@/pages/publico/RetornoPararPage')) },
 
   // ============ Cliente — sob /c/:slug ============
   {

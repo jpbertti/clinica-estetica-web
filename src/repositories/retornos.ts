@@ -151,6 +151,18 @@ export const retornosRepo = {
     );
   },
 
+  /** Página "parar de receber" (link do e-mail, sem login): a clínica e se ainda recebe. */
+  async infoPorToken(token: string): Promise<{ clinica: string; recebe: boolean } | null> {
+    const data = await unwrap(supabase.rpc('retorno_info_token', { p_token: token }));
+    const r = (data ?? [])[0];
+    return r ? { clinica: r.clinica, recebe: r.recebe } : null;
+  },
+
+  async definirPorToken(token: string, recebe: boolean): Promise<boolean> {
+    const data = await unwrap(supabase.rpc('retorno_definir_por_token', { p_token: token, p_recebe: recebe }));
+    return Boolean(data);
+  },
+
   /** Contagem do cartão do Início: atrasados (mês atual) e sumidas (60 dias). */
   async resumoInicio(clinicaId: string, mes: string): Promise<{ atrasados: number; sumidas: number }> {
     const [lista, sumidas] = await Promise.all([this.doMes(clinicaId, mes), this.sumidas(clinicaId, 60)]);

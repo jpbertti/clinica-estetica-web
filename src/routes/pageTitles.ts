@@ -18,6 +18,7 @@ const RULES: { match: RegExp; name: string }[] = [
   { match: /^\/dpa$/, name: 'Acordo de Tratamento de Dados' },
   { match: /^\/escolher-clinica$/, name: 'Escolher Clínica' },
   { match: /^\/lembrete\//, name: 'Lembrete' },
+  { match: /^\/retorno\/parar\//, name: 'Avisos de retorno' },
 
   // ----- Admin -----
   { match: /^\/admin\/dashboard\/detalhes/, name: 'Dashboard' },
