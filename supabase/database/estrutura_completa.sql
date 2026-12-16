@@ -16764,6 +16764,38 @@ ALTER TABLE public.evolucoes DROP CONSTRAINT IF EXISTS evolucoes_mapa_lista;
 ALTER TABLE public.evolucoes
     ADD CONSTRAINT evolucoes_mapa_lista CHECK (jsonb_typeof(mapa) = 'array' AND jsonb_array_length(mapa) <= 200);
 
+-- A trava de 24 h lista coluna por coluna o que congela: o mapa entra nela.
+CREATE OR REPLACE FUNCTION public.trg_evolucoes_trava()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    IF NEW.id <> OLD.id OR NEW.clinica_id <> OLD.clinica_id OR NEW.cliente_id <> OLD.cliente_id
+       OR NEW.criado_em <> OLD.criado_em OR NEW.fecha_em <> OLD.fecha_em
+       OR NEW.data_atendimento <> OLD.data_atendimento
+       OR NEW.criado_por IS DISTINCT FROM OLD.criado_por AND NEW.criado_por IS NOT NULL
+       OR NEW.agendamento_id IS DISTINCT FROM OLD.agendamento_id AND NEW.agendamento_id IS NOT NULL
+       OR NEW.profissional_id IS DISTINCT FROM OLD.profissional_id AND NEW.profissional_id IS NOT NULL
+       OR NEW.servico_id IS DISTINCT FROM OLD.servico_id AND NEW.servico_id IS NOT NULL THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.invalida') USING ERRCODE = 'check_violation';
+    END IF;
+    IF OLD.fecha_em <= now() AND (
+           NEW.servico_nome    IS DISTINCT FROM OLD.servico_nome
+        OR NEW.procedimento    IS DISTINCT FROM OLD.procedimento
+        OR NEW.areas           IS DISTINCT FROM OLD.areas
+        OR NEW.parametros      IS DISTINCT FROM OLD.parametros
+        OR NEW.intercorrencias IS DISTINCT FROM OLD.intercorrencias
+        OR NEW.orientacoes     IS DISTINCT FROM OLD.orientacoes
+        OR NEW.mapa            IS DISTINCT FROM OLD.mapa
+        OR NEW.atualizado_em   IS DISTINCT FROM OLD.atualizado_em) THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.fechada') USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.trg_evolucoes_trava() FROM PUBLIC, anon, authenticated;
+
 INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('evolucao.mapa_invalido', 'Confira o mapa de aplicação: até 200 pontos, cada um num dos desenhos, com um dos produtos da evolução e quantidade e unidade válidas.')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
