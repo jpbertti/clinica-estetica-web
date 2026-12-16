@@ -92,6 +92,8 @@ export interface Conteudo {
   /** Parágrafos depois do botão. */
   observacoes?: string[];
   rodape: string;
+  /** Link de parar de receber este tipo de e-mail, no rodapé. */
+  descadastro?: { texto: string; link: string };
 }
 
 export interface EmailPronto {
@@ -122,6 +124,9 @@ export function montarHtml(c: Conteudo): string {
       `<a href="${e(c.botao.link)}" style="display:inline-block;padding:12px 24px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${e(c.botao.texto)}</a>` +
       `</td></tr></table>`
     : '';
+  const descadastro = c.descadastro
+    ? ` <a href="${e(c.descadastro.link)}" style="color:#6b7280;text-decoration:underline">${e(c.descadastro.texto)}</a>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -143,7 +148,7 @@ ${c.paragrafos.map(paragrafo).join('\n')}
 ${detalhes}${botao}
 ${(c.observacoes ?? []).map(paragrafo).join('\n')}
 </td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid #e5e7eb;font-size:12px;line-height:18px;color:#6b7280">${e(c.rodape)}<br>${MARCA} · ${SITE}</td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid #e5e7eb;font-size:12px;line-height:18px;color:#6b7280">${e(c.rodape)}${descadastro}<br>${MARCA} · ${SITE}</td></tr>
 </table>
 </td></tr></table>
 </body>
@@ -155,7 +160,8 @@ export function montarTexto(c: Conteudo): string {
   if (c.detalhes?.length) blocos.push(c.detalhes.map(([r, v]) => `${r}: ${v}`).join('\n'));
   if (c.botao) blocos.push(`${c.botao.texto}: ${c.botao.link}`);
   blocos.push(...(c.observacoes ?? []));
-  blocos.push(`--\n${c.rodape}\n${MARCA} · ${SITE}`);
+  const descadastro = c.descadastro ? `\n${c.descadastro.texto}: ${c.descadastro.link}` : '';
+  blocos.push(`--\n${c.rodape}${descadastro}\n${MARCA} · ${SITE}`);
   return blocos.join('\n\n');
 }
 

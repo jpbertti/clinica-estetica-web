@@ -15,13 +15,23 @@
 //     'confirmado' num horário futuro.
 //   trial_acabando: cron diário; avisa nos dias de DIAS_AVISO_TRIAL antes do
 //     fim do teste, só quem ainda não escolheu plano.
+//   retorno_cliente: fn_retorno_enviar (aviso automático do retorno ou a
+//     clínica mandando pela lista); o contato em retornos_contatos diz se é o
+//     retorno de um serviço (12.1) ou "sentimos sua falta" (12.2).
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
 import { DOMINIO_IMPORTADO, emailValido, type PedidoEmail } from './enviar.ts';
 import { diaSP } from './modelos.ts';
 
-export const TAREFAS = ['boas_vindas_conta', 'boas_vindas_cliente', 'convite_equipe', 'agendamento_confirmado', 'trial_acabando'] as const;
+export const TAREFAS = [
+  'boas_vindas_conta',
+  'boas_vindas_cliente',
+  'convite_equipe',
+  'agendamento_confirmado',
+  'trial_acabando',
+  'retorno_cliente',
+] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
 export const ORIGENS_BOAS_VINDAS = ['cadastro_clinica', 'convite'] as const;
@@ -225,4 +235,70 @@ export async function pedidosTrialAcabando(svc: SupabaseClient, agora: Date, lin
     }
   }
   return pedidos;
+}
+
+/**
+ * Aviso de retorno ou "sentimos sua falta", a partir do contato gravado pelo
+ * banco. null se o contato não existe, a cliente parou de receber os avisos da
+ * clínica ou não tem e-mail.
+ */
+export async function pedidoRetornoCliente(
+  svc: SupabaseClient,
+  contatoId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: contato } = await svc
+    .from('retornos_contatos')
+    .select('id, clinica_id, cliente_id, tipo, agendamento_id, servico_id')
+    .eq('id', contatoId)
+    .maybeSingle();
+  if (!contato) return null;
+
+  const { data: vinculo } = await svc
+    .from('clinica_clientes')
+    .select('recebe_retorno, retorno_token')
+    .eq('clinica_id', contato.clinica_id)
+    .eq('cliente_id', contato.cliente_id)
+    .maybeSingle();
+  if (!vinculo?.retorno_token || vinculo.recebe_retorno === false) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', contato.cliente_id).maybeSingle();
+  if (!cliente?.email) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, slug, email_contato').eq('id', contato.clinica_id).maybeSingle();
+  if (!c) return null;
+  const { data: ag } = await svc.from('agendamentos').select('data_hora').eq('id', contato.agendamento_id).maybeSingle();
+  if (!ag?.data_hora) return null;
+
+  const slug = encodeURIComponent(c.slug);
+  const comum = {
+    nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+    clinica: c.nome_comercial,
+    linkParar: linkApp(`/retorno/parar/${vinculo.retorno_token}`),
+  };
+  const responder = emailValido(c.email_contato) ? { responderPara: c.email_contato } : {};
+
+  if (contato.tipo === 'retorno') {
+    const { data: servico } = await svc.from('servicos').select('nome, retorno_dias').eq('id', contato.servico_id).maybeSingle();
+    if (!servico?.nome || !servico.retorno_dias) return null;
+    return {
+      para: cliente.email,
+      modelo: 'retorno_procedimento',
+      dados: {
+        ...comum,
+        servico: servico.nome,
+        feitoEm: new Date(ag.data_hora).toISOString(),
+        retornoDias: servico.retorno_dias,
+        linkAgendar: linkApp(`/c/${slug}/servico-detalhes?id=${encodeURIComponent(contato.servico_id)}`),
+      },
+      chave: `retorno:${contato.id}`,
+      ...responder,
+    };
+  }
+  return {
+    para: cliente.email,
+    modelo: 'sentimos_sua_falta',
+    dados: { ...comum, ultimaVisita: new Date(ag.data_hora).toISOString(), linkAgendar: linkApp(`/c/${slug}`) },
+    chave: `sumida:${contato.id}`,
+    ...responder,
+  };
 }

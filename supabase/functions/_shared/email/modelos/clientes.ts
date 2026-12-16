@@ -3,10 +3,17 @@
 // ("Espaço Bella via Lembrê") e a resposta vai para o e-mail dela; sem clínica
 // nos dados (boas_vindas_conta), sai em nome do Lembrê.
 // ============================================================================
-import { dataHoraBR, diaMesBR, linhaSe, valorBR, type Conteudo } from '../layout.ts';
+import { dataBR, dataHoraBR, diaMesBR, linhaSe, valorBR, type Conteudo } from '../layout.ts';
 import type { Campo } from './campos.ts';
 
-export const MODELOS_CLIENTES = ['boas_vindas_conta', 'boas_vindas_cliente', 'agendamento_confirmado', 'recibo'] as const;
+export const MODELOS_CLIENTES = [
+  'boas_vindas_conta',
+  'boas_vindas_cliente',
+  'agendamento_confirmado',
+  'recibo',
+  'retorno_procedimento',
+  'sentimos_sua_falta',
+] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
 export interface DadosClientes {
@@ -46,6 +53,24 @@ export interface DadosClientes {
     formaPagamento?: string;
     linkRecibo?: string;
   };
+  /** Está na hora do retorno do serviço (12.1). */
+  retorno_procedimento: {
+    nomeCliente: string;
+    clinica: string;
+    servico: string;
+    feitoEm: string;
+    retornoDias: number;
+    linkAgendar: string;
+    linkParar: string;
+  };
+  /** A clínica sente falta da cliente (12.2). */
+  sentimos_sua_falta: {
+    nomeCliente: string;
+    clinica: string;
+    ultimaVisita: string;
+    linkAgendar: string;
+    linkParar: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -77,6 +102,22 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     pagoEm: { tipo: 'dataHora' },
     formaPagamento: { tipo: 'texto', opcional: true },
     linkRecibo: { tipo: 'link', opcional: true },
+  },
+  retorno_procedimento: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    servico: { tipo: 'texto' },
+    feitoEm: { tipo: 'dataHora' },
+    retornoDias: { tipo: 'inteiro' },
+    linkAgendar: { tipo: 'link' },
+    linkParar: { tipo: 'link' },
+  },
+  sentimos_sua_falta: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    ultimaVisita: { tipo: 'dataHora' },
+    linkAgendar: { tipo: 'link' },
+    linkParar: { tipo: 'link' },
   },
 };
 
@@ -156,5 +197,36 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
     ...(d.linkRecibo ? { botao: { texto: 'Ver recibo', link: d.linkRecibo } } : {}),
     observacoes: ['Este recibo não substitui a nota fiscal.'],
     rodape: rodape(d.clinica),
+  }),
+
+  retorno_procedimento: (d) => ({
+    assunto: `Hora do retorno: ${d.servico}`,
+    resumo: `${d.clinica}: agende o seu retorno.`,
+    titulo: 'Está na hora do seu retorno',
+    paragrafos: [
+      `Olá, ${d.nomeCliente}! Você fez ${d.servico} em ${dataBR(d.feitoEm)}, e o retorno recomendado pela clínica é em ${d.retornoDias} dias.`,
+    ],
+    detalhes: [
+      ['Serviço', d.servico],
+      ['Clínica', d.clinica],
+    ],
+    botao: { texto: 'Agendar o retorno', link: d.linkAgendar },
+    observacoes: ['Se você já marcou com a clínica, pode ignorar este e-mail.'],
+    rodape: rodape(d.clinica),
+    descadastro: { texto: 'Parar de receber os avisos de retorno', link: d.linkParar },
+  }),
+
+  sentimos_sua_falta: (d) => ({
+    assunto: `Sentimos sua falta: ${d.clinica}`,
+    resumo: 'Que tal marcar um horário?',
+    titulo: 'Sentimos sua falta',
+    paragrafos: [
+      `Olá, ${d.nomeCliente}! Faz um tempo que você não vem: a sua última visita foi em ${dataBR(d.ultimaVisita)}. Que tal marcar um horário?`,
+    ],
+    detalhes: [['Clínica', d.clinica]],
+    botao: { texto: 'Agendar horário', link: d.linkAgendar },
+    observacoes: ['Se você já marcou com a clínica, pode ignorar este e-mail.'],
+    rodape: rodape(d.clinica),
+    descadastro: { texto: 'Parar de receber estes avisos', link: d.linkParar },
   }),
 };
