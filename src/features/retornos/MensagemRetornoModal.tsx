@@ -2,7 +2,8 @@
 // WhatsApp: texto editável, abre a conversa e registra o contato.
 // Pelo app: o servidor manda a notificação (com o texto da clínica) e o e-mail.
 import { useState } from 'react';
-import { MessageCircle, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { linkWhatsApp } from '@/utils/links';
@@ -46,7 +47,7 @@ export function MensagemRetornoModal({
       onClose={onFechar}
       title={whatsapp ? t('retornos.msgTituloWhats') : t('retornos.msgTituloApp')}
       subtitle={pedido.nome}
-      icon={whatsapp ? <MessageCircle className="h-5 w-5" /> : <Send className="h-5 w-5" />}
+      icon={whatsapp ? <WhatsAppIcon className="h-5 w-5" /> : <Send className="h-5 w-5" />}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="cancel" onClick={onFechar}>

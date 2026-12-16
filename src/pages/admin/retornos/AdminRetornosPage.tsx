@@ -7,8 +7,9 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, RotateCcw, Send, Undo2, X } from 'lucide-react';
+import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, RotateCcw, Send, Undo2, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { retornosRepo } from '@/repositories/retornos';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
@@ -187,7 +188,7 @@ export default function AdminRetornosPage() {
     em ? <p>{t('retornos.ultimoContato', { data: dia(em), canal: nomeCanal(canal) })}</p> : null;
 
   const botaoWhats = (onClick: () => void) => (
-    <Button size="sm" variant="outline" leftIcon={<MessageCircle className="h-4 w-4" />} onClick={onClick}>
+    <Button size="sm" variant="outline" leftIcon={<WhatsAppIcon className="h-4 w-4" />} onClick={onClick}>
       {t('retornos.whatsapp')}
     </Button>
   );
