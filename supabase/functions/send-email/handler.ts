@@ -12,6 +12,7 @@ import {
   pedidoBoasVindasConta,
   pedidoConfirmacao,
   pedidoConviteEquipe,
+  pedidoOrcamentoEnviado,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
   type LinkApp,
@@ -56,6 +57,7 @@ type Corpo = {
   clienteId: string;
   usuarioId: string;
   contatoId: string;
+  orcamentoId: string;
 };
 
 export async function processarEmail(req: Request, deps: DepsEmail): Promise<Response> {
@@ -112,6 +114,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.contatoId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoRetornoCliente(deps.svc, id, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'orcamento_enviado') {
+    const id = String(corpo.orcamentoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoOrcamentoEnviado(deps.svc, id, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else {
     pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);

@@ -3,7 +3,7 @@ import type { Tables } from '@/types/database';
 import type { PacoteContratadoModel, PacoteTemplateModel, UserType } from '@/types/models';
 import { AppError, unwrap } from '@/lib/appError';
 
-type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id'> & {
+type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id' | 'orcamento_id'> & {
   pacote_servicos?: { servico_id: string; quantidade_sessoes: number | null; servicos: { nome: string } | null }[];
 };
 type ContratoLinha = Tables<'pacotes_contratados'> & {
@@ -83,6 +83,8 @@ export const packagesRepo = {
       .from('pacotes_templates')
       .select(TEMPLATE_SELECT)
       .eq('clinica_id', clinicaId)
+      // O plano de tratamento de um orçamento aprovado é um modelo oculto (11.2).
+      .is('orcamento_id', null)
       .order('titulo');
     if (activeOnly) q = q.eq('ativo', true);
     const data = await unwrap(q);

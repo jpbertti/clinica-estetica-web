@@ -2847,6 +2847,237 @@ export type Database = {
           },
         ]
       }
+      orcamento_itens: {
+        Row: {
+          clinica_id: string
+          id: string
+          nome: string
+          orcamento_id: string
+          ordem: number
+          pacote_id: string | null
+          produto_id: string | null
+          quantidade: number
+          servico_id: string | null
+          servicos: Json
+          tipo: string
+          valor_bruto: number
+          valor_final: number
+          valor_unitario: number
+        }
+        ComputedFields: never
+        Insert: {
+          clinica_id: string
+          id?: string
+          nome: string
+          orcamento_id: string
+          ordem?: number
+          pacote_id?: string | null
+          produto_id?: string | null
+          quantidade: number
+          servico_id?: string | null
+          servicos?: Json
+          tipo: string
+          valor_bruto: number
+          valor_final: number
+          valor_unitario: number
+        }
+        Update: {
+          clinica_id?: string
+          id?: string
+          nome?: string
+          orcamento_id?: string
+          ordem?: number
+          pacote_id?: string | null
+          produto_id?: string | null
+          quantidade?: number
+          servico_id?: string | null
+          servicos?: Json
+          tipo?: string
+          valor_bruto?: number
+          valor_final?: number
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orcamento_itens_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_orcamento_id_fkey"
+            columns: ["orcamento_id"]
+            isOneToOne: false
+            referencedRelation: "orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_pacote_id_fkey"
+            columns: ["pacote_id"]
+            isOneToOne: false
+            referencedRelation: "pacotes_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orcamentos: {
+        Row: {
+          aceite_hash: string | null
+          aceite_ip: string | null
+          aceite_navegador: string | null
+          aceite_nome: string | null
+          atualizado_em: string
+          cancelado_em: string | null
+          cliente_id: string
+          clinica_id: string
+          conteudo_hash: string | null
+          criado_em: string
+          criado_por: string | null
+          desconto_tipo: string | null
+          desconto_valor: number
+          enviado_em: string | null
+          id: string
+          nota_interna: string | null
+          observacoes: string | null
+          origem_id: string | null
+          pacote_contratado_id: string | null
+          pagamento_escolha: string | null
+          profissional_id: string | null
+          recusa_motivo: string | null
+          respondido_em: string | null
+          sinal_percentual: number | null
+          status: string
+          subtotal: number
+          token: string
+          total: number
+          ultimo_envio_em: string | null
+          validade: string
+        }
+        ComputedFields: never
+        Insert: {
+          aceite_hash?: string | null
+          aceite_ip?: string | null
+          aceite_navegador?: string | null
+          aceite_nome?: string | null
+          atualizado_em?: string
+          cancelado_em?: string | null
+          cliente_id: string
+          clinica_id: string
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          desconto_tipo?: string | null
+          desconto_valor?: number
+          enviado_em?: string | null
+          id?: string
+          nota_interna?: string | null
+          observacoes?: string | null
+          origem_id?: string | null
+          pacote_contratado_id?: string | null
+          pagamento_escolha?: string | null
+          profissional_id?: string | null
+          recusa_motivo?: string | null
+          respondido_em?: string | null
+          sinal_percentual?: number | null
+          status?: string
+          subtotal?: number
+          token?: string
+          total?: number
+          ultimo_envio_em?: string | null
+          validade: string
+        }
+        Update: {
+          aceite_hash?: string | null
+          aceite_ip?: string | null
+          aceite_navegador?: string | null
+          aceite_nome?: string | null
+          atualizado_em?: string
+          cancelado_em?: string | null
+          cliente_id?: string
+          clinica_id?: string
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          desconto_tipo?: string | null
+          desconto_valor?: number
+          enviado_em?: string | null
+          id?: string
+          nota_interna?: string | null
+          observacoes?: string | null
+          origem_id?: string | null
+          pacote_contratado_id?: string | null
+          pagamento_escolha?: string | null
+          profissional_id?: string | null
+          recusa_motivo?: string | null
+          respondido_em?: string | null
+          sinal_percentual?: number | null
+          status?: string
+          subtotal?: number
+          token?: string
+          total?: number
+          ultimo_envio_em?: string | null
+          validade?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orcamentos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamentos_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamentos_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamentos_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: false
+            referencedRelation: "orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamentos_pacote_contratado_id_fkey"
+            columns: ["pacote_contratado_id"]
+            isOneToOne: false
+            referencedRelation: "pacotes_contratados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamentos_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pacote_servicos: {
         Row: {
           pacote_id: string
@@ -2987,6 +3218,7 @@ export type Database = {
           descricao: string | null
           id: string
           imagem_url: string | null
+          orcamento_id: string | null
           quantidade_sessoes: number
           titulo: string
           valor_promocional: number | null
@@ -3005,6 +3237,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           imagem_url?: string | null
+          orcamento_id?: string | null
           quantidade_sessoes: number
           titulo: string
           valor_promocional?: number | null
@@ -3022,6 +3255,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           imagem_url?: string | null
+          orcamento_id?: string | null
           quantidade_sessoes?: number
           titulo?: string
           valor_promocional?: number | null
@@ -4709,6 +4943,50 @@ export type Database = {
           profissional_nome: string
           servico_nome: string
         }[]
+      }
+      cancelar_orcamento: { Args: { p_id: string }; Returns: undefined }
+      duplicar_orcamento: { Args: { p_id: string }; Returns: string }
+      enviar_orcamento: { Args: { p_id: string }; Returns: string }
+      meus_orcamentos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          clinica_id: string
+          clinica_nome: string
+          enviado_em: string
+          id: string
+          respondido_em: string
+          status: string
+          token: string
+          total: number
+          validade: string
+        }[]
+      }
+      orcamento_por_token: { Args: { p_token: string }; Returns: Json }
+      responder_orcamento: {
+        Args: {
+          p_aprovar: boolean
+          p_motivo?: string
+          p_nome?: string
+          p_pagamento?: string
+          p_token: string
+        }
+        Returns: string
+      }
+      salvar_orcamento: {
+        Args: {
+          p_cliente: string
+          p_clinica: string
+          p_desconto_tipo?: string
+          p_desconto_valor?: number
+          p_id: string | null
+          p_itens?: Json
+          p_nota_interna?: string
+          p_observacoes?: string
+          p_profissional?: string
+          p_sinal_percentual?: number
+          p_validade?: string
+        }
+        Returns: string
       }
       salvar_evolucao: {
         Args: {
