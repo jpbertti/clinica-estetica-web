@@ -37,12 +37,19 @@ export type DepsPagamento = {
 
 /** O que está sendo pago, com o valor lido do banco. */
 type Alvo = {
-  campo: 'agendamento_id' | 'pacote_contratado_id';
+  campo: 'agendamento_id' | 'pacote_contratado_id' | 'orcamento_id';
   id: string;
   clinicaId: string;
   base: number;
   descricao: string;
+  /** Orçamento: o % do sinal é o do orçamento, não o da clínica. */
+  pctSinal?: number | null;
 };
+
+/** Hoje em Brasília (a validade do orçamento é uma data local). */
+function hojeSP(agora: Date): string {
+  return new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
 
 export async function processarPagamento(req: Request, deps: DepsPagamento): Promise<Response> {
   const resposta = preflight(req);
@@ -61,6 +68,8 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     appointmentId: string;
     /** Contrato de pacote (no lugar do agendamento): sempre o valor todo. */
     contratoId: string;
+    /** Orçamento aprovado para pagar online: o sinal (se houver) ou o total. */
+    orcamentoId: string;
     metodo: 'pix' | 'cartao_credito';
     tipo: 'total' | 'sinal';
     parcelas: number;
@@ -69,9 +78,9 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   }>(req);
   if (!body) return fail('invalid_json');
 
-  const { appointmentId, contratoId, metodo, tipo = 'total', parcelas = 1 } = body;
+  const { appointmentId, contratoId, orcamentoId, metodo, tipo = 'total', parcelas = 1 } = body;
   if (
-    !!appointmentId === !!contratoId ||
+    [appointmentId, contratoId, orcamentoId].filter(Boolean).length !== 1 ||
     (metodo !== 'pix' && metodo !== 'cartao_credito') ||
     (tipo !== 'total' && tipo !== 'sinal') ||
     (contratoId && tipo !== 'total')
@@ -82,7 +91,30 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   // O que está sendo pago: o agendamento ou o contrato do pacote. O valor
   // sai do banco; o app só diz qual é.
   let alvo: Alvo;
-  if (contratoId) {
+  if (orcamentoId) {
+    const { data: orc, error: orcErr } = await svc
+      .from('orcamentos')
+      .select('id, clinica_id, cliente_id, status, total, sinal_percentual, validade')
+      .eq('id', orcamentoId)
+      .maybeSingle();
+    if (orcErr || !orc) return fail('quote_not_found');
+    if (orc.cliente_id !== user.id) return fail('forbidden');
+    if (orc.status === 'aprovado') return fail('already_paid');
+    // Só o orçamento aprovado para pagar online, dentro da validade.
+    if (orc.status !== 'aguardando_pagamento' || String(orc.validade) < hojeSP(agora())) {
+      return fail('quote_not_payable', 'Este orçamento não está mais disponível para pagamento.');
+    }
+    // Sinal só quando o orçamento tem sinal.
+    if (tipo === 'sinal' && orc.sinal_percentual == null) return fail('invalid_input');
+    alvo = {
+      campo: 'orcamento_id',
+      id: orc.id,
+      clinicaId: orc.clinica_id,
+      base: Number(orc.total ?? 0),
+      descricao: `Orçamento ${orc.id}`,
+      pctSinal: orc.sinal_percentual == null ? null : Number(orc.sinal_percentual),
+    };
+  } else if (contratoId) {
     const { data: pc, error: pcErr } = await svc
       .from('pacotes_contratados')
       .select('id, clinica_id, cliente_id, valor_pago, pago, status')
@@ -127,6 +159,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     };
   }
   const ehPacote = alvo.campo === 'pacote_contratado_id';
+  const ehOrcamento = alvo.campo === 'orcamento_id';
 
   // Config de pagamento da clínica (a chave de API vem do Vault).
   const { data: cfgRow } = await svc
@@ -149,7 +182,11 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
 
   // Valor recalculado no servidor.
   const base = alvo.base;
-  const pct = cfgRow.permite_sinal ? Math.min(Math.max(Number(cfgRow.percentual_sinal ?? 50), 1), 100) : 100;
+  const pct = ehOrcamento
+    ? Math.min(Math.max(Number(alvo.pctSinal ?? 100), 1), 100)
+    : cfgRow.permite_sinal
+      ? Math.min(Math.max(Number(cfgRow.percentual_sinal ?? 50), 1), 100)
+      : 100;
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
   if (!(valor > 0)) return fail('invalid_amount');
 
@@ -201,9 +238,11 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) {
       return fail(
         'payment_in_progress',
-        ehPacote
-          ? 'Já recebemos o pagamento deste pacote. A confirmação chega em instantes.'
-          : 'Já recebemos o pagamento deste agendamento. A confirmação chega em instantes.',
+        ehOrcamento
+          ? 'Já recebemos o pagamento deste orçamento. A confirmação chega em instantes.'
+          : ehPacote
+            ? 'Já recebemos o pagamento deste pacote. A confirmação chega em instantes.'
+            : 'Já recebemos o pagamento deste agendamento. A confirmação chega em instantes.',
       );
     }
     // Não serve mais (outro valor, outro dia, vencido) ou a pessoa trocou de
@@ -320,6 +359,9 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     // pago. Se ele mudou durante a cobrança, não é confirmado e fica para a
     // clínica devolver o valor.
     if (confirmed && !(await markAppointmentPaid(svc, tx.id))) {
+      if (ehOrcamento) {
+        return fail('quote_not_payable', 'O orçamento mudou durante o pagamento. A clínica vai devolver o valor.');
+      }
       return ehPacote
         ? fail('package_not_payable', 'O pacote mudou durante o pagamento. A clínica vai devolver o valor.')
         : fail('appointment_not_payable', 'O agendamento mudou durante o pagamento. A clínica vai devolver o valor.');
