@@ -13,6 +13,7 @@ export const MODELOS_CLIENTES = [
   'recibo',
   'retorno_procedimento',
   'sentimos_sua_falta',
+  'orcamento_enviado',
 ] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
@@ -71,6 +72,17 @@ export interface DadosClientes {
     linkAgendar: string;
     linkParar: string;
   };
+  /** A clínica mandou um orçamento; o link abre sem login (11.2). */
+  orcamento_enviado: {
+    nomeCliente: string;
+    clinica: string;
+    profissional?: string;
+    total: number;
+    /** AAAA-MM-DD. */
+    validade: string;
+    sinalPercentual?: number;
+    linkOrcamento: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -118,6 +130,15 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     ultimaVisita: { tipo: 'dataHora' },
     linkAgendar: { tipo: 'link' },
     linkParar: { tipo: 'link' },
+  },
+  orcamento_enviado: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    profissional: { tipo: 'texto', opcional: true },
+    total: { tipo: 'valor' },
+    validade: { tipo: 'data' },
+    sinalPercentual: { tipo: 'inteiro', opcional: true },
+    linkOrcamento: { tipo: 'link' },
   },
 };
 
@@ -228,5 +249,24 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
     observacoes: ['Se você já marcou com a clínica, pode ignorar este e-mail.'],
     rodape: rodape(d.clinica),
     descadastro: { texto: 'Parar de receber estes avisos', link: d.linkParar },
+  }),
+
+  orcamento_enviado: (d) => ({
+    assunto: `Orçamento de ${d.clinica}`,
+    resumo: `${valorBR(d.total)}, válido até ${dataBR(d.validade)}.`,
+    titulo: 'Você recebeu um orçamento',
+    paragrafos: [
+      `Olá, ${d.nomeCliente}! ${d.clinica} preparou um orçamento para você. Veja os itens e aprove ou recuse pelo botão abaixo, sem precisar entrar no app.`,
+    ],
+    detalhes: [
+      ['Clínica', d.clinica],
+      ...linhaSe('Profissional', d.profissional),
+      ['Total', valorBR(d.total)],
+      ['Válido até', dataBR(d.validade)],
+      ...linhaSe('Sinal', d.sinalPercentual ? `${d.sinalPercentual}% do total, na aprovação` : undefined),
+    ],
+    botao: { texto: 'Ver o orçamento', link: d.linkOrcamento },
+    observacoes: ['Ficou com alguma dúvida? Fale com a clínica antes de aprovar.'],
+    rodape: rodape(d.clinica),
   }),
 };

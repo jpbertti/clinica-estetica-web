@@ -18,6 +18,8 @@
 //   retorno_cliente: fn_retorno_enviar (aviso automático do retorno ou a
 //     clínica mandando pela lista); o contato em retornos_contatos diz se é o
 //     retorno de um serviço (12.1) ou "sentimos sua falta" (12.2).
+//   orcamento_enviado: enviar_orcamento, quando a equipe envia (ou reenvia)
+//     um orçamento; o botão abre o link do token, sem login (11.2).
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
@@ -31,6 +33,7 @@ export const TAREFAS = [
   'agendamento_confirmado',
   'trial_acabando',
   'retorno_cliente',
+  'orcamento_enviado',
 ] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
@@ -300,5 +303,47 @@ export async function pedidoRetornoCliente(
     dados: { ...comum, ultimaVisita: new Date(ag.data_hora).toISOString(), linkAgendar: linkApp(`/c/${slug}`) },
     chave: `sumida:${contato.id}`,
     ...responder,
+  };
+}
+
+/**
+ * Orçamento enviado pela clínica. null se não existe, não está esperando
+ * resposta (só 'enviado') ou a cliente não tem e-mail. Reenviar é outro
+ * e-mail (a chave leva a data do envio).
+ */
+export async function pedidoOrcamentoEnviado(
+  svc: SupabaseClient,
+  orcamentoId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: o } = await svc
+    .from('orcamentos')
+    .select('id, clinica_id, cliente_id, profissional_id, status, total, validade, sinal_percentual, token, ultimo_envio_em')
+    .eq('id', orcamentoId)
+    .maybeSingle();
+  if (!o || o.status !== 'enviado' || !o.token) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', o.cliente_id).maybeSingle();
+  if (!cliente?.email) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, email_contato').eq('id', o.clinica_id).maybeSingle();
+  if (!c) return null;
+  const { data: prof } = o.profissional_id
+    ? await svc.from('perfis').select('nome_completo').eq('id', o.profissional_id).maybeSingle()
+    : { data: null };
+
+  return {
+    para: cliente.email,
+    modelo: 'orcamento_enviado',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c.nome_comercial,
+      ...(prof?.nome_completo ? { profissional: prof.nome_completo } : {}),
+      total: Number(o.total),
+      validade: String(o.validade).slice(0, 10),
+      ...(o.sinal_percentual ? { sinalPercentual: Number(o.sinal_percentual) } : {}),
+      linkOrcamento: linkApp(`/orcamento/${encodeURIComponent(o.token)}`),
+    },
+    chave: `orcamento:${o.id}:${Date.parse(o.ultimo_envio_em ?? '') || 0}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }
