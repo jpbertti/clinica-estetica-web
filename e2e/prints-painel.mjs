@@ -492,7 +492,7 @@ const ADMIN = [
   ['admin-orcamentos', '/admin/orcamentos'],
   ['admin-orcamentos-aprovados', '/admin/orcamentos?aba=aprovados'],
   ['admin-orcamento-novo', '/admin/orcamentos/novo'],
-  ['admin-orcamento-catalogo', '/admin/orcamentos/novo', (page) => page.getByRole('button', { name: 'Adicionar item' }).click()],
+  ['admin-orcamento-catalogo', '/admin/orcamentos/novo', (page) => page.getByRole('button', { name: 'Adicionar procedimentos' }).click()],
   ...(orcRascunho ? [['admin-orcamento-rascunho', `/admin/orcamentos/${orcRascunho}`]] : []),
   ...(orcRascunho ? [['admin-orcamento-editar', `/admin/orcamentos/${orcRascunho}/editar`]] : []),
   ...(orcEnviado ? [['admin-orcamento-enviado', `/admin/orcamentos/${orcEnviado}`]] : []),
