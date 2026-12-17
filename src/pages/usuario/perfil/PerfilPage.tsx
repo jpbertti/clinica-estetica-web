@@ -22,6 +22,7 @@ import {
   Mail,
   Megaphone,
   NotebookPen,
+  ReceiptText,
   Package,
   Pencil,
   Phone,
@@ -298,6 +299,7 @@ export default function PerfilPage() {
                 <MenuItem icone={<FileSignature />} titulo={t('appCliente.termos.title')} descricao={t('appCliente.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
                 <MenuItem icone={<Images />} titulo={t('appCliente.fotos.title')} descricao={t('appCliente.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
                 <MenuItem icone={<NotebookPen />} titulo={t('appCliente.evolucoes.title')} descricao={t('appCliente.perfil.subEvolucoes')} onClick={() => navigate('/minhas-evolucoes')} />
+                <MenuItem icone={<ReceiptText />} titulo={t('orcamento.meusTitulo')} descricao={t('appCliente.perfil.subOrcamentos')} onClick={() => navigate('/meus-orcamentos')} />
                 <MenuItem icone={<Star />} titulo={t('appCliente.perfil.reviewHistory')} descricao={t('appCliente.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
               </MenuList>
 

@@ -43,6 +43,7 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
   'pages/usuario/agenda/AgendaPage.tsx': 1, // selo da clínica no banner, sobre a foto
   'pages/usuario/agenda/DetalhesAgendamentoPage.tsx': 1, // selo de status sobre a foto
   'pages/usuario/perfil/DuasEtapasPage.tsx': 1, // fundo do QR code: o app autenticador precisa do branco para ler
+  'pages/publico/OrcamentoPublicoPage.tsx': 1, // fundo do logo da clínica sobre o topo escuro
 };
 
 /** Telas ainda no visual antigo. Só pode encolher. */
@@ -64,6 +65,7 @@ const TABELA_PERMITIDA: Record<string, number> = {
   'features/anamnese/components/fields/TableField.tsx': 1, // campo "tabela" da ficha, com rolagem própria
   'features/financeiro/FluxoCaixa.tsx': 1, // tabela com os números do gráfico do fluxo (acessibilidade)
   'features/financeiro/ReciboComissaoPrint.tsx': 1, // impressão A4
+  'features/orcamentos/OrcamentoPrint.tsx': 1, // impressão A4
   'features/recibo/ReciboPrint.tsx': 1, // impressão A4
   'features/relatorios/ComissaoPrint.tsx': 1, // impressão A4
   'features/relatorios/RelatorioPrint.tsx': 1, // impressão A4

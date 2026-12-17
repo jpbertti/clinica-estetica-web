@@ -335,6 +335,46 @@ try {
   console.log(`evoluções puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Orçamentos da Mariana (item 11.2): um aprovado com produto a entregar, um
+// enviado (o link que a cliente abre) e um rascunho. Gravados pelas funções do
+// banco, como a admin; a aprovação vem pelo token, como a cliente.
+let orcAprovado = '';
+let orcEnviado = '';
+let orcRascunho = '';
+let tokenOrcamento = '';
+try {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  const comoAdm = `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(adm)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
+  const ultima = (saida) => saida.split('\n').filter(Boolean).pop();
+  const [s0, p0] = servicos[0].split('|');
+  const [s1] = (servicos[1] ?? servicos[0]).split('|');
+  const preco = (id) => sql(`SELECT preco FROM public.servicos WHERE id = ${lit(id)}`);
+  const pacote = sql(`SELECT id || '|' || valor_total FROM public.pacotes_templates WHERE clinica_id = ${lit(clinica)} AND ativo ORDER BY valor_total LIMIT 1`);
+  // O seed não tem produto: um fictício, com estoque para a entrega.
+  const produto = sql(`INSERT INTO public.produtos (clinica_id, nome, preco_venda, estoque_atual, categoria)
+     VALUES (${lit(clinica)}, 'Protetor solar FPS 50', 89.90, 20, 'Cuidados em casa')
+     RETURNING id || '|' || preco_venda`);
+  const item = (tipo, id, quantidade, valor) => ({ tipo, id, quantidade, valor_unitario: Number(valor) });
+  const salvar = (itens, extra = '') =>
+    ultima(sql(`${comoAdm}
+      SELECT public.salvar_orcamento(p_id => NULL, p_clinica => ${lit(clinica)}, p_cliente => ${lit(cliente)},
+        p_profissional => ${lit(p0)}, p_itens => ${lit(JSON.stringify(itens))}::jsonb,
+        p_validade => (now() AT TIME ZONE '${FUSO}')::date + 15${extra});`));
+  const comProduto = produto ? [item('produto', produto.split('|')[0], 2, produto.split('|')[1])] : [];
+  const comPacote = pacote ? [item('pacote', pacote.split('|')[0], 1, pacote.split('|')[1])] : [];
+  orcAprovado = salvar([item('servico', s0, 3, preco(s0)), ...comProduto],
+    `, p_desconto_tipo => 'percentual', p_desconto_valor => 10, p_observacoes => 'Plano para melasma: 3 sessões e o protetor para usar em casa.'`);
+  const tokenAprovado = ultima(sql(`${comoAdm} SELECT public.enviar_orcamento(${lit(orcAprovado)});`));
+  sql(`SELECT set_config('request.jwt.claims', '{}', false);
+       SELECT public.responder_orcamento(${lit(tokenAprovado)}, true, 'Mariana Souza', 'clinica');`);
+  orcEnviado = salvar([...comPacote, item('servico', s1, 1, preco(s1))],
+    `, p_sinal_percentual => 30, p_observacoes => 'Valores válidos para pagamento até a data de validade.'`);
+  tokenOrcamento = ultima(sql(`${comoAdm} SELECT public.enviar_orcamento(${lit(orcEnviado)});`));
+  orcRascunho = salvar([item('servico', s1, 2, preco(s1))], `, p_nota_interna => 'Confirmar se prefere horário de manhã.'`);
+} catch (e) {
+  console.log(`orçamentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Fotos antes e depois da Mariana (item 11.3, PR C: linha do tempo e comparar).
 // As "fotos" são gradientes com um rótulo, desenhados aqui: nada de pessoa real.
 let temFotos = false;
@@ -404,6 +444,7 @@ const ADMIN = [
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
   ...(agEvolucaoFechada ? [['admin-cliente-evolucoes', `/admin/clientes/${cliente}?tab=evolucoes`]] : []),
   ...(cliente ? [['admin-cliente-linha', `/admin/clientes/${cliente}?tab=linha`]] : []),
+  ...(orcAprovado ? [['admin-cliente-orcamentos', `/admin/clientes/${cliente}?tab=orcamentos`]] : []),
   ...(temFotos ? [['admin-cliente-fotos', `/admin/clientes/${cliente}?tab=fotos`]] : []),
   ...(temFotos
     ? [
@@ -448,6 +489,17 @@ const ADMIN = [
     '/admin/retornos',
     (page) => page.getByRole('button', { name: 'WhatsApp', exact: true }).first().click(),
   ],
+  ['admin-orcamentos', '/admin/orcamentos'],
+  ['admin-orcamentos-aprovados', '/admin/orcamentos?aba=aprovados'],
+  ['admin-orcamento-novo', '/admin/orcamentos/novo'],
+  ['admin-orcamento-catalogo', '/admin/orcamentos/novo', (page) => page.getByRole('button', { name: 'Adicionar procedimentos' }).click()],
+  ...(orcRascunho ? [['admin-orcamento-rascunho', `/admin/orcamentos/${orcRascunho}`]] : []),
+  ...(orcRascunho ? [['admin-orcamento-editar', `/admin/orcamentos/${orcRascunho}/editar`]] : []),
+  ...(orcEnviado ? [['admin-orcamento-enviado', `/admin/orcamentos/${orcEnviado}`]] : []),
+  ...(orcAprovado ? [['admin-orcamento-aprovado', `/admin/orcamentos/${orcAprovado}`]] : []),
+  ...(orcAprovado
+    ? [['admin-orcamento-entregar', `/admin/orcamentos/${orcAprovado}`, (page) => page.getByRole('button', { name: 'Entregar', exact: true }).click()]]
+    : []),
   ['admin-modelos-ficha', '/admin/modelos-ficha'],
   ['admin-modelos-termo', '/admin/modelos-termo'],
   ['admin-profissionais', '/admin/profissionais'],
@@ -534,6 +586,7 @@ const CLIENTE = [
   ['cliente-fichas', '/minhas-fichas'],
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-evolucoes', '/minhas-evolucoes'],
+  ['cliente-orcamentos', '/meus-orcamentos'],
   ['cliente-avaliacoes', '/historico-avaliacoes'],
   // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
   [
@@ -576,6 +629,10 @@ const CLIENTE = [
 const PUBLICO = [
   ['publico-cadastro-clinica', '/cadastro-clinica'],
   ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
+  ...(tokenOrcamento ? [['publico-orcamento', `/orcamento/${tokenOrcamento}`]] : []),
+  ...(tokenOrcamento
+    ? [['publico-orcamento-aprovar', `/orcamento/${tokenOrcamento}`, (page) => page.getByRole('button', { name: 'Aprovar', exact: true }).click()]]
+    : []),
 ];
 // Sem escolha de cookies salva: o aviso aparece (item 10.30).
 const AVISO_COOKIES = [
