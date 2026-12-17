@@ -477,8 +477,10 @@ SELECT pg_temp.ok('R8 só produtos: aprovado sem contrato',
 SELECT pg_temp.ok('R9 a resposta não muda depois (nem pelo banco)',
     pg_temp.erro(format($q$UPDATE public.orcamentos SET recusa_motivo = 'outro' WHERE id = %L$q$, pg_temp.id('o_recusa'))) LIKE '%não pode ser alterado%');
 
+-- Em outra instrução: a mesma consulta não enxerga o que a função mudou.
+CREATE TEMP TABLE _vencidos AS SELECT public.fn_vencer_orcamentos() AS n;
 SELECT pg_temp.ok('R10 o cron marca os vencidos (enviado e aguardando sinal fora da validade)',
-    public.fn_vencer_orcamentos() >= 1
+    (SELECT n >= 1 FROM _vencidos)
     AND (SELECT status = 'vencido' FROM public.orcamentos WHERE id = pg_temp.id('o_venc')));
 
 SELECT pg_temp.como(pg_temp.id('p1'));
