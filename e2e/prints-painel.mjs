@@ -350,7 +350,10 @@ try {
   const [s1] = (servicos[1] ?? servicos[0]).split('|');
   const preco = (id) => sql(`SELECT preco FROM public.servicos WHERE id = ${lit(id)}`);
   const pacote = sql(`SELECT id || '|' || valor_total FROM public.pacotes_templates WHERE clinica_id = ${lit(clinica)} AND ativo ORDER BY valor_total LIMIT 1`);
-  const produto = sql(`SELECT id || '|' || preco_venda FROM public.produtos WHERE clinica_id = ${lit(clinica)} AND COALESCE(estoque_atual, 0) >= 5 ORDER BY nome LIMIT 1`);
+  // O seed não tem produto: um fictício, com estoque para a entrega.
+  const produto = sql(`INSERT INTO public.produtos (clinica_id, nome, preco_venda, estoque_atual, categoria)
+     VALUES (${lit(clinica)}, 'Protetor solar FPS 50', 89.90, 20, 'Cuidados em casa')
+     RETURNING id || '|' || preco_venda`);
   const item = (tipo, id, quantidade, valor) => ({ tipo, id, quantidade, valor_unitario: Number(valor) });
   const salvar = (itens, extra = '') =>
     ultima(sql(`${comoAdm}
