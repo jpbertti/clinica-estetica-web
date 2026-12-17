@@ -12,6 +12,7 @@ import {
   pedidoBoasVindasConta,
   pedidoConfirmacao,
   pedidoConviteEquipe,
+  pedidoOrcamentoEnviado,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
@@ -510,6 +511,65 @@ describe('retorno e sentimos sua falta (12.1 e 12.2)', () => {
   });
 });
 
+describe('orçamento enviado (11.2)', () => {
+  const ORC = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
+  const base = (orc: Record<string, unknown> = {}) =>
+    banco({
+      orcamentos: [
+        {
+          id: ORC,
+          clinica_id: CLINICA,
+          cliente_id: 'cli-1',
+          profissional_id: 'prof-1',
+          status: 'enviado',
+          total: 998.1,
+          validade: '2026-12-31',
+          sinal_percentual: 30,
+          token: 'tok-orc',
+          ultimo_envio_em: '2026-12-16T13:00:00+00:00',
+          ...orc,
+        },
+      ],
+    });
+
+  it('total, validade, sinal, a profissional e o link do token, em nome da clínica', async () => {
+    const { svc } = base();
+    expect(await pedidoOrcamentoEnviado(svc as never, ORC, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'orcamento_enviado',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        profissional: 'Júlia Lima',
+        total: 998.1,
+        validade: '2026-12-31',
+        sinalPercentual: 30,
+        linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
+      },
+      // Reenviar é outro e-mail.
+      chave: `orcamento:${ORC}:${Date.parse('2026-12-16T13:00:00Z')}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('sem sinal e sem profissional: os campos ficam de fora', async () => {
+    const { svc } = base({ sinal_percentual: null, profissional_id: null });
+    const pedido = await pedidoOrcamentoEnviado(svc as never, ORC, link);
+    expect(pedido?.dados).not.toHaveProperty('sinalPercentual');
+    expect(pedido?.dados).not.toHaveProperty('profissional');
+  });
+
+  it('rascunho, já respondido, sem e-mail ou orçamento que não existe: nada sai', async () => {
+    for (const status of ['rascunho', 'aprovado', 'recusado', 'cancelado', 'vencido']) {
+      expect(await pedidoOrcamentoEnviado(base({ status }).svc as never, ORC, link)).toBeNull();
+    }
+    const semEmail = base();
+    semEmail.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoOrcamentoEnviado(semEmail.svc as never, ORC, link)).toBeNull();
+    expect(await pedidoOrcamentoEnviado(base().svc as never, AG, link)).toBeNull();
+  });
+});
+
 describe('send-email com tarefa (chamada pelo banco)', () => {
   const deps = (svc: unknown, fetchFalso: ReturnType<typeof vi.fn>) => ({
     segredos: { cronSecret: 'segredo-cron' },
@@ -609,6 +669,26 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
     expect(corpo.subject).toBe('Sentimos sua falta: Espaço Bella');
     expect((await processarEmail(pedido({ tarefa: 'retorno_cliente', contatoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('orcamento_enviado: lê o orçamento e envia em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_7"}', { status: 200 }));
+    const ORC = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const { svc } = banco({
+      orcamentos: [
+        {
+          id: ORC, clinica_id: CLINICA, cliente_id: 'cli-1', profissional_id: null, status: 'enviado',
+          total: 250, validade: '2026-12-31', sinal_percentual: null, token: 'tok-2', ultimo_envio_em: '2026-12-16T13:00:00+00:00',
+        },
+      ],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'orcamento_enviado', orcamentoId: ORC }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Orçamento de Espaço Bella');
+    expect(corpo.text).toContain('https://lembre.app.br/orcamento/tok-2');
+    expect((await processarEmail(pedido({ tarefa: 'orcamento_enviado', orcamentoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
   it('tarefa desconhecida ou id inválido: 400', async () => {

@@ -66,6 +66,15 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     linkAgendar: 'https://lembre.app.br/c/espaco-bella',
     linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
   },
+  orcamento_enviado: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    profissional: 'Júlia Lima',
+    total: 998.1,
+    validade: '2026-12-31',
+    sinalPercentual: 30,
+    linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
+  },
   fatura_assinatura: {
     nome: 'Ana',
     clinica: 'Espaço Bella',
@@ -211,6 +220,27 @@ describe('modelos de e-mail', () => {
     expect(email.texto).toContain('Parar de receber estes avisos: https://lembre.app.br/retorno/parar/tok-1');
   });
 
+  it('orçamento: total, validade, sinal e o botão que abre o link (sem login)', () => {
+    const email = montarEmail('orcamento_enviado', EXEMPLOS.orcamento_enviado);
+    expect(email.assunto).toBe('Orçamento de Espaço Bella');
+    expect(email.texto).toContain('Olá, Carla! Espaço Bella preparou um orçamento para você.');
+    expect(email.texto).toContain('Total: R$ 998,10');
+    expect(email.texto).toContain('Válido até: 31/12/2026');
+    expect(email.texto).toContain('Sinal: 30% do total, na aprovação');
+    expect(email.texto).toContain('Profissional: Júlia Lima');
+    expect(email.texto).toContain('Ver o orçamento: https://lembre.app.br/orcamento/tok-orc');
+    expect(publico('orcamento_enviado')).toBe('cliente');
+  });
+
+  it('orçamento sem sinal nem profissional: essas linhas não aparecem', () => {
+    const { sinalPercentual: _s, profissional: _p, ...resto } = EXEMPLOS.orcamento_enviado;
+    expect(validarDados('orcamento_enviado', resto).ok).toBe(true);
+    const { texto } = montarEmail('orcamento_enviado', resto);
+    expect(texto).not.toContain('Sinal:');
+    expect(texto).not.toContain('Profissional:');
+    expect(validarDados('orcamento_enviado', { ...resto, linkOrcamento: 'http://x' })).toEqual({ ok: false, campo: 'linkOrcamento' });
+  });
+
   it('sem descadastro, o rodapé não ganha link', () => {
     const { html } = montarEmail('recibo', EXEMPLOS.recibo);
     expect(html).not.toContain('Parar de receber');
@@ -224,6 +254,7 @@ describe('modelos de e-mail', () => {
       'recibo',
       'retorno_procedimento',
       'sentimos_sua_falta',
+      'orcamento_enviado',
     ]);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
