@@ -179,10 +179,10 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('orcamento.cliente_invalida', 'Escolha uma cliente desta clínica.'),
     ('orcamento.profissional_invalida', 'Escolha uma profissional ativa desta clínica.'),
     ('orcamento.sem_itens', 'Adicione pelo menos um item ao orçamento (até 30).'),
-    ('orcamento.item_invalido', 'Confira os itens: cada um precisa de um serviço, pacote ou produto ativo desta clínica, quantidade de 1 a 99 (serviço: 1 a 20 sessões; pacote: 1 a 10) e valor entre R$ 0 e R$ 99.999,99.'),
+    ('orcamento.item_invalido', 'Confira os itens: cada um precisa de um serviço, pacote ou produto ativo desta clínica, quantidade de 1 a 99 (serviço: 1 a 20 sessões, pacote: 1 a 10) e valor entre R$ 0 e R$ 99.999,99.'),
     ('orcamento.pacote_sem_servicos', 'O pacote "%" não tem serviços cadastrados. Inclua os serviços no pacote ou use os serviços avulsos.'),
     ('orcamento.sessoes_demais', 'O serviço "%" passou de 20 sessões no orçamento.'),
-    ('orcamento.desconto_invalido', 'Confira o desconto: em % vai de 0 a 100; em R$, até o valor dos itens.'),
+    ('orcamento.desconto_invalido', 'Confira o desconto: em % vai de 0 a 100, e em R$ vai até o valor dos itens.'),
     ('orcamento.validade_invalida', 'A validade vai de hoje até 180 dias.'),
     ('orcamento.sinal_invalido', 'O sinal vai de 1% a 100% do total.'),
     ('orcamento.textos_longos', 'As observações e a nota interna vão até 2.000 letras.'),
@@ -198,7 +198,9 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('orcamento.escolha_pagamento', 'Escolha como vai pagar o sinal: online ou na clínica.'),
     ('orcamento.motivo_longo', 'O motivo vai até 500 letras.'),
     ('orcamento.alterado', 'O orçamento enviado não pode ser alterado.'),
-    ('orcamento.plano_protegido', 'Este plano de tratamento veio de um orçamento aprovado e não pode ser alterado aqui.')
+    ('orcamento.plano_protegido', 'Este plano de tratamento veio de um orçamento aprovado e não pode ser alterado aqui.'),
+    -- O front reconhece o token (features/flags/planErrors.ts).
+    ('plano.recurso_exigido', 'plan_feature_required:%')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
 
 -- ── 4. Travas ───────────────────────────────────────────────────────────────
@@ -339,7 +341,7 @@ CREATE TRIGGER trg_aa_plano_tratamento_protegido
     FOR EACH ROW EXECUTE FUNCTION public.trg_plano_tratamento_protegido();
 
 -- O plano vem de um orçamento: não depende do recurso "pacotes" do plano de
--- assinatura da clínica.
+-- assinatura da clínica. A mensagem continua a mesma de antes.
 CREATE OR REPLACE FUNCTION public.fn_enforce_feature_pacotes_produtos()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -348,7 +350,7 @@ BEGIN
         RETURN NEW;
     END IF;
     IF NOT public.fn_clinic_has_feature(NEW.clinica_id, 'pacotes_produtos') THEN
-        RAISE EXCEPTION 'plan_feature_required:pacotes_produtos' USING ERRCODE = 'check_violation';
+        RAISE EXCEPTION '%', public.msg('plano.recurso_exigido', 'pacotes_produtos') USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
 END;
