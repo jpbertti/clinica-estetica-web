@@ -4,7 +4,8 @@
 -- Quem monta e quem lê, o total calculado no banco, a trava depois do envio,
 -- o link sem login (ler, aprovar, recusar), a conversão em plano de
 -- tratamento (modelo oculto + contrato), o modelo fora do catálogo e
--- protegido, os vencidos, cancelar, duplicar e a exclusão da conta.
+-- protegido, os vencidos, cancelar, duplicar, a trava do plano de assinatura
+-- e a exclusão da conta.
 --
 -- Rodar no banco local (nunca com --linked):
 --   psql "$DB_URL" -X -q -f supabase/tests/orcamentos.sql
@@ -424,15 +425,16 @@ INSERT INTO _ctx SELECT 'o_online', pg_temp.novo(50);
 INSERT INTO _ctx SELECT 'o_recusa', pg_temp.novo();
 INSERT INTO _ctx SELECT 'o_venc', pg_temp.novo();
 INSERT INTO _ctx SELECT 'o_canc', pg_temp.novo();
+INSERT INTO _ctx SELECT 'o_integral', pg_temp.novo();
 INSERT INTO _ctx
 SELECT 'o_prod', public.salvar_orcamento(NULL, pg_temp.id('c1'), pg_temp.id('cli'), NULL,
     jsonb_build_array(jsonb_build_object('tipo', 'produto', 'id', pg_temp.id('prod'), 'quantidade', 1)));
-SELECT public.enviar_orcamento(pg_temp.id(k)) FROM unnest(ARRAY['o_online', 'o_recusa', 'o_venc', 'o_canc', 'o_prod']) k;
+SELECT public.enviar_orcamento(pg_temp.id(k)) FROM unnest(ARRAY['o_online', 'o_recusa', 'o_venc', 'o_canc', 'o_prod', 'o_integral']) k;
 RESET ROLE;
 SELECT pg_temp.dono();
 
 INSERT INTO _ctx SELECT 'tok_' || substr(k, 3), pg_temp.token(pg_temp.id(k))
-  FROM unnest(ARRAY['o_online', 'o_recusa', 'o_venc', 'o_canc', 'o_prod']) k;
+  FROM unnest(ARRAY['o_online', 'o_recusa', 'o_venc', 'o_canc', 'o_prod', 'o_integral']) k;
 
 -- Vencido: a validade passou (o teste mexe sem a trava).
 ALTER TABLE public.orcamentos DISABLE TRIGGER trg_orcamentos_trava;
@@ -446,7 +448,12 @@ SELECT pg_temp.dono();
 
 SELECT pg_temp.anonimo();
 SELECT pg_temp.ok('R1 com sinal, escolher pagar online deixa aguardando o sinal',
-    public.responder_orcamento(pg_temp.id('tok_online'), true, 'Paula Teste', 'online') = 'aguardando_sinal');
+    public.responder_orcamento(pg_temp.id('tok_online'), true, 'Paula Teste', 'online') = 'aguardando_pagamento');
+SELECT pg_temp.ok('R1b sem sinal, a cliente também pode pagar tudo online',
+    public.responder_orcamento(pg_temp.id('tok_integral'), true, 'Paula Teste', 'online') = 'aguardando_pagamento');
+SELECT pg_temp.ok('R1c forma de pagar desconhecida é recusada',
+    pg_temp.erro(format($q$SELECT public.responder_orcamento(%L, true, 'Paula Teste', 'boleto')$q$, pg_temp.id('tok_prod')))
+        LIKE 'Escolha como vai pagar%');
 SELECT pg_temp.ok('R2 recusar com motivo',
     public.responder_orcamento(pg_temp.id('tok_recusa'), false, NULL, NULL, 'Achei caro.') = 'recusado');
 SELECT pg_temp.ok('R3 vencido não aceita resposta e o link mostra "vencido"',
@@ -462,9 +469,13 @@ RESET ROLE;
 SELECT pg_temp.dono();
 
 SELECT pg_temp.ok('R6 aguardando o sinal: escolha online gravada e ainda sem contrato nem modelo',
-    (SELECT status = 'aguardando_sinal' AND pagamento_escolha = 'online' AND pacote_contratado_id IS NULL
+    (SELECT status = 'aguardando_pagamento' AND pagamento_escolha = 'online' AND pacote_contratado_id IS NULL
        FROM public.orcamentos WHERE id = pg_temp.id('o_online'))
     AND NOT EXISTS (SELECT 1 FROM public.pacotes_templates WHERE orcamento_id = pg_temp.id('o_online')));
+SELECT pg_temp.ok('R6b pagar tudo online: escolha online, sem sinal e sem contrato ainda',
+    (SELECT status = 'aguardando_pagamento' AND pagamento_escolha = 'online' AND sinal_percentual IS NULL
+            AND pacote_contratado_id IS NULL
+       FROM public.orcamentos WHERE id = pg_temp.id('o_integral')));
 SELECT pg_temp.ok('R7 recusado: motivo gravado, sem contrato, e a responsável avisada',
     (SELECT status = 'recusado' AND recusa_motivo = 'Achei caro.' AND pacote_contratado_id IS NULL
             AND aceite_nome IS NULL
@@ -517,6 +528,41 @@ SELECT pg_temp.ok('D3 outra profissional não duplica nem cancela o orçamento d
     AND pg_temp.erro(format($q$SELECT public.cancelar_orcamento(%L)$q$, pg_temp.id('o_dup'))) LIKE 'Orçamento não encontrado%');
 RESET ROLE;
 SELECT pg_temp.dono();
+
+-- ---------------------------------------------------------------------------
+-- G. Trava do plano de assinatura (recurso "pacotes_produtos")
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.como(pg_temp.id('p1'));
+INSERT INTO _ctx SELECT 'o_plano', pg_temp.novo();
+SELECT public.enviar_orcamento(pg_temp.id('o_plano'));
+INSERT INTO _ctx SELECT 'o_plano_rasc', pg_temp.novo();
+RESET ROLE;
+SELECT pg_temp.dono();
+INSERT INTO _ctx SELECT 'tok_plano', pg_temp.token(pg_temp.id('o_plano'));
+
+-- O plano da clínica perde o recurso (só nesta transação).
+CREATE TEMP TABLE _plano_antes AS
+SELECT pa.id, pa.recursos FROM public.planos_assinatura pa
+  JOIN public.assinaturas_clinicas ac ON ac.plano_id = pa.id
+ WHERE ac.clinica_id = pg_temp.id('c1');
+UPDATE public.planos_assinatura SET recursos = '["Agenda online"]'::jsonb WHERE id IN (SELECT id FROM _plano_antes);
+
+SELECT pg_temp.como(pg_temp.id('p1'));
+SELECT pg_temp.ok('G1 sem o recurso no plano, não se monta, não se envia e não se duplica orçamento',
+    pg_temp.erro('SELECT pg_temp.novo()') LIKE 'plan_feature_required:pacotes_produtos%'
+    AND pg_temp.erro(format($q$SELECT public.enviar_orcamento(%L)$q$, pg_temp.id('o_plano_rasc'))) LIKE 'plan_feature_required:pacotes_produtos%'
+    AND pg_temp.erro(format($q$SELECT public.duplicar_orcamento(%L)$q$, pg_temp.id('o_plano'))) LIKE 'plan_feature_required:pacotes_produtos%',
+    pg_temp.erro('SELECT pg_temp.novo()'));
+RESET ROLE;
+SELECT pg_temp.dono();
+SELECT pg_temp.anonimo();
+SELECT pg_temp.ok('G2 o orçamento que já tinha sido enviado continua valendo: a cliente aprova',
+    public.responder_orcamento(pg_temp.id('tok_plano'), true, 'Paula Teste', 'clinica') = 'aprovado');
+RESET ROLE;
+SELECT pg_temp.dono();
+SELECT pg_temp.ok('G3 e o contrato do plano de tratamento nasce',
+    (SELECT pacote_contratado_id IS NOT NULL FROM public.orcamentos WHERE id = pg_temp.id('o_plano')));
+UPDATE public.planos_assinatura pa SET recursos = a.recursos FROM _plano_antes a WHERE pa.id = a.id;
 
 -- ---------------------------------------------------------------------------
 -- X. Exclusão da conta da cliente
