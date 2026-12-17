@@ -13,8 +13,8 @@
 -- Situações:
 --   rascunho          a equipe monta e edita;
 --   enviado           a cliente pode responder até a validade;
---   aguardando_sinal  aprovou e escolheu pagar o sinal online (o pagamento e a
---                     conversão entram no PR C);
+--   aguardando_pagamento  aprovou e escolheu pagar online, o sinal ou tudo (o
+--                     pagamento e a conversão entram no PR C);
 --   aprovado          aprovado; o contrato existe (se houver serviço);
 --   recusado          a cliente recusou;
 --   vencido           a validade passou sem resposta (cron diário);
@@ -32,8 +32,13 @@
 --   * o aceite guarda o nome digitado, a data, o IP, o navegador e o hash do
 --     conteúdo enviado;
 --   * responder vale uma vez só, com o orçamento enviado e dentro da validade;
---   * a cliente com sinal escolhe: online (aguardando_sinal) ou na clínica
---     (o contrato nasce na hora, com pagamento_escolha = 'clinica');
+--   * a cliente escolhe pagar online (aguardando_pagamento: o sinal ou o
+--     total, no PR C) ou na clínica (o contrato nasce na hora, com
+--     pagamento_escolha = 'clinica'). Com sinal, a escolha é obrigatória;
+--     sem sinal, o padrão é na clínica;
+--   * montar, enviar e duplicar exigem o recurso "pacotes_produtos" do plano
+--     de assinatura da clínica (um plano mais alto). O orçamento já enviado
+--     continua valendo: a aprovação cria o contrato mesmo se o plano mudou;
 --   * o modelo oculto não aparece no catálogo público, e o app não o altera.
 --
 -- Teste: supabase/tests/orcamentos.sql
@@ -48,7 +53,7 @@ CREATE TABLE IF NOT EXISTS public.orcamentos (
     criado_por           UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
     origem_id            UUID REFERENCES public.orcamentos(id) ON DELETE SET NULL,
     status               TEXT NOT NULL DEFAULT 'rascunho'
-                         CHECK (status IN ('rascunho', 'enviado', 'aguardando_sinal', 'aprovado',
+                         CHECK (status IN ('rascunho', 'enviado', 'aguardando_pagamento', 'aprovado',
                                            'recusado', 'vencido', 'cancelado')),
     validade             DATE NOT NULL,
     desconto_tipo        TEXT CHECK (desconto_tipo IS NULL OR desconto_tipo IN ('valor', 'percentual')),
@@ -80,7 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_orcamentos_clinica
 CREATE INDEX IF NOT EXISTS idx_orcamentos_cliente
     ON public.orcamentos (cliente_id, criado_em DESC);
 CREATE INDEX IF NOT EXISTS idx_orcamentos_vencer
-    ON public.orcamentos (validade) WHERE status IN ('enviado', 'aguardando_sinal');
+    ON public.orcamentos (validade) WHERE status IN ('enviado', 'aguardando_pagamento');
 
 -- servicos: os serviços e as sessões do item, congelados ao salvar
 -- ([{"servico_id": ..., "nome": ..., "sessoes": N}]). No serviço, um só; no
@@ -195,7 +200,7 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('orcamento.vencido', 'Este orçamento venceu. Peça um novo à clínica.'),
     ('orcamento.indisponivel', 'Este orçamento não está mais disponível.'),
     ('orcamento.nome_aceite', 'Digite o seu nome completo para aprovar.'),
-    ('orcamento.escolha_pagamento', 'Escolha como vai pagar o sinal: online ou na clínica.'),
+    ('orcamento.escolha_pagamento', 'Escolha como vai pagar: online ou na clínica.'),
     ('orcamento.motivo_longo', 'O motivo vai até 500 letras.'),
     ('orcamento.alterado', 'O orçamento enviado não pode ser alterado.'),
     ('orcamento.plano_protegido', 'Este plano de tratamento veio de um orçamento aprovado e não pode ser alterado aqui.'),
@@ -340,8 +345,9 @@ CREATE TRIGGER trg_aa_plano_tratamento_protegido
     BEFORE INSERT OR UPDATE OR DELETE ON public.pacote_servicos
     FOR EACH ROW EXECUTE FUNCTION public.trg_plano_tratamento_protegido();
 
--- O plano vem de um orçamento: não depende do recurso "pacotes" do plano de
--- assinatura da clínica. A mensagem continua a mesma de antes.
+-- O plano vem de um orçamento que a clínica já montou e enviou com o recurso
+-- no plano (a trava é em salvar, enviar e duplicar): a aprovação da cliente
+-- não depende do plano de hoje. A mensagem continua a mesma de antes.
 CREATE OR REPLACE FUNCTION public.fn_enforce_feature_pacotes_produtos()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -401,6 +407,21 @@ AS $$
       FROM public.orcamentos o WHERE o.id = p_orcamento;
 $$;
 REVOKE ALL ON FUNCTION public.fn_orcamento_hash(UUID) FROM PUBLIC, anon, authenticated;
+
+-- O orçamento é de um plano de assinatura mais alto: por enquanto, o mesmo
+-- recurso dos pacotes.
+CREATE OR REPLACE FUNCTION public.fn_orcamento_exigir_plano(p_clinica UUID)
+RETURNS VOID
+LANGUAGE plpgsql STABLE
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT public.fn_clinic_has_feature(p_clinica, 'pacotes_produtos') THEN
+        RAISE EXCEPTION '%', public.msg('plano.recurso_exigido', 'pacotes_produtos') USING ERRCODE = 'check_violation';
+    END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_orcamento_exigir_plano(UUID) FROM PUBLIC, anon, authenticated;
 
 -- Quem mexe no orçamento: o admin, ou a profissional dele.
 CREATE OR REPLACE FUNCTION public.fn_orcamento_pode_mexer(p_orc public.orcamentos)
@@ -464,6 +485,7 @@ BEGIN
         RAISE EXCEPTION '%', public.msg('orcamento.sem_permissao') USING ERRCODE = 'insufficient_privilege';
     END IF;
     v_admin := public.is_clinic_admin(p_clinica);
+    PERFORM public.fn_orcamento_exigir_plano(p_clinica);
 
     IF p_id IS NOT NULL THEN
         SELECT * INTO v_orc FROM public.orcamentos WHERE id = p_id FOR UPDATE;
@@ -676,6 +698,7 @@ BEGIN
     IF v_orc.status NOT IN ('rascunho', 'enviado') OR v_orc.validade < public.fn_hoje_sp() THEN
         RAISE EXCEPTION '%', public.msg('orcamento.nao_envia') USING ERRCODE = 'check_violation';
     END IF;
+    PERFORM public.fn_orcamento_exigir_plano(v_orc.clinica_id);
     IF NOT EXISTS (SELECT 1 FROM public.orcamento_itens WHERE orcamento_id = v_orc.id) THEN
         RAISE EXCEPTION '%', public.msg('orcamento.sem_itens') USING ERRCODE = 'check_violation';
     END IF;
@@ -730,7 +753,7 @@ BEGIN
     IF NOT FOUND OR NOT public.fn_orcamento_pode_mexer(v_orc) THEN
         RAISE EXCEPTION '%', public.msg('orcamento.nao_encontrado') USING ERRCODE = 'no_data_found';
     END IF;
-    IF v_orc.status NOT IN ('rascunho', 'enviado', 'aguardando_sinal') THEN
+    IF v_orc.status NOT IN ('rascunho', 'enviado', 'aguardando_pagamento') THEN
         RAISE EXCEPTION '%', public.msg('orcamento.nao_cancela') USING ERRCODE = 'check_violation';
     END IF;
     UPDATE public.orcamentos SET status = 'cancelado', cancelado_em = now(), atualizado_em = now()
@@ -757,6 +780,7 @@ BEGIN
     IF NOT FOUND OR NOT public.fn_orcamento_pode_mexer(v_orc) THEN
         RAISE EXCEPTION '%', public.msg('orcamento.nao_encontrado') USING ERRCODE = 'no_data_found';
     END IF;
+    PERFORM public.fn_orcamento_exigir_plano(v_orc.clinica_id);
     -- A responsável continua se ainda é da equipe; senão, quem duplicou.
     v_prof := CASE WHEN EXISTS (SELECT 1 FROM public.profissional_clinicas pc
                                   JOIN public.perfis p ON p.id = pc.profissional_id AND p.ativo
@@ -779,7 +803,7 @@ BEGIN
            nome, quantidade, valor_unitario, valor_bruto, valor_final, servicos
       FROM public.orcamento_itens WHERE orcamento_id = v_orc.id;
 
-    IF v_orc.status IN ('enviado', 'aguardando_sinal') THEN
+    IF v_orc.status IN ('enviado', 'aguardando_pagamento') THEN
         UPDATE public.orcamentos SET status = 'cancelado', cancelado_em = now(), atualizado_em = now()
          WHERE id = v_orc.id;
     END IF;
@@ -882,7 +906,7 @@ SET search_path = ''
 AS $$
     SELECT jsonb_build_object(
         'id', o.id,
-        'status', CASE WHEN o.status IN ('enviado', 'aguardando_sinal') AND o.validade < public.fn_hoje_sp()
+        'status', CASE WHEN o.status IN ('enviado', 'aguardando_pagamento') AND o.validade < public.fn_hoje_sp()
                        THEN 'vencido' ELSE o.status END,
         'clinica', jsonb_build_object('nome', cl.nome_comercial, 'slug', cl.slug, 'logo', cl.logo_url),
         'cliente_primeiro_nome', split_part(btrim(COALESCE(cli.nome_completo, '')), ' ', 1),
@@ -917,8 +941,9 @@ $$;
 REVOKE ALL ON FUNCTION public.orcamento_por_token(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.orcamento_por_token(UUID) TO anon, authenticated, service_role;
 
--- Aprovar ou recusar. Aprovar pede o nome completo; com sinal, também a
--- escolha do pagamento ('online' ou 'clinica'). Devolve a situação nova.
+-- Aprovar ou recusar. Aprovar pede o nome completo e aceita a escolha do
+-- pagamento ('online' ou 'clinica'; com sinal, obrigatória; sem sinal, o
+-- padrão é na clínica). Devolve a situação nova.
 CREATE OR REPLACE FUNCTION public.responder_orcamento(
     p_token     UUID,
     p_aprovar   BOOLEAN,
@@ -974,14 +999,11 @@ BEGIN
         IF char_length(v_nome) < 3 OR char_length(v_nome) > 120 OR position(' ' IN v_nome) = 0 THEN
             RAISE EXCEPTION '%', public.msg('orcamento.nome_aceite') USING ERRCODE = 'check_violation';
         END IF;
-        IF v_orc.sinal_percentual IS NOT NULL THEN
-            IF p_pagamento IS NULL OR p_pagamento NOT IN ('online', 'clinica') THEN
-                RAISE EXCEPTION '%', public.msg('orcamento.escolha_pagamento') USING ERRCODE = 'check_violation';
-            END IF;
-            v_escolha := p_pagamento;
-        ELSE
-            v_escolha := 'clinica';
+        IF (p_pagamento IS NOT NULL AND p_pagamento NOT IN ('online', 'clinica'))
+           OR (p_pagamento IS NULL AND v_orc.sinal_percentual IS NOT NULL) THEN
+            RAISE EXCEPTION '%', public.msg('orcamento.escolha_pagamento') USING ERRCODE = 'check_violation';
         END IF;
+        v_escolha := COALESCE(p_pagamento, 'clinica');
 
         UPDATE public.orcamentos
            SET respondido_em = now(),
@@ -994,8 +1016,8 @@ BEGIN
          WHERE id = v_orc.id;
 
         IF v_escolha = 'online' THEN
-            UPDATE public.orcamentos SET status = 'aguardando_sinal' WHERE id = v_orc.id;
-            v_status := 'aguardando_sinal';
+            UPDATE public.orcamentos SET status = 'aguardando_pagamento' WHERE id = v_orc.id;
+            v_status := 'aguardando_pagamento';
         ELSE
             PERFORM public.fn_orcamento_converter(v_orc.id, 'clinica');
             v_status := 'aprovado';
@@ -1011,10 +1033,10 @@ BEGIN
                 COALESCE(v_cliente, 'A cliente')
                     || CASE v_status
                            WHEN 'recusado' THEN ' recusou o orçamento de '
-                           WHEN 'aguardando_sinal' THEN ' aprovou o orçamento de '
+                           WHEN 'aguardando_pagamento' THEN ' aprovou o orçamento de '
                            ELSE ' aprovou o orçamento de ' END
                     || 'R$ ' || translate(to_char(v_orc.total, 'FM999,999,990.00'), ',.', '.,')
-                    || CASE WHEN v_status = 'aguardando_sinal' THEN ' e vai pagar o sinal online.' ELSE '.' END,
+                    || CASE WHEN v_status = 'aguardando_pagamento' THEN ' e vai pagar online.' ELSE '.' END,
                 'orcamento',
                 jsonb_build_object('orcamentoId', v_orc.id, 'status', v_status));
     END IF;
@@ -1041,7 +1063,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
     SELECT o.id, o.token, o.clinica_id, cl.nome_comercial,
-           CASE WHEN o.status IN ('enviado', 'aguardando_sinal') AND o.validade < public.fn_hoje_sp()
+           CASE WHEN o.status IN ('enviado', 'aguardando_pagamento') AND o.validade < public.fn_hoje_sp()
                 THEN 'vencido' ELSE o.status END,
            o.total, o.validade, o.enviado_em, o.respondido_em
       FROM public.orcamentos o
@@ -1066,7 +1088,7 @@ DECLARE
 BEGIN
     UPDATE public.orcamentos
        SET status = 'vencido', atualizado_em = now()
-     WHERE status IN ('enviado', 'aguardando_sinal')
+     WHERE status IN ('enviado', 'aguardando_pagamento')
        AND validade < public.fn_hoje_sp();
     GET DIAGNOSTICS v_n = ROW_COUNT;
     RETURN v_n;
