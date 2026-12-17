@@ -2850,6 +2850,8 @@ export type Database = {
       orcamento_itens: {
         Row: {
           clinica_id: string
+          entregue_em: string | null
+          entregue_por: string | null
           id: string
           nome: string
           orcamento_id: string
@@ -2863,10 +2865,13 @@ export type Database = {
           valor_bruto: number
           valor_final: number
           valor_unitario: number
+          venda_id: string | null
         }
         ComputedFields: never
         Insert: {
           clinica_id: string
+          entregue_em?: string | null
+          entregue_por?: string | null
           id?: string
           nome: string
           orcamento_id: string
@@ -2880,9 +2885,12 @@ export type Database = {
           valor_bruto: number
           valor_final: number
           valor_unitario: number
+          venda_id?: string | null
         }
         Update: {
           clinica_id?: string
+          entregue_em?: string | null
+          entregue_por?: string | null
           id?: string
           nome?: string
           orcamento_id?: string
@@ -2896,6 +2904,7 @@ export type Database = {
           valor_bruto?: number
           valor_final?: number
           valor_unitario?: number
+          venda_id?: string | null
         }
         Relationships: [
           {
@@ -2903,6 +2912,13 @@ export type Database = {
             columns: ["clinica_id"]
             isOneToOne: false
             referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_entregue_por_fkey"
+            columns: ["entregue_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
           {
@@ -2931,6 +2947,13 @@ export type Database = {
             columns: ["servico_id"]
             isOneToOne: false
             referencedRelation: "servicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_itens_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "vendas_produtos"
             referencedColumns: ["id"]
           },
         ]
@@ -4946,6 +4969,10 @@ export type Database = {
       }
       cancelar_orcamento: { Args: { p_id: string }; Returns: undefined }
       duplicar_orcamento: { Args: { p_id: string }; Returns: string }
+      entregar_produto_orcamento: {
+        Args: { p_forma: string; p_item: string; p_parcelas?: number }
+        Returns: string
+      }
       enviar_orcamento: { Args: { p_id: string }; Returns: string }
       meus_orcamentos: {
         Args: Record<PropertyKey, never>

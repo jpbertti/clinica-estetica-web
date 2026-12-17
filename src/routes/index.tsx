@@ -109,6 +109,8 @@ export const router = createBrowserRouter([
   { path: '/lembrete/:token', element: guardedLazy(() => import('@/pages/publico/LembreteAcaoPage')) },
   // Parar (ou voltar a) receber os avisos de retorno de uma clínica (link do e-mail)
   { path: '/retorno/parar/:token', element: guardedLazy(() => import('@/pages/publico/RetornoPararPage')) },
+  // Orçamento pelo link (aprovar ou recusar sem login)
+  { path: '/orcamento/:token', element: guardedLazy(() => import('@/pages/publico/OrcamentoPublicoPage')) },
 
   // ============ Cliente — sob /c/:slug ============
   {
@@ -147,6 +149,7 @@ export const router = createBrowserRouter([
       { path: '/minha-foto/:sessaoId', element: lazyPage(() => import('@/pages/usuario/agenda/ClienteFotoPage')) },
       { path: '/minhas-fotos', element: lazyPage(() => import('@/pages/usuario/perfil/MinhasFotosPage')) },
       { path: '/minhas-evolucoes', element: lazyPage(() => import('@/pages/usuario/perfil/MinhasEvolucoesPage')) },
+      { path: '/meus-orcamentos', element: lazyPage(() => import('@/pages/usuario/perfil/MeusOrcamentosPage')) },
       { path: '/cancelar-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/CancelarAgendamentoPage')) },
       { path: '/sucesso-cancelamento', element: lazyPage(() => import('@/pages/usuario/agenda/SucessoCancelamentoPage')) },
       { path: '/sucesso-manter-agendamento', element: lazyPage(() => import('@/pages/usuario/agenda/SucessoManterAgendamentoPage')) },
@@ -169,6 +172,10 @@ export const router = createBrowserRouter([
       { path: '/admin/agendamentos', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminAgendamentosPage')) },
       { path: '/admin/agendamentos/novo', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminNovoAgendamentoPage')) },
       { path: '/admin/retornos', element: lazyPage(() => import('@/pages/admin/retornos/AdminRetornosPage')) },
+      { path: '/admin/orcamentos', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentosPage')) },
+      { path: '/admin/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
+      { path: '/admin/orcamentos/:id', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoPage')) },
+      { path: '/admin/orcamentos/:id/editar', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
       { path: '/admin/lista-espera', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage')) },
       { path: '/admin/lembretes', element: lazyPage(() => import('@/pages/admin/lembretes/AdminLembretesPage')) },
       { path: '/admin/servicos', element: lazyPage(() => import('@/pages/admin/servicos/AdminServicosPage')) },
@@ -238,6 +245,11 @@ export const router = createBrowserRouter([
       { path: '/profissional/clientes', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminClientesPage'))}</PermissaoGuard> },
       { path: '/profissional/clientes/novo', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminAddClientePage'))}</PermissaoGuard> },
       { path: '/profissional/retornos', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/retornos/AdminRetornosPage'))}</PermissaoGuard> },
+      // Orçamentos: toda profissional monta os dela (sem permissão nova; a RLS filtra).
+      { path: '/profissional/orcamentos', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentosPage')) },
+      { path: '/profissional/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
+      { path: '/profissional/orcamentos/:id', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoPage')) },
+      { path: '/profissional/orcamentos/:id/editar', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
       { path: '/profissional/lista-espera', element: <PermissaoGuard perm="lista_espera">{lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage'))}</PermissaoGuard> },
       { path: '/profissional/produtos', element: <PermissaoGuard perm="vender_produtos">{lazyPage(() => import('@/pages/admin/produtos/AdminProdutosPage'))}</PermissaoGuard> },
       { path: '/profissional/novo-agendamento', element: lazyPage(() => import('@/pages/profissional/agenda/ProfissionalNovoAgendamentoPage')) },

@@ -6,6 +6,7 @@ import {
   Coins,
   FileSignature,
   FileText,
+  ReceiptText,
   History,
   Images,
   ShieldCheck,
@@ -33,6 +34,7 @@ import { InfoCliente } from '@/features/clientes/InfoCliente';
 import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@/features/clientes/ListasCliente';
 import { EvaluationDetailModal, PackageDetailModal, ProductDetailModal } from '@/features/clientes/ModaisCliente';
 import { ClientLoyaltyTab } from '@/features/clientes/FidelidadeCliente';
+import { OrcamentosCliente } from '@/features/orcamentos/OrcamentosCliente';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -102,6 +104,7 @@ export default function AdminDetalhesClientePage() {
           { id: 'agendamentos', label: t('navegacao.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
           { id: 'produtos', label: t('navegacao.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
           { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
+          { id: 'orcamentos', label: t('orcamento.titulo'), icon: <ReceiptText className="h-4 w-4" /> },
           { id: 'avaliacoes', label: t('painel.reviews'), icon: <Star className="h-4 w-4" /> },
           { id: 'linha', label: t('clienteDetalhe.tabLinhaTempo'), icon: <History className="h-4 w-4" /> },
           { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
@@ -138,6 +141,10 @@ export default function AdminDetalhesClientePage() {
 
       {tab === 'pacotes' && (
         <PackagesList packages={dados.packages} onOpenDetail={openPackage} />
+      )}
+
+      {tab === 'orcamentos' && clinicaAtivaId && id && (
+        <OrcamentosCliente clinicaId={clinicaAtivaId} clienteId={id} clienteNome={client.nomeCompleto} base={isProf ? '/profissional' : '/admin'} />
       )}
 
       {tab === 'avaliacoes' && (

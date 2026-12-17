@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Layers,
   MapPin,
   Phone,
+  ReceiptText,
   RotateCcw,
   Sparkles,
   UserPlus,
@@ -60,6 +61,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'novo_procedimento': return <Layers className={className} />;
     case 'novo_profissional': return <Construction className={className} />;
     case 'retorno': return <RotateCcw className={className} />;
+    case 'orcamento': return <ReceiptText className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -83,6 +85,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'fidelidade': return t('notificacoesUsuario.cat.fidelidade');
     case 'no_show': return t('notificacoesUsuario.cat.noShow');
     case 'retorno': return t('notificacoesUsuario.cat.retorno');
+    case 'orcamento': return t('notificacoesUsuario.cat.orcamento');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -276,10 +279,27 @@ export function linkDaNotificacao(n: NotificationModel): string | null {
   return typeof link === 'string' && /^\/c\/[^/?#]+(\/servico-detalhes\?id=[\w-]+)?$/.test(link) ? link : null;
 }
 
+/**
+ * Orçamento: a cliente abre o link (/orcamento/<token>); a equipe, a página do
+ * orçamento na área dela (admin ou profissional).
+ */
+export function linkOrcamentoDaNotificacao(n: NotificationModel, pathname: string): string | null {
+  if (n.tipo !== 'orcamento') return null;
+  const link = n.metadata?.link;
+  if (typeof link === 'string' && /^\/orcamento\/[0-9a-f-]{36}$/i.test(link)) return link;
+  const id = n.metadata?.orcamentoId;
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (pathname.startsWith('/admin')) return `/admin/orcamentos/${id}`;
+  if (pathname.startsWith('/profissional')) return `/profissional/orcamentos/${id}`;
+  return null;
+}
+
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const link = n.tipo === 'retorno' ? linkDaNotificacao(n) : null;
+  const linkOrcamento = linkOrcamentoDaNotificacao(n, pathname);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -353,6 +373,19 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {t('notificacoesUsuario.agendarRetorno')}
+              </Button>
+            )}
+
+            {/* Orçamento: abre o orçamento (o link da cliente ou a página da equipe). */}
+            {linkOrcamento && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkOrcamento);
+                }}
+              >
+                {t('notificacoesUsuario.verOrcamento')}
               </Button>
             )}
 
