@@ -142,6 +142,10 @@ BEGIN
     ALTER TABLE public.pacotes_templates ENABLE TRIGGER trg_feature_pacotes;
     ALTER TABLE public.produtos ENABLE TRIGGER trg_feature_produtos;
 
+    -- Pagar online só vale com o pagamento online da clínica ligado (PR C1).
+    PERFORM public.pagamento_salvar_segredos(c1, 'sandbox', 'chave-asaas-teste', 'token-webhook-teste', 'wh_teste');
+    UPDATE public.pagamentos_config SET ativo = true, aceita_pix = true, aceita_cartao = true WHERE clinica_id = c1;
+
     INSERT INTO _ctx VALUES ('c1', c1), ('c2', c2), ('p1', p1), ('p2', p2), ('a1', a1), ('a2', a2),
                             ('sA', sA), ('sB', sB), ('sC2', sC2), ('cli', cli), ('fora', fora),
                             ('tpl', tpl), ('prod', prod);

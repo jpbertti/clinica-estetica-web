@@ -33,12 +33,27 @@ function contrato(extra: Record<string, unknown> = {}) {
   return { id: PC, clinica_id: 'cl-1', cliente_id: CLIENTE.id, valor_pago: 600, pago: false, status: 'ativo', ...extra };
 }
 
+const ORC = 'orc-1';
+function orcamento(extra: Record<string, unknown> = {}) {
+  return {
+    id: ORC,
+    clinica_id: 'cl-1',
+    cliente_id: CLIENTE.id,
+    status: 'aguardando_pagamento',
+    total: 500,
+    sinal_percentual: 30,
+    validade: '2026-12-04',
+    ...extra,
+  };
+}
+
 const CONFIG = { clinica_id: 'cl-1', aceita_pix: true, aceita_cartao: true, permite_sinal: true, percentual_sinal: 30 };
 const SEGREDOS = { ativo: true, provedor: 'asaas', chave_api: 'chave-secreta', ambiente: 'sandbox' };
 
 type Cenario = {
   ag?: Record<string, unknown> | null;
   pacote?: Record<string, unknown> | null;
+  orc?: Record<string, unknown> | null;
   config?: Record<string, unknown> | null;
   segredos?: Record<string, unknown> | null;
   pendentes?: Record<string, unknown>[];
@@ -74,6 +89,7 @@ function montar(c: Cenario = {}) {
   const tabelas: Record<string, Record<string, unknown>[]> = {
     agendamentos: c.ag === null ? [] : [agendamento(c.ag ?? {})],
     pacotes_contratados: c.pacote === null ? [] : [contrato(c.pacote ?? {})],
+    orcamentos: c.orc === null ? [] : [orcamento(c.orc ?? {})],
     pagamentos_config: c.config === null ? [] : [{ ...CONFIG, ...(c.config ?? {}) }],
     pagamentos_transacoes: (c.pendentes ?? []).map((p) => ({ agendamento_id: AG, status: 'pendente', ...p })),
     perfis: [
@@ -487,5 +503,120 @@ describe('process-payment: pacote', () => {
       nome === 'fn_pagamento_confirmar' ? Promise.resolve({ data: false, error: null }) : rpcOriginal(nome, args);
     const res = await processarPagamento(pedido({ contratoId: PC, metodo: 'cartao_credito' }), deps);
     expect(await res.json()).toMatchObject({ ok: false, code: 'package_not_payable' });
+  });
+});
+
+describe('process-payment: orçamento', () => {
+  it('total: cobra o total do orçamento, não o do app, e grava a transação no orçamento', async () => {
+    const { corpo, banco } = await chamar({ orcamentoId: ORC, metodo: 'pix', valor: 1 });
+    expect(corpo).toMatchObject({ ok: true, status: 'pendente', pix: { payload: 'pix-novo' } });
+    expect(asaas.createPayment.mock.calls[0][2]).toMatchObject({ valor: 500, externalReference: ORC, description: `Orçamento ${ORC}` });
+    const insert = banco.escritas.find((e) => e.op === 'insert');
+    expect(insert).toMatchObject({
+      tabela: 'pagamentos_transacoes',
+      linha: { orcamento_id: ORC, valor: 500, tipo: 'total', metodo: 'pix', status: 'pendente' },
+    });
+    const linha = (insert as { linha: Record<string, unknown> }).linha;
+    expect(linha).not.toHaveProperty('agendamento_id');
+    expect(linha).not.toHaveProperty('pacote_contratado_id');
+  });
+
+  it('sinal: usa o % do orçamento (30% de 500 = 150), não o da clínica', async () => {
+    await chamar({ orcamentoId: ORC, metodo: 'pix', tipo: 'sinal' }, { config: { permite_sinal: false } });
+    expect(asaas.createPayment.mock.calls[0][2]).toMatchObject({ valor: 150 });
+  });
+
+  it('sem sinal no orçamento, pedir "sinal" é recusado', async () => {
+    const { corpo } = await chamar({ orcamentoId: ORC, metodo: 'pix', tipo: 'sinal' }, { orc: { sinal_percentual: null } });
+    expect(corpo.code).toBe('invalid_input');
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('orçamento e pacote juntos são recusados', async () => {
+    expect((await chamar({ orcamentoId: ORC, contratoId: PC, metodo: 'pix' })).corpo.code).toBe('invalid_input');
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('orçamento de outra pessoa, inexistente, já aprovado, fora de "aguardando" ou vencido não é cobrado', async () => {
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: { cliente_id: 'outra' } })).corpo.code).toBe('forbidden');
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: null })).corpo.code).toBe('quote_not_found');
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: { status: 'aprovado' } })).corpo.code).toBe('already_paid');
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: { status: 'enviado' } })).corpo.code).toBe(
+      'quote_not_payable',
+    );
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: { status: 'cancelado' } })).corpo.code).toBe(
+      'quote_not_payable',
+    );
+    expect((await chamar({ orcamentoId: ORC, metodo: 'pix' }, { orc: { validade: '2026-12-03' } })).corpo.code).toBe(
+      'quote_not_payable',
+    );
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('a validade conta no horário de Brasília (01:00 UTC ainda é o dia anterior)', async () => {
+    const { deps } = montar({ orc: { validade: '2026-12-03' } });
+    deps.agora = () => new Date('2026-12-04T01:00:00Z');
+    const res = await processarPagamento(pedido({ orcamentoId: ORC, metodo: 'pix' }), deps);
+    expect((await res.json()).ok).toBe(true);
+  });
+
+  it('Pix pendente do mesmo orçamento e valor é reaproveitado', async () => {
+    const { corpo } = await chamar(
+      { orcamentoId: ORC, metodo: 'pix', tipo: 'sinal' },
+      {
+        pendentes: [
+          {
+            id: 'tx-orc',
+            agendamento_id: null,
+            orcamento_id: ORC,
+            metodo: 'pix',
+            tipo: 'sinal',
+            valor: 150,
+            parcelas: 1,
+            criado_em: HOJE,
+            pix_payload: 'pix-velho',
+            pix_qr_base64: 'qr-velho',
+            gateway_payment_id: 'pay-velho',
+          },
+        ],
+      },
+    );
+    expect(corpo).toMatchObject({ ok: true, reaproveitado: true, transacaoId: 'tx-orc' });
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('trocar do sinal para o total cancela o Pix do sinal e cria outro', async () => {
+    await chamar(
+      { orcamentoId: ORC, metodo: 'pix', tipo: 'total' },
+      {
+        pendentes: [
+          {
+            id: 'tx-orc',
+            agendamento_id: null,
+            orcamento_id: ORC,
+            metodo: 'pix',
+            tipo: 'sinal',
+            valor: 150,
+            parcelas: 1,
+            criado_em: HOJE,
+            pix_payload: 'pix-velho',
+            gateway_payment_id: 'pay-velho',
+          },
+        ],
+      },
+    );
+    expect(asaas.cancelPayment).toHaveBeenCalledWith('sandbox', 'chave-secreta', 'pay-velho');
+    expect(asaas.createPayment.mock.calls[0][2]).toMatchObject({ valor: 500 });
+  });
+
+  it('cartão confirmado na criação, mas o orçamento mudou: avisa que a clínica devolve', async () => {
+    asaas.createPayment.mockResolvedValueOnce({ id: 'pay-novo', status: 'CONFIRMED', invoiceUrl: 'https://sandbox.asaas.com/i/novo' });
+    const { deps } = montar();
+    const svc = deps.svc as unknown as { rpc: (n: string, a: unknown) => unknown };
+    const rpcOriginal = svc.rpc.bind(svc);
+    svc.rpc = (nome: string, args: unknown) =>
+      nome === 'fn_pagamento_confirmar' ? Promise.resolve({ data: false, error: null }) : rpcOriginal(nome, args);
+    const res = await processarPagamento(pedido({ orcamentoId: ORC, metodo: 'cartao_credito' }), deps);
+    expect(await res.json()).toMatchObject({ ok: false, code: 'quote_not_payable' });
   });
 });

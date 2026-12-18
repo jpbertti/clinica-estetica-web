@@ -137,6 +137,16 @@ describe('recibo', () => {
     expect(pedido?.dados).toMatchObject({ descricao: 'Pacote: Pacote Glow', valor: 600, formaPagamento: 'Pix' });
   });
 
+  it('orçamento pago online: sinal ou total do orçamento na descrição', async () => {
+    const sinal = banco(tx({ agendamento_id: null, orcamento_id: 'orc-1', tipo: 'sinal', metodo: 'pix', parcelas: 1, valor: 150 }));
+    expect((await pedidoRecibo(sinal.svc as never, 'tx-1', AGORA))?.dados).toMatchObject({
+      descricao: 'Sinal do orçamento',
+      valor: 150,
+    });
+    const total = banco(tx({ agendamento_id: null, orcamento_id: 'orc-1', tipo: 'total', metodo: 'pix', parcelas: 1, valor: 500 }));
+    expect((await pedidoRecibo(total.svc as never, 'tx-1', AGORA))?.dados).toMatchObject({ descricao: 'Orçamento', valor: 500 });
+  });
+
   it('sem cliente com e-mail: não monta', async () => {
     const { svc, tabelas } = banco(tx());
     tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
