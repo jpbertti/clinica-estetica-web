@@ -2992,6 +2992,7 @@ export type Database = {
           subtotal: number
           token: string
           total: number
+          lembrete_enviado_em: string | null
           ultimo_envio_em: string | null
           validade: string
         }
@@ -3026,6 +3027,7 @@ export type Database = {
           subtotal?: number
           token?: string
           total?: number
+          lembrete_enviado_em?: string | null
           ultimo_envio_em?: string | null
           validade: string
         }
@@ -3059,6 +3061,7 @@ export type Database = {
           subtotal?: number
           token?: string
           total?: number
+          lembrete_enviado_em?: string | null
           ultimo_envio_em?: string | null
           validade?: string
         }
@@ -3106,6 +3109,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      orcamentos_config: {
+        Row: {
+          atualizado_em: string
+          clinica_id: string
+          lembrete_ativo: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          clinica_id: string
+          lembrete_ativo?: boolean
+        }
+        Update: {
+          atualizado_em?: string
+          clinica_id?: string
+          lembrete_ativo?: boolean
+        }
+        Relationships: []
       }
       pacote_servicos: {
         Row: {

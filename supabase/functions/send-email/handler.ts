@@ -13,6 +13,7 @@ import {
   pedidoConfirmacao,
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
+  pedidoOrcamentoVencendo,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
   type LinkApp,
@@ -119,6 +120,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.orcamentoId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoOrcamentoEnviado(deps.svc, id, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'orcamento_vencendo') {
+    const id = String(corpo.orcamentoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoOrcamentoVencendo(deps.svc, id, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else {
     pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);

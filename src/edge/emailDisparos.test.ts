@@ -13,6 +13,7 @@ import {
   pedidoConfirmacao,
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
+  pedidoOrcamentoVencendo,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
@@ -580,6 +581,66 @@ describe('orçamento enviado (11.2)', () => {
   });
 });
 
+describe('orçamento perto de vencer (11.2, PR C3)', () => {
+  const ORC = '99999999-aaaa-4bbb-8ccc-eeeeeeeeeeee';
+  const base = (orc: Record<string, unknown> = {}) =>
+    banco({
+      orcamentos: [
+        {
+          id: ORC,
+          clinica_id: CLINICA,
+          cliente_id: 'cli-1',
+          status: 'enviado',
+          total: 998.1,
+          validade: '2026-12-31',
+          sinal_percentual: 30,
+          token: 'tok-orc',
+          lembrete_enviado_em: '2026-12-29T12:05:00+00:00',
+          ...orc,
+        },
+      ],
+    });
+
+  it('sem resposta: total, validade e o link do token, em nome da clínica, um por orçamento', async () => {
+    const { svc } = base();
+    expect(await pedidoOrcamentoVencendo(svc as never, ORC, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'orcamento_vencendo',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        total: 998.1,
+        validade: '2026-12-31',
+        linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
+      },
+      chave: `orcamento_vencendo:${ORC}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('aguardando o pagamento online: o quanto falta (o sinal; sem sinal, o total)', async () => {
+    const comSinal = await pedidoOrcamentoVencendo(base({ status: 'aguardando_pagamento' }).svc as never, ORC, link);
+    expect(comSinal?.dados).toMatchObject({ pagarOnline: 299.43 });
+    const semSinal = await pedidoOrcamentoVencendo(
+      base({ status: 'aguardando_pagamento', sinal_percentual: null }).svc as never,
+      ORC,
+      link,
+    );
+    expect(semSinal?.dados).toMatchObject({ pagarOnline: 998.1 });
+  });
+
+  it('sem o lembrete marcado pelo banco, respondido, sem e-mail ou que não existe: nada sai', async () => {
+    expect(await pedidoOrcamentoVencendo(base({ lembrete_enviado_em: null }).svc as never, ORC, link)).toBeNull();
+    for (const status of ['rascunho', 'aprovado', 'recusado', 'cancelado', 'vencido']) {
+      expect(await pedidoOrcamentoVencendo(base({ status }).svc as never, ORC, link)).toBeNull();
+    }
+    const semEmail = base();
+    semEmail.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoOrcamentoVencendo(semEmail.svc as never, ORC, link)).toBeNull();
+    expect(await pedidoOrcamentoVencendo(base().svc as never, AG, link)).toBeNull();
+  });
+});
+
 describe('send-email com tarefa (chamada pelo banco)', () => {
   const deps = (svc: unknown, fetchFalso: ReturnType<typeof vi.fn>) => ({
     segredos: { cronSecret: 'segredo-cron' },
@@ -701,6 +762,26 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect((await processarEmail(pedido({ tarefa: 'orcamento_enviado', orcamentoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
+  it('orcamento_vencendo: lê o orçamento e envia o lembrete em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_8"}', { status: 200 }));
+    const ORC = 'aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff';
+    const { svc } = banco({
+      orcamentos: [
+        {
+          id: ORC, clinica_id: CLINICA, cliente_id: 'cli-1', status: 'enviado', total: 250, validade: '2026-12-31',
+          sinal_percentual: null, token: 'tok-3', lembrete_enviado_em: '2026-12-29T12:05:00+00:00',
+        },
+      ],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'orcamento_vencendo', orcamentoId: ORC }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Seu orçamento de Espaço Bella vale até 31/12/2026');
+    expect(corpo.text).toContain('https://lembre.app.br/orcamento/tok-3');
+    expect((await processarEmail(pedido({ tarefa: 'orcamento_vencendo', orcamentoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
   it('tarefa desconhecida ou id inválido: 400', async () => {
     const fetchFalso = vi.fn();
     const { svc } = banco();
@@ -736,6 +817,16 @@ describe('disparos ligados nas funções e no banco', () => {
     // Sem sessão depois do cadastro: o aceite da privacidade e o endereço ficam no servidor.
     expect(depoisDoCadastro).toMatch(/documento: 'privacidade_termos'/);
     expect(depoisDoCadastro).toMatch(/from\('configuracoes_clinica'\)/);
+  });
+
+  it('migration: o lembrete do orçamento sai pelo cron das 09:05 e marca o orçamento antes do e-mail', () => {
+    const mig = ler('supabase/migrations/20270103000000_orcamento_lembrete.sql');
+    const fn = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_lembrar_orcamentos'));
+    expect(fn.indexOf('SET lembrete_enviado_em = now()')).toBeGreaterThan(0);
+    expect(fn.indexOf('SET lembrete_enviado_em = now()')).toBeLessThan(fn.indexOf("'tarefa', 'orcamento_vencendo'"));
+    expect(mig).toMatch(/REVOKE ALL ON FUNCTION public\.fn_lembrar_orcamentos\(\) FROM PUBLIC, anon, authenticated/);
+    expect(mig).toMatch(/cron\.schedule\('lembrar_orcamentos', '5 12 \* \* \*'/);
+    expect(ler('supabase/database/estrutura_completa.sql')).toContain('-- >>> 20270103000000_orcamento_lembrete.sql');
   });
 
   it('send-email gera o link de criar senha com o Auth', () => {

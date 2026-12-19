@@ -20,6 +20,9 @@
 //     retorno de um serviço (12.1) ou "sentimos sua falta" (12.2).
 //   orcamento_enviado: enviar_orcamento, quando a equipe envia (ou reenvia)
 //     um orçamento; o botão abre o link do token, sem login (11.2).
+//   orcamento_vencendo: fn_lembrar_orcamentos (cron das 09:05), um lembrete
+//     por orçamento que vence em até 2 dias, sem resposta ou aguardando o
+//     pagamento online (11.2, PR C3).
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
@@ -34,6 +37,7 @@ export const TAREFAS = [
   'trial_acabando',
   'retorno_cliente',
   'orcamento_enviado',
+  'orcamento_vencendo',
 ] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
@@ -344,6 +348,50 @@ export async function pedidoOrcamentoEnviado(
       linkOrcamento: linkApp(`/orcamento/${encodeURIComponent(o.token)}`),
     },
     chave: `orcamento:${o.id}:${Date.parse(o.ultimo_envio_em ?? '') || 0}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
+}
+
+/**
+ * Lembrete de que o orçamento vai vencer. Só sai o que o cron marcou
+ * (lembrete_enviado_em) e ainda espera a cliente: sem resposta ('enviado') ou
+ * aprovado para pagar online ('aguardando_pagamento', com o quanto falta).
+ * Um e-mail por orçamento.
+ */
+export async function pedidoOrcamentoVencendo(
+  svc: SupabaseClient,
+  orcamentoId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: o } = await svc
+    .from('orcamentos')
+    .select('id, clinica_id, cliente_id, status, total, validade, sinal_percentual, token, lembrete_enviado_em')
+    .eq('id', orcamentoId)
+    .maybeSingle();
+  if (!o || !o.token || !o.lembrete_enviado_em) return null;
+  if (o.status !== 'enviado' && o.status !== 'aguardando_pagamento') return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', o.cliente_id).maybeSingle();
+  if (!cliente?.email) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, email_contato').eq('id', o.clinica_id).maybeSingle();
+  if (!c) return null;
+
+  const total = Number(o.total);
+  const sinal = Number(o.sinal_percentual ?? 0);
+  // O sinal é arredondado como no process-payment.
+  const pagarOnline = sinal > 0 ? Math.round(total * sinal) / 100 : total;
+  return {
+    para: cliente.email,
+    modelo: 'orcamento_vencendo',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c.nome_comercial,
+      total,
+      validade: String(o.validade).slice(0, 10),
+      ...(o.status === 'aguardando_pagamento' ? { pagarOnline } : {}),
+      linkOrcamento: linkApp(`/orcamento/${encodeURIComponent(o.token)}`),
+    },
+    chave: `orcamento_vencendo:${o.id}`,
     ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }

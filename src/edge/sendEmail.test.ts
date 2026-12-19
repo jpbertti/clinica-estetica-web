@@ -75,6 +75,13 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     sinalPercentual: 30,
     linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
   },
+  orcamento_vencendo: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    total: 998.1,
+    validade: '2026-12-31',
+    linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
+  },
   fatura_assinatura: {
     nome: 'Ana',
     clinica: 'Espaço Bella',
@@ -241,6 +248,26 @@ describe('modelos de e-mail', () => {
     expect(validarDados('orcamento_enviado', { ...resto, linkOrcamento: 'http://x' })).toEqual({ ok: false, campo: 'linkOrcamento' });
   });
 
+  it('orçamento perto de vencer: a validade e o botão; aguardando o pagamento, o quanto falta', () => {
+    const email = montarEmail('orcamento_vencendo', EXEMPLOS.orcamento_vencendo);
+    expect(email.assunto).toBe('Seu orçamento de Espaço Bella vale até 31/12/2026');
+    expect(email.texto).toContain('Olá, Carla! O orçamento que Espaço Bella preparou para você vale até 31/12/2026.');
+    expect(email.texto).toContain('Total: R$ 998,10');
+    expect(email.texto).toContain('Ver o orçamento: https://lembre.app.br/orcamento/tok-orc');
+    expect(email.texto).not.toContain('Pagar online');
+    expect(publico('orcamento_vencendo')).toBe('cliente');
+
+    const pagar = montarEmail('orcamento_vencendo', { ...EXEMPLOS.orcamento_vencendo, pagarOnline: 299.43 });
+    expect(pagar.assunto).toBe('Falta o pagamento do orçamento de Espaço Bella');
+    expect(pagar.texto).toContain('Você aprovou o orçamento de Espaço Bella. Para confirmar, pague online até 31/12/2026.');
+    expect(pagar.texto).toContain('Pagar online: a partir de R$ 299,43');
+    expect(pagar.texto).toContain('Pagar o orçamento: https://lembre.app.br/orcamento/tok-orc');
+    expect(validarDados('orcamento_vencendo', { ...EXEMPLOS.orcamento_vencendo, linkOrcamento: 'http://x' })).toEqual({
+      ok: false,
+      campo: 'linkOrcamento',
+    });
+  });
+
   it('sem descadastro, o rodapé não ganha link', () => {
     const { html } = montarEmail('recibo', EXEMPLOS.recibo);
     expect(html).not.toContain('Parar de receber');
@@ -255,6 +282,7 @@ describe('modelos de e-mail', () => {
       'retorno_procedimento',
       'sentimos_sua_falta',
       'orcamento_enviado',
+      'orcamento_vencendo',
     ]);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);

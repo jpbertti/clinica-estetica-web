@@ -591,6 +591,8 @@ const ADMIN = [
   ['admin-assinatura', '/admin/assinatura'],
   ['admin-relatorios', '/admin/reports-admin'],
   ['admin-relatorio-financeiro', '/admin/reports-admin/detalhes/financeiro?periodo=mes'],
+  // Conversão dos orçamentos fictícios enviados neste mês (11.2, PR C3).
+  ['admin-relatorio-orcamentos', '/admin/reports-admin/detalhes/orcamentos?periodo=mes_atual'],
   // Menu lateral fixado num notebook de pouca altura (só a tela, sem rolar a página).
   [
     'admin-menu-notebook',

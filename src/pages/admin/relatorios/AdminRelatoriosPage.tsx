@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Clock,
   DollarSign,
+  FileText,
   PiggyBank,
   ShoppingBag,
   TrendingDown,
@@ -51,6 +52,7 @@ const REPORTS: {
   { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Users },
   { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: ShoppingBag },
   { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: BarChart3 },
+  { id: 'orcamentos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.orc.title', descKey: 'adminRelatorios.orc.desc', icon: FileText },
 ];
 
 export default function AdminRelatoriosPage() {
