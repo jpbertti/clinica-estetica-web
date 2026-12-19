@@ -1,9 +1,8 @@
 /**
  * Guarda da largura das telas do admin e do super admin (ver DESIGN.md › Largura das
- * telas do painel). Cada tela tem um tipo, e cada tipo tem uma largura só:
- *  - lista e painel: max-w-6xl (1152px, igual às telas do cliente);
- *  - relatório e detalhe: max-w-4xl;
- *  - formulário: max-w-2xl.
+ * telas do painel). Toda tela usa max-w-6xl (1152px, igual às telas do cliente),
+ * seja lista, painel, relatório, detalhe ou formulário. O tipo fica no mapa para
+ * saber o que é cada tela.
  * Tela nova entra no mapa abaixo; sem tipo, o teste falha.
  */
 import { describe, it, expect } from 'vitest';
@@ -12,7 +11,7 @@ import path from 'node:path';
 
 const SRC = path.resolve(__dirname, '..');
 
-const LARGURA = { lista: '6xl', painel: '6xl', detalhe: '4xl', formulario: '2xl' } as const;
+const LARGURA = { lista: '6xl', painel: '6xl', detalhe: '6xl', formulario: '6xl' } as const;
 type Tipo = keyof typeof LARGURA;
 
 /** Telas que não seguem um tipo, com o motivo. */
@@ -109,7 +108,7 @@ function classesDe(arquivo: string): string[] {
 /** Contêiner de página: "mx-auto w-full max-w-X" (nessa ordem, no começo da className). */
 const conteiner = (c: string) => c.match(/^mx-auto w-full max-w-(\S+)/)?.[1];
 
-describe('telas do painel: uma largura por tipo de tela', () => {
+describe('telas do painel: uma largura só (max-w-6xl)', () => {
   it('acha as telas', () => {
     expect(ARQUIVOS.length).toBeGreaterThan(50);
   });
