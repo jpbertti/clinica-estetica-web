@@ -28,6 +28,8 @@ import {
   diasParaVencer,
   linkOrcamento,
   mensagemWhatsApp,
+  pagamentoDoItem,
+  tituloItens,
   valorSinal,
 } from '@/features/orcamentos/orcamentos';
 import { humanizeError } from '@/lib/errors';
@@ -128,7 +130,7 @@ export default function AdminOrcamentoPage() {
       navigate(`${base}/orcamentos/${novo}/editar`);
     });
 
-  const confirmarEntrega = (forma: string, parcelas: number) => {
+  const confirmarEntrega = (forma: string | null, parcelas: number) => {
     if (!entregar) return;
     const item = entregar;
     void rodar('entregar', async () => {
@@ -151,9 +153,15 @@ export default function AdminOrcamentoPage() {
     if (i.entregueEm) {
       return <p className="mt-1 text-sm text-status-success">{t('orcamento.entregueEm', { data: dataBR(i.entregueEm, lang) })}</p>;
     }
+    const pg = pagamentoDoItem(i);
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Badge tone="warning">{t('orcamento.aEntregar')}</Badge>
+        {pg.todoOnline ? (
+          <Badge tone="success">{t('appCliente.pkg.paidOnline')}</Badge>
+        ) : pg.pago > 0 ? (
+          <Badge tone="info">{t('orcamento.pagoOnlineValor', { valor: moeda(pg.pago) })}</Badge>
+        ) : null}
         <Button size="sm" variant="outline" leftIcon={<PackageCheck className="h-4 w-4" />} onClick={() => setEntregar(i)}>
           {t('orcamento.entregar')}
         </Button>
@@ -262,7 +270,7 @@ export default function AdminOrcamentoPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 font-display text-xl font-bold text-primary">{t('orcamento.itens')}</h2>
+          <h2 className="mb-3 font-display text-xl font-bold text-primary">{t(tituloItens(o.itens))}</h2>
           <ItensOrcamento
             itens={o.itens.map((i) => ({
               chave: i.id,

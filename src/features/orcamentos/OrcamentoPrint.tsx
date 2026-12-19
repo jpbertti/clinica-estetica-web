@@ -7,7 +7,7 @@ import { moeda, parseData } from '@/utils/format';
 import { useT } from '@/i18n';
 import type { OrcamentoDetalhe } from '@/repositories/orcamentos';
 import { rotuloQuantidade } from './ItensOrcamento';
-import { valorSinal } from './orcamentos';
+import { tituloItens, valorSinal } from './orcamentos';
 
 export function OrcamentoPrint({
   orcamento: o,
@@ -49,7 +49,7 @@ export function OrcamentoPrint({
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
         <thead>
           <tr>
-            <th style={th}>{t('orcamento.printItem')}</th>
+            <th style={th}>{t(tituloItens(o.itens))}</th>
             <th style={th}>{t('orcamento.printQuantidade')}</th>
             <th style={{ ...th, textAlign: 'right' }}>{t('orcamento.printValor')}</th>
           </tr>

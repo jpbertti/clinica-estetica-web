@@ -390,6 +390,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           appointment={appointment}
           descontoMaximoPercentual={descontoMaximo ?? 100}
           valorOverride={pkgCtx?.amount}
+          jaPagoOnline={pkgCtx?.jaPagoOnline}
           onClose={() => { setPaymentTarget(null); setPkgCtx(null); }}
           onConfirm={handlePaymentConfirm}
         />

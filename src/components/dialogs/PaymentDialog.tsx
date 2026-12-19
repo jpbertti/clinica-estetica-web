@@ -32,6 +32,11 @@ interface Props {
   descontoMaximoPercentual: number;
   /** Sobrescreve o valor a cobrar (ex.: sessão de pacote → valor do pacote). */
   valorOverride?: number;
+  /**
+   * Já pago online (ex.: o sinal do pacote do orçamento): cobra só o que
+   * falta, mas o valor_total (faturamento e comissão) continua o cheio.
+   */
+  jaPagoOnline?: number;
   onClose: () => void;
   onConfirm: (result: PaymentResult) => Promise<void> | void;
 }
@@ -49,6 +54,7 @@ export function PaymentDialog({
   appointment,
   descontoMaximoPercentual,
   valorOverride,
+  jaPagoOnline = 0,
   onClose,
   onConfirm,
 }: Props) {
@@ -154,13 +160,14 @@ export function PaymentDialog({
 
   // Quitação de um sinal pago online: já recebemos `valorPago`; na clínica
   // cobra-se apenas o restante, mas o valor_total (faturamento/comissão) é o cheio.
-  const sinalPago =
+  const sinalDoAgendamento =
     !!appointment &&
     !appointment.pago &&
     appointment.pagamentoTipo === 'sinal' &&
     Number(appointment.valorPago ?? 0) > 0 &&
     valorOverride == null;
-  const jaPago = sinalPago ? Number(appointment?.valorPago ?? 0) : 0;
+  const sinalPago = sinalDoAgendamento || jaPagoOnline > 0;
+  const jaPago = sinalDoAgendamento ? Number(appointment?.valorPago ?? 0) : jaPagoOnline;
   const aReceberAgora = Math.max(0, valorTotal - jaPago);
 
   const descontoPercentual = valorOriginal > 0 ? (descontoEmReais / valorOriginal) * 100 : 0;
@@ -259,7 +266,7 @@ export function PaymentDialog({
           <div className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
             <p className="font-semibold text-primary">
               {t('registrarPagamento.depositPaidOnline')}{moeda(jaPago)}
-              {appointment?.formaPagamento ? ` · ${formaPagamentoLabel(appointment.formaPagamento)}` : ''}
+              {sinalDoAgendamento && appointment?.formaPagamento ? ` · ${formaPagamentoLabel(appointment.formaPagamento)}` : ''}
             </p>
             <p className="mt-0.5 text-ink-muted">
               {t('registrarPagamento.serviceValuePrefix')}{moeda(valorTotal)}{t('registrarPagamento.receiveAtClinic')}

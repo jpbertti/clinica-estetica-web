@@ -1,6 +1,7 @@
-// Escolher o item do orçamento no catálogo da clínica: serviços, pacotes ou
-// produtos ativos, com o preço que vale hoje (com a promoção). O preço pode
-// ser trocado depois, no item.
+// Escolher o item do orçamento no catálogo da clínica, com o preço que vale
+// hoje (com a promoção). O preço pode ser trocado depois, no item. Dois
+// modos: "Adicionar procedimentos" (serviços e pacotes, em abas) e
+// "Adicionar produtos" (só os produtos).
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Modal } from '@/components/dialogs/Modal';
@@ -20,6 +21,7 @@ import { IconeItem } from './ItensOrcamento';
 import type { ItemRascunho, TipoItem } from './orcamentos';
 
 export type ItemCatalogo = Omit<ItemRascunho, 'chave' | 'quantidade'>;
+export type ModoCatalogo = 'procedimentos' | 'produtos';
 
 export const precoServico = (s: ServiceModel) => (isServicePromo(s) ? Number(s.precoPromocional) : s.preco);
 export const precoPacote = (p: PacoteTemplateModel) =>
@@ -29,6 +31,7 @@ export const precoPacote = (p: PacoteTemplateModel) =>
 
 export function CatalogoModal({
   open,
+  modo,
   onClose,
   onEscolher,
   servicos,
@@ -36,6 +39,7 @@ export function CatalogoModal({
   produtos,
 }: {
   open: boolean;
+  modo: ModoCatalogo;
   onClose: () => void;
   onEscolher: (item: ItemCatalogo) => void;
   servicos: ServiceModel[];
@@ -44,7 +48,8 @@ export function CatalogoModal({
 }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  const [aba, setAba] = useState<TipoItem>('servico');
+  const [abaProcedimento, setAba] = useState<Exclude<TipoItem, 'produto'>>('servico');
+  const aba: TipoItem = modo === 'produtos' ? 'produto' : abaProcedimento;
   const [busca, setBusca] = useState('');
   const termo = busca.trim().toLocaleLowerCase(lang);
   const casa = (nome: string) => !termo || nome.toLocaleLowerCase(lang).includes(termo);
@@ -74,17 +79,23 @@ export function CatalogoModal({
             }));
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title={t('orcamento.adicionarItem')}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={modo === 'produtos' ? t('orcamento.adicionarProdutos') : t('orcamento.adicionarItem')}
+    >
       <div className="flex flex-col gap-4">
-        <Tabs<TipoItem>
-          value={aba}
-          onChange={setAba}
-          items={[
-            { id: 'servico', label: t('orcamento.tipo.servico') },
-            { id: 'pacote', label: t('orcamento.tipo.pacote') },
-            { id: 'produto', label: t('orcamento.tipo.produto') },
-          ]}
-        />
+        {modo === 'procedimentos' && (
+          <Tabs<Exclude<TipoItem, 'produto'>>
+            value={abaProcedimento}
+            onChange={setAba}
+            items={[
+              { id: 'servico', label: t('orcamento.tipo.servico') },
+              { id: 'pacote', label: t('orcamento.tipo.pacote') },
+            ]}
+          />
+        )}
         <Input
           aria-label={t('orcamento.buscarItem')}
           placeholder={t('orcamento.buscarItem')}

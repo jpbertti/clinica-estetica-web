@@ -37,8 +37,8 @@ const mapConfig = (row: Tables<'pagamentos_config'>): PagamentoConfigModel => ({
   percentualSinal: Number(row.percentual_sinal ?? 50),
 });
 
-/** A cobrança é de um agendamento ou do contrato de um pacote. */
-type CampoAlvo = 'agendamento_id' | 'pacote_contratado_id';
+/** A cobrança é de um agendamento, do contrato de um pacote ou de um orçamento. */
+type CampoAlvo = 'agendamento_id' | 'pacote_contratado_id' | 'orcamento_id';
 
 export const pagamentosRepo = {
   /** Config do admin (sem a chave: ela fica no Vault; só os 4 últimos dígitos). */
@@ -110,9 +110,10 @@ export const pagamentosRepo = {
    * gateway ativo (o chamador cai no fluxo simulado).
    */
   async processPayment(input: {
-    /** Um dos dois: o agendamento ou o contrato do pacote (pacote paga o valor todo). */
+    /** Um dos três: o agendamento, o contrato do pacote (paga o valor todo) ou o orçamento. */
     appointmentId?: string;
     contratoId?: string;
+    orcamentoId?: string;
     metodo: 'pix' | 'cartao_credito';
     tipo: 'total' | 'sinal';
     parcelas?: number;

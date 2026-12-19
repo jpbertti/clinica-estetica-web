@@ -7,6 +7,8 @@ export interface PackagePayCtx {
   amount: number;
   /** Pacote já foi pago (contrato com caixa/pago). */
   alreadyPaid: boolean;
+  /** Sinal já pago online: na clínica só se cobra o que falta. */
+  jaPagoOnline: number;
 }
 
 type PrecoPacote = Pick<PacoteTemplateModel, 'valorTotal'> &
@@ -52,5 +54,6 @@ export async function loadPackagePayCtx(appt: AppointmentModel): Promise<Package
     contract,
     amount: packageContractAmount(contract),
     alreadyPaid: !!contract.pago || !!contract.caixaId,
+    jaPagoOnline: Number(contract.valorPagoOnline ?? 0),
   };
 }
