@@ -1,6 +1,8 @@
 // O orçamento pelo link (11.2): mostra os itens e o total, aprova com o nome
 // completo e o "Li e concordo", recusa com motivo, e não oferece resposta ao
-// orçamento vencido. Token fora do formato nem chama o banco.
+// orçamento vencido. Token fora do formato nem chama o banco. Com a clínica
+// recebendo online (PR C2): escolhe pagar online ou na clínica e, aprovado
+// para pagar online, só a cliente logada e dona do orçamento vai ao checkout.
 import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -8,6 +10,7 @@ import { arg, sb } from '@/test/supabaseMock';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
+import { useAuth } from '@/stores/auth';
 import OrcamentoPublicoPage from './OrcamentoPublicoPage';
 
 const TOKEN = '11111111-2222-3333-4444-555555555555';
@@ -16,6 +19,7 @@ let resposta: string;
 
 beforeEach(() => {
   sb.limpar();
+  useAuth.setState({ isAuthenticated: false } as never);
   resposta = 'aprovado';
   orc = {
     id: 'o1',
@@ -43,9 +47,16 @@ beforeEach(() => {
   sb.responder((c) => {
     if (c.alvo === 'rpc:orcamento_por_token') return { data: orc };
     if (c.alvo === 'rpc:responder_orcamento') return { data: resposta };
+    if (c.alvo === 'clinicas') return { data: { id: 'c1', slug: 'clinica-exemplo', nome_comercial: 'Clínica Exemplo' } };
     return undefined;
   });
 });
+
+const aprovarCom = async (t: ReturnType<typeof abrir>) => {
+  await t.user.type(screen.getByLabelText('Seu nome completo'), 'Ana Souza');
+  await t.user.click(screen.getByRole('checkbox'));
+  await t.user.click(screen.getByRole('button', { name: 'Confirmar aprovação' }));
+};
 
 const abrir = (token = TOKEN) => abrirTela(<OrcamentoPublicoPage />, { caminho: `/orcamento/${token}`, rota: '/orcamento/:token' });
 
@@ -79,7 +90,7 @@ describe('orçamento pelo link', () => {
     expect(screen.queryByRole('button', { name: 'Aprovar' })).not.toBeInTheDocument();
   });
 
-  it('com sinal, a escolha vai como "na clínica" (o online entra depois)', async () => {
+  it('clínica sem pagamento online: com sinal, a escolha vai como "na clínica"', async () => {
     orc = { ...orc, sinal_percentual: 30, valor_sinal: 229.5 };
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: 'Aprovar' }));
@@ -130,5 +141,74 @@ describe('orçamento pelo link', () => {
     abrir('abc');
     expect(await screen.findByText('Este link de orçamento não é válido.')).toBeInTheDocument();
     expect(sb.de('rpc:orcamento_por_token')).toHaveLength(0);
+  });
+
+  describe('pagamento online', () => {
+    it('com sinal, a escolha é obrigatória e "Pagar online" vai como online', async () => {
+      orc = { ...orc, sinal_percentual: 30, valor_sinal: 229.5, pagamento_online: true };
+      resposta = 'aguardando_pagamento';
+      const t = abrir();
+      await t.user.click(await screen.findByRole('button', { name: 'Aprovar' }));
+      expect(screen.getByRole('radiogroup', { name: 'Como você quer pagar?' })).toBeInTheDocument();
+      await aprovarCom(t);
+      expect(screen.getByText('Escolha como você quer pagar.')).toBeInTheDocument();
+      expect(sb.de('rpc:responder_orcamento')).toHaveLength(0);
+
+      await t.user.click(screen.getByRole('radio', { name: /Pagar online/ }));
+      await t.user.click(screen.getByRole('button', { name: 'Confirmar aprovação' }));
+      expect(await screen.findByText('Agora falta o pagamento online. Você pode pagar logo abaixo.')).toBeInTheDocument();
+      expect(arg(sb.de('rpc:responder_orcamento')[0], 'rpc')).toMatchObject({ p_pagamento: 'online' });
+      // Deslogada: entra e volta ao link.
+      await t.user.click(screen.getByRole('button', { name: 'Entrar para pagar' }));
+      expect(t.onde()).toBe('/login');
+      expect(t.estado()).toMatchObject({ from: `/orcamento/${TOKEN}` });
+    });
+
+    it('sem sinal, já vem marcado "na clínica"', async () => {
+      orc = { ...orc, pagamento_online: true };
+      const t = abrir();
+      await t.user.click(await screen.findByRole('button', { name: 'Aprovar' }));
+      expect(screen.getByRole('radio', { name: /Pagar na clínica/ })).toHaveAttribute('aria-checked', 'true');
+      await aprovarCom(t);
+      await waitFor(() => expect(sb.de('rpc:responder_orcamento')).toHaveLength(1));
+      expect(arg(sb.de('rpc:responder_orcamento')[0], 'rpc')).toMatchObject({ p_pagamento: 'clinica' });
+    });
+
+    it('aguardando pagamento: a dona logada vai ao checkout com o orçamento', async () => {
+      orc = { ...orc, status: 'aguardando_pagamento', sinal_percentual: 30, valor_sinal: 229.5, pagamento_online: true, sou_a_cliente: true };
+      useAuth.setState({ isAuthenticated: true } as never);
+      const t = abrir();
+      expect(await screen.findByText('Pague o sinal de 30% (R$ 229,50) ou o total (R$ 765,00) por Pix ou cartão.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Aprovar' })).not.toBeInTheDocument();
+      await t.user.click(screen.getByRole('button', { name: 'Pagar online' }));
+      await waitFor(() => expect(t.onde()).toBe('/checkout'));
+      expect(t.estado()).toMatchObject({
+        orcamentoId: 'o1',
+        orcamentoSinalPct: 30,
+        clinicaId: 'c1',
+        successTo: `/orcamento/${TOKEN}`,
+        bookingData: { priceValue: 765 },
+      });
+    });
+
+    it('logada com outra conta: não paga', async () => {
+      orc = { ...orc, status: 'aguardando_pagamento', pagamento_online: true, sou_a_cliente: false };
+      useAuth.setState({ isAuthenticated: true } as never);
+      abrir();
+      expect(await screen.findByText('Este orçamento é de outra pessoa. Entre com a conta da cliente para pagar.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Pagar online' })).not.toBeInTheDocument();
+    });
+
+    it('a clínica deixou de receber online: fala com a clínica', async () => {
+      orc = { ...orc, status: 'aguardando_pagamento', pagamento_online: false, sou_a_cliente: true };
+      abrir();
+      expect(await screen.findByText(/não está recebendo pagamento online agora/)).toBeInTheDocument();
+    });
+
+    it('aprovado com sinal pago online mostra quanto entrou', async () => {
+      orc = { ...orc, status: 'aprovado', valor_pago_online: 229.5 };
+      abrir();
+      expect(await screen.findByText('Pago online: R$ 229,50')).toBeInTheDocument();
+    });
   });
 });

@@ -2849,6 +2849,7 @@ export type Database = {
       }
       orcamento_itens: {
         Row: {
+          valor_pago_online: number
           clinica_id: string
           entregue_em: string | null
           entregue_por: string | null
@@ -2869,6 +2870,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          valor_pago_online?: number
           clinica_id: string
           entregue_em?: string | null
           entregue_por?: string | null
@@ -2888,6 +2890,7 @@ export type Database = {
           venda_id?: string | null
         }
         Update: {
+          valor_pago_online?: number
           clinica_id?: string
           entregue_em?: string | null
           entregue_por?: string | null
@@ -2960,6 +2963,7 @@ export type Database = {
       }
       orcamentos: {
         Row: {
+          valor_pago_online: number
           aceite_hash: string | null
           aceite_ip: string | null
           aceite_navegador: string | null
@@ -2993,6 +2997,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          valor_pago_online?: number
           aceite_hash?: string | null
           aceite_ip?: string | null
           aceite_navegador?: string | null
@@ -3025,6 +3030,7 @@ export type Database = {
           validade: string
         }
         Update: {
+          valor_pago_online?: number
           aceite_hash?: string | null
           aceite_ip?: string | null
           aceite_navegador?: string | null
@@ -3137,6 +3143,7 @@ export type Database = {
       }
       pacotes_contratados: {
         Row: {
+          valor_pago_online: number
           caixa_id: string | null
           cliente_id: string
           clinica_id: string
@@ -3158,6 +3165,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          valor_pago_online?: number
           caixa_id?: string | null
           cliente_id: string
           clinica_id: string
@@ -3178,6 +3186,7 @@ export type Database = {
           pagamento_escolha?: string
         }
         Update: {
+          valor_pago_online?: number
           caixa_id?: string | null
           cliente_id?: string
           clinica_id?: string
@@ -3379,6 +3388,8 @@ export type Database = {
       }
       pagamentos_transacoes: {
         Row: {
+          aplicacao: Json | null
+          orcamento_id: string | null
           agendamento_id: string | null
           pacote_contratado_id: string | null
           atualizado_em: string
@@ -3401,6 +3412,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aplicacao?: Json | null
+          orcamento_id?: string | null
           agendamento_id?: string | null
           pacote_contratado_id?: string | null
           atualizado_em?: string
@@ -3422,6 +3435,8 @@ export type Database = {
           valor?: number
         }
         Update: {
+          aplicacao?: Json | null
+          orcamento_id?: string | null
           agendamento_id?: string | null
           pacote_contratado_id?: string | null
           atualizado_em?: string
@@ -4229,6 +4244,7 @@ export type Database = {
       }
       vendas_produtos: {
         Row: {
+          valor_pago_antes: number
           caixa_id: string
           cliente_id: string | null
           clinica_id: string
@@ -4248,6 +4264,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          valor_pago_antes?: number
           caixa_id: string
           cliente_id?: string | null
           clinica_id: string
@@ -4266,6 +4283,7 @@ export type Database = {
           valor_unitario: number
         }
         Update: {
+          valor_pago_antes?: number
           caixa_id?: string
           cliente_id?: string | null
           clinica_id?: string

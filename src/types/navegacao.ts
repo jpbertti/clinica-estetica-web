@@ -32,6 +32,10 @@ export interface EstadoPagamento {
   appointmentId?: string;
   /** Contrato de pacote (no lugar do agendamento): paga o valor todo. */
   contratoId?: string;
+  /** Orçamento aprovado para pagar online (no lugar do agendamento): o sinal ou o total. */
+  orcamentoId?: string;
+  /** % do sinal do orçamento (sem sinal, só o total). */
+  orcamentoSinalPct?: number | null;
   clinicaId?: string;
   payCfg?: PagamentoConfigPublico | null;
   /** Para onde ir depois de pagar (sem isso, a tela de sucesso). */

@@ -60,6 +60,7 @@ const mapContract = (row: ContratoLinha): PacoteContratadoModel => ({
   pago: row.pago ?? false,
   pagoEm: row.pago_em,
   pagoOnline: !!row.pago_online,
+  valorPagoOnline: Number(row.valor_pago_online ?? 0),
   pagamentoEscolha: row.pagamento_escolha === 'online' ? 'online' : 'clinica',
   formaPagamento: row.forma_pagamento,
   parcelas: row.parcelas ?? 1,

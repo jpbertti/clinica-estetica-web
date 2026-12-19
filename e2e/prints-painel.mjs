@@ -342,6 +342,13 @@ let orcAprovado = '';
 let orcEnviado = '';
 let orcRascunho = '';
 let tokenOrcamento = '';
+// Pagamento online do orçamento (11.2, PR C2): um aprovado para pagar online
+// (ainda sem pagar), um com o sinal pago (contrato "Pago (parcial)") e um pago
+// inteiro (produto pago online, entregue sem caixa). Os pagamentos são
+// confirmados direto pela função do banco, como o webhook faria.
+let orcPagar = '';
+let tokenPagar = '';
+let orcPagoTotal = '';
 try {
   const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
   const comoAdm = `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(adm)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
@@ -371,6 +378,27 @@ try {
     `, p_sinal_percentual => 30, p_observacoes => 'Valores válidos para pagamento até a data de validade.'`);
   tokenOrcamento = ultima(sql(`${comoAdm} SELECT public.enviar_orcamento(${lit(orcEnviado)});`));
   orcRascunho = salvar([item('servico', s1, 2, preco(s1))], `, p_nota_interna => 'Confirmar se prefere horário de manhã.'`);
+
+  // Aprovado para pagar online: envia e a cliente escolhe "online" pelo token.
+  const aprovarOnline = (itens, extra) => {
+    const id = salvar(itens, extra);
+    const tk = ultima(sql(`${comoAdm} SELECT public.enviar_orcamento(${lit(id)});`));
+    sql(`SELECT set_config('request.jwt.claims', '{}', false);
+         SELECT public.responder_orcamento(${lit(tk)}, true, 'Mariana Souza', 'online');`);
+    return [id, tk];
+  };
+  const pagarOnline = (id, tipo) => {
+    const tx = sql(`INSERT INTO public.pagamentos_transacoes (clinica_id, orcamento_id, cliente_id, gateway_payment_id, metodo, tipo, valor, status)
+      SELECT o.clinica_id, o.id, o.cliente_id, 'pay_prints_' || o.id, 'pix', ${lit(tipo)},
+             CASE WHEN ${lit(tipo)} = 'sinal' THEN round(o.total * o.sinal_percentual / 100, 2) ELSE o.total END, 'pendente'
+        FROM public.orcamentos o WHERE o.id = ${lit(id)} RETURNING id`);
+    sql(`SELECT public.fn_pagamento_confirmar(${lit(tx)});`);
+  };
+  [orcPagar, tokenPagar] = aprovarOnline([...comPacote, ...comProduto], `, p_sinal_percentual => 30`);
+  const [orcSinal] = aprovarOnline([item('servico', s0, 4, preco(s0))], `, p_sinal_percentual => 30`);
+  pagarOnline(orcSinal, 'sinal');
+  [orcPagoTotal] = aprovarOnline([item('servico', s1, 1, preco(s1)), ...comProduto], '');
+  pagarOnline(orcPagoTotal, 'total');
 } catch (e) {
   console.log(`orçamentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
@@ -493,6 +521,7 @@ const ADMIN = [
   ['admin-orcamentos-aprovados', '/admin/orcamentos?aba=aprovados'],
   ['admin-orcamento-novo', '/admin/orcamentos/novo'],
   ['admin-orcamento-catalogo', '/admin/orcamentos/novo', (page) => page.getByRole('button', { name: 'Adicionar procedimentos' }).click()],
+  ['admin-orcamento-produtos', '/admin/orcamentos/novo', (page) => page.getByRole('button', { name: 'Adicionar produtos' }).click()],
   ...(orcRascunho ? [['admin-orcamento-rascunho', `/admin/orcamentos/${orcRascunho}`]] : []),
   ...(orcRascunho ? [['admin-orcamento-editar', `/admin/orcamentos/${orcRascunho}/editar`]] : []),
   ...(orcEnviado ? [['admin-orcamento-enviado', `/admin/orcamentos/${orcEnviado}`]] : []),
@@ -500,6 +529,12 @@ const ADMIN = [
   ...(orcAprovado
     ? [['admin-orcamento-entregar', `/admin/orcamentos/${orcAprovado}`, (page) => page.getByRole('button', { name: 'Entregar', exact: true }).click()]]
     : []),
+  ...(orcPagar ? [['admin-orcamento-aguardando', `/admin/orcamentos/${orcPagar}`]] : []),
+  ...(orcPagoTotal ? [['admin-orcamento-pago-online', `/admin/orcamentos/${orcPagoTotal}`]] : []),
+  ...(orcPagoTotal
+    ? [['admin-orcamento-entregar-pago', `/admin/orcamentos/${orcPagoTotal}`, (page) => page.getByRole('button', { name: 'Entregar', exact: true }).click()]]
+    : []),
+  ...(orcPagoTotal ? [['admin-cliente-pacotes', `/admin/clientes/${cliente}?tab=pacotes`]] : []),
   ['admin-modelos-ficha', '/admin/modelos-ficha'],
   ['admin-modelos-termo', '/admin/modelos-termo'],
   ['admin-profissionais', '/admin/profissionais'],
@@ -587,6 +622,10 @@ const CLIENTE = [
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-evolucoes', '/minhas-evolucoes'],
   ['cliente-orcamentos', '/meus-orcamentos'],
+  ...(tokenPagar ? [['cliente-orcamento-pagar', `/orcamento/${tokenPagar}`]] : []),
+  ...(tokenPagar
+    ? [['cliente-orcamento-checkout', `/orcamento/${tokenPagar}`, (page) => page.getByRole('button', { name: 'Pagar online' }).click()]]
+    : []),
   ['cliente-avaliacoes', '/historico-avaliacoes'],
   // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
   [
@@ -630,6 +669,7 @@ const PUBLICO = [
   ['publico-cadastro-clinica', '/cadastro-clinica'],
   ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
   ...(tokenOrcamento ? [['publico-orcamento', `/orcamento/${tokenOrcamento}`]] : []),
+  ...(tokenPagar ? [['publico-orcamento-pagar', `/orcamento/${tokenPagar}`]] : []),
   ...(tokenOrcamento
     ? [['publico-orcamento-aprovar', `/orcamento/${tokenOrcamento}`, (page) => page.getByRole('button', { name: 'Aprovar', exact: true }).click()]]
     : []),

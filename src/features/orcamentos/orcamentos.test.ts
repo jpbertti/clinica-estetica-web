@@ -6,12 +6,15 @@ import {
   acoesDoStatus,
   calcularTotais,
   diasParaVencer,
+  escolhaNaAprovacao,
   lerOrcamentoPublico,
   linkOrcamento,
   mensagemWhatsApp,
   nomeAceiteValido,
+  pagamentoDoItem,
   paraSalvar,
   somarDias,
+  tituloItens,
   validarRascunho,
   valorSinal,
   type ItemRascunho,
@@ -179,5 +182,34 @@ describe('leitura do link (orcamento_por_token)', () => {
   it('nada (token desconhecido) é nulo; situação estranha vira rascunho', () => {
     expect(lerOrcamentoPublico(null)).toBeNull();
     expect(lerOrcamentoPublico({ id: 'x', status: 'outra' })?.status).toBe('rascunho');
+  });
+});
+
+describe('pagamento online (PR C2)', () => {
+  it('escolha na aprovação: online só com a clínica recebendo; com sinal é obrigatória', () => {
+    expect(escolhaNaAprovacao({ sinalPercentual: 30, pagamentoOnline: false }, null)).toBe('clinica');
+    expect(escolhaNaAprovacao({ sinalPercentual: null, pagamentoOnline: false }, 'online')).toBeNull();
+    expect(escolhaNaAprovacao({ sinalPercentual: 30, pagamentoOnline: true }, null)).toBe('falta');
+    expect(escolhaNaAprovacao({ sinalPercentual: 30, pagamentoOnline: true }, 'online')).toBe('online');
+    expect(escolhaNaAprovacao({ sinalPercentual: null, pagamentoOnline: true }, null)).toBe('clinica');
+  });
+
+  it('produto: todo pago online, em parte ou nada', () => {
+    expect(pagamentoDoItem({ valorFinal: 100, valorPagoOnline: 100 })).toEqual({ pago: 100, falta: 0, todoOnline: true });
+    expect(pagamentoDoItem({ valorFinal: 100, valorPagoOnline: 40 })).toEqual({ pago: 40, falta: 60, todoOnline: false });
+    expect(pagamentoDoItem({ valorFinal: 100, valorPagoOnline: 0 })).toEqual({ pago: 0, falta: 100, todoOnline: false });
+  });
+
+  it('título da lista pelo que há', () => {
+    expect(tituloItens([{ tipo: 'servico' }, { tipo: 'pacote' }])).toBe('orcamento.itens');
+    expect(tituloItens([{ tipo: 'produto' }])).toBe('orcamento.itensProdutos');
+    expect(tituloItens([{ tipo: 'pacote' }, { tipo: 'produto' }])).toBe('orcamento.itensAmbos');
+    expect(tituloItens([])).toBe('orcamento.itens');
+  });
+
+  it('o link lê se a clínica recebe online, quanto entrou e se é a dona', () => {
+    const o = lerOrcamentoPublico({ id: 'o1', status: 'aguardando_pagamento', pagamento_online: true, valor_pago_online: '229.50', sou_a_cliente: true });
+    expect(o).toMatchObject({ pagamentoOnline: true, valorPagoOnline: 229.5, souACliente: true });
+    expect(lerOrcamentoPublico({ id: 'o1' })).toMatchObject({ pagamentoOnline: false, valorPagoOnline: 0, souACliente: false });
   });
 });

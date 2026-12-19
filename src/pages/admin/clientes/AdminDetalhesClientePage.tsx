@@ -249,6 +249,7 @@ export default function AdminDetalhesClientePage() {
             : null
         }
         descontoMaximoPercentual={descontoMaximoPercentual ?? 100}
+        jaPagoOnline={payPackage?.valorPagoOnline}
         onClose={() => dispatch({ type: 'receberPacote', contrato: null })}
         onConfirm={handlePackagePayment}
       />

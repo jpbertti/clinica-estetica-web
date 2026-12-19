@@ -1,7 +1,7 @@
 // Montar e editar o orçamento (11.2): sem o recurso no plano mostra o cadeado,
 // não salva sem cliente e sem item, só edita rascunho e, ao salvar, manda os
 // itens e volta para o orçamento.
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -81,6 +81,8 @@ beforeEach(() => {
     if (c.alvo === 'orcamentos') return { data: orc };
     if (c.alvo === 'rpc:salvar_orcamento') return { data: 'o1' };
     if (c.alvo.startsWith('rpc:')) return {};
+    if (c.alvo === 'produtos')
+      return { data: [{ id: 'pr1', nome: 'Protetor solar FPS 50', preco_venda: 89.9, estoque_atual: 5, ativo: true }] };
     return { data: [] };
   });
 });
@@ -128,5 +130,24 @@ describe('montar o orçamento', () => {
     editar();
     expect(await screen.findByText('Este orçamento já foi enviado e não muda mais. Use Duplicar para fazer outro.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Salvar rascunho' })).not.toBeInTheDocument();
+  });
+
+  it('dois botões: procedimentos (serviços e pacotes) e produtos (só produtos)', async () => {
+    const t = editar();
+    expect(await screen.findByRole('heading', { name: 'Procedimentos' })).toBeInTheDocument();
+
+    await t.user.click(screen.getByRole('button', { name: 'Adicionar procedimentos' }));
+    let dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByRole('tab', { name: 'Serviço' })).toBeInTheDocument();
+    expect(within(dialogo).getByRole('tab', { name: 'Pacote' })).toBeInTheDocument();
+    expect(within(dialogo).queryByRole('tab', { name: 'Produto' })).not.toBeInTheDocument();
+    await t.user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await t.user.click(screen.getByRole('button', { name: 'Adicionar produtos' }));
+    dialogo = await screen.findByRole('dialog', { name: 'Adicionar produtos' });
+    expect(within(dialogo).queryByRole('tab')).not.toBeInTheDocument();
+    await t.user.click(await within(dialogo).findByRole('button', { name: /Protetor solar FPS 50/ }));
+    expect(await screen.findByRole('heading', { name: 'Procedimentos e produtos' })).toBeInTheDocument();
   });
 });

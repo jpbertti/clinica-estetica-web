@@ -146,6 +146,38 @@ describe('orçamento na clínica', () => {
     expect(toast.success).toHaveBeenCalledWith('Produto entregue e lançado no caixa.');
   });
 
+  it('produto todo pago online: entrega sem forma nem caixa', async () => {
+    orc = { ...orc, status: 'aprovado', itens: [item({ id: 'i2', tipo: 'produto', servico_id: null, produto_id: 'pr1', nome: 'Protetor solar', servicos: [], valor_final: 100, valor_pago_online: 100 })] };
+    const t = abrir();
+    expect(await screen.findByRole('heading', { name: 'Produtos' })).toBeInTheDocument();
+    expect(screen.getByText('Pago (online)')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Entregar' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByText(/já foi pago online/)).toBeInTheDocument();
+    expect(within(dialogo).queryByLabelText('Forma de pagamento')).not.toBeInTheDocument();
+    await t.user.click(within(dialogo).getByRole('button', { name: 'Entregar' }));
+    await waitFor(() => expect(sb.de('rpc:entregar_produto_orcamento')).toHaveLength(1));
+    expect(arg(sb.de('rpc:entregar_produto_orcamento')[0], 'rpc')).toEqual({ p_item: 'i2', p_forma: null, p_parcelas: 1 });
+  });
+
+  it('produto pago em parte online: mostra o que falta e pede a forma do restante', async () => {
+    orc = { ...orc, status: 'aprovado', itens: [item({ id: 'i2', tipo: 'produto', servico_id: null, produto_id: 'pr1', nome: 'Protetor solar', servicos: [], valor_final: 100, valor_pago_online: 40 })] };
+    const t = abrir();
+    expect(await screen.findByText('Pago online: R$ 40,00')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Entregar' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByText('Falta receber R$ 60,00, que entra no caixa aberto.')).toBeInTheDocument();
+    await t.user.selectOptions(within(dialogo).getByLabelText('Forma de pagamento'), 'dinheiro');
+    await t.user.click(within(dialogo).getByRole('button', { name: 'Entregar e lançar no caixa' }));
+    await waitFor(() => expect(sb.de('rpc:entregar_produto_orcamento')).toHaveLength(1));
+    expect(arg(sb.de('rpc:entregar_produto_orcamento')[0], 'rpc')).toEqual({ p_item: 'i2', p_forma: 'dinheiro', p_parcelas: 1 });
+  });
+
+  it('título da lista pelo que há: procedimentos e produtos', async () => {
+    abrir();
+    expect(await screen.findByRole('heading', { name: 'Procedimentos e produtos' })).toBeInTheDocument();
+  });
+
   it('produto já entregue mostra a data e não oferece Entregar', async () => {
     orc = {
       ...orc,

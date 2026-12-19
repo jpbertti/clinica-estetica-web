@@ -402,6 +402,8 @@ export interface PacoteContratadoModel {
   pagoEm?: string | null;
   /** Pago pelo pagamento online (só o servidor grava). */
   pagoOnline?: boolean;
+  /** Sinal pago online, com o restante a receber na clínica (só o servidor grava). */
+  valorPagoOnline?: number;
   /** Como a cliente escolheu pagar na contratação. */
   pagamentoEscolha?: 'online' | 'clinica';
   formaPagamento?: string | null;

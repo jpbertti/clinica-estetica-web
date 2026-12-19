@@ -202,3 +202,46 @@ describe('checkout do pacote (pagamento online do pacote)', () => {
     expect(pag.pixPendente).toHaveBeenCalledWith('ct1', 'pacote_contratado_id');
   });
 });
+
+describe('checkout do orçamento (pagamento online do orçamento)', () => {
+  const abrirOrcamento = (sinal: number | null = 40) =>
+    abrirTela(<CheckoutPage />, {
+      caminho: '/checkout',
+      state: {
+        bookingData: { serviceName: 'Orçamento da Clínica Exemplo', priceValue: 1000 },
+        orcamentoId: 'orc1',
+        orcamentoSinalPct: sinal,
+        clinicaId: 'c1',
+        payCfg: CFG,
+        successTo: '/orcamento/tok1',
+      },
+    });
+
+  it('sinal do próprio orçamento (não o da clínica) e sem recompensa', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'confirmado' });
+    const t = abrirOrcamento();
+    expect(fid.listRedeemable).not.toHaveBeenCalled();
+    expect(total()).toContain('1.000,00');
+    await t.user.click(screen.getByRole('radio', { name: /Sinal \(40%\)/ }));
+    expect(total()).toContain('400,00');
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith({ orcamentoId: 'orc1', metodo: 'pix', tipo: 'sinal', parcelas: 1 });
+    await waitFor(() => expect(t.onde()).toBe('/orcamento/tok1'));
+    expect(toast.success).toHaveBeenCalledWith('Pagamento do orçamento confirmado!');
+  });
+
+  it('orçamento sem sinal: só o total', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'confirmado' });
+    const t = abrirOrcamento(null);
+    expect(screen.queryByRole('radio', { name: /Sinal/ })).not.toBeInTheDocument();
+    await pagar(t);
+    expect(pag.processPayment).toHaveBeenCalledWith({ orcamentoId: 'orc1', metodo: 'pix', tipo: 'total', parcelas: 1 });
+  });
+
+  it('volta à tela com um Pix de hoje do orçamento: mostra o mesmo código', async () => {
+    pag.pixPendente.mockResolvedValue({ transacaoId: 'tx7', tipo: 'sinal', payload: 'PIX-ORCAMENTO', qrBase64: 'qr' });
+    abrirOrcamento();
+    expect(await screen.findByText('PIX-ORCAMENTO')).toBeInTheDocument();
+    expect(pag.pixPendente).toHaveBeenCalledWith('orc1', 'orcamento_id');
+  });
+});

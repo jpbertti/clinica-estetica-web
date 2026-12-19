@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { moeda, dataBR, horaBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
-import { seloAgendamento } from '@/utils/seloPagamento';
+import { faltaPacote, pctPagoOnlinePacote, seloAgendamento, seloPacote } from '@/utils/seloPagamento';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { progressoPacote, situacaoPacote, statusLabel } from './fichaCliente';
@@ -159,8 +159,15 @@ export function PackagesList({
             <p className="mt-2 text-xs font-bold">
               {pkg.pagoOnline ? (
                 <span className="text-status-success">{t('appCliente.pkg.paidOnline')}</span>
+              ) : seloPacote(pkg) === 'misto' ? (
+                <span className="text-status-success">{t('appCliente.pkg.paidMixed')}</span>
               ) : pkg.pago || pkg.caixaId ? (
                 <span className="text-status-success">{t('clienteDetalhe.paidBadge')}</span>
+              ) : seloPacote(pkg) === 'parcial' && pkg.status !== 'cancelado' ? (
+                <span className="text-accent">
+                  {t('agendamentoDetalhe.paidPartial', { pct: pctPagoOnlinePacote(pkg) })} ·{' '}
+                  {t('orcamento.falta', { valor: moeda(faltaPacote(pkg)) })}
+                </span>
               ) : pkg.status === 'cancelado' ? (
                 <span className="text-ink-muted">{t('status.cancelado')}</span>
               ) : (

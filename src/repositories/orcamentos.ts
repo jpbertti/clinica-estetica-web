@@ -67,6 +67,8 @@ export interface ItemOrcamento {
   servicos: { servicoId: string; nome: string; sessoes: number }[];
   entregueEm: string | null;
   vendaId: string | null;
+  /** Parte do item já paga online (o plano é abatido primeiro). */
+  valorPagoOnline: number;
 }
 
 export interface OrcamentoDetalhe extends OrcamentoResumo {
@@ -153,6 +155,7 @@ const detalhe = (r: LinhaDetalhe): OrcamentoDetalhe => {
       servicos: lerServicos(i.servicos),
       entregueEm: i.entregue_em,
       vendaId: i.venda_id,
+      valorPagoOnline: Number(i.valor_pago_online ?? 0),
     }));
   const status = lerStatus(r.status);
   return {
@@ -256,9 +259,20 @@ export const orcamentosRepo = {
     return unwrap(supabase.rpc('duplicar_orcamento', { p_id: id }));
   },
 
-  /** Entrega o produto: a venda entra no caixa aberto pelo valor do orçamento. */
-  async entregar(itemId: string, forma: string, parcelas = 1): Promise<void> {
-    await unwrap(supabase.rpc('entregar_produto_orcamento', { p_item: itemId, p_forma: forma, p_parcelas: parcelas }));
+  /**
+   * Entrega o produto: a venda entra no caixa aberto pelo valor do orçamento
+   * (pago em parte online, só o restante). Todo pago online, sem forma nem
+   * caixa: só baixa o estoque e conta a comissão.
+   */
+  async entregar(itemId: string, forma: string | null, parcelas = 1): Promise<void> {
+    await unwrap(
+      supabase.rpc('entregar_produto_orcamento', {
+        p_item: itemId,
+        // Nulo só quando o item já está todo pago online (o banco confere).
+        p_forma: forma as string,
+        p_parcelas: parcelas,
+      }),
+    );
   },
 
   // ── A cliente ──────────────────────────────────────────────────────────

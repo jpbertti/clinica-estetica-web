@@ -24,7 +24,7 @@ import { LockedCard } from '@/features/flags/FeatureGate';
 import { useFeature } from '@/features/flags/useFeature';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { hojeLocal } from '@/features/financeiro/despesas';
-import { CatalogoModal, type ItemCatalogo } from '@/features/orcamentos/CatalogoModal';
+import { CatalogoModal, type ItemCatalogo, type ModoCatalogo } from '@/features/orcamentos/CatalogoModal';
 import { EscolherCliente, type ClienteEscolhida } from '@/features/orcamentos/EscolherCliente';
 import { IconeItem, rotuloQuantidade } from '@/features/orcamentos/ItensOrcamento';
 import {
@@ -34,6 +34,7 @@ import {
   VALIDADE_PADRAO_DIAS,
   calcularTotais,
   somarDias,
+  tituloItens,
   validarRascunho,
   valorSinal,
   type DescontoTipo,
@@ -76,7 +77,8 @@ export default function AdminOrcamentoFormPage() {
   const [observacoes, setObservacoes] = useState('');
   const [notaInterna, setNotaInterna] = useState('');
   const [erros, setErros] = useState<ErrosRascunho>({});
-  const [catalogo, setCatalogo] = useState(false);
+  // Catálogo aberto: "Adicionar procedimentos" (serviços e pacotes) ou "Adicionar produtos".
+  const [catalogo, setCatalogo] = useState<ModoCatalogo | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [carregado, setCarregado] = useState(!id);
 
@@ -140,7 +142,7 @@ export default function AdminOrcamentoFormPage() {
 
   const adicionar = (item: ItemCatalogo) => {
     setItens((l) => [...l, { ...item, chave: novaChave(), quantidade: 1 }]);
-    setCatalogo(false);
+    setCatalogo(null);
     limparErro('itens');
   };
   const mudarItem = (chave: string, mudanca: Partial<ItemRascunho>) => {
@@ -257,14 +259,19 @@ export default function AdminOrcamentoFormPage() {
         </section>
 
         <section>
-          <div className="mb-4 flex items-end gap-3">
+          <div className="mb-4 flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1">
               <p className="eyebrow">{t('orcamento.itensEyebrow')}</p>
-              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('orcamento.itens')}</h2>
+              <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t(tituloItens(itens))}</h2>
             </div>
-            <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatalogo(true)}>
-              {t('orcamento.adicionarItem')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatalogo('procedimentos')}>
+                {t('orcamento.adicionarItem')}
+              </Button>
+              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatalogo('produtos')}>
+                {t('orcamento.adicionarProdutos')}
+              </Button>
+            </div>
           </div>
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             {itens.length === 0 ? (
@@ -501,8 +508,10 @@ export default function AdminOrcamentoFormPage() {
       </div>
 
       <CatalogoModal
-        open={catalogo}
-        onClose={() => setCatalogo(false)}
+        key={catalogo ?? 'fechado'}
+        open={catalogo != null}
+        modo={catalogo ?? 'procedimentos'}
+        onClose={() => setCatalogo(null)}
         onEscolher={adicionar}
         servicos={servicos}
         pacotes={pacotes}

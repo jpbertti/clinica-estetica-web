@@ -66,6 +66,7 @@ export function DialogosAgenda({
           appointment={pagamento.appt}
           descontoMaximoPercentual={pagamento.descontoMaximo}
           valorOverride={pagamento.pkgCtx?.amount}
+          jaPagoOnline={pagamento.pkgCtx?.jaPagoOnline}
           onClose={() => fechar('pagamento')}
           onConfirm={acoes.confirmarPagamento}
         />

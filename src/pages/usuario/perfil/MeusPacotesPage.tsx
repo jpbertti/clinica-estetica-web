@@ -7,7 +7,7 @@ import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
 import { cn } from '@/lib/cn';
 import { moeda } from '@/utils/format';
-import { seloPacote } from '@/utils/seloPagamento';
+import { pctPagoOnlinePacote, seloPacote } from '@/utils/seloPagamento';
 import { useT, useI18n } from '@/i18n';
 import { Skeleton } from '@/components/ui/Spinner';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
@@ -152,6 +152,8 @@ function PackageCard({
   const SELO = {
     online: { texto: t('appCliente.pkg.paidOnline'), cls: 'bg-primary/10 text-primary', icone: true },
     clinica: { texto: t('appCliente.pkg.paidClinic'), cls: 'bg-primary/10 text-primary', icone: true },
+    misto: { texto: t('appCliente.pkg.paidMixed'), cls: 'bg-primary/10 text-primary', icone: true },
+    parcial: { texto: t('agendamentoDetalhe.paidPartial', { pct: pctPagoOnlinePacote(pacote) }), cls: 'bg-soft-gold text-accent', icone: false },
     aguardando_online: { texto: t('appCliente.pkg.awaitingOnline'), cls: 'bg-soft-gold text-accent', icone: false },
     pagar_na_clinica: { texto: t('appCliente.pkg.payAtClinic'), cls: 'bg-divider/60 text-ink-muted', icone: false },
   }[selo];

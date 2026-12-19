@@ -34,15 +34,39 @@ export function seloAgendamento(a: {
   return null;
 }
 
-export type SeloPacote = 'online' | 'clinica' | 'aguardando_online' | 'pagar_na_clinica';
+export type SeloPacote = 'online' | 'clinica' | 'misto' | 'parcial' | 'aguardando_online' | 'pagar_na_clinica';
 
-/** Pacote: pago online, pago na clínica ou ainda em aberto (pela escolha feita). */
-export function seloPacote(p: {
+type PacoteParaSelo = {
   pago?: boolean;
   pagoOnline?: boolean;
   pagamentoEscolha?: 'online' | 'clinica';
-}): SeloPacote {
+  /** Preço do contrato. */
+  valorPago?: number | null;
+  /** Sinal pago online (só o servidor grava; ex.: o do orçamento). */
+  valorPagoOnline?: number | null;
+};
+
+/**
+ * Pacote: pago online, pago na clínica, sinal online + restante na clínica
+ * ("Pago (online + clínica)"), sinal pago online com o restante em aberto
+ * ("Pago (parcial - N%)") ou ainda em aberto (pela escolha feita).
+ */
+export function seloPacote(p: PacoteParaSelo): SeloPacote {
   if (p.pagoOnline) return 'online';
-  if (p.pago) return 'clinica';
+  if (p.pago) return Number(p.valorPagoOnline ?? 0) > 0 ? 'misto' : 'clinica';
+  if (Number(p.valorPagoOnline ?? 0) > 0) return 'parcial';
   return p.pagamentoEscolha === 'online' ? 'aguardando_online' : 'pagar_na_clinica';
+}
+
+/** Quanto do preço do contrato já entrou online, em %, de 1 a 99 (só no selo parcial). */
+export function pctPagoOnlinePacote(p: PacoteParaSelo): number {
+  const online = Number(p.valorPagoOnline ?? 0);
+  const preco = Number(p.valorPago ?? 0);
+  if (!(online > 0) || !(preco > 0)) return 0;
+  return Math.min(99, Math.max(1, Math.round((online / preco) * 100)));
+}
+
+/** O que falta receber na clínica do contrato com sinal pago online. */
+export function faltaPacote(p: PacoteParaSelo): number {
+  return Math.max(0, Math.round((Number(p.valorPago ?? 0) - Number(p.valorPagoOnline ?? 0)) * 100) / 100);
 }

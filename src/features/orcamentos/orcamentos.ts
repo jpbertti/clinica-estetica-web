@@ -183,8 +183,37 @@ export function mensagemWhatsApp(
     .replace(/\{link\}/g, v.link);
 }
 
+/** Produto do orçamento: todo pago online, pago em parte ou nada pago (o que falta na entrega). */
+export function pagamentoDoItem(i: { valorFinal: number; valorPagoOnline: number }) {
+  const pago = Math.min(Math.max(i.valorPagoOnline, 0), i.valorFinal);
+  return { pago, falta: centavos(i.valorFinal - pago), todoOnline: i.valorFinal > 0 && pago >= i.valorFinal };
+}
+
+/** Título da lista: "Procedimentos", "Produtos" ou "Procedimentos e produtos", pelo que houver. */
+export function tituloItens(itens: { tipo: TipoItem }[]): string {
+  const produtos = itens.some((i) => i.tipo === 'produto');
+  const procedimentos = itens.some((i) => i.tipo !== 'produto');
+  if (produtos && procedimentos) return 'orcamento.itensAmbos';
+  return produtos ? 'orcamento.itensProdutos' : 'orcamento.itens';
+}
+
 /** Dá para responder (aprovar ou recusar) pelo link? */
 export const podeResponder = (s: StatusOrcamento) => s === 'enviado';
+
+/**
+ * Escolha de pagamento que a aprovação manda: com a clínica recebendo online,
+ * a da cliente (obrigatória com sinal; sem sinal, o padrão é na clínica). Sem
+ * pagamento online, na clínica quando há sinal e nenhuma quando não há.
+ */
+export function escolhaNaAprovacao(
+  orc: Pick<OrcamentoPublico, 'sinalPercentual' | 'pagamentoOnline'>,
+  escolha: EscolhaPagamento | null,
+): EscolhaPagamento | null | 'falta' {
+  const temSinal = orc.sinalPercentual != null;
+  if (!orc.pagamentoOnline) return temSinal ? 'clinica' : null;
+  if (escolha) return escolha;
+  return temSinal ? 'falta' : 'clinica';
+}
 
 /** Ações da equipe em cada situação. */
 export function acoesDoStatus(s: StatusOrcamento, vencido: boolean) {
@@ -226,6 +255,12 @@ export interface OrcamentoPublico {
   valorSinal: number | null;
   observacoes: string | null;
   pagamentoEscolha: EscolhaPagamento | null;
+  /** A clínica recebe online agora. */
+  pagamentoOnline: boolean;
+  /** Quanto já entrou online. */
+  valorPagoOnline: number;
+  /** Quem abriu o link é a cliente do orçamento, logada. */
+  souACliente: boolean;
   itens: ItemPublico[];
 }
 
@@ -259,6 +294,9 @@ export function lerOrcamentoPublico(json: unknown): OrcamentoPublico | null {
     valorSinal: numOuNulo(o.valor_sinal),
     observacoes: texto(o.observacoes),
     pagamentoEscolha: pag,
+    pagamentoOnline: o.pagamento_online === true,
+    valorPagoOnline: num(o.valor_pago_online),
+    souACliente: o.sou_a_cliente === true,
     itens: (Array.isArray(o.itens) ? o.itens : []).map((x) => {
       const i = obj(x);
       return {

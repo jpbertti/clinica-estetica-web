@@ -48,8 +48,11 @@ export default function CheckoutPage() {
   // Contrato de pacote: paga o valor todo, sem sinal nem recompensa.
   const contratoId = stateData.contratoId;
   const ehPacote = !!contratoId;
-  const alvoId = contratoId ?? appointmentId;
-  const campoAlvo = ehPacote ? 'pacote_contratado_id' : 'agendamento_id';
+  // Orçamento aprovado: o sinal do próprio orçamento ou o total, sem recompensa.
+  const orcamentoId = stateData.orcamentoId;
+  const ehOrcamento = !!orcamentoId && !ehPacote;
+  const alvoId = contratoId ?? orcamentoId ?? appointmentId;
+  const campoAlvo = ehPacote ? 'pacote_contratado_id' : ehOrcamento ? 'orcamento_id' : 'agendamento_id';
 
   // Config de pagamento da clínica (meios aceitos + sinal). Vem no state ou é
   // buscada via RPC público; fallback permissivo se indisponível.
@@ -63,8 +66,8 @@ export default function CheckoutPage() {
 
   const aceitaPix = cfg ? cfg.aceitaPix : true;
   const aceitaCartao = cfg ? cfg.aceitaCartao : true;
-  const permiteSinal = !!cfg?.permiteSinal && !ehPacote;
-  const pctSinal = Math.min(Math.max(cfg?.percentualSinal ?? 50, 1), 100);
+  const permiteSinal = ehOrcamento ? stateData.orcamentoSinalPct != null : !!cfg?.permiteSinal && !ehPacote;
+  const pctSinal = Math.min(Math.max((ehOrcamento ? stateData.orcamentoSinalPct : cfg?.percentualSinal) ?? 50, 1), 100);
 
   const [metodo, setMetodo] = useState<Metodo>('pix');
   const [tipo, setTipo] = useState<'total' | 'sinal'>('total');
@@ -77,7 +80,7 @@ export default function CheckoutPage() {
   const [saldo, setSaldo] = useState(0);
   const [rewardId, setRewardId] = useState('');
   useEffect(() => {
-    if (!clinicaId || !userId || ehPacote) return;
+    if (!clinicaId || !userId || ehPacote || ehOrcamento) return;
     fidelidadeRepo
       .listRedeemable(clinicaId, userId)
       .then((r) => {
@@ -86,7 +89,7 @@ export default function CheckoutPage() {
         setSaldo(r.saldo);
       })
       .catch(() => {});
-  }, [clinicaId, userId, data?.serviceId, ehPacote]);
+  }, [clinicaId, userId, data?.serviceId, ehPacote, ehOrcamento]);
 
   // Ajusta o método default ao que a clínica aceita.
   useEffect(() => {
@@ -128,7 +131,9 @@ export default function CheckoutPage() {
   }, [gatewayAtivo, alvoId, campoAlvo]);
 
   const goSuccess = (sinal: boolean) => {
-    toast.success(ehPacote ? t('checkout.pkgPaid') : sinal ? t('checkout.depositPaid') : t('checkout.paymentApproved'));
+    toast.success(
+      ehPacote ? t('checkout.pkgPaid') : ehOrcamento ? t('checkout.quotePaid') : sinal ? t('checkout.depositPaid') : t('checkout.paymentApproved'),
+    );
     if (successTo) {
       navigate(successTo, { replace: true, state: stateData.successState });
       return;
@@ -251,7 +256,7 @@ export default function CheckoutPage() {
 
       if (gatewayAtivo) {
         const res = await pagamentosRepo.processPayment({
-          ...(ehPacote ? { contratoId } : { appointmentId }),
+          ...(ehPacote ? { contratoId } : ehOrcamento ? { orcamentoId } : { appointmentId }),
           metodo,
           tipo: ehPacote ? 'total' : tipo,
           parcelas: metodo === 'cartao_credito' ? parcelas : 1,

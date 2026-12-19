@@ -1,8 +1,9 @@
 // O orçamento pelo link (item 11.2), sem login: o token é do orçamento. Abrir
 // não muda nada (o leitor de e-mail abre links sozinho). Enviado e válido, a
 // cliente aprova (nome completo + "Li e concordo") ou recusa (motivo
-// opcional), uma vez só. Por enquanto o pagamento é na clínica: o pagamento
-// online (sinal ou total) entra no PR C.
+// opcional), uma vez só. Com a clínica recebendo online, escolhe na aprovação
+// pagar online ou na clínica; aprovado para pagar online, a cliente logada e
+// dona do orçamento paga o sinal ou o total (PagarOrcamento).
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, FileText, XCircle } from 'lucide-react';
@@ -12,13 +13,18 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Spinner } from '@/components/ui/Spinner';
 import { ItensOrcamento } from '@/features/orcamentos/ItensOrcamento';
+import { PagarOrcamento } from '@/features/orcamentos/PagarOrcamento';
+import { EscolherPagamento } from '@/features/orcamentos/EscolherPagamento';
 import {
   MOTIVO_MAX,
   TOM_STATUS,
+  escolhaNaAprovacao,
   nomeAceiteValido,
   podeResponder,
+  type EscolhaPagamento,
   type OrcamentoPublico,
 } from '@/features/orcamentos/orcamentos';
+import { moeda } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 import { dataBR } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
@@ -40,6 +46,8 @@ export default function OrcamentoPublicoPage() {
   const [concordo, setConcordo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [erroNome, setErroNome] = useState<string | null>(null);
+  const [escolha, setEscolha] = useState<EscolhaPagamento | null>(null);
+  const [erroEscolha, setErroEscolha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
 
@@ -68,13 +76,18 @@ export default function OrcamentoPublicoPage() {
       setErroNome(t('orcamento.nomeAceiteErro'));
       return;
     }
+    const pagamento = escolhaNaAprovacao(estado.orc, escolha);
+    if (aprovar && pagamento === 'falta') {
+      setErroEscolha(true);
+      return;
+    }
     setEnviando(true);
     setErroEnvio(null);
     try {
       const status = await orcamentosRepo.responder(
         token,
         aprovar
-          ? { aprovar: true, nome, pagamento: estado.orc.sinalPercentual != null ? 'clinica' : null }
+          ? { aprovar: true, nome, pagamento: pagamento === 'falta' ? null : pagamento }
           : { aprovar: false, motivo },
       );
       setEstado({ fase: 'pronto', respondeu: true, orc: { ...estado.orc, status, respondidoEm: new Date().toISOString() } });
@@ -131,9 +144,11 @@ export default function OrcamentoPublicoPage() {
                   <p className="text-base text-ink-muted">
                     {orc.status === 'recusado'
                       ? t('orcamento.publicoRecusouTexto', { clinica: orc.clinica.nome })
-                      : t('orcamento.publicoAprovouTexto', { clinica: orc.clinica.nome })}
+                      : orc.status === 'aguardando_pagamento'
+                        ? t('orcamento.publicoAprovouPagar')
+                        : t('orcamento.publicoAprovouTexto', { clinica: orc.clinica.nome })}
                   </p>
-                  {orc.status !== 'recusado' && orc.clinica.slug && (
+                  {orc.status === 'aprovado' && orc.clinica.slug && (
                     <Link to={`/c/${orc.clinica.slug}`} className="link-action mt-2">
                       {t('orcamento.publicoVerClinica')}
                     </Link>
@@ -147,6 +162,11 @@ export default function OrcamentoPublicoPage() {
                       ? t('orcamento.publicoValidoAte', { data: dia(orc.validade) })
                       : t(`orcamento.publicoSituacao.${orc.status}`)}
                   </span>
+                  {orc.valorPagoOnline > 0 && (
+                    <span className="num text-sm font-semibold text-status-success">
+                      {t('orcamento.pagoOnlineValor', { valor: moeda(orc.valorPagoOnline) })}
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -169,11 +189,26 @@ export default function OrcamentoPublicoPage() {
                 </div>
               )}
 
+              {orc.status === 'aguardando_pagamento' && token && (
+                <section className="flex flex-col gap-3 border-t border-divider pt-6">
+                  <h2 className="font-display text-lg font-bold text-primary">{t('orcamento.pagarTitulo')}</h2>
+                  <PagarOrcamento orc={orc} token={token} />
+                </section>
+              )}
+
               {podeResponder(orc.status) && !(estado.fase === 'pronto' && estado.respondeu) && (
                 <div className="flex flex-col gap-4 border-t border-divider pt-6">
                   {painel === null && (
                     <div className="flex flex-col gap-3 sm:flex-row-reverse">
-                      <Button size="lg" className="sm:flex-1" onClick={() => setPainel('aprovar')}>
+                      <Button
+                        size="lg"
+                        className="sm:flex-1"
+                        onClick={() => {
+                          setEscolha(orc.pagamentoOnline && orc.sinalPercentual == null ? 'clinica' : null);
+                          setErroEscolha(false);
+                          setPainel('aprovar');
+                        }}
+                      >
                         {t('orcamento.aprovar')}
                       </Button>
                       <Button size="lg" variant="outline" className="sm:flex-1" onClick={() => setPainel('recusar')}>
@@ -204,9 +239,21 @@ export default function OrcamentoPublicoPage() {
                         />
                         <span>{t('orcamento.liEConcordo')}</span>
                       </label>
-                      <p className="text-sm text-ink-muted">
-                        {orc.sinalPercentual != null ? t('orcamento.pagamentoClinicaSinal') : t('orcamento.pagamentoClinica')}
-                      </p>
+                      {orc.pagamentoOnline ? (
+                        <EscolherPagamento
+                          temSinal={orc.sinalPercentual != null}
+                          valor={escolha}
+                          erro={erroEscolha}
+                          onChange={(v) => {
+                            setEscolha(v);
+                            setErroEscolha(false);
+                          }}
+                        />
+                      ) : (
+                        <p className="text-sm text-ink-muted">
+                          {orc.sinalPercentual != null ? t('orcamento.pagamentoClinicaSinal') : t('orcamento.pagamentoClinica')}
+                        </p>
+                      )}
                       {erroEnvio && <p className="text-sm text-status-error" role="alert">{erroEnvio}</p>}
                       <div className="flex flex-col gap-3 sm:flex-row-reverse">
                         <Button size="lg" className="sm:flex-1" disabled={!concordo} loading={enviando} onClick={() => responder(true)}>
