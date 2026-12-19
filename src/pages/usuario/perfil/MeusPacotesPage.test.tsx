@@ -77,6 +77,14 @@ describe('meus pacotes: selo do pagamento', () => {
     expect(screen.queryByRole('button', { name: 'Pagar agora' })).not.toBeInTheDocument();
   });
 
+  it('sinal online e o restante recebido na clínica: "Pago (online + clínica)"', async () => {
+    repos.listContractedByClient.mockResolvedValue([
+      pacote('k7', 'Plano de tratamento', { pago: true, pagoOnline: false, pagamentoEscolha: 'online', valorPago: 1000, valorPagoOnline: 300 }),
+    ]);
+    abrir();
+    expect(await screen.findByText('Pago (online + clínica)')).toBeInTheDocument();
+  });
+
   it('pago sem o registro do servidor não vira "Pago (online)"', async () => {
     repos.listContractedByClient.mockResolvedValue([
       pacote('k5', 'Glow', { pago: true, pagamentoEscolha: 'online' }),

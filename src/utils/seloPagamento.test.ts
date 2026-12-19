@@ -57,8 +57,9 @@ describe('pacote com sinal pago online (orçamento)', () => {
     expect(faltaPacote({ valorPago: 100, valorPagoOnline: 0 })).toBe(100);
   });
 
-  it('o restante recebido na clínica vira "Pago na clínica"', () => {
-    expect(seloPacote({ ...contrato, pago: true })).toBe('clinica');
+  it('o restante recebido na clínica vira "Pago (online + clínica)"', () => {
+    expect(seloPacote({ ...contrato, pago: true })).toBe('misto');
+    expect(seloPacote({ ...contrato, pago: true, valorPagoOnline: 0 })).toBe('clinica');
   });
 
   it('nunca mostra 0% nem 100% no parcial', () => {
