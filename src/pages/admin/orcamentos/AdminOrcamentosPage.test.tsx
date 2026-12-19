@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
-import { sb } from '@/test/supabaseMock';
+import { arg, sb } from '@/test/supabaseMock';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
@@ -62,6 +62,7 @@ beforeEach(() => {
   } as never);
   sb.responder((c) => {
     if (c.alvo === 'orcamentos') return { data: lista };
+    if (c.alvo === 'orcamentos_config') return { data: null };
     return undefined;
   });
 });
@@ -72,7 +73,7 @@ function abrir(caminho = '/admin/orcamentos') {
     <QueryClientProvider client={qc}>
       <AdminOrcamentosPage />
     </QueryClientProvider>,
-    { caminho, rota: '/admin/orcamentos' },
+    { caminho, rota: caminho.split('?')[0] },
   );
 }
 
@@ -115,6 +116,22 @@ describe('lista de orçamentos', () => {
     await t.user.clear(screen.getByLabelText('Buscar pela cliente'));
     await t.user.type(screen.getByLabelText('Buscar pela cliente'), 'zzz');
     expect(screen.getByText('Nenhum orçamento para esta busca')).toBeInTheDocument();
+  });
+
+  it('o admin desliga o lembrete automático (ligado se a clínica nunca mexeu)', async () => {
+    const t = abrir();
+    const chave = await screen.findByRole('switch', { name: 'Lembrete automático' });
+    expect(chave).toHaveAttribute('aria-checked', 'true');
+    await t.user.click(chave);
+    expect(chave).toHaveAttribute('aria-checked', 'false');
+    const gravou = sb.de('orcamentos_config').find((c) => c.chamadas.some((x) => x.m === 'upsert'));
+    expect(arg(gravou, 'upsert')).toMatchObject({ clinica_id: 'c1', lembrete_ativo: false });
+  });
+
+  it('a profissional não vê a chave do lembrete', async () => {
+    abrir('/profissional/orcamentos');
+    await screen.findByText('Ana Souza');
+    expect(screen.queryByRole('switch', { name: 'Lembrete automático' })).not.toBeInTheDocument();
   });
 
   it('abrir o cartão leva ao orçamento', async () => {
