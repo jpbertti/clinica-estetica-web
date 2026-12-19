@@ -68,6 +68,15 @@ describe('meus pacotes: selo do pagamento', () => {
     });
   });
 
+  it('sinal do orçamento pago online: "Pago (parcial - N%)" e sem pagar o contrato de novo', async () => {
+    repos.listContractedByClient.mockResolvedValue([
+      pacote('k6', 'Plano de tratamento', { pago: false, pagoOnline: false, pagamentoEscolha: 'online', valorPago: 1000, valorPagoOnline: 300 }),
+    ]);
+    abrir();
+    expect(await screen.findByText('Pago (parcial - 30%)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pagar agora' })).not.toBeInTheDocument();
+  });
+
   it('pago sem o registro do servidor não vira "Pago (online)"', async () => {
     repos.listContractedByClient.mockResolvedValue([
       pacote('k5', 'Glow', { pago: true, pagamentoEscolha: 'online' }),
