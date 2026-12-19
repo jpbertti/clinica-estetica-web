@@ -14,6 +14,7 @@ export const MODELOS_CLIENTES = [
   'retorno_procedimento',
   'sentimos_sua_falta',
   'orcamento_enviado',
+  'orcamento_vencendo',
 ] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
@@ -83,6 +84,20 @@ export interface DadosClientes {
     sinalPercentual?: number;
     linkOrcamento: string;
   };
+  /**
+   * Lembrete do cron: o orçamento vence em até 2 dias (11.2, PR C3). Com
+   * `pagarOnline`, a cliente já aprovou e falta o pagamento online (o sinal ou,
+   * sem sinal, o total).
+   */
+  orcamento_vencendo: {
+    nomeCliente: string;
+    clinica: string;
+    total: number;
+    /** AAAA-MM-DD. */
+    validade: string;
+    pagarOnline?: number;
+    linkOrcamento: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -138,6 +153,14 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     total: { tipo: 'valor' },
     validade: { tipo: 'data' },
     sinalPercentual: { tipo: 'inteiro', opcional: true },
+    linkOrcamento: { tipo: 'link' },
+  },
+  orcamento_vencendo: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    total: { tipo: 'valor' },
+    validade: { tipo: 'data' },
+    pagarOnline: { tipo: 'valor', opcional: true },
     linkOrcamento: { tipo: 'link' },
   },
 };
@@ -269,4 +292,40 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
     observacoes: ['Ficou com alguma dúvida? Fale com a clínica antes de aprovar.'],
     rodape: rodape(d.clinica),
   }),
+
+  orcamento_vencendo: (d) =>
+    d.pagarOnline
+      ? {
+          assunto: `Falta o pagamento do orçamento de ${d.clinica}`,
+          resumo: `Pague online até ${dataBR(d.validade)} para confirmar.`,
+          titulo: 'Falta o pagamento do orçamento',
+          paragrafos: [
+            `Olá, ${d.nomeCliente}! Você aprovou o orçamento de ${d.clinica}. Para confirmar, pague online até ${dataBR(d.validade)}.`,
+          ],
+          detalhes: [
+            ['Clínica', d.clinica],
+            ['Total', valorBR(d.total)],
+            ['Pagar online', `a partir de ${valorBR(d.pagarOnline)}`],
+            ['Válido até', dataBR(d.validade)],
+          ],
+          botao: { texto: 'Pagar o orçamento', link: d.linkOrcamento },
+          observacoes: ['Depois dessa data o orçamento vence, e você precisa pedir outro à clínica.'],
+          rodape: rodape(d.clinica),
+        }
+      : {
+          assunto: `Seu orçamento de ${d.clinica} vale até ${dataBR(d.validade)}`,
+          resumo: `${valorBR(d.total)}. Aprove ou recuse antes de vencer.`,
+          titulo: 'Seu orçamento está perto de vencer',
+          paragrafos: [
+            `Olá, ${d.nomeCliente}! O orçamento que ${d.clinica} preparou para você vale até ${dataBR(d.validade)}. Aprove ou recuse pelo botão abaixo, sem precisar entrar no app.`,
+          ],
+          detalhes: [
+            ['Clínica', d.clinica],
+            ['Total', valorBR(d.total)],
+            ['Válido até', dataBR(d.validade)],
+          ],
+          botao: { texto: 'Ver o orçamento', link: d.linkOrcamento },
+          observacoes: ['Ficou com alguma dúvida? Fale com a clínica antes de aprovar.'],
+          rodape: rodape(d.clinica),
+        },
 };
