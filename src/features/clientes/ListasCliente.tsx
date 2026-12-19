@@ -159,6 +159,8 @@ export function PackagesList({
             <p className="mt-2 text-xs font-bold">
               {pkg.pagoOnline ? (
                 <span className="text-status-success">{t('appCliente.pkg.paidOnline')}</span>
+              ) : seloPacote(pkg) === 'misto' ? (
+                <span className="text-status-success">{t('appCliente.pkg.paidMixed')}</span>
               ) : pkg.pago || pkg.caixaId ? (
                 <span className="text-status-success">{t('clienteDetalhe.paidBadge')}</span>
               ) : seloPacote(pkg) === 'parcial' && pkg.status !== 'cancelado' ? (

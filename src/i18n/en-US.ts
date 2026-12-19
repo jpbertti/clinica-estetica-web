@@ -3649,6 +3649,7 @@ const enUS: Dict = {
   'agendamentoDetalhe.paidPartial': 'Paid (partial - {pct}%)',
   'appCliente.pkg.paidOnline': 'Paid (online)',
   'appCliente.pkg.paidClinic': 'Paid at the clinic',
+  'appCliente.pkg.paidMixed': 'Paid (online + clinic)',
   'appCliente.pkg.awaitingOnline': 'Waiting for online payment',
   'appCliente.pkg.payAtClinic': 'Pay at the clinic',
   'appCliente.pkg.payNow': 'Pay now',

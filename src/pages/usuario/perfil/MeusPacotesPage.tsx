@@ -152,6 +152,7 @@ function PackageCard({
   const SELO = {
     online: { texto: t('appCliente.pkg.paidOnline'), cls: 'bg-primary/10 text-primary', icone: true },
     clinica: { texto: t('appCliente.pkg.paidClinic'), cls: 'bg-primary/10 text-primary', icone: true },
+    misto: { texto: t('appCliente.pkg.paidMixed'), cls: 'bg-primary/10 text-primary', icone: true },
     parcial: { texto: t('agendamentoDetalhe.paidPartial', { pct: pctPagoOnlinePacote(pacote) }), cls: 'bg-soft-gold text-accent', icone: false },
     aguardando_online: { texto: t('appCliente.pkg.awaitingOnline'), cls: 'bg-soft-gold text-accent', icone: false },
     pagar_na_clinica: { texto: t('appCliente.pkg.payAtClinic'), cls: 'bg-divider/60 text-ink-muted', icone: false },

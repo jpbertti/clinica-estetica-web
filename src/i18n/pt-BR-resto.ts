@@ -3539,6 +3539,7 @@ const ptBRResto: Dict = {
   'agendamentoDetalhe.paidPartial': 'Pago (parcial - {pct}%)',
   'appCliente.pkg.paidOnline': 'Pago (online)',
   'appCliente.pkg.paidClinic': 'Pago na clínica',
+  'appCliente.pkg.paidMixed': 'Pago (online + clínica)',
   'appCliente.pkg.awaitingOnline': 'Aguardando pagamento online',
   'appCliente.pkg.payAtClinic': 'Pagar na clínica',
   'appCliente.pkg.payNow': 'Pagar agora',
