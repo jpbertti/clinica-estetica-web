@@ -1,6 +1,7 @@
 // Orçamento e plano de tratamento (item 11.2). A equipe lê pela RLS (o admin
 // vê todos; a profissional, os dela) e escreve só pelas funções do banco. A
 // cliente lê e responde pelo token (sem login) e vê os dela em meus_orcamentos.
+// A configuração do lembrete (orcamentos_config) o admin grava direto.
 import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { unwrap } from '@/lib/appError';
@@ -15,6 +16,7 @@ import {
   type StatusOrcamento,
   type TipoItem,
 } from '@/features/orcamentos/orcamentos';
+import type { LinhaConversao } from '@/features/orcamentos/conversao';
 
 const LISTA = `
   id, clinica_id, cliente_id, profissional_id, status, validade, total, sinal_percentual,
@@ -206,6 +208,57 @@ export interface DadosOrcamento {
 }
 
 export const orcamentosRepo = {
+  /** Os que esperam a cliente (cartão do Início): a conta fica em resumoAbertos. */
+  async abertos(clinicaId: string): Promise<{ status: StatusOrcamento; total: number; validade: string }[]> {
+    const data = await unwrap(
+      supabase
+        .from('orcamentos')
+        .select('status, total, validade')
+        .eq('clinica_id', clinicaId)
+        .in('status', ['enviado', 'aguardando_pagamento'])
+        .limit(1000),
+    );
+    return (data ?? []).map((r) => ({ status: lerStatus(r.status), total: Number(r.total), validade: dia(r.validade) }));
+  },
+
+  /** Enviados no período (relatório de conversão): a conta fica em resumoConversao. */
+  async enviadosNoPeriodo(clinicaId: string, inicio: Date, fim: Date): Promise<LinhaConversao[]> {
+    const data = await unwrap(
+      supabase
+        .from('orcamentos')
+        .select('status, total, profissional_id, profissional:perfis!orcamentos_profissional_id_fkey ( nome_completo )')
+        .eq('clinica_id', clinicaId)
+        .gte('enviado_em', inicio.toISOString())
+        .lte('enviado_em', fim.toISOString())
+        .limit(5000),
+    );
+    return (data ?? []).map((r) => ({
+      status: lerStatus(r.status),
+      total: Number(r.total),
+      profissionalId: r.profissional_id,
+      profissionalNome: r.profissional?.nome_completo ?? null,
+    }));
+  },
+
+  /** O lembrete automático 2 dias antes de vencer (ligado se a clínica nunca mexeu). */
+  async lembreteAtivo(clinicaId: string): Promise<boolean> {
+    const data = await unwrap(
+      supabase.from('orcamentos_config').select('lembrete_ativo').eq('clinica_id', clinicaId).maybeSingle(),
+    );
+    return data?.lembrete_ativo ?? true;
+  },
+
+  async salvarLembrete(clinicaId: string, ativo: boolean): Promise<void> {
+    await unwrap(
+      supabase
+        .from('orcamentos_config')
+        .upsert(
+          { clinica_id: clinicaId, lembrete_ativo: ativo, atualizado_em: new Date().toISOString() },
+          { onConflict: 'clinica_id' },
+        ),
+    );
+  },
+
   /** Os orçamentos que o usuário pode ver na clínica (os mais novos primeiro). */
   async listar(clinicaId: string): Promise<OrcamentoResumo[]> {
     const data = await unwrap(

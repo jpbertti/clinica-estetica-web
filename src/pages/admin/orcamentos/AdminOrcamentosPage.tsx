@@ -2,6 +2,7 @@
 // (vencidos e cancelados). Cada cartão mostra a cliente, o valor, quem fez e
 // quanto falta para vencer; o enviado ainda válido tem "Lembrar no WhatsApp"
 // com o texto pronto. O admin vê todos; a profissional, os dela (a RLS filtra).
+// O admin liga e desliga o lembrete automático ao lado da busca.
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Tabs } from '@/components/ui/Tabs';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useFeature } from '@/features/flags/useFeature';
+import { LembreteOrcamentos } from '@/features/orcamentos/LembreteOrcamentos';
 import { hojeLocal } from '@/features/financeiro/despesas';
 import { linkWhatsApp } from '@/utils/links';
 import { dataBR, moeda } from '@/utils/format';
@@ -44,6 +46,8 @@ export default function AdminOrcamentosPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const clinica = useAuth((s) => s.clinicasAcessiveis.find((c) => c.clinicaId === s.clinicaAtivaId));
   const { enabled: podeCriar } = useFeature('pacotes_produtos');
+  const isAdmin = useAuth((s) => s.isAdmin);
+  const ehAdmin = base === '/admin' && isAdmin();
   const [params, setParams] = useSearchParams();
   const aba: AbaOrcamentos = (ABAS as readonly string[]).includes(params.get('aba') ?? '')
     ? (params.get('aba') as AbaOrcamentos)
@@ -156,14 +160,17 @@ export default function AdminOrcamentosPage() {
         items={ABAS.map((a) => ({ id: a, label: `${t(`orcamento.aba.${a}`)} (${contagem[a]})` }))}
       />
 
-      <div className="mb-4 md:max-w-sm">
-        <Input
-          aria-label={t('orcamento.buscar')}
-          placeholder={t('orcamento.buscar')}
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          leftIcon={<Search className="h-4 w-4" />}
-        />
+      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="md:w-full md:max-w-sm">
+          <Input
+            aria-label={t('orcamento.buscar')}
+            placeholder={t('orcamento.buscar')}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+          />
+        </div>
+        {ehAdmin && clinicaAtivaId && <LembreteOrcamentos clinicaId={clinicaAtivaId} />}
       </div>
 
       {isLoading ? (

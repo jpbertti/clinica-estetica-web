@@ -42,6 +42,9 @@ import {
 } from '@/components/common/PeriodFilter';
 import { COLOR_ACCENT } from '@/theme/tokens';
 import { humanizeError } from '@/lib/errors';
+import { orcamentosRepo } from '@/repositories/orcamentos';
+import { resumoConversao, type ResumoConversao } from '@/features/orcamentos/conversao';
+import { ConversaoView } from '@/features/orcamentos/ConversaoView';
 
 /** Título longo: vai no PDF. */
 const CATEGORY_TITLE_KEY: Record<string, string> = {
@@ -53,6 +56,7 @@ const CATEGORY_TITLE_KEY: Record<string, string> = {
   clientes: 'adminRelatorios.cli.title',
   vendas_produtos: 'adminRelatorios.vprod.title',
   vendas_servicos: 'adminRelatorios.vserv.title',
+  orcamentos: 'adminRelatorios.orc.title',
 };
 
 /** Título curto na tela: já se está dentro de Relatórios (mesmo molde da profissional). */
@@ -65,6 +69,7 @@ const CATEGORY_SHORT_KEY: Record<string, string> = {
   clientes: 'adminRelatorios.cli.title',
   vendas_produtos: 'relatorioDetalhe.short.vendas_produtos',
   vendas_servicos: 'relatorioDetalhe.short.vendas_servicos',
+  orcamentos: 'adminRelatorios.orc.title',
 };
 
 export default function AdminDetalhesRelatorioPage() {
@@ -92,6 +97,7 @@ export default function AdminDetalhesRelatorioPage() {
   const [serviceSales, setServiceSales] = useState<ServiceSaleRow[]>([]);
   const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
   const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
+  const [conversao, setConversao] = useState<ResumoConversao | null>(null);
   const [comissaoProf, setComissaoProf] = useState<string>('');
 
   const isComissao = category === 'comissoes' || category === 'comissoes_produtos';
@@ -223,8 +229,27 @@ export default function AdminDetalhesRelatorioPage() {
         ],
       };
     }
+    if (category === 'orcamentos' && conversao && conversao.enviados > 0) {
+      const taxa = (n: number) => `${n.toFixed(1)}%`;
+      return {
+        titulo,
+        stats: [
+          { label: t('orcamento.conv.taxa'), value: taxa(conversao.taxa) },
+          { label: t('orcamento.conv.enviados'), value: String(conversao.enviados) },
+          { label: t('orcamento.conv.aprovados'), value: String(conversao.aprovados) },
+          { label: t('orcamento.conv.valorAprovado'), value: moeda(conversao.valorAprovado) },
+        ],
+        tables: [
+          {
+            title: t('orcamento.conv.porProfTitulo'),
+            columns: [t('comum.profissional'), t('orcamento.conv.enviados'), t('orcamento.conv.aprovados'), t('orcamento.conv.taxa'), t('orcamento.conv.valorAprovado')],
+            rows: conversao.porProfissional.map((p) => [p.nome ?? t('orcamento.conv.semProfissional'), p.enviados, p.aprovados, taxa(p.taxa), moeda(p.valorAprovado)]),
+          },
+        ],
+      };
+    }
     return null;
-  }, [category, financial, operational, peak, clients, serviceSales, productSales, t, DIAS_SEMANA]);
+  }, [category, financial, operational, peak, clients, serviceSales, productSales, conversao, t, DIAS_SEMANA]);
 
   const handleExport = () => {
     try {
@@ -251,6 +276,9 @@ export default function AdminDetalhesRelatorioPage() {
       } else if (category === 'clientes' && clients) {
         downloadCsv(slug, [t('comum.data'), t('adminRelatorioDetalhe.newClients')],
           clients.novosPacientesPorDia.map((d) => [d.date, d.value]));
+      } else if (category === 'orcamentos' && conversao && conversao.enviados > 0) {
+        downloadCsv(slug, [t('comum.profissional'), t('orcamento.conv.enviados'), t('orcamento.conv.aprovados'), t('orcamento.conv.taxa'), t('orcamento.conv.valorAprovado')],
+          conversao.porProfissional.map((p) => [p.nome ?? t('orcamento.conv.semProfissional'), p.enviados, p.aprovados, `${p.taxa.toFixed(1)}%`, csvMoney(p.valorAprovado)]));
       } else if (category === 'pico' && peak) {
         downloadCsv(slug, [t('comum.hora'), t('relatorioDetalhe.appointments')],
           peak.dadosPorHora.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
@@ -288,6 +316,8 @@ export default function AdminDetalhesRelatorioPage() {
           setServiceSales(await reportsRepo.getAdminServiceSales(clinicaAtivaId, range));
         } else if (category === 'vendas_produtos') {
           setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
+        } else if (category === 'orcamentos') {
+          setConversao(resumoConversao(await orcamentosRepo.enviadosNoPeriodo(clinicaAtivaId, range.start, range.end)));
         }
       } catch (e) {
         setError(humanizeError(e, '__LOAD_ERR__'));
@@ -404,6 +434,8 @@ export default function AdminDetalhesRelatorioPage() {
         <ServiceSalesView rows={serviceSales} />
       ) : category === 'vendas_produtos' ? (
         <ProductSalesView rows={productSales} />
+      ) : category === 'orcamentos' ? (
+        <ConversaoView resumo={conversao} />
       ) : (
         <EmptyState title={t('adminRelatorioDetalhe.categoryNotFound')} />
       )}
