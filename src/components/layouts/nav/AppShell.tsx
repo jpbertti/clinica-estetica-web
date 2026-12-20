@@ -74,7 +74,7 @@ export function AppShell({
             <img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="hidden h-8 w-auto md:block" />
             <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
               <span className="hidden md:inline-flex">
-                <LanguageSwitcher compact />
+                <LanguageSwitcher />
               </span>
               {acoes}
               {conta}

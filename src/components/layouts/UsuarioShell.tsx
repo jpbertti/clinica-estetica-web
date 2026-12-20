@@ -103,7 +103,7 @@ export function UsuarioShell() {
               {t('autenticacao.login.registerClinic')}
             </Link>
             <span className="md:hidden">
-              <LanguageSwitcher compact />
+              <LanguageSwitcher />
             </span>
             <Link
               to="/login"
