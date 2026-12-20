@@ -41,19 +41,6 @@ function usePerto(ref: RefObject<HTMLElement | null>) {
   return perto;
 }
 
-/** Movimento reduzido: sem pin, sem parallax e sem vídeo em loop. */
-function useReduzido() {
-  const [r, setR] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setR(m.matches);
-    const on = () => setR(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return r;
-}
-
 export default function LandingNovaPage() {
   // GSAP e Lenis chegam depois do primeiro desenho (auditoria 12/12, 10.26).
   const mov = useMovimento();
@@ -222,11 +209,10 @@ function Cabecalho() {
 function Capa() {
   const t = useT();
   const mov = useMovimento();
-  const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    if (!mov || reduzido || !raiz.current) return;
+    if (!mov || !raiz.current) return;
     const { gsap } = mov;
     const ctx = gsap.context(() => {
       // Cada plano anda numa velocidade: fundo devagar, celular mais rápido, galho na frente mais rápido ainda.
@@ -293,7 +279,7 @@ function Capa() {
       ctx.revert();
       if (fino) el.removeEventListener('pointermove', onMove);
     };
-  }, [mov, reduzido]);
+  }, [mov]);
 
   return (
     <section ref={raiz} className="lpn-hero" aria-labelledby="capa-titulo">
@@ -370,21 +356,19 @@ function Celular({ children, className }: { children: ReactNode; className?: str
   );
 }
 
-/** Vídeo curto de uma função, em loop e sem som. Com movimento reduzido mostra só a capa. */
+/** Vídeo curto de uma função, em loop e sem som. */
 function VideoFuncao({ nome, alt }: { nome: string; alt: string }) {
-  const reduzido = useReduzido();
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
-    if (!v || reduzido || typeof IntersectionObserver === 'undefined') return;
+    if (!v || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) v.play().catch(() => undefined);
       else v.pause();
     });
     io.observe(v);
     return () => io.disconnect();
-  }, [reduzido]);
-  if (reduzido) return <img src={`${IMG}/videos/${nome}.webp`} alt={alt} loading="lazy" decoding="async" />;
+  }, []);
   return (
     <video ref={ref} muted loop playsInline preload="none" poster={`${IMG}/videos/${nome}.webp`} aria-label={alt}>
       <source src={`${IMG}/videos/${nome}.mp4`} type="video/mp4" />
@@ -414,7 +398,6 @@ function Destaque({ texto }: { texto: string }) {
 function Manha() {
   const t = useT();
   const mov = useMovimento();
-  const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   const msgs = [
     { k: 'm1', quem: 'Juliana', hora: '07:42' },
@@ -424,7 +407,7 @@ function Manha() {
   ];
 
   useLayoutEffect(() => {
-    if (!mov || reduzido || !raiz.current) return;
+    if (!mov || !raiz.current) return;
     const { gsap } = mov;
     const ctx = gsap.context(() => {
       // As mensagens chegam uma a uma, no ritmo da rolagem.
@@ -447,7 +430,7 @@ function Manha() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [mov, reduzido]);
+  }, [mov]);
 
   return (
     <section ref={raiz} className="relative py-24 md:py-32" aria-labelledby="manha-titulo">
@@ -490,12 +473,11 @@ const EXTRAS = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
 function PorDentro() {
   const t = useT();
   const mov = useMovimento();
-  const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   const trilho = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!mov || reduzido || !raiz.current || !trilho.current) return;
+    if (!mov || !raiz.current || !trilho.current) return;
     const { gsap } = mov;
     const mm = gsap.matchMedia();
     mm.add('(min-width: 1024px)', () => {
@@ -521,7 +503,7 @@ function PorDentro() {
       });
     });
     return () => mm.revert();
-  }, [mov, reduzido]);
+  }, [mov]);
 
   return (
     <section
@@ -544,8 +526,8 @@ function PorDentro() {
         ref={trilho}
         className={cn(
           'lpn-rail mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-4 md:px-6 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] lg:pr-[10vw]',
-          // Com o trilho preso na rolagem, quem anda para o lado é o GSAP; com movimento reduzido, a rolagem é manual.
-          !reduzido && 'lg:snap-none lg:overflow-visible',
+          // Com o trilho preso na rolagem, quem anda para o lado é o GSAP.
+          'lg:snap-none lg:overflow-visible',
         )}
       >
         {PAINEIS.map((p, i) => (
@@ -587,11 +569,10 @@ function PorDentro() {
 function DoisLados() {
   const t = useT();
   const mov = useMovimento();
-  const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    if (!mov || reduzido || !raiz.current) return;
+    if (!mov || !raiz.current) return;
     const { gsap } = mov;
     const ctx = gsap.context(() => {
       // Os dois lados se revelam de fora para dentro, cada um vindo do seu canto.
@@ -625,7 +606,7 @@ function DoisLados() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [mov, reduzido]);
+  }, [mov]);
 
   return (
     <section ref={raiz} className="py-24 md:py-32" aria-labelledby="lados-titulo">
@@ -823,7 +804,6 @@ const PASSOS_TEMPO: Record<Sistema, number[]> = {
 
 function NoBolso() {
   const t = useT();
-  const reduzido = useReduzido();
   const [so, setSo] = useState<Sistema>('android');
   const [passo, setPasso] = useState(0);
   const ref = useRef<HTMLVideoElement>(null);
@@ -831,14 +811,14 @@ function NoBolso() {
   useEffect(() => {
     setPasso(0);
     const v = ref.current;
-    if (!v || reduzido || typeof IntersectionObserver === 'undefined') return;
+    if (!v || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) v.play().catch(() => undefined);
       else v.pause();
     });
     io.observe(v);
     return () => io.disconnect();
-  }, [so, reduzido]);
+  }, [so]);
 
   const aoTempo = () => {
     const v = ref.current;
@@ -887,7 +867,7 @@ function NoBolso() {
 
           <ol id="no-celular-passos" role="tabpanel" className="mt-8 grid max-w-[46ch] gap-5">
             {(['s1', 's2', 's3'] as const).map((k, i) => {
-              const ativo = !reduzido && passo === i;
+              const ativo = passo === i;
               return (
                 <li key={k} className="grid grid-cols-[36px_1fr] items-start gap-4">
                   <span
@@ -898,7 +878,7 @@ function NoBolso() {
                   >
                     {i + 1}
                   </span>
-                  <span className={cn('pt-1.5 leading-relaxed transition-colors duration-300', ativo || reduzido ? 'text-ink' : 'text-ink/55')}>
+                  <span className={cn('pt-1.5 leading-relaxed transition-colors duration-300', ativo ? 'text-ink' : 'text-ink/55')}>
                     {t(`landing.pwa.${so}.${k}`)}
                   </span>
                 </li>
@@ -910,23 +890,19 @@ function NoBolso() {
 
         <div className="mx-auto w-full max-w-[300px]">
           <Celular>
-            {reduzido ? (
-              <img src={`${IMG}/videos/instalar_${so}.webp`} alt={t('landing.pwa.title')} loading="lazy" decoding="async" />
-            ) : (
-              <video
-                key={so}
-                ref={ref}
-                muted
-                loop
-                playsInline
-                preload="none"
-                poster={`${IMG}/videos/instalar_${so}.webp`}
-                aria-label={t('landing.pwa.title')}
-                onTimeUpdate={aoTempo}
-              >
-                <source src={`${IMG}/videos/instalar_${so}.mp4`} type="video/mp4" />
-              </video>
-            )}
+            <video
+              key={so}
+              ref={ref}
+              muted
+              loop
+              playsInline
+              preload="none"
+              poster={`${IMG}/videos/instalar_${so}.webp`}
+              aria-label={t('landing.pwa.title')}
+              onTimeUpdate={aoTempo}
+            >
+              <source src={`${IMG}/videos/instalar_${so}.mp4`} type="video/mp4" />
+            </video>
           </Celular>
         </div>
       </div>
@@ -996,10 +972,9 @@ function Duvidas() {
 function Fecho() {
   const t = useT();
   const mov = useMovimento();
-  const reduzido = useReduzido();
   const raiz = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (!mov || reduzido || !raiz.current) return;
+    if (!mov || !raiz.current) return;
     const { gsap } = mov;
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -1018,7 +993,7 @@ function Fecho() {
       );
     }, raiz);
     return () => ctx.revert();
-  }, [mov, reduzido]);
+  }, [mov]);
   return (
     <section ref={raiz} className="relative isolate overflow-hidden" aria-labelledby="fecho-titulo">
       <img

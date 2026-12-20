@@ -26,7 +26,6 @@ function faseDoProgresso(p: number) {
  */
 export function EncaixeDemo() {
   const t = useT();
-  const reduce = useRef(false);
   const timers = useRef<number[]>([]);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const mexeu = useRef(false);
@@ -43,20 +42,15 @@ export function EncaixeDemo() {
   const [valor, setValor] = useState(0);
 
   useEffect(() => {
-    reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lista = timers.current;
     return () => lista.forEach((id) => window.clearTimeout(id));
   }, []);
 
   const depois = (ms: number, fn: () => void) => {
-    timers.current.push(window.setTimeout(fn, reduce.current ? 0 : ms));
+    timers.current.push(window.setTimeout(fn, ms));
   };
 
   const contar = useCallback(() => {
-    if (reduce.current) {
-      setValor(VALOR);
-      return;
-    }
     const t0 = performance.now();
     const passo = (agora: number) => {
       const k = Math.min(1, (agora - t0) / 700);
