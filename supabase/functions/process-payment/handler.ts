@@ -75,8 +75,15 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     parcelas: number;
     /** CPF digitado no checkout (quando o perfil não tem). */
     cpf: string;
+    /** Cancela esta cobrança pendente para a cliente escolher outra forma. */
+    cancelarTransacaoId: string;
   }>(req);
   if (!body) return fail('invalid_json');
+
+  if (body.cancelarTransacaoId) {
+    if (body.appointmentId || body.contratoId || body.orcamentoId || body.metodo) return fail('invalid_input');
+    return cancelarCobranca(body.cancelarTransacaoId, user.id, deps);
+  }
 
   const { appointmentId, contratoId, orcamentoId, metodo, tipo = 'total', parcelas = 1 } = body;
   if (
@@ -377,4 +384,46 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   } catch (e) {
     return fail('gateway_error', mensagemPublica(e, 'process-payment'));
   }
+}
+
+/**
+ * A cliente desistiu da cobrança gerada (Pix ou cartão) para pagar de outro
+ * jeito: cancela no Asaas e marca a transação. Se já foi paga e o aviso ainda
+ * não chegou, não cancela.
+ */
+async function cancelarCobranca(transacaoId: string, clienteId: string, deps: DepsPagamento): Promise<Response> {
+  const { svc, asaas } = deps;
+  const { data: tx } = await svc
+    .from('pagamentos_transacoes')
+    .select('id, cliente_id, clinica_id, status, gateway_payment_id')
+    .eq('id', transacaoId)
+    .maybeSingle();
+  if (!tx) return fail('payment_not_found');
+  if (tx.cliente_id !== clienteId) return fail('forbidden');
+  if (tx.status === 'confirmado') return fail('already_paid');
+  if (tx.status !== 'pendente') return json({ ok: true, cancelada: true });
+
+  if (tx.gateway_payment_id) {
+    const { data: seg } = await svc.rpc('pagamento_segredos', { p_clinica: tx.clinica_id }).maybeSingle();
+    const s = seg as SegredosPagamento | null;
+    if (!s || !s.chave_api) return fail('gateway_not_configured');
+    const chave = s.chave_api as string;
+    const ambiente = (s.ambiente === 'producao' ? 'producao' : 'sandbox') as AsaasAmbiente;
+    let statusAsaas: string | null = null;
+    try {
+      statusAsaas = (await asaas.getPayment(ambiente, chave, tx.gateway_payment_id)).status;
+    } catch {
+      statusAsaas = null;
+    }
+    if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) {
+      return fail('payment_in_progress', 'Já recebemos este pagamento. A confirmação chega em instantes.');
+    }
+    await asaas.cancelPayment(ambiente, chave, tx.gateway_payment_id).catch(() => {});
+  }
+  await svc
+    .from('pagamentos_transacoes')
+    .update({ status: 'falhou', mensagem: 'Cancelada pela cliente para trocar a forma de pagamento.' })
+    .eq('id', tx.id)
+    .eq('status', 'pendente');
+  return json({ ok: true, cancelada: true });
 }

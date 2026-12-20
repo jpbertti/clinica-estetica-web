@@ -620,3 +620,58 @@ describe('process-payment: orçamento', () => {
     expect(await res.json()).toMatchObject({ ok: false, code: 'quote_not_payable' });
   });
 });
+
+describe('process-payment: trocar a forma de pagamento', () => {
+  const pix = {
+    id: 'tx-pix',
+    clinica_id: 'cl-1',
+    cliente_id: CLIENTE.id,
+    metodo: 'pix',
+    tipo: 'total',
+    valor: 200,
+    criado_em: HOJE,
+    pix_payload: 'pix-antigo',
+    gateway_payment_id: 'pay-antigo',
+  };
+
+  it('cancela a cobrança no Asaas e marca a transação, para a cliente escolher outra forma', async () => {
+    const { corpo, banco } = await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [pix] });
+    expect(corpo).toEqual({ ok: true, cancelada: true });
+    expect(asaas.cancelPayment).toHaveBeenCalledWith('sandbox', 'chave-secreta', 'pay-antigo');
+    const tx = banco.tabelas.pagamentos_transacoes.find((t) => t.id === 'tx-pix');
+    expect(tx?.status).toBe('falhou');
+    expect(tx?.mensagem).toBe('Cancelada pela cliente para trocar a forma de pagamento.');
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+  });
+
+  it('cobrança de outra pessoa: forbidden, sem tocar no Asaas', async () => {
+    const { corpo } = await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [{ ...pix, cliente_id: 'outra' }] });
+    expect(corpo.code).toBe('forbidden');
+    expect(asaas.cancelPayment).not.toHaveBeenCalled();
+  });
+
+  it('já paga no Asaas e o aviso não chegou: não cancela', async () => {
+    asaas.getPayment.mockResolvedValueOnce({ id: 'pay-antigo', status: 'RECEIVED', value: 200 });
+    const { corpo, banco } = await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [pix] });
+    expect(corpo.code).toBe('payment_in_progress');
+    expect(asaas.cancelPayment).not.toHaveBeenCalled();
+    expect(banco.tabelas.pagamentos_transacoes.find((t) => t.id === 'tx-pix')?.status).toBe('pendente');
+  });
+
+  it('já confirmada: already_paid; já cancelada: ok sem fazer nada', async () => {
+    expect((await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [{ ...pix, status: 'confirmado' }] })).corpo.code).toBe(
+      'already_paid',
+    );
+    const { corpo } = await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [{ ...pix, status: 'falhou' }] });
+    expect(corpo).toEqual({ ok: true, cancelada: true });
+    expect(asaas.cancelPayment).not.toHaveBeenCalled();
+  });
+
+  it('cobrança que não existe, pedido misturado com um pagamento novo ou sem login', async () => {
+    expect((await chamar({ cancelarTransacaoId: 'tx-nada' })).corpo.code).toBe('payment_not_found');
+    expect((await chamar({ cancelarTransacaoId: 'tx-pix', appointmentId: AG, metodo: 'pix' }, { pendentes: [pix] })).corpo.code).toBe(
+      'invalid_input',
+    );
+    expect((await chamar({ cancelarTransacaoId: 'tx-pix' }, { pendentes: [pix], usuario: null })).corpo.code).toBe('unauthorized');
+  });
+});

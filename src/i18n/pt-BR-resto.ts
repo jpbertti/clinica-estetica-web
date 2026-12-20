@@ -3174,6 +3174,8 @@ const ptBRResto: Dict = {
   'checkout.afterPay': 'Após pagar no app do seu banco, toque em “Já paguei” abaixo.',
   'checkout.cardHint': 'Você digita os dados do cartão na página segura do Asaas. O app não vê o número do cartão.',
   'checkout.cardOpen': 'Abrir página de pagamento',
+  'checkout.changeMethod': 'Alterar forma de pagamento',
+  'checkout.changeMethodHint': 'A cobrança gerada é cancelada e você escolhe de novo.',
   'checkout.cardWaiting': 'Pague na página do Asaas. Esta tela atualiza sozinha quando o pagamento for confirmado.',
   'checkout.installments': 'Parcelas',
   'checkout.of': 'de',

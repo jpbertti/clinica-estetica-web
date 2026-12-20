@@ -3248,6 +3248,8 @@ const enUS: Dict = {
   'checkout.afterPay': 'After paying in your bank app, tap “I have paid” below.',
   'checkout.cardHint': "You enter the card details on Asaas's secure payment page. The app never sees the card number.",
   'checkout.cardOpen': 'Open payment page',
+  'checkout.changeMethod': 'Change payment method',
+  'checkout.changeMethodHint': 'The current charge is canceled and you choose again.',
   'checkout.cardWaiting': 'Pay on the Asaas page. This screen updates by itself once the payment is confirmed.',
   'checkout.installments': 'Installments',
   'checkout.of': 'of',

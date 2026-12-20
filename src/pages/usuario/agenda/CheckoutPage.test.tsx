@@ -14,6 +14,7 @@ const pag = vi.hoisted(() => ({
   pixPendente: vi.fn(),
   cartaoPendente: vi.fn(),
   getTransacaoStatus: vi.fn(),
+  cancelarCobranca: vi.fn(),
 }));
 vi.mock('@/repositories/pagamentos', () => ({ pagamentosRepo: pag }));
 const fid = vi.hoisted(() => ({ listRedeemable: vi.fn(), resgatar: vi.fn(), desfazerResgate: vi.fn() }));
@@ -113,6 +114,44 @@ describe('checkout', () => {
     expect(pag.processPayment).toHaveBeenCalledWith({ appointmentId: 'ag1', metodo: 'cartao_credito', tipo: 'total', parcelas: 3 });
     expect(window.open).toHaveBeenCalledWith('https://sandbox.asaas.com/i/abc', '_blank', 'noopener,noreferrer');
     expect(await screen.findByRole('button', { name: /Abrir página de pagamento/ })).toBeInTheDocument();
+  });
+
+  it('Pix gerado: só o Pix na tela; ir e voltar de aba antes de gerar não chama o servidor', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx1', pix: { payload: 'PIX-1', qrBase64: 'qr' } });
+    const t = abrir();
+    await t.user.click(screen.getByRole('tab', { name: /Cartão/ }));
+    await t.user.click(screen.getByRole('tab', { name: /Pix/ }));
+    expect(pag.processPayment).not.toHaveBeenCalled();
+    await pagar(t);
+    await screen.findByText('PIX-1');
+    expect(screen.queryByRole('tab', { name: /Cartão/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Sinal/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pagar agora' })).toBeNull();
+    expect(pag.processPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('alterar a forma de pagamento: cancela a cobrança e volta à escolha', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx1', pix: { payload: 'PIX-1', qrBase64: 'qr' } });
+    pag.cancelarCobranca.mockResolvedValue({ ok: true, cancelada: true });
+    const t = abrir();
+    await pagar(t);
+    await screen.findByText('PIX-1');
+    await t.user.click(screen.getByRole('button', { name: 'Alterar forma de pagamento' }));
+    expect(pag.cancelarCobranca).toHaveBeenCalledWith('tx1');
+    await waitFor(() => expect(screen.queryByText('PIX-1')).toBeNull());
+    expect(screen.getByRole('tab', { name: /Cartão/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+  });
+
+  it('alterar a forma de um cartão já pago: não cancela e mantém a tela', async () => {
+    pag.cartaoPendente.mockResolvedValue({ transacaoId: 'tx2', tipo: 'total', parcelas: 1, link: 'https://sandbox.asaas.com/i/abc' });
+    pag.cancelarCobranca.mockResolvedValue({ ok: false, code: 'payment_in_progress', message: 'Já recebemos este pagamento. A confirmação chega em instantes.' });
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Alterar forma de pagamento' }));
+    expect(pag.cancelarCobranca).toHaveBeenCalledWith('tx2');
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Abrir página de pagamento/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Pix/ })).toBeNull();
   });
 
   it('cartão com link fora do Asaas: não abre e avisa', async () => {

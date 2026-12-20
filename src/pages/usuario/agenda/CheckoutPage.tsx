@@ -103,6 +103,10 @@ export default function CheckoutPage() {
   // Cartão: a pessoa paga na página do Asaas (item 2.14); aqui só o link.
   const [cartaoData, setCartaoData] = useState<{ transacaoId: string; link: string } | null>(null);
   const transacaoAguardando = pixData?.transacaoId ?? cartaoData?.transacaoId ?? null;
+  // Com uma cobrança gerada, a tela mostra só ela: trocar de forma de
+  // pagamento passa pelo botão que cancela a cobrança.
+  const cobrancaGerada = !!pixData || !!cartaoData;
+  const [cancelando, setCancelando] = useState(false);
 
   // Voltou ao checkout com um Pix (item 1.6) ou uma página de cartão (item
   // 2.14) de hoje: mostra o mesmo QR ou o mesmo link.
@@ -304,6 +308,28 @@ export default function CheckoutPage() {
     }
   };
 
+  const trocarForma = async () => {
+    if (!transacaoAguardando) return;
+    setCancelando(true);
+    try {
+      const res = await pagamentosRepo.cancelarCobranca(transacaoAguardando);
+      if (!res.ok) {
+        toast.error(humanizeError(res, t('checkout.payError')));
+        return;
+      }
+      setPixData(null);
+      setCartaoData(null);
+      // O desconto da recompensa volta a ser escolhido junto com a forma.
+      if (rewardId && appointmentId) {
+        await fidelidadeRepo.desfazerResgate(appointmentId).catch((e) => captureError(e, { onde: 'checkout.desfazerResgate' }));
+      }
+    } catch (e) {
+      toast.error(humanizeError(e, t('checkout.payError')));
+    } finally {
+      setCancelando(false);
+    }
+  };
+
   const noFluxo = /^\/c\/[^/]+\/checkout/.test(window.location.pathname);
   const passosFluxo = ehPacote ? ['contratar', 'pagamento', 'sessoes'] : ['horario', 'confirmacao', 'pagamento'];
   const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('checkout.alreadyPaid') : t('checkout.payNow');
@@ -343,7 +369,7 @@ export default function CheckoutPage() {
           </section>
 
           {/* Recompensa de fidelidade */}
-          {rewards.length > 0 && (
+          {rewards.length > 0 && !cobrancaGerada && (
             <section>
               <p className="eyebrow">
                 {saldo} {t('appCliente.fid.pts')}
@@ -366,7 +392,7 @@ export default function CheckoutPage() {
           )}
 
           {/* Sinal x total (quando a clínica permite) */}
-          {permiteSinal && priceValue > 0 && (
+          {permiteSinal && priceValue > 0 && !cobrancaGerada && (
             <section>
               <p className="eyebrow">{t('checkout.amountEyebrow')}</p>
               <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('checkout.howMuchNow')}</h2>
@@ -391,15 +417,11 @@ export default function CheckoutPage() {
           <section>
             <p className="eyebrow">{t('opcoesPagamento.eyebrow')}</p>
             <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('checkout.methodTitle')}</h2>
-            {aceitaPix && aceitaCartao && (
+            {aceitaPix && aceitaCartao && !cobrancaGerada && (
               <Tabs<Metodo>
                 className="mt-4"
                 value={metodo}
-                onChange={(m) => {
-                  setMetodo(m);
-                  setPixData(null);
-                  setCartaoData(null);
-                }}
+                onChange={setMetodo}
                 items={[
                   { id: 'pix', label: t('formaPagamento.pix'), icon: <PixIcon className="h-4 w-4" /> },
                   { id: 'cartao_credito', label: t('checkout.card'), icon: <CreditCard className="h-4 w-4" /> },
@@ -408,7 +430,7 @@ export default function CheckoutPage() {
             )}
 
             <div className="mt-4 rounded-2xl bg-bg-card p-5 shadow-card">
-              {metodo === 'pix' && pixData ? (
+              {pixData ? (
                 <div className="flex flex-col items-center text-center">
                   <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-2xl border border-divider bg-bg-card">
                     <img
@@ -433,13 +455,6 @@ export default function CheckoutPage() {
                     {t('checkout.copyPix')}
                   </Button>
                 </div>
-              ) : metodo === 'pix' ? (
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                    <PixIcon className="h-5 w-5" />
-                  </span>
-                  <p className="text-sm text-ink-muted">{t('checkout.pixHint')}</p>
-                </div>
               ) : cartaoData ? (
                 <div className="flex flex-col items-center text-center">
                   <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
@@ -454,6 +469,13 @@ export default function CheckoutPage() {
                   >
                     {t('checkout.cardOpen')}
                   </Button>
+                </div>
+              ) : metodo === 'pix' ? (
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                    <PixIcon className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm text-ink-muted">{t('checkout.pixHint')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -476,6 +498,14 @@ export default function CheckoutPage() {
                 </div>
               )}
             </div>
+            {cobrancaGerada && (
+              <div className="mt-4 flex flex-col items-center gap-1 text-center">
+                <Button variant="outline" loading={cancelando} onClick={trocarForma}>
+                  {t('checkout.changeMethod')}
+                </Button>
+                <p className="text-xs text-ink-muted">{t('checkout.changeMethodHint')}</p>
+              </div>
+            )}
           </section>
         </div>
       </div>
