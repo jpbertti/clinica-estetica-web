@@ -5,6 +5,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 
+// O jsdom do Vitest não traz localStorage: um em memória basta.
+const guardado = new Map<string, string>();
+Object.defineProperty(window, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (k: string) => guardado.get(k) ?? null,
+    setItem: (k: string, v: string) => void guardado.set(k, v),
+    removeItem: (k: string) => void guardado.delete(k),
+    clear: () => guardado.clear(),
+  },
+});
+
 const onb = vi.hoisted(() => ({ getStatus: vi.fn() }));
 vi.mock('@/repositories/onboarding', () => ({ onboardingRepo: onb }));
 const subs = vi.hoisted(() => ({ getByClinica: vi.fn() }));
@@ -12,6 +24,7 @@ vi.mock('@/repositories/subscriptions', () => ({ subscriptionsRepo: subs }));
 
 import { useAuth } from '@/stores/auth';
 import { guiaKey } from '@/lib/guia';
+import { fmtData } from '@/pages/admin/assinatura/assinaturaDados';
 import { OnboardingChecklist } from './OnboardingChecklist';
 
 const FALTANDO = { temServico: true, temProfissional: false, temHorario: false, temIdentidade: false, temPagamento: false };
@@ -46,8 +59,8 @@ describe('primeiros passos e atalho Meu plano', () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: 'Fechar lista' }));
     expect(await screen.findByText('Meu plano')).toBeInTheDocument();
-    expect(screen.getByText('Profissional')).toBeInTheDocument();
-    expect(screen.getByText('Teste grátis até 05/01/2027')).toBeInTheDocument();
+    expect(await screen.findByText('Profissional')).toBeInTheDocument();
+    expect(screen.getByText(`Teste grátis até ${fmtData('2027-01-05T12:00:00Z')}`)).toBeInTheDocument();
     await t.user.click(screen.getByRole('button', { name: /Profissional/ }));
     expect(t.onde()).toBe('/admin/assinatura');
   });
@@ -59,7 +72,7 @@ describe('primeiros passos e atalho Meu plano', () => {
     subs.getByClinica.mockResolvedValue({ ...ASSINATURA, status: 'ativa', trialAte: null, proximoVencimento: '2027-02-10T12:00:00Z' });
     abrir();
     expect(await screen.findByText('Meu plano')).toBeInTheDocument();
-    expect(screen.getByText('Próxima cobrança em 10/02/2027')).toBeInTheDocument();
+    expect(await screen.findByText(`Próxima cobrança em ${fmtData('2027-02-10T12:00:00Z')}`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fechar lista' })).toBeNull();
   });
 
@@ -68,6 +81,6 @@ describe('primeiros passos e atalho Meu plano', () => {
     subs.getByClinica.mockResolvedValue(null);
     abrir();
     expect(await screen.findByText('Meu plano')).toBeInTheDocument();
-    expect(screen.getByText('Plano, cobranças e forma de pagamento')).toBeInTheDocument();
+    expect(await screen.findByText('Plano, cobranças e forma de pagamento')).toBeInTheDocument();
   });
 });

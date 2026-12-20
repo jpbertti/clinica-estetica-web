@@ -284,7 +284,7 @@ export default function AdminDashboardPage() {
           </div>
 
           <aside className="contents lg:flex lg:flex-col lg:gap-8">
-            {/* Primeiros passos (opcionais): some quando tudo está pronto ou quando é fechada. */}
+            {/* Primeiros passos (opcionais); fechados ou prontos, viram o atalho Meu plano. */}
             {clinicaAtivaId && (
               <div className="order-1 empty:hidden">
                 <OnboardingChecklist clinicaId={clinicaAtivaId} />

@@ -8,6 +8,7 @@ import { useAuth } from '@/stores/auth';
 import { track } from '@/lib/analytics';
 import { useT } from '@/i18n';
 import { gravarLocal, lerLocal } from '@/lib/armazenamento';
+import { AtalhoMeuPlano } from './AtalhoMeuPlano';
 
 /** Marca de "fechado" por clínica: a lista some até tudo ficar pronto. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
@@ -31,7 +32,7 @@ function lerGuiaFeito(userId: string | null): boolean {
 /**
  * Primeiros passos no Painel: o que vale configurar logo no começo. Tudo é opcional;
  * a lista mostra o que já foi feito (consulta o banco) e pode ser fechada no X.
- * Some sozinha quando todos os passos estão prontos.
+ * Some sozinha quando todos os passos estão prontos; no lugar dela fica o atalho Meu plano.
  */
 export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   const navigate = useNavigate();
@@ -56,7 +57,8 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     };
   }, [clinicaId]);
 
-  if (!status || fechado) return null;
+  if (!status) return null;
+  if (fechado) return <AtalhoMeuPlano clinicaId={clinicaId} />;
 
   const passos: Passo[] = [
     { id: 'service', feito: status.temServico, to: '/admin/servicos/novo', Icon: Sparkles },
@@ -67,7 +69,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     { id: 'guide', feito: lerGuiaFeito(userId), to: '/admin?guia=1', Icon: Compass },
   ];
   const feitos = passos.filter((p) => p.feito).length;
-  if (feitos === passos.length) return null;
+  if (feitos === passos.length) return <AtalhoMeuPlano clinicaId={clinicaId} />;
 
   const fechar = () => {
     gravarLocal(dismissKey(clinicaId), '1'); // sem armazenamento: só não lembra
