@@ -53,7 +53,36 @@ export async function obterPosicao(
   }
 }
 
-const GEO_CACHE = 'lembre:geo:v2';
+type EnderecoClinica = {
+  endereco?: string | null;
+  rua?: string | null;
+  numero?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+};
+
+/**
+ * Consultas ao Nominatim para o endereço de uma clínica, da mais precisa à mais
+ * geral: rua com número, só a rua, só a cidade. Usa os campos separados: o
+ * endereço montado ("Rua X, 10 - Bairro - Cidade - UF") somado à cidade e à UF
+ * confundia o serviço ("São Paulo - SP, São Paulo, SP" caía no interior).
+ */
+export function consultasDoEndereco(c: EnderecoClinica): string[] {
+  const limpo = (v?: string | null) => (v ?? '').trim();
+  const rua = limpo(c.rua);
+  const numero = limpo(c.numero);
+  const local = [limpo(c.cidade), limpo(c.uf)].filter(Boolean).join(', ');
+  const com = (...partes: string[]) => `${[...partes.filter(Boolean), local].filter(Boolean).join(', ')}, Brasil`;
+  const consultas: string[] = [];
+  if (rua && numero) consultas.push(com(rua, numero));
+  if (rua) consultas.push(com(rua));
+  if (local) consultas.push(com());
+  if (consultas.length === 0 && limpo(c.endereco)) consultas.push(`${limpo(c.endereco)}, Brasil`);
+  return [...new Set(consultas)];
+}
+
+// v3: a v2 guardou coordenadas erradas das consultas antigas.
+const GEO_CACHE = 'lembre:geo:v3';
 
 function lerGeoCache(): Record<string, Coord | null> {
   try {

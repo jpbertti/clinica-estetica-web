@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErroLocalizacao, geocodificar, haversineKm, obterPosicao } from './geolocalizacao';
+import { ErroLocalizacao, consultasDoEndereco, geocodificar, haversineKm, obterPosicao } from './geolocalizacao';
 
 // O jsdom do Vitest não traz localStorage: um em memória basta.
 const guardado = new Map<string, string>();
@@ -103,5 +103,39 @@ describe('haversineKm', () => {
     const km = haversineKm({ lat: -23.55, lng: -46.63 }, { lat: -22.91, lng: -43.17 });
     expect(km).toBeGreaterThan(340);
     expect(km).toBeLessThan(380);
+  });
+});
+
+describe('consultasDoEndereco', () => {
+  it('rua com número, depois só a rua, depois a cidade: sem repetir a cidade nem os traços do endereço montado', () => {
+    expect(
+      consultasDoEndereco({
+        endereco: 'Avenida Paulista, 1500 - Bela Vista - São Paulo - SP',
+        rua: 'Avenida Paulista',
+        numero: '1500',
+        cidade: 'São Paulo',
+        uf: 'SP',
+      }),
+    ).toEqual([
+      'Avenida Paulista, 1500, São Paulo, SP, Brasil',
+      'Avenida Paulista, São Paulo, SP, Brasil',
+      'São Paulo, SP, Brasil',
+    ]);
+  });
+
+  it('só a cidade (o endereço montado "São Paulo - SP" levava ao interior)', () => {
+    expect(consultasDoEndereco({ endereco: 'São Paulo - SP', rua: null, numero: null, cidade: 'São Paulo', uf: 'SP' })).toEqual([
+      'São Paulo, SP, Brasil',
+    ]);
+  });
+
+  it('cadastro antigo, só com o endereço em texto: usa o texto', () => {
+    expect(consultasDoEndereco({ endereco: 'Rua das Flores, 10', rua: null, numero: null, cidade: null, uf: null })).toEqual([
+      'Rua das Flores, 10, Brasil',
+    ]);
+  });
+
+  it('sem nada: nenhuma consulta', () => {
+    expect(consultasDoEndereco({ endereco: null, rua: null, numero: null, cidade: null, uf: null })).toEqual([]);
   });
 });

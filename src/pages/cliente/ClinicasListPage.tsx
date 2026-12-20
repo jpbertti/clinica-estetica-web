@@ -16,7 +16,14 @@ import { FundoFolhas } from '@/components/common/TopoFolhas';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { formatarNota, normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
-import { ErroLocalizacao, geocodificadoNoCache, geocodificar, haversineKm, obterPosicao } from '@/utils/geolocalizacao';
+import {
+  ErroLocalizacao,
+  consultasDoEndereco,
+  geocodificadoNoCache,
+  geocodificar,
+  haversineKm,
+  obterPosicao,
+} from '@/utils/geolocalizacao';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
 
@@ -133,14 +140,17 @@ export default function ClinicasListPage() {
       const map: Record<string, number> = {};
       let foiARede = false;
       for (const c of clinicas) {
-        const q = [c.endereco, c.cidade, c.uf].filter(Boolean).join(', ');
-        if (!q) continue;
-        const consulta = `${q}, Brasil`;
-        const noCache = geocodificadoNoCache(consulta);
-        if (!noCache && foiARede) await new Promise((r) => setTimeout(r, 1_100));
-        const coord = await geocodificar(consulta);
-        if (!noCache) foiARede = true;
-        if (coord) map[c.id] = haversineKm(me, coord);
+        // Da mais precisa à mais geral; para na primeira que o serviço acha.
+        for (const consulta of consultasDoEndereco(c)) {
+          const noCache = geocodificadoNoCache(consulta);
+          if (!noCache && foiARede) await new Promise((r) => setTimeout(r, 1_100));
+          const coord = await geocodificar(consulta);
+          if (!noCache) foiARede = true;
+          if (coord) {
+            map[c.id] = haversineKm(me, coord);
+            break;
+          }
+        }
       }
       setDistancias(map);
       if (Object.keys(map).length === 0) {
