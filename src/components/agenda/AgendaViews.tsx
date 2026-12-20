@@ -13,6 +13,7 @@ import {
   FileSignature,
   FileText,
   Images,
+  Link2,
   Lock,
   MoreVertical,
   NotebookPen,
@@ -46,6 +47,7 @@ import { cn } from '@/lib/cn';
 import { capitalizar, moeda, horaMin } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
+import { useAuth } from '@/stores/auth';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { posicaoDoMenu, type PosicaoMenu } from './posicaoMenu';
 
@@ -76,6 +78,7 @@ export type ActionId =
   | 'nova_foto'
   | 'evolucao'
   | 'imprimir_recibo'
+  | 'link_pagamento'
   | 'nfse';
 
 export function StatusBadge({ appt }: { appt: AppointmentModel }) {
@@ -136,6 +139,7 @@ export function ActionMenu({
   activeCaixaId: string | null;
 }) {
   const t = useT();
+  const podeLink = useAuth((s) => s.hasPermissao)('financeiro');
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -211,6 +215,12 @@ export function ActionMenu({
               <MenuItem icon={<DollarSign className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
                 {t('agendaVisao.addPayment')}
               </MenuItem>
+              {/* Link de pagamento: cobra o que falta pelo Pix ou cartão (14.3); sessão de pacote fica de fora. */}
+              {podeLink && !appt.pacoteContratadoId && (
+                <MenuItem icon={<Link2 className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
+                  {t('agendaVisao.linkPagamento')}
+                </MenuItem>
+              )}
             </>
           )}
           {appt.pago && isEditablePayment && (
