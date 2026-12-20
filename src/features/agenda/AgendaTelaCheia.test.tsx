@@ -3,6 +3,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
+// Sem .env no CI: os hooks puxam os repositórios, que criam o cliente do Supabase.
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
 import type { AppointmentModel, ProfessionalModel } from '@/types/models';
 import { AgendaTelaCheia } from './AgendaTelaCheia';
 import { ALL_PROFS, type Agenda } from './useAgenda';
