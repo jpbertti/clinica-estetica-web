@@ -1610,6 +1610,171 @@ export type Database = {
         }
         Relationships: []
       }
+      cupons_clinica: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          cliente_id: string | null
+          clinica_id: string
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          descricao: string | null
+          fim: string | null
+          id: string
+          inicio: string
+          max_por_cliente: number | null
+          max_usos: number | null
+          primeira_visita: boolean
+          servicos_ids: string[] | null
+          tipo: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          cliente_id?: string | null
+          clinica_id: string
+          codigo: string
+          criado_em?: string
+          criado_por?: string | null
+          descricao?: string | null
+          fim?: string | null
+          id?: string
+          inicio: string
+          max_por_cliente?: number | null
+          max_usos?: number | null
+          primeira_visita?: boolean
+          servicos_ids?: string[] | null
+          tipo: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          cliente_id?: string | null
+          clinica_id?: string
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          descricao?: string | null
+          fim?: string | null
+          id?: string
+          inicio?: string
+          max_por_cliente?: number | null
+          max_usos?: number | null
+          primeira_visita?: boolean
+          servicos_ids?: string[] | null
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cupons_clinica_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cupons_clinica_usos: {
+        Row: {
+          agendamento_id: string
+          aplicado_por: string | null
+          cliente_id: string
+          clinica_id: string
+          codigo: string
+          criado_em: string
+          cupom_id: string
+          desconto: number
+          devolvido_em: string | null
+          devolvido_motivo: string | null
+          id: string
+          valor_original: number
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id: string
+          aplicado_por?: string | null
+          cliente_id: string
+          clinica_id: string
+          codigo: string
+          criado_em?: string
+          cupom_id: string
+          desconto: number
+          devolvido_em?: string | null
+          devolvido_motivo?: string | null
+          id?: string
+          valor_original: number
+        }
+        Update: {
+          agendamento_id?: string
+          aplicado_por?: string | null
+          cliente_id?: string
+          clinica_id?: string
+          codigo?: string
+          criado_em?: string
+          cupom_id?: string
+          desconto?: number
+          devolvido_em?: string | null
+          devolvido_motivo?: string | null
+          id?: string
+          valor_original?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cupons_clinica_usos_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_usos_aplicado_por_fkey"
+            columns: ["aplicado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_usos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_usos_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_usos_cupom_id_fkey"
+            columns: ["cupom_id"]
+            isOneToOne: false
+            referencedRelation: "cupons_clinica"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cupons_aplicacoes: {
         Row: {
           clinica_id: string
@@ -5539,6 +5704,47 @@ export type Database = {
           p_uf: string
         }
         Returns: undefined
+      }
+      aplicar_cupom_clinica: {
+        Args: { p_agendamento: string; p_codigo: string }
+        Returns: Json
+      }
+      cupons_clinica_resumo: {
+        Args: { p_clinica: string }
+        Returns: {
+          cupom_id: string
+          desconto: number
+          faturado: number
+          usos: number
+        }[]
+      }
+      excluir_cupom_clinica: { Args: { p_id: string }; Returns: undefined }
+      remover_cupom_clinica: {
+        Args: { p_agendamento: string }
+        Returns: undefined
+      }
+      salvar_cupom_clinica: {
+        Args: {
+          p_ativo?: boolean
+          p_cliente?: string
+          p_clinica: string
+          p_codigo?: string
+          p_descricao?: string
+          p_fim?: string
+          p_id?: string
+          p_inicio?: string
+          p_max_por_cliente?: number
+          p_max_usos?: number
+          p_primeira_visita?: boolean
+          p_servicos?: string[]
+          p_tipo?: string
+          p_valor?: number
+        }
+        Returns: string
+      }
+      validar_cupom_clinica: {
+        Args: { p_agendamento: string; p_codigo: string }
+        Returns: Json
       }
       validar_cupom: {
         Args: { p_ciclo?: string; p_codigo: string; p_plano_id?: string }

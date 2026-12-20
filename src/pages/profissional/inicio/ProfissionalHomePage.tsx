@@ -15,6 +15,7 @@ import {
   ReceiptText,
   RotateCcw,
   Link2,
+  TicketPercent,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -131,6 +132,7 @@ export default function ProfissionalHomePage() {
     { key: 'caixa', label: t('navegacao.caixa'), icon: Wallet, to: '/profissional/caixa', perm: 'caixa' },
     { key: 'financeiro', label: t('navegacao.financeiro'), icon: Receipt, to: '/profissional/financeiro', perm: 'financeiro' },
     { key: 'links', label: t('navegacao.linksPagamento'), icon: Link2, to: '/profissional/links-pagamento', perm: 'financeiro' },
+    { key: 'cupons', label: t('navegacao.cupons'), icon: TicketPercent, to: '/profissional/cupons', perm: 'financeiro' },
     { key: 'clientes', label: t('navegacao.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
     { key: 'retornos', label: t('navegacao.retornos'), icon: RotateCcw, to: '/profissional/retornos', perm: 'clientes' },
     { key: 'orcamentos', label: t('navegacao.orcamentos'), icon: ReceiptText, to: '/profissional/orcamentos', perm: null },

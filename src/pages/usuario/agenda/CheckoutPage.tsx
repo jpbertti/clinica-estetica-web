@@ -23,6 +23,8 @@ import { humanizeError } from '@/lib/errors';
 import type { EstadoPagamento } from '@/types/navegacao';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
+import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -179,7 +181,16 @@ export default function CheckoutPage() {
   });
   useEffect(() => acompanharPagamento(), [transacaoAguardando, acompanharPagamento]);
 
-  const priceValue = Number(data?.priceValue ?? 0);
+  // Cupom da clínica (item 12.8): já está gravado no agendamento; o valor
+  // cobrado é o total com desconto. Tirado, volta ao valor cheio do cupom.
+  const [cupom, setCupom] = useState<CupomNoAgendamento | null>(null);
+  const [precoCheio, setPrecoCheio] = useState<number | null>(null);
+  const mudouCupom = (c: CupomNoAgendamento | null) => {
+    if (c) setPrecoCheio(c.valorOriginal);
+    setCupom(c);
+  };
+  const aceitaCupom = !ehPacote && !ehOrcamento && !!appointmentId;
+  const priceValue = cupom ? cupom.total : (precoCheio ?? Number(data?.priceValue ?? 0));
 
   // Desconto da recompensa selecionada sobre o preço cheio.
   const selectedReward = rewards.find((r) => r.id === rewardId);
@@ -350,8 +361,13 @@ export default function CheckoutPage() {
                 {servicePrice}
               </span>
             </div>
-            {(rewardDiscount > 0 || parcelaLabel || (tipo === 'sinal' && precoComDesconto > 0)) && (
+            {(cupom || rewardDiscount > 0 || parcelaLabel || (tipo === 'sinal' && precoComDesconto > 0)) && (
               <div className="mt-2 space-y-1 text-right text-sm text-ink-muted">
+                {cupom && (
+                  <p>
+                    {t('cupomClinica.linhaDesconto', { codigo: cupom.codigo })}: <span className="num">-{moeda(cupom.desconto)}</span>
+                  </p>
+                )}
                 {rewardDiscount > 0 && (
                   <p>
                     {t('registrarPagamento.discount')}: <span className="num">-{moeda(rewardDiscount)}</span> ({selectedReward?.titulo})
@@ -368,8 +384,13 @@ export default function CheckoutPage() {
             )}
           </section>
 
+          {/* Cupom da clínica: não soma com a recompensa */}
+          {aceitaCupom && appointmentId && !cobrancaGerada && !rewardId && (
+            <CampoCupom agendamentoId={appointmentId} onMudou={mudouCupom} />
+          )}
+
           {/* Recompensa de fidelidade */}
-          {rewards.length > 0 && !cobrancaGerada && (
+          {rewards.length > 0 && !cobrancaGerada && !cupom && (
             <section>
               <p className="eyebrow">
                 {saldo} {t('appCliente.fid.pts')}

@@ -12,6 +12,7 @@ import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { GuiaCliente } from '@/components/common/GuiaCliente';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
+import { guardarCupomDoLink } from '@/features/cuponsClinica/cupons';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
@@ -59,6 +60,13 @@ export function UsuarioShell() {
       setFromSlug(params.slug);
     }
   }, [params.slug, setFromSlug]);
+
+  // Link de divulgação do cupom (/c/:slug?cupom=CODIGO, item 12.8): o código
+  // fica guardado na aba e entra sozinho depois de agendar.
+  const cupomDoLink = busca.get('cupom');
+  useEffect(() => {
+    if (params.slug && cupomDoLink) guardarCupomDoLink(params.slug, cupomDoLink);
+  }, [params.slug, cupomDoLink]);
 
   // Abriu a página de uma clínica: ela entra nas promoções da cliente.
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { CalendarDays, Clock, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -21,6 +22,8 @@ import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
 import type { DadosAgendamento } from '@/types/navegacao';
 import { captureError } from '@/lib/monitoring';
+import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
+import { esquecerCupomDoLink, lerCupomDoLink } from '@/features/cuponsClinica/cupons';
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
@@ -232,6 +235,18 @@ export default function ConfirmacaoAgendamentoPage() {
           state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg },
         });
       } else {
+        // Sem a tela de pagamento, o cupom do link da clínica (item 12.8)
+        // entra aqui mesmo, para pagar na clínica com desconto.
+        const codigo = lerCupomDoLink(slug);
+        if (codigo && !data.clientId && !data.pacote && priceValue > 0) {
+          esquecerCupomDoLink(slug);
+          try {
+            const r = await cuponsClinicaRepo.aplicar(created.id, codigo);
+            toast.success(t('cupomClinica.aplicado', { codigo: r.codigo }));
+          } catch (e) {
+            toast.error(humanizeError(e, t('cupomClinica.erroAplicar')));
+          }
+        }
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e) {
