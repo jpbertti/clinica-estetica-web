@@ -6,7 +6,6 @@ import {
   Check,
   Layers,
   Save,
-  Search,
   Sparkles,
 } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
@@ -26,6 +25,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -323,12 +323,11 @@ export default function AdminAddEditPacotePage() {
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('pacoteForm.includedServices')}</h2>
           {services.length > 6 && (
             <div className="mb-3">
-              <Input
-                leftIcon={<Search className="h-4 w-4" />}
+              <CampoBusca
                 placeholder={t('pacoteForm.searchService')}
                 aria-label={t('pacoteForm.searchService')}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={setSearch}
               />
             </div>
           )}

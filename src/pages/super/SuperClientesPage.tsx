@@ -1,10 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Mail, Phone, Search, Users } from 'lucide-react';
+import { ChevronRight, Mail, Phone, Users } from 'lucide-react';
 import { superAdminRepo } from '@/repositories/superAdmin';
 import type { SuperAdminClienteRow } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/common/Avatar';
@@ -16,6 +15,7 @@ import { linkWhatsApp } from '@/features/mensalidades/mensalidades';
 import { moeda, dataBR, mascaraTelefone, mascaraCpf } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 
@@ -62,12 +62,11 @@ export default function SuperClientesPage() {
       ) : (
         <>
           <div className="mb-6 flex flex-col gap-4">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
+            <CampoBusca
               placeholder={t('superClientes.search')}
               aria-label={t('superClientes.search')}
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              onChange={setBusca}
             />
             <div role="radiogroup" aria-label={t('superClientes.filterLabel')} className="flex flex-wrap gap-2">
               {(['todos', 'ativos', 'inativos'] as const).map((f) => (

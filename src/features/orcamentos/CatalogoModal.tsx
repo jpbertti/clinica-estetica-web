@@ -3,9 +3,8 @@
 // modos: "Adicionar procedimentos" (serviços e pacotes, em abas) e
 // "Adicionar produtos" (só os produtos).
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import {  } from 'lucide-react';
 import { Modal } from '@/components/dialogs/Modal';
-import { Input } from '@/components/ui/Input';
 import { Tabs } from '@/components/ui/Tabs';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
@@ -19,6 +18,7 @@ import {
 } from '@/types/models';
 import { IconeItem } from './ItensOrcamento';
 import type { ItemRascunho, TipoItem } from './orcamentos';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 export type ItemCatalogo = Omit<ItemRascunho, 'chave' | 'quantidade'>;
 export type ModoCatalogo = 'procedimentos' | 'produtos';
@@ -96,12 +96,11 @@ export function CatalogoModal({
             ]}
           />
         )}
-        <Input
+        <CampoBusca
           aria-label={t('orcamento.buscarItem')}
           placeholder={t('orcamento.buscarItem')}
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          leftIcon={<Search className="h-4 w-4" />}
+          onChange={setBusca}
         />
         {opcoes.length === 0 ? (
           <p className="py-6 text-center text-sm text-ink-muted">{t('orcamento.catalogoVazio')}</p>

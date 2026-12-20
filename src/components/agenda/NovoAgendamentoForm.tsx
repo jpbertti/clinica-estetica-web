@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, Layers, Search, Sparkles, User, Users } from 'lucide-react';
+import { CalendarDays, Check, Layers, Sparkles, User, Users } from 'lucide-react';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Avatar } from '@/components/common/Avatar';
 import { Loading } from '@/components/common/Loading';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { moeda, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 export type NovoAgendamentoStep = 'procedure' | 'client';
 
@@ -116,12 +116,11 @@ function PassoProcedimento(p: Props) {
 
       {p.totalProcedures > BUSCA_A_PARTIR && (
         <div className="mb-4">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={t('profissional.novoag.searchProc')}
             aria-label={t('profissional.novoag.searchProc')}
             value={p.procedureSearch}
-            onChange={(e) => p.onProcedureSearch(e.target.value)}
+            onChange={p.onProcedureSearch}
           />
         </div>
       )}
@@ -205,12 +204,11 @@ function PassoCliente(p: Props) {
         <p className="eyebrow">{t('novoAgendamento.stepOf', { n: 2 })}</p>
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoAgendamento.clientTitle')}</h2>
         <div className="mb-4">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={t('profissional.novoag.searchClient')}
             aria-label={t('profissional.novoag.searchClient')}
             value={p.clientSearch}
-            onChange={(e) => p.onClientSearch(e.target.value)}
+            onChange={p.onClientSearch}
           />
         </div>
         {p.loadingClients && p.clients.length === 0 ? (

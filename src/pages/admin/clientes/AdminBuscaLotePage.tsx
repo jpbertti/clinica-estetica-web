@@ -9,13 +9,13 @@ import type { ResultadoLote } from '@/repositories/evolucoes';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { humanizeError } from '@/lib/errors';
 import { dataBR, dataHoraBR } from '@/utils/format';
 import { quantidadeTexto } from '@/features/evolucao/evolucao';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 export default function AdminBuscaLotePage() {
   const t = useT();
@@ -53,14 +53,13 @@ export default function AdminBuscaLotePage() {
 
       <form onSubmit={buscar} className="mb-6 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Input
+          <CampoBusca
             aria-label={t('lote.label')}
             placeholder={t('lote.placeholder')}
             value={lote}
             maxLength={60}
-            onChange={(e) => setLote(e.target.value)}
-            error={erro ?? undefined}
-            leftIcon={<Search className="h-4 w-4" />}
+            onChange={setLote}
+            erro={erro ?? undefined}
           />
         </div>
         <Button type="submit" loading={buscando}>{t('lote.buscar')}</Button>

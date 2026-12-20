@@ -1,14 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import {  } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ItemMiniatura } from '@/components/common/ItemCard';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 export interface ItemVinculo {
   id: string;
@@ -92,11 +92,10 @@ export function VincularLista({
         <EmptyState icon={icone} title={semItens} />
       ) : (
         <>
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={buscaPlaceholder}
             value={busca}
-            onChange={(e) => setBusca(e.target.value)}
+            onChange={setBusca}
             aria-label={buscaPlaceholder}
           />
 

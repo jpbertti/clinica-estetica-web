@@ -226,6 +226,10 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - Quando o campo é opcional e fica lado a lado com outro, o "· Opcional" vai no rótulo, na mesma linha. No celular o rótulo encurta se for preciso (ex.: "Promoção · Opcional"), e abaixo de 360px os dois campos empilham.
 - Guarda: `src/theme/campos-dinheiro.test.ts`.
 
+## Busca
+
+Todo campo de busca é o `<CampoBusca value onChange placeholder />` (`components/ui/CampoBusca.tsx`), no estilo da busca de clínicas: caixa branca com sombra, cantos concêntricos, lupa e o campo de 44px. Ocupa a largura toda do contêiner; ao lado só vai o que filtra junto (ex.: a ordem da lista de espera). Aceita `label`, `erro`, `dica` e, como filhos, o que vai à direita dentro da caixa (ex.: o botão Buscar). Nada de `<Input leftIcon={<Search…} />` (guarda: `src/theme/busca.test.ts`).
+
 ## Interruptor e abas
 
 - **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.

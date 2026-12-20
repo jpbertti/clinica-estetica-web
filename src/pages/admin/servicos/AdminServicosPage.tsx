@@ -8,7 +8,6 @@ import {
   ImagePlus,
   Layers,
   Plus,
-  Search,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -39,6 +38,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -181,13 +181,11 @@ export default function AdminServicosPage() {
 
       {tab !== 'categorias' && (
         <div className="mb-8 flex flex-col gap-4">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={tab === 'pacotes' ? t('servicos.searchPkg') : t('servicos.searchProc')}
             aria-label={tab === 'pacotes' ? t('servicos.searchPkg') : t('servicos.searchProc')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="md:max-w-md"
+            onChange={setSearch}
           />
           {tab === 'procedimentos' && categorias.length > 0 && (
             <FiltroChips opcoes={filtrosCategoria} valor={categoriaFilter} onChange={setCategoriaFilter} />

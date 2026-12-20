@@ -26,7 +26,6 @@ import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid, ItemMiniatura } from '@/components/common/ItemCard';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
@@ -40,6 +39,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import type { MovimentoProduto } from '@/repositories/products';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Tab = 'estoque' | 'historico';
 
@@ -182,26 +182,24 @@ export default function AdminProdutosPage() {
 
       {tab === 'estoque' && (
         <>
-          {/* Resumo do estoque: um cartão, dois valores */}
-          <div className="mb-8 grid grid-cols-2 divide-x divide-divider rounded-2xl bg-bg-card shadow-card md:max-w-md">
-            <div className="p-4">
+          {/* Resumo do estoque: dois quadrados, o título em cima e o valor embaixo */}
+          <div className="mb-8 grid grid-cols-2 gap-3 md:max-w-md">
+            <div className="flex min-h-28 flex-col justify-between rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="meta-label">{t('produtos.itemsInStock')}</p>
-              <p className="num mt-1 text-2xl font-bold text-ink">{stats.totalItens}</p>
+              <p className="num mt-2 text-2xl font-bold text-ink">{stats.totalItens}</p>
             </div>
-            <div className="p-4">
+            <div className="flex min-h-28 flex-col justify-between rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="meta-label">{t('produtos.totalValueLabel')}</p>
-              <p className="num mt-1 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
+              <p className="num mt-2 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
             </div>
           </div>
 
           <div className="mb-8 flex flex-col gap-4">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
+            <CampoBusca
               placeholder={t('produtos.searchProduct')}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={setSearch}
               aria-label={t('produtos.searchProduct')}
-              className="md:max-w-md"
             />
             <FiltroChips opcoes={filtros} valor={activeFilter} onChange={setActiveFilter} />
           </div>
@@ -321,11 +319,10 @@ export default function AdminProdutosPage() {
         size="md"
       >
         <div className="space-y-3">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={t('produtos.searchProduct')}
             value={pickSearch}
-            onChange={(e) => setPickSearch(e.target.value)}
+            onChange={setPickSearch}
             autoFocus
           />
           <div className="max-h-[55dvh] space-y-2 overflow-y-auto">

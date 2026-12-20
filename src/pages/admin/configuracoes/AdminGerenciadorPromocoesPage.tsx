@@ -11,7 +11,6 @@ import {
   Layers,
   Link2,
   Plus,
-  Search,
   Sparkles,
   Tag,
   Trash2,
@@ -35,6 +34,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 interface EditState {
   id?: string;
@@ -480,11 +480,10 @@ function LinkModal({
 
   return (
     <Modal open={open} onClose={onClose} title={t('promocoes.linkTitle')} icon={<Link2 className="h-5 w-5" />} size="lg" disableBackdropClose>
-      <Input
-        leftIcon={<Search className="h-4 w-4" />}
+      <CampoBusca
         placeholder={t('profissional.novoag.searchProc')}
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
       />
       {current && (current.servicoId || current.pacoteId) && (
         <button
