@@ -1,6 +1,6 @@
 // Perfil da cliente: topo com folhas, dados lado a lado, "Editar dados" numa janela,
 // histórico em cartões, atalho do 2FA e excluir/sair separados em vermelho.
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -67,6 +67,16 @@ describe('perfil da cliente', () => {
     await t.user.type(tel, '21912345678');
     await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(updateProfile).toHaveBeenCalledWith({ telefone: '21912345678' });
+  });
+
+  it('"Editar dados": a data de nascimento (12.3) aparece e é salva', async () => {
+    const t = abrir();
+    expect(screen.getByText('Data de nascimento')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
+    const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    fireEvent.change(within(janela).getByLabelText(/Data de nascimento/), { target: { value: '1990-03-15' } });
+    await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(updateProfile).toHaveBeenCalledWith({ dataNascimento: '1990-03-15' });
   });
 
   it('"Editar dados": e-mail inválido não salva e avisa', async () => {

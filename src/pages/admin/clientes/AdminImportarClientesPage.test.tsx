@@ -83,8 +83,8 @@ describe('importar', () => {
     expect(await screen.findByText('Importação concluída')).toBeInTheDocument();
     expect(lotes()).toEqual([
       [
-        { linha: 2, nome: 'Ana Lima', email: 'ana@x.com', telefone: '11999990000', cpf: '52998224725', observacoes: null },
-        { linha: 3, nome: 'Bia Souza', email: null, telefone: '11988880000', cpf: null, observacoes: null },
+        { linha: 2, nome: 'Ana Lima', email: 'ana@x.com', telefone: '11999990000', cpf: '52998224725', nascimento: null, observacoes: null },
+        { linha: 3, nome: 'Bia Souza', email: null, telefone: '11988880000', cpf: null, nascimento: null, observacoes: null },
       ],
     ]);
     const resumo = screen.getByRole('list', { name: 'Resumo' });

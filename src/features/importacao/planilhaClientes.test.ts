@@ -58,6 +58,7 @@ describe('adivinharColunas', () => {
       email: 1,
       telefone: 2,
       cpf: 3,
+      nascimento: null,
       observacoes: 4,
     });
     expect(adivinharColunas(['cliente', 'fone', 'mail', 'documento', 'anotacoes'])).toEqual({
@@ -65,8 +66,15 @@ describe('adivinharColunas', () => {
       email: 2,
       telefone: 1,
       cpf: 3,
+      nascimento: null,
       observacoes: 4,
     });
+  });
+
+  it('acha a coluna da data de nascimento (12.3)', () => {
+    expect(adivinharColunas(['Nome', 'Data de nascimento']).nascimento).toBe(1);
+    expect(adivinharColunas(['Nome', 'Aniversário']).nascimento).toBe(1);
+    expect(adivinharColunas(['Nome', 'Nasc.']).nascimento).toBe(1);
   });
 
   it('coluna que não existe fica de fora', () => {
@@ -75,13 +83,14 @@ describe('adivinharColunas', () => {
       email: null,
       telefone: null,
       cpf: null,
+      nascimento: null,
       observacoes: null,
     });
   });
 });
 
 describe('validarLinhas', () => {
-  const MAPA = { nome: 0, email: 1, telefone: 2, cpf: 3, observacoes: null };
+  const MAPA = { nome: 0, email: 1, telefone: 2, cpf: 3, nascimento: null, observacoes: null };
   const cab = ['nome', 'email', 'telefone', 'cpf'];
 
   it('linha certa, com o número da linha no arquivo', () => {
@@ -137,6 +146,31 @@ describe('validarLinhas', () => {
     expect(ls[2].repetidaDe).toBe(2);
     expect(ls[0].repetidaDe).toBeUndefined();
   });
+
+  it('data de nascimento: DD/MM/AAAA ou AAAA-MM-DD; vazia passa; inválida ou futura dá erro', () => {
+    const mapa = { nome: 0, email: null, telefone: 1, cpf: null, nascimento: 2, observacoes: null };
+    const ls = validarLinhas(
+      [
+        ['nome', 'telefone', 'nascimento'],
+        ['Ana', '11999990000', '15/03/1990'],
+        ['Bia', '11999990001', '1985-7-4'],
+        ['Cia', '11999990002', ''],
+        ['Dani', '11999990003', '31/02/1990'],
+        ['Eva', '11999990004', '01/01/2999'],
+        ['Fer', '11999990005', 'março'],
+      ],
+      mapa,
+    );
+    expect(ls.map((l) => l.nascimento)).toEqual(['1990-03-15', '1985-07-04', null, '1990-02-31', '2999-01-01', null]);
+    expect(ls.map((l) => l.erros)).toEqual([
+      [],
+      [],
+      [],
+      ['importarClientes.errNascimento'],
+      ['importarClientes.errNascimento'],
+      ['importarClientes.errNascimento'],
+    ]);
+  });
 });
 
 describe('linhasParaImportar', () => {
@@ -148,10 +182,10 @@ describe('linhasParaImportar', () => {
         ['', '11999990001'],
         ['Ana 2', '11999990000'],
       ],
-      { nome: 0, email: null, telefone: 1, cpf: null, observacoes: null },
+      { nome: 0, email: null, telefone: 1, cpf: null, nascimento: null, observacoes: null },
     );
     expect(linhasParaImportar(ls)).toEqual([
-      { linha: 2, nome: 'Ana', email: null, telefone: '11999990000', cpf: null, observacoes: null },
+      { linha: 2, nome: 'Ana', email: null, telefone: '11999990000', cpf: null, nascimento: null, observacoes: null },
     ]);
   });
 });
@@ -159,8 +193,8 @@ describe('linhasParaImportar', () => {
 describe('arquivos de apoio', () => {
   it('modelo tem as colunas na ordem e um exemplo', () => {
     const [cab, ex] = lerCsv(modeloCsv());
-    expect(cab).toEqual(['Nome', 'E-mail', 'Telefone', 'CPF', 'Observações']);
-    expect(ex).toHaveLength(5);
+    expect(cab).toEqual(['Nome', 'E-mail', 'Telefone', 'CPF', 'Nascimento', 'Observações']);
+    expect(ex).toHaveLength(6);
   });
 
   it('relatório: uma linha por resultado, com aspas quando precisa', () => {

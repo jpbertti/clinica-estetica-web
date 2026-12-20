@@ -1,6 +1,6 @@
 // Fase 3, item 3.4: cadastro da cliente. Confere os campos, o aceite da LGPD
 // e o que acontece depois de criar a conta.
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 import { sb } from '@/test/supabaseMock';
@@ -65,6 +65,26 @@ describe('cadastro da cliente', () => {
     await preencher(OK);
     expect(screen.queryByLabelText('Telefone')).toBeNull(); // já mostrou a tela de sucesso
     expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1', captchaToken: undefined });
+  });
+
+  it('data de nascimento é opcional e vai no cadastro quando preenchida (12.3)', async () => {
+    const t = abrirTela(<CadastroPage />);
+    await t.user.type(screen.getByLabelText('Nome completo'), OK.nome);
+    await t.user.type(screen.getByLabelText('Telefone'), OK.tel);
+    fireEvent.change(screen.getByLabelText('Data de nascimento (opcional)'), { target: { value: '1990-03-15' } });
+    await t.user.type(screen.getByLabelText('E-mail'), OK.email);
+    await t.user.type(screen.getByLabelText('Senha'), OK.senha);
+    await t.user.click(screen.getByRole('checkbox'));
+    await t.user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await waitFor(() => expect(register).toHaveBeenCalledWith(expect.objectContaining({ dataNascimento: '1990-03-15' })));
+  });
+
+  it('data de nascimento no futuro não passa', async () => {
+    const t = abrirTela(<CadastroPage />);
+    fireEvent.change(screen.getByLabelText('Data de nascimento (opcional)'), { target: { value: '2999-01-01' } });
+    await t.user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByText('Confira a data de nascimento.')).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
   });
 
   it('conta criada: registra o aceite (LGPD) e leva para o login', async () => {
