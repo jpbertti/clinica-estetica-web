@@ -459,6 +459,9 @@ try {
 
 const ADMIN = [
   ['admin-painel', '/admin'],
+  // Topo: os menus do idioma (só no computador) e da conta, abertos.
+  ['admin-topo-idioma', '/admin', (page) => page.getByRole('button', { name: 'Idioma' }).locator('visible=true').first().click(), { paginaInteira: false, larguras: ['1440', '1920'] }],
+  ['admin-topo-conta', '/admin', (page) => page.getByRole('button', { name: 'Menu da conta' }).click(), { paginaInteira: false }],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
   ['admin-atividades', '/admin/atividades'],
   ['admin-lista-espera', '/admin/lista-espera'],
