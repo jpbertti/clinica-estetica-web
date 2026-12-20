@@ -64,7 +64,8 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     path.startsWith('/c/') || // detalhes de clínicas e procedimentos
     path.startsWith('/lembrete/') || // confirmação/cancelamento via link do lembrete
     path.startsWith('/retorno/parar/') || // parar de receber os avisos de retorno (link do e-mail)
-    path.startsWith('/orcamento/'); // orçamento pelo link (aprovar ou recusar)
+    path.startsWith('/orcamento/') || // orçamento pelo link (aprovar ou recusar)
+    path.startsWith('/pagar/'); // link de pagamento avulso (quem paga não tem login)
 
   // Endereço antigo /inicio: a cliente logada vai para Minha agenda; o
   // visitante, para a página inicial; a equipe, para a sua área.
