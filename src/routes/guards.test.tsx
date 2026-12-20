@@ -81,6 +81,8 @@ describe('RouteGuard', () => {
     expect(abrir('/c/clinica-x')).toBe('/c/clinica-x');
     expect(abrir('/lembrete/abc')).toBe('/lembrete/abc');
     expect(abrir('/retorno/parar/abc')).toBe('/retorno/parar/abc');
+    expect(abrir('/orcamento/abc')).toBe('/orcamento/abc');
+    expect(abrir('/pagar/abc')).toBe('/pagar/abc'); // link de pagamento: quem paga não tem login
     expect(abrir('/cadastro-clinica')).toBe('/cadastro-clinica');
   });
 
