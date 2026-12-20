@@ -475,6 +475,53 @@ try {
   console.log(`links de pagamento pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Cupons da clínica (item 12.8): um ativo com dois usos (aplicados pelas
+// próprias clientes, como na reserva), um vencido e um desativado. O uso da
+// Juliana fica num dia sem outros atendimentos (daqui a 3 dias), para o print
+// do caixa achar o agendamento sozinho.
+let cupomAtivo = '';
+try {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  const como = (uid) => `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(uid)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
+  const ultima = (saida) => saida.split('\n').filter(Boolean).pop();
+  const hojeSql = `(now() AT TIME ZONE '${FUSO}')::date`;
+  const salvar = (args) => ultima(sql(`${como(adm)} SELECT public.salvar_cupom_clinica(p_clinica => ${lit(clinica)}, ${args});`));
+  cupomAtivo = salvar(`p_codigo => 'VERAO10', p_tipo => 'percentual', p_valor => 10, p_fim => ${hojeSql} + 30,
+      p_max_usos => 50, p_descricao => 'Promoção de verão'`);
+  salvar(`p_codigo => 'NATAL20', p_tipo => 'reais', p_valor => 20, p_inicio => ${hojeSql} - 40, p_fim => ${hojeSql} - 10,
+      p_descricao => 'Natal'`);
+  salvar(`p_codigo => 'BOASVINDAS', p_tipo => 'percentual', p_valor => 15, p_primeira_visita => true, p_ativo => false`);
+  const [s0, p0] = servicos[0].split('|');
+  const agJuliana = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+     SELECT ${lit(clinica)}, ${lit(clientes[1])}, ${lit(p0)}, s.id, ((${hojeSql} + 3) + time '11:00') AT TIME ZONE '${FUSO}', now(), s.preco, 'confirmado'
+       FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
+  sql(`${como(clientes[1])} SELECT public.aplicar_cupom_clinica(${lit(agJuliana)}, 'VERAO10');`);
+  const agBeatriz = sql(`SELECT id FROM public.agendamentos WHERE cliente_id = ${lit(clientes[2])} AND status = 'confirmado'
+      AND data_hora > now() AND pacote_contratado_id IS NULL ORDER BY data_hora LIMIT 1`);
+  if (agBeatriz) sql(`${como(clientes[2])} SELECT public.aplicar_cupom_clinica(${lit(agBeatriz)}, 'VERAO10');`);
+} catch (e) {
+  console.log(`cupons pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+// O print do caixa abre um caixa só durante o print (e apaga depois), e o do
+// checkout tira o cupom da Mariana depois: as outras telas ficam como antes.
+const abrirCaixa = () => {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  sql(`INSERT INTO public.caixas (clinica_id, saldo_inicial, usuario_id, aberto_em, status)
+       VALUES (${lit(clinica)}, 0, ${lit(adm)}, now(), 'aberto') ON CONFLICT DO NOTHING`);
+};
+const apagarCaixa = () => sql(`DELETE FROM public.caixas WHERE clinica_id = ${lit(clinica)} AND status = 'aberto' AND saldo_inicial = 0`);
+const tirarCupomDaMariana = () =>
+  sql(`UPDATE public.cupons_clinica_usos SET devolvido_em = now(), devolvido_motivo = 'removido'
+         WHERE cliente_id = ${lit(cliente)} AND devolvido_em IS NULL RETURNING agendamento_id`)
+    .split('\n')
+    .filter(Boolean)
+    .forEach((ag) =>
+      sql(`SELECT set_config('app.cupom_clinica', 'on', false);
+           UPDATE public.agendamentos SET valor_total = COALESCE(valor_original, valor_total), valor_original = NULL, desconto_valor = 0,
+             desconto_tipo = NULL, desconto_motivo = NULL, desconto_aplicado_por = NULL, desconto_aplicado_em = NULL
+           WHERE id = ${lit(ag)};`),
+    );
+
 // Fotos antes e depois da Mariana (item 11.3, PR C: linha do tempo e comparar).
 // As "fotos" são gradientes com um rótulo, desenhados aqui: nada de pessoa real.
 let temFotos = false;
@@ -650,6 +697,28 @@ const ADMIN = [
   ...(linkAberto ? [['admin-link-aberto', `/admin/links-pagamento/${linkAberto}`]] : []),
   ...(linkPago ? [['admin-link-pago', `/admin/links-pagamento/${linkPago}`]] : []),
   ...(linkAberto ? [['admin-cliente-links', `/admin/clientes/${cliente}?tab=links`]] : []),
+  // Cupons (item 12.8): lista, encerrados, novo, detalhe e o caixa com o cupom da cliente.
+  ['admin-cupons', '/admin/cupons'],
+  ['admin-cupons-encerrados', '/admin/cupons?aba=encerrados'],
+  ['admin-cupom-novo', '/admin/cupons/novo'],
+  ...(cupomAtivo ? [['admin-cupom', `/admin/cupons/${cupomAtivo}`]] : []),
+  ...(cupomAtivo
+    ? [[
+        'admin-caixa-cupom',
+        '/admin/agendamentos',
+        async (page) => {
+          abrirCaixa();
+          for (let i = 0; i < 3; i++) {
+            await page.getByRole('button', { name: 'Próximo dia' }).locator('visible=true').first().click();
+            await page.waitForLoadState('networkidle').catch(() => {});
+          }
+          await page.getByRole('button', { name: 'Ações', exact: true }).locator('visible=true').first().click();
+          await page.getByRole('button', { name: 'Lançar pagamento' }).first().click();
+          await page.getByText('Cupom VERAO10').first().waitFor();
+        },
+        { paginaInteira: false, depois: apagarCaixa },
+      ]]
+    : []),
   ...(orcPagoTotal
     ? [['admin-orcamento-entregar-pago', `/admin/orcamentos/${orcPagoTotal}`, (page) => page.getByRole('button', { name: 'Entregar', exact: true }).click()]]
     : []),
@@ -748,6 +817,22 @@ const CLIENTE = [
     ? [['cliente-orcamento-checkout', `/orcamento/${tokenPagar}`, (page) => page.getByRole('button', { name: 'Pagar online' }).click()]]
     : []),
   ['cliente-avaliacoes', '/historico-avaliacoes'],
+  // Cupom da clínica no checkout (item 12.8): "Tenho um cupom", aplicado.
+  ...(cupomAtivo
+    ? [[
+        'cliente-checkout-cupom',
+        '/agenda',
+        async (page) => {
+          await page.locator('main li button').first().click();
+          await page.getByRole('button', { name: 'Pagar online agora' }).click();
+          await page.getByRole('button', { name: 'Tenho um cupom' }).click();
+          await page.getByLabel('Código do cupom').fill('VERAO10');
+          await page.getByRole('button', { name: 'Aplicar' }).click();
+          await page.getByText('Cupom VERAO10').first().waitFor();
+        },
+        { depois: tirarCupomDaMariana },
+      ]]
+    : []),
   // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
   [
     'cliente-notificacao-retorno',
@@ -877,6 +962,15 @@ try {
         } catch (e) {
           falhas += 1;
           console.log(`FALHOU ${rotulo} ${nome}: ${e.message.split('\n')[0]}`);
+        } finally {
+          // Desfaz o que o print mudou no banco (ex.: o caixa aberto só para ele).
+          if (opcoes.depois) {
+            try {
+              opcoes.depois();
+            } catch (e) {
+              console.log(`depois de ${nome}: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+            }
+          }
         }
       }
       await ctx.close();
