@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSpreadsheet, PackageSearch, Plus, Search, UserPlus } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, PackageSearch, Plus, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { dataBR, mascaraTelefone } from '@/utils/format';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type FilterKey = 'todos' | 'ativos' | 'inativos' | 'novos';
 
@@ -118,13 +118,11 @@ export default function AdminClientesPage() {
 
       {/* Busca + filtros, sem moldura */}
       <div className="mb-8 flex flex-col gap-4">
-        <Input
-          leftIcon={<Search className="h-4 w-4" />}
+        <CampoBusca
           placeholder={t('appCliente.searchPlaceholder')}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           aria-label={t('appCliente.searchPlaceholder')}
-          className="md:max-w-md"
         />
         <FiltroChips opcoes={FILTERS.map((f) => ({ key: f.key, label: t(f.labelKey) }))} valor={filter} onChange={setFilter} />
       </div>

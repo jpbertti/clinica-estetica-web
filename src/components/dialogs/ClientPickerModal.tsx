@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Search, UserX, Users } from 'lucide-react';
+import { Check, UserX, Users } from 'lucide-react';
 import { clientsRepo } from '@/repositories';
 import type { ProfileModel } from '@/types/models';
 import { Modal } from '@/components/dialogs/Modal';
-import { Input } from '@/components/ui/Input';
 import { Avatar } from '@/components/common/Avatar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 interface Props {
   open: boolean;
@@ -51,11 +51,10 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
   return (
     <Modal open={open} onClose={onClose} title={t('seletorCliente.title')} subtitle={t('seletorCliente.subtitle')} size="lg">
       <div className="space-y-3">
-        <Input
-          leftIcon={<Search className="h-4 w-4" />}
+        <CampoBusca
           placeholder={t('seletorCliente.placeholder')}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           autoFocus
         />
 

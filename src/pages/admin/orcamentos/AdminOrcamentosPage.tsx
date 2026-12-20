@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Plus, Search } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { orcamentosRepo, type OrcamentoResumo } from '@/repositories/orcamentos';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -16,7 +16,6 @@ import { ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { Loading } from '@/components/common/Loading';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Input } from '@/components/ui/Input';
 import { Tabs } from '@/components/ui/Tabs';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useFeature } from '@/features/flags/useFeature';
@@ -34,6 +33,7 @@ import {
   mensagemWhatsApp,
   type AbaOrcamentos,
 } from '@/features/orcamentos/orcamentos';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 const VAZIO: OrcamentoResumo[] = [];
 
@@ -160,17 +160,15 @@ export default function AdminOrcamentosPage() {
         items={ABAS.map((a) => ({ id: a, label: `${t(`orcamento.aba.${a}`)} (${contagem[a]})` }))}
       />
 
-      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="md:w-full md:max-w-sm">
-          <Input
-            aria-label={t('orcamento.buscar')}
-            placeholder={t('orcamento.buscar')}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            leftIcon={<Search className="h-4 w-4" />}
-          />
-        </div>
-        {ehAdmin && clinicaAtivaId && <LembreteOrcamentos clinicaId={clinicaAtivaId} />}
+      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center">
+        <CampoBusca
+          className="md:flex-1"
+          aria-label={t('orcamento.buscar')}
+          placeholder={t('orcamento.buscar')}
+          value={busca}
+          onChange={setBusca}
+        />
+        {ehAdmin && clinicaAtivaId && <div className="md:shrink-0"><LembreteOrcamentos clinicaId={clinicaAtivaId} /></div>}
       </div>
 
       {isLoading ? (

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CalendarPlus, Clock, Plus, Search, Trash2, UserRound } from 'lucide-react';
+import { CalendarPlus, Clock, Plus, Trash2, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -25,6 +25,7 @@ import { dataBR, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
 const DIAS = [0, 1, 2, 3, 4, 5, 6];
@@ -32,37 +33,46 @@ const diaKey = (v: number) => `dia.short.${v}`;
 
 type SortBy = 'entrada' | 'dia' | 'cliente';
 
-/** Seletor de dias da semana em "chips" (multi-seleção). */
+/**
+ * Dias da semana (multi-seleção), na largura toda: sete botões iguais. Com
+ * `nomesLongos`, o computador mostra "Segunda", "Terça"…; o celular, "Seg", "Ter"….
+ */
 function DayChips({
   value,
   onChange,
-  size = 'md',
+  nomesLongos = false,
 }: {
   value: number[];
   onChange: (v: number[]) => void;
-  size?: 'sm' | 'md';
+  nomesLongos?: boolean;
 }) {
   const t = useT();
   const toggle = (d: number) =>
     onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d]);
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="grid w-full grid-cols-7 gap-2">
       {DIAS.map((d) => {
         const active = value.includes(d);
         return (
           <button
             key={d}
             type="button"
+            aria-pressed={active}
+            aria-label={t(`dia.full.${d}`)}
             onClick={() => toggle(d)}
             className={cn(
-              'rounded-full border font-semibold transition',
-              size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3 py-1.5 text-xs',
-              active
-                ? 'border-primary bg-primary text-white'
-                : 'border-divider bg-bg-card text-ink hover:bg-bg'
+              'press h-10 min-w-0 truncate rounded-full border px-1 text-sm font-semibold transition-colors',
+              active ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:bg-bg',
             )}
           >
-            {t(diaKey(d))}
+            {nomesLongos ? (
+              <>
+                <span className="md:hidden">{t(diaKey(d))}</span>
+                <span className="hidden md:inline">{t(`dia.medio.${d}`)}</span>
+              </>
+            ) : (
+              t(diaKey(d))
+            )}
           </button>
         );
       })}
@@ -268,33 +278,34 @@ export default function AdminListaEsperaPage() {
         }
       />
 
-      {/* Busca, ordem e filtros por dia e horário, sem moldura */}
+      {/* Busca e ordem; dias da semana na largura toda; horário */}
       <div className="mb-8 flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Input
-            className="sm:flex-1 md:w-96 md:flex-none"
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
+            className="sm:flex-1"
             placeholder={t('listaEspera.searchPlaceholder')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
             aria-label={t('listaEspera.searchPlaceholder')}
           />
-          <select
-            className="input-field sm:w-56"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortBy)}
-            aria-label={t('listaEspera.sortLabel')}
-          >
-            <option value="entrada">{t('listaEspera.sortEntrada')}</option>
-            <option value="dia">{t('listaEspera.sortDia')}</option>
-            <option value="cliente">{t('listaEspera.sortCliente')}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
-          <div className="min-w-0">
-            <p className="label">{t('listaEspera.weekDays')}</p>
-            <DayChips value={filterDays} onChange={setFilterDays} />
+          <div className="concentric bg-bg-card shadow-card [--p:0.375rem] [--r:1rem] sm:w-64 md:[--p:0.5rem]">
+            <select
+              className="input-field h-11 cursor-pointer border-0 bg-transparent px-2 shadow-none focus:ring-0"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortBy)}
+              aria-label={t('listaEspera.sortLabel')}
+            >
+              <option value="entrada">{t('listaEspera.sortEntrada')}</option>
+              <option value="dia">{t('listaEspera.sortDia')}</option>
+              <option value="cliente">{t('listaEspera.sortCliente')}</option>
+            </select>
           </div>
+        </div>
+        <div>
+          <p className="label">{t('listaEspera.weekDays')}</p>
+          <DayChips value={filterDays} onChange={setFilterDays} nomesLongos />
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
           <div className="w-full sm:w-48 md:shrink-0">
             <Input
               type="time"
@@ -307,7 +318,7 @@ export default function AdminListaEsperaPage() {
             <button
               type="button"
               onClick={() => { setFilterDays([]); setFilterTime(''); }}
-              className="link-action self-start text-sm md:mb-3 md:self-end"
+              className="link-action self-start text-sm sm:mb-3 sm:self-end"
             >
               {t('listaEspera.clearFilters')}
             </button>

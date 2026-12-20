@@ -3,12 +3,12 @@
 // nome com "Trocar".
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, UserRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 export interface ClienteEscolhida {
   id: string;
@@ -59,14 +59,13 @@ export function EscolherCliente({
 
   return (
     <div>
-      <Input
+      <CampoBusca
         label={t('orcamento.cliente')}
         placeholder={t('orcamento.buscarCliente')}
         value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        leftIcon={<Search className="h-4 w-4" />}
-        error={erro}
-        hint={termo.length < 2 ? t('orcamento.buscarClienteDica') : undefined}
+        onChange={setBusca}
+        erro={erro}
+        dica={termo.length < 2 ? t('orcamento.buscarClienteDica') : undefined}
       />
       {termo.length >= 2 && (
         <ul className="mt-2 divide-y divide-divider rounded-xl border border-divider">

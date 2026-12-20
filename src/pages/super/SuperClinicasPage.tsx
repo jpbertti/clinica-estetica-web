@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Building2, ChevronRight, Plus, Power, Search } from 'lucide-react';
+import { Building2, ChevronRight, Plus, Power } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Badge } from '@/components/ui/Badge';
@@ -16,6 +15,7 @@ import { listarMensalidades } from '@/features/mensalidades/mensalidades';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -106,12 +106,11 @@ export default function SuperClinicasPage() {
       ) : (
         <>
           <div className="mb-6 flex flex-col gap-4">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
+            <CampoBusca
               placeholder={t('superClinicas.searchPlaceholder')}
               aria-label={t('superClinicas.searchPlaceholder')}
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              onChange={setBusca}
             />
             <div role="radiogroup" aria-label={t('superClinicas.filterLabel')} className="flex flex-wrap gap-2">
               {(['todas', 'ativas', 'inativas'] as const).map((f) => (

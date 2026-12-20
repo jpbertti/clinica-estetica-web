@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Check, MoreVertical, Pencil, Plus, Power, Search, Ticket, Trash2 } from 'lucide-react';
+import { Check, MoreVertical, Pencil, Plus, Power, Ticket, Trash2 } from 'lucide-react';
 import { couponsRepo, type CupomInput } from '@/repositories/coupons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { CicloCobranca, CupomModel, CupomTipo, PlanoModel } from '@/types/models';
@@ -21,6 +21,7 @@ import { moeda, dataBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 type Duracao = 'primeira' | 'n' | 'todas';
@@ -172,13 +173,11 @@ export default function SuperCuponsPage() {
       />
 
       <div className="mb-8 flex flex-col gap-4">
-        <Input
-          leftIcon={<Search className="h-4 w-4" />}
+        <CampoBusca
           placeholder={t('superCupons.search')}
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
+          onChange={setBusca}
           aria-label={t('superCupons.search')}
-          className="md:max-w-md"
         />
         <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
       </div>

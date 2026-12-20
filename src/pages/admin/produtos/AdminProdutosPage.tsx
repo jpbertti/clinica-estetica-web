@@ -26,7 +26,6 @@ import { useProfBack } from '@/components/common/ProfBackButton';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid, ItemMiniatura } from '@/components/common/ItemCard';
-import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
@@ -40,6 +39,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import type { MovimentoProduto } from '@/repositories/products';
 import { useEvento } from '@/hooks/useEvento';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 type Tab = 'estoque' | 'historico';
 
@@ -195,13 +195,11 @@ export default function AdminProdutosPage() {
           </div>
 
           <div className="mb-8 flex flex-col gap-4">
-            <Input
-              leftIcon={<Search className="h-4 w-4" />}
+            <CampoBusca
               placeholder={t('produtos.searchProduct')}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={setSearch}
               aria-label={t('produtos.searchProduct')}
-              className="md:max-w-md"
             />
             <FiltroChips opcoes={filtros} valor={activeFilter} onChange={setActiveFilter} />
           </div>
@@ -321,11 +319,10 @@ export default function AdminProdutosPage() {
         size="md"
       >
         <div className="space-y-3">
-          <Input
-            leftIcon={<Search className="h-4 w-4" />}
+          <CampoBusca
             placeholder={t('produtos.searchProduct')}
             value={pickSearch}
-            onChange={(e) => setPickSearch(e.target.value)}
+            onChange={setPickSearch}
             autoFocus
           />
           <div className="max-h-[55dvh] space-y-2 overflow-y-auto">

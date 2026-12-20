@@ -10,7 +10,6 @@ import {
   MoreVertical,
   Pencil,
   Plus,
-  Search,
   Sparkles,
   UserCog,
   Utensils,
@@ -23,13 +22,13 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { CampoBusca } from '@/components/ui/CampoBusca';
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -89,13 +88,11 @@ export default function AdminProfissionaisPage() {
       />
 
       <div className="mb-8 flex flex-col gap-4">
-        <Input
-          leftIcon={<Search className="h-4 w-4" />}
+        <CampoBusca
           placeholder={t('appCliente.searchPlaceholder')}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           aria-label={t('appCliente.searchPlaceholder')}
-          className="md:max-w-md"
         />
         <FiltroChips opcoes={filtros} valor={filtro} onChange={setFiltro} />
       </div>
