@@ -56,6 +56,7 @@ const enUS: Dict = {
   'autenticacao.password': 'Password',
   'autenticacao.fullName': 'Full name',
   'autenticacao.phone': 'Phone',
+  'autenticacao.sessaoEncerrada': 'You were signed out after 12 hours of inactivity. Please sign in again.',
   'autenticacao.login.title': 'Good to see you',
   'senha.resetDoneBody': 'Now just sign in with the new password.',
   'senha.resetDoneTitle': 'Password changed',

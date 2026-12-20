@@ -13,9 +13,9 @@ import { useAuth } from '@/stores/auth';
  *   - super_admin → /super/clinicas
  *   - admin/profissional com >1 clínica → /escolher-clinica
  *   - admin/profissional com 1 clínica → /admin ou /profissional/agenda
- *   - cliente → / (lista de clínicas)
+ *   - cliente → /clinicas
  * - Cliente em /admin ou /profissional → redireciona pra /
- * - Admin/profissional em / → home do papel
+ * - Logado em / (landing) → home do papel
  * - super_admin em /admin ou /profissional → pode passar (vê tudo)
  *
  * Rotas publicly browseable por cliente: /, /c/:slug/*, /agenda, /perfil, etc.
@@ -59,6 +59,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
 
   // Páginas públicas de browsing (cliente não-logado pode ver):
   const isPublicBrowse =
+    path === '/' || // landing
     path === '/clinicas' || // lista de clínicas (a raiz `/` é a landing pública)
     path.startsWith('/c/') || // detalhes de clínicas e procedimentos
     path.startsWith('/lembrete/') || // confirmação/cancelamento via link do lembrete
@@ -98,9 +99,9 @@ export function RouteGuard({ children }: { children: ReactNode }) {
       return <Navigate to={homeForRole()} replace />;
     }
 
-    // Já logado entrando na raiz (`/`) → manda para a home do papel.
-    // (cliente continua em `/`; admin/profissional/super vão para sua área).
-    if (path === '/' && (sa || admin || prof)) {
+    // Já logado entrando na raiz (`/`, a landing) → manda para a home do papel:
+    // painel, agenda da profissional, super admin ou a lista de clínicas.
+    if (path === '/') {
       return <Navigate to={homeForRole()} replace />;
     }
 
