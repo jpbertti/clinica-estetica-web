@@ -168,7 +168,7 @@ export default function AdminImportarClientesPage() {
   }, [relatorio]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/admin/clientes')} title={t('importarClientes.title')} subtitle={t('importarClientes.subtitle')} />
 
       <div className="flex flex-col gap-8">

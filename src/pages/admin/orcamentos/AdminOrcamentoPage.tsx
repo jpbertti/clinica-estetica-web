@@ -62,7 +62,7 @@ export default function AdminOrcamentoPage() {
   if (isLoading) return <Loading variant="detalhe" linhas={4} />;
   if (!o) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-6xl">
         <PageHeader back={() => navigate(`${base}/orcamentos`)} title={t('orcamento.titulo')} />
         <EmptyState title={t('orcamento.naoEncontrado')} />
       </div>
@@ -170,7 +170,7 @@ export default function AdminOrcamentoPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate(`${base}/orcamentos`)}
         title={t('orcamento.tituloDe', { nome: o.clienteNome })}

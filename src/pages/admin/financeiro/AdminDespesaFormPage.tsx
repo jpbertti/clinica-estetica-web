@@ -183,7 +183,7 @@ export default function AdminDespesaFormPage() {
   const nomeArquivo = arquivo?.name ?? (comprovante ? t('financeiro.comprovanteAnexado') : null);
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={voltar}
         title={editando ? t('financeiro.editarTitulo') : t('financeiro.novaTitulo')}

@@ -132,7 +132,7 @@ export default function SuperClinicaFormPage() {
   const local = [cidade.trim(), uf.trim()].filter(Boolean).join(', ');
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/super/clinicas')}
         title={isEdit ? t('superClinicas.editClinic') : t('superClinicas.newClinic')}

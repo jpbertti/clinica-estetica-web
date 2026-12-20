@@ -87,7 +87,7 @@ export default function AdminDashboardDetalhePage() {
   const periodo = isBase ? t('admin.detalhe.allBase') : label || t('admin.detalhe.selectedPeriod');
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/admin', { state: dashState })}
         title={t(TITLE_KEY[metric] ?? 'admin.detalhe.fallback')}

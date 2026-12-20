@@ -126,7 +126,7 @@ export default function ModeloFichaEditorPage() {
   const nSec = schema.sections.length;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate(base)}
         title={isNew ? t('modelos.fichaEditor.newTitle') : t('modelos.fichaEditor.editTitle')}

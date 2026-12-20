@@ -107,7 +107,7 @@ export default function EvolucaoPage() {
   if (q.isLoading || (q.data && !form)) return <Loading variant="detalhe" linhas={5} />;
   if (q.isError || !appt || !form) {
     return (
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         <PageHeader back={voltar} title={t('evolucao.title')} />
         <EmptyState title={q.isError ? humanizeError(q.error, t('evolucao.loadError')) : t('evolucao.apptNotFound')} />
       </div>
@@ -144,7 +144,7 @@ export default function EvolucaoPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={voltar} title={t('evolucao.title')} subtitle={subtitulo || undefined} />
 
       <Prazo evolucao={evolucao} podeEscrever={podeEscrever && aceita} />

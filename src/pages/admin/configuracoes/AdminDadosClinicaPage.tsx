@@ -186,7 +186,7 @@ export default function AdminDadosClinicaPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back="/admin/configuracoes" title={t('configuracoes.dataTitle')} subtitle={t('configuracoes.dataSub')} />
 
       <div className="flex flex-col gap-8">
