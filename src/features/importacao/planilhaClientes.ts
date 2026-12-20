@@ -3,9 +3,10 @@
 // novo (importar_clientes); aqui é a prévia para a clínica corrigir antes.
 import { cpfValido } from '@/utils/format';
 import { emailValido } from '@/utils/validacao';
+import { hojeLocal, nascimentoDeTexto, nascimentoValido } from '@/features/aniversarios/nascimento';
 
-export type Campo = 'nome' | 'email' | 'telefone' | 'cpf' | 'observacoes';
-export const CAMPOS: Campo[] = ['nome', 'email', 'telefone', 'cpf', 'observacoes'];
+export type Campo = 'nome' | 'email' | 'telefone' | 'cpf' | 'nascimento' | 'observacoes';
+export const CAMPOS: Campo[] = ['nome', 'email', 'telefone', 'cpf', 'nascimento', 'observacoes'];
 
 /** Índice da coluna de cada campo (null: não usar). */
 export type MapaColunas = Record<Campo, number | null>;
@@ -18,6 +19,8 @@ export interface LinhaPlanilha {
   email: string | null;
   telefone: string | null;
   cpf: string | null;
+  /** AAAA-MM-DD (item 12.3). */
+  nascimento: string | null;
   observacoes: string | null;
   erros: string[];
   /** Linha anterior com o mesmo telefone, e-mail ou CPF. */
@@ -31,6 +34,7 @@ export interface LinhaImportar {
   email: string | null;
   telefone: string | null;
   cpf: string | null;
+  nascimento: string | null;
   observacoes: string | null;
 }
 
@@ -110,12 +114,13 @@ const PISTAS: Record<Campo, RegExp> = {
   email: /(e-?mail|^mail)/,
   telefone: /(telefone|celular|whats|^fone|^tel\b|contato)/,
   cpf: /(cpf|documento)/,
+  nascimento: /(nascimento|aniversario|^nasc)/,
   observacoes: /(obs|anotac|nota)/,
 };
 
 /** Acha as colunas pelo nome do cabeçalho. */
 export function adivinharColunas(cabecalho: string[]): MapaColunas {
-  const mapa: MapaColunas = { nome: null, email: null, telefone: null, cpf: null, observacoes: null };
+  const mapa: MapaColunas = { nome: null, email: null, telefone: null, cpf: null, nascimento: null, observacoes: null };
   const usadas = new Set<number>();
   for (const campo of CAMPOS) {
     const i = cabecalho.findIndex((c, idx) => !usadas.has(idx) && PISTAS[campo].test(semAcento(c)));
@@ -138,6 +143,7 @@ function telefoneDe(v: string): string {
 export function validarLinhas(linhas: string[][], mapa: MapaColunas): LinhaPlanilha[] {
   const valor = (l: string[], campo: Campo) => (mapa[campo] == null ? '' : (l[mapa[campo] as number] ?? '').trim());
   const vistos = new Map<string, number>();
+  const hoje = hojeLocal();
   return linhas.slice(1).map((l, i) => {
     const numero = i + 2;
     const nome = valor(l, 'nome').replace(/\s+/g, ' ');
@@ -145,15 +151,18 @@ export function validarLinhas(linhas: string[][], mapa: MapaColunas): LinhaPlani
     const telefone = telefoneDe(valor(l, 'telefone')) || null;
     const cpf = valor(l, 'cpf').replace(/\D/g, '') || null;
     const observacoes = valor(l, 'observacoes') || null;
+    const nascTexto = nascimentoDeTexto(valor(l, 'nascimento'));
+    const nascimento = nascTexto || null;
 
     const erros: string[] = [];
     if (nome.length < 2) erros.push('importarClientes.errNome');
     if (email && !emailValido(email)) erros.push('importarClientes.errEmail');
     if (telefone && telefone.length !== 10 && telefone.length !== 11) erros.push('importarClientes.errTelefone');
     if (cpf && !cpfValido(cpf)) erros.push('importarClientes.errCpf');
+    if (nascTexto === null || !nascimentoValido(nascTexto, hoje)) erros.push('importarClientes.errNascimento');
     if (!email && !telefone) erros.push('importarClientes.errContato');
 
-    const linha: LinhaPlanilha = { linha: numero, nome, email, telefone, cpf, observacoes, erros };
+    const linha: LinhaPlanilha = { linha: numero, nome, email, telefone, cpf, nascimento, observacoes, erros };
     if (!erros.length) {
       const chaves = [email && `e:${email}`, telefone && `t:${telefone}`, cpf && `c:${cpf}`].filter(Boolean) as string[];
       const antes = chaves.map((k) => vistos.get(k)).find((n) => n != null);
@@ -168,7 +177,15 @@ export function validarLinhas(linhas: string[][], mapa: MapaColunas): LinhaPlani
 export function linhasParaImportar(linhas: LinhaPlanilha[]): LinhaImportar[] {
   return linhas
     .filter((l) => !l.erros.length && l.repetidaDe == null)
-    .map(({ linha, nome, email, telefone, cpf, observacoes }) => ({ linha, nome, email, telefone, cpf, observacoes }));
+    .map(({ linha, nome, email, telefone, cpf, nascimento, observacoes }) => ({
+      linha,
+      nome,
+      email,
+      telefone,
+      cpf,
+      nascimento,
+      observacoes,
+    }));
 }
 
 const celula = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -177,8 +194,8 @@ const csv = (linhas: string[][]) => linhas.map((l) => l.map(celula).join(';')).j
 /** Modelo para a clínica preencher. */
 export function modeloCsv(): string {
   return csv([
-    ['Nome', 'E-mail', 'Telefone', 'CPF', 'Observações'],
-    ['Maria Souza', 'maria@exemplo.com', '(11) 99999-0000', '529.982.247-25', 'Pele sensível'],
+    ['Nome', 'E-mail', 'Telefone', 'CPF', 'Nascimento', 'Observações'],
+    ['Maria Souza', 'maria@exemplo.com', '(11) 99999-0000', '529.982.247-25', '15/03/1990', 'Pele sensível'],
   ]);
 }
 

@@ -6,6 +6,7 @@ import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { ObservacoesCliente } from './ObservacoesCliente';
 import { RetornosCliente } from '@/features/retornos/RetornosCliente';
+import { NascimentoCliente } from '@/features/aniversarios/NascimentoCliente';
 import type { ClienteFicha } from './fichaCliente';
 
 export function InfoCliente({
@@ -38,6 +39,7 @@ export function InfoCliente({
               />
             </div>
           )}
+          <NascimentoCliente clinicaId={clinicaAtivaId} clienteId={client.id} inicial={client.dataNascimento} />
           <InfoRow icon={<CalendarDays className="h-4 w-4" />} label={t('clienteDetalhe.registration')} value={dataBR(client.criadoEm)} num copyTitle={t('comum.copiar')} />
         </div>
       </section>

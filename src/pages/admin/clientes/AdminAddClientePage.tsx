@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
+  Cake,
   Camera,
   Mail,
   MailCheck,
@@ -19,6 +20,7 @@ import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export default function AdminAddClientePage() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
+  const [nascimento, setNascimento] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export default function AdminAddClientePage() {
   // Cadastrada sem e-mail: nenhum e-mail sai; a equipe põe o e-mail na ficha.
   // Com e-mail, ela recebe o link para criar a senha (auditoria 12/12, V6).
   const [salvouSemEmail, setSalvouSemEmail] = useState(false);
-  const [errors, setErrors] = useState<{ nome?: string; email?: string; telefone?: string }>({});
+  const [errors, setErrors] = useState<{ nome?: string; email?: string; telefone?: string; nascimento?: string }>({});
 
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
@@ -66,12 +69,13 @@ export default function AdminAddClientePage() {
   const isValidNome = nome.trim().length >= 3;
 
   const handleSave = async () => {
-    const newErrors: { nome?: string; email?: string; telefone?: string } = {};
+    const newErrors: { nome?: string; email?: string; telefone?: string; nascimento?: string } = {};
     if (!isValidNome) newErrors.nome = nome.trim() ? t('clienteNovo.nameShort') : t('comum.requiredField');
     if (!isValidEmail) newErrors.email = t('comum.invalidEmail');
     if (!isValidPhone)
       newErrors.telefone = telefone.trim() ? t('comum.invalidPhone') : t('comum.requiredField');
-    if (newErrors.nome || newErrors.email || newErrors.telefone) {
+    if (!nascimentoValido(nascimento, hojeLocal())) newErrors.nascimento = t('aniversarios.nascimentoInvalido');
+    if (newErrors.nome || newErrors.email || newErrors.telefone || newErrors.nascimento) {
       setErrors(newErrors);
       return;
     }
@@ -85,6 +89,7 @@ export default function AdminAddClientePage() {
         telefone: telefone.trim(),
         avatarFile,
         observacoes: observacoes.trim(),
+        dataNascimento: nascimento || undefined,
       });
       setSalvouSemEmail(semEmail);
       setCredentialsOpen(true);
@@ -182,6 +187,20 @@ export default function AdminAddClientePage() {
               hint={t('clienteNovo.emailOptional')}
               leftIcon={<Mail className="h-4 w-4" />}
               error={errors.email ?? (email && !isValidEmail ? t('comum.invalidEmail') : undefined)}
+            />
+            <Input
+              label={t('aniversarios.nascimento')}
+              type="date"
+              min={NASCIMENTO_MIN}
+              max={hojeLocal()}
+              value={nascimento}
+              onChange={(e) => {
+                setNascimento(e.target.value);
+                if (errors.nascimento) setErrors((p) => ({ ...p, nascimento: undefined }));
+              }}
+              hint={t('aniversarios.nascimentoOpcional')}
+              leftIcon={<Cake className="h-4 w-4" />}
+              error={errors.nascimento}
             />
           </div>
         </section>

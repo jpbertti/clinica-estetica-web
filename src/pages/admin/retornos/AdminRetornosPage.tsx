@@ -1,8 +1,9 @@
-// Retornos (12.1) e clientes sumidas (12.2). Aba "Retornos do mês": quem tem o
+// Retornos (12.1), clientes sumidas (12.2) e aniversariantes (12.3). Aba "Retornos do mês": quem tem o
 // retorno do procedimento no mês, com os atrasados no topo. Aba "Clientes
 // sumidas": quem não volta há 60, 90 ou 180 dias. Em cada cliente: WhatsApp
 // (mensagem pronta), Agendar e Dispensar. Admin sempre; profissional com a
 // permissão 'clientes'. O aviso automático é configurado pelo botão do topo.
+// Aba "Aniversariantes": features/aniversarios/AbaAniversariantes.
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -42,6 +43,7 @@ import {
 } from '@/features/retornos/retornos';
 import { MensagemRetornoModal, type PedidoMensagem } from '@/features/retornos/MensagemRetornoModal';
 import { AvisoRetornoModal } from '@/features/retornos/AvisoRetornoModal';
+import { AbaAniversariantes } from '@/features/aniversarios/AbaAniversariantes';
 import type { TomStatus } from '@/utils/statusAgendamento';
 
 const TOM_SITUACAO: Record<SituacaoRetorno, TomStatus> = {
@@ -53,7 +55,7 @@ const TOM_SITUACAO: Record<SituacaoRetorno, TomStatus> = {
   dispensado: 'neutral',
 };
 
-type Aba = 'retornos' | 'sumidas';
+type Aba = 'retornos' | 'sumidas' | 'aniversarios';
 type Pedido = PedidoMensagem & { tipo: TipoContato; agendamentoId: string };
 
 export default function AdminRetornosPage() {
@@ -67,7 +69,8 @@ export default function AdminRetornosPage() {
   const isAdmin = useAuth((s) => s.isAdmin)();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const aba: Aba = params.get('aba') === 'sumidas' ? 'sumidas' : 'retornos';
+  const abaUrl = params.get('aba');
+  const aba: Aba = abaUrl === 'sumidas' || abaUrl === 'aniversarios' ? abaUrl : 'retornos';
   const hoje = hojeLocal();
   const [mes, setMes] = useState(hoje.slice(0, 7));
   const [filtro, setFiltro] = useState<FiltroRetorno>('todos');
@@ -96,7 +99,7 @@ export default function AdminRetornosPage() {
     queryFn: () => retornosRepo.config(cId),
   });
 
-  const trocarAba = (a: Aba) => setParams(a === 'sumidas' ? { aba: 'sumidas' } : {}, { replace: true });
+  const trocarAba = (a: Aba) => setParams(a === 'retornos' ? {} : { aba: a }, { replace: true });
   const atualizar = () => qc.invalidateQueries({ queryKey: ['retornos'] });
 
   const [ano, m] = mes.split('-').map(Number);
@@ -302,25 +305,29 @@ export default function AdminRetornosPage() {
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={profBack}
-        title={t('retornos.titulo')}
-        subtitle={t('retornos.subtitulo')}
+        title={t('aniversarios.tituloPagina')}
+        subtitle={t('aniversarios.subtituloPagina')}
         actions={
-          <>
-            {/* Celular: só ícone, para caber na linha do título */}
-            <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="sm:hidden" aria-label={t('retornos.avisoBotao')}>
-              <span className="sr-only">{t('retornos.avisoBotao')}</span>
-            </Button>
-            <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="hidden sm:inline-flex">
-              {t('retornos.avisoBotao')}
-            </Button>
-          </>
+          aba !== 'aniversarios' && (
+            <>
+              {/* Celular: só ícone, para caber na linha do título */}
+              <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="sm:hidden" aria-label={t('retornos.avisoBotao')}>
+                <span className="sr-only">{t('retornos.avisoBotao')}</span>
+              </Button>
+              <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="hidden sm:inline-flex">
+                {t('retornos.avisoBotao')}
+              </Button>
+            </>
+          )
         }
       />
 
-      <p className="-mt-2 mb-4 flex items-center gap-2 text-sm text-ink-muted">
-        <span className={cn('h-2 w-2 rounded-full', config.ativo ? 'bg-status-success' : 'bg-divider')} aria-hidden />
-        {estadoAviso}
-      </p>
+      {aba !== 'aniversarios' && (
+        <p className="-mt-2 mb-4 flex items-center gap-2 text-sm text-ink-muted">
+          <span className={cn('h-2 w-2 rounded-full', config.ativo ? 'bg-status-success' : 'bg-divider')} aria-hidden />
+          {estadoAviso}
+        </p>
+      )}
 
       <Tabs
         className="mb-6"
@@ -329,8 +336,13 @@ export default function AdminRetornosPage() {
         items={[
           { id: 'retornos', label: t('retornos.abaRetornos') },
           { id: 'sumidas', label: t('retornos.abaSumidas') },
+          { id: 'aniversarios', label: t('aniversarios.aba') },
         ]}
       />
+
+      {aba === 'aniversarios' && clinicaAtivaId && (
+        <AbaAniversariantes clinicaId={clinicaAtivaId} base={base} isAdmin={isAdmin} />
+      )}
 
       {aba === 'retornos' && (
         <>

@@ -241,6 +241,8 @@ export interface ProfileModel {
   cargo?: string | null;
   avatarUrl?: string | null;
   criadoEm?: string | null;
+  /** AAAA-MM-DD (item 12.3). Opcional. */
+  dataNascimento?: string | null;
 }
 
 export interface ProfessionalModel extends ProfileModel {

@@ -22,6 +22,7 @@ import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityRow } from '@/components/common/ActivityRow';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
 import { ResumoRetornos } from '@/features/retornos/ResumoRetornos';
+import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
 import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
@@ -294,6 +295,12 @@ export default function AdminDashboardPage() {
             {clinicaAtivaId && (
               <div className="order-4 empty:hidden">
                 <ResumoRetornos clinicaId={clinicaAtivaId} />
+              </div>
+            )}
+
+            {clinicaAtivaId && (
+              <div className="order-4 empty:hidden">
+                <ResumoAniversarios clinicaId={clinicaAtivaId} />
               </div>
             )}
 
