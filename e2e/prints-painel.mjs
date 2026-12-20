@@ -557,7 +557,7 @@ const ADMIN = [
   [
     'admin-agenda-tela-cheia-menu',
     '/admin/agendamentos',
-    async (page) => (await telaCheiaAmanha(page)).getByRole('button', { name: /^Ações: / }).nth(2).click(),
+    async (page) => (await telaCheiaAmanha(page)).getByRole('button', { name: 'Ações', exact: true }).nth(2).click(),
     { paginaInteira: false },
   ],
   ['admin-retornos', '/admin/retornos'],
