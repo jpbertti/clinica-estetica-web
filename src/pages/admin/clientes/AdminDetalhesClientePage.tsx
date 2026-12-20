@@ -1,6 +1,5 @@
 // Ficha da cliente (admin e profissional). Estado num reducer e carregamento em
 // useFichaCliente; abas, listas e diálogos em features/clientes. Aqui só a composição.
-import { useEffect } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
@@ -29,7 +28,7 @@ import { LinhaDoTempo } from '@/features/linhaTempo/LinhaDoTempo';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
-import { abaInicial, type AbaFicha } from '@/features/clientes/fichaCliente';
+import type { AbaFicha } from '@/features/clientes/fichaCliente';
 import { useFichaCliente } from '@/features/clientes/useFichaCliente';
 import { InfoCliente } from '@/features/clientes/InfoCliente';
 import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@/features/clientes/ListasCliente';
@@ -56,26 +55,17 @@ export default function AdminDetalhesClientePage() {
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
   const [searchParams] = useSearchParams();
-  // Atalho vindo da agenda: ?tab=prontuario|termos&novo=1&ag=<agendamentoId>
-  const agParam = searchParams.get('ag') ?? '';
+  const agParam = searchParams.get('ag') ?? ''; // atalho da agenda: ?tab=...&novo=1&ag=<id>
   const autoNew = searchParams.get('novo') === '1';
   const { descontoMaximoPercentual } = useAppConfig();
 
   const { estado, dispatch, load, openPackage, handlePackagePayment, copy } = useFichaCliente({
     id,
     clinicaId: clinicaAtivaId,
-    abaInicial: abaInicial(searchParams.get('tab')),
+    abaDaUrl: searchParams.get('tab'),
+    buscaDaUrl: searchParams.toString(),
   });
   const { tab, loading, client, dados, actionAppt, evaluationDetail, productDetail, pacote, payPackage } = estado;
-
-  // Os atalhos do modal do agendamento (Nova ficha, Assinar termo, Nova sessão de
-  // fotos) navegam para esta mesma página com outro ?tab: a aba segue a URL, e
-  // não só a da primeira carga.
-  const tabDaUrl = searchParams.get('tab');
-  const busca = searchParams.toString();
-  useEffect(() => {
-    if (tabDaUrl) dispatch({ type: 'aba', tab: abaInicial(tabDaUrl) });
-  }, [tabDaUrl, busca, dispatch]);
 
   // Pacote: cobra o valor do contrato, não o preço atual do modelo (item 2.4).
   const packageAmount = (pkg: PacoteContratadoModel) => packageContractAmount(pkg);

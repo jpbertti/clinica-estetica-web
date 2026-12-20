@@ -16,20 +16,31 @@ import type { PaymentResult } from '@/components/dialogs/PaymentDialog';
 import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
-import { estadoInicialFicha, fichaReducer, type AbaFicha } from './fichaCliente';
+import { abaInicial, estadoInicialFicha, fichaReducer } from './fichaCliente';
 import { useEvento } from '@/hooks/useEvento';
 
 export function useFichaCliente({
   id,
   clinicaId,
-  abaInicial,
+  abaDaUrl,
+  buscaDaUrl = '',
 }: {
   id: string;
   clinicaId: string | null;
-  abaInicial: AbaFicha;
+  /** ?tab da URL. */
+  abaDaUrl: string | null;
+  /** A query inteira: muda a cada atalho, mesmo quando o ?tab é o mesmo. */
+  buscaDaUrl?: string;
 }) {
   const t = useT();
-  const [estado, dispatch] = useReducer(fichaReducer, abaInicial, estadoInicialFicha);
+  const [estado, dispatch] = useReducer(fichaReducer, abaInicial(abaDaUrl), estadoInicialFicha);
+
+  // Os atalhos do modal do agendamento (Nova ficha, Assinar termo, Nova sessão
+  // de fotos) navegam para esta mesma página com outro ?tab: a aba segue a URL,
+  // e não só a da primeira carga.
+  useEffect(() => {
+    if (abaDaUrl) dispatch({ type: 'aba', tab: abaInicial(abaDaUrl) });
+  }, [abaDaUrl, buscaDaUrl]);
 
   const load = useEvento(async () => {
     if (!id || !clinicaId) return;
