@@ -8,7 +8,8 @@ import { useT } from '@/i18n';
 import type { NavItem } from './types';
 
 /**
- * Foto do usuário no canto do topo (DESIGN.md › Navegação). Abre um menu curto com
+ * Foto (ou as iniciais) do usuário no canto do topo, numa pílula cinza com a
+ * setinha, sem o nome (DESIGN.md › Navegação). Abre um menu curto com
  * os atalhos da conta e "Sair", igual para todos os perfis. É o jeito de sair no
  * celular, onde não há menu lateral.
  */
@@ -39,13 +40,12 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
     <div className="relative" ref={ref}>
       <button type="button"
         onClick={() => setAberto((v) => !v)}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-bg"
+        className="flex h-9 items-center gap-1 rounded-full bg-bg pl-1 pr-2 transition-colors hover:bg-divider"
         aria-label={t('navegacao.contaMenu')}
         aria-haspopup="menu"
         aria-expanded={aberto}
       >
-        <Avatar src={userAvatarUrl} name={userNome} size={32} />
-        <span className="hidden max-w-[160px] truncate text-sm font-semibold text-ink lg:block">{userNome}</span>
+        <Avatar src={userAvatarUrl} name={userNome} size={28} duasLetras className="bg-ink-muted text-white" />
         <ChevronDown className={cn('h-4 w-4 text-ink-muted transition-transform duration-fast', aberto && 'rotate-180')} />
       </button>
 

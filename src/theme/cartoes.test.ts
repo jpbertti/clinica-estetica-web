@@ -48,7 +48,7 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
 
 /** Telas ainda no visual antigo. Só pode encolher. */
 const RAIO_AVULSO_PENDENTE: Record<string, number> = {
-  'components/common/LanguageSwitcher.tsx': 2,
+  'components/common/LanguageSwitcher.tsx': 1,
   'features/servicos/AvaliacoesTab.tsx': 1,
   'features/servicos/BuscaServicos.tsx': 1,
   'features/servicos/CartoesServicos.tsx': 2,
@@ -79,7 +79,7 @@ const RAIO_PEQUENO_PENDENTE: Record<string, number> = {
   'components/common/ClinicSwitcher.tsx': 1,
   'components/common/CookieConsentBanner.tsx': 2,
   'components/common/ErrorBoundary.tsx': 3,
-  'components/common/LanguageSwitcher.tsx': 2,
+  'components/common/LanguageSwitcher.tsx': 1,
   'components/common/Loading.tsx': 19,
   'components/dialogs/PaymentDialog.tsx': 5,
   'components/landing/nova/EncaixeDemo.tsx': 1,

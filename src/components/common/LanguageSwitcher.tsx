@@ -33,11 +33,12 @@ function FlagIcon({ lang, className, cover = false }: { lang: Lang; className?: 
 }
 
 /**
- * Seletor de idioma com bandeira + código (BR/EN) dentro do próprio botão.
+ * Seletor de idioma: pílula cinza com a bandeira redonda e a setinha, igual à
+ * pílula da conta no topo. O menu aberto mostra bandeira + código (BR/EN).
  * Dropdown custom (o <select> nativo não renderiza SVG). Aplica imediatamente
  * (persistido em localStorage) e atualiza o atributo lang do <html>.
  */
-export function LanguageSwitcher({ compact = false, round = false }: { compact?: boolean; round?: boolean }) {
+export function LanguageSwitcher({ round = false }: { round?: boolean }) {
   const lang = useI18n((s) => s.lang);
   const setLang = useI18n((s) => s.setLang);
   const t = useT();
@@ -107,14 +108,12 @@ export function LanguageSwitcher({ compact = false, round = false }: { compact?:
         title={t('comum.idioma')}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg border border-divider bg-bg-card font-semibold text-primary transition hover:bg-bg',
-          compact ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm',
-        )}
+        className="inline-flex h-9 items-center gap-1 rounded-full bg-bg pl-1 pr-2 transition-colors hover:bg-divider"
       >
-        <FlagIcon lang={lang} className="h-4 w-[22px] shrink-0 rounded-[2px] ring-1 ring-black/5" />
-        <span>{CODE[lang]}</span>
-        <ChevronDown className={cn('h-3.5 w-3.5 text-ink-muted transition-transform', open && 'rotate-180')} />
+        <span className="h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-black/5">
+          <FlagIcon lang={lang} cover className="h-full w-full" />
+        </span>
+        <ChevronDown className={cn('h-4 w-4 text-ink-muted transition-transform duration-fast', open && 'rotate-180')} />
       </button>
 
       {open && (
