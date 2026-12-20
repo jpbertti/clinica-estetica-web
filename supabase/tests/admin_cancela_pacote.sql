@@ -102,7 +102,7 @@ END $$;
 SELECT pg_temp.contrato('k1');
 SELECT pg_temp.sessao('k1s1', pg_temp.id('k1'), 1, 'concluido', -10);
 SELECT pg_temp.sessao('k1s2', pg_temp.id('k1'), 2, 'confirmado', 5);
-SELECT pg_temp.sessao('k1s3', pg_temp.id('k1'), 3, 'reservado', 10);
+SELECT pg_temp.sessao('k1s3', pg_temp.id('k1'), 3, 'pendente', 10);
 -- Os que têm pagamento registrado, um por forma.
 SELECT pg_temp.contrato('kpago');
 UPDATE public.pacotes_contratados SET pago = true WHERE id = pg_temp.id('kpago');
