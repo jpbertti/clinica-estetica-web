@@ -110,13 +110,19 @@ describe('AgendaTelaCheia', () => {
     expect(screen.queryByText('18:00')).toBeNull();
   });
 
-  it('cartão completo, igual ao da grade: hora, status, serviço e cliente', () => {
-    abrir(agendaFalsa());
+  it('cartão igual ao da grade de todos: hora, status, serviço e pacote', () => {
+    const a = { ...appt('a1', 'p1', 9, 'Limpeza de pele'), pacoteNome: 'Pacote Facial', sessaoNumero: 2 };
+    abrir(agendaFalsa({ appointments: [a] }));
     const coluna = document.querySelectorAll('[data-coluna-tela-cheia]')[0] as HTMLElement;
-    expect(within(coluna).getByText('09:00–10:00')).toBeInTheDocument();
+    expect(within(coluna).getByText(/09:00–10:00/)).toBeInTheDocument();
     expect(within(coluna).getByText('Confirmado')).toBeInTheDocument();
     expect(within(coluna).getByText('Limpeza de pele')).toBeInTheDocument();
-    expect(within(coluna).getByText('Mariana Souza')).toBeInTheDocument();
+    expect(within(coluna).getByText('Pacote Facial · Sessão 2')).toBeInTheDocument();
+  });
+
+  it('uma profissional só: o cartão mostra também a cliente, como na grade dela', () => {
+    abrir(agendaFalsa({ todos: false, selectedProfId: 'p1', appointments: [appt('a1', 'p1', 9, 'Limpeza de pele')] }), false);
+    expect(screen.getByText('Mariana Souza')).toBeInTheDocument();
   });
 
   it('o menu de ações do cartão abre como na grade', async () => {
