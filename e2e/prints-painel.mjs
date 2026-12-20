@@ -442,6 +442,39 @@ try {
   console.log(`orçamentos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Links de pagamento (item 14.3): um aberto da Mariana (produto e valor livre),
+// um pago por uma pessoa sem cadastro (confirmado direto pela função do banco,
+// como o webhook faria) e um cancelado. Criados como a admin.
+let linkAberto = '';
+let tokenLink = '';
+let linkPago = '';
+let tokenLinkPago = '';
+try {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  const comoAdm = `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(adm)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
+  const ultima = (saida) => saida.split('\n').filter(Boolean).pop();
+  const [, p0] = servicos[0].split('|');
+  const produto = sql(`SELECT id FROM public.produtos WHERE clinica_id = ${lit(clinica)} AND ativo ORDER BY criado_em DESC LIMIT 1`);
+  const criar = (args) => JSON.parse(ultima(sql(`${comoAdm} SELECT public.criar_cobranca_avulsa(${args});`)));
+  const comProduto = produto ? [{ tipo: 'produto', id: produto, quantidade: 2 }] : [];
+  const aberto = criar(`p_clinica => ${lit(clinica)}, p_cliente => ${lit(cliente)}, p_profissional => ${lit(p0)},
+      p_itens => ${lit(JSON.stringify([...comProduto, { tipo: 'livre', nome: 'Taxa de avaliação', valor_unitario: 50 }]))}::jsonb,
+      p_parcelas_max => 3, p_observacoes => 'O protetor fica separado para você retirar na recepção.'`);
+  [linkAberto, tokenLink] = [aberto.id, aberto.token];
+  const pago = criar(`p_clinica => ${lit(clinica)}, p_nome => 'Joana Exemplo', p_telefone => '11955554444',
+      p_itens => ${lit(JSON.stringify([...comProduto, { tipo: 'livre', nome: 'Consulta de retorno', valor_unitario: 120 }]))}::jsonb`);
+  [linkPago, tokenLinkPago] = [pago.id, pago.token];
+  const tx = sql(`INSERT INTO public.pagamentos_transacoes (clinica_id, cobranca_avulsa_id, gateway_payment_id, metodo, tipo, valor, status)
+     SELECT c.clinica_id, c.id, 'pay_prints_' || c.id, 'pix', 'total', c.total, 'pendente'
+       FROM public.cobrancas_avulsas c WHERE c.id = ${lit(linkPago)} RETURNING id`);
+  sql(`SELECT public.fn_pagamento_confirmar(${lit(tx)});`);
+  const cancelado = criar(`p_clinica => ${lit(clinica)}, p_nome => 'Rita Exemplo',
+      p_itens => ${lit(JSON.stringify([{ tipo: 'livre', nome: 'Sinal de reserva', valor_unitario: 80 }]))}::jsonb`);
+  sql(`${comoAdm} SELECT public.cancelar_cobranca_avulsa(${lit(cancelado.id)});`);
+} catch (e) {
+  console.log(`links de pagamento pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Fotos antes e depois da Mariana (item 11.3, PR C: linha do tempo e comparar).
 // As "fotos" são gradientes com um rótulo, desenhados aqui: nada de pessoa real.
 let temFotos = false;
@@ -607,6 +640,16 @@ const ADMIN = [
     : []),
   ...(orcPagar ? [['admin-orcamento-aguardando', `/admin/orcamentos/${orcPagar}`]] : []),
   ...(orcPagoTotal ? [['admin-orcamento-pago-online', `/admin/orcamentos/${orcPagoTotal}`]] : []),
+  ['admin-links-pagamento', '/admin/links-pagamento'],
+  ['admin-links-pagamento-pagos', '/admin/links-pagamento?aba=pagos'],
+  ['admin-link-novo', '/admin/links-pagamento/novo'],
+  ['admin-link-novo-avulsa', '/admin/links-pagamento/novo', async (page) => {
+    await page.getByRole('tab', { name: 'Outra pessoa' }).click();
+    await page.getByRole('button', { name: 'Valor livre' }).click();
+  }],
+  ...(linkAberto ? [['admin-link-aberto', `/admin/links-pagamento/${linkAberto}`]] : []),
+  ...(linkPago ? [['admin-link-pago', `/admin/links-pagamento/${linkPago}`]] : []),
+  ...(linkAberto ? [['admin-cliente-links', `/admin/clientes/${cliente}?tab=links`]] : []),
   ...(orcPagoTotal
     ? [['admin-orcamento-entregar-pago', `/admin/orcamentos/${orcPagoTotal}`, (page) => page.getByRole('button', { name: 'Entregar', exact: true }).click()]]
     : []),
@@ -748,6 +791,9 @@ const PUBLICO = [
   ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
   ...(tokenOrcamento ? [['publico-orcamento', `/orcamento/${tokenOrcamento}`]] : []),
   ...(tokenPagar ? [['publico-orcamento-pagar', `/orcamento/${tokenPagar}`]] : []),
+  ...(tokenLink ? [['publico-link-pagar', `/pagar/${tokenLink}`]] : []),
+  ...(tokenLink ? [['publico-link-cartao', `/pagar/${tokenLink}`, (page) => page.getByRole('tab', { name: 'Cartão' }).click()]] : []),
+  ...(tokenLinkPago ? [['publico-link-pago', `/pagar/${tokenLinkPago}`]] : []),
   ...(tokenOrcamento
     ? [['publico-orcamento-aprovar', `/orcamento/${tokenOrcamento}`, (page) => page.getByRole('button', { name: 'Aprovar', exact: true }).click()]]
     : []),

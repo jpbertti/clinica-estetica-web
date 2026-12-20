@@ -16,6 +16,7 @@ import {
   MapPin,
   Phone,
   ReceiptText,
+  Link2,
   RotateCcw,
   Sparkles,
   UserPlus,
@@ -62,6 +63,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'novo_profissional': return <Construction className={className} />;
     case 'retorno': return <RotateCcw className={className} />;
     case 'orcamento': return <ReceiptText className={className} />;
+    case 'link_pagamento': return <Link2 className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -86,6 +88,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'no_show': return t('notificacoesUsuario.cat.noShow');
     case 'retorno': return t('notificacoesUsuario.cat.retorno');
     case 'orcamento': return t('notificacoesUsuario.cat.orcamento');
+    case 'link_pagamento': return t('notificacoesUsuario.cat.linkPagamento');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -294,12 +297,23 @@ export function linkOrcamentoDaNotificacao(n: NotificationModel, pathname: strin
   return null;
 }
 
+/** Link de pagamento pago: a equipe abre a página do link na área dela. */
+export function linkCobrancaDaNotificacao(n: NotificationModel, pathname: string): string | null {
+  if (n.tipo !== 'link_pagamento') return null;
+  const id = n.metadata?.cobrancaId;
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (pathname.startsWith('/admin')) return `/admin/links-pagamento/${id}`;
+  if (pathname.startsWith('/profissional')) return `/profissional/links-pagamento/${id}`;
+  return null;
+}
+
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const link = n.tipo === 'retorno' ? linkDaNotificacao(n) : null;
   const linkOrcamento = linkOrcamentoDaNotificacao(n, pathname);
+  const linkCobranca = linkCobrancaDaNotificacao(n, pathname);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -386,6 +400,19 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {t('notificacoesUsuario.verOrcamento')}
+              </Button>
+            )}
+
+            {/* Link de pagamento pago: abre o link (produtos a entregar, valor a devolver). */}
+            {linkCobranca && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkCobranca);
+                }}
+              >
+                {t('notificacoesUsuario.verLinkPagamento')}
               </Button>
             )}
 

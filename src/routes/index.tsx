@@ -124,6 +124,7 @@ export const router = createBrowserRouter([
   { path: '/retorno/parar/:token', element: guardedLazy(() => import('@/pages/publico/RetornoPararPage')) },
   // Orçamento pelo link (aprovar ou recusar sem login)
   { path: '/orcamento/:token', element: guardedLazy(() => import('@/pages/publico/OrcamentoPublicoPage')) },
+  { path: '/pagar/:token', element: guardedLazy(() => import('@/pages/publico/PagarLinkPage')) },
 
   // ============ Cliente — sob /c/:slug ============
   {
@@ -189,6 +190,9 @@ export const router = createBrowserRouter([
       { path: '/admin/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
       { path: '/admin/orcamentos/:id', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoPage')) },
       { path: '/admin/orcamentos/:id/editar', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
+      { path: '/admin/links-pagamento', element: lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinksPagamentoPage')) },
+      { path: '/admin/links-pagamento/novo', element: lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinkPagamentoFormPage')) },
+      { path: '/admin/links-pagamento/:id', element: lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinkPagamentoPage')) },
       { path: '/admin/lista-espera', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage')) },
       { path: '/admin/lembretes', element: lazyPage(() => import('@/pages/admin/lembretes/AdminLembretesPage')) },
       { path: '/admin/servicos', element: lazyPage(() => import('@/pages/admin/servicos/AdminServicosPage')) },
@@ -263,6 +267,10 @@ export const router = createBrowserRouter([
       { path: '/profissional/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
       { path: '/profissional/orcamentos/:id', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoPage')) },
       { path: '/profissional/orcamentos/:id/editar', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
+      // Links de pagamento: só com Financeiro (o banco confere de novo).
+      { path: '/profissional/links-pagamento', element: <PermissaoGuard perm="financeiro">{lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinksPagamentoPage'))}</PermissaoGuard> },
+      { path: '/profissional/links-pagamento/novo', element: <PermissaoGuard perm="financeiro">{lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinkPagamentoFormPage'))}</PermissaoGuard> },
+      { path: '/profissional/links-pagamento/:id', element: lazyPage(() => import('@/pages/admin/linksPagamento/AdminLinkPagamentoPage')) },
       { path: '/profissional/lista-espera', element: <PermissaoGuard perm="lista_espera">{lazyPage(() => import('@/pages/admin/agendamentos/AdminListaEsperaPage'))}</PermissaoGuard> },
       { path: '/profissional/produtos', element: <PermissaoGuard perm="vender_produtos">{lazyPage(() => import('@/pages/admin/produtos/AdminProdutosPage'))}</PermissaoGuard> },
       { path: '/profissional/novo-agendamento', element: lazyPage(() => import('@/pages/profissional/agenda/ProfissionalNovoAgendamentoPage')) },

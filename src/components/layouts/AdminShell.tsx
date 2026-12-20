@@ -7,6 +7,7 @@ import {
   CreditCard,
   DollarSign,
   Hourglass,
+  Link2,
   LayoutDashboard,
   Package,
   Settings,
@@ -35,6 +36,7 @@ const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', 
 const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: Users };
 const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: RotateCcw };
 const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: ReceiptText };
+const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: Link2 };
 const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
 const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: Receipt };
 const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
@@ -46,6 +48,7 @@ const MAIS: NavItem[] = [
   { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
   RETORNOS,
   ORCAMENTOS,
+  LINKS,
   { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   FINANCEIRO,
@@ -66,6 +69,7 @@ const MENU: NavItem[] = [
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   CAIXA,
+  LINKS,
   FINANCEIRO,
   { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
   { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },

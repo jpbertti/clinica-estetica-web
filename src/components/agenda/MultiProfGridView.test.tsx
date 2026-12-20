@@ -2,6 +2,10 @@
 // igual (com um mínimo, rolando de lado quando são muitas).
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+// O menu Ações lê a permissão do store de login, que carrega o Supabase.
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
+
 import { MultiProfGridView } from './AgendaViews';
 
 describe('grade de todos os profissionais', () => {

@@ -1075,6 +1075,220 @@ export type Database = {
           },
         ]
       }
+      cobranca_avulsa_itens: {
+        Row: {
+          agendamento_id: string | null
+          clinica_id: string
+          cobranca_id: string
+          entregue_em: string | null
+          entregue_por: string | null
+          id: string
+          nome: string
+          ordem: number
+          produto_id: string | null
+          quantidade: number
+          tipo: string
+          valor_pago: number
+          valor_total: number
+          valor_unitario: number
+          venda_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id?: string | null
+          clinica_id: string
+          cobranca_id: string
+          entregue_em?: string | null
+          entregue_por?: string | null
+          id?: string
+          nome: string
+          ordem?: number
+          produto_id?: string | null
+          quantidade?: number
+          tipo: string
+          valor_pago?: number
+          valor_total: number
+          valor_unitario: number
+          venda_id?: string | null
+        }
+        Update: {
+          agendamento_id?: string | null
+          clinica_id?: string
+          cobranca_id?: string
+          entregue_em?: string | null
+          entregue_por?: string | null
+          id?: string
+          nome?: string
+          ordem?: number
+          produto_id?: string | null
+          quantidade?: number
+          tipo?: string
+          valor_pago?: number
+          valor_total?: number
+          valor_unitario?: number
+          venda_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cobranca_avulsa_itens_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobranca_avulsa_itens_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobranca_avulsa_itens_cobranca_id_fkey"
+            columns: ["cobranca_id"]
+            isOneToOne: false
+            referencedRelation: "cobrancas_avulsas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobranca_avulsa_itens_entregue_por_fkey"
+            columns: ["entregue_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobranca_avulsa_itens_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobranca_avulsa_itens_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "vendas_produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cobrancas_avulsas: {
+        Row: {
+          aceita_cartao: boolean
+          aceita_pix: boolean
+          atualizado_em: string
+          cancelado_em: string | null
+          cancelado_por: string | null
+          cliente_id: string | null
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          id: string
+          nome: string
+          observacoes: string | null
+          pago_em: string | null
+          parcelas_max: number
+          profissional_id: string | null
+          status: string
+          telefone: string | null
+          token: string
+          total: number
+          transacao_id: string | null
+          validade: string
+        }
+        ComputedFields: never
+        Insert: {
+          aceita_cartao?: boolean
+          aceita_pix?: boolean
+          atualizado_em?: string
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          cliente_id?: string | null
+          clinica_id: string
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome: string
+          observacoes?: string | null
+          pago_em?: string | null
+          parcelas_max?: number
+          profissional_id?: string | null
+          status?: string
+          telefone?: string | null
+          token?: string
+          total: number
+          transacao_id?: string | null
+          validade: string
+        }
+        Update: {
+          aceita_cartao?: boolean
+          aceita_pix?: boolean
+          atualizado_em?: string
+          cancelado_em?: string | null
+          cancelado_por?: string | null
+          cliente_id?: string | null
+          clinica_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome?: string
+          observacoes?: string | null
+          pago_em?: string | null
+          parcelas_max?: number
+          profissional_id?: string | null
+          status?: string
+          telefone?: string | null
+          token?: string
+          total?: number
+          transacao_id?: string | null
+          validade?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cobrancas_avulsas_cancelado_por_fkey"
+            columns: ["cancelado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobrancas_avulsas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobrancas_avulsas_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobrancas_avulsas_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobrancas_avulsas_profissional_id_fkey"
+            columns: ["profissional_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobrancas_avulsas_transacao_id_fkey"
+            columns: ["transacao_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos_transacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       configuracoes_clinica: {
         Row: {
           atualizado_em: string
@@ -3411,6 +3625,7 @@ export type Database = {
       pagamentos_transacoes: {
         Row: {
           aplicacao: Json | null
+          cobranca_avulsa_id: string | null
           orcamento_id: string | null
           agendamento_id: string | null
           pacote_contratado_id: string | null
@@ -3435,6 +3650,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aplicacao?: Json | null
+          cobranca_avulsa_id?: string | null
           orcamento_id?: string | null
           agendamento_id?: string | null
           pacote_contratado_id?: string | null
@@ -3458,6 +3674,7 @@ export type Database = {
         }
         Update: {
           aplicacao?: Json | null
+          cobranca_avulsa_id?: string | null
           orcamento_id?: string | null
           agendamento_id?: string | null
           pacote_contratado_id?: string | null
@@ -5009,6 +5226,25 @@ export type Database = {
         }[]
       }
       cancelar_orcamento: { Args: { p_id: string }; Returns: undefined }
+      cancelar_cobranca_avulsa: { Args: { p_id: string }; Returns: undefined }
+      cobranca_por_token: { Args: { p_token: string }; Returns: Json }
+      criar_cobranca_avulsa: {
+        Args: {
+          p_aceita_cartao?: boolean
+          p_aceita_pix?: boolean
+          p_cliente?: string | null
+          p_clinica: string
+          p_itens?: Json
+          p_nome?: string | null
+          p_observacoes?: string | null
+          p_parcelas_max?: number
+          p_profissional?: string | null
+          p_telefone?: string | null
+          p_validade?: string | null
+        }
+        Returns: Json
+      }
+      entregar_produto_cobranca: { Args: { p_item: string }; Returns: string }
       duplicar_orcamento: { Args: { p_id: string }; Returns: string }
       entregar_produto_orcamento: {
         Args: { p_forma: string; p_item: string; p_parcelas?: number }

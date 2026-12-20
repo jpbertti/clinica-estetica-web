@@ -294,6 +294,11 @@ export function useAcoesAgenda({
       case 'ver_cliente':
         navigate(`${fichas}/${appt.clienteId}`);
         break;
+      case 'link_pagamento':
+        navigate(`${fichas.replace(/\/clientes$/, '')}/links-pagamento/novo?cliente=${appt.clienteId}&agendamento=${appt.id}`, {
+          state: { clienteNome: appt.clienteNome ?? '' },
+        });
+        break;
       case 'evolucao':
         navigate(`${fichas}/${appt.clienteId}/evolucao/${appt.id}`);
         break;
