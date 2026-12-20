@@ -132,9 +132,15 @@ async function cadastroDeClinica(page) {
   await page.waitForURL(/\/admin/, { timeout: 30_000 });
   assert.equal(sql(`SELECT email_confirmed_at IS NOT NULL FROM auth.users WHERE email = ${lit(email)}`), 't', 'o link não confirmou o e-mail');
 
-  // Depois de confirmar, a senha escolhida no cadastro entra.
+  // Depois de confirmar, a senha escolhida no cadastro entra. Limpa a sessão
+  // fora do app (num arquivo estático do mesmo site): com o app aberto, ele podia
+  // regravar a sessão logo depois da limpeza e o /login voltava para o /admin.
+  await page.goto(`${BASE}/manifest.webmanifest`);
   await page.context().clearCookies();
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   await entrar(page, email);
   await page.waitForURL(/\/admin/, { timeout: 30_000 });
 }

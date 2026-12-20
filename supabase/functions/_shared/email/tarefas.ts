@@ -12,7 +12,10 @@
 //     profissional ou admin na equipe; leva o link de criar a senha. Quem entrou sozinha e agendou ('proprio') já
 //     recebeu a do Lembrê e a confirmação.
 //   agendamento_confirmado: trigger em agendamentos, quando o status vira
-//     'confirmado' num horário futuro.
+//     'confirmado' num horário futuro, sem troca de horário.
+//   agendamento_reagendado: trigger em agendamentos, quando o horário muda
+//     (pela clínica ou pela cliente) num agendamento em aberto; leva a data
+//     anterior, que o trigger manda (o banco já não a tem).
 //   trial_acabando: cron diário; avisa nos dias de DIAS_AVISO_TRIAL antes do
 //     fim do teste, só quem ainda não escolheu plano.
 //   retorno_cliente: fn_retorno_enviar (aviso automático do retorno ou a
@@ -34,6 +37,7 @@ export const TAREFAS = [
   'boas_vindas_cliente',
   'convite_equipe',
   'agendamento_confirmado',
+  'agendamento_reagendado',
   'trial_acabando',
   'retorno_cliente',
   'orcamento_enviado',
@@ -204,6 +208,58 @@ export async function pedidoConfirmacao(
     },
     // Remarcou e confirmou de novo: outro horário, outro e-mail.
     chave: `confirmacao:${ag.id}:${inicio}`,
+    ...(emailValido(clinica.emailContato) ? { responderPara: clinica.emailContato } : {}),
+  };
+}
+
+/** Status em que o agendamento ainda vai acontecer. */
+const STATUS_EM_ABERTO = ['reservado', 'pendente', 'confirmado'];
+
+/**
+ * Reagendamento: a data anterior (do trigger) e a nova. null se o agendamento
+ * não está em aberto, o horário novo já passou, a data anterior não vale ou
+ * falta e-mail.
+ */
+export async function pedidoReagendamento(
+  svc: SupabaseClient,
+  agendamentoId: string,
+  anteriorEm: string,
+  agora: Date,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const anterior = Date.parse(anteriorEm);
+  if (!Number.isFinite(anterior)) return null;
+  const { data: ag } = await svc
+    .from('agendamentos')
+    .select('id, clinica_id, cliente_id, profissional_id, servico_id, data_hora, status')
+    .eq('id', agendamentoId)
+    .maybeSingle();
+  if (!ag || !STATUS_EM_ABERTO.includes(ag.status)) return null;
+  const inicio = Date.parse(ag.data_hora);
+  if (!(inicio > agora.getTime()) || inicio === anterior) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', ag.cliente_id).maybeSingle();
+  if (!cliente?.email) return null;
+  const clinica = await clinicaParaEmail(svc, ag.clinica_id);
+  if (!clinica) return null;
+  const { data: servico } = await svc.from('servicos').select('nome').eq('id', ag.servico_id).maybeSingle();
+  const { data: prof } = await svc.from('perfis').select('nome_completo').eq('id', ag.profissional_id).maybeSingle();
+
+  return {
+    para: cliente.email,
+    modelo: 'agendamento_reagendado',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: clinica.nome,
+      servico: servico?.nome ?? 'Atendimento',
+      ...(prof?.nome_completo ? { profissional: prof.nome_completo } : {}),
+      anterior: new Date(anterior).toISOString(),
+      inicio: new Date(inicio).toISOString(),
+      ...(clinica.endereco ? { endereco: clinica.endereco } : {}),
+      linkAgendamentos: linkApp('/agenda'),
+    },
+    // Cada horário novo, um e-mail.
+    chave: `reagendamento:${ag.id}:${inicio}`,
     ...(emailValido(clinica.emailContato) ? { responderPara: clinica.emailContato } : {}),
   };
 }

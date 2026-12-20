@@ -42,6 +42,16 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     endereco: 'Rua das Flores, 10',
     linkAgendamentos: 'https://lembre.app.br/meus-agendamentos',
   },
+  agendamento_reagendado: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    servico: 'Limpeza de pele',
+    profissional: 'Júlia',
+    anterior: '2026-12-15T17:30:00Z', // terça 14h30 em São Paulo
+    inicio: '2026-12-18T13:00:00Z', // sexta 10h00
+    endereco: 'Rua das Flores, 10',
+    linkAgendamentos: 'https://lembre.app.br/agenda',
+  },
   recibo: {
     nomeCliente: 'Carla',
     clinica: 'Espaço Bella',
@@ -148,6 +158,17 @@ describe('modelos de e-mail', () => {
     );
     // Vale para a confirmação da clínica e para a da própria cliente.
     expect(email.texto).toContain('Olá, Carla! O seu agendamento está confirmado.');
+  });
+
+  it('reagendamento: assunto com a nova data, a data anterior e a nova no corpo', () => {
+    const email = montarEmail('agendamento_reagendado', EXEMPLOS.agendamento_reagendado);
+    expect(email.assunto).toBe('Reagendamento realizado: Limpeza de pele em 18/12');
+    expect(email.texto).toContain('Reagendamento realizado com sucesso');
+    expect(email.texto).toContain('Olá, Carla! O seu agendamento foi reagendado.');
+    expect(email.texto).toContain(
+      'Serviço: Limpeza de pele\nData anterior: terça-feira, 15/12/2026 às 14:30\nNova data: sexta-feira, 18/12/2026 às 10:00\nClínica: Espaço Bella\nProfissional: Júlia\nEndereço: Rua das Flores, 10',
+    );
+    expect(email.texto).toContain('Ver meus agendamentos: https://lembre.app.br/agenda');
   });
 
   it('boas-vindas ao Lembrê: a conta que a cliente criou sozinha fala do sistema, não de uma clínica', () => {
@@ -278,6 +299,7 @@ describe('modelos de e-mail', () => {
       'boas_vindas_conta',
       'boas_vindas_cliente',
       'agendamento_confirmado',
+      'agendamento_reagendado',
       'recibo',
       'retorno_procedimento',
       'sentimos_sua_falta',
