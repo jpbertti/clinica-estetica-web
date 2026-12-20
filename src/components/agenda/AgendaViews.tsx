@@ -46,6 +46,7 @@ import { capitalizar, moeda, horaMin } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
+import { posicaoDoMenu, type PosicaoMenu } from './posicaoMenu';
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -137,21 +138,14 @@ export function ActionMenu({
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const [pos, setPos] = useState<PosicaoMenu | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const update = () => {
       const r = btnRef.current?.getBoundingClientRect();
       if (!r) return;
-      const right = Math.max(8, window.innerWidth - r.right);
-      const spaceBelow = window.innerHeight - r.bottom;
-      // Abre para cima quando há pouco espaço abaixo (evita sair da tela).
-      if (spaceBelow < 340 && r.top > spaceBelow) {
-        setPos({ bottom: window.innerHeight - r.top + 4, right });
-      } else {
-        setPos({ top: r.bottom + 4, right });
-      }
+      setPos(posicaoDoMenu(r, { largura: window.innerWidth, altura: window.innerHeight }));
     };
     update();
     const onDoc = (e: MouseEvent) => {
@@ -191,8 +185,9 @@ export function ActionMenu({
       {open && pos && createPortal(
         <div
           ref={menuRef}
-          style={{ top: pos.top, bottom: pos.bottom, right: pos.right }}
-          className="fixed z-50 max-h-[80dvh] w-56 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
+          style={{ top: pos.top, bottom: pos.bottom, right: pos.right, maxHeight: pos.maxAltura }}
+          // Acima de modais, barras e do aviso de cookies (z-[60]); só o guia fica por cima.
+          className="fixed z-[65] w-56 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
         >
           {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
           <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
@@ -681,7 +676,7 @@ export function MultiProfGridView({
             const lunchSlot = lunchSlotOf(lunchByProf[col.id] ?? null, hourHeight, startHour);
             const blocks = blocksByProf[col.id] ?? [];
             return (
-              <div key={col.id} className="w-[150px] flex-shrink-0 border-r border-divider/60 md:w-[185px]">
+              <div key={col.id} data-coluna-prof className="min-w-[150px] flex-1 basis-0 border-r border-divider/60 md:min-w-[185px]">
                 {/* Cabeçalho do profissional */}
                 <div
                   className="flex h-14 items-center gap-2 border-b border-divider px-2"

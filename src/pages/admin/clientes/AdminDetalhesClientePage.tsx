@@ -28,7 +28,7 @@ import { LinhaDoTempo } from '@/features/linhaTempo/LinhaDoTempo';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
-import { abaInicial, type AbaFicha } from '@/features/clientes/fichaCliente';
+import type { AbaFicha } from '@/features/clientes/fichaCliente';
 import { useFichaCliente } from '@/features/clientes/useFichaCliente';
 import { InfoCliente } from '@/features/clientes/InfoCliente';
 import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@/features/clientes/ListasCliente';
@@ -55,15 +55,15 @@ export default function AdminDetalhesClientePage() {
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
   const [searchParams] = useSearchParams();
-  // Atalho vindo da agenda: ?tab=prontuario|termos&novo=1&ag=<agendamentoId>
-  const agParam = searchParams.get('ag') ?? '';
+  const agParam = searchParams.get('ag') ?? ''; // atalho da agenda: ?tab=...&novo=1&ag=<id>
   const autoNew = searchParams.get('novo') === '1';
   const { descontoMaximoPercentual } = useAppConfig();
 
   const { estado, dispatch, load, openPackage, handlePackagePayment, copy } = useFichaCliente({
     id,
     clinicaId: clinicaAtivaId,
-    abaInicial: abaInicial(searchParams.get('tab')),
+    abaDaUrl: searchParams.get('tab'),
+    buscaDaUrl: searchParams.toString(),
   });
   const { tab, loading, client, dados, actionAppt, evaluationDetail, productDetail, pacote, payPackage } = estado;
 
