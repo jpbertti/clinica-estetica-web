@@ -110,9 +110,19 @@ describe('AgendaTelaCheia', () => {
     expect(screen.queryByText('18:00')).toBeNull();
   });
 
-  it('tocar no cartão abre o menu de ações do atendimento', async () => {
+  it('cartão completo, igual ao da grade: hora, status, serviço e cliente', () => {
+    abrir(agendaFalsa());
+    const coluna = document.querySelectorAll('[data-coluna-tela-cheia]')[0] as HTMLElement;
+    expect(within(coluna).getByText('09:00–10:00')).toBeInTheDocument();
+    expect(within(coluna).getByText('Confirmado')).toBeInTheDocument();
+    expect(within(coluna).getByText('Limpeza de pele')).toBeInTheDocument();
+    expect(within(coluna).getByText('Mariana Souza')).toBeInTheDocument();
+  });
+
+  it('o menu de ações do cartão abre como na grade', async () => {
     const { user, onAction } = abrir(agendaFalsa());
-    await user.click(screen.getByRole('button', { name: /Ações: 09:00 Limpeza de pele/ }));
+    const coluna = document.querySelectorAll('[data-coluna-tela-cheia]')[0] as HTMLElement;
+    await user.click(within(coluna).getByRole('button', { name: 'Ações' }));
     await user.click(screen.getByRole('button', { name: 'Reagendar' }));
     expect(onAction).toHaveBeenCalledWith('alterar', expect.objectContaining({ id: 'a1' }));
   });

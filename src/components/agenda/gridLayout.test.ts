@@ -2,7 +2,7 @@
 // tamanho do cartão conforme a altura que sobra para ele.
 import { describe, expect, it } from 'vitest';
 import type { AppointmentModel } from '@/types/models';
-import { alturaDaHora, faixaDeHoras, placeAppointments, tamanhoDoCartao } from './gridLayout';
+import { ALTURA_CARTAO, HORA_VAZIA, alturaDaHora, eixoDasHoras, faixaDeHoras, placeAppointments, posicionarNoEixo } from './gridLayout';
 
 const appt = (id: string, h: number, m: number, dur = 60) =>
   ({ id, dataHora: new Date(2026, 11, 21, h, m).toISOString(), servicoDuracao: dur }) as AppointmentModel;
@@ -53,14 +53,58 @@ describe('placeAppointments com altura mínima', () => {
   });
 });
 
-describe('tamanhoDoCartao', () => {
-  it('cartão baixo mostra uma linha só', () => {
-    expect(tamanhoDoCartao(25)).toBe('linha');
+describe('eixoDasHoras (tela cheia)', () => {
+  it('com espaço para todas as horas no tamanho do cartão, divide por igual', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 4 * ALTURA_CARTAO + 40);
+    expect(e.alturas).toEqual([ALTURA_CARTAO + 10, ALTURA_CARTAO + 10, ALTURA_CARTAO + 10, ALTURA_CARTAO + 10]);
+    expect(e.rola).toBe(false);
   });
-  it('cartão médio mostra hora e serviço em duas linhas', () => {
-    expect(tamanhoDoCartao(40)).toBe('duas');
+
+  it('sem espaço: hora vazia encolhe e hora com atendimento tem o cartão inteiro', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
+    expect(e.alturas[0]).toBe(HORA_VAZIA);
+    expect(e.alturas[1]).toBe(Math.max(ALTURA_CARTAO, 300 - 3 * HORA_VAZIA));
+    expect(e.alturas[2]).toBe(HORA_VAZIA);
   });
-  it('cartão alto mostra também a cliente', () => {
-    expect(tamanhoDoCartao(60)).toBe('cheio');
+
+  it('atendimento curto no meio da hora ocupa também a hora seguinte (o cartão inteiro cabe)', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 30, 30)], 200);
+    expect(e.alturas[1]).toBeGreaterThanOrEqual(ALTURA_CARTAO);
+    expect(e.alturas[2]).toBeGreaterThanOrEqual(ALTURA_CARTAO);
+    expect(e.alturas[3]).toBe(HORA_VAZIA);
+  });
+
+  it('rola só quando a soma passa da altura da tela', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 8, 0), appt('b', 9, 0), appt('c', 10, 0), appt('d', 11, 0)], 300);
+    expect(e.total).toBe(4 * ALTURA_CARTAO);
+    expect(e.rola).toBe(true);
+  });
+
+  it('y() acompanha as alturas de cada hora', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
+    expect(e.y(new Date(2026, 11, 21, 9, 0))).toBe(HORA_VAZIA);
+    expect(e.y(new Date(2026, 11, 21, 9, 30))).toBe(HORA_VAZIA + e.alturas[1] / 2);
+  });
+});
+
+describe('posicionarNoEixo', () => {
+  it('cartão com a altura mínima do cartão completo', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0, 30)], 300);
+    const [c] = posicionarNoEixo([appt('a', 9, 0, 30)], e);
+    expect(c.top).toBe(e.y(new Date(2026, 11, 21, 9, 0)));
+    expect(c.height).toBeGreaterThanOrEqual(ALTURA_CARTAO);
+  });
+
+  it('dois seguidos de 30 min não se cobrem: ficam lado a lado', () => {
+    const lista = [appt('a', 9, 0, 30), appt('b', 9, 30, 30)];
+    const e = eixoDasHoras(8, 12, lista, 300);
+    const [a, b] = posicionarNoEixo(lista, e);
+    expect(a.widthPct).toBe(50);
+    expect(b.leftPct).toBe(50);
+  });
+
+  it('sozinho ocupa a largura toda', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
+    expect(posicionarNoEixo([appt('a', 9, 0)], e)[0].widthPct).toBe(100);
   });
 });
