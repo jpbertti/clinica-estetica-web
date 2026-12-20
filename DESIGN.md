@@ -443,7 +443,7 @@ O `CookieConsentBanner` aparece até a pessoa aceitar ou recusar os cookies de a
 
 O app tem só dois jeitos de avisar ou perguntar.
 
-**Aviso rápido** — `toast.success(…)`, `toast.error(…)`, `toast(…)` (informação) e `toast.loading(…)` do `react-hot-toast`. O visual vem do `AppToaster` (`components/feedback/AppToaster.tsx`), montado uma vez no `main.tsx`: cartão branco no topo e no centro, círculo de cor (verde, vermelho, dourado, girando) e X para fechar. Sucesso fica 3 s, informação 3,5 s e erro 5 s. Não monte aviso próprio na tela.
+**Aviso rápido** — `toast.success(…)`, `toast.error(…)`, `toast(…)` (informação) e `toast.loading(…)` do `react-hot-toast`. O visual vem do `AppToaster` (`components/feedback/AppToaster.tsx`), montado uma vez no `main.tsx`: cartão branco no topo e no centro, círculo de cor (verde, vermelho, dourado, girando) e X para fechar. Embaixo, uma barra fina na cor do aviso esvazia no tempo que falta para ele sumir (para com o mouse em cima; o "carregando" não tem barra). A barra anda até com "reduzir movimento" ligado, porque marca tempo. Sucesso fica 3 s, informação 3,5 s e erro 5 s. Não monte aviso próprio na tela.
 
 **Confirmação** — `<ConfirmDialog>` (`components/dialogs/ConfirmDialog.tsx`), ou `await confirmar({…})` quando a pergunta nasce dentro de uma função. Modal pequeno: ícone em círculo, título em forma de pergunta, uma ou duas frases do que acontece, e dois botões do mesmo tamanho (Cancelar em contorno à esquerda, ação à direita).
 - Ação sem volta: `variant="danger"` (ícone e botão vermelhos).
