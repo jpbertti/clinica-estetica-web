@@ -43,6 +43,12 @@ verify_jwt = true
 [functions.cadastrar-clinica]
 verify_jwt = true
 
+# pagar-cobranca: página pública do link de pagamento (item 14.3). Aceita a
+# chave anon (quem paga não precisa de conta); o token do link e o limite de
+# tentativas ficam no código.
+[functions.pagar-cobranca]
+verify_jwt = true
+
 # emitir-nfse: a equipe da clínica emite/consulta/cancela a NFS-e → exige JWT.
 [functions.emitir-nfse]
 verify_jwt = true

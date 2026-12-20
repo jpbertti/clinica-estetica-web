@@ -12,7 +12,7 @@ const FORMA: Record<string, string> = { pix: 'Pix', cartao_credito: 'Cartão de 
 export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Date = new Date()): Promise<PedidoEmail | null> {
   const { data: tx } = await svc
     .from('pagamentos_transacoes')
-    .select('id, clinica_id, agendamento_id, pacote_contratado_id, orcamento_id, cliente_id, metodo, tipo, parcelas, valor')
+    .select('id, clinica_id, agendamento_id, pacote_contratado_id, orcamento_id, cobranca_avulsa_id, cliente_id, metodo, tipo, parcelas, valor')
     .eq('id', txId)
     .maybeSingle();
   if (!tx) return null;
@@ -43,7 +43,9 @@ export async function pedidoRecibo(svc: SupabaseClient, txId: string, agora: Dat
     dados: {
       nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
       clinica: clinica.nome,
-      descricao: tx.orcamento_id
+      descricao: tx.cobranca_avulsa_id
+        ? 'Link de pagamento'
+        : tx.orcamento_id
         ? tx.tipo === 'sinal'
           ? 'Sinal do orçamento'
           : 'Orçamento'
