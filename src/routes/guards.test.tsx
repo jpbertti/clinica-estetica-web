@@ -126,6 +126,20 @@ describe('RouteGuard', () => {
     expect(abrir('/cadastro')).toBe('/super/clinicas');
   });
 
+  it('raiz (landing): visitante fica; quem tem login vai para a sua área', () => {
+    expect(abrir('/')).toBe('/');
+    logado('cliente');
+    expect(abrir('/')).toBe('/clinicas');
+    logado('admin');
+    expect(abrir('/')).toBe('/admin');
+    logado('profissional');
+    expect(abrir('/')).toBe('/profissional/agenda');
+    logado('super_admin');
+    expect(abrir('/')).toBe('/super/clinicas');
+    logado('admin', { clinicas: 2, clinicaAtivaId: null });
+    expect(abrir('/')).toBe('/escolher-clinica');
+  });
+
   it('2FA: senha certa e falta o código, só a tela do código abre', () => {
     auth.mfaPendente = true;
     expect(abrir('/admin')).toBe('/verificar-codigo');

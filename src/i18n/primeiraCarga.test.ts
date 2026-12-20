@@ -18,7 +18,7 @@ const AREAS = new Set(Object.keys(TODAS).map((k) => k.split('.')[0]));
 /** Página de cada rota leve, lida do src/routes/index.tsx. */
 function paginaDaRota(rota: string): string | null {
   const esc = rota.replace(/[/-]/g, (c) => `\\${c}`);
-  const m = ROTAS.match(new RegExp(`\\{ path: '${esc}', element: (?:guardedLazy|lazyPage)\\(\\(\\) => import\\('@/([^']+)'\\)\\) \\}`));
+  const m = ROTAS.match(new RegExp(`\\{ path: '${esc}', element: (?:guardedLazy|lazyPage|raizDoSite)\\(\\(\\) => import\\('@/([^']+)'\\)\\) \\}`));
   return m ? m[1] : null;
 }
 
