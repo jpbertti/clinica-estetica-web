@@ -59,9 +59,8 @@ export default function AdminDetalhesClientePage() {
   const autoNew = searchParams.get('novo') === '1';
   const { descontoMaximoPercentual } = useAppConfig();
 
-  const { estado, dispatch, load, openPackage, handlePackagePayment, copy } = useFichaCliente({
-    id,
-    clinicaId: clinicaAtivaId,
+  const { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote } = useFichaCliente({
+    id, clinicaId: clinicaAtivaId,
     abaDaUrl: searchParams.get('tab'),
     buscaDaUrl: searchParams.toString(),
   });
@@ -234,6 +233,7 @@ export default function AdminDetalhesClientePage() {
         loading={pacote?.carregando ?? false}
         canReceive={isAdmin()}
         onReceivePayment={(contrato) => dispatch({ type: 'receberPacote', contrato })}
+        onCancel={cancelarPacote}
         onClose={() => dispatch({ type: 'fecharPacote' })}
       />
 
