@@ -1,5 +1,6 @@
 // Ficha da cliente (admin e profissional). Estado num reducer e carregamento em
 // useFichaCliente; abas, listas e diálogos em features/clientes. Aqui só a composição.
+import { useEffect } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   CalendarDays,
@@ -66,6 +67,15 @@ export default function AdminDetalhesClientePage() {
     abaInicial: abaInicial(searchParams.get('tab')),
   });
   const { tab, loading, client, dados, actionAppt, evaluationDetail, productDetail, pacote, payPackage } = estado;
+
+  // Os atalhos do modal do agendamento (Nova ficha, Assinar termo, Nova sessão de
+  // fotos) navegam para esta mesma página com outro ?tab: a aba segue a URL, e
+  // não só a da primeira carga.
+  const tabDaUrl = searchParams.get('tab');
+  const busca = searchParams.toString();
+  useEffect(() => {
+    if (tabDaUrl) dispatch({ type: 'aba', tab: abaInicial(tabDaUrl) });
+  }, [tabDaUrl, busca, dispatch]);
 
   // Pacote: cobra o valor do contrato, não o preço atual do modelo (item 2.4).
   const packageAmount = (pkg: PacoteContratadoModel) => packageContractAmount(pkg);
