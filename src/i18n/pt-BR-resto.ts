@@ -706,6 +706,7 @@ const ptBRResto: Dict = {
   'listaClinicas.geoDenied': 'Sem permissão para usar sua localização. Libere a localização deste site no navegador e tente de novo.',
   'listaClinicas.geoFail': 'Não conseguimos sua localização. Confira se a localização do aparelho está ligada e tente de novo.',
   'listaClinicas.geoTimeout': 'A localização demorou para responder. Tente de novo.',
+  'listaClinicas.geoAproximada': 'Usamos sua localização aproximada, pela internet. As distâncias são da sua cidade.',
 
   // Comuns extras
   'comum.requiredField': 'Este campo é obrigatório',

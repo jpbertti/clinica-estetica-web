@@ -135,6 +135,7 @@ export default function ClinicasListPage() {
     setFiltro('proximas');
     try {
       const me = await obterPosicao();
+      if (me.aproximada) toast(t('listaClinicas.geoAproximada'));
       // Uma clínica por vez: o Nominatim aceita 1 consulta por segundo (em paralelo,
       // ele recusa e a distância some). O que já está no navegador sai na hora.
       const map: Record<string, number> = {};

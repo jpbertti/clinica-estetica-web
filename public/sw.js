@@ -1,7 +1,7 @@
 /* Service worker da Clínica Estética (PWA).
  * - App shell em cache (offline básico).
  * - Navegações: network-first com fallback ao index em cache.
- * - Assets com hash (/assets/...): cache-first (imutáveis).
+ * - Assets com hash (/assets/...) e app shell: cache-first. O resto não passa pelo SW.
  * - Push: exibe notificação e foca/abre a janela ao clicar.
  */
 // Versão vinda da query do registro (/sw.js?v=BUILD_ID) — muda a cada deploy,
@@ -37,6 +37,12 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Só passa por aqui o que o SW guarda: /assets/ (hash, imutáveis) e o app shell.
+  // O resto (API, imagens, outras páginas) vai direto para a rede, sem o SW no
+  // meio: uma falha de rede ali virava "FetchEvent ... network error".
+  const guardado = url.pathname.startsWith('/assets/') || APP_SHELL.includes(url.pathname);
+  if (!guardado) return;
 
   event.respondWith(
     caches.match(request).then((cached) => {
