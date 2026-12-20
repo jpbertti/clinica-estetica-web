@@ -100,6 +100,7 @@ export function PackageDetailModal({
   loading,
   canReceive,
   onReceivePayment,
+  onCancel,
   onClose,
 }: {
   pkg: PacoteContratadoModel | null;
@@ -107,11 +108,15 @@ export function PackageDetailModal({
   loading: boolean;
   canReceive: boolean;
   onReceivePayment: (p: PacoteContratadoModel) => void;
+  /** Admin cancela o pacote sem pagamento registrado (o servidor confere). */
+  onCancel?: (p: PacoteContratadoModel) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const pago = !!pkg?.pago || !!pkg?.caixaId;
   const cancelado = pkg?.status === 'cancelado';
+  const temPagamento = pago || !!pkg?.pagoOnline || appts.some((a) => a.pago || Number(a.valorPagoOnline ?? 0) > 0);
+  const podeCancelar = !!onCancel && canReceive && pkg?.status === 'ativo' && !temPagamento;
   return (
     <Modal
       open={!!pkg}
@@ -164,6 +169,14 @@ export function PackageDetailModal({
             </li>
           ))}
         </ul>
+      )}
+      {pkg && podeCancelar && (
+        <div className="mt-4 border-t border-divider pt-4">
+          <Button variant="text" className="w-full text-status-error hover:bg-status-error-light" onClick={() => onCancel?.(pkg)}>
+            {t('appCliente.pkg.cancelTitle')}
+          </Button>
+          <p className="mt-1 text-center text-xs text-ink-muted">{t('clienteDetalhe.pkgCancelHint')}</p>
+        </div>
       )}
     </Modal>
   );

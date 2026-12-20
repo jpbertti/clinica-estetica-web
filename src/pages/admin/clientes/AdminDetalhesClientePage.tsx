@@ -55,12 +55,11 @@ export default function AdminDetalhesClientePage() {
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
   const [searchParams] = useSearchParams();
-  // Atalho vindo da agenda: ?tab=prontuario|termos&novo=1&ag=<agendamentoId>
-  const agParam = searchParams.get('ag') ?? '';
+  const agParam = searchParams.get('ag') ?? ''; // atalho da agenda: ?tab=...&novo=1&ag=<id>
   const autoNew = searchParams.get('novo') === '1';
   const { descontoMaximoPercentual } = useAppConfig();
 
-  const { estado, dispatch, load, openPackage, handlePackagePayment, copy } = useFichaCliente({
+  const { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote } = useFichaCliente({
     id,
     clinicaId: clinicaAtivaId,
     abaInicial: abaInicial(searchParams.get('tab')),
@@ -234,6 +233,7 @@ export default function AdminDetalhesClientePage() {
         loading={pacote?.carregando ?? false}
         canReceive={isAdmin()}
         onReceivePayment={(contrato) => dispatch({ type: 'receberPacote', contrato })}
+        onCancel={cancelarPacote}
         onClose={() => dispatch({ type: 'fecharPacote' })}
       />
 

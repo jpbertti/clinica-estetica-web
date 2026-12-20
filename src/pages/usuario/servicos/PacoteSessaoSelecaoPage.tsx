@@ -144,6 +144,9 @@ export default function PacoteSessaoSelecaoPage() {
 
   // Pacote cancelado → não permite agendar nenhuma sessão (mesmo sem agendamentos).
   const contractCancelled = contrato?.status === 'cancelado';
+  // Pacote pago por inteiro: todas as sessões ficam livres para marcar (a ordem
+  // das datas continua garantida pelo banco). Sem o pagamento, uma de cada vez.
+  const pacotePago = !!contrato?.pago || !!contrato?.pagoOnline;
   const pacoteImg = contrato?.template?.imagemUrl ?? pacote.imagemUrl;
 
   return (
@@ -215,6 +218,7 @@ export default function PacoteSessaoSelecaoPage() {
               profissional={profissional}
               appointments={appointments}
               contractCancelled={contractCancelled}
+              livres={pacotePago}
               onTap={onSessionTap}
             />
           )}
@@ -254,12 +258,15 @@ function SessionGroups({
   profissional,
   appointments,
   contractCancelled,
+  livres,
   onTap,
 }: {
   pacote: PacoteTemplateModel;
   profissional: ProfileModel;
   appointments: AppointmentModel[];
   contractCancelled: boolean;
+  /** Pacote pago: nenhuma sessão espera a anterior. */
+  livres: boolean;
   onTap: (s: ServicoItem | null, n: number, a: AppointmentModel | null) => void;
 }) {
   const t = useT();
@@ -291,6 +298,7 @@ function SessionGroups({
                       service={service}
                       profissional={profissional}
                       contractCancelled={contractCancelled}
+                      livre={livres}
                       onTap={() => onTap(service, n, ap)}
                     />
                   </li>
@@ -324,6 +332,7 @@ function SessionRow({
   service,
   profissional,
   contractCancelled,
+  livre,
   onTap,
 }: {
   sessaoNumero: number;
@@ -332,6 +341,7 @@ function SessionRow({
   service: ServicoItem | null;
   profissional: ProfileModel;
   contractCancelled: boolean;
+  livre: boolean;
   onTap: () => void;
 }) {
   const t = useT();
@@ -342,7 +352,9 @@ function SessionRow({
     (new Date(appointment!.dataHora) < new Date() || appointment!.status === 'concluido');
 
   // Regra sequencial: a sessão N só abre se N == 1 ou se a N-1 está agendada e não cancelada (mesmo serviço, se houver).
+  // Com o pacote pago, todas abrem.
   const canSchedule =
+    livre ||
     sessaoNumero === 1 ||
     appointments.some(
       (a) =>

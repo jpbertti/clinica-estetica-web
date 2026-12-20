@@ -16,6 +16,8 @@ import type { PaymentResult } from '@/components/dialogs/PaymentDialog';
 import type { PacoteContratadoModel } from '@/types/models';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { captureError } from '@/lib/monitoring';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { estadoInicialFicha, fichaReducer, type AbaFicha } from './fichaCliente';
 import { useEvento } from '@/hooks/useEvento';
 
@@ -100,5 +102,26 @@ export function useFichaCliente({
     }
   };
 
-  return { estado, dispatch, load, openPackage, handlePackagePayment, copy };
+  // Admin cancela o pacote sem pagamento registrado (o servidor confere de novo).
+  const cancelarPacote = async (contrato: PacoteContratadoModel) => {
+    const ok = await confirmar({
+      title: t('appCliente.pkg.cancelTitle'),
+      message: t('clienteDetalhe.pkgCancelMsg'),
+      confirmLabel: t('appCliente.pkg.cancelTitle'),
+      variant: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await packagesRepo.cancelarPeloAdmin(contrato.id);
+      toast.success(t('clienteDetalhe.pkgCancelled'));
+      dispatch({ type: 'fecharPacote' });
+      load();
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code !== 'pagamento_registrado' && code !== 'status_invalido') captureError(e, { onde: 'clientes.cancelarPacote' });
+      toast.error(code === 'pagamento_registrado' ? t('clienteDetalhe.pkgCancelPaid') : t('clienteDetalhe.pkgCancelError'));
+    }
+  };
+
+  return { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote };
 }

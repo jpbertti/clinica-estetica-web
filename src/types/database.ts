@@ -4660,6 +4660,7 @@ export type Database = {
         Returns: Json
       }
       cliente_cancelar_pacote: { Args: { p_contrato: string }; Returns: Json }
+      admin_cancelar_pacote: { Args: { p_contrato: string }; Returns: Json }
       cliente_reagendar_agendamento: {
         Args: { p_agendamento: string; p_nova_data: string }
         Returns: Json

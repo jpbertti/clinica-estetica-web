@@ -147,18 +147,15 @@ export const packagesRepo = {
     return { pago: !!r.pago };
   },
 
-  /** Cancelamento pelo admin da clínica (a policy de UPDATE é só de admin). */
-  async cancelContract(id: string) {
-    const { error: apptErr } = await supabase
-      .from('agendamentos')
-      .update({ status: 'cancelado' })
-      .eq('pacote_contratado_id', id)
-      .in('status', ['reservado', 'pendente', 'confirmado']);
-    if (apptErr) throw apptErr;
-    await unwrap(supabase
-      .from('pacotes_contratados')
-      .update({ status: 'cancelado' })
-      .eq('id', id));
+  /**
+   * Cancelamento pelo admin da clínica (RPC admin_cancelar_pacote). O servidor
+   * confere se é admin, se o contrato está ativo e se não há pagamento
+   * registrado; cancela também as sessões abertas. Erro vem com `code`.
+   */
+  async cancelarPeloAdmin(id: string): Promise<void> {
+    const data = await unwrap(supabase.rpc('admin_cancelar_pacote', { p_contrato: id }));
+    const r = (data ?? {}) as { ok?: boolean; erro?: string };
+    if (!r.ok) throw Object.assign(new Error(r.erro ?? 'erro'), { code: r.erro ?? 'erro' });
   },
 
   async listContractedByClient(clienteId: string): Promise<PacoteContratadoModel[]> {
