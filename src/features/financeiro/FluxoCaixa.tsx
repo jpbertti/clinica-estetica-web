@@ -10,6 +10,7 @@ import { GraficoFluxo } from '@/components/charts/Graficos';
 import { CHART_ENTRADA, CHART_SAIDA } from '@/theme/tokens';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
+import { Tabs } from '@/components/ui/Tabs';
 import { useI18n, useT } from '@/i18n';
 import { hojeLocal } from './despesas';
 import { agruparFluxo, janelaFluxo, moverJanela, totaisFluxo, type Agrupamento } from './fluxo';
@@ -49,25 +50,13 @@ export function FluxoCaixa({ clinicaId }: { clinicaId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Filtros numa linha: agrupar e a janela */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label={t('financeiro.fluxoAgrupar')} className="concentric inline-flex gap-1 border border-divider bg-bg-card p-1 shadow-card">
-          {AGRUPAMENTOS.map((a) => (
-            <button
-              key={a}
-              type="button"
-              role="radio"
-              aria-checked={ag === a}
-              onClick={() => setAg(a)}
-              className={cn(
-                'press h-9 rounded-xl px-4 text-sm font-semibold transition-colors',
-                ag === a ? 'bg-primary text-white' : 'text-ink-muted hover:bg-bg',
-              )}
-            >
-              {t(`financeiro.fluxo.${a}`)}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3">
+        <Tabs<Agrupamento>
+          value={ag}
+          onChange={setAg}
+          items={AGRUPAMENTOS.map((a) => ({ id: a, label: t(`financeiro.fluxo.${a}`) }))}
+        />
+        <div className="flex items-center justify-center gap-2">
           <button type="button" className="icon-btn press" onClick={() => setRef(moverJanela(ag, ref, -1))} aria-label={t('financeiro.fluxoAnterior')}>
             <ChevronLeft className="h-5 w-5" />
           </button>

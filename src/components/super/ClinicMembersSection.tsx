@@ -15,13 +15,13 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
+import { Tabs } from '@/components/ui/Tabs';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Avatar } from '@/components/common/Avatar';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { SecaoForm } from '@/components/common/SecaoForm';
-import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
@@ -330,20 +330,15 @@ function AddMemberModal({
       size="lg"
       disableBackdropClose
     >
-      <div className="concentric mb-4 flex border border-divider bg-bg">
-        {(['existing', 'new'] as Mode[]).map((m) => (
-          <button type="button"
-            key={m}
-            onClick={() => setMode(m)}
-            className={cn(
-              'flex-1 px-3 py-2 text-sm font-semibold transition',
-              mode === m ? 'bg-bg-card text-primary shadow-card' : 'text-ink-muted'
-            )}
-          >
-            {m === 'existing' ? t('superClinicas.linkExisting') : t('superClinicas.createNew')}
-          </button>
-        ))}
-      </div>
+      <Tabs<Mode>
+        className="mb-4"
+        value={mode}
+        onChange={setMode}
+        items={[
+          { id: 'existing', label: t('superClinicas.linkExisting') },
+          { id: 'new', label: t('superClinicas.createNew') },
+        ]}
+      />
 
       {mode === 'existing' ? (
         <div className="space-y-4">

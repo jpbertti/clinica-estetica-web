@@ -229,7 +229,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 ## Interruptor e abas
 
 - **Interruptor** (liga/desliga): `<Toggle checked onChange label />` (`components/ui/Toggle.tsx`), trilho de 44×24px. Quando a linha inteira é clicável, use só o desenho: `<ToggleTrack checked />` dentro de um `role="switch"`.
-- **Abas** de uma tela: `<Tabs items value onChange />` (`components/ui/Tabs.tsx`), segmentado, 40px de altura. Mais abas do que cabem: rolam para o lado sem barra.
+- **Abas** de uma tela: `<Tabs items value onChange />` (`components/ui/Tabs.tsx`), segmentado, 40px de altura. Toda faixa de opções (abas, agrupar por dia/semana/mês, R$/%, vincular/criar) é o `Tabs`: ocupa 100% da largura do contêiner e divide o espaço por igual, tenha 2, 3, 4 ou 5 abas. Nunca limite a largura no `className` nem monte um seletor à mão (guarda: `src/theme/abas-largura.test.ts`). Mais abas do que cabem: rolam para o lado sem barra, e o próprio `Tabs` põe setas ‹ › nas pontas (aba anterior e próxima; a seta some na primeira e na última) e o contador "3 de 13" embaixo, à direita. Se todas cabem, nada disso aparece.
 - **Rolagem horizontal** (abas, chips, dias da semana) sempre com `no-scrollbar`. Só tabela larga mantém a barra, marcada com `table-scroll`. Se a faixa passa da largura do celular, some `scroll-fade` (borda direita esmaecida) para mostrar que continua.
 
 ## Faixa de dias

@@ -171,7 +171,7 @@ export default function AdminProdutosPage() {
       />
 
       <Tabs
-        className="mb-8 md:max-w-md"
+        className="mb-8"
         value={tab}
         onChange={setTab}
         items={[

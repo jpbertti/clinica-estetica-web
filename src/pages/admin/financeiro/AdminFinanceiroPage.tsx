@@ -160,7 +160,7 @@ export default function AdminFinanceiroPage() {
       />
 
       <Tabs
-        className="mb-6 md:max-w-3xl"
+        className="mb-6"
         value={aba}
         onChange={setAba}
         items={[
