@@ -149,6 +149,19 @@ describe('recibo', () => {
     expect((await pedidoRecibo(total.svc as never, 'tx-1', AGORA))?.dados).toMatchObject({ descricao: 'Orçamento', valor: 500 });
   });
 
+  it('link de pagamento pago pela cliente cadastrada: "Link de pagamento" na descrição', async () => {
+    const { svc } = banco(tx({ agendamento_id: null, cobranca_avulsa_id: 'cob-1', metodo: 'pix', parcelas: 1, valor: 90 }));
+    expect((await pedidoRecibo(svc as never, 'tx-1', AGORA))?.dados).toMatchObject({
+      descricao: 'Link de pagamento',
+      valor: 90,
+    });
+  });
+
+  it('link pago por quem não tem conta: sem cliente, não monta', async () => {
+    const { svc } = banco(tx({ agendamento_id: null, cobranca_avulsa_id: 'cob-1', cliente_id: null }));
+    expect(await pedidoRecibo(svc as never, 'tx-1', AGORA)).toBeNull();
+  });
+
   it('sem cliente com e-mail: não monta', async () => {
     const { svc, tabelas } = banco(tx());
     tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
