@@ -103,7 +103,8 @@ SELECT pg_temp.contrato('k1');
 SELECT pg_temp.sessao('k1s1', pg_temp.id('k1'), 1, 'concluido', -10);
 SELECT pg_temp.sessao('k1s2', pg_temp.id('k1'), 2, 'confirmado', 5);
 SELECT pg_temp.sessao('k1s3', pg_temp.id('k1'), 3, 'pendente', 10);
--- Os que têm pagamento registrado, um por forma.
+-- Os que têm pagamento registrado, um por forma. Como o servidor de pagamento grava.
+SELECT set_config('app.pagamento_gateway', 'on', true);
 SELECT pg_temp.contrato('kpago');
 UPDATE public.pacotes_contratados SET pago = true WHERE id = pg_temp.id('kpago');
 SELECT pg_temp.contrato('konline');
@@ -115,6 +116,7 @@ VALUES (pg_temp.id('c1'), pg_temp.id('ktx'), pg_temp.id('cli'), 'pay_ktx', 'pix'
 SELECT pg_temp.contrato('ksessao');
 SELECT pg_temp.sessao('kss1', pg_temp.id('ksessao'), 1, 'confirmado', 5);
 UPDATE public.agendamentos SET pago = true, valor_pago = 200, forma_pagamento = 'dinheiro' WHERE id = pg_temp.id('kss1');
+SELECT set_config('app.pagamento_gateway', '', true);
 SELECT pg_temp.contrato('koutros');
 
 -- ── Quem não pode ──────────────────────────────────────────────────────────
