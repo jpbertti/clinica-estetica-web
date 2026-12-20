@@ -492,31 +492,38 @@ try {
   salvar(`p_codigo => 'NATAL20', p_tipo => 'reais', p_valor => 20, p_inicio => ${hojeSql} - 40, p_fim => ${hojeSql} - 10,
       p_descricao => 'Natal'`);
   salvar(`p_codigo => 'BOASVINDAS', p_tipo => 'percentual', p_valor => 15, p_primeira_visita => true, p_ativo => false`);
-  let agJuliana = '';
-  procura: for (const dia of [3, 4, 5, 6]) {
-    const ocupado = sql(`SELECT count(*) FROM public.agendamentos WHERE clinica_id = ${lit(clinica)}
-        AND (data_hora AT TIME ZONE '${FUSO}')::date = ${hojeSql} + ${dia}`);
-    if (Number(ocupado) > 0) continue;
-    for (const sp of servicos) {
-      const [s0, p0] = sp.split('|');
-      for (const hora of ['11:00', '14:00', '16:00', '09:00']) {
-        try {
-          agJuliana = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
-             SELECT ${lit(clinica)}, ${lit(clientes[1])}, ${lit(p0)}, s.id, ((${hojeSql} + ${dia}) + time ${lit(hora)}) AT TIME ZONE '${FUSO}', now(), s.preco, 'confirmado'
-               FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
-          diasCupomCaixa = dia;
-          break procura;
-        } catch {
-          agJuliana = '';
+  // Primeiro horário livre de 3 a 6 dias daqui (o dia cheio de amanhã recusaria o cupom pela regra de conflito).
+  const livre = (cli, diaVazio) => {
+    for (const dia of [3, 4, 5, 6]) {
+      if (diaVazio && Number(sql(`SELECT count(*) FROM public.agendamentos WHERE clinica_id = ${lit(clinica)}
+          AND (data_hora AT TIME ZONE '${FUSO}')::date = ${hojeSql} + ${dia}`)) > 0) continue;
+      if (!diaVazio && dia !== diasCupomCaixa) continue;
+      for (const sp of servicos) {
+        const [s0, p0] = sp.split('|');
+        for (const hora of ['11:00', '14:00', '16:00', '09:00']) {
+          try {
+            const ag = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+               SELECT ${lit(clinica)}, ${lit(cli)}, ${lit(p0)}, s.id, ((${hojeSql} + ${dia}) + time ${lit(hora)}) AT TIME ZONE '${FUSO}', now(), s.preco, 'confirmado'
+                 FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
+            return [ag, dia];
+          } catch {
+            // horário ocupado: tenta o próximo
+          }
         }
       }
     }
+    return ['', 0];
+  };
+  const [agJuliana, dia] = livre(clientes[1], true);
+  if (agJuliana) {
+    diasCupomCaixa = dia;
+    sql(`${como(clientes[1])} SELECT public.aplicar_cupom_clinica(${lit(agJuliana)}, 'VERAO10');`);
+    // O segundo uso (Beatriz) no mesmo dia: o caixa pega o primeiro da lista, o da Juliana às 11:00 ou antes.
+    const [agBeatriz] = livre(clientes[2], false);
+    if (agBeatriz) sql(`${como(clientes[2])} SELECT public.aplicar_cupom_clinica(${lit(agBeatriz)}, 'VERAO10');`);
+  } else {
+    console.log('cupom no caixa pulado: sem horário livre');
   }
-  if (agJuliana) sql(`${como(clientes[1])} SELECT public.aplicar_cupom_clinica(${lit(agJuliana)}, 'VERAO10');`);
-  else console.log('cupom no caixa pulado: sem horário livre');
-  const agBeatriz = sql(`SELECT id FROM public.agendamentos WHERE cliente_id = ${lit(clientes[2])} AND status = 'confirmado'
-      AND data_hora > now() AND pacote_contratado_id IS NULL ORDER BY data_hora LIMIT 1`);
-  if (agBeatriz) sql(`${como(clientes[2])} SELECT public.aplicar_cupom_clinica(${lit(agBeatriz)}, 'VERAO10');`);
 } catch (e) {
   console.log(`cupons pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
