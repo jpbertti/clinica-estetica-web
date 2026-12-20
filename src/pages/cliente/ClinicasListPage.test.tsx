@@ -92,7 +92,7 @@ describe('lista de clínicas', () => {
 
   it('mais próximas: usa a localização rápida (sem GPS) e ordena pela distância', async () => {
     // Endereços já conhecidos no navegador: sem ir à rede.
-    localStorage.setItem('lembre:geo:v2', JSON.stringify({
+    localStorage.setItem('lembre:geo:v3', JSON.stringify({
       'Belo Horizonte, SP, Brasil': { lat: -19.92, lng: -43.94 },
       'São Paulo, SP, Brasil': { lat: -23.55, lng: -46.63 },
       'Rio de Janeiro, SP, Brasil': { lat: -22.91, lng: -43.17 },
