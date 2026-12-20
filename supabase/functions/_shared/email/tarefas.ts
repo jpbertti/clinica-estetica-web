@@ -26,11 +26,13 @@
 //   orcamento_vencendo: fn_lembrar_orcamentos (cron das 09:05), um lembrete
 //     por orçamento que vence em até 2 dias, sem resposta ou aguardando o
 //     pagamento online (11.2, PR C3).
+//   parabens_cliente: enviar_parabens pelo app (12.3); o envio em
+//     aniversarios_envios diz a cliente, a clínica e o cupom de presente.
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
 import { DOMINIO_IMPORTADO, emailValido, type PedidoEmail } from './enviar.ts';
-import { diaSP } from './modelos.ts';
+import { diaSP, valorBR } from './modelos.ts';
 
 export const TAREFAS = [
   'boas_vindas_conta',
@@ -42,6 +44,7 @@ export const TAREFAS = [
   'retorno_cliente',
   'orcamento_enviado',
   'orcamento_vencendo',
+  'parabens_cliente',
 ] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
@@ -448,6 +451,69 @@ export async function pedidoOrcamentoVencendo(
       linkOrcamento: linkApp(`/orcamento/${encodeURIComponent(o.token)}`),
     },
     chave: `orcamento_vencendo:${o.id}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
+}
+
+/** "10% de desconto" ou "R$ 20,00 de desconto", como o banco escreve no texto. */
+export function textoPresente(tipo: string, valor: number): string {
+  return tipo === 'percentual'
+    ? `${String(Number(valor)).replace('.', ',')}% de desconto`
+    : `${valorBR(Number(valor))} de desconto`;
+}
+
+/**
+ * Parabéns de aniversário pelo app. null se o envio não existe ou não é pelo
+ * app, a cliente parou de receber os avisos da clínica ou não tem e-mail. Um
+ * e-mail por envio.
+ */
+export async function pedidoParabensCliente(
+  svc: SupabaseClient,
+  envioId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: envio } = await svc
+    .from('aniversarios_envios')
+    .select('id, clinica_id, cliente_id, canal, cupom_id')
+    .eq('id', envioId)
+    .maybeSingle();
+  if (!envio || envio.canal !== 'app') return null;
+
+  const { data: vinculo } = await svc
+    .from('clinica_clientes')
+    .select('recebe_retorno, retorno_token')
+    .eq('clinica_id', envio.clinica_id)
+    .eq('cliente_id', envio.cliente_id)
+    .maybeSingle();
+  if (!vinculo?.retorno_token || vinculo.recebe_retorno === false) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', envio.cliente_id).maybeSingle();
+  if (!cliente?.email) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, slug, email_contato').eq('id', envio.clinica_id).maybeSingle();
+  if (!c) return null;
+  const { data: cupom } = envio.cupom_id
+    ? await svc.from('cupons_clinica').select('codigo, tipo, valor, fim').eq('id', envio.cupom_id).maybeSingle()
+    : { data: null };
+
+  const slug = encodeURIComponent(c.slug);
+  const presente = cupom?.codigo && cupom.fim
+    ? {
+        codigo: cupom.codigo as string,
+        desconto: textoPresente(cupom.tipo, cupom.valor),
+        validade: String(cupom.fim).slice(0, 10),
+      }
+    : null;
+  return {
+    para: cliente.email,
+    modelo: 'parabens_aniversario',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c.nome_comercial,
+      ...(presente ?? {}),
+      linkAgendar: linkApp(presente ? `/c/${slug}?cupom=${encodeURIComponent(presente.codigo)}` : `/c/${slug}`),
+      linkParar: linkApp(`/retorno/parar/${vinculo.retorno_token}`),
+    },
+    chave: `parabens:${envio.id}`,
     ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }

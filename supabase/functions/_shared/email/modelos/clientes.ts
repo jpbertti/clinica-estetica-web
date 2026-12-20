@@ -16,6 +16,7 @@ export const MODELOS_CLIENTES = [
   'sentimos_sua_falta',
   'orcamento_enviado',
   'orcamento_vencendo',
+  'parabens_aniversario',
 ] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
@@ -110,6 +111,21 @@ export interface DadosClientes {
     pagarOnline?: number;
     linkOrcamento: string;
   };
+  /**
+   * Parabéns de aniversário mandados pela clínica (12.3). Com `codigo`, leva
+   * o cupom de presente só da cliente (`desconto` já escrito, ex.: "10% de
+   * desconto") e o botão abre a clínica com o cupom.
+   */
+  parabens_aniversario: {
+    nomeCliente: string;
+    clinica: string;
+    codigo?: string;
+    desconto?: string;
+    /** AAAA-MM-DD. */
+    validade?: string;
+    linkAgendar: string;
+    linkParar: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -184,6 +200,15 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     validade: { tipo: 'data' },
     pagarOnline: { tipo: 'valor', opcional: true },
     linkOrcamento: { tipo: 'link' },
+  },
+  parabens_aniversario: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    codigo: { tipo: 'texto', opcional: true },
+    desconto: { tipo: 'texto', opcional: true },
+    validade: { tipo: 'data', opcional: true },
+    linkAgendar: { tipo: 'link' },
+    linkParar: { tipo: 'link' },
   },
 };
 
@@ -369,4 +394,30 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
           observacoes: ['Ficou com alguma dúvida? Fale com a clínica antes de aprovar.'],
           rodape: rodape(d.clinica),
         },
+
+  parabens_aniversario: (d) => {
+    const presente = d.codigo && d.desconto && d.validade;
+    return {
+      assunto: `Feliz aniversário, ${d.nomeCliente}!`,
+      resumo: presente ? `${d.clinica} preparou um presente para você.` : `Um abraço de ${d.clinica}.`,
+      titulo: 'Feliz aniversário!',
+      paragrafos: [
+        `Olá, ${d.nomeCliente}! Toda a equipe de ${d.clinica} deseja um dia lindo para você.`,
+        ...(presente ? [`Para comemorar, preparamos um presente: ${d.desconto} em qualquer serviço.`] : []),
+      ],
+      detalhes: presente
+        ? [
+            ['Presente', d.desconto as string],
+            ['Código', d.codigo as string],
+            ['Válido até', dataBR(d.validade as string)],
+          ]
+        : [['Clínica', d.clinica]],
+      botao: { texto: presente ? 'Agendar com o presente' : 'Agendar horário', link: d.linkAgendar },
+      observacoes: presente
+        ? ['O código já vai no botão. Se preferir, informe o código ao agendar ou no balcão da clínica. Ele é só seu e vale uma vez.']
+        : [],
+      rodape: rodape(d.clinica),
+      descadastro: { texto: 'Parar de receber estes avisos', link: d.linkParar },
+    };
+  },
 };
