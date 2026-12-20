@@ -4,7 +4,7 @@
 //   profissional só a própria agenda.
 // Os dados vêm de useAgenda e as ações de useAcoesAgenda.
 import { useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Maximize2, Plus } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,8 @@ import { useAcoesAgenda } from './useAcoesAgenda';
 import { MesEDias, SeletorProfissional, VistaEFiltro } from './AgendaControles';
 import { AgendaConteudo, TituloDaLista } from './AgendaConteudo';
 import { DialogosAgenda } from './DialogosAgenda';
+import { AgendaTelaCheia } from './AgendaTelaCheia';
+import { useTelaCheia } from './useTelaCheia';
 
 export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
   const navigate = useNavigate();
@@ -29,33 +31,46 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
     recarregar: agenda.recarregar,
   });
   const ehAdmin = escopo === 'admin';
+  const telaCheia = useTelaCheia(agenda);
+  const dialogos = <DialogosAgenda escopo={escopo} userId={userId} acoes={acoes} recarregar={agenda.recarregar} />;
 
   return (
     <div className="min-w-0">
       <PageHeader
         title={tr('navegacao.agenda')}
         actions={
-          ehAdmin ? (
-            <>
-              {/* Celular: só ícone */}
-              <Button
-                leftIcon={<Plus className="h-4 w-4" />}
-                onClick={() => navigate('/admin/agendamentos/novo')}
-                className="sm:hidden"
-                aria-label={tr('profissional.novoAgendamento')}
-              >
-                <span className="sr-only">{tr('profissional.novoAgendamento')}</span>
-              </Button>
-              {/* Desktop: texto + ícone */}
-              <Button
-                leftIcon={<Plus className="h-4 w-4" />}
-                onClick={() => navigate('/admin/agendamentos/novo')}
-                className="hidden sm:inline-flex"
-              >
-                {tr('profissional.novoAgendamento')}
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <Button
+              variant="outline"
+              leftIcon={<Maximize2 className="h-4 w-4" />}
+              onClick={telaCheia.abrir}
+              aria-label={tr('agenda.telaCheia.abrir')}
+              title={tr('agenda.telaCheia.abrir')}
+            >
+              <span className="hidden sm:inline">{tr('agenda.telaCheia.abrirCurto')}</span>
+            </Button>
+            {ehAdmin && (
+              <>
+                {/* Celular: só ícone */}
+                <Button
+                  leftIcon={<Plus className="h-4 w-4" />}
+                  onClick={() => navigate('/admin/agendamentos/novo')}
+                  className="sm:hidden"
+                  aria-label={tr('profissional.novoAgendamento')}
+                >
+                  <span className="sr-only">{tr('profissional.novoAgendamento')}</span>
+                </Button>
+                {/* Desktop: texto + ícone */}
+                <Button
+                  leftIcon={<Plus className="h-4 w-4" />}
+                  onClick={() => navigate('/admin/agendamentos/novo')}
+                  className="hidden sm:inline-flex"
+                >
+                  {tr('profissional.novoAgendamento')}
+                </Button>
+              </>
+            )}
+          </>
         }
       />
 
@@ -85,7 +100,13 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
       {!agenda.loading && !agenda.error && <TituloDaLista agenda={agenda} />}
       <AgendaConteudo agenda={agenda} onAction={acoes.acao} />
 
-      <DialogosAgenda escopo={escopo} userId={userId} acoes={acoes} recarregar={agenda.recarregar} />
+      {telaCheia.aberta ? (
+        <AgendaTelaCheia agenda={agenda} ehAdmin={ehAdmin} onAction={acoes.acao} onFechar={telaCheia.fechar}>
+          {dialogos}
+        </AgendaTelaCheia>
+      ) : (
+        dialogos
+      )}
     </div>
   );
 }

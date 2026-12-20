@@ -59,7 +59,9 @@ export function professionalColor(idx: number): ProfTone {
 export function placeAppointments(
   appointments: AppointmentModel[],
   hourHeight: number,
-  startHour: number = GRID_START_HOUR
+  startHour: number = GRID_START_HOUR,
+  /** Altura mínima do cartão (px). A tela cheia passa 0: o cartão tem a altura da duração. */
+  alturaMinima = 140
 ): PlacedCard[] {
   if (appointments.length === 0) return [];
   const sorted = [...appointments].sort((a, b) => {
@@ -113,7 +115,7 @@ export function placeAppointments(
       const start = new Date(a.dataHora);
       const minutesFromTop = (start.getHours() - startHour) * 60 + start.getMinutes();
       const top = (minutesFromTop / 60) * hourHeight;
-      const height = Math.max(140, ((a.servicoDuracao ?? 60) / 60) * hourHeight);
+      const height = Math.max(alturaMinima, ((a.servicoDuracao ?? 60) / 60) * hourHeight);
       const idx = colOf.get(a.id) ?? 0;
       const widthPct = 100 / cols;
       const leftPct = idx * widthPct;
@@ -151,4 +153,37 @@ export function lunchSlotOf(
     top: (startMinutes / 60) * hourHeight,
     height: ((endMinutes - startMinutes) / 60) * hourHeight,
   };
+}
+
+/**
+ * Faixa de horas da grade: o funcionamento da clínica no dia (ou 8–21), crescida
+ * para nunca cortar um atendimento que caia fora do expediente.
+ */
+export function faixaDeHoras(
+  openHour: number | null | undefined,
+  closeHour: number | null | undefined,
+  appointments: AppointmentModel[]
+): { startHour: number; endHour: number } {
+  let s = openHour ?? GRID_START_HOUR;
+  let e = closeHour ?? GRID_END_HOUR;
+  for (const a of appointments) {
+    const d = new Date(a.dataHora);
+    const end = new Date(d.getTime() + (a.servicoDuracao ?? 60) * 60_000);
+    s = Math.min(s, d.getHours());
+    e = Math.max(e, end.getHours() + (end.getMinutes() > 0 ? 1 : 0));
+  }
+  if (e <= s) e = s + 1;
+  return { startHour: s, endHour: e };
+}
+
+/** Tela cheia: altura de uma hora (px) para todas as horas caberem na altura medida. */
+export function alturaDaHora(alturaPx: number, totalHoras: number): number {
+  return Math.max(16, Math.floor(alturaPx / Math.max(1, totalHoras)));
+}
+
+/** Tela cheia: quanto do cartão aparece, conforme a altura que ele tem. */
+export function tamanhoDoCartao(alturaPx: number): 'linha' | 'duas' | 'cheio' {
+  if (alturaPx < 34) return 'linha';
+  if (alturaPx < 56) return 'duas';
+  return 'cheio';
 }

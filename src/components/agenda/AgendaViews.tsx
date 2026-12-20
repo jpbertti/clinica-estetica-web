@@ -31,6 +31,7 @@ import {
   professionalColor,
   placeAppointments,
   computeHourHeight,
+  faixaDeHoras,
   lunchSlotOf,
   type LunchTime,
   type AgendaBlock,
@@ -129,10 +130,13 @@ export function ActionMenu({
   appt,
   onAction,
   activeCaixaId,
+  cobrir,
 }: {
   appt: AppointmentModel;
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
+  /** Tela cheia: o botão cobre o cartão inteiro (tocar em qualquer parte abre o menu). O texto vai no nome do botão. */
+  cobrir?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -177,10 +181,11 @@ export function ActionMenu({
       <button type="button"
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}
-        className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
-        aria-label={t('agendaVisao.actions')}
+        className={cobrir ? 'absolute inset-0 rounded-xl hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary' : 'rounded-full p-1.5 text-ink-muted hover:bg-bg'}
+        aria-label={cobrir ? `${t('agendaVisao.actions')}: ${cobrir}` : t('agendaVisao.actions')}
+        aria-expanded={open}
       >
-        <MoreVertical className="h-4 w-4" />
+        {!cobrir && <MoreVertical className="h-4 w-4" />}
       </button>
       {open && pos && createPortal(
         <div
@@ -600,20 +605,11 @@ export function MultiProfGridView({
   const t = useT();
   const hourHeight = useMemo(() => computeHourHeight(appointments), [appointments]);
 
-  // Faixa de horas = funcionamento da clínica no dia, expandida pra nunca
-  // cortar um agendamento que caia fora do expediente.
-  const { startHour, endHour } = useMemo(() => {
-    let s = openHour ?? GRID_START_HOUR;
-    let e = closeHour ?? GRID_END_HOUR;
-    for (const a of appointments) {
-      const d = new Date(a.dataHora);
-      const end = new Date(d.getTime() + (a.servicoDuracao ?? 60) * 60_000);
-      s = Math.min(s, d.getHours());
-      e = Math.max(e, end.getHours() + (end.getMinutes() > 0 ? 1 : 0));
-    }
-    if (e <= s) e = s + 1;
-    return { startHour: s, endHour: e };
-  }, [openHour, closeHour, appointments]);
+  // Faixa de horas = funcionamento da clínica no dia, sem cortar atendimento.
+  const { startHour, endHour } = useMemo(
+    () => faixaDeHoras(openHour, closeHour, appointments),
+    [openHour, closeHour, appointments],
+  );
 
   const totalHours = endHour - startHour;
   const gridHeight = (totalHours + 1) * hourHeight;

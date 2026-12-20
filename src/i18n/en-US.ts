@@ -358,6 +358,10 @@ const enUS: Dict = {
   'agenda.openCalendar': 'Open calendar',
   'agenda.prevDay': 'Previous day',
   'agenda.nextDay': 'Next day',
+  'agenda.telaCheia.abrir': 'Show schedule in full screen',
+  'agenda.telaCheia.abrirCurto': 'Full screen',
+  'agenda.telaCheia.fechar': 'Close full screen',
+  'agenda.telaCheia.titulo': 'Schedule in full screen',
   'agenda.closeCalendar': 'Close Calendar',
 
   'novoAgendamento.stepOf': 'Step {n} of 2',
