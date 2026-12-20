@@ -28,6 +28,9 @@ const ptBRInicial: Dict = {
   // comum
   'comum.cancelar': 'Cancelar',
   'comum.voltar': 'Voltar',
+  'comum.abaAnterior': 'Aba anterior',
+  'comum.proximaAba': 'Próxima aba',
+  'comum.abaDeTotal': '{n} de {total}',
   'comum.confirmar': 'Confirmar',
 
   // confirmarDigitando
