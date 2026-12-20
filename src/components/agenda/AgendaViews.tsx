@@ -31,6 +31,7 @@ import {
   professionalColor,
   placeAppointments,
   computeHourHeight,
+  faixaDeHoras,
   lunchSlotOf,
   type LunchTime,
   type AgendaBlock,
@@ -380,18 +381,21 @@ export function MonthlyView({
   );
 }
 
-function GridCard({
+export function GridCard({
   appt,
   onAction,
   activeCaixaId,
   showProfessional,
   tone,
   hideClient,
+  compacto,
 }: {
   appt: AppointmentModel;
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
   showProfessional?: boolean;
+  /** Tela cheia: menos espaço por dentro, as mesmas informações. */
+  compacto?: boolean;
   /** Quando definido, colore o card com a cor do profissional. */
   tone?: ProfTone;
   /** Esconde o rodapé com o cliente (usado no grid multi-profissional). */
@@ -404,7 +408,8 @@ function GridCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-3 shadow-card',
+        'flex h-full flex-col overflow-hidden rounded-xl shadow-card',
+        compacto ? 'px-2 py-1.5' : 'px-3 py-3',
         !tone && 'border border-primary/10 bg-bg-card'
       )}
       style={
@@ -425,24 +430,24 @@ function GridCard({
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} compacto />
         </div>
-        <div className="-mr-1.5 shrink-0">
+        <div className={cn('-mr-1.5 shrink-0', compacto && '-my-1')}>
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
         </div>
       </div>
       <p
-        className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight text-primary"
+        className={cn('line-clamp-2 text-sm font-semibold leading-tight text-primary', compacto ? 'mt-0.5' : 'mt-1.5')}
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('comum.servico')}
       </p>
       {appt.pacoteNome && (
-        <p className="mt-1 truncate text-xs font-bold text-accent">
+        <p className={cn('truncate text-xs font-bold text-accent', compacto ? 'mt-0.5' : 'mt-1')}>
           {appt.pacoteNome}
           {appt.sessaoNumero ? ` · ${t('agendaVisao.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
       {!hideClient && (
-        <div className="mt-auto flex items-center gap-2 pt-2">
+        <div className={cn('mt-auto flex items-center gap-2', compacto ? 'pt-0.5' : 'pt-2')}>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('comum.cliente')}</p>
             {showProfessional && appt.profissionalNome && (
@@ -600,20 +605,11 @@ export function MultiProfGridView({
   const t = useT();
   const hourHeight = useMemo(() => computeHourHeight(appointments), [appointments]);
 
-  // Faixa de horas = funcionamento da clínica no dia, expandida pra nunca
-  // cortar um agendamento que caia fora do expediente.
-  const { startHour, endHour } = useMemo(() => {
-    let s = openHour ?? GRID_START_HOUR;
-    let e = closeHour ?? GRID_END_HOUR;
-    for (const a of appointments) {
-      const d = new Date(a.dataHora);
-      const end = new Date(d.getTime() + (a.servicoDuracao ?? 60) * 60_000);
-      s = Math.min(s, d.getHours());
-      e = Math.max(e, end.getHours() + (end.getMinutes() > 0 ? 1 : 0));
-    }
-    if (e <= s) e = s + 1;
-    return { startHour: s, endHour: e };
-  }, [openHour, closeHour, appointments]);
+  // Faixa de horas = funcionamento da clínica no dia, sem cortar atendimento.
+  const { startHour, endHour } = useMemo(
+    () => faixaDeHoras(openHour, closeHour, appointments),
+    [openHour, closeHour, appointments],
+  );
 
   const totalHours = endHour - startHour;
   const gridHeight = (totalHours + 1) * hourHeight;

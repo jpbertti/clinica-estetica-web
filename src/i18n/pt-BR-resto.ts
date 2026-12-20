@@ -322,6 +322,10 @@ const ptBRResto: Dict = {
   'agenda.openCalendar': 'Abrir calendário',
   'agenda.prevDay': 'Dia anterior',
   'agenda.nextDay': 'Próximo dia',
+  'agenda.telaCheia.abrir': 'Exibir agenda em tela cheia',
+  'agenda.telaCheia.abrirCurto': 'Tela cheia',
+  'agenda.telaCheia.fechar': 'Fechar tela cheia',
+  'agenda.telaCheia.titulo': 'Agenda em tela cheia',
   'agenda.closeCalendar': 'Fechar calendário',
 
   // Profissional — Novo agendamento

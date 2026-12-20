@@ -25,7 +25,7 @@ const SEM_DIAS = new Set<number>();
 const SEM_BLOQUEIOS = new Set<string>();
 const SEM_AGENDAMENTOS: AppointmentModel[] = [];
 const SEM_BLOCOS: AgendaBlock[] = [];
-const SEM_POR_PROF = {};
+const SEM_POR_PROF: Record<string, never> = {};
 
 /** "12:30" e "13:30" do banco viram o intervalo de almoço da grade. */
 export function lerAlmoco(raw: { hora_inicio: string; hora_fim: string } | null | undefined): LunchTime | null {
@@ -118,8 +118,9 @@ export function useAgenda({
       let openHour: number | null = null;
       let closeHour: number | null = null;
 
-      if (multiProfGrid) {
-        // Horário de funcionamento da clínica no dia da semana escolhido.
+      // Na grade, o horário de funcionamento da clínica no dia da semana
+      // escolhido (a grade de todos e a tela cheia vão dele até o fechamento).
+      if (viewMode === 'grid') {
         try {
           const row = (await professionalsRepo.getClinicHours(cId))[selectedDate.getDay()];
           if (row && !row.fechado && row.hora_inicio && row.hora_fim) {
@@ -128,6 +129,9 @@ export function useAgenda({
             closeHour = fh + (fm > 0 ? 1 : 0);
           }
         } catch (e) { /* faixa padrão: segue, mas fica registrado */ captureError(e, { onde: 'agenda.horarioClinica' }); }
+      }
+
+      if (multiProfGrid) {
         const porProf = await professionalsRepo.getBlocksAndLunchForProfessionals(
           cId,
           professionals.map((p) => p.id),

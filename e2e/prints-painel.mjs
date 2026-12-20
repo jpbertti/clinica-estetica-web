@@ -79,6 +79,34 @@ clientes.forEach((c, i) => {
   }
 });
 
+// Agenda em tela cheia: amanhã é um dia cheio, com atendimentos de até cinco
+// profissionais em horários e status variados (gatilhos desligados só aqui, para
+// a regra de conflito não recusar os encaixes).
+try {
+  const porProf = new Map();
+  for (const sp of servicos) {
+    const [s, p] = sp.split('|');
+    porProf.set(p, [...(porProf.get(p) ?? []), s]);
+  }
+  const HORARIOS = [['08:30', 'confirmado'], ['10:00', 'pendente'], ['11:00', 'confirmado'], ['14:00', 'confirmado'],
+    ['15:30', 'pendente'], ['17:00', 'confirmado'], ['18:30', 'cancelado']];
+  const linhas = [];
+  [...porProf.entries()].slice(0, 5).forEach(([p, ss], pi) => {
+    HORARIOS.forEach(([h, st], hi) => {
+      if ((hi + pi) % 3 === 2) return; // cada coluna com folgas em horas diferentes
+      linhas.push(`SELECT ${lit(clinica)}::uuid, ${lit(clientes[(hi + pi) % clientes.length])}::uuid, ${lit(p)}::uuid, s.id,
+        (((now() AT TIME ZONE '${FUSO}')::date + 1) + time '${h}') AT TIME ZONE '${FUSO}', now(), s.preco, '${st}'
+        FROM public.servicos s WHERE s.id = ${lit(ss[(hi + pi) % ss.length])}`);
+    });
+  });
+  sql(`ALTER TABLE public.agendamentos DISABLE TRIGGER USER;
+       INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+       ${linhas.join('\n UNION ALL ')};
+       ALTER TABLE public.agendamentos ENABLE TRIGGER USER;`);
+} catch (e) {
+  console.log(`dia cheio pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Avaliações dos atendimentos concluídos (aparecem na página da clínica).
 const COMENTARIOS = [
   'Atendimento impecável, saí muito satisfeita.',
@@ -457,6 +485,16 @@ try {
   await nav.close();
 }
 
+// Abre a agenda em tela cheia e vai para amanhã (o dia cheio).
+async function telaCheiaAmanha(page) {
+  await page.getByRole('button', { name: 'Exibir agenda em tela cheia' }).locator('visible=true').first().click();
+  const janela = page.getByRole('dialog', { name: 'Agenda em tela cheia' });
+  await janela.getByRole('button', { name: 'Próximo dia' }).click();
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await janela.locator('[data-coluna-tela-cheia]').first().waitFor();
+  return janela;
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   // Topo: os menus do idioma (só no computador) e da conta, abertos.
@@ -508,6 +546,20 @@ const ADMIN = [
   ],
   // Agenda de hoje, com o atendimento concluído sem evolução (selo "Evolução pendente").
   ['admin-agenda', '/admin/agendamentos'],
+  // Tela cheia: só a grade, sem rolar (o print é só a tela).
+  ['admin-agenda-tela-cheia', '/admin/agendamentos', telaCheiaAmanha, { paginaInteira: false }],
+  [
+    'admin-agenda-tela-cheia-uma',
+    '/admin/agendamentos',
+    async (page) => (await telaCheiaAmanha(page)).locator('button[aria-pressed]').nth(1).click(),
+    { paginaInteira: false },
+  ],
+  [
+    'admin-agenda-tela-cheia-menu',
+    '/admin/agendamentos',
+    async (page) => (await telaCheiaAmanha(page)).getByRole('button', { name: 'Ações', exact: true }).nth(2).click(),
+    { paginaInteira: false },
+  ],
   ['admin-retornos', '/admin/retornos'],
   ['admin-retornos-sumidas', '/admin/retornos?aba=sumidas'],
   [
@@ -699,7 +751,11 @@ const CONTAS = [
   [`admin.${SLUG}@demo.com`, SENHA_SEED, ADMIN],
   ['super@demo.com', SENHA_SEED, SUPER],
   ['mariana.souza.prints@exemplo.com', SENHA_CLIENTE, CLIENTE],
-  ...(emailProfComissao ? [[emailProfComissao, SENHA_SEED, [['profissional-comissoes', '/profissional/comissoes']]]] : []),
+  ...(emailProfComissao ? [[emailProfComissao, SENHA_SEED, [
+    ['profissional-comissoes', '/profissional/comissoes'],
+    ['profissional-agenda', '/profissional/agenda'],
+    ['profissional-agenda-tela-cheia', '/profissional/agenda', telaCheiaAmanha, { paginaInteira: false }],
+  ]]] : []),
 ];
 
 async function entrar(page, email, senha) {
