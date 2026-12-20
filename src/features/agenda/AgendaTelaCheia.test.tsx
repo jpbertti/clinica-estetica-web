@@ -82,13 +82,13 @@ describe('AgendaTelaCheia', () => {
   it('admin escolhe a profissional pela pílula', async () => {
     const agenda = agendaFalsa();
     const { user } = abrir(agenda);
-    await user.click(screen.getByRole('button', { name: 'Bia' }));
+    await user.click(screen.getByRole('button', { name: /Bia/ }));
     expect(agenda.setSelectedProfId).toHaveBeenCalledWith('p2');
   });
 
   it('profissional: sem as pílulas e com uma coluna só', () => {
     abrir(agendaFalsa({ todos: false, selectedProfId: 'p1', appointments: [appt('a1', 'p1', 9, 'Limpeza de pele')] }), false);
-    expect(screen.queryByRole('button', { name: 'Todos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Todos/ })).toBeNull();
     expect(document.querySelectorAll('[data-coluna-tela-cheia]')).toHaveLength(1);
   });
 
