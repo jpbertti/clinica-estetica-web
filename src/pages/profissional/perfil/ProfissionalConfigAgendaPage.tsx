@@ -190,7 +190,7 @@ export default function ProfissionalConfigAgendaPage() {
     setter((rs) => rs.map((r) => (r.diaSemana === d ? { ...r, ...patch } : r)));
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/profissional/perfil')} title={tr('profissional.config.title')} subtitle={tr('profissional.config.subtitle')} />
 
       <Tabs className="mb-8" value={tab} onChange={setTab} items={TABS} />

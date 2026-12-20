@@ -104,7 +104,7 @@ export default function OrcamentoPublicoPage() {
 
   return (
     <div className="min-h-dvh bg-bg px-4 py-8">
-      <main className="mx-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-bg-card shadow-elev">
+      <main className="mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-bg-card shadow-elev">
         <div className="surface-dark flex items-center gap-4 px-6 py-5">
           {orc?.clinica.logo ? (
             <img src={orc.clinica.logo} alt="" loading="eager" decoding="async" className="h-12 w-12 shrink-0 rounded-full bg-white object-cover" />

@@ -36,7 +36,7 @@ export default function EscolherClinicaPage() {
 
   return (
     <div className="min-h-dvh bg-bg py-10 px-4 md:px-6 lg:px-8">
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         <header className="mb-8 flex items-start justify-between">
           <div>
             <h1 className="font-display text-3xl font-bold text-primary">

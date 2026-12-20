@@ -158,6 +158,7 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - **Largura das telas do cliente:** todas com a mesma largura da lista de clínicas, `mx-auto w-full max-w-6xl` (1152px, o mesmo limite do `AppShell`). Nada de coluna estreita (`max-w-3xl`, `max-w-[44rem]`) no contêiner da página nem na barra fixa de baixo dos fluxos. O teste `src/theme/cliente-largura.test.ts` cobra.
 - **Largura das telas do painel (admin e super admin):** todas com uma largura só, `mx-auto w-full max-w-6xl` (1152px, como as telas do cliente), no contêiner da página: lista, painel, relatório, detalhe e formulário.
   - Carregando, erro e vazio usam a mesma largura da tela pronta.
+  - Vale também para a área da profissional (fora a agenda, que usa a largura toda), o link do orçamento da cliente (`/orcamento/:token`) e a escolha de clínica.
   - Fogem da regra, com motivo: a agenda (largura toda), as boas-vindas (`ResultScreen`) e a escolha de plano (fluxo em coluna).
   - Tela nova entra no mapa do teste `src/theme/admin-largura.test.ts`, que cobra.
 

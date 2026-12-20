@@ -249,7 +249,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
   const curto = (iso: Date) => iso.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/profissional/relatorios')}
         title={tr(CATEGORY_SHORT_KEYS[category] ?? 'relatorioDetalhe.fallbackTitle')}

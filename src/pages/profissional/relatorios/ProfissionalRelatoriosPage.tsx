@@ -112,7 +112,7 @@ export default function ProfissionalRelatoriosPage() {
   const temCrescimento = Number.isFinite(growth) && growth !== 0;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.relatorios')} actions={<PeriodFilter value={periodKey} onChange={setPeriodKey} />} />
 
       <div className="flex flex-col gap-8">
