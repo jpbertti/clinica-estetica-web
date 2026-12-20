@@ -28,7 +28,7 @@ import { LinhaDoTempo } from '@/features/linhaTempo/LinhaDoTempo';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
-import { abaInicial, type AbaFicha } from '@/features/clientes/fichaCliente';
+import type { AbaFicha } from '@/features/clientes/fichaCliente';
 import { useFichaCliente } from '@/features/clientes/useFichaCliente';
 import { InfoCliente } from '@/features/clientes/InfoCliente';
 import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@/features/clientes/ListasCliente';
@@ -60,9 +60,9 @@ export default function AdminDetalhesClientePage() {
   const { descontoMaximoPercentual } = useAppConfig();
 
   const { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote } = useFichaCliente({
-    id,
-    clinicaId: clinicaAtivaId,
-    abaInicial: abaInicial(searchParams.get('tab')),
+    id, clinicaId: clinicaAtivaId,
+    abaDaUrl: searchParams.get('tab'),
+    buscaDaUrl: searchParams.toString(),
   });
   const { tab, loading, client, dados, actionAppt, evaluationDetail, productDetail, pacote, payPackage } = estado;
 

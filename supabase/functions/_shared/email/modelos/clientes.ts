@@ -10,6 +10,7 @@ export const MODELOS_CLIENTES = [
   'boas_vindas_conta',
   'boas_vindas_cliente',
   'agendamento_confirmado',
+  'agendamento_reagendado',
   'recibo',
   'retorno_procedimento',
   'sentimos_sua_falta',
@@ -41,6 +42,17 @@ export interface DadosClientes {
     clinica: string;
     servico: string;
     profissional?: string;
+    inicio: string;
+    endereco?: string;
+    linkAgendamentos: string;
+  };
+  /** O horário mudou (pela clínica ou pela cliente): a data anterior e a nova. */
+  agendamento_reagendado: {
+    nomeCliente: string;
+    clinica: string;
+    servico: string;
+    profissional?: string;
+    anterior: string;
     inicio: string;
     endereco?: string;
     linkAgendamentos: string;
@@ -117,6 +129,16 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     clinica: { tipo: 'texto' },
     servico: { tipo: 'texto' },
     profissional: { tipo: 'texto', opcional: true },
+    inicio: { tipo: 'dataHora' },
+    endereco: { tipo: 'texto', opcional: true },
+    linkAgendamentos: { tipo: 'link' },
+  },
+  agendamento_reagendado: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    servico: { tipo: 'texto' },
+    profissional: { tipo: 'texto', opcional: true },
+    anterior: { tipo: 'dataHora' },
     inicio: { tipo: 'dataHora' },
     endereco: { tipo: 'texto', opcional: true },
     linkAgendamentos: { tipo: 'link' },
@@ -223,6 +245,25 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
     ],
     botao: { texto: 'Ver meus agendamentos', link: d.linkAgendamentos },
     observacoes: ['Se precisar remarcar ou cancelar, use o botão acima ou fale com a clínica.'],
+    rodape: rodape(d.clinica),
+  }),
+
+  // Sai quando o horário muda (pela clínica ou pela cliente), no lugar de outra confirmação.
+  agendamento_reagendado: (d) => ({
+    assunto: `Reagendamento realizado: ${d.servico} em ${diaMesBR(d.inicio)}`,
+    resumo: `${d.clinica}, de ${dataHoraBR(d.anterior)} para ${dataHoraBR(d.inicio)}.`,
+    titulo: 'Reagendamento realizado com sucesso',
+    paragrafos: [`Olá, ${d.nomeCliente}! O seu agendamento foi reagendado.`],
+    detalhes: [
+      ['Serviço', d.servico],
+      ['Data anterior', dataHoraBR(d.anterior)],
+      ['Nova data', dataHoraBR(d.inicio)],
+      ['Clínica', d.clinica],
+      ...linhaSe('Profissional', d.profissional),
+      ...linhaSe('Endereço', d.endereco),
+    ],
+    botao: { texto: 'Ver meus agendamentos', link: d.linkAgendamentos },
+    observacoes: ['Se você não pediu esta mudança ou precisar de outro horário, fale com a clínica.'],
     rodape: rodape(d.clinica),
   }),
 
