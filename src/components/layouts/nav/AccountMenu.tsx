@@ -45,7 +45,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
         aria-haspopup="menu"
         aria-expanded={aberto}
       >
-        <Avatar src={userAvatarUrl} name={userNome} size={28} duasLetras />
+        <Avatar src={userAvatarUrl} name={userNome} size={28} duasLetras className="bg-ink-muted text-white" />
         <ChevronDown className={cn('h-4 w-4 text-ink-muted transition-transform duration-fast', aberto && 'rotate-180')} />
       </button>
 
