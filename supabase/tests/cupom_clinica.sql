@@ -368,13 +368,14 @@ SELECT pg_temp.como(pg_temp.id('p1'));
 SELECT pg_temp.ok('E8 profissional sem Financeiro não exclui',
     pg_temp.erro(format('SELECT public.excluir_cupom_clinica(%L)', pg_temp.id('soserv'))) = pg_temp.texto('cupom.sem_permissao'));
 
--- Resultado (o erro desfaz tudo)
+-- Resultado (o erro desfaz tudo). As falhas vêm primeiro: o CI mostra só
+-- as 40 primeiras linhas.
 RESET ROLE;
 DO $$
 DECLARE r RECORD; total INT; falhas INT; msg TEXT := '';
 BEGIN
     SELECT count(*), count(*) FILTER (WHERE NOT ok) INTO total, falhas FROM _res;
-    FOR r IN SELECT * FROM _res ORDER BY n LOOP
+    FOR r IN SELECT * FROM _res ORDER BY ok, n LOOP
         msg := msg || E'\n' || CASE WHEN r.ok THEN '  ok   ' ELSE '  FALHA ' END || r.teste
                || COALESCE(' — ' || r.detalhe, '');
     END LOOP;
