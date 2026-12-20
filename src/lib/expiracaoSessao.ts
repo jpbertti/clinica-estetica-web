@@ -12,6 +12,10 @@ import { apagarLocal, gravarLocal, lerLocal } from '@/lib/armazenamento';
  * - Inatividade: o último uso (toque, clique, tecla, rolagem) fica no
  *   localStorage, comum às abas. Uso em qualquer aba conta para todas.
  *
+ * Exceção: no app instalado (PWA aberto pelo ícone, no celular ou no
+ * computador) a sessão fica até a pessoa sair. Lá, fechar o app pelo
+ * alternador conta como fechar o navegador, e entrar a cada abertura cansaria.
+ *
  * O Supabase continua guardando a sessão no localStorage; aqui só se decide
  * quando apagá-la.
  */
@@ -27,8 +31,13 @@ export type MotivoFim = 'navegador_fechado' | 'inativo';
 /** Decide se a sessão salva deve acabar. */
 export function motivoParaEncerrar(
   agora: number,
-  { navegadorAberto, ultimaAtividade }: { navegadorAberto: boolean; ultimaAtividade: number | null },
+  {
+    navegadorAberto,
+    ultimaAtividade,
+    appInstalado = false,
+  }: { navegadorAberto: boolean; ultimaAtividade: number | null; appInstalado?: boolean },
 ): MotivoFim | null {
+  if (appInstalado) return null;
   if (!navegadorAberto) return 'navegador_fechado';
   if (ultimaAtividade === null || agora - ultimaAtividade > LIMITE_INATIVO_MS) return 'inativo';
   return null;
@@ -58,6 +67,17 @@ function gravarCookie(valor: string): boolean {
   }
 }
 
+/** Aberto como app instalado (ícone na tela inicial), não numa aba do navegador. */
+export function appInstalado(): boolean {
+  try {
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return true;
+    if (window.matchMedia?.('(display-mode: fullscreen)').matches) return true;
+    return (navigator as Navigator & { standalone?: boolean }).standalone === true; // iPhone
+  } catch {
+    return false;
+  }
+}
+
 function navegadorAberto(): boolean {
   try {
     return document.cookie.split(';').some((c) => c.trim().startsWith(`${COOKIE}=`));
@@ -73,7 +93,11 @@ function ultimaAtividade(): number | null {
 
 /** Motivo para encerrar a sessão salva agora, ou null se ela continua. */
 export function sessaoVencida(agora = Date.now()): MotivoFim | null {
-  return motivoParaEncerrar(agora, { navegadorAberto: navegadorAberto(), ultimaAtividade: ultimaAtividade() });
+  return motivoParaEncerrar(agora, {
+    navegadorAberto: navegadorAberto(),
+    ultimaAtividade: ultimaAtividade(),
+    appInstalado: appInstalado(),
+  });
 }
 
 /** Marca o navegador aberto e o uso agora (ao entrar e ao confirmar a sessão). */
@@ -95,9 +119,11 @@ const EVENTOS_DE_USO = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as con
 /**
  * Observa o uso enquanto há login: grava o último uso (no máximo uma vez por
  * minuto) e confere a cada minuto e ao voltar para a aba. Passado o limite,
- * chama `encerrar` uma vez. Devolve a função que para de observar.
+ * chama `encerrar` uma vez. Devolve a função que para de observar. No app
+ * instalado não observa: lá a sessão fica até a pessoa sair.
  */
 export function vigiarInatividade(encerrar: (motivo: MotivoFim) => void): () => void {
+  if (appInstalado()) return () => {};
   let ultimaGravacao = 0;
   let encerrado = false;
 
