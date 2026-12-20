@@ -447,20 +447,20 @@ select:focus-visible {
 }
 
 /* Respeita "reduzir movimento" do sistema operacional: corta animações/transições
-   para usuários sensíveis a movimento. A landing (.lp-root) fica de fora — é uma
+   para usuários sensíveis a movimento. A landing (.lpn, raiz da LandingNovaPage) fica de fora — é uma
    página de marketing animada por decisão de produto (muitos Windows vêm com
    "efeitos de animação" desligado, o que ativaria esta regra sem o usuário saber). */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.lp-root):not(.lp-root *),
-  *:not(.lp-root):not(.lp-root *)::before,
-  *:not(.lp-root):not(.lp-root *)::after {
+  *:not(.lpn):not(.lpn *),
+  *:not(.lpn):not(.lpn *)::before,
+  *:not(.lpn):not(.lpn *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .fade-x:not(.lp-root):not(.lp-root *), .fade-y:not(.lp-root):not(.lp-root *) {
+  .fade-x:not(.lpn):not(.lpn *), .fade-y:not(.lpn):not(.lpn *) {
     animation-duration: auto !important;
   }
 }
