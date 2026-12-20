@@ -54,23 +54,29 @@ describe('placeAppointments com altura mínima', () => {
 });
 
 describe('eixoDasHoras (tela cheia)', () => {
-  it('com espaço para todas as horas no tamanho do cartão, divide por igual', () => {
+  it('a hora com atendimento tem a altura do cartão, e o resto da tela vai para as horas vazias', () => {
     const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 4 * ALTURA_CARTAO + 40);
-    expect(e.alturas).toEqual([ALTURA_CARTAO + 10, ALTURA_CARTAO + 10, ALTURA_CARTAO + 10, ALTURA_CARTAO + 10]);
+    const vazia = Math.floor((3 * ALTURA_CARTAO + 40) / 3);
+    expect(e.alturas).toEqual([vazia, ALTURA_CARTAO, vazia, vazia]);
     expect(e.rola).toBe(false);
   });
 
-  it('sem espaço: hora vazia encolhe e hora com atendimento tem o cartão inteiro', () => {
-    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
-    expect(e.alturas[0]).toBe(HORA_VAZIA);
-    expect(e.alturas[1]).toBe(Math.max(ALTURA_CARTAO, 300 - 3 * HORA_VAZIA));
-    expect(e.alturas[2]).toBe(HORA_VAZIA);
+  it('a hora com atendimento não cresce com a tela grande (sem espaço em branco no cartão)', () => {
+    const e = eixoDasHoras(8, 21, [appt('a', 13, 0, 30)], 600);
+    expect(e.alturas[5]).toBe(ALTURA_CARTAO);
+    expect(e.alturas.filter((h, i) => i !== 5).every((h) => h === Math.floor((600 - ALTURA_CARTAO) / 12))).toBe(true);
+  });
+
+  it('sem espaço: hora vazia encolhe até o mínimo', () => {
+    const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 150);
+    expect(e.alturas).toEqual([HORA_VAZIA, ALTURA_CARTAO, HORA_VAZIA, HORA_VAZIA]);
+    expect(e.rola).toBe(true);
   });
 
   it('atendimento curto no meio da hora ocupa também a hora seguinte (o cartão inteiro cabe)', () => {
     const e = eixoDasHoras(8, 12, [appt('a', 9, 30, 30)], 200);
-    expect(e.alturas[1]).toBeGreaterThanOrEqual(ALTURA_CARTAO);
-    expect(e.alturas[2]).toBeGreaterThanOrEqual(ALTURA_CARTAO);
+    expect(e.alturas[1]).toBe(ALTURA_CARTAO);
+    expect(e.alturas[2]).toBe(ALTURA_CARTAO);
     expect(e.alturas[3]).toBe(HORA_VAZIA);
   });
 
@@ -80,19 +86,31 @@ describe('eixoDasHoras (tela cheia)', () => {
     expect(e.rola).toBe(true);
   });
 
+  it('todas as horas ocupadas e sobra tela: dividem a tela por igual', () => {
+    const e = eixoDasHoras(8, 10, [appt('a', 8, 0), appt('b', 9, 0)], 400);
+    expect(e.alturas).toEqual([200, 200]);
+  });
+
   it('y() acompanha as alturas de cada hora', () => {
     const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
-    expect(e.y(new Date(2026, 11, 21, 9, 0))).toBe(HORA_VAZIA);
-    expect(e.y(new Date(2026, 11, 21, 9, 30))).toBe(HORA_VAZIA + e.alturas[1] / 2);
+    expect(e.y(new Date(2026, 11, 21, 9, 0))).toBe(e.alturas[0]);
+    expect(e.y(new Date(2026, 11, 21, 9, 30))).toBe(e.alturas[0] + ALTURA_CARTAO / 2);
   });
 });
 
 describe('posicionarNoEixo', () => {
-  it('cartão com a altura mínima do cartão completo', () => {
-    const e = eixoDasHoras(8, 12, [appt('a', 9, 0, 30)], 300);
-    const [c] = posicionarNoEixo([appt('a', 9, 0, 30)], e);
-    expect(c.top).toBe(e.y(new Date(2026, 11, 21, 9, 0)));
-    expect(c.height).toBeGreaterThanOrEqual(ALTURA_CARTAO);
+  it('o cartão de 30 min ocupa exatamente a hora dele, sem espaço em branco', () => {
+    const e = eixoDasHoras(8, 21, [appt('a', 13, 0, 30)], 700);
+    const [c] = posicionarNoEixo([appt('a', 13, 0, 30)], e);
+    expect(c.top).toBe(e.tops[5]);
+    expect(c.height).toBe(e.alturas[5]);
+    expect(c.height).toBe(ALTURA_CARTAO);
+  });
+
+  it('o cartão de 2 h ocupa as duas horas dele', () => {
+    const e = eixoDasHoras(8, 21, [appt('a', 13, 0, 120)], 700);
+    const [c] = posicionarNoEixo([appt('a', 13, 0, 120)], e);
+    expect(c.height).toBe(2 * ALTURA_CARTAO);
   });
 
   it('dois seguidos de 30 min não se cobrem: ficam lado a lado', () => {

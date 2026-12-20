@@ -200,9 +200,10 @@ export interface EixoHoras {
 }
 
 /**
- * Régua da tela cheia. Se cabe toda hora com o cartão inteiro, as horas dividem a
- * altura por igual. Senão, a hora vazia encolhe (HORA_VAZIA) e a hora com
- * atendimento divide o resto, nunca abaixo do cartão inteiro (ALTURA_CARTAO).
+ * Régua da tela cheia. A hora com atendimento tem a altura do cartão
+ * (ALTURA_CARTAO), sem espaço em branco dentro dele; as horas vazias dividem o
+ * resto da tela, nunca abaixo de HORA_VAZIA (aí a grade rola para baixo). Sem
+ * atendimento, ou com todas as horas ocupadas, as horas dividem a tela por igual.
  * O atendimento conta pelo cartão, não só pela duração: ocupa ao menos 1 h a
  * partir do início, para um de 30 min no meio da hora caber inteiro.
  */
@@ -221,14 +222,16 @@ export function eixoDasHoras(
     const minFim = minIni + Math.max(a.servicoDuracao ?? 60, 60);
     for (let h = Math.max(0, Math.floor(minIni / 60)); h < Math.min(n, Math.ceil(minFim / 60)); h++) ocupada[h] = true;
   }
+  const nOcupadas = ocupada.filter(Boolean).length;
+  const nVazias = n - nOcupadas;
   let alturas: number[];
-  if (igual >= ALTURA_CARTAO || !ocupada.some(Boolean)) {
+  if (nOcupadas === 0) {
     alturas = new Array(n).fill(Math.max(HORA_VAZIA, igual));
+  } else if (nVazias === 0) {
+    alturas = new Array(n).fill(Math.max(ALTURA_CARTAO, igual));
   } else {
-    const nOcupadas = ocupada.filter(Boolean).length;
-    const resto = alturaDisponivel - (n - nOcupadas) * HORA_VAZIA;
-    const cheia = Math.max(ALTURA_CARTAO, Math.floor(resto / nOcupadas));
-    alturas = ocupada.map((o) => (o ? cheia : HORA_VAZIA));
+    const vazia = Math.max(HORA_VAZIA, Math.floor((alturaDisponivel - nOcupadas * ALTURA_CARTAO) / nVazias));
+    alturas = ocupada.map((o) => (o ? ALTURA_CARTAO : vazia));
   }
   const tops: number[] = [];
   let acc = 0;

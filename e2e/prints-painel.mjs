@@ -107,6 +107,17 @@ try {
   console.log(`dia cheio pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Tela cheia num dia quase vazio: depois de amanhã, um atendimento só, às 13:00.
+try {
+  const [s, p] = servicos[0].split('|');
+  sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+       SELECT ${lit(clinica)}, ${lit(clientes[1])}, ${lit(p)}, s.id,
+              (((now() AT TIME ZONE '${FUSO}')::date + 2) + time '13:00') AT TIME ZONE '${FUSO}', now(), s.preco, 'pendente'
+         FROM public.servicos s WHERE s.id = ${lit(s)}`);
+} catch (e) {
+  console.log(`dia com um atendimento pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Avaliações dos atendimentos concluídos (aparecem na página da clínica).
 const COMENTARIOS = [
   'Atendimento impecável, saí muito satisfeita.',
@@ -495,6 +506,15 @@ async function telaCheiaAmanha(page) {
   return janela;
 }
 
+// Abre a agenda em tela cheia e vai para depois de amanhã (um atendimento só).
+async function telaCheiaUmAtendimento(page) {
+  const janela = await telaCheiaAmanha(page);
+  await janela.getByRole('button', { name: 'Próximo dia' }).click();
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await janela.locator('[data-coluna-tela-cheia]').first().waitFor();
+  return janela;
+}
+
 const ADMIN = [
   ['admin-painel', '/admin'],
   // Topo: os menus do idioma (só no computador) e da conta, abertos.
@@ -548,6 +568,7 @@ const ADMIN = [
   ['admin-agenda', '/admin/agendamentos'],
   // Tela cheia: só a grade, sem rolar (o print é só a tela).
   ['admin-agenda-tela-cheia', '/admin/agendamentos', telaCheiaAmanha, { paginaInteira: false }],
+  ['admin-agenda-tela-cheia-um-atendimento', '/admin/agendamentos', telaCheiaUmAtendimento, { paginaInteira: false }],
   [
     'admin-agenda-tela-cheia-uma',
     '/admin/agendamentos',
