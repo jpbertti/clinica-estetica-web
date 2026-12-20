@@ -33,7 +33,7 @@ export default function ProfissionalComissoesPage() {
   const dia = (iso: string) => parseData(iso.slice(0, 10)).toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back="/profissional/perfil" title={t('financeiro.comMinhasTitulo')} subtitle={t('financeiro.comMinhasSubtitulo')} />
       {isLoading ? (
         <div className="space-y-3" aria-busy="true">

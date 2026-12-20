@@ -109,7 +109,7 @@ export default function AdminEditProcedimentoPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/admin/servicos')} title={t('procedimentoForm.editTitle')} subtitle={values.nome} />
 
       <ProcedimentoForm

@@ -144,7 +144,7 @@ export default function AdminDetalhesPage() {
   const novaRede = t('detalhesClinica.addSocial');
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back="/admin/configuracoes" title={t('configuracoes.scDetails')} subtitle={t('detalhesClinica.subtitle')} />
 
       <div className="flex flex-col gap-8">

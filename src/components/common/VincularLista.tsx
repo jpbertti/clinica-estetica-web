@@ -83,7 +83,7 @@ export function VincularLista({
   const marcados = itens.filter((i) => selecionados.has(i.id)).length;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={onCancel} title={titulo} subtitle={profNome} />
 
       {loading ? (

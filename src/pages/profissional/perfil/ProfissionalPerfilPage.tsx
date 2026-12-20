@@ -98,7 +98,7 @@ export default function ProfissionalPerfilPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.perfil')} />
 
       {/* Foto, nome e cargo: soltos, sem cartão (molde do perfil da cliente) */}

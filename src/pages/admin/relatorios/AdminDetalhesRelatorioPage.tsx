@@ -332,7 +332,7 @@ export default function AdminDetalhesRelatorioPage() {
   const quantidadeLabel = isComissaoProduto ? t('relatorioDetalhe.prod.units') : t('relatorioDetalhe.appointments');
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/admin/reports-admin')}
         title={t(CATEGORY_SHORT_KEY[category] ?? 'relatorioDetalhe.fallbackTitle')}

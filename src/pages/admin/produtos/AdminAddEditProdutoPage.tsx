@@ -147,7 +147,7 @@ export default function AdminAddEditProdutoPage() {
   const estoqueBaixo = (isEdit || estoqueAtual > 0) && estoqueAtual <= estoqueMinimo;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={() => navigate('/admin/produtos')}
         title={isEdit ? t('produtoForm.editTitle') : t('produtoForm.newTitle')}

@@ -119,7 +119,7 @@ export default function AdminAddProfissionalPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/admin/profissionais')} title={t('profissionalForm.newTitle')} />
 
       <ProfissionalForm

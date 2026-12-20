@@ -143,7 +143,7 @@ export default function ProfissionalHomePage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto w-full max-w-6xl">
         <PageHeader title={t('navegacao.inicio')} />
         <Loading variant="painel" partes={3} />
       </div>
@@ -151,7 +151,7 @@ export default function ProfissionalHomePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.inicio')} />
 
       <div className="flex flex-col gap-8">

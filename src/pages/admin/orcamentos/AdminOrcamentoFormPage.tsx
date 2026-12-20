@@ -199,7 +199,7 @@ export default function AdminOrcamentoFormPage() {
   if (carregandoPlano || (id && (carregandoOrc || !carregado && !!existente))) return <Loading variant="detalhe" linhas={4} />;
   if (!temRecurso) {
     return (
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         <PageHeader back={voltar} title={titulo} />
         <LockedCard />
       </div>
@@ -207,7 +207,7 @@ export default function AdminOrcamentoFormPage() {
   }
   if (id && (!existente || existente.status !== 'rascunho')) {
     return (
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-6xl">
         <PageHeader back={voltar} title={titulo} />
         <EmptyState title={existente ? t('orcamento.soRascunho') : t('orcamento.naoEncontrado')} />
       </div>
@@ -221,7 +221,7 @@ export default function AdminOrcamentoFormPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={voltar} title={titulo} />
 
       <div className="flex flex-col gap-8">

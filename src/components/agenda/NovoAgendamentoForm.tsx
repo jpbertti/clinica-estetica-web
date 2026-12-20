@@ -61,7 +61,7 @@ export function NovoAgendamentoForm(props: {
   const podeAvancar = step === 'procedure' ? !!(props.selectedService || props.selectedPackage) : !!props.selectedClient;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader
         back={step === 'client' ? () => props.onStepChange('procedure') : props.onCancel}
         title={t('profissional.novoAgendamento')}

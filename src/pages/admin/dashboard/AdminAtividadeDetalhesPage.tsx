@@ -39,7 +39,7 @@ export default function AdminAtividadeDetalhesPage() {
   const papel = meta?.ator_papel ? papelLabel(meta.ator_papel, tr) : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHeader back title={tr('admin.actdet.title')} />
 
       {loading ? (
