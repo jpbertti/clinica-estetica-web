@@ -90,8 +90,8 @@ describe('fluxo de caixa', () => {
     const t = abrir();
     await t.user.click(screen.getByRole('tab', { name: 'Fluxo de caixa' }));
     await screen.findByRole('table');
-    await t.user.click(screen.getByRole('radio', { name: 'Semana' }));
-    expect(screen.getByRole('radio', { name: 'Semana' })).toHaveAttribute('aria-checked', 'true');
+    await t.user.click(screen.getByRole('tab', { name: 'Semana' }));
+    expect(screen.getByRole('tab', { name: 'Semana' })).toHaveAttribute('aria-selected', 'true');
     const linhas = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(linhas.length).toBeGreaterThanOrEqual(4);
     expect(linhas[0].textContent).toMatch(/\d{2}\/\d{2} – \d{2}\/\d{2}/);

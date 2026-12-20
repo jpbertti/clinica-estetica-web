@@ -52,4 +52,10 @@ describe('Tabs', () => {
     expect(screen.getByRole('button', { name: 'Próxima aba', hidden: true })).toHaveClass('invisible');
     expect(screen.getByText('3 de 3')).toBeInTheDocument();
   });
+
+  it('as abas dividem a largura por igual, qualquer que seja o texto', () => {
+    larguras(300, 300);
+    render(<Tabs items={ITENS} value="a" onChange={() => {}} />);
+    for (const aba of screen.getAllByRole('tab')) expect(aba).toHaveClass('flex-1', 'basis-0');
+  });
 });
