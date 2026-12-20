@@ -8,6 +8,7 @@ import {
   DollarSign,
   Hourglass,
   Link2,
+  TicketPercent,
   LayoutDashboard,
   Package,
   Settings,
@@ -37,6 +38,7 @@ const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', 
 const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: RotateCcw };
 const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: ReceiptText };
 const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: Link2 };
+const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: TicketPercent };
 const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
 const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: Receipt };
 const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
@@ -49,6 +51,7 @@ const MAIS: NavItem[] = [
   RETORNOS,
   ORCAMENTOS,
   LINKS,
+  CUPONS,
   { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   FINANCEIRO,
@@ -70,6 +73,7 @@ const MENU: NavItem[] = [
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
   CAIXA,
   LINKS,
+  CUPONS,
   FINANCEIRO,
   { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
   { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },

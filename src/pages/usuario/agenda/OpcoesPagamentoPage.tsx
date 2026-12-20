@@ -11,10 +11,15 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import type { EstadoPagamento } from '@/types/navegacao';
+import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
+import { esquecerCupomDoLink, lerCupomDoLink } from '@/features/cuponsClinica/cupons';
+import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
+import { moeda } from '@/utils/format';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
  * pagar na clínica (vai direto ao sucesso) ou pagar online (vai ao checkout).
+ * O cupom da clínica (item 12.8) entra aqui e vale para as duas formas.
  */
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
@@ -26,6 +31,8 @@ export default function OpcoesPagamentoPage() {
   const prefix = slug ? `/c/${slug}` : '';
   const userId = useAuth((s) => s.userId);
   const [showCpf, setShowCpf] = useState(false);
+  const [cupom, setCupom] = useState<CupomNoAgendamento | null>(null);
+  const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
 
   const serviceName = data?.serviceName ?? t('comum.procedimento');
   const servicePrice = data?.price ?? t('comum.aConsultar');
@@ -84,9 +91,23 @@ export default function OpcoesPagamentoPage() {
             </div>
             <div className="flex items-center justify-between border-t border-divider px-5 py-4">
               <span className="eyebrow-sm">{t('opcoesPagamento.total')}</span>
-              <span className="num text-xl font-bold text-primary">{servicePrice}</span>
+              <span className="flex flex-col items-end">
+                {cupom && <span className="num text-sm text-ink-muted line-through">{moeda(cupom.valorOriginal)}</span>}
+                <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
+                  {cupom ? moeda(cupom.total) : servicePrice}
+                </span>
+              </span>
             </div>
           </section>
+
+          {appointmentId && (
+            <CampoCupom
+              agendamentoId={appointmentId}
+              codigoDoLink={codigoDoLink}
+              onMudou={setCupom}
+              onUsouCodigoDoLink={() => esquecerCupomDoLink(slug)}
+            />
+          )}
 
           {/* Escolha: online ou na clínica */}
           <section>
