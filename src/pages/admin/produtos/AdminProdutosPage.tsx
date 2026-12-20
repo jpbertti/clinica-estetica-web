@@ -182,15 +182,15 @@ export default function AdminProdutosPage() {
 
       {tab === 'estoque' && (
         <>
-          {/* Resumo do estoque: um cartão, dois valores */}
-          <div className="mb-8 grid grid-cols-2 divide-x divide-divider rounded-2xl bg-bg-card shadow-card md:max-w-md">
-            <div className="p-4">
+          {/* Resumo do estoque: dois quadrados, o título em cima e o valor embaixo */}
+          <div className="mb-8 grid grid-cols-2 gap-3 md:max-w-md">
+            <div className="flex min-h-28 flex-col justify-between rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="meta-label">{t('produtos.itemsInStock')}</p>
-              <p className="num mt-1 text-2xl font-bold text-ink">{stats.totalItens}</p>
+              <p className="num mt-2 text-2xl font-bold text-ink">{stats.totalItens}</p>
             </div>
-            <div className="p-4">
+            <div className="flex min-h-28 flex-col justify-between rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="meta-label">{t('produtos.totalValueLabel')}</p>
-              <p className="num mt-1 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
+              <p className="num mt-2 text-2xl font-bold text-ink">{moeda(stats.totalValor)}</p>
             </div>
           </div>
 
