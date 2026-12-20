@@ -6,7 +6,8 @@ import { useT } from '@/i18n';
 export type TabItem<T> = { id: T; label: string; icon?: ReactNode };
 
 /**
- * Abas segmentadas do painel (DESIGN.md › Abas). Quando não cabem na largura,
+ * Abas segmentadas do painel (DESIGN.md › Abas). Ocupam a largura toda e dividem
+ * o espaço por igual, tenham 2 ou 13 abas. Quando não cabem na largura,
  * a faixa rola para o lado sem barra e ganha setas ‹ › (aba anterior e próxima)
  * e o contador "3 de 13" embaixo.
  */
@@ -83,7 +84,7 @@ export function Tabs<T extends string | number>({
                 aria-selected={ativo}
                 onClick={() => onChange(tb.id)}
                 className={cn(
-                  'press inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-semibold transition-colors',
+                  'press inline-flex h-10 flex-1 basis-0 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-semibold transition-colors',
                   ativo ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg',
                 )}
               >

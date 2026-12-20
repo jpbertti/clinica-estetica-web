@@ -323,7 +323,7 @@ export default function AdminRetornosPage() {
       </p>
 
       <Tabs
-        className="mb-6 md:max-w-md"
+        className="mb-6"
         value={aba}
         onChange={trocarAba}
         items={[

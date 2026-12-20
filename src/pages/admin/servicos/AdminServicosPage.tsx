@@ -166,7 +166,7 @@ export default function AdminServicosPage() {
       />
 
       <Tabs<Tab>
-        className="mb-8 md:max-w-md"
+        className="mb-8"
         value={tab}
         onChange={(v) => {
           setTab(v);

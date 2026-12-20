@@ -5,6 +5,7 @@ import { Modal } from './Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
+import { Tabs } from '@/components/ui/Tabs';
 import { cn } from '@/lib/cn';
 import { moeda } from '@/utils/format';
 import { recompensaValeNoAgendamento } from '@/utils/recompensa';
@@ -363,28 +364,15 @@ export function PaymentDialog({
 
         <div>
           <label className="label">{t('registrarPagamento.discount')}</label>
-          <div className="concentric mb-2 inline-flex border border-divider bg-bg-card">
-            <button
-              type="button"
-              onClick={() => setDescontoTipo('reais')}
-              className={cn(
-                'inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold',
-                descontoTipo === 'reais' ? 'bg-primary text-white' : 'text-ink-muted'
-              )}
-            >
-              <DollarSign className="h-3 w-3" /> R$
-            </button>
-            <button
-              type="button"
-              onClick={() => setDescontoTipo('percentual')}
-              className={cn(
-                'inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold',
-                descontoTipo === 'percentual' ? 'bg-primary text-white' : 'text-ink-muted'
-              )}
-            >
-              <Percent className="h-3 w-3" /> %
-            </button>
-          </div>
+          <Tabs<'reais' | 'percentual'>
+            className="mb-2"
+            value={descontoTipo}
+            onChange={setDescontoTipo}
+            items={[
+              { id: 'reais', label: 'R$', icon: <DollarSign className="h-4 w-4" /> },
+              { id: 'percentual', label: '%', icon: <Percent className="h-4 w-4" /> },
+            ]}
+          />
           {descontoTipo === 'reais' ? (
             <MoneyInput
               aria-label={t('registrarPagamento.discount')}
