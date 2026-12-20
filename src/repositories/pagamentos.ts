@@ -125,6 +125,19 @@ export const pagamentosRepo = {
   },
 
   /**
+   * Cancela a cobrança pendente (Pix ou cartão) para a cliente escolher outra
+   * forma de pagamento. Já paga: volta `ok:false` (already_paid ou
+   * payment_in_progress) e nada é cancelado.
+   */
+  async cancelarCobranca(transacaoId: string): Promise<{ ok: boolean; code?: string; message?: string }> {
+    const { data, error } = await supabase.functions.invoke<RespostaCobranca>('process-payment', {
+      body: { cancelarTransacaoId: transacaoId },
+    });
+    if (error) return { ok: false, code: 'invoke_error', message: error.message };
+    return data ?? SEM_RESPOSTA;
+  },
+
+  /**
    * Cartão pendente de hoje do agendamento (item 2.14), para o checkout
    * mostrar de novo o link da página do Asaas ao voltar à tela.
    */
