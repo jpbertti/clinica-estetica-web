@@ -341,20 +341,25 @@ SELECT pg_temp.como(pg_temp.id('a1'));
 SELECT pg_temp.ok('E1 cupom já usado não muda o valor',
     pg_temp.erro(format($q$SELECT public.salvar_cupom_clinica(%L, %L, 'VERAO10', 'percentual', 20)$q$,
                         pg_temp.id('c1'), pg_temp.id('verao'))) = pg_temp.texto('cupom.uso_trava'));
-SELECT pg_temp.ok('E2 cupom já usado muda limite, fim e ativo',
+INSERT INTO _ret (k, t) SELECT 'e2',
     pg_temp.erro(format($q$SELECT public.salvar_cupom_clinica(%L, %L, 'verao10', 'percentual', 10, NULL,
                            public.fn_hoje_sp() + 30, 50, 2, false, NULL, NULL, 'Promoção de verão', false)$q$,
-                        pg_temp.id('c1'), pg_temp.id('verao'))) IS NULL
+                        pg_temp.id('c1'), pg_temp.id('verao')));
+SELECT pg_temp.ok('E2 cupom já usado muda limite, fim e ativo',
+    (SELECT t IS NULL FROM _ret WHERE k = 'e2')
     AND (SELECT NOT ativo AND max_usos = 50 AND max_por_cliente = 2 AND descricao = 'Promoção de verão'
-           FROM public.cupons_clinica WHERE id = pg_temp.id('verao')));
+           FROM public.cupons_clinica WHERE id = pg_temp.id('verao')),
+    (SELECT t FROM _ret WHERE k = 'e2'));
 SELECT pg_temp.ok('E3 cupom sem uso muda o valor',
     pg_temp.erro(format($q$SELECT public.salvar_cupom_clinica(%L, %L, 'FUTURO2', 'reais', 25, public.fn_hoje_sp() + 5)$q$,
                         pg_temp.id('c1'), pg_temp.id('futuro'))) IS NULL);
 SELECT pg_temp.ok('E4 com uso ativo, não exclui',
     pg_temp.erro(format('SELECT public.excluir_cupom_clinica(%L)', pg_temp.id('r20'))) = pg_temp.texto('cupom.exclui_com_uso'));
+INSERT INTO _ret (k, t) SELECT 'e5', pg_temp.erro(format('SELECT public.excluir_cupom_clinica(%L)', pg_temp.id('verao')));
 SELECT pg_temp.ok('E5 só com usos devolvidos, exclui',
-    pg_temp.erro(format('SELECT public.excluir_cupom_clinica(%L)', pg_temp.id('verao'))) IS NULL
-    AND NOT EXISTS (SELECT 1 FROM public.cupons_clinica WHERE id = pg_temp.id('verao')));
+    (SELECT t IS NULL FROM _ret WHERE k = 'e5')
+    AND NOT EXISTS (SELECT 1 FROM public.cupons_clinica WHERE id = pg_temp.id('verao')),
+    (SELECT t FROM _ret WHERE k = 'e5'));
 SELECT pg_temp.ok('E6 resumo: R20 com 1 uso ativo, R$ 20 de desconto e R$ 130 de atendimento',
     (SELECT usos = 1 AND desconto = 20 AND faturado = 130
        FROM public.cupons_clinica_resumo(pg_temp.id('c1')) WHERE cupom_id = pg_temp.id('r20')),
