@@ -108,7 +108,7 @@ export function CampoCupom({
           <TicketPercent className="h-5 w-5 shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 text-sm text-ink">
             {t('cupomClinica.noAgendamento', { codigo: aplicado.codigo })}{' '}
-            <span className="num font-semibold text-primary">-{moeda(aplicado.desconto)}</span>
+            <span className="num whitespace-nowrap font-semibold text-primary">-{moeda(aplicado.desconto)}</span>
           </p>
           <Button size="sm" variant="text" leftIcon={<X className="h-4 w-4" />} loading={ocupado} onClick={tirar}>
             {t('cupomClinica.tirar')}

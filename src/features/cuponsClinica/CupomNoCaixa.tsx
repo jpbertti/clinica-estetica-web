@@ -35,7 +35,7 @@ export function CupomNoCaixa({
         <div className="min-w-0 flex-1 text-sm">
           <p className="text-ink">
             {t('cupomClinica.noAgendamento', { codigo: cupom.codigo })}{' '}
-            <span className="num font-semibold text-primary">-{moeda(cupom.desconto)}</span>
+            <span className="num whitespace-nowrap font-semibold text-primary">-{moeda(cupom.desconto)}</span>
           </p>
           {cupom.pendente && <p className="text-xs text-ink-muted">{t('cupomClinica.caixaAoConfirmar')}</p>}
         </div>
