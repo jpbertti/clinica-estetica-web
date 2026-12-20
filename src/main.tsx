@@ -15,6 +15,7 @@ import { idiomaPronto } from '@/i18n';
 import { iniciarSessao, iniciarSessaoDepois, rotaSemSessao } from '@/lib/sessao';
 import './index.css';
 import { LembreLoader } from '@/components/common/LembreLoader';
+import { recarregarQuandoTrocarSW } from '@/lib/pwa';
 
 // Injetado pelo Vite (define) — muda a cada build p/ versionar o service worker.
 declare const __BUILD_ID__: string;
@@ -39,14 +40,8 @@ if ('serviceWorker' in navigator) {
         /* registro do SW é best-effort */
       });
     });
-    // Quando um SW novo assume o controle (após deploy), recarrega UMA vez para
-    // a aba passar a usar os bundles novos — evita ficar travado em chunk velho.
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    });
+    // Deploy novo: recarrega UMA vez. A primeira visita não recarrega.
+    recarregarQuandoTrocarSW(navigator.serviceWorker);
   } else {
     // DEV: remove qualquer SW/caches de um build/preview anterior que estariam
     // interceptando o Vite e causando "tela carregando" até o Ctrl+Shift+R.
