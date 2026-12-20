@@ -31,34 +31,57 @@ function geoCom(...respostas: Array<'ok' | number>) {
   return { geo, chamadas };
 }
 
+/** /api/geo falso: devolve a posição aproximada pela rede, ou nada. */
+const semRede = vi.fn(async () => new Response(null, { status: 204 }));
+const comRede = () => vi.fn(async () => new Response(JSON.stringify({ lat: -22.9, lng: -43.2 }), { status: 200 }));
+
 describe('obterPosicao', () => {
   it('pede primeiro a localização rápida (rede), sem exigir GPS', async () => {
     const { geo, chamadas } = geoCom('ok');
-    await expect(obterPosicao(geo)).resolves.toEqual({ lat: -23.5, lng: -46.6 });
+    const buscar = comRede();
+    await expect(obterPosicao(geo, buscar)).resolves.toEqual({ lat: -23.5, lng: -46.6 });
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0].enableHighAccuracy).toBe(false);
     expect(chamadas[0].maximumAge).toBeGreaterThan(0);
+    expect(buscar).not.toHaveBeenCalled();
   });
 
-  it('se a rápida falhar ou demorar, tenta de novo com GPS', async () => {
-    const { geo, chamadas } = geoCom(3, 'ok');
-    await expect(obterPosicao(geo)).resolves.toEqual({ lat: -23.5, lng: -46.6 });
-    expect(chamadas.map((c) => c.enableHighAccuracy)).toEqual([false, true]);
-  });
-
-  it('permissão negada não insiste', async () => {
-    const { geo, chamadas } = geoCom(1);
-    await expect(obterPosicao(geo)).rejects.toMatchObject({ motivo: 'negada' });
+  it('se o navegador não responder, usa a posição aproximada pela internet, sem esperar o GPS', async () => {
+    const { geo, chamadas } = geoCom(3);
+    const buscar = comRede();
+    await expect(obterPosicao(geo, buscar)).resolves.toEqual({ lat: -22.9, lng: -43.2, aproximada: true });
+    expect(buscar).toHaveBeenCalledWith('/api/geo', expect.anything());
     expect(chamadas).toHaveLength(1);
   });
 
-  it('diz por que falhou: indisponível ou demorou', async () => {
-    await expect(obterPosicao(geoCom(2, 2).geo)).rejects.toMatchObject({ motivo: 'indisponivel' });
-    await expect(obterPosicao(geoCom(2, 3).geo)).rejects.toMatchObject({ motivo: 'demorou' });
+  it('sem a posição pela internet, tenta de novo com GPS', async () => {
+    const { geo, chamadas } = geoCom(3, 'ok');
+    await expect(obterPosicao(geo, semRede)).resolves.toEqual({ lat: -23.5, lng: -46.6 });
+    expect(chamadas.map((c) => c.enableHighAccuracy)).toEqual([false, true]);
   });
 
-  it('aparelho sem geolocalização', async () => {
-    const erro = await obterPosicao(undefined).catch((e) => e);
+  it('a rota fora do ar (erro de rede) também cai no GPS', async () => {
+    const { geo } = geoCom(2, 'ok');
+    const quebrada = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+    await expect(obterPosicao(geo, quebrada)).resolves.toEqual({ lat: -23.5, lng: -46.6 });
+  });
+
+  it('permissão negada não insiste nem busca pela internet', async () => {
+    const { geo, chamadas } = geoCom(1);
+    const buscar = comRede();
+    await expect(obterPosicao(geo, buscar)).rejects.toMatchObject({ motivo: 'negada' });
+    expect(chamadas).toHaveLength(1);
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it('diz por que falhou: indisponível ou demorou', async () => {
+    await expect(obterPosicao(geoCom(2, 2).geo, semRede)).rejects.toMatchObject({ motivo: 'indisponivel' });
+    await expect(obterPosicao(geoCom(2, 3).geo, semRede)).rejects.toMatchObject({ motivo: 'demorou' });
+  });
+
+  it('aparelho sem geolocalização ainda tenta a posição pela internet', async () => {
+    await expect(obterPosicao(undefined, comRede())).resolves.toMatchObject({ aproximada: true });
+    const erro = await obterPosicao(undefined, semRede).catch((e) => e);
     expect(erro).toBeInstanceOf(ErroLocalizacao);
     expect(erro.motivo).toBe('sem-suporte');
   });
