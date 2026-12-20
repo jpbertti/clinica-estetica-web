@@ -57,8 +57,11 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.erro(TEXT) TO authenticated, anon;
+-- As mensagens esperadas, lidas pelo dono (o papel authenticated não lê a tabela).
+CREATE TEMP TABLE _msg AS SELECT codigo, texto FROM public.mensagens_sistema WHERE codigo LIKE 'link.%';
+GRANT SELECT ON _msg TO authenticated, anon;
 CREATE FUNCTION pg_temp.texto(p_codigo TEXT) RETURNS TEXT LANGUAGE sql STABLE AS $$
-    SELECT texto FROM public.mensagens_sistema WHERE codigo = p_codigo;
+    SELECT texto FROM _msg WHERE codigo = p_codigo;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.texto(TEXT) TO authenticated, anon;
 -- Criar como o usuário atual, com o padrão do teste (Pix e cartão até 3x).
