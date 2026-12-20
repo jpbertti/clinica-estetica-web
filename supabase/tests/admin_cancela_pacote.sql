@@ -43,14 +43,15 @@ CREATE FUNCTION pg_temp.contrato(p_nome TEXT) RETURNS VOID LANGUAGE sql AS $$
         RETURNING id)
     INSERT INTO _ctx SELECT p_nome, id FROM k;
 $$;
--- Sessão do contrato, N dias à frente.
-CREATE FUNCTION pg_temp.sessao(p_nome TEXT, p_contrato UUID, p_numero INT, p_status TEXT, p_dias INT) RETURNS VOID LANGUAGE sql AS $$
+-- Sessão do contrato, N dias à frente, na hora p_hora (UTC).
+CREATE FUNCTION pg_temp.sessao(p_nome TEXT, p_contrato UUID, p_numero INT, p_status TEXT, p_dias INT, p_hora INT DEFAULT 13)
+RETURNS VOID LANGUAGE sql AS $$
     WITH a AS (
         -- criado_em antes do horário: a sessão antiga passa no chk_data_hora_futura.
         INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, status,
                                          valor_total, pacote_contratado_id, sessao_numero, criado_em)
         VALUES (pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('prof'), pg_temp.id('s1'),
-                date_trunc('day', now()) + make_interval(days => p_dias) + interval '13 hours',
+                date_trunc('day', now()) + make_interval(days => p_dias, hours => p_hora),
                 p_status, 0, p_contrato, p_numero,
                 date_trunc('day', now()) + make_interval(days => LEAST(p_dias, 0) - 1))
         RETURNING id)
@@ -114,7 +115,7 @@ INSERT INTO public.pagamentos_transacoes (clinica_id, pacote_contratado_id, clie
                                           metodo, tipo, valor, status)
 VALUES (pg_temp.id('c1'), pg_temp.id('ktx'), pg_temp.id('cli'), 'pay_ktx', 'pix', 'total', 600, 'confirmado');
 SELECT pg_temp.contrato('ksessao');
-SELECT pg_temp.sessao('kss1', pg_temp.id('ksessao'), 1, 'confirmado', 5);
+SELECT pg_temp.sessao('kss1', pg_temp.id('ksessao'), 1, 'confirmado', 5, 15);
 UPDATE public.agendamentos SET pago = true, valor_pago = 200, forma_pagamento = 'dinheiro' WHERE id = pg_temp.id('kss1');
 SELECT set_config('app.pagamento_gateway', '', true);
 SELECT pg_temp.contrato('koutros');
