@@ -132,3 +132,26 @@ describe('telas do painel: uma largura só (max-w-6xl)', () => {
     expect(antigos, `${arquivo}: use "mx-auto w-full max-w-${LARGURA[tipo]}"`).toEqual([]);
   });
 });
+
+// Área da profissional, link do orçamento da cliente e escolha de clínica:
+// a mesma largura do painel. A agenda da profissional usa a largura toda.
+const OUTRAS = [
+  ...telas('profissional').filter((a) => !a.startsWith('profissional/agenda/')),
+  'publico/OrcamentoPublicoPage.tsx',
+  'EscolherClinicaPage.tsx',
+];
+const CONTEINER_QUALQUER = /^mx-auto (?:w-full )?max-w-(\S+)/;
+
+describe('profissional, orçamento da cliente e escolha de clínica: max-w-6xl', () => {
+  it('acha as telas', () => {
+    expect(OUTRAS.length).toBeGreaterThan(6);
+  });
+
+  it.each(OUTRAS)('%s usa mx-auto w-full max-w-6xl', (tela) => {
+    const classes = classesDe(`pages/${tela}`);
+    const larguras = classes.map((c) => c.match(CONTEINER_QUALQUER)?.[1]).filter(Boolean);
+    expect(larguras.length, `${tela}: falta o contêiner`).toBeGreaterThan(0);
+    expect(new Set(larguras), tela).toEqual(new Set(['6xl']));
+    expect(classes.filter((c) => /^mx-auto max-w-/.test(c)), `${tela}: use "mx-auto w-full max-w-6xl"`).toEqual([]);
+  });
+});
