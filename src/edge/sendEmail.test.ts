@@ -92,6 +92,15 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     validade: '2026-12-31',
     linkOrcamento: 'https://lembre.app.br/orcamento/tok-orc',
   },
+  parabens_aniversario: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    codigo: 'ANIVERCARLA7KX',
+    desconto: '10% de desconto',
+    validade: '2027-01-19',
+    linkAgendar: 'https://lembre.app.br/c/espaco-bella?cupom=ANIVERCARLA7KX',
+    linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+  },
   fatura_assinatura: {
     nome: 'Ana',
     clinica: 'Espaço Bella',
@@ -289,6 +298,31 @@ describe('modelos de e-mail', () => {
     });
   });
 
+  it('parabéns: o presente, o código, a validade, o botão com o cupom e o link de parar', () => {
+    const email = montarEmail('parabens_aniversario', EXEMPLOS.parabens_aniversario);
+    expect(email.assunto).toBe('Feliz aniversário, Carla!');
+    expect(email.texto).toContain('Olá, Carla! Toda a equipe de Espaço Bella deseja um dia lindo para você.');
+    expect(email.texto).toContain('Para comemorar, preparamos um presente: 10% de desconto em qualquer serviço.');
+    expect(email.texto).toContain('Código: ANIVERCARLA7KX');
+    expect(email.texto).toContain('Válido até: 19/01/2027');
+    expect(email.texto).toContain('Agendar com o presente: https://lembre.app.br/c/espaco-bella?cupom=ANIVERCARLA7KX');
+    expect(email.texto).toContain('Parar de receber estes avisos: https://lembre.app.br/retorno/parar/tok-1');
+    expect(publico('parabens_aniversario')).toBe('cliente');
+  });
+
+  it('parabéns sem presente: sem código nem validade, e o botão de agendar', () => {
+    const { codigo: _c, desconto: _d, validade: _v, ...resto } = EXEMPLOS.parabens_aniversario;
+    expect(validarDados('parabens_aniversario', { ...resto, linkAgendar: 'https://lembre.app.br/c/espaco-bella' }).ok).toBe(true);
+    const email = montarEmail('parabens_aniversario', { ...resto, linkAgendar: 'https://lembre.app.br/c/espaco-bella' });
+    expect(email.texto).not.toContain('Código:');
+    expect(email.texto).not.toContain('presente');
+    expect(email.texto).toContain('Agendar horário: https://lembre.app.br/c/espaco-bella');
+    expect(validarDados('parabens_aniversario', { ...EXEMPLOS.parabens_aniversario, validade: '19/01/2027' })).toEqual({
+      ok: false,
+      campo: 'validade',
+    });
+  });
+
   it('sem descadastro, o rodapé não ganha link', () => {
     const { html } = montarEmail('recibo', EXEMPLOS.recibo);
     expect(html).not.toContain('Parar de receber');
@@ -305,6 +339,7 @@ describe('modelos de e-mail', () => {
       'sentimos_sua_falta',
       'orcamento_enviado',
       'orcamento_vencendo',
+      'parabens_aniversario',
     ]);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);

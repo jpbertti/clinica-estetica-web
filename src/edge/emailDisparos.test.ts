@@ -14,9 +14,11 @@ import {
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
+  pedidoParabensCliente,
   pedidoReagendamento,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
+  textoPresente,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
 import { dataBR, validarDados } from '../../supabase/functions/_shared/email/modelos.ts';
 import { gerarLinkAuth } from '../../supabase/functions/_shared/email/linkAuth.ts';
@@ -592,6 +594,65 @@ describe('retorno e sentimos sua falta (12.1 e 12.2)', () => {
   });
 });
 
+describe('parabéns de aniversário (12.3)', () => {
+  const ENVIO = '12121212-3434-4565-8787-909090909090';
+  const base = (envio: Record<string, unknown> = {}, vinculo: Record<string, unknown> = {}) =>
+    banco({
+      aniversarios_envios: [
+        { id: ENVIO, clinica_id: CLINICA, cliente_id: 'cli-1', canal: 'app', cupom_id: 'cup-1', ...envio },
+      ],
+      clinica_clientes: [
+        { clinica_id: CLINICA, cliente_id: 'cli-1', recebe_retorno: true, retorno_token: 'tok-1', ...vinculo },
+      ],
+      cupons_clinica: [{ id: 'cup-1', codigo: 'ANIVERCARLA7KX', tipo: 'percentual', valor: 10, fim: '2027-01-19' }],
+    });
+
+  it('o texto do presente, como o banco escreve', () => {
+    expect(textoPresente('percentual', 10)).toBe('10% de desconto');
+    expect(textoPresente('percentual', 12.5)).toBe('12,5% de desconto');
+    expect(textoPresente('reais', 25.5)).toBe('R$ 25,50 de desconto');
+  });
+
+  it('com presente: o código, o desconto, a validade e o link da clínica com o cupom', async () => {
+    const { svc } = base();
+    expect(await pedidoParabensCliente(svc as never, ENVIO, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'parabens_aniversario',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        codigo: 'ANIVERCARLA7KX',
+        desconto: '10% de desconto',
+        validade: '2027-01-19',
+        linkAgendar: 'https://lembre.app.br/c/espaco-bella?cupom=ANIVERCARLA7KX',
+        linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+      },
+      chave: `parabens:${ENVIO}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('sem presente: só os parabéns e o link da clínica', async () => {
+    const { svc } = base({ cupom_id: null });
+    const pedido = await pedidoParabensCliente(svc as never, ENVIO, link);
+    expect(pedido?.dados).toEqual({
+      nomeCliente: 'Carla',
+      clinica: 'Espaço Bella',
+      linkAgendar: 'https://lembre.app.br/c/espaco-bella',
+      linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
+    });
+  });
+
+  it('pelo WhatsApp, parou de receber, sem e-mail ou envio que não existe: nada sai', async () => {
+    expect(await pedidoParabensCliente(base({ canal: 'whatsapp' }).svc as never, ENVIO, link)).toBeNull();
+    expect(await pedidoParabensCliente(base({}, { recebe_retorno: false }).svc as never, ENVIO, link)).toBeNull();
+    const semEmail = base();
+    semEmail.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoParabensCliente(semEmail.svc as never, ENVIO, link)).toBeNull();
+    expect(await pedidoParabensCliente(base().svc as never, AG, link)).toBeNull();
+  });
+});
+
 describe('orçamento enviado (11.2)', () => {
   const ORC = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
   const base = (orc: Record<string, unknown> = {}) =>
@@ -838,6 +899,21 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
     expect(corpo.subject).toBe('Sentimos sua falta: Espaço Bella');
     expect((await processarEmail(pedido({ tarefa: 'retorno_cliente', contatoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('parabens_cliente: lê o envio e manda em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_9"}', { status: 200 }));
+    const ENVIO = '23232323-4545-4676-8989-010101010101';
+    const { svc } = banco({
+      aniversarios_envios: [{ id: ENVIO, clinica_id: CLINICA, cliente_id: 'cli-1', canal: 'app', cupom_id: null }],
+      clinica_clientes: [{ clinica_id: CLINICA, cliente_id: 'cli-1', recebe_retorno: true, retorno_token: 'tok-1' }],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'parabens_cliente', envioId: ENVIO }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Feliz aniversário, Carla!');
+    expect((await processarEmail(pedido({ tarefa: 'parabens_cliente', envioId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
   it('orcamento_enviado: lê o orçamento e envia em nome da clínica', async () => {
