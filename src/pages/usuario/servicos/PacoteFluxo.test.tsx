@@ -25,6 +25,7 @@ const PACOTE = {
   servicos: [{ servicoId: 's1', quantidade: 2, nome: 'Limpeza de pele' }],
 };
 const ANA = { id: 'p1', nomeCompleto: 'Ana Souza' };
+const PACOTE3 = { ...PACOTE, quantidadeSessoes: 3, servicos: [{ servicoId: 's1', quantidade: 3, nome: 'Limpeza de pele' }] };
 
 describe('fluxo de pacote', () => {
   it('período da promoção com as datas cadastradas', () => {
@@ -60,4 +61,26 @@ describe('fluxo de pacote', () => {
     const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(dia.getDate()).padStart(2, '0')}`;
     expect(t.estado()).toMatchObject({ sessaoNumero: 2, aPartirDe: iso, sessaoAnteriorEm: expect.any(String) });
   });
+
+  it('pacote sem pagamento completo: a sessão 2 espera a 1 ser marcada', async () => {
+    repos.getContractById.mockResolvedValue({ id: 'ct1', status: 'ativo', sessoesRealizadas: 0, pago: false });
+    repos.listByPackageContract.mockResolvedValue([]);
+    abrirTela(<PacoteSessaoSelecaoPage />, { state: { pacote: PACOTE3, profissional: ANA, contratoId: 'ct1' } });
+    expect(await screen.findAllByText('Aguardando sessão anterior')).toHaveLength(2);
+    expect(screen.getAllByText('Disponível para agendamento')).toHaveLength(1);
+  });
+
+  it.each([
+    ['pago na clínica', { pago: true }],
+    ['pago online', { pagoOnline: true }],
+  ])('pacote %s: todas as sessões liberadas para marcar', async (_nome, pagamento) => {
+    repos.getContractById.mockResolvedValue({ id: 'ct1', status: 'ativo', sessoesRealizadas: 0, ...pagamento });
+    repos.listByPackageContract.mockResolvedValue([]);
+    const t = abrirTela(<PacoteSessaoSelecaoPage />, { state: { pacote: PACOTE3, profissional: ANA, contratoId: 'ct1' } });
+    expect(await screen.findAllByText('Disponível para agendamento')).toHaveLength(3);
+    expect(screen.queryByText('Aguardando sessão anterior')).toBeNull();
+    await t.user.click(screen.getByRole('button', { name: /Sessão 3/ }));
+    expect(t.estado()).toMatchObject({ sessaoNumero: 3 });
+  });
 });
+
