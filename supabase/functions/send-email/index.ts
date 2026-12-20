@@ -8,6 +8,7 @@
 //   Authorization: Bearer <service_role>  ou  x-cron-secret: <CRON_SECRET>
 //   POST { para, modelo, dados, chave?, responderPara? }   envio direto
 //   POST { tarefa: 'agendamento_confirmado', agendamentoId } (trigger)
+//   POST { tarefa: 'agendamento_reagendado', agendamentoId, anteriorEm } (trigger)
 //   POST { tarefa: 'convite_equipe', clinicaId, usuarioId }  (register_user_as_admin)
 //   POST { tarefa: 'trial_acabando' }                        (cron diário)
 //

@@ -14,6 +14,7 @@ import {
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
+  pedidoReagendamento,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
   type LinkApp,
@@ -59,6 +60,8 @@ type Corpo = {
   usuarioId: string;
   contatoId: string;
   orcamentoId: string;
+  /** Reagendamento: o horário de antes, que o trigger manda. */
+  anteriorEm: string;
 };
 
 export async function processarEmail(req: Request, deps: DepsEmail): Promise<Response> {
@@ -110,6 +113,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.agendamentoId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoConfirmacao(deps.svc, id, agora, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'agendamento_reagendado') {
+    const id = String(corpo.agendamentoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoReagendamento(deps.svc, id, String(corpo.anteriorEm ?? ''), agora, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else if (corpo.tarefa === 'retorno_cliente') {
     const id = String(corpo.contatoId ?? '');
