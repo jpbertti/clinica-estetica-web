@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import type { NotificationModel } from '@/types/models';
-import { linkOrcamentoDaNotificacao } from './UserNotificationsModal';
+import { linkCobrancaDaNotificacao, linkOrcamentoDaNotificacao } from './UserNotificationsModal';
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const TOKEN = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -27,5 +27,17 @@ describe('link do orçamento na notificação', () => {
     expect(linkOrcamentoDaNotificacao(n({ orcamentoId: '../x' }), '/admin')).toBeNull();
     expect(linkOrcamentoDaNotificacao(n({ orcamentoId: ID }, 'retorno'), '/admin')).toBeNull();
     expect(linkOrcamentoDaNotificacao(n(null), '/admin')).toBeNull();
+  });
+});
+
+// "Ver link de pagamento" (14.3): a equipe abre o link pago na área em que está.
+describe('link de pagamento na notificação', () => {
+  it('abre o link na área de quem lê; formato estranho some', () => {
+    const aviso = (metadata: unknown, tipo = 'link_pagamento') => ({ id: 'n1', tipo, metadata }) as unknown as NotificationModel;
+    expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }), '/admin')).toBe(`/admin/links-pagamento/${ID}`);
+    expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }), '/profissional/inicio')).toBe(`/profissional/links-pagamento/${ID}`);
+    expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }), '/perfil')).toBeNull();
+    expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: '../x' }), '/admin')).toBeNull();
+    expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }, 'orcamento'), '/admin')).toBeNull();
   });
 });
