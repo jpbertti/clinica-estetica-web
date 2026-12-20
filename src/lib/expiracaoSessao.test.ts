@@ -52,6 +52,10 @@ describe('motivoParaEncerrar', () => {
     expect(motivoParaEncerrar(agora, { navegadorAberto: true, ultimaAtividade: agora - 11 * HORA })).toBeNull();
     expect(motivoParaEncerrar(agora, { navegadorAberto: true, ultimaAtividade: agora - LIMITE_INATIVO_MS })).toBeNull();
   });
+  it('app instalado: nunca encerra por tempo nem por fechar', () => {
+    expect(motivoParaEncerrar(agora, { navegadorAberto: false, ultimaAtividade: null, appInstalado: true })).toBeNull();
+    expect(motivoParaEncerrar(agora, { navegadorAberto: true, ultimaAtividade: agora - 30 * 24 * HORA, appInstalado: true })).toBeNull();
+  });
   it('sem registro de uso: encerra', () => {
     expect(motivoParaEncerrar(agora, { navegadorAberto: true, ultimaAtividade: null })).toBe('inativo');
   });
@@ -124,6 +128,22 @@ describe('vigiarInatividade', () => {
     }
     expect(encerrar).not.toHaveBeenCalled();
     parar();
+  });
+
+  it('no app instalado (standalone): a sessão salva não vence e o vigia não encerra', () => {
+    vi.useFakeTimers();
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(display-mode: standalone)' })) as unknown as typeof window.matchMedia;
+    try {
+      expect(sessaoVencida()).toBeNull(); // sem cookie e sem registro de uso
+      const encerrar = vi.fn();
+      const parar = vigiarInatividade(encerrar);
+      vi.advanceTimersByTime(48 * HORA);
+      expect(encerrar).not.toHaveBeenCalled();
+      parar();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('depois de parar, não encerra mais', () => {
