@@ -519,7 +519,6 @@ DECLARE
     v_prods   JSONB := '[]'::jsonb;
     v_soma_p  NUMERIC := 0;
     v_livre   NUMERIC := 0;
-    v_falhou  NUMERIC := 0;
     v_valor   TEXT;
     v_achou   BOOLEAN;
     r         RECORD;
@@ -565,7 +564,6 @@ BEGIN
             IF NOT FOUND OR COALESCE(v_ag.pago, false)
                OR v_ag.status NOT IN ('pendente', 'confirmado', 'concluido')
                OR COALESCE(v_ag.valor_total, 0) - COALESCE(v_ag.valor_pago, 0) <> r.valor_total THEN
-                v_falhou := v_falhou + r.valor_total;
                 CONTINUE;
             END IF;
             PERFORM set_config('app.pagamento_gateway', 'on', true);
@@ -621,7 +619,8 @@ BEGIN
         );
     END IF;
 
-    v_resto := v_resto + v_falhou;
+    -- v_resto já inclui o que não foi aplicado (agendamento alterado) e o
+    -- que veio a mais.
     UPDATE public.cobrancas_avulsas
        SET status = 'paga', pago_em = now(), transacao_id = v_tx.id
      WHERE id = v_cob.id;
