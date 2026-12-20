@@ -51,8 +51,9 @@ SELECT pg_temp.ok('T1 o mesmo link aceita 15 tentativas em 1 hora (de IPs difere
     (SELECT sum(pg_temp.tentar('ip-' || g, pg_temp.id('l1'), 1)) FROM generate_series(1, 16) g) = 15);
 SELECT pg_temp.ok('T2 o mesmo IP aceita 20 tentativas em 1 hora (em links diferentes)',
     pg_temp.tentar('ip-x', pg_temp.id('l2'), 10) + pg_temp.tentar('ip-x', pg_temp.id('l3'), 11) = 20);
+CREATE TEMP TABLE _t3 AS SELECT public.cobranca_avulsa_tentativa('', pg_temp.id('l3')) AS passou;
 SELECT pg_temp.ok('T3 IP vazio conta como "sem-ip"',
-    public.cobranca_avulsa_tentativa('', pg_temp.id('l3'))
+    (SELECT passou FROM _t3)
     AND EXISTS (SELECT 1 FROM public.cobranca_avulsa_tentativas WHERE ip_hash = 'sem-ip'));
 SELECT pg_temp.ok('T4 sem link, recusa',
     NOT public.cobranca_avulsa_tentativa('ip-y', NULL));
