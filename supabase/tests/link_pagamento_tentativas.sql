@@ -60,10 +60,9 @@ SELECT pg_temp.ok('T5 só o service_role chama',
     NOT has_function_privilege('anon', 'public.cobranca_avulsa_tentativa(text, uuid)', 'EXECUTE')
     AND NOT has_function_privilege('authenticated', 'public.cobranca_avulsa_tentativa(text, uuid)', 'EXECUTE')
     AND has_function_privilege('service_role', 'public.cobranca_avulsa_tentativa(text, uuid)', 'EXECUTE'));
-SELECT pg_temp.ok('T6 tentativa antiga (mais de 1 hora) não conta',
-    (WITH v AS (UPDATE public.cobranca_avulsa_tentativas SET criado_em = now() - interval '2 hours'
-                 WHERE cobranca_id = pg_temp.id('l1') RETURNING 1)
-     SELECT count(*) FROM v) = 15);
+WITH v AS (UPDATE public.cobranca_avulsa_tentativas SET criado_em = now() - interval '2 hours'
+           WHERE cobranca_id = pg_temp.id('l1') RETURNING 1)
+SELECT pg_temp.ok('T6 tentativa antiga (mais de 1 hora) não conta', (SELECT count(*) FROM v) = 15);
 SELECT pg_temp.ok('T7 depois da janela, o link volta a aceitar',
     public.cobranca_avulsa_tentativa('ip-z', pg_temp.id('l1')));
 
