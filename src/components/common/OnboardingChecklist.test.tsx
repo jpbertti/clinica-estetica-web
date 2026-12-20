@@ -17,6 +17,7 @@ Object.defineProperty(window, 'localStorage', {
   },
 });
 
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 const onb = vi.hoisted(() => ({ getStatus: vi.fn() }));
 vi.mock('@/repositories/onboarding', () => ({ onboardingRepo: onb }));
 const subs = vi.hoisted(() => ({ getByClinica: vi.fn() }));
