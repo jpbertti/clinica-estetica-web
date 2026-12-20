@@ -477,9 +477,10 @@ try {
 
 // Cupons da clínica (item 12.8): um ativo com dois usos (aplicados pelas
 // próprias clientes, como na reserva), um vencido e um desativado. O uso da
-// Juliana fica num dia sem outros atendimentos (daqui a 3 dias), para o print
-// do caixa achar o agendamento sozinho.
+// Juliana fica num dia sem outros atendimentos (de 3 a 6 dias daqui, no
+// primeiro horário livre), para o print do caixa achar o agendamento sozinho.
 let cupomAtivo = '';
+let diasCupomCaixa = 0;
 try {
   const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
   const como = (uid) => `SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(uid)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);`;
@@ -491,11 +492,28 @@ try {
   salvar(`p_codigo => 'NATAL20', p_tipo => 'reais', p_valor => 20, p_inicio => ${hojeSql} - 40, p_fim => ${hojeSql} - 10,
       p_descricao => 'Natal'`);
   salvar(`p_codigo => 'BOASVINDAS', p_tipo => 'percentual', p_valor => 15, p_primeira_visita => true, p_ativo => false`);
-  const [s0, p0] = servicos[0].split('|');
-  const agJuliana = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
-     SELECT ${lit(clinica)}, ${lit(clientes[1])}, ${lit(p0)}, s.id, ((${hojeSql} + 3) + time '11:00') AT TIME ZONE '${FUSO}', now(), s.preco, 'confirmado'
-       FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
-  sql(`${como(clientes[1])} SELECT public.aplicar_cupom_clinica(${lit(agJuliana)}, 'VERAO10');`);
+  let agJuliana = '';
+  procura: for (const dia of [3, 4, 5, 6]) {
+    const ocupado = sql(`SELECT count(*) FROM public.agendamentos WHERE clinica_id = ${lit(clinica)}
+        AND (data_hora AT TIME ZONE '${FUSO}')::date = ${hojeSql} + ${dia}`);
+    if (Number(ocupado) > 0) continue;
+    for (const sp of servicos) {
+      const [s0, p0] = sp.split('|');
+      for (const hora of ['11:00', '14:00', '16:00', '09:00']) {
+        try {
+          agJuliana = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+             SELECT ${lit(clinica)}, ${lit(clientes[1])}, ${lit(p0)}, s.id, ((${hojeSql} + ${dia}) + time ${lit(hora)}) AT TIME ZONE '${FUSO}', now(), s.preco, 'confirmado'
+               FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id`);
+          diasCupomCaixa = dia;
+          break procura;
+        } catch {
+          agJuliana = '';
+        }
+      }
+    }
+  }
+  if (agJuliana) sql(`${como(clientes[1])} SELECT public.aplicar_cupom_clinica(${lit(agJuliana)}, 'VERAO10');`);
+  else console.log('cupom no caixa pulado: sem horário livre');
   const agBeatriz = sql(`SELECT id FROM public.agendamentos WHERE cliente_id = ${lit(clientes[2])} AND status = 'confirmado'
       AND data_hora > now() AND pacote_contratado_id IS NULL ORDER BY data_hora LIMIT 1`);
   if (agBeatriz) sql(`${como(clientes[2])} SELECT public.aplicar_cupom_clinica(${lit(agBeatriz)}, 'VERAO10');`);
@@ -702,13 +720,13 @@ const ADMIN = [
   ['admin-cupons-encerrados', '/admin/cupons?aba=encerrados'],
   ['admin-cupom-novo', '/admin/cupons/novo'],
   ...(cupomAtivo ? [['admin-cupom', `/admin/cupons/${cupomAtivo}`]] : []),
-  ...(cupomAtivo
+  ...(diasCupomCaixa
     ? [[
         'admin-caixa-cupom',
         '/admin/agendamentos',
         async (page) => {
           abrirCaixa();
-          for (let i = 0; i < 3; i++) {
+          for (let i = 0; i < diasCupomCaixa; i++) {
             await page.getByRole('button', { name: 'Próximo dia' }).locator('visible=true').first().click();
             await page.waitForLoadState('networkidle').catch(() => {});
           }
@@ -823,6 +841,8 @@ const CLIENTE = [
         'cliente-checkout-cupom',
         '/agenda',
         async (page) => {
+          // Pagar online pede o CPF: um fictício só durante este print.
+          sql(`UPDATE public.perfis SET cpf = '11144477735' WHERE id = ${lit(cliente)}`);
           await page.locator('main li button').first().click();
           await page.getByRole('button', { name: 'Pagar online agora' }).click();
           await page.getByRole('button', { name: 'Tenho um cupom' }).click();
@@ -830,7 +850,12 @@ const CLIENTE = [
           await page.getByRole('button', { name: 'Aplicar' }).click();
           await page.getByText('Cupom VERAO10').first().waitFor();
         },
-        { depois: tirarCupomDaMariana },
+        {
+          depois: () => {
+            tirarCupomDaMariana();
+            sql(`UPDATE public.perfis SET cpf = NULL WHERE id = ${lit(cliente)}`);
+          },
+        },
       ]]
     : []),
   // Aviso de retorno: a notificação com o botão Agendar, e o serviço aberto pelo link.
