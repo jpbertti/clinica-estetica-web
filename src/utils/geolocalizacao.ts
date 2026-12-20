@@ -28,25 +28,48 @@ function pedir(geo: Geolocation, opcoes: PositionOptions): Promise<GeolocationPo
 
 const codigo = (e: unknown) => (e as GeolocationPositionError | undefined)?.code;
 
+/** Posição aproximada pela internet (a Vercel sabe a cidade pelo IP; ver api/geo.ts). */
+async function pelaInternet(buscar: typeof fetch): Promise<Coord | null> {
+  try {
+    const res = await buscar('/api/geo', { signal: AbortSignal.timeout(5_000) });
+    if (!res.ok || res.status === 204) return null;
+    const d = (await res.json()) as { lat?: unknown; lng?: unknown };
+    const lat = Number(d.lat);
+    const lng = Number(d.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  } catch {
+    return null;
+  }
+}
+
+export type Posicao = Coord & { aproximada?: true };
+
 /**
  * Posição da pessoa, para ordenar clínicas por distância (precisão de bairro basta).
  *
- * 1ª tentativa sem GPS (Wi-Fi/rede): rápida e funciona no computador. Pedir GPS
- * logo de cara fazia o computador e o celular dentro de casa estourarem o tempo.
- * Se a rápida falhar, tenta uma vez com GPS. Permissão negada não insiste.
+ * 1. Sem GPS (Wi-Fi/rede): rápida e funciona no computador.
+ * 2. Se o navegador não responder (comum no Windows com a localização do sistema
+ *    desligada), a posição aproximada pela internet, que basta para a cidade.
+ * 3. Por último, uma vez com GPS.
+ * Permissão negada não insiste nem busca pela internet.
  */
 export async function obterPosicao(
   geo: Geolocation | undefined = typeof navigator !== 'undefined' ? navigator.geolocation : undefined,
-): Promise<Coord> {
-  if (!geo) throw new ErroLocalizacao('sem-suporte');
+  buscar: typeof fetch = (...a) => fetch(...a),
+): Promise<Posicao> {
   const comoCoord = (p: GeolocationPosition): Coord => ({ lat: p.coords.latitude, lng: p.coords.longitude });
-  try {
-    return comoCoord(await pedir(geo, { enableHighAccuracy: false, maximumAge: 10 * 60_000, timeout: 15_000 }));
-  } catch (e) {
-    if (codigo(e) === 1) throw new ErroLocalizacao('negada');
+  if (geo) {
+    try {
+      return comoCoord(await pedir(geo, { enableHighAccuracy: false, maximumAge: 10 * 60_000, timeout: 10_000 }));
+    } catch (e) {
+      if (codigo(e) === 1) throw new ErroLocalizacao('negada');
+    }
   }
+  const aprox = await pelaInternet(buscar);
+  if (aprox) return { ...aprox, aproximada: true };
+  if (!geo) throw new ErroLocalizacao('sem-suporte');
   try {
-    return comoCoord(await pedir(geo, { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 }));
+    return comoCoord(await pedir(geo, { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 }));
   } catch (e) {
     const c = codigo(e);
     throw new ErroLocalizacao(c === 1 ? 'negada' : c === 3 ? 'demorou' : 'indisponivel');
