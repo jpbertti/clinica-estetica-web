@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RootLayout } from './RootLayout';
 import { gravarSessao, lerSessao } from '@/lib/armazenamento';
 import { iniciarSessao } from '@/lib/sessao';
+import { temSessaoSalva } from '@/lib/expiracaoSessao';
 
 /** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
@@ -77,6 +78,18 @@ const guardedLazy = (factory: () => Promise<{ default: ComponentType<unknown> }>
   <RouteGuard>{lazyPage(factory)}</RouteGuard>
 );
 
+/**
+ * Raiz do site: o visitante vê a landing, sem baixar o login nem o Supabase.
+ * Com login salvo, passa pelo guard, que leva cada um para a sua área (painel,
+ * agenda da profissional ou lista de clínicas).
+ */
+function Raiz({ pagina }: { pagina: JSX.Element }) {
+  return temSessaoSalva() ? <RouteGuard>{pagina}</RouteGuard> : pagina;
+}
+const raizDoSite = (factory: () => Promise<{ default: ComponentType<unknown> }>): JSX.Element => (
+  <Raiz pagina={lazyPage(factory)} />
+);
+
 export const router = createBrowserRouter([
   {
     // Layout raiz (sem path) — só para manter o título da aba sincronizado.
@@ -98,8 +111,8 @@ export const router = createBrowserRouter([
   { path: '/dpa', element: lazyPage(() => import('@/pages/legal/AcordoDadosPage')) },
   { path: '/status', element: lazyPage(() => import('@/pages/status/StatusPage')) },
 
-  // Landing page de marketing (pública, sem guard — raiz do site).
-  { path: '/', element: lazyPage(() => import('@/pages/landing/LandingNovaPage')) },
+  // Landing page de marketing (raiz do site; quem tem login vai para a sua área).
+  { path: '/', element: raizDoSite(() => import('@/pages/landing/LandingNovaPage')) },
   { path: '/nova', element: <Navigate to="/" replace /> },
 
   // Seletor de clínica (admin/prof multi-clínica)

@@ -47,6 +47,7 @@ const ptBRInicial: Dict = {
   'autenticacao.password': 'Senha',
   'autenticacao.fullName': 'Nome completo',
   'autenticacao.phone': 'Telefone',
+  'autenticacao.sessaoEncerrada': 'Sua sessão foi encerrada depois de 12 horas sem uso. Entre de novo.',
   'autenticacao.login.title': 'Que bom te ver',
 
   // senha

@@ -1,4 +1,5 @@
 import { captureError } from '@/lib/monitoring';
+import { temSessaoSalva } from '@/lib/expiracaoSessao';
 
 /** Rede travada ou sessão pendurada não podem prender o app esperando. */
 const LIMITE_MS = 8000;
@@ -49,7 +50,11 @@ export function iniciarSessaoDepois(atrasoMs = 3000): void {
   else window.addEventListener('load', agendar, { once: true });
 }
 
-/** Telas que desenham sem esperar a sessão: só a landing. */
+/**
+ * Telas que desenham sem esperar a sessão: só a landing, e só para quem não
+ * tem login salvo. Com login, a raiz espera a sessão e o guard leva para a
+ * área da pessoa.
+ */
 export function rotaSemSessao(pathname: string): boolean {
-  return pathname === '/' || pathname === '';
+  return (pathname === '/' || pathname === '') && !temSessaoSalva();
 }

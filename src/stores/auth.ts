@@ -14,6 +14,17 @@ import type { TablesUpdate } from '@/types/database';
 import { AppError, unwrap } from '@/lib/appError';
 import { tipoDoErro } from '@/lib/errors';
 import { precisaCodigo, verificarCodigo } from '@/lib/mfa';
+import {
+  limparMarcasSessao,
+  marcarSessaoAtiva,
+  sessaoVencida,
+  temSessaoSalva,
+  vigiarInatividade,
+} from '@/lib/expiracaoSessao';
+import toast from 'react-hot-toast';
+
+/** Para de observar o uso (enquanto há login, vigiarInatividade fica ligado). */
+let pararVigia: (() => void) | null = null;
 
 const ACTIVE_CLINIC_KEY = 'admin_active_clinica_id';
 
@@ -63,7 +74,11 @@ interface AuthState {
   requestPasswordRecovery: (email: string, captchaToken?: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string, captchaToken?: string) => Promise<void>;
-  logout: () => Promise<void>;
+  /**
+   * Sai da conta. `soNeste`: encerra só a sessão deste navegador (fim por
+   * tempo); sem ele, o Supabase encerra as sessões da conta.
+   */
+  logout: (opcoes?: { soNeste?: boolean }) => Promise<void>;
   refreshProfile: (presetUser?: User) => Promise<boolean>;
   /** Recarrega `clinicasAcessiveis` do BD para o user atual. */
   refreshClinicas: () => Promise<void>;
@@ -106,7 +121,14 @@ export const useAuth = create<AuthState>((set, get) => ({
   permissoesAtivas: {},
 
   initialize: async () => {
+    // Navegador fechado desde o último uso ou 12 h parado: a sessão salva acaba
+    // antes de ser lida (lib/expiracaoSessao).
+    if (temSessaoSalva() && sessaoVencida()) {
+      await supabase.auth.signOut({ scope: 'local' }).catch((e) => captureError(e, { onde: 'auth.sessaoVencida' }));
+      limparMarcasSessao();
+    }
     const { data } = await supabase.auth.getSession();
+    if (data.session) marcarSessaoAtiva();
     if (data.session && (await precisaCodigo().catch(() => false))) {
       set({ mfaPendente: true });
     } else if (data.session) {
@@ -125,6 +147,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       // todas as queries seguintes ("fica carregando"). Deferimos com setTimeout
       // (roda após o callback liberar o lock) e usamos a `session` recebida.
       if (event === 'SIGNED_OUT') {
+        pararVigia?.();
+        pararVigia = null;
+        limparMarcasSessao();
         set({
           isAuthenticated: false,
           recoveryMode: false,
@@ -153,6 +178,11 @@ export const useAuth = create<AuthState>((set, get) => ({
         session?.user
       ) {
         const user = session.user;
+        if (event === 'SIGNED_IN') marcarSessaoAtiva();
+        pararVigia ??= vigiarInatividade(() => {
+          toast(t('autenticacao.sessaoEncerrada'));
+          void get().logout({ soNeste: true });
+        });
         setTimeout(() => {
           void (async () => {
             // Conta com 2FA e sessão só com a senha: espera o código do app.
@@ -410,7 +440,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     await unwrap(supabase.auth.updateUser({ password: newPassword }));
   },
 
-  logout: async () => {
+  logout: async (opcoes) => {
     // Desliga o push deste aparelho enquanto a sessão ainda vale (a exclusão
     // da inscrição passa pela RLS da própria conta). Sem isso, os avisos da
     // pessoa seguiriam chegando a quem usar o navegador depois (C22).
@@ -439,7 +469,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     setMonitoringUser(null);
     resetAnalytics();
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut(opcoes?.soNeste === true ? { scope: 'local' } : undefined);
     } catch (e) {
       // Já limpamos o estado local; ignorar erros de signOut (sessão pode já estar
       // inválida no servidor).
