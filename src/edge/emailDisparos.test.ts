@@ -14,6 +14,7 @@ import {
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
+  pedidoReagendamento,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
 } from '../../supabase/functions/_shared/email/tarefas.ts';
@@ -419,6 +420,62 @@ describe('confirmação de agendamento', () => {
   });
 });
 
+describe('reagendamento', () => {
+  const ANTES = '2026-12-12T13:00:00.000Z';
+  const ag = (extra: Record<string, unknown> = {}) => ({
+    agendamentos: [
+      {
+        id: AG,
+        clinica_id: CLINICA,
+        cliente_id: 'cli-1',
+        profissional_id: 'prof-1',
+        servico_id: 'srv-1',
+        data_hora: '2026-12-15T17:30:00+00:00',
+        status: 'pendente',
+        ...extra,
+      },
+    ],
+  });
+
+  it('horário novo no futuro: e-mail com a data anterior e a nova, chave do novo horário', async () => {
+    const { svc } = banco(ag());
+    const pedido = await pedidoReagendamento(svc as never, AG, ANTES, AGORA, link);
+    expect(pedido).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'agendamento_reagendado',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        servico: 'Limpeza de pele',
+        profissional: 'Júlia Lima',
+        anterior: ANTES,
+        inicio: '2026-12-15T17:30:00.000Z',
+        endereco: 'Rua das Flores, 10',
+        linkAgendamentos: 'https://lembre.app.br/agenda',
+      },
+      chave: `reagendamento:${AG}:${Date.parse('2026-12-15T17:30:00Z')}`,
+      responderPara: 'contato@bella.com.br',
+    });
+    expect(validarDados('agendamento_reagendado', pedido!.dados).ok).toBe(true);
+  });
+
+  it.each(['reservado', 'pendente', 'confirmado'])('status %s: sai', async (status) => {
+    const { svc } = banco(ag({ status }));
+    expect(await pedidoReagendamento(svc as never, AG, ANTES, AGORA, link)).not.toBeNull();
+  });
+
+  it.each([
+    ['cancelado', { status: 'cancelado' }, ANTES],
+    ['concluído', { status: 'concluido' }, ANTES],
+    ['horário novo que já passou', { data_hora: '2026-12-08T14:00:00+00:00' }, ANTES],
+    ['data anterior inválida', {}, 'ontem'],
+    ['mesma data de antes', {}, '2026-12-15T17:30:00.000Z'],
+  ])('%s: nada sai', async (_caso, extra, anterior) => {
+    const { svc } = banco(ag(extra));
+    expect(await pedidoReagendamento(svc as never, AG, anterior, AGORA, link)).toBeNull();
+  });
+});
+
 describe('fim do teste', () => {
   const trial = (linhas: Record<string, unknown>[]) => ({ assinaturas_clinicas: linhas.map((l) => ({ status: 'trial', ...l })) });
 
@@ -678,6 +735,34 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
   });
 
+  it('agendamento_reagendado: lê o agendamento, usa a data anterior do pedido e envia', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_9"}', { status: 200 }));
+    const { svc } = banco({
+      agendamentos: [
+        {
+          id: AG,
+          clinica_id: CLINICA,
+          cliente_id: 'cli-1',
+          profissional_id: 'prof-1',
+          servico_id: 'srv-1',
+          data_hora: '2026-12-15T17:30:00+00:00',
+          status: 'confirmado',
+        },
+      ],
+    });
+    const r = await processarEmail(
+      pedido({ tarefa: 'agendamento_reagendado', agendamentoId: AG, anteriorEm: '2026-12-12T13:00:00+00:00' }),
+      deps(svc, fetchFalso),
+    );
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.subject).toBe('Reagendamento realizado: Limpeza de pele em 15/12');
+    expect(corpo.text).toContain('Data anterior: sábado, 12/12/2026 às 10:00');
+    // Sem id válido: recusa.
+    const ruim = await processarEmail(pedido({ tarefa: 'agendamento_reagendado', agendamentoId: 'x', anteriorEm: 'y' }), deps(svc, fetchFalso));
+    expect(ruim.status).toBe(400);
+  });
+
   it('boas_vindas_cliente: lê o vínculo e envia', async () => {
     const fetchFalso = vi.fn(async () => new Response('{"id":"em_3"}', { status: 200 }));
     const CLIENTE = '44444444-5555-4666-8777-888888888888';
@@ -875,6 +960,28 @@ describe('disparos ligados nas funções e no banco', () => {
     expect(est).toContain('-- >>> 20261208000000_email_transacional.sql');
     expect(est).toContain('trg_email_agendamento_confirmado');
     expect(est).toContain('trg_email_boas_vindas_cliente');
+  });
+
+  it('migration do reagendamento: e-mail próprio na troca de horário, e a confirmação não repete', () => {
+    const mig = ler('supabase/migrations/20270105000000_email_reagendamento.sql');
+    const conf = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_email_agendamento_confirmado'));
+    // Confirmação quando o status vira confirmado sem troca de horário (com troca,
+    // sai o e-mail do reagendamento, e só ele).
+    expect(conf).toMatch(
+      /NEW\.status = 'confirmado'\s+AND NEW\.data_hora > now\(\)\s+AND \(TG_OP = 'INSERT'\s+OR \(OLD\.status IS DISTINCT FROM 'confirmado'\s+AND OLD\.data_hora IS NOT DISTINCT FROM NEW\.data_hora\)\)/,
+    );
+    const reag = mig.slice(mig.indexOf('CREATE OR REPLACE FUNCTION public.fn_email_agendamento_reagendado'));
+    expect(reag).toMatch(/OLD\.data_hora IS DISTINCT FROM NEW\.data_hora/);
+    expect(reag).toMatch(/NEW\.status IN \('reservado', 'pendente', 'confirmado'\)/);
+    expect(reag).toMatch(/NEW\.data_hora > now\(\)/);
+    expect(reag).toMatch(/'tarefa',\s+'agendamento_reagendado'/);
+    expect(reag).toMatch(/'anteriorEm',\s+OLD\.data_hora/);
+    expect(reag).toMatch(/EXCEPTION WHEN OTHERS THEN/);
+    expect(mig).toMatch(/AFTER UPDATE OF data_hora ON public\.agendamentos/);
+    expect(mig).toMatch(/REVOKE ALL ON FUNCTION public\.fn_email_agendamento_reagendado\(\) FROM PUBLIC, anon, authenticated/);
+    const est = ler('supabase/database/estrutura_completa.sql');
+    expect(est).toContain('-- >>> 20270105000000_email_reagendamento.sql');
+    expect(est).toContain('trg_email_agendamento_reagendado');
   });
 
   it('migration: boas-vindas ao Lembrê só na conta que a cliente criou pelo app, já confirmada', () => {
