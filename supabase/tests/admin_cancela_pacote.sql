@@ -46,11 +46,13 @@ $$;
 -- Sessão do contrato, N dias à frente.
 CREATE FUNCTION pg_temp.sessao(p_nome TEXT, p_contrato UUID, p_numero INT, p_status TEXT, p_dias INT) RETURNS VOID LANGUAGE sql AS $$
     WITH a AS (
+        -- criado_em antes do horário: a sessão antiga passa no chk_data_hora_futura.
         INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, status,
-                                         valor_total, pacote_contratado_id, sessao_numero)
+                                         valor_total, pacote_contratado_id, sessao_numero, criado_em)
         VALUES (pg_temp.id('c1'), pg_temp.id('cli'), pg_temp.id('prof'), pg_temp.id('s1'),
                 date_trunc('day', now()) + make_interval(days => p_dias) + interval '13 hours',
-                p_status, 0, p_contrato, p_numero)
+                p_status, 0, p_contrato, p_numero,
+                date_trunc('day', now()) + make_interval(days => LEAST(p_dias, 0) - 1))
         RETURNING id)
     INSERT INTO _ctx SELECT p_nome, id FROM a;
 $$;
