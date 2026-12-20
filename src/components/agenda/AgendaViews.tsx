@@ -130,13 +130,10 @@ export function ActionMenu({
   appt,
   onAction,
   activeCaixaId,
-  cobrir,
 }: {
   appt: AppointmentModel;
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
-  /** Tela cheia: o botão cobre o cartão inteiro (tocar em qualquer parte abre o menu). O texto vai no nome do botão. */
-  cobrir?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -181,11 +178,10 @@ export function ActionMenu({
       <button type="button"
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}
-        className={cobrir ? 'absolute inset-0 rounded-xl hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary' : 'rounded-full p-1.5 text-ink-muted hover:bg-bg'}
-        aria-label={cobrir ? `${t('agendaVisao.actions')}: ${cobrir}` : t('agendaVisao.actions')}
-        aria-expanded={open}
+        className="rounded-full p-1.5 text-ink-muted hover:bg-bg"
+        aria-label={t('agendaVisao.actions')}
       >
-        {!cobrir && <MoreVertical className="h-4 w-4" />}
+        <MoreVertical className="h-4 w-4" />
       </button>
       {open && pos && createPortal(
         <div
@@ -385,18 +381,21 @@ export function MonthlyView({
   );
 }
 
-function GridCard({
+export function GridCard({
   appt,
   onAction,
   activeCaixaId,
   showProfessional,
   tone,
   hideClient,
+  compacto,
 }: {
   appt: AppointmentModel;
   onAction: (a: ActionId) => void;
   activeCaixaId: string | null;
   showProfessional?: boolean;
+  /** Tela cheia: menos espaço por dentro, as mesmas informações. */
+  compacto?: boolean;
   /** Quando definido, colore o card com a cor do profissional. */
   tone?: ProfTone;
   /** Esconde o rodapé com o cliente (usado no grid multi-profissional). */
@@ -409,7 +408,8 @@ function GridCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl px-3 py-3 shadow-card',
+        'flex h-full flex-col overflow-hidden rounded-xl shadow-card',
+        compacto ? 'px-2 py-1.5' : 'px-3 py-3',
         !tone && 'border border-primary/10 bg-bg-card'
       )}
       style={
@@ -430,24 +430,24 @@ function GridCard({
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} compacto />
         </div>
-        <div className="-mr-1.5 shrink-0">
+        <div className={cn('-mr-1.5 shrink-0', compacto && '-my-1')}>
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
         </div>
       </div>
       <p
-        className="mt-1.5 line-clamp-2 text-sm font-semibold leading-tight text-primary"
+        className={cn('line-clamp-2 text-sm font-semibold leading-tight text-primary', compacto ? 'mt-0.5' : 'mt-1.5')}
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('comum.servico')}
       </p>
       {appt.pacoteNome && (
-        <p className="mt-1 truncate text-xs font-bold text-accent">
+        <p className={cn('truncate text-xs font-bold text-accent', compacto ? 'mt-0.5' : 'mt-1')}>
           {appt.pacoteNome}
           {appt.sessaoNumero ? ` · ${t('agendaVisao.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
       {!hideClient && (
-        <div className="mt-auto flex items-center gap-2 pt-2">
+        <div className={cn('mt-auto flex items-center gap-2', compacto ? 'pt-0.5' : 'pt-2')}>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('comum.cliente')}</p>
             {showProfessional && appt.profissionalNome && (

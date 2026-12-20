@@ -181,9 +181,107 @@ export function alturaDaHora(alturaPx: number, totalHoras: number): number {
   return Math.max(16, Math.floor(alturaPx / Math.max(1, totalHoras)));
 }
 
-/** Tela cheia: quanto do cartão aparece, conforme a altura que ele tem. */
-export function tamanhoDoCartao(alturaPx: number): 'linha' | 'duas' | 'cheio' {
-  if (alturaPx < 34) return 'linha';
-  if (alturaPx < 56) return 'duas';
-  return 'cheio';
+/** Tela cheia: altura do cartão completo da grade, na versão compacta (hora, status, serviço e pacote). */
+export const ALTURA_CARTAO = 96;
+/** Tela cheia: altura de uma hora sem atendimento quando o dia não cabe na tela. */
+export const HORA_VAZIA = 28;
+
+export interface EixoHoras {
+  startHour: number;
+  /** Altura de cada hora (px), da primeira à última. */
+  alturas: number[];
+  /** Onde cada hora começa (px). */
+  tops: number[];
+  total: number;
+  /** O dia não coube na altura da tela: a grade rola para baixo. */
+  rola: boolean;
+  /** Posição (px) de um horário na grade. */
+  y: (d: Date) => number;
+}
+
+/**
+ * Régua da tela cheia. Se cabe toda hora com o cartão inteiro, as horas dividem a
+ * altura por igual. Senão, a hora vazia encolhe (HORA_VAZIA) e a hora com
+ * atendimento divide o resto, nunca abaixo do cartão inteiro (ALTURA_CARTAO).
+ * O atendimento conta pelo cartão, não só pela duração: ocupa ao menos 1 h a
+ * partir do início, para um de 30 min no meio da hora caber inteiro.
+ */
+export function eixoDasHoras(
+  startHour: number,
+  endHour: number,
+  appointments: AppointmentModel[],
+  alturaDisponivel: number
+): EixoHoras {
+  const n = Math.max(1, endHour - startHour);
+  const igual = Math.floor(alturaDisponivel / n);
+  const ocupada = new Array<boolean>(n).fill(false);
+  for (const a of appointments) {
+    const ini = new Date(a.dataHora);
+    const minIni = (ini.getHours() - startHour) * 60 + ini.getMinutes();
+    const minFim = minIni + Math.max(a.servicoDuracao ?? 60, 60);
+    for (let h = Math.max(0, Math.floor(minIni / 60)); h < Math.min(n, Math.ceil(minFim / 60)); h++) ocupada[h] = true;
+  }
+  let alturas: number[];
+  if (igual >= ALTURA_CARTAO || !ocupada.some(Boolean)) {
+    alturas = new Array(n).fill(Math.max(HORA_VAZIA, igual));
+  } else {
+    const nOcupadas = ocupada.filter(Boolean).length;
+    const resto = alturaDisponivel - (n - nOcupadas) * HORA_VAZIA;
+    const cheia = Math.max(ALTURA_CARTAO, Math.floor(resto / nOcupadas));
+    alturas = ocupada.map((o) => (o ? cheia : HORA_VAZIA));
+  }
+  const tops: number[] = [];
+  let acc = 0;
+  for (const h of alturas) {
+    tops.push(acc);
+    acc += h;
+  }
+  const y = (d: Date) => {
+    const min = (d.getHours() - startHour) * 60 + d.getMinutes();
+    if (min <= 0) return 0;
+    const h = Math.floor(min / 60);
+    if (h >= n) return acc;
+    return tops[h] + ((min % 60) / 60) * alturas[h];
+  };
+  return { startHour, alturas, tops, total: acc, rola: acc > alturaDisponivel, y };
+}
+
+/**
+ * Posiciona os cartões na régua da tela cheia: do início do atendimento até o fim
+ * dele ou o cartão inteiro, o que for maior. Cartões que se cobririam ficam lado a lado.
+ */
+export function posicionarNoEixo(appointments: AppointmentModel[], eixo: EixoHoras): PlacedCard[] {
+  const itens = [...appointments]
+    .sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime())
+    .map((a) => {
+      const ini = new Date(a.dataHora);
+      const top = eixo.y(ini);
+      const fim = eixo.y(new Date(ini.getTime() + (a.servicoDuracao ?? 60) * 60_000));
+      return { appt: a, top, height: Math.max(ALTURA_CARTAO, fim - top) };
+    });
+  const result: PlacedCard[] = [];
+  let grupo: typeof itens = [];
+  let fimGrupo = -Infinity;
+  const fechar = () => {
+    const colunas: number[] = [];
+    const colDe = grupo.map((it) => {
+      let c = colunas.findIndex((fim) => fim <= it.top);
+      if (c === -1) c = colunas.push(0) - 1;
+      colunas[c] = it.top + it.height;
+      return c;
+    });
+    const largura = 100 / colunas.length;
+    grupo.forEach((it, i) => result.push({ ...it, leftPct: colDe[i] * largura, widthPct: largura }));
+  };
+  for (const it of itens) {
+    if (grupo.length && it.top >= fimGrupo) {
+      fechar();
+      grupo = [];
+      fimGrupo = -Infinity;
+    }
+    grupo.push(it);
+    fimGrupo = Math.max(fimGrupo, it.top + it.height);
+  }
+  if (grupo.length) fechar();
+  return result;
 }

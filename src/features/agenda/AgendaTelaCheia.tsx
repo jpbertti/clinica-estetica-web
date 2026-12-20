@@ -1,43 +1,33 @@
 // Agenda em tela cheia (admin e profissional): só a grade do dia, do
-// funcionamento da clínica até o fechamento, sem rolar nem para baixo nem para o
-// lado. Ficam o filtro de profissional (admin), a escolha do dia e o botão de
-// fechar. A altura de cada hora é a altura da tela dividida pelas horas do dia.
+// funcionamento da clínica até o fechamento, sem rolar para o lado. Ficam o filtro de profissional (admin), a escolha do dia e o botão de
+// fechar. O cartão é o da grade (compacto); as horas dividem a altura da tela e,
+// se o dia não couber, a hora vazia encolhe e só então a grade rola para baixo.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Lock, Minimize2, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/common/Avatar';
 import { DayStrip } from '@/components/agenda/DayStrip';
-import { ActionMenu, type ActionId } from '@/components/agenda/AgendaViews';
+import { GridCard, type ActionId } from '@/components/agenda/AgendaViews';
 import {
-  alturaDaHora,
+  eixoDasHoras,
   faixaDeHoras,
-  lunchSlotOf,
-  placeAppointments,
+  posicionarNoEixo,
   professionalColor,
-  tamanhoDoCartao,
   type AgendaBlock,
+  type EixoHoras,
   type LunchTime,
   type ProfColumn,
   type ProfTone,
 } from '@/components/agenda/gridLayout';
 import type { AppointmentModel } from '@/types/models';
 import { cn } from '@/lib/cn';
-import { capitalizar, horaMin } from '@/utils/format';
-import { tomStatusAgendamento, type TomStatus } from '@/utils/statusAgendamento';
+import { capitalizar } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { SeletorProfissional } from './AgendaControles';
 import type { Agenda } from './useAgenda';
 
 type OnAction = (action: ActionId, appt: AppointmentModel) => void;
-
-const PONTO_STATUS: Record<TomStatus, string> = {
-  success: 'bg-status-success',
-  warning: 'bg-status-warning',
-  error: 'bg-status-error',
-  info: 'bg-status-info',
-  neutral: 'bg-ink-muted',
-};
 
 export function AgendaTelaCheia({
   agenda,
@@ -172,8 +162,10 @@ function GradeTelaCheia({ agenda, ehAdmin, onAction }: { agenda: Agenda; ehAdmin
     () => faixaDeHoras(agenda.openHour, agenda.closeHour, appointments),
     [agenda.openHour, agenda.closeHour, appointments],
   );
-  const totalHoras = endHour - startHour;
-  const hh = alturaDaHora(alturaCorpo, totalHoras);
+  const eixo = useMemo(
+    () => eixoDasHoras(startHour, endHour, appointments, alturaCorpo),
+    [startHour, endHour, appointments, alturaCorpo],
+  );
   const colunas = useMemo(() => colunasDaGrade(agenda, tr('agendaVisao.professional')), [agenda, tr]);
   const porProf = useMemo(() => {
     const m = new Map<string, AppointmentModel[]>();
@@ -209,37 +201,44 @@ function GradeTelaCheia({ agenda, ehAdmin, onAction }: { agenda: Agenda; ehAdmin
         </div>
       )}
 
-      <div ref={corpoRef} className="relative flex min-h-0 flex-1">
-        {/* Horas */}
-        <div className="relative w-10 shrink-0 border-r border-divider md:w-14">
-          {Array.from({ length: totalHoras }, (_, i) => (
-            <div
-              key={i}
-              className="absolute inset-x-0 px-1 pt-0.5 text-right text-xs font-bold leading-none text-primary md:px-2"
-              style={{ top: i * hh }}
-            >
-              {String(startHour + i).padStart(2, '0')}:00
-            </div>
+      {/* Só rola para baixo quando o dia não cabe (eixo.rola); para o lado, nunca. */}
+      <div ref={corpoRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'thin' }}>
+        <div className="relative flex" style={{ height: eixo.total }}>
+          {/* Horas */}
+          <div className="relative w-10 shrink-0 border-r border-divider md:w-14">
+            {eixo.tops.map((top, i) => (
+              <div
+                key={i}
+                className="absolute inset-x-0 px-1 pt-1 text-right text-xs font-bold leading-none text-primary md:px-2"
+                style={{ top }}
+              >
+                {String(startHour + i).padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+
+          {colunas.map((col, idx) => (
+            <ColunaTelaCheia
+              key={col.id}
+              tone={todos ? professionalColor(idx) : undefined}
+              appts={porProf.get(col.id) ?? []}
+              lunch={todos ? (agenda.lunchByProf[col.id] ?? null) : agenda.lunch}
+              blocks={todos ? (agenda.blocksByProf[col.id] ?? []) : agenda.agendaBlocks}
+              eixo={eixo}
+              onAction={onAction}
+              activeCaixaId={activeCaixaId}
+            />
           ))}
         </div>
-
-        {colunas.map((col, idx) => (
-          <ColunaTelaCheia
-            key={col.id}
-            tone={professionalColor(todos ? idx : 0)}
-            appts={porProf.get(col.id) ?? []}
-            lunch={todos ? (agenda.lunchByProf[col.id] ?? null) : agenda.lunch}
-            blocks={todos ? (agenda.blocksByProf[col.id] ?? []) : agenda.agendaBlocks}
-            hh={hh}
-            startHour={startHour}
-            totalHoras={totalHoras}
-            onAction={onAction}
-            activeCaixaId={activeCaixaId}
-          />
-        ))}
       </div>
     </div>
   );
+}
+
+/** "12:30" vira um horário do dia escolhido, para a régua. */
+function horario(base: Date, hhmm: string): Date {
+  const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10));
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m);
 }
 
 function ColunaTelaCheia({
@@ -247,60 +246,58 @@ function ColunaTelaCheia({
   appts,
   lunch,
   blocks,
-  hh,
-  startHour,
-  totalHoras,
+  eixo,
   onAction,
   activeCaixaId,
 }: {
-  tone: ProfTone;
+  /** Com "Todos", a cor da profissional (como na grade de todos); uma só, o cartão normal. */
+  tone?: ProfTone;
   appts: AppointmentModel[];
   lunch: LunchTime | null;
   blocks: AgendaBlock[];
-  hh: number;
-  startHour: number;
-  totalHoras: number;
+  eixo: EixoHoras;
   onAction: OnAction;
   activeCaixaId: string | null;
 }) {
   const tr = useT();
-  const placed = placeAppointments(appts, hh, startHour, 0);
-  const almoco = lunchSlotOf(lunch, hh, startHour);
+  const dia = useMemo(() => new Date(), []);
+  const placed = useMemo(() => posicionarNoEixo(appts, eixo), [appts, eixo]);
+  const faixa = (ini: Date, fim: Date) => ({ top: eixo.y(ini), height: Math.max(0, eixo.y(fim) - eixo.y(ini)) });
+  const almoco = lunch
+    ? faixa(
+        new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), lunch.inicio.h, lunch.inicio.m),
+        new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), lunch.fim.h, lunch.fim.m),
+      )
+    : null;
   return (
     <div data-coluna-tela-cheia className="relative min-w-0 flex-1 basis-0 border-r border-divider/60 last:border-r-0">
-      {Array.from({ length: totalHoras }, (_, i) => (
-        <div key={i} className="absolute inset-x-0 border-t border-divider/60" style={{ top: i * hh }} />
+      {eixo.tops.map((top, i) => (
+        <div key={i} className="absolute inset-x-0 border-t border-divider/60" style={{ top }} />
       ))}
 
-      {almoco && (
+      {almoco && almoco.height > 0 && (
         <div
-          className="absolute inset-x-0.5 flex items-center justify-center gap-1 overflow-hidden rounded-xl bg-divider/40 text-ink-muted"
-          style={{ top: almoco.top, height: almoco.height }}
+          className="absolute inset-x-1 flex items-center justify-center gap-1 overflow-hidden rounded-xl bg-divider/40 text-ink-muted"
+          style={almoco}
         >
-          <Utensils className="h-3 w-3 shrink-0" />
+          <Utensils className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate text-xs font-semibold">{tr('agendaVisao.lunch')}</span>
         </div>
       )}
 
       {blocks.map((b, i) => {
-        let top = 0;
-        let height = totalHoras * hh;
-        if (!b.dia_todo && b.hora_inicio && b.hora_fim) {
-          const [sh, sm] = b.hora_inicio.split(':').map((n) => parseInt(n, 10));
-          const [eh, em] = b.hora_fim.split(':').map((n) => parseInt(n, 10));
-          const s = (sh - startHour) * 60 + sm;
-          const e = (eh - startHour) * 60 + em;
-          if (e <= s) return null;
-          top = (s / 60) * hh;
-          height = ((e - s) / 60) * hh;
-        }
+        const pos =
+          !b.dia_todo && b.hora_inicio && b.hora_fim
+            ? faixa(horario(dia, b.hora_inicio), horario(dia, b.hora_fim))
+            : { top: 0, height: eixo.total };
+        if (pos.height <= 0) return null;
         return (
           <div
             key={i}
-            className="absolute inset-x-0.5 flex items-center justify-center gap-1 overflow-hidden rounded-xl border border-status-error/30 bg-status-error-light text-status-error"
-            style={{ top, height }}
+            className="absolute inset-x-1 flex items-center justify-center gap-1 overflow-hidden rounded-xl border border-status-error/30 bg-status-error-light text-status-error"
+            style={pos}
           >
-            <Lock className="h-3 w-3 shrink-0" />
+            <Lock className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate text-xs font-semibold">{tr('agendaVisao.closed')}</span>
           </div>
         );
@@ -309,75 +306,19 @@ function ColunaTelaCheia({
       {placed.map(({ appt, top, height, leftPct, widthPct }) => (
         <div
           key={appt.id}
-          className="absolute p-px"
+          className="absolute p-0.5"
           style={{ top, height, left: `${leftPct}%`, width: `${widthPct}%` }}
         >
-          <CartaoTelaCheia
+          <GridCard
             appt={appt}
-            altura={height}
-            tone={tone}
             onAction={(a) => onAction(a, appt)}
             activeCaixaId={activeCaixaId}
+            tone={tone}
+            hideClient={!!tone}
+            compacto
           />
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Cartão compacto: uma linha, duas ou três, conforme a altura (a duração). Tocar abre as ações. */
-function CartaoTelaCheia({
-  appt,
-  altura,
-  tone,
-  onAction,
-  activeCaixaId,
-}: {
-  appt: AppointmentModel;
-  altura: number;
-  tone: ProfTone;
-  onAction: (a: ActionId) => void;
-  activeCaixaId: string | null;
-}) {
-  const tr = useT();
-  const inicio = new Date(appt.dataHora);
-  const fim = new Date(inicio.getTime() + (appt.servicoDuracao ?? 60) * 60_000);
-  const servico = appt.servicoNome ?? tr('comum.servico');
-  const cliente = appt.clienteNome ?? tr('comum.cliente');
-  const status = tr(`status.${appt.status}`);
-  const tamanho = tamanhoDoCartao(altura);
-  const ponto = <span aria-hidden className={cn('inline-block h-2 w-2 shrink-0 rounded-full', PONTO_STATUS[tomStatusAgendamento(appt.status)])} />;
-  const cancelado = appt.status === 'cancelado' || appt.status === 'no_show';
-
-  return (
-    <div
-      className={cn('relative h-full overflow-hidden rounded-xl px-1.5 text-xs leading-tight', tamanho === 'linha' ? 'flex items-center' : 'py-0.5', cancelado && 'opacity-60')}
-      style={{ backgroundColor: tone.bg, borderLeft: `3px solid ${tone.bar}`, color: tone.text }}
-    >
-      {tamanho === 'linha' ? (
-        <p className="flex min-w-0 items-center gap-1">
-          {ponto}
-          <span className="shrink-0 font-bold">{horaMin(inicio)}</span>
-          <span className={cn('truncate font-semibold', cancelado && 'line-through')}>{servico}</span>
-        </p>
-      ) : (
-        <>
-          <p className="flex min-w-0 items-center gap-1 font-bold">
-            {ponto}
-            <span className="truncate">
-              {horaMin(inicio)}–{horaMin(fim)}
-            </span>
-          </p>
-          <p className={cn('truncate font-semibold', cancelado && 'line-through')}>{servico}</p>
-          {tamanho === 'cheio' && <p className="truncate text-ink-muted">{cliente}</p>}
-        </>
-      )}
-      <ActionMenu
-        appt={appt}
-        onAction={onAction}
-        activeCaixaId={activeCaixaId}
-        cobrir={`${horaMin(inicio)} ${servico} · ${cliente} · ${status}`}
-      />
     </div>
   );
 }
