@@ -3,12 +3,15 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { clientsRepo } from '@/repositories/clients';
+import { perfilRepo } from '@/repositories/perfil';
 import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
 import {
   Bell,
   BellOff,
   Building2,
   Cake,
+  CalendarCheck,
+  IdCard,
   Camera,
   CalendarClock,
   CalendarDays,
@@ -36,7 +39,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { dataBR, dataLonga, mascaraTelefone } from '@/utils/format';
+import { cpfOculto, dataBR, dataLonga, mascaraTelefone } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT, useI18n } from '@/i18n';
@@ -64,6 +67,18 @@ export default function PerfilPage() {
     staleTime: 60_000,
   });
   const pedidosPendentes = pedidos?.length ?? 0;
+  // Segunda linha dos dados: CPF (só o meio aparece) e atendimentos concluídos.
+  const meuId = useAuth((s) => s.userId);
+  const { data: cpf } = useQuery({
+    queryKey: ['perfil', 'cpf', meuId],
+    queryFn: () => perfilRepo.getCpf(meuId as string),
+    enabled: !!meuId,
+  });
+  const { data: atendimentos } = useQuery({
+    queryKey: ['perfil', 'atendimentos', meuId],
+    queryFn: () => perfilRepo.contarAtendimentos(meuId as string),
+    enabled: !!meuId,
+  });
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const {
@@ -275,28 +290,50 @@ export default function PerfilPage() {
                 {t('appCliente.perfil.editData')}
               </Button>
             </div>
-            <dl className="mt-4 grid divide-y divide-divider rounded-2xl bg-bg-card shadow-card md:grid-cols-4 md:divide-x md:divide-y-0">
-              <InfoCelula
-                icone={<User />}
-                label={t('appCliente.perfil.fullName')}
-                value={userNome ?? t('appCliente.prod.notInformed')}
-              />
-              <InfoCelula
-                icone={<Mail />}
-                label={t('senha.emailLabel')}
-                value={userEmail ?? t('appCliente.prod.notInformed')}
-              />
-              <InfoCelula
-                icone={<Phone />}
-                label={t('appCliente.perfil.phoneLabel')}
-                value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
-              />
-              <InfoCelula
-                icone={<Cake />}
-                label={t('appCliente.perfil.birthLabel')}
-                value={userNascimento ? dataBR(userNascimento) : t('appCliente.prod.notInformed')}
-              />
-            </dl>
+            <div className="mt-4 divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
+              <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
+                <InfoCelula
+                  icone={<User />}
+                  label={t('appCliente.perfil.fullName')}
+                  value={userNome ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<Mail />}
+                  label={t('senha.emailLabel')}
+                  value={userEmail ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<Phone />}
+                  label={t('appCliente.perfil.phoneLabel')}
+                  value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
+                />
+              </dl>
+              <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
+                <InfoCelula
+                  icone={<Cake />}
+                  label={t('appCliente.perfil.birthLabel')}
+                  value={userNascimento ? dataBR(userNascimento) : t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<IdCard />}
+                  label={t('appCliente.perfil.cpfLabel')}
+                  value={cpf === undefined ? '…' : cpfOculto(cpf) ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<CalendarCheck />}
+                  label={t('appCliente.perfil.servicesDone')}
+                  value={
+                    atendimentos === undefined
+                      ? '…'
+                      : atendimentos === 0
+                        ? t('appCliente.perfil.servicesNone')
+                        : atendimentos === 1
+                          ? t('appCliente.perfil.servicesOne')
+                          : t('appCliente.perfil.servicesN', { n: atendimentos })
+                  }
+                />
+              </dl>
+            </div>
           </section>
 
           {/* Configurações por categoria; excluir e sair à parte, em vermelho */}
