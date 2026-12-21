@@ -101,6 +101,15 @@ const EXEMPLOS: { [M in Modelo]: DadosModelo[M] } = {
     linkAgendar: 'https://lembre.app.br/c/espaco-bella?cupom=ANIVERCARLA7KX',
     linkParar: 'https://lembre.app.br/retorno/parar/tok-1',
   },
+  orientacoes_pos: {
+    nomeCliente: 'Carla',
+    clinica: 'Espaço Bella',
+    titulo: 'Cuidados após a limpeza de pele',
+    servico: 'Limpeza de pele',
+    profissional: 'Júlia Lima',
+    data: '2026-12-21',
+    linkVer: 'https://lembre.app.br/minhas-orientacoes/abc',
+  },
   fatura_assinatura: {
     nome: 'Ana',
     clinica: 'Espaço Bella',
@@ -323,6 +332,29 @@ describe('modelos de e-mail', () => {
     });
   });
 
+  it('orientações: o título, o serviço, a data e o botão que abre no app, sem descadastro', () => {
+    const email = montarEmail('orientacoes_pos', EXEMPLOS.orientacoes_pos);
+    expect(email.assunto).toBe('Cuidados depois do seu atendimento: Espaço Bella');
+    expect(email.texto).toContain(
+      'Olá, Carla! Espaço Bella enviou as orientações para depois do seu atendimento de Limpeza de pele, com os produtos para usar em casa.',
+    );
+    expect(email.texto).toContain('Orientações: Cuidados após a limpeza de pele');
+    expect(email.texto).toContain('Profissional: Júlia Lima');
+    expect(email.texto).toContain('Data: 21/12/2026');
+    expect(email.texto).toContain('Ver as orientações: https://lembre.app.br/minhas-orientacoes/abc');
+    expect(email.html).not.toContain('Parar de receber');
+    expect(publico('orientacoes_pos')).toBe('cliente');
+  });
+
+  it('orientações sem serviço, profissional e data: só o título e o botão', () => {
+    const { servico: _s, profissional: _p, data: _d, ...resto } = EXEMPLOS.orientacoes_pos;
+    expect(validarDados('orientacoes_pos', resto).ok).toBe(true);
+    const email = montarEmail('orientacoes_pos', resto);
+    expect(email.texto).toContain('depois do seu atendimento, com os produtos');
+    expect(email.texto).not.toContain('Serviço:');
+    expect(validarDados('orientacoes_pos', { ...resto, titulo: 'linha 1\nlinha 2' })).toEqual({ ok: false, campo: 'titulo' });
+  });
+
   it('sem descadastro, o rodapé não ganha link', () => {
     const { html } = montarEmail('recibo', EXEMPLOS.recibo);
     expect(html).not.toContain('Parar de receber');
@@ -340,6 +372,7 @@ describe('modelos de e-mail', () => {
       'orcamento_enviado',
       'orcamento_vencendo',
       'parabens_aniversario',
+      'orientacoes_pos',
     ]);
     expect([...MODELOS_CLINICAS]).toEqual(['boas_vindas', 'fatura_assinatura', 'inadimplencia', 'trial_acabando', 'convite_equipe']);
     expect(MODELOS.filter((m) => publico(m) === 'cliente')).toEqual([...MODELOS_CLIENTES]);
