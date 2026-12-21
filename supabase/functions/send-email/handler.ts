@@ -15,6 +15,7 @@ import {
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
   pedidoReagendamento,
+  pedidoOrientacoesCliente,
   pedidoParabensCliente,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
@@ -63,6 +64,8 @@ type Corpo = {
   orcamentoId: string;
   /** Parabéns de aniversário: o envio em aniversarios_envios. */
   envioId: string;
+  /** orientacoes_cliente (14.4). */
+  orientacaoId: string;
   /** Reagendamento: o horário de antes, que o trigger manda. */
   anteriorEm: string;
 };
@@ -141,6 +144,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.envioId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoParabensCliente(deps.svc, id, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'orientacoes_cliente') {
+    const id = String(corpo.orientacaoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoOrientacoesCliente(deps.svc, id, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else {
     pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);

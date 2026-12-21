@@ -21,6 +21,7 @@ export type AbaFicha =
   | 'linha'
   | 'prontuario'
   | 'evolucoes'
+  | 'orientacoes'
   | 'termos'
   | 'fotos'
   | 'fidelidade'
@@ -29,7 +30,7 @@ export type AbaFicha =
   | 'acessos';
 
 /** Atalho (?tab=): as abas de registro clínico (vindo da agenda), os pacotes e os orçamentos (vindo do orçamento). */
-const ABAS_CLINICAS: AbaFicha[] = ['linha', 'prontuario', 'evolucoes', 'termos', 'fotos', 'pacotes', 'orcamentos', 'links'];
+const ABAS_CLINICAS: AbaFicha[] = ['linha', 'prontuario', 'evolucoes', 'orientacoes', 'termos', 'fotos', 'pacotes', 'orcamentos', 'links'];
 export const abaInicial = (queryTab: string | null): AbaFicha =>
   ABAS_CLINICAS.find((a) => a === queryTab) ?? 'info';
 

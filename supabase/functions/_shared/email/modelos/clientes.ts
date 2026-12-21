@@ -17,6 +17,7 @@ export const MODELOS_CLIENTES = [
   'orcamento_enviado',
   'orcamento_vencendo',
   'parabens_aniversario',
+  'orientacoes_pos',
 ] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
@@ -126,6 +127,21 @@ export interface DadosClientes {
     linkAgendar: string;
     linkParar: string;
   };
+  /**
+   * Orientações pós-procedimento (14.4): o aviso de que chegaram, com o botão
+   * que abre o texto completo no app. Não leva descadastro: faz parte do
+   * atendimento.
+   */
+  orientacoes_pos: {
+    nomeCliente: string;
+    clinica: string;
+    titulo: string;
+    servico?: string;
+    profissional?: string;
+    /** AAAA-MM-DD, dia do atendimento. */
+    data?: string;
+    linkVer: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -209,6 +225,15 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     validade: { tipo: 'data', opcional: true },
     linkAgendar: { tipo: 'link' },
     linkParar: { tipo: 'link' },
+  },
+  orientacoes_pos: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    titulo: { tipo: 'texto' },
+    servico: { tipo: 'texto', opcional: true },
+    profissional: { tipo: 'texto', opcional: true },
+    data: { tipo: 'data', opcional: true },
+    linkVer: { tipo: 'link' },
   },
 };
 
@@ -420,4 +445,22 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
       descadastro: { texto: 'Parar de receber estes avisos', link: d.linkParar },
     };
   },
+
+  orientacoes_pos: (d) => ({
+    assunto: `Cuidados depois do seu atendimento: ${d.clinica}`,
+    resumo: d.titulo,
+    titulo: 'Cuidados depois do atendimento',
+    paragrafos: [
+      `Olá, ${d.nomeCliente}! ${d.clinica} enviou as orientações para depois do seu atendimento${d.servico ? ` de ${d.servico}` : ''}, com os produtos para usar em casa.`,
+    ],
+    detalhes: [
+      ['Orientações', d.titulo],
+      ...linhaSe('Serviço', d.servico),
+      ...linhaSe('Profissional', d.profissional),
+      ...linhaSe('Data', d.data ? dataBR(d.data) : undefined),
+    ],
+    botao: { texto: 'Ver as orientações', link: d.linkVer },
+    observacoes: ['Elas ficam guardadas no app, em Perfil > Minhas orientações. Ficou com alguma dúvida? Fale com a clínica.'],
+    rodape: rodape(d.clinica),
+  }),
 };

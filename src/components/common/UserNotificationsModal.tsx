@@ -6,6 +6,7 @@ import {
   Bell,
   Building2,
   Cake,
+  HeartPulse,
   CalendarCheck,
   CalendarOff,
   CheckCircle,
@@ -66,6 +67,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'orcamento': return <ReceiptText className={className} />;
     case 'link_pagamento': return <Link2 className={className} />;
     case 'aniversario': return <Cake className={className} />;
+    case 'orientacoes': return <HeartPulse className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -92,6 +94,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'orcamento': return t('notificacoesUsuario.cat.orcamento');
     case 'link_pagamento': return t('notificacoesUsuario.cat.linkPagamento');
     case 'aniversario': return t('notificacoesUsuario.cat.aniversario');
+    case 'orientacoes': return t('notificacoesUsuario.cat.orientacoes');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -307,6 +310,13 @@ export function linkAniversarioDaNotificacao(n: NotificationModel): string | nul
   return typeof link === 'string' && /^\/c\/[\w-]+(\?cupom=[A-Z0-9]{3,30})?$/.test(link) ? link : null;
 }
 
+/** Orientações pós-procedimento (14.4): a cliente abre a orientação no app. */
+export function linkOrientacaoDaNotificacao(n: NotificationModel): string | null {
+  if (n.tipo !== 'orientacoes') return null;
+  const link = n.metadata?.link;
+  return typeof link === 'string' && /^\/minhas-orientacoes\/[0-9a-f-]{36}$/i.test(link) ? link : null;
+}
+
 /** Link de pagamento pago: a equipe abre a página do link na área dela. */
 export function linkCobrancaDaNotificacao(n: NotificationModel, pathname: string): string | null {
   if (n.tipo !== 'link_pagamento') return null;
@@ -325,6 +335,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const linkOrcamento = linkOrcamentoDaNotificacao(n, pathname);
   const linkCobranca = linkCobrancaDaNotificacao(n, pathname);
   const linkAniversario = linkAniversarioDaNotificacao(n);
+  const linkOrientacao = linkOrientacaoDaNotificacao(n);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -424,6 +435,18 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {n.metadata?.cupom ? t('notificacoesUsuario.agendarPresente') : t('notificacoesUsuario.agendarHorario')}
+              </Button>
+            )}
+
+            {linkOrientacao && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkOrientacao);
+                }}
+              >
+                {t('notificacoesUsuario.verOrientacoes')}
               </Button>
             )}
 

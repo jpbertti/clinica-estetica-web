@@ -36,6 +36,7 @@ import { EvaluationDetailModal, PackageDetailModal, ProductDetailModal } from '@
 import { ClientLoyaltyTab } from '@/features/clientes/FidelidadeCliente';
 import { OrcamentosCliente } from '@/features/orcamentos/OrcamentosCliente';
 import { IconeLinks, LinksPagamentoCliente } from '@/features/linksPagamento/LinksPagamentoCliente';
+import { IconeOrientacoes, OrientacoesCliente } from '@/features/orientacoes/OrientacoesCliente';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -110,6 +111,7 @@ export default function AdminDetalhesClientePage() {
           { id: 'linha', label: t('clienteDetalhe.tabLinhaTempo'), icon: <History className="h-4 w-4" /> },
           { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
           { id: 'evolucoes', label: t('clienteDetalhe.tabEvolucoes'), icon: <NotebookPen className="h-4 w-4" /> },
+          { id: 'orientacoes', label: t('orientacoes.aba'), icon: <IconeOrientacoes className="h-4 w-4" /> },
           { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
           { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Images className="h-4 w-4" /> },
           { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Coins className="h-4 w-4" /> },
@@ -177,9 +179,8 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'evolucoes' && clinicaAtivaId && id && (
-        <EvolucoesLista clinicaId={clinicaAtivaId} clienteId={id} basePath={basePath} />
-      )}
+      {tab === 'evolucoes' && clinicaAtivaId && id && <EvolucoesLista clinicaId={clinicaAtivaId} clienteId={id} basePath={basePath} />}
+      {tab === 'orientacoes' && clinicaAtivaId && id && <OrientacoesCliente clinicaId={clinicaAtivaId} clienteId={id} base={isProf ? '/profissional' : '/admin'} />}
 
       {tab === 'termos' && (
         <TermosList
@@ -205,9 +206,7 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'fidelidade' && clinicaAtivaId && id && (
-        <ClientLoyaltyTab clinicaId={clinicaAtivaId} clienteId={id} />
-      )}
+      {tab === 'fidelidade' && clinicaAtivaId && id && <ClientLoyaltyTab clinicaId={clinicaAtivaId} clienteId={id} />}
 
       {tab === 'acessos' && clinicaAtivaId && id && (
         <AcessosProntuario clinicaId={clinicaAtivaId} clienteId={id} />

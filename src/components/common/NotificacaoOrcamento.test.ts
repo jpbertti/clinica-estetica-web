@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import type { NotificationModel } from '@/types/models';
-import { linkAniversarioDaNotificacao, linkCobrancaDaNotificacao, linkOrcamentoDaNotificacao } from './UserNotificationsModal';
+import {
+  linkAniversarioDaNotificacao,
+  linkCobrancaDaNotificacao,
+  linkOrcamentoDaNotificacao,
+  linkOrientacaoDaNotificacao,
+} from './UserNotificationsModal';
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const TOKEN = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -51,5 +56,17 @@ describe('parabéns na notificação', () => {
     expect(linkAniversarioDaNotificacao(aviso({ link: 'https://exemplo.com/c/x' }))).toBeNull();
     expect(linkAniversarioDaNotificacao(aviso({ link: '/c/x?cupom=<b>' }))).toBeNull();
     expect(linkAniversarioDaNotificacao(aviso({ link: '/c/bela-pele' }, 'retorno'))).toBeNull();
+  });
+});
+
+// "Ver as orientações" (14.4): a cliente abre a orientação no app.
+describe('orientações na notificação', () => {
+  it('abre a orientação; formato estranho ou outro tipo some', () => {
+    const aviso = (metadata: unknown, tipo = 'orientacoes') => ({ id: 'n1', tipo, metadata }) as unknown as NotificationModel;
+    expect(linkOrientacaoDaNotificacao(aviso({ link: `/minhas-orientacoes/${ID}` }))).toBe(`/minhas-orientacoes/${ID}`);
+    expect(linkOrientacaoDaNotificacao(aviso({ link: 'https://exemplo.com/minhas-orientacoes/x' }))).toBeNull();
+    expect(linkOrientacaoDaNotificacao(aviso({ link: '/minhas-orientacoes/../admin' }))).toBeNull();
+    expect(linkOrientacaoDaNotificacao(aviso({ link: `/minhas-orientacoes/${ID}` }, 'retorno'))).toBeNull();
+    expect(linkOrientacaoDaNotificacao(aviso(null))).toBeNull();
   });
 });

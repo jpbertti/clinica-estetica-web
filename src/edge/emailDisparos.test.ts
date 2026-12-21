@@ -14,6 +14,7 @@ import {
   pedidoConviteEquipe,
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
+  pedidoOrientacoesCliente,
   pedidoParabensCliente,
   pedidoReagendamento,
   pedidoRetornoCliente,
@@ -653,6 +654,59 @@ describe('parabéns de aniversário (12.3)', () => {
   });
 });
 
+describe('orientações pós-procedimento (14.4)', () => {
+  const ORI = '45454545-6767-4898-8a8a-bcbcbcbcbcbc';
+  const base = (o: Record<string, unknown> = {}) =>
+    banco({
+      orientacoes_enviadas: [
+        {
+          id: ORI, clinica_id: CLINICA, cliente_id: 'cli-1', clinica_nome: 'Espaço Bella antigo',
+          servico_nome: 'Limpeza de pele', profissional_nome: 'Júlia Lima',
+          data_atendimento: '2026-12-21T01:30:00+00:00', titulo: 'Cuidados após a limpeza', ...o,
+        },
+      ],
+    });
+
+  it('o título, o serviço, a profissional, o dia em São Paulo e o link das orientações', async () => {
+    expect(await pedidoOrientacoesCliente(base().svc as never, ORI, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'orientacoes_pos',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        titulo: 'Cuidados após a limpeza',
+        servico: 'Limpeza de pele',
+        profissional: 'Júlia Lima',
+        data: '2026-12-20',
+        linkVer: `https://lembre.app.br/minhas-orientacoes/${ORI}`,
+      },
+      chave: `orientacoes:${ORI}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('sem serviço, profissional e data: só o que existe', async () => {
+    const pedido = await pedidoOrientacoesCliente(
+      base({ servico_nome: null, profissional_nome: null, data_atendimento: null }).svc as never, ORI, link);
+    expect(pedido?.dados).toEqual({
+      nomeCliente: 'Carla',
+      clinica: 'Espaço Bella',
+      titulo: 'Cuidados após a limpeza',
+      linkVer: `https://lembre.app.br/minhas-orientacoes/${ORI}`,
+    });
+  });
+
+  it('conta importada, sem e-mail ou envio que não existe: nada sai', async () => {
+    const importada = base();
+    importada.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = 'sem-email.x@importado.invalid';
+    expect(await pedidoOrientacoesCliente(importada.svc as never, ORI, link)).toBeNull();
+    const semEmail = base();
+    semEmail.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = null;
+    expect(await pedidoOrientacoesCliente(semEmail.svc as never, ORI, link)).toBeNull();
+    expect(await pedidoOrientacoesCliente(base().svc as never, AG, link)).toBeNull();
+  });
+});
+
 describe('orçamento enviado (11.2)', () => {
   const ORC = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
   const base = (orc: Record<string, unknown> = {}) =>
@@ -914,6 +968,22 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
     expect(corpo.subject).toBe('Feliz aniversário, Carla!');
     expect((await processarEmail(pedido({ tarefa: 'parabens_cliente', envioId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('orientacoes_cliente: lê o envio e manda em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_10"}', { status: 200 }));
+    const ORI = '56565656-7878-4909-8a1a-2b2b2b2b2b2b';
+    const { svc } = banco({
+      orientacoes_enviadas: [
+        { id: ORI, clinica_id: CLINICA, cliente_id: 'cli-1', clinica_nome: 'Espaço Bella', titulo: 'Cuidados' },
+      ],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'orientacoes_cliente', orientacaoId: ORI }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Cuidados depois do seu atendimento: Espaço Bella');
+    expect((await processarEmail(pedido({ tarefa: 'orientacoes_cliente', orientacaoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
   it('orcamento_enviado: lê o orçamento e envia em nome da clínica', async () => {
