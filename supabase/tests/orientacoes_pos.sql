@@ -134,14 +134,16 @@ BEGIN
      ORDER BY 1 LIMIT 1;
     SELECT id INTO s1 FROM public.servicos WHERE clinica_id = c1 AND ativo ORDER BY nome LIMIT 1;
     SELECT id INTO s2 FROM public.servicos WHERE clinica_id = c1 AND ativo AND id <> s1 ORDER BY nome LIMIT 1;
-    SELECT id INTO s3 FROM public.servicos WHERE clinica_id = c1 AND ativo AND id NOT IN (s1, s2) ORDER BY nome LIMIT 1;
     SELECT id INTO s_outra FROM public.servicos WHERE clinica_id = c2 ORDER BY nome LIMIT 1;
     IF c1 IS NULL OR c2 IS NULL OR p1 IS NULL OR p2 IS NULL OR a1 IS NULL OR a2 IS NULL
-       OR s1 IS NULL OR s2 IS NULL OR s3 IS NULL OR s_outra IS NULL THEN
+       OR s1 IS NULL OR s2 IS NULL OR s_outra IS NULL THEN
         RAISE EXCEPTION 'Rode o seed demo antes (bella-estetica e renova completas).';
     END IF;
     DELETE FROM auth.mfa_factors WHERE user_id IN (p1, p2, a1, a2);
     UPDATE public.servicos SET nome = 'Limpeza de pele teste 14.4' WHERE id = s1;
+    -- O seed tem 2 serviços por clínica: o terceiro é deste teste.
+    INSERT INTO public.servicos (clinica_id, nome, descricao, preco, duracao_minutos, ativo)
+    VALUES (c1, 'Toxina teste 14.4', 'Serviço do teste.', 100, 30, true) RETURNING id INTO s3;
 
     INSERT INTO public.produtos (clinica_id, nome, preco_venda, estoque_atual)
     VALUES (c1, 'Protetor solar teste 14.4', 10, 5) RETURNING id INTO prod;
