@@ -391,6 +391,35 @@ try {
   console.log(`evoluções puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Orientações pós-procedimento (14.4): um modelo ligado ao serviço do
+// atendimento aberto, enviado na conclusão (lido) e outro enviado à mão
+// (ainda não lido), com a notificação da cliente. Pelas funções do banco.
+let modeloOrientacao = '';
+let orientacaoLer = '';
+try {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  const ultima = (s) => s.split('\n').filter(Boolean).pop();
+  const servicoAg = sql(`SELECT servico_id FROM public.agendamentos WHERE id = ${lit(agEvolucaoAberta)}`);
+  const prof = sql(`SELECT profissional_id FROM public.agendamentos WHERE id = ${lit(agEvolucaoAberta)}`);
+  modeloOrientacao = ultima(sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(adm)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);
+     SELECT public.salvar_orientacao_modelo(${lit(clinica)}, NULL, 'Cuidados após o preenchimento labial',
+       ${lit('Olá, {{cliente}}! Estes são os cuidados para os próximos dias:\n- Compressa fria nas primeiras 24 horas.\n- Evitar beijar, maquiagem nos lábios e canudo por 24 horas.\n- Não fazer exercício físico nem ir à sauna por 48 horas.\n- O inchaço é esperado e diminui em até 5 dias.\nQualquer dúvida, fale com a {{profissional}}.')},
+       '[{"nome": "Protetor labial FPS 30", "uso": "Várias vezes ao dia, por 15 dias."}, {"nome": "Pomada de arnica", "uso": "Duas vezes ao dia, se aparecer roxo."}]'::jsonb,
+       ARRAY[${lit(servicoAg)}]::uuid[]);`));
+  sql(`SELECT set_config('request.jwt.claims', '{}', false);
+       SELECT public.fn_orientacoes_registrar(${lit(agEvolucaoAberta)}, m.id, m.titulo, m.texto, m.produtos, 'automatico', NULL)
+         FROM public.orientacoes_modelo m WHERE m.id = ${lit(modeloOrientacao)};
+       UPDATE public.orientacoes_enviadas SET criado_em = now() - interval '2 days', lida_em = now() - interval '1 day'
+        WHERE agendamento_id = ${lit(agEvolucaoAberta)};`);
+  orientacaoLer = ultima(sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(prof)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);
+     SELECT public.enviar_orientacoes(${lit(agEvolucaoAberta)}, NULL, 'Lembrete: retorno em 15 dias',
+       ${lit('Olá! Passando para lembrar do retorno em 15 dias para avaliar o resultado.\n- Continue com o protetor labial.\n- Se o inchaço não diminuir, fale com a gente.')},
+       '[{"nome": "Protetor labial FPS 30", "uso": "Várias vezes ao dia."}]'::jsonb);`));
+  sql(`SELECT set_config('request.jwt.claims', '{}', false)`);
+} catch (e) {
+  console.log(`orientações puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Orçamentos da Mariana (item 11.2): um aprovado com produto a entregar, um
 // enviado (o link que a cliente abre) e um rascunho. Gravados pelas funções do
 // banco, como a admin; a aprovação vem pelo token, como a cliente.
@@ -655,6 +684,13 @@ const ADMIN = [
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
   ...(agEvolucaoFechada ? [['admin-cliente-evolucoes', `/admin/clientes/${cliente}?tab=evolucoes`]] : []),
   ...(cliente ? [['admin-cliente-linha', `/admin/clientes/${cliente}?tab=linha`]] : []),
+  ...(orientacaoLer ? [['admin-cliente-orientacoes', `/admin/clientes/${cliente}?tab=orientacoes`]] : []),
+  ...(orientacaoLer ? [['admin-orientacoes-atendimento', `/admin/clientes/${cliente}/orientacoes/${agEvolucaoAberta}`]] : []),
+  ...(modeloOrientacao ? [['admin-modelos-orientacao', '/admin/modelos-orientacao']] : []),
+  ...(modeloOrientacao ? [['admin-modelo-orientacao', `/admin/modelos-orientacao/${modeloOrientacao}`]] : []),
+  ...(modeloOrientacao
+    ? [['admin-modelo-orientacao-previa', `/admin/modelos-orientacao/${modeloOrientacao}`, (page) => page.getByRole('tab', { name: 'Pré-visualizar' }).click()]]
+    : []),
   ...(orcAprovado ? [['admin-cliente-orcamentos', `/admin/clientes/${cliente}?tab=orcamentos`]] : []),
   ...(temFotos ? [['admin-cliente-fotos', `/admin/clientes/${cliente}?tab=fotos`]] : []),
   ...(temFotos
@@ -877,6 +913,18 @@ const CLIENTE = [
   ['cliente-fichas', '/minhas-fichas'],
   ['cliente-fotos', '/minhas-fotos'],
   ['cliente-evolucoes', '/minhas-evolucoes'],
+  ...(orientacaoLer ? [['cliente-orientacoes', '/minhas-orientacoes']] : []),
+  ...(orientacaoLer ? [['cliente-orientacao', `/minhas-orientacoes/${orientacaoLer}`]] : []),
+  ...(orientacaoLer
+    ? [[
+        'cliente-notificacao-orientacoes',
+        '/agenda',
+        async (page) => {
+          await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+          await page.getByText('Cuidados depois do atendimento').first().click();
+        },
+      ]]
+    : []),
   ['cliente-orcamentos', '/meus-orcamentos'],
   ...(tokenPagar ? [['cliente-orcamento-pagar', `/orcamento/${tokenPagar}`]] : []),
   ...(tokenPagar
