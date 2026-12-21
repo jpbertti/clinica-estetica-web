@@ -17,7 +17,7 @@ const NAMESPACES = [
   'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'landing', 'legal',
   'landingNova', 'lembreteAcao', 'lembretes', 'link', 'linhaTempo', 'listaClinicas', 'listaEspera', 'lote', 'mensalidades',
   'metadados', 'modelos', 'naoEncontrado', 'navegacao', 'nfse', 'notificacoes',
-  'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'pacoteForm', 'pagar', 'painel',
+  'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'orientacoes', 'pacoteForm', 'pagar', 'painel',
   'papel', 'pedidosVinculo', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
   'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
   'orcamento', 'profissionalForm', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',

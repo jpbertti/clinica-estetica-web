@@ -21,6 +21,8 @@ const AREA = [
   'pages/usuario/perfil/MinhasFichasPage.tsx',
   'pages/usuario/perfil/MinhasFotosPage.tsx',
   'pages/usuario/perfil/MinhasEvolucoesPage.tsx',
+  'pages/usuario/perfil/MinhasOrientacoesPage.tsx',
+  'pages/usuario/perfil/MinhaOrientacaoPage.tsx',
   'pages/usuario/perfil/MeusOrcamentosPage.tsx',
   'pages/usuario/perfil/HistoricoAvaliacoesPage.tsx',
   'pages/usuario/perfil/PedidosClinicasPage.tsx',

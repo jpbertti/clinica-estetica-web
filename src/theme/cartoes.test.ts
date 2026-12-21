@@ -67,6 +67,7 @@ const TABELA_PERMITIDA: Record<string, number> = {
   'features/financeiro/FluxoCaixa.tsx': 1, // tabela com os números do gráfico do fluxo (acessibilidade)
   'features/financeiro/ReciboComissaoPrint.tsx': 1, // impressão A4
   'features/orcamentos/OrcamentoPrint.tsx': 1, // impressão A4
+  'features/orientacoes/OrientacaoPrint.tsx': 1, // impressão A4
   'features/recibo/ReciboPrint.tsx': 1, // impressão A4
   'features/relatorios/ComissaoPrint.tsx': 1, // impressão A4
   'features/relatorios/RelatorioPrint.tsx': 1, // impressão A4
