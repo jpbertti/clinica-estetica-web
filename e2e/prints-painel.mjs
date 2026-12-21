@@ -716,15 +716,15 @@ const ADMIN = [
     (page) => page.getByRole('button', { name: 'WhatsApp', exact: true }).first().click(),
   ],
   // Aniversariantes (12.3): a aba, mandar parabéns, o presente e a ficha sem data.
-  ['admin-aniversariantes', '/admin/retornos?aba=aniversarios'],
+  ['admin-aniversariantes', '/admin/aniversarios'],
   [
     'admin-aniversariantes-parabens',
-    '/admin/retornos?aba=aniversarios',
+    '/admin/aniversarios',
     (page) => page.getByRole('button', { name: 'Mandar parabéns' }).first().click(),
   ],
   [
     'admin-aniversariantes-presente',
-    '/admin/retornos?aba=aniversarios',
+    '/admin/aniversarios',
     (page) => page.getByRole('button', { name: 'Presente de aniversário' }).first().click(),
   ],
   ...(clientes[3] ? [['admin-cliente-sem-nascimento', `/admin/clientes/${clientes[3]}`]] : []),

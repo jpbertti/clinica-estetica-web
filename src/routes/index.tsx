@@ -186,6 +186,7 @@ export const router = createBrowserRouter([
       { path: '/admin/agendamentos', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminAgendamentosPage')) },
       { path: '/admin/agendamentos/novo', element: lazyPage(() => import('@/pages/admin/agendamentos/AdminNovoAgendamentoPage')) },
       { path: '/admin/retornos', element: lazyPage(() => import('@/pages/admin/retornos/AdminRetornosPage')) },
+      { path: '/admin/aniversarios', element: lazyPage(() => import('@/pages/admin/aniversarios/AdminAniversariosPage')) },
       { path: '/admin/orcamentos', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentosPage')) },
       { path: '/admin/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },
       { path: '/admin/orcamentos/:id', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoPage')) },
@@ -266,6 +267,7 @@ export const router = createBrowserRouter([
       { path: '/profissional/clientes', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminClientesPage'))}</PermissaoGuard> },
       { path: '/profissional/clientes/novo', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/clientes/AdminAddClientePage'))}</PermissaoGuard> },
       { path: '/profissional/retornos', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/retornos/AdminRetornosPage'))}</PermissaoGuard> },
+      { path: '/profissional/aniversarios', element: <PermissaoGuard perm="clientes">{lazyPage(() => import('@/pages/admin/aniversarios/AdminAniversariosPage'))}</PermissaoGuard> },
       // Orçamentos: toda profissional monta os dela (sem permissão nova; a RLS filtra).
       { path: '/profissional/orcamentos', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentosPage')) },
       { path: '/profissional/orcamentos/novo', element: lazyPage(() => import('@/pages/admin/orcamentos/AdminOrcamentoFormPage')) },

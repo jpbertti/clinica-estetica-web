@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { somarDias } from './aniversarios';
 
-const LINK = '/admin/retornos?aba=aniversarios';
+const LINK = '/admin/aniversarios';
 
 export function ResumoAniversarios({ clinicaId }: { clinicaId: string }) {
   const t = useT();

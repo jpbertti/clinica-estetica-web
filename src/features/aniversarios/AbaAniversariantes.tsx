@@ -1,4 +1,4 @@
-// Aba "Aniversariantes" da tela de Retornos (12.3): quem faz aniversário hoje,
+// Conteúdo da tela de Aniversários (12.3): quem faz aniversário hoje,
 // na semana, no mês ou no próximo mês, com a idade, a última visita e se os
 // parabéns já saíram neste ano. "Mandar parabéns" cria o cupom de presente (só
 // da cliente) e manda pelo WhatsApp ou pelo app. O presente e os textos ficam

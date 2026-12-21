@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   Building2,
+  Cake,
   CalendarDays,
   CreditCard,
   DollarSign,
@@ -36,6 +37,7 @@ const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: LayoutD
 const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: CalendarDays };
 const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: Users };
 const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: RotateCcw };
+const ANIVERSARIOS: NavItem = { to: '/admin/aniversarios', label: 'navegacao.aniversarios', icon: Cake };
 const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: ReceiptText };
 const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: Link2 };
 const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: TicketPercent };
@@ -49,6 +51,7 @@ const MAIS: NavItem[] = [
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
   { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
   RETORNOS,
+  ANIVERSARIOS,
   ORCAMENTOS,
   LINKS,
   CUPONS,
@@ -68,6 +71,7 @@ const MENU: NavItem[] = [
   { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
   CLIENTES,
   RETORNOS,
+  ANIVERSARIOS,
   ORCAMENTOS,
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },

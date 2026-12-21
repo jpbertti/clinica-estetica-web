@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Cake,
   BarChart3,
   CalendarDays,
   CalendarPlus,
@@ -135,6 +136,7 @@ export default function ProfissionalHomePage() {
     { key: 'cupons', label: t('navegacao.cupons'), icon: TicketPercent, to: '/profissional/cupons', perm: 'financeiro' },
     { key: 'clientes', label: t('navegacao.clientes'), icon: Users, to: '/profissional/clientes', perm: 'clientes' },
     { key: 'retornos', label: t('navegacao.retornos'), icon: RotateCcw, to: '/profissional/retornos', perm: 'clientes' },
+    { key: 'aniversarios', label: t('navegacao.aniversarios'), icon: Cake, to: '/profissional/aniversarios', perm: 'clientes' },
     { key: 'orcamentos', label: t('navegacao.orcamentos'), icon: ReceiptText, to: '/profissional/orcamentos', perm: null },
     { key: 'lista', label: t('profissional.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
     { key: 'produtos', label: t('profissional.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
