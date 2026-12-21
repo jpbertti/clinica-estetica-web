@@ -302,6 +302,9 @@ export function useAcoesAgenda({
       case 'evolucao':
         navigate(`${fichas}/${appt.clienteId}/evolucao/${appt.id}`);
         break;
+      case 'orientacoes':
+        navigate(`${fichas}/${appt.clienteId}/orientacoes/${appt.id}`);
+        break;
       case 'nova_ficha':
       case 'coletar_termo':
       case 'nova_foto': {

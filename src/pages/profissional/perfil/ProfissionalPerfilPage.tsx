@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Clock,
   FileSignature,
+  HeartPulse,
   KeyRound,
   Loader2,
   LogOut,
@@ -195,6 +196,12 @@ export default function ProfissionalPerfilPage() {
               titulo={t('profissional.perfil.consentTemplates')}
               descricao={t('profissional.perfil.consentTemplatesDesc')}
               onClick={() => navigate('/profissional/modelos-termo')}
+            />
+            <MenuItem
+              icone={<HeartPulse />}
+              titulo={t('orientacoes.menuTitulo')}
+              descricao={t('orientacoes.menuSubClinica')}
+              onClick={() => navigate('/profissional/modelos-orientacao')}
             />
           </MenuList>
 

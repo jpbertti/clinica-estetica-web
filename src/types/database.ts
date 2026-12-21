@@ -4395,6 +4395,129 @@ export type Database = {
         }
         Relationships: []
       }
+      orientacoes_modelo: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          clinica_id: string
+          compartilhado: boolean
+          criado_em: string
+          criado_por: string | null
+          id: string
+          produtos: Json
+          texto: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          clinica_id: string
+          compartilhado?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          produtos?: Json
+          texto: string
+          titulo: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          clinica_id?: string
+          compartilhado?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          produtos?: Json
+          texto?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
+      orientacoes_modelo_servicos: {
+        Row: {
+          clinica_id: string
+          modelo_id: string
+          servico_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          clinica_id: string
+          modelo_id: string
+          servico_id: string
+        }
+        Update: {
+          clinica_id?: string
+          modelo_id?: string
+          servico_id?: string
+        }
+        Relationships: []
+      }
+      orientacoes_enviadas: {
+        Row: {
+          agendamento_id: string | null
+          clinica_id: string
+          clinica_nome: string
+          cliente_id: string
+          criado_em: string
+          data_atendimento: string | null
+          email: boolean
+          enviado_por: string | null
+          id: string
+          lida_em: string | null
+          modelo_id: string | null
+          origem: string
+          produtos: Json
+          profissional_id: string | null
+          profissional_nome: string | null
+          servico_nome: string | null
+          texto: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id?: string | null
+          clinica_id: string
+          clinica_nome: string
+          cliente_id: string
+          criado_em?: string
+          data_atendimento?: string | null
+          email?: boolean
+          enviado_por?: string | null
+          id?: string
+          lida_em?: string | null
+          modelo_id?: string | null
+          origem: string
+          produtos?: Json
+          profissional_id?: string | null
+          profissional_nome?: string | null
+          servico_nome?: string | null
+          texto: string
+          titulo: string
+        }
+        Update: {
+          agendamento_id?: string | null
+          clinica_id?: string
+          clinica_nome?: string
+          cliente_id?: string
+          criado_em?: string
+          data_atendimento?: string | null
+          email?: boolean
+          enviado_por?: string | null
+          id?: string
+          lida_em?: string | null
+          modelo_id?: string | null
+          origem?: string
+          produtos?: Json
+          profissional_id?: string | null
+          profissional_nome?: string | null
+          servico_nome?: string | null
+          texto?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
       retornos_config: {
         Row: {
           antecedencia_dias: number
@@ -4881,6 +5004,31 @@ export type Database = {
         Args: { p_canal: string; p_clinica: string; p_cliente: string }
         Returns: Json
       }
+      salvar_orientacao_modelo: {
+        Args: {
+          p_ativo?: boolean
+          p_clinica: string
+          p_compartilhado?: boolean
+          p_id: string | null
+          p_produtos: Json
+          p_servicos: string[]
+          p_texto: string
+          p_titulo: string
+        }
+        Returns: string
+      }
+      excluir_orientacao_modelo: { Args: { p_id: string }; Returns: undefined }
+      enviar_orientacoes: {
+        Args: {
+          p_agendamento: string
+          p_modelo: string | null
+          p_produtos: Json
+          p_texto: string
+          p_titulo: string
+        }
+        Returns: string
+      }
+      marcar_orientacao_lida: { Args: { p_id: string }; Returns: undefined }
       preencher_nascimento_cliente: {
         Args: { p_cliente: string; p_clinica: string; p_data: string }
         Returns: undefined

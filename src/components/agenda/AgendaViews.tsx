@@ -12,6 +12,7 @@ import {
   DollarSign,
   FileSignature,
   FileText,
+  HeartPulse,
   Images,
   Link2,
   Lock,
@@ -77,6 +78,7 @@ export type ActionId =
   | 'coletar_termo'
   | 'nova_foto'
   | 'evolucao'
+  | 'orientacoes'
   | 'imprimir_recibo'
   | 'link_pagamento'
   | 'nfse';
@@ -247,6 +249,11 @@ export function ActionMenu({
           {status !== 'cancelado' && status !== 'no_show' && (
             <MenuItem icon={<NotebookPen className="h-4 w-4 text-primary" />} onClick={() => handle('evolucao')}>
               {t('agendaVisao.evolucao')}
+            </MenuItem>
+          )}
+          {status === 'concluido' && (
+            <MenuItem icon={<HeartPulse className="h-4 w-4 text-primary" />} onClick={() => handle('orientacoes')}>
+              {t('orientacoes.agendaAcao')}
             </MenuItem>
           )}
           <div className="my-1 border-t border-divider" />

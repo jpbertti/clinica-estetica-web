@@ -9,6 +9,7 @@ import {
   FileSignature,
   FileText,
   Gift,
+  HeartPulse,
   Images,
   Info,
   KeyRound,
@@ -74,6 +75,7 @@ export default function AdminConfiguracoesPage() {
           <MenuList grupo={t('configuracoes.grpRecords')}>
             <MenuItem icone={<FileText />} titulo={t('configuracoes.scFichas')} descricao={t('configuracoes.scFichasSub')} onClick={() => navigate('/admin/modelos-ficha')} />
             <MenuItem icone={<FileSignature />} titulo={t('configuracoes.scTermos')} descricao={t('configuracoes.scTermosSub')} onClick={() => navigate('/admin/modelos-termo')} />
+            <MenuItem icone={<HeartPulse />} titulo={t('orientacoes.menuTitulo')} descricao={t('orientacoes.menuSubClinica')} onClick={() => navigate('/admin/modelos-orientacao')} />
             <MenuItem icone={<Images />} titulo={t('configuracoes.scFotos')} descricao={t('configuracoes.scFotosSub')} onClick={() => navigate('/admin/clientes')} />
           </MenuList>
 
