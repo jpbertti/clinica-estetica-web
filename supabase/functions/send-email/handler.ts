@@ -15,6 +15,7 @@ import {
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
   pedidoReagendamento,
+  pedidoOrientacoesCliente,
   pedidoParabensCliente,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
@@ -141,6 +142,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.envioId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoParabensCliente(deps.svc, id, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'orientacoes_cliente') {
+    const id = String(corpo.orientacaoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoOrientacoesCliente(deps.svc, id, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else {
     pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);

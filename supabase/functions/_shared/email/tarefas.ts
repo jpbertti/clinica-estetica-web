@@ -28,6 +28,9 @@
 //     pagamento online (11.2, PR C3).
 //   parabens_cliente: enviar_parabens pelo app (12.3); o envio em
 //     aniversarios_envios diz a cliente, a clínica e o cupom de presente.
+//   orientacoes_cliente: fn_orientacoes_registrar (14.4), quando o
+//     atendimento é concluído ou a equipe envia à mão; a linha em
+//     orientacoes_enviadas já traz os nomes e o título.
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
@@ -45,6 +48,7 @@ export const TAREFAS = [
   'orcamento_enviado',
   'orcamento_vencendo',
   'parabens_cliente',
+  'orientacoes_cliente',
 ] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
@@ -515,5 +519,43 @@ export async function pedidoParabensCliente(
     },
     chave: `parabens:${envio.id}`,
     ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
+}
+
+/**
+ * Orientações pós-procedimento (14.4). null se o envio não existe ou a cliente
+ * não tem e-mail válido (conta importada). Um e-mail por envio.
+ */
+export async function pedidoOrientacoesCliente(
+  svc: SupabaseClient,
+  orientacaoId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: o } = await svc
+    .from('orientacoes_enviadas')
+    .select('id, clinica_id, cliente_id, clinica_nome, servico_nome, profissional_nome, data_atendimento, titulo')
+    .eq('id', orientacaoId)
+    .maybeSingle();
+  if (!o) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', o.cliente_id).maybeSingle();
+  if (!cliente?.email || !emailValido(cliente.email) || String(cliente.email).endsWith(DOMINIO_IMPORTADO)) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, email_contato').eq('id', o.clinica_id).maybeSingle();
+
+  const titulo = String(o.titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return {
+    para: cliente.email,
+    modelo: 'orientacoes_pos',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c?.nome_comercial ?? o.clinica_nome,
+      titulo: titulo || 'Cuidados depois do atendimento',
+      ...(o.servico_nome ? { servico: o.servico_nome } : {}),
+      ...(o.profissional_nome ? { profissional: o.profissional_nome } : {}),
+      ...(o.data_atendimento ? { data: diaSP(String(o.data_atendimento)) } : {}),
+      linkVer: linkApp(`/minhas-orientacoes/${o.id}`),
+    },
+    chave: `orientacoes:${o.id}`,
+    ...(c && emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }
