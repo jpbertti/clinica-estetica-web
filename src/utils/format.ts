@@ -105,6 +105,12 @@ export const mascaraCpf = (raw: string) => {
 };
 
 /** "12.345.678/0001-90", formatando desde o primeiro dígito. */
+/** CPF parcialmente oculto (***.456.789-**): só os seis dígitos do meio; null se incompleto. */
+export const cpfOculto = (raw: string | null | undefined): string | null => {
+  const d = (raw ?? '').replace(/\D/g, '');
+  return d.length === 11 ? `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**` : null;
+};
+
 export const mascaraCnpj = (raw: string) => {
   const d = raw.replace(/\D/g, '').slice(0, 14);
   if (d.length <= 2) return d;

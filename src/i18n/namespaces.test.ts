@@ -7,7 +7,7 @@ import { chaveNotificacao } from '@/features/notificacoes/display';
 // Área nova entra nesta lista. Abreviação (`cli.`, `lp.`, `cfm.`) não entra.
 const NAMESPACES = [
   'acessos', 'admin', 'adminNovoAgendamento', 'adminRelatorioDetalhe', 'adminRelatorios',
-  'agenda', 'agendaVisao', 'agendamentoDetalhe', 'almoco', 'anamnese', 'appCliente',
+  'agenda', 'agendaVisao', 'agendamentoDetalhe', 'almoco', 'anamnese', 'aniversarios', 'appCliente',
   'assinar', 'assinatura', 'autenticacao', 'boasVindas', 'cadastroClinica', 'caixa',
   'caixaHistorico', 'cancelarAgendamento', 'centralAtividades', 'checkout',
   'clienteDetalhe', 'clienteNovo', 'clinica', 'comum', 'configuracoes', 'confirmacao',

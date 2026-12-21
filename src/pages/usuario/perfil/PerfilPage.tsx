@@ -3,11 +3,15 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { clientsRepo } from '@/repositories/clients';
+import { perfilRepo } from '@/repositories/perfil';
 import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
 import {
   Bell,
   BellOff,
   Building2,
+  Cake,
+  CalendarCheck,
+  IdCard,
   Camera,
   CalendarClock,
   CalendarDays,
@@ -35,7 +39,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { dataLonga, mascaraTelefone } from '@/utils/format';
+import { cpfOculto, dataBR, dataLonga, mascaraTelefone } from '@/utils/format';
 import { baixarMeusDados, excluirMeusDados } from '@/features/lgpd/consent';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT, useI18n } from '@/i18n';
@@ -49,8 +53,9 @@ import { COLOR_WHITE } from '@/theme/tokens';
 
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 
-type Dados = { nome: string; email: string; telefone: string };
+type Dados = { nome: string; email: string; telefone: string; nascimento: string };
 
 export default function PerfilPage() {
   const navigate = useNavigate();
@@ -62,6 +67,18 @@ export default function PerfilPage() {
     staleTime: 60_000,
   });
   const pedidosPendentes = pedidos?.length ?? 0;
+  // Segunda linha dos dados: CPF (só o meio aparece) e atendimentos concluídos.
+  const meuId = useAuth((s) => s.userId);
+  const { data: cpf } = useQuery({
+    queryKey: ['perfil', 'cpf', meuId],
+    queryFn: () => perfilRepo.getCpf(meuId as string),
+    enabled: !!meuId,
+  });
+  const { data: atendimentos } = useQuery({
+    queryKey: ['perfil', 'atendimentos', meuId],
+    queryFn: () => perfilRepo.contarAtendimentos(meuId as string),
+    enabled: !!meuId,
+  });
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const {
@@ -70,6 +87,7 @@ export default function PerfilPage() {
     userTelefone,
     userAvatarUrl,
     userCriadoEm,
+    userNascimento,
     uploadAvatar,
     updateProfile,
     isAdmin,
@@ -83,7 +101,7 @@ export default function PerfilPage() {
 
   const [updating, setUpdating] = useState(false);
   const [editando, setEditando] = useState(false);
-  const [form, setForm] = useState<Dados>({ nome: '', email: '', telefone: '' });
+  const [form, setForm] = useState<Dados>({ nome: '', email: '', telefone: '', nascimento: '' });
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -155,6 +173,7 @@ export default function PerfilPage() {
       nome: userNome ?? '',
       email: userEmail ?? '',
       telefone: userTelefone ? mascaraTelefone(userTelefone) : '',
+      nascimento: userNascimento ?? '',
     });
     setEditando(true);
   };
@@ -166,7 +185,7 @@ export default function PerfilPage() {
     const telefone = form.telefone.replace(/\D/g, '');
     setEditError(null);
 
-    const mudou: { nome?: string; email?: string; telefone?: string } = {};
+    const mudou: { nome?: string; email?: string; telefone?: string; dataNascimento?: string | null } = {};
     if (nome !== (userNome ?? '')) {
       if (nome.length < 2) return setEditError(t('appCliente.perfil.invalidName'));
       mudou.nome = nome;
@@ -178,6 +197,10 @@ export default function PerfilPage() {
     if (telefone !== (userTelefone ?? '').replace(/\D/g, '')) {
       if (telefone.length < 10) return setEditError(t('appCliente.perfil.invalidPhone'));
       mudou.telefone = telefone;
+    }
+    if (form.nascimento !== (userNascimento ?? '')) {
+      if (!nascimentoValido(form.nascimento, hojeLocal())) return setEditError(t('appCliente.perfil.invalidBirth'));
+      mudou.dataNascimento = form.nascimento || null;
     }
     if (Object.keys(mudou).length === 0) {
       setEditando(false);
@@ -267,23 +290,50 @@ export default function PerfilPage() {
                 {t('appCliente.perfil.editData')}
               </Button>
             </div>
-            <dl className="mt-4 grid divide-y divide-divider rounded-2xl bg-bg-card shadow-card md:grid-cols-3 md:divide-x md:divide-y-0">
-              <InfoCelula
-                icone={<User />}
-                label={t('appCliente.perfil.fullName')}
-                value={userNome ?? t('appCliente.prod.notInformed')}
-              />
-              <InfoCelula
-                icone={<Mail />}
-                label={t('senha.emailLabel')}
-                value={userEmail ?? t('appCliente.prod.notInformed')}
-              />
-              <InfoCelula
-                icone={<Phone />}
-                label={t('appCliente.perfil.phoneLabel')}
-                value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
-              />
-            </dl>
+            <div className="mt-4 divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
+              <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
+                <InfoCelula
+                  icone={<User />}
+                  label={t('appCliente.perfil.fullName')}
+                  value={userNome ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<Mail />}
+                  label={t('senha.emailLabel')}
+                  value={userEmail ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<Phone />}
+                  label={t('appCliente.perfil.phoneLabel')}
+                  value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
+                />
+              </dl>
+              <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
+                <InfoCelula
+                  icone={<Cake />}
+                  label={t('appCliente.perfil.birthLabel')}
+                  value={userNascimento ? dataBR(userNascimento) : t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<IdCard />}
+                  label={t('appCliente.perfil.cpfLabel')}
+                  value={cpf === undefined ? '…' : cpfOculto(cpf) ?? t('appCliente.prod.notInformed')}
+                />
+                <InfoCelula
+                  icone={<CalendarCheck />}
+                  label={t('appCliente.perfil.servicesDone')}
+                  value={
+                    atendimentos === undefined
+                      ? '…'
+                      : atendimentos === 0
+                        ? t('appCliente.perfil.servicesNone')
+                        : atendimentos === 1
+                          ? t('appCliente.perfil.servicesOne')
+                          : t('appCliente.perfil.servicesN', { n: atendimentos })
+                  }
+                />
+              </dl>
+            </div>
           </section>
 
           {/* Configurações por categoria; excluir e sair à parte, em vermelho */}
@@ -424,10 +474,11 @@ function EditDialog({
   saving: boolean;
 }) {
   const t = useT();
-  const campos: { k: keyof Dados; label: string; type: string; inputMode: 'text' | 'email' | 'tel'; autoComplete: string }[] = [
+  const campos: { k: keyof Dados; label: string; type: string; inputMode: 'text' | 'email' | 'tel'; autoComplete: string; hint?: string }[] = [
     { k: 'nome', label: t('appCliente.perfil.fullName'), type: 'text', inputMode: 'text', autoComplete: 'name' },
     { k: 'email', label: t('senha.emailLabel'), type: 'email', inputMode: 'email', autoComplete: 'email' },
     { k: 'telefone', label: t('appCliente.perfil.phoneLabel'), type: 'text', inputMode: 'tel', autoComplete: 'tel' },
+    { k: 'nascimento', label: t('appCliente.perfil.birthLabel'), type: 'date', inputMode: 'text', autoComplete: 'bday', hint: t('appCliente.perfil.birthHint') },
   ];
   return (
     <div
@@ -459,7 +510,9 @@ function EditDialog({
                 autoComplete={c.autoComplete}
                 className="input-field mt-1"
                 autoFocus={i === 0}
+                {...(c.type === 'date' ? { min: NASCIMENTO_MIN, max: hojeLocal() } : {})}
               />
+              {c.hint && <span className="mt-1 block text-xs text-ink-muted">{c.hint}</span>}
             </label>
           ))}
         </div>

@@ -306,6 +306,23 @@ try {
   console.log(`retornos pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Aniversariantes (12.3): a Mariana faz aniversário hoje e já recebeu os
+// parabéns pelo app (cupom de presente e notificação); a Juliana faz daqui a
+// 3 dias e a Beatriz daqui a 5. A Larissa fica sem data (a ficha oferece preencher).
+let temAniversarios = false;
+try {
+  const admAniv = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  const hojeSp = `(now() AT TIME ZONE '${FUSO}')::date`;
+  for (const [c, anos, dias] of [[clientes[0], 34, 0], [clientes[1], 29, 3], [clientes[2], 41, 5]]) {
+    sql(`UPDATE public.perfis SET data_nascimento = (${hojeSp} + ${dias}) - interval '${anos} years' WHERE id = ${lit(c)}`);
+  }
+  sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(admAniv)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);
+       SELECT public.enviar_parabens(${lit(clinica)}, ${lit(clientes[0])}, 'app');`);
+  temAniversarios = true;
+} catch (e) {
+  console.log(`aniversários pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Lado da cliente (PR C): o aviso de retorno na notificação da Mariana, o link
 // do serviço e o token da página "parar de receber".
 let tokenRetorno = '';
@@ -698,6 +715,19 @@ const ADMIN = [
     '/admin/retornos',
     (page) => page.getByRole('button', { name: 'WhatsApp', exact: true }).first().click(),
   ],
+  // Aniversariantes (12.3): a aba, mandar parabéns, o presente e a ficha sem data.
+  ['admin-aniversariantes', '/admin/aniversarios'],
+  [
+    'admin-aniversariantes-parabens',
+    '/admin/aniversarios',
+    (page) => page.getByRole('button', { name: 'Mandar parabéns' }).first().click(),
+  ],
+  [
+    'admin-aniversariantes-presente',
+    '/admin/aniversarios',
+    (page) => page.getByRole('button', { name: 'Presente de aniversário' }).first().click(),
+  ],
+  ...(clientes[3] ? [['admin-cliente-sem-nascimento', `/admin/clientes/${clientes[3]}`]] : []),
   ['admin-orcamentos', '/admin/orcamentos'],
   ['admin-orcamentos-aprovados', '/admin/orcamentos?aba=aprovados'],
   ['admin-orcamento-novo', '/admin/orcamentos/novo'],
@@ -829,6 +859,17 @@ const CLIENTE = [
   ['cliente-detalhe-agendamento', '/agenda', (page) => page.locator('main li button').first().click()],
   ['cliente-agenda-historico', '/agenda', (page) => page.getByRole('tab', { name: 'Histórico' }).click()],
   ['cliente-perfil', '/perfil'],
+  ['cliente-perfil-editar', '/perfil', (page) => page.getByRole('button', { name: 'Editar dados' }).click()],
+  ...(temAniversarios
+    ? [[
+        'cliente-notificacao-aniversario',
+        '/agenda',
+        async (page) => {
+          await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+          await page.getByText('Feliz aniversário!').first().click();
+        },
+      ]]
+    : []),
   ['cliente-pontos', '/fidelidade'],
   ['cliente-termos', '/meus-termos'],
   ['cliente-pacotes', '/meus-pacotes'],
@@ -904,6 +945,7 @@ const CLIENTE = [
   ['cliente-clinica-avaliacoes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Avaliações', exact: true }).click()],
 ];
 const PUBLICO = [
+  ['publico-cadastro', '/cadastro'],
   ['publico-cadastro-clinica', '/cadastro-clinica'],
   ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
   ...(tokenOrcamento ? [['publico-orcamento', `/orcamento/${tokenOrcamento}`]] : []),

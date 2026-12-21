@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Phone, User } from 'lucide-react';
+import { Cake, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { mascaraTelefone } from '@/utils/format';
 import { registrarConsentimento } from '@/features/lgpd/consent';
@@ -13,8 +13,9 @@ import { useT } from '@/i18n';
 import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
+import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 
-type Campo = 'nome' | 'telefone' | 'email' | 'senha' | 'aceite';
+type Campo = 'nome' | 'telefone' | 'nascimento' | 'email' | 'senha' | 'aceite';
 type Erros = Partial<Record<Campo, string>>;
 
 export default function CadastroPage() {
@@ -25,6 +26,7 @@ export default function CadastroPage() {
 
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
+  const [nascimento, setNascimento] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [aceito, setAceito] = useState(false);
@@ -42,6 +44,7 @@ export default function CadastroPage() {
     const novos: Erros = {};
     if (!nome.trim()) novos.nome = t('autenticacao.register.errName');
     if (unmasked.length < 10) novos.telefone = t('autenticacao.register.invalidPhone');
+    if (!nascimentoValido(nascimento, hojeLocal())) novos.nascimento = t('autenticacao.register.invalidBirth');
     if (!emailValido(email)) novos.email = t('senha.invalidEmail');
     if (password.length < 8) novos.senha = t('senha.minSimple');
     if (!aceito) novos.aceite = t('autenticacao.register.mustAccept');
@@ -57,7 +60,14 @@ export default function CadastroPage() {
 
     setLoading(true);
     try {
-      await register({ nome, email: email.trim(), telefone: unmasked, password, captchaToken: captcha.usar() });
+      await register({
+        nome,
+        email: email.trim(),
+        telefone: unmasked,
+        dataNascimento: nascimento || undefined,
+        password,
+        captchaToken: captcha.usar(),
+      });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
       setCriada(true);
     } catch (err) {
@@ -116,6 +126,22 @@ export default function CadastroPage() {
           placeholder="(11) 98765-4321"
           leftIcon={<Phone className="h-4 w-4" />}
           error={erros.telefone}
+          className="num"
+        />
+        <Input
+          label={t('autenticacao.register.birth')}
+          type="date"
+          autoComplete="bday"
+          min={NASCIMENTO_MIN}
+          max={hojeLocal()}
+          value={nascimento}
+          onChange={(e) => {
+            setNascimento(e.target.value);
+            limpar('nascimento');
+          }}
+          leftIcon={<Cake className="h-4 w-4" />}
+          hint={t('autenticacao.register.birthHint')}
+          error={erros.nascimento}
           className="num"
         />
         <Input

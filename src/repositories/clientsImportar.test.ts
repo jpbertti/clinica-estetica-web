@@ -19,7 +19,7 @@ describe('importar', () => {
         ],
       },
     });
-    const linhas = [{ linha: 2, nome: 'Ana', email: null, telefone: '11999990000', cpf: null, observacoes: null }];
+    const linhas = [{ linha: 2, nome: 'Ana', email: null, telefone: '11999990000', cpf: null, nascimento: null, observacoes: null }];
     const r = await clientsRepo.importar('c1', linhas);
     expect(sb.de('rpc:importar_clientes')[0].chamadas[0].a[0]).toEqual({ p_clinica: 'c1', p_linhas: linhas });
     expect(r).toEqual([

@@ -60,6 +60,7 @@ type ClienteLinha = {
   cargo?: string | null;
   avatar_url?: string | null;
   criado_em?: string | null;
+  data_nascimento?: string | null;
 };
 type ClienteStatsLinha = Database['public']['Functions']['listar_clientes_clinica']['Returns'][number];
 
@@ -73,6 +74,7 @@ const mapClient = (row: ClienteLinha): ProfileModel => ({
   cargo: row.cargo,
   avatarUrl: row.avatar_url,
   criadoEm: row.criado_em,
+  dataNascimento: row.data_nascimento ?? null,
 });
 
 export const clientsRepo = {
@@ -123,7 +125,7 @@ export const clientsRepo = {
   },
 
   async getById(id: string) {
-    const data = await unwrap(supabase.from('perfis').select(PERFIL_COLS).eq('id', id).maybeSingle());
+    const data = await unwrap(supabase.from('perfis').select(`${PERFIL_COLS}, data_nascimento`).eq('id', id).maybeSingle());
     return data ? mapClient(data) : null;
   },
 
@@ -160,6 +162,8 @@ export const clientsRepo = {
     telefone: string;
     avatarFile?: File | null;
     observacoes?: string;
+    /** AAAA-MM-DD, opcional (item 12.3). */
+    dataNascimento?: string;
   }) {
     let avatarUrl: string | null = null;
     if (input.avatarFile) {
@@ -173,7 +177,7 @@ export const clientsRepo = {
       }
     }
     // Cadastra já vinculada à clínica (o banco confere se quem chama é da equipe).
-    await unwrap(supabase.rpc('cadastrar_cliente_clinica', {
+    const clienteId = await unwrap(supabase.rpc('cadastrar_cliente_clinica', {
       p_clinica: input.clinicaId,
       p_email: input.email,
       // A equipe não define senha: com e-mail, a cliente recebe o link para
@@ -184,6 +188,14 @@ export const clientsRepo = {
       p_avatar_url: avatarUrl ?? undefined,
       p_observacoes: input.observacoes ?? '',
     }));
+    // A data vai à parte: o banco só preenche uma data vazia (12.3).
+    if (input.dataNascimento && clienteId) {
+      await unwrap(supabase.rpc('preencher_nascimento_cliente', {
+        p_clinica: input.clinicaId,
+        p_cliente: clienteId,
+        p_data: input.dataNascimento,
+      }));
+    }
   },
 
   /** Importa até 50 linhas da planilha (RPC importar_clientes; só o admin). */

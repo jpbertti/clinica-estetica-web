@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import type { NotificationModel } from '@/types/models';
-import { linkCobrancaDaNotificacao, linkOrcamentoDaNotificacao } from './UserNotificationsModal';
+import { linkAniversarioDaNotificacao, linkCobrancaDaNotificacao, linkOrcamentoDaNotificacao } from './UserNotificationsModal';
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const TOKEN = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -39,5 +39,17 @@ describe('link de pagamento na notificação', () => {
     expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }), '/perfil')).toBeNull();
     expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: '../x' }), '/admin')).toBeNull();
     expect(linkCobrancaDaNotificacao(aviso({ cobrancaId: ID }, 'orcamento'), '/admin')).toBeNull();
+  });
+});
+
+// "Agendar com o presente" (12.3): a cliente abre a página da clínica com o cupom.
+describe('parabéns na notificação', () => {
+  it('abre a página da clínica com o cupom; formato estranho some', () => {
+    const aviso = (metadata: unknown, tipo = 'aniversario') => ({ id: 'n1', tipo, metadata }) as unknown as NotificationModel;
+    expect(linkAniversarioDaNotificacao(aviso({ link: '/c/bela-pele?cupom=ANIVERANA7KX' }))).toBe('/c/bela-pele?cupom=ANIVERANA7KX');
+    expect(linkAniversarioDaNotificacao(aviso({ link: '/c/bela-pele' }))).toBe('/c/bela-pele');
+    expect(linkAniversarioDaNotificacao(aviso({ link: 'https://exemplo.com/c/x' }))).toBeNull();
+    expect(linkAniversarioDaNotificacao(aviso({ link: '/c/x?cupom=<b>' }))).toBeNull();
+    expect(linkAniversarioDaNotificacao(aviso({ link: '/c/bela-pele' }, 'retorno'))).toBeNull();
   });
 });

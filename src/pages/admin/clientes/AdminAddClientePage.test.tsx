@@ -2,10 +2,10 @@
 // e-mail, a cliente entra com o e-mail interno e a equipe põe o real depois.
 // Auditoria 12/12, V6: a equipe não vê nem define senha; com e-mail, ela
 // recebe o link para criar a dela.
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
-import { sb } from '@/test/supabaseMock';
+import { arg, sb } from '@/test/supabaseMock';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   sb.limpar();
   useAuth.setState({ userId: 'adm1', clinicaAtivaId: 'c1' } as never);
-  sb.responder({ [RPC]: { data: 'novo-id' } });
+  sb.responder({ [RPC]: { data: 'novo-id' }, 'rpc:preencher_nascimento_cliente': { data: null } });
 });
 
 async function preencher(email: string) {
@@ -56,6 +56,27 @@ describe('cadastro manual', () => {
     await screen.findByLabelText(/Nome/);
     expect(screen.queryByLabelText('Senha de acesso')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gerar nova senha' })).not.toBeInTheDocument();
+  });
+
+  it('com data de nascimento: grava a data na cliente criada (12.3)', async () => {
+    const t = abrirTela(<AdminAddClientePage />, { caminho: '/admin/clientes/novo' });
+    await t.user.type(await screen.findByLabelText(/Nome/), 'Joana Prado');
+    await t.user.type(screen.getByLabelText(/Telefone/), '11988887777');
+    fireEvent.change(screen.getByLabelText('Data de nascimento'), { target: { value: '1992-08-09' } });
+    await t.user.click(screen.getByRole('button', { name: 'Cadastrar cliente' }));
+    expect(await screen.findByText('Cliente cadastrado!')).toBeInTheDocument();
+    await waitFor(() => expect(sb.de('rpc:preencher_nascimento_cliente')).toHaveLength(1));
+    expect(arg(sb.de('rpc:preencher_nascimento_cliente')[0], 'rpc')).toEqual({
+      p_clinica: 'c1',
+      p_cliente: 'novo-id',
+      p_data: '1992-08-09',
+    });
+  });
+
+  it('sem data de nascimento: não chama o preenchimento', async () => {
+    await preencher('');
+    expect(await screen.findByText('Cliente cadastrado!')).toBeInTheDocument();
+    expect(sb.de('rpc:preencher_nascimento_cliente')).toHaveLength(0);
   });
 
   it('e-mail digitado errado ainda é recusado', async () => {

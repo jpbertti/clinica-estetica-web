@@ -3893,6 +3893,7 @@ export type Database = {
           comissao_agendamentos_percentual: number | null
           comissao_produtos_percentual: number | null
           cpf: string | null
+          data_nascimento: string | null
           criado_em: string
           email: string
           id: string
@@ -3910,6 +3911,7 @@ export type Database = {
           comissao_agendamentos_percentual?: number | null
           comissao_produtos_percentual?: number | null
           cpf?: string | null
+          data_nascimento?: string | null
           criado_em?: string
           email: string
           id: string
@@ -3926,6 +3928,7 @@ export type Database = {
           comissao_agendamentos_percentual?: number | null
           comissao_produtos_percentual?: number | null
           cpf?: string | null
+          data_nascimento?: string | null
           criado_em?: string
           email?: string
           id?: string
@@ -4317,6 +4320,80 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      aniversarios_config: {
+        Row: {
+          atualizado_em: string
+          clinica_id: string
+          presente_ativo: boolean
+          presente_dias: number
+          presente_tipo: string
+          presente_valor: number
+          texto_presente: string
+          texto_sem_presente: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          clinica_id: string
+          presente_ativo?: boolean
+          presente_dias?: number
+          presente_tipo?: string
+          presente_valor?: number
+          texto_presente?: string
+          texto_sem_presente?: string
+        }
+        Update: {
+          atualizado_em?: string
+          clinica_id?: string
+          presente_ativo?: boolean
+          presente_dias?: number
+          presente_tipo?: string
+          presente_valor?: number
+          texto_presente?: string
+          texto_sem_presente?: string
+        }
+        Relationships: []
+      }
+      aniversarios_envios: {
+        Row: {
+          aniversario: string
+          ano: number
+          canal: string
+          clinica_id: string
+          cliente_id: string
+          criado_em: string
+          criado_por: string | null
+          cupom_id: string | null
+          email: boolean
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aniversario: string
+          ano: number
+          canal: string
+          clinica_id: string
+          cliente_id: string
+          criado_em?: string
+          criado_por?: string | null
+          cupom_id?: string | null
+          email?: boolean
+          id?: string
+        }
+        Update: {
+          aniversario?: string
+          ano?: number
+          canal?: string
+          clinica_id?: string
+          cliente_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          cupom_id?: string | null
+          email?: boolean
+          id?: string
+        }
+        Relationships: []
       }
       retornos_config: {
         Row: {
@@ -4778,6 +4855,36 @@ export type Database = {
       }
     }
     Functions: {
+      aniversariantes: {
+        Args: { p_ate: string; p_clinica: string; p_de: string }
+        Returns: {
+          app_em: string | null
+          aniversario: string
+          avatar_url: string | null
+          cliente_id: string
+          cupom_codigo: string | null
+          data_nascimento: string
+          idade: number
+          nome: string
+          recebe_app: boolean
+          telefone: string | null
+          tem_email: boolean
+          ultima_visita: string | null
+          whatsapp_em: string | null
+        }[]
+      }
+      aniversariantes_sem_data: {
+        Args: { p_clinica: string }
+        Returns: number
+      }
+      enviar_parabens: {
+        Args: { p_canal: string; p_clinica: string; p_cliente: string }
+        Returns: Json
+      }
+      preencher_nascimento_cliente: {
+        Args: { p_cliente: string; p_clinica: string; p_data: string }
+        Returns: undefined
+      }
       listar_retornos: {
         Args: { p_clinica: string; p_mes: string }
         Returns: {

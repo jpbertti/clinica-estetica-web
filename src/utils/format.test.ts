@@ -5,6 +5,7 @@ import {
   humanizarValor,
   mascaraTelefone,
   mascaraCpf,
+  cpfOculto,
   mascaraCep,
   mascaraMoedaDeCentavos,
   centavosDaMoeda,
@@ -128,5 +129,17 @@ describe('datas e horas compartilhadas (7.3)', () => {
   it('dataBR aceita o idioma', () => {
     expect(dataBR('2026-03-01')).toBe('01/03/2026');
     expect(dataBR('2026-03-01', 'en-US')).toBe('3/1/2026');
+  });
+});
+
+describe('cpfOculto', () => {
+  it('mostra só os seis dígitos do meio', () => {
+    expect(cpfOculto('12345678909')).toBe('***.456.789-**');
+    expect(cpfOculto('123.456.789-09')).toBe('***.456.789-**');
+  });
+
+  it('CPF incompleto ou vazio não aparece', () => {
+    expect(cpfOculto('1234')).toBeNull();
+    expect(cpfOculto(null)).toBeNull();
   });
 });

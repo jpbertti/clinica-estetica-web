@@ -46,6 +46,8 @@ interface AuthState {
   userCargo: string | null;
   userAvatarUrl: string | null;
   userCriadoEm: string | null;
+  /** AAAA-MM-DD (item 12.3). */
+  userNascimento: string | null;
 
   /** Clínicas em que o profissional/admin atua (junção `profissional_clinicas`). */
   clinicasAcessiveis: ClinicaAcesso[];
@@ -68,6 +70,8 @@ interface AuthState {
     nome: string;
     email: string;
     telefone?: string;
+    /** AAAA-MM-DD, opcional (item 12.3). */
+    dataNascimento?: string;
     password: string;
     captchaToken?: string;
   }) => Promise<void>;
@@ -93,6 +97,8 @@ interface AuthState {
     email?: string;
     telefone?: string;
     cargo?: string;
+    /** AAAA-MM-DD; null apaga. */
+    dataNascimento?: string | null;
   }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
   isAdmin: () => boolean;
@@ -116,6 +122,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   userCargo: null,
   userAvatarUrl: null,
   userCriadoEm: null,
+  userNascimento: null,
   clinicasAcessiveis: [],
   clinicaAtivaId: null,
   permissoesAtivas: {},
@@ -162,6 +169,7 @@ export const useAuth = create<AuthState>((set, get) => ({
           userCargo: null,
           userAvatarUrl: null,
           userCriadoEm: null,
+          userNascimento: null,
           clinicasAcessiveis: [],
           clinicaAtivaId: null,
           permissoesAtivas: {},
@@ -222,7 +230,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!user) return false;
     const { data: profile } = await supabase
       .from('perfis')
-      .select('id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em')
+      .select('id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em, data_nascimento')
       .eq('id', user.id)
       .maybeSingle();
 
@@ -241,6 +249,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         userCargo: null,
         userAvatarUrl: null,
         userCriadoEm: null,
+        userNascimento: null,
         clinicasAcessiveis: [],
         clinicaAtivaId: null,
         permissoesAtivas: {},
@@ -258,6 +267,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       userCargo: profile?.cargo ?? null,
       userAvatarUrl: profile?.avatar_url ?? null,
       userCriadoEm: profile?.criado_em ?? user.created_at ?? null,
+      userNascimento: profile?.data_nascimento ?? null,
     });
 
     // Observabilidade: associa o usuário a erros (Sentry) e eventos (PostHog).
@@ -341,6 +351,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (input.nome !== undefined) updates.nome_completo = input.nome;
     if (input.telefone !== undefined) updates.telefone = input.telefone;
     if (input.cargo !== undefined) updates.cargo = input.cargo;
+    if (input.dataNascimento !== undefined) updates.data_nascimento = input.dataNascimento;
     if (Object.keys(updates).length > 0) {
       await unwrap(supabase.from('perfis').update(updates).eq('id', userId));
     }
@@ -396,7 +407,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async ({ nome, email, telefone, password, captchaToken }) => {
+  register: async ({ nome, email, telefone, dataNascimento, password, captchaToken }) => {
     // O tipo não vai no cadastro: o banco cria toda conta nova como cliente.
     await unwrap(supabase.auth.signUp({
       email,
@@ -405,6 +416,8 @@ export const useAuth = create<AuthState>((set, get) => ({
         data: {
           nome_completo: nome,
           telefone,
+          // O banco (handle_new_user) só grava uma data válida.
+          ...(dataNascimento ? { data_nascimento: dataNascimento } : {}),
         },
         captchaToken,
       },
@@ -460,6 +473,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       userCargo: null,
       userAvatarUrl: null,
       userCriadoEm: null,
+      userNascimento: null,
       clinicasAcessiveis: [],
       clinicaAtivaId: null,
       permissoesAtivas: {},

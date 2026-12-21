@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bell,
   Building2,
+  Cake,
   CalendarCheck,
   CalendarOff,
   CheckCircle,
@@ -64,6 +65,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'retorno': return <RotateCcw className={className} />;
     case 'orcamento': return <ReceiptText className={className} />;
     case 'link_pagamento': return <Link2 className={className} />;
+    case 'aniversario': return <Cake className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -89,6 +91,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'retorno': return t('notificacoesUsuario.cat.retorno');
     case 'orcamento': return t('notificacoesUsuario.cat.orcamento');
     case 'link_pagamento': return t('notificacoesUsuario.cat.linkPagamento');
+    case 'aniversario': return t('notificacoesUsuario.cat.aniversario');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -297,6 +300,13 @@ export function linkOrcamentoDaNotificacao(n: NotificationModel, pathname: strin
   return null;
 }
 
+/** Parabéns da clínica (12.3): a cliente abre a página da clínica com o cupom de presente. */
+export function linkAniversarioDaNotificacao(n: NotificationModel): string | null {
+  if (n.tipo !== 'aniversario') return null;
+  const link = n.metadata?.link;
+  return typeof link === 'string' && /^\/c\/[\w-]+(\?cupom=[A-Z0-9]{3,30})?$/.test(link) ? link : null;
+}
+
 /** Link de pagamento pago: a equipe abre a página do link na área dela. */
 export function linkCobrancaDaNotificacao(n: NotificationModel, pathname: string): string | null {
   if (n.tipo !== 'link_pagamento') return null;
@@ -314,6 +324,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const link = n.tipo === 'retorno' ? linkDaNotificacao(n) : null;
   const linkOrcamento = linkOrcamentoDaNotificacao(n, pathname);
   const linkCobranca = linkCobrancaDaNotificacao(n, pathname);
+  const linkAniversario = linkAniversarioDaNotificacao(n);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -404,6 +415,18 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
             )}
 
             {/* Link de pagamento pago: abre o link (produtos a entregar, valor a devolver). */}
+            {linkAniversario && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkAniversario);
+                }}
+              >
+                {n.metadata?.cupom ? t('notificacoesUsuario.agendarPresente') : t('notificacoesUsuario.agendarHorario')}
+              </Button>
+            )}
+
             {linkCobranca && (
               <Button
                 className="mt-4 w-full"
