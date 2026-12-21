@@ -64,6 +64,8 @@ type Corpo = {
   orcamentoId: string;
   /** Parabéns de aniversário: o envio em aniversarios_envios. */
   envioId: string;
+  /** orientacoes_cliente (14.4). */
+  orientacaoId: string;
   /** Reagendamento: o horário de antes, que o trigger manda. */
   anteriorEm: string;
 };
