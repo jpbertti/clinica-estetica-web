@@ -64,7 +64,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
               aria-label={t('navegacao.mais')}
               role="group"
               className={cn(
-                'absolute inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-var(--bottom-nav-h,6rem)-5rem)] origin-bottom-right overflow-y-auto rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl transition-[opacity,transform,visibility] duration-200 ease-out',
+                'absolute inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-var(--bottom-nav-h,6rem)-5rem)] origin-bottom-right overflow-y-auto rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl transition-[opacity,transform,visibility] duration-base ease-out',
                 maisAberto ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible translate-y-2 scale-95 opacity-0',
               )}
             >
@@ -77,7 +77,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
                     to={it.to}
                     end={it.end}
                     className={cn(
-                      'press flex h-12 items-center gap-3 rounded-2xl px-3.5 text-sm transition-colors',
+                      'press flex h-12 items-center gap-3 rounded-2xl px-4 text-sm transition-colors',
                       ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink hover:bg-primary/5',
                     )}
                   >
@@ -90,8 +90,8 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
           )}
           <div
             className={cn(
-              'pointer-events-auto relative flex items-stretch gap-1 border border-white/60 bg-bg-card/75 shadow-elev backdrop-blur-xl transition-[padding,border-radius] duration-300 ease-out',
-              compacta ? 'rounded-[1.375rem] p-1' : 'rounded-3xl p-1.5',
+              'pointer-events-auto relative flex items-stretch gap-1 border border-white/60 bg-bg-card/75 shadow-elev backdrop-blur-xl rounded-3xl transition-[padding] duration-base ease-out',
+              compacta ? 'p-1' : 'p-1.5',
             )}
           >
             {items.map((it) => (
@@ -118,7 +118,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
 
       {/* Toque fora da lista fecha (fica atrás da barra, por cima da página). */}
       {mais && maisAberto && (
-        <div aria-hidden className="fixed inset-0 z-[19] bg-ink/10 md:hidden" onClick={() => setMaisAberto(false)} />
+        <button type="button" tabIndex={-1} aria-hidden className="fixed inset-0 z-[19] cursor-default bg-ink/10 md:hidden" onClick={() => setMaisAberto(false)} />
       )}
     </>
   );
@@ -178,7 +178,7 @@ function Aba({ icon: Icon, rotulo, ativo, compacta }: { icon: NavItem['icon']; r
   return (
     <span
       className={cn(
-        'press flex flex-col items-center justify-center rounded-2xl text-xs transition-[height,background-color,color] duration-300 ease-out',
+        'press flex flex-col items-center justify-center rounded-2xl text-xs transition-[height,background-color,color] duration-base ease-out',
         compacta ? 'h-10' : 'h-14',
         ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink-muted hover:text-primary',
       )}
@@ -187,7 +187,7 @@ function Aba({ icon: Icon, rotulo, ativo, compacta }: { icon: NavItem['icon']; r
       {/* O rótulo encolhe até sumir, mas segue no DOM: leitor de tela continua lendo o nome da aba. */}
       <span
         className={cn(
-          'grid w-full transition-[grid-template-rows,opacity,margin] duration-300 ease-out',
+          'grid w-full transition-[grid-template-rows,opacity,margin] duration-base ease-out',
           compacta ? 'mt-0 grid-rows-[0fr] opacity-0' : 'mt-0.5 grid-rows-[1fr] opacity-100',
         )}
       >

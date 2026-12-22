@@ -75,7 +75,7 @@ export function AppShell({
         <header className="sticky top-0 z-20 md:border-b md:border-divider md:bg-bg-card">
           {/* Celular: faixa de vidro que borra o conteúdo rolando por baixo das peças. */}
           {/* Só aparece depois de rolar: parado, a arte do topo (folhas) fica limpa atrás das peças. */}
-          <div aria-hidden className={cn('absolute inset-x-0 top-0 -bottom-6 bg-bg/40 backdrop-blur-md transition-opacity duration-300 md:hidden', rolou ? 'opacity-100' : 'opacity-0')} style={{ WebkitMaskImage: FAIXA_TOPO, maskImage: FAIXA_TOPO }} />
+          <div aria-hidden className={cn('absolute inset-x-0 top-0 -bottom-6 bg-bg/40 backdrop-blur-md transition-opacity duration-base md:hidden', rolou ? 'opacity-100' : 'opacity-0')} style={{ WebkitMaskImage: FAIXA_TOPO, maskImage: FAIXA_TOPO }} />
           <div className="relative flex h-16 items-center gap-3 px-4 md:px-6 lg:px-8">
             <div className="min-w-0 flex-1 md:hidden">
               <div className={cn('inline-flex h-10 max-w-full items-center rounded-full px-3', VIDRO_CELULAR)}>
