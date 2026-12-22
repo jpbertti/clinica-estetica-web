@@ -171,6 +171,10 @@ BEGIN
         ON CONFLICT DO NOTHING;
     END LOOP;
 
+    -- A Ana tem o push ligado num aparelho: sem aparelho, o gatilho nem chama a send-push.
+    INSERT INTO public.push_subscriptions (user_id, endpoint, p256dh, auth)
+    VALUES (pg_temp.id('cliA'), 'https://push.example.test/satisfacao-ana', 'chave', 'auth');
+
     -- Atendimentos no passado, ainda confirmados (criado_em antes, pela regra da data futura).
     FOR r IN SELECT * FROM (VALUES
         ('agA', 'cliA', p1, timestamptz '2020-03-02 09:00:00-03'),

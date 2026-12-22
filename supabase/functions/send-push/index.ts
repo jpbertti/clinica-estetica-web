@@ -1,28 +1,29 @@
 // ============================================================================
 // Edge Function: send-push
 // ----------------------------------------------------------------------------
-// Entrega notificações Web Push (PWA) aos dispositivos inscritos de um usuário.
-// Lê as inscrições da tabela `push_subscriptions` (service_role, ignora RLS),
-// criptografa e envia o payload via protocolo Web Push (VAPID).
+// Entrega os avisos do sino nos aparelhos inscritos de cada pessoa: PWA e
+// navegador por Web Push (VAPID); app nativo (Android e iPhone) pelo FCM.
 //
-// Invocação (server-side apenas — protegido por service_role / CRON_SECRET):
-//   POST { userId | userIds, title, body, url? }
+// Invocação (só do servidor: CRON_SECRET ou service_role):
+//   POST { userId | userIds, title, body, url?, tipo?, notificacaoId?, naoLidas? }
 //
-// É chamada automaticamente pelo trigger `trg_notificacao_push` ao inserir uma
-// notificação (ver 0013_push_subscriptions.sql), ou manualmente p/ testes.
+// Chamada pelo gatilho trg_notificacao_push a cada notificação nova
+// (fn_push_da_notificacao monta o corpo), ou à mão para testes.
 //
-// Inscrições mortas (HTTP 404/410) são removidas automaticamente.
+// Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (web) e
+// FCM_SERVICE_ACCOUNT (app nativo, quando existir). Sem um deles, aquela
+// plataforma conta em `semEntregador` e as outras seguem.
+//
+// A regra está em handler.ts (testada em src/edge/sendPush.test.ts).
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
 import { chamadaInterna } from '../_shared/seguranca.ts';
+import { criarEnviadorFcm, lerContaServico } from '../_shared/fcm.ts';
+import { conteudoWeb, enviarPush, type DepsPush, type Inscricao } from './handler.ts';
 
-interface SubscriptionRow {
-  id: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-}
+const json = (status: number, corpo: unknown) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
 
 function isAuthorized(req: Request): boolean {
   return chamadaInterna(req.headers, {
@@ -31,109 +32,71 @@ function isAuthorized(req: Request): boolean {
   });
 }
 
+const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
+const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
+const temVapid = !!publicKey && !!privateKey;
+if (temVapid) webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:contato@lembre.app', publicKey!, privateKey!);
+
+const conta = lerContaServico(Deno.env.get('FCM_SERVICE_ACCOUNT'));
+const fcm = conta ? criarEnviadorFcm(conta) : null;
+
 Deno.serve(async (req: Request) => {
-  if (req.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405 });
-  }
-  if (!isAuthorized(req)) {
-    return new Response(JSON.stringify({ error: 'unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
+  if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+  if (!isAuthorized(req)) return json(401, { error: 'unauthorized' });
 
-  const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
-  const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
-  const subject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:contato@clinica.app';
-  if (!publicKey || !privateKey) {
-    return new Response(JSON.stringify({ error: 'VAPID keys não configuradas' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-
-  let payload: { userId?: string; userIds?: string[]; title?: string; body?: string; url?: string };
+  let pedido: unknown;
   try {
-    payload = await req.json();
+    pedido = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: 'JSON inválido' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return json(400, { error: 'JSON inválido' });
   }
 
-  const userIds = [
-    ...(payload.userId ? [payload.userId] : []),
-    ...(Array.isArray(payload.userIds) ? payload.userIds : []),
-  ].filter(Boolean);
-  if (userIds.length === 0) {
-    return new Response(JSON.stringify({ error: 'userId/userIds obrigatório' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    { auth: { persistSession: false } },
-  );
-
-  const { data: subs, error } = await supabase
-    .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
-    .in('user_id', userIds);
-  if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
-  const message = JSON.stringify({
-    title: payload.title ?? 'Clínica Estética',
-    body: payload.body ?? '',
-    url: payload.url ?? '/',
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
   });
 
-  const summary = { inscricoes: (subs ?? []).length, enviados: 0, removidos: 0, falhas: 0 };
-  const mortas: string[] = [];
+  const deps: DepsPush = {
+    listar: async (userIds) => {
+      const { data, error } = await supabase
+        .from('push_subscriptions')
+        .select('id, plataforma, endpoint, p256dh, auth, token')
+        .in('user_id', userIds);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Inscricao[];
+    },
+    web: temVapid
+      ? async (sub, aviso) => {
+          try {
+            await webpush.sendNotification(
+              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+              conteudoWeb(aviso),
+              // Serviço de push lento não segura os outros; aviso de mais de 1 dia não vale mais.
+              { timeout: 10_000, TTL: 86_400 },
+            );
+            return 'enviado';
+          } catch (e) {
+            const status = (e as { statusCode?: number })?.statusCode;
+            // 404 Not Found / 410 Gone: inscrição expirada.
+            if (status === 404 || status === 410) return 'morto';
+            console.error(`[send-push] web (${sub.endpoint.slice(0, 40)}...): ${status ?? e}`);
+            return 'falha';
+          }
+        }
+      : null,
+    fcm,
+    apagar: async (ids) => {
+      await supabase.from('push_subscriptions').delete().in('id', ids);
+    },
+    marcarUso: async (ids) => {
+      await supabase.from('push_subscriptions').update({ ultimo_uso: new Date().toISOString() }).in('id', ids);
+    },
+    log: (m) => console.error(m),
+  };
 
-  for (const sub of (subs ?? []) as SubscriptionRow[]) {
-    try {
-      await webpush.sendNotification(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        message,
-        // Serviço de push lento não segura os outros envios.
-        { timeout: 10_000 },
-      );
-      summary.enviados++;
-    } catch (e) {
-      const status = (e as { statusCode?: number })?.statusCode;
-      // 404 Not Found / 410 Gone: inscrição expirada → remove do banco.
-      if (status === 404 || status === 410) {
-        mortas.push(sub.id);
-      } else {
-        summary.falhas++;
-        console.error(`[send-push] falha (${sub.endpoint.slice(0, 40)}...): ${status ?? e}`);
-      }
-    }
+  try {
+    const r = await enviarPush(pedido, deps);
+    return json(r.status, r.corpo);
+  } catch (e) {
+    return json(500, { error: e instanceof Error ? e.message : String(e) });
   }
-
-  if (mortas.length > 0) {
-    await supabase.from('push_subscriptions').delete().in('id', mortas);
-    summary.removidos = mortas.length;
-  }
-  if (summary.enviados > 0) {
-    await supabase
-      .from('push_subscriptions')
-      .update({ ultimo_uso: new Date().toISOString() })
-      .in('user_id', userIds);
-  }
-
-  return new Response(JSON.stringify(summary), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
 });
