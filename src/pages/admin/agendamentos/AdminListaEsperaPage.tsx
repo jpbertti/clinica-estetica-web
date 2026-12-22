@@ -321,7 +321,7 @@ export default function AdminListaEsperaPage() {
               <button
                 type="button"
                 onClick={() => { setFilterDays([]); setFilterTime(''); }}
-                className="link-action self-start text-sm sm:mb-3 sm:self-end lg:mb-2.5 lg:whitespace-nowrap"
+                className="link-action self-start text-sm sm:mb-3 sm:self-end lg:mb-2 lg:whitespace-nowrap"
               >
                 {t('listaEspera.clearFilters')}
               </button>
