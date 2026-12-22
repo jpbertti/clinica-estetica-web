@@ -35,6 +35,7 @@ const IC = {
   plano: iconeSistema('planos-cobrancas'),
   config: iconeSistema('configuracoes'),
   mais: iconeSistema('mais'),
+  sair: iconeSistema('sair'),
 };
 
 const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: IC.painel, end: true };
@@ -110,6 +111,7 @@ export function AdminShell() {
       abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}
       mais={MAIS}
       iconeMais={IC.mais}
+      iconeSair={IC.sair}
       marca={{
         logo: logoUrl ? (
           <img loading="eager" src={logoUrl} alt="" className="h-full w-full object-cover" />

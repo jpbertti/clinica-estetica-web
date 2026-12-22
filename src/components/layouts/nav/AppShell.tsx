@@ -27,6 +27,7 @@ export function AppShell({
   abas,
   mais,
   iconeMais,
+  iconeSair,
   marca,
   titulo,
   acoes,
@@ -46,6 +47,8 @@ export function AppShell({
   mais?: NavEntrada[];
   /** Ícone da posição "Mais" da barra de baixo (padrão: três pontos). */
   iconeMais?: NavItem['icon'];
+  /** Ícone do "Sair" do rodapé do menu lateral (padrão: seta saindo). */
+  iconeSair?: NavItem['icon'];
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Título do topo no celular (nome da clínica). */
   titulo: ReactNode;
@@ -73,7 +76,7 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh bg-bg">
       <a href="#conteudo" className="skip-link">{t('comum.skipToContent')}</a>
-      <SideNav items={menu} marca={marca} onSair={onSair} />
+      <SideNav items={menu} marca={marca} onSair={onSair} iconeSair={iconeSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 md:border-b md:border-divider md:bg-bg-card">

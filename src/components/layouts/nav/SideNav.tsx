@@ -26,12 +26,15 @@ export function SideNav({
   items,
   marca,
   onSair,
+  iconeSair: IconeSair = LogOut,
 }: {
   items: NavEntrada[];
   /** Bloco do topo: logo (40px) + nome + papel. */
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Sem `onSair` (visitante), o rodapé "Sair" não aparece. */
   onSair?: () => void;
+  /** Ícone do "Sair" do rodapé (padrão: seta saindo). */
+  iconeSair?: NavItem['icon'];
 }) {
   const t = useT();
   const [fixado, setFixado] = useState<boolean>(() => {
@@ -129,7 +132,7 @@ export function SideNav({
               !aberto && 'justify-center px-2',
             )}
           >
-            <LogOut className="h-5 w-5 shrink-0" />
+            <IconeSair className="h-5 w-5 shrink-0" />
             {aberto && <span>{t('comum.sair')}</span>}
           </button>
         </div>
