@@ -8,13 +8,15 @@ import { useT } from '@/i18n';
 import { SideNav } from './SideNav';
 import { TabBar } from './TabBar';
 import type { NavItem } from './types';
+import { useArrastarEntreAbas } from './useArrastarEntreAbas';
 
 /**
  * Moldura única das áreas logadas (DESIGN.md › Navegação), igual para cliente,
  * profissional, admin e super admin:
  *  - topo fixo: no celular o nome da clínica (uma linha, FitText); no computador a
  *    marca Lembrê. À direita, idioma (computador), sino, troca de clínica e a conta;
- *  - celular: barra de baixo (até 5 posições, com "Mais" quando sobra item);
+ *  - celular: barra de baixo (até 5 posições, com "Mais" quando sobra item); arrastar a
+ *    tela para o lado troca de aba;
  *  - tablet/computador: menu lateral, sem barra de baixo.
  * Telas de fluxo (pagamento, agendamento) passam em `semBarraEm` e escondem a barra.
  */
@@ -59,6 +61,7 @@ export function AppShell({
   const t = useT();
   const { pathname } = useLocation();
   const comBarra = !semBarraEm.some((re) => re.test(pathname));
+  const arrastoRef = useArrastarEntreAbas(abas, comBarra && !conteudo);
 
   return (
     <div className="flex min-h-dvh bg-bg">
@@ -94,9 +97,11 @@ export function AppShell({
             larguraMaxima && 'mx-auto max-w-6xl',
           )}
         >
-          <RouteErrorBoundary>
-            {conteudo ?? <Outlet />}
-          </RouteErrorBoundary>
+          <div ref={arrastoRef}>
+            <RouteErrorBoundary>
+              {conteudo ?? <Outlet />}
+            </RouteErrorBoundary>
+          </div>
         </main>
       </div>
 
