@@ -20,6 +20,10 @@ const TELAS: Record<string, string[]> = {
     'promocao',
   ],
   'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminDetalhesPage.tsx': [
+    'wifi', 'carro', 'acessibilidade', 'atendimento-crianca', 'pix', 'cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok',
+    'youtube', 'linkedin', 'relogio', 'localizacao',
+  ],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
     'venda-servico', 'orcamentos',
@@ -129,6 +133,13 @@ describe('IconeSistema', () => {
       expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
     }
     expect(lista).toMatch(/icon: Activity }/);
+  });
+
+  it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDetalhesPage.tsx'), 'utf8');
+    for (const tracoQueSai of ['Wifi', 'Car', 'Accessibility', 'Baby', 'PixIcon', 'CreditCard', 'Banknote', 'Instagram', 'Facebook', 'Music2', 'Youtube', 'Linkedin', 'Clock', 'MapPin']) {
+      expect(fonte, tracoQueSai).not.toMatch(new RegExp(`\\b${tracoQueSai}\\b`));
+    }
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
