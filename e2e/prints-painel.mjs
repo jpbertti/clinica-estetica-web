@@ -695,6 +695,8 @@ async function telaCheiaUmAtendimento(page) {
   return janela;
 }
 
+// Últimos 30 dias, como o painel abre o detalhe.
+const ultimos30 = `ini=${new Date(Date.now() - 30 * 864e5).toISOString()}&fim=${new Date().toISOString()}&label=${encodeURIComponent('Últimos 30 dias')}`;
 const ADMIN = [
   ['admin-painel', '/admin'],
   // Topo: os menus do idioma (só no computador) e da conta, abertos.
@@ -702,10 +704,10 @@ const ADMIN = [
   ['admin-topo-conta', '/admin', (page) => page.getByRole('button', { name: 'Menu da conta' }).click(), { paginaInteira: false }],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
   // Satisfação (12.5): índice, notas de 1 a 5, por profissional e "Para retornar".
-  ['admin-satisfacao', '/admin/dashboard/detalhes/avaliacoes'],
+  ['admin-satisfacao', `/admin/dashboard/detalhes/avaliacoes?${ultimos30}`],
   [
     'admin-satisfacao-resolver',
-    '/admin/dashboard/detalhes/avaliacoes',
+    `/admin/dashboard/detalhes/avaliacoes?${ultimos30}`,
     (page) => page.getByRole('button', { name: 'Marcar como resolvida' }).first().click(),
     { paginaInteira: false },
   ],

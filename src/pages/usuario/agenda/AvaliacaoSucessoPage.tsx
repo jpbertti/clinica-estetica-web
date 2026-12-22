@@ -19,6 +19,8 @@ export default function AvaliacaoSucessoPage() {
   const appointment = locState?.appointment;
   const nota = Math.max(0, Math.min(5, Math.round(locState?.nota ?? 0)));
   const { nomeComercial } = useAppConfig();
+  // Na área da cliente a configuração da clínica não é carregada: o nome vem do atendimento.
+  const nomeClinica = appointment?.clinicaNome || nomeComercial;
   const goHome = () => navigate('/inicio', { replace: true });
 
   // Convite do Google (12.5): para toda nota, só com o link cadastrado pela clínica.
@@ -47,7 +49,7 @@ export default function AvaliacaoSucessoPage() {
       onClose={goHome}
       icon={<Star fill="currentColor" />}
       title={t('sucesso.review.title')}
-      description={<>{t('sucesso.review.descA')}{nomeComercial}{t('sucesso.review.descB')}</>}
+      description={<>{t('sucesso.review.descA')}{nomeClinica}{t('sucesso.review.descB')}</>}
       primary={<Button size="lg" className="w-full" onClick={goHome}>{t('sucesso.backHome')}</Button>}
       secondary={
         <button type="button" onClick={() => navigate('/historico-avaliacoes')} className="link-action w-full py-3 text-sm">
