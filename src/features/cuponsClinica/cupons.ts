@@ -137,6 +137,24 @@ export function argumentosDoRascunho(r: RascunhoCupom) {
   };
 }
 
+// ── Controle de usos ────────────────────────────────────────────────────────
+
+/** Usos ativos por lugar (serviço avulso ou pacote), devolvidos e quanto resta do limite. */
+export function contagemUsos(
+  usos: { pacoteContratadoId: string | null; devolvidoMotivo: string | null }[],
+  maxUsos: number | null,
+) {
+  const ativos = usos.filter((u) => !u.devolvidoMotivo);
+  const pacote = ativos.filter((u) => u.pacoteContratadoId).length;
+  return {
+    ativos: ativos.length,
+    avulso: ativos.length - pacote,
+    pacote,
+    devolvidos: usos.length - ativos.length,
+    restam: maxUsos != null ? Math.max(0, maxUsos - ativos.length) : null,
+  };
+}
+
 // ── Aplicar no agendamento ──────────────────────────────────────────────────
 
 /** O que validar/aplicar devolvem quando o cupom vale. */

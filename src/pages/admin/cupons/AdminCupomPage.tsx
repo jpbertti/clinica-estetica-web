@@ -22,6 +22,7 @@ import { hojeLocal } from '@/features/financeiro/despesas';
 import {
   TOM_SITUACAO_CUPOM,
   abaDoCupom,
+  contagemUsos,
   linkDoCupom,
   preencher,
   situacaoCupom,
@@ -83,6 +84,15 @@ export default function AdminCupomPage() {
   const nomesPacotes = c.pacotesIds
     ? c.pacotesIds.map((pid) => pacotes.find((p) => p.id === pid)?.titulo).filter(Boolean).join(', ')
     : t('cupomClinica.todosPacotes');
+
+  // Controle de usos: onde foram usados, devolvidos e quanto resta do limite.
+  const contagem = contagemUsos(usos, c.maxUsos);
+  const detalheUsos = [
+    t('cupomClinica.usosOnde', { avulso: contagem.avulso, pacote: contagem.pacote }),
+    contagem.restam != null && t(contagem.restam === 1 ? 'cupomClinica.restaUm' : 'cupomClinica.restamN', { n: contagem.restam }),
+    contagem.devolvidos > 0 &&
+      t(contagem.devolvidos === 1 ? 'cupomClinica.devolvidoUm' : 'cupomClinica.devolvidosN', { n: contagem.devolvidos }),
+  ].filter(Boolean);
 
   const recarregar = () => qc.invalidateQueries({ queryKey: ['cuponsClinica'] });
 
@@ -231,13 +241,22 @@ export default function AdminCupomPage() {
 
         <section aria-label={t('cupomClinica.resultado')} className="grid grid-cols-3 gap-3">
           {[
-            { rotulo: t('cupomClinica.usos'), valor: String(c.usos) },
-            { rotulo: t('cupomClinica.descontoDado'), valor: moeda(c.descontoDado) },
-            { rotulo: t('cupomClinica.faturado'), valor: moeda(c.faturado) },
+            {
+              rotulo: t('cupomClinica.usos'),
+              valor: c.maxUsos != null ? t('cupomClinica.usosDe', { n: c.usos, max: c.maxUsos }) : String(c.usos),
+              detalhe: detalheUsos,
+            },
+            { rotulo: t('cupomClinica.descontoDado'), valor: moeda(c.descontoDado), detalhe: [] },
+            { rotulo: t('cupomClinica.faturado'), valor: moeda(c.faturado), detalhe: [] },
           ].map((k) => (
             <div key={k.rotulo} className="rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="eyebrow-sm">{k.rotulo}</p>
               <p className="num mt-1 font-display text-xl font-bold text-primary">{k.valor}</p>
+              {k.detalhe.map((d) => (
+                <p key={String(d)} className="num mt-1 text-xs text-ink-muted">
+                  {d}
+                </p>
+              ))}
             </div>
           ))}
         </section>
