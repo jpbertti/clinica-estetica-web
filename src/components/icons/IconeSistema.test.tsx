@@ -6,6 +6,19 @@ import { describe, expect, it } from 'vitest';
 import { ICONES_SISTEMA_USADOS, TAMANHO_ICONE_SISTEMA, caminhoIconeSistema, iconeSistema } from './IconeSistema';
 
 const RAIZ = path.resolve(__dirname, '../../..');
+
+/** Telas já trocadas e os ícones que o usuário escolheu para cada uma (DESIGN.md › Ícones ilustrados). */
+const TELAS: Record<string, string[]> = {
+  'src/components/layouts/AdminShell.tsx': [
+    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes', 'retorno-cliente',
+    'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento', 'cupom',
+    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
+  ],
+  'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
+    'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
+    'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
+  ],
+};
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
 /** Largura e altura de um WebP (cabeçalhos VP8X, VP8L e VP8). */
@@ -75,8 +88,31 @@ describe('IconeSistema', () => {
 
   it('menu lateral, "Mais" e barra de baixo do admin usam os ícones combinados', () => {
     const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
-    for (const nome of ICONES_SISTEMA_USADOS) expect(shell, nome).toContain(`iconeSistema('${nome}')`);
+    for (const nome of TELAS['src/components/layouts/AdminShell.tsx']) expect(shell, nome).toContain(`iconeSistema('${nome}')`);
     expect(shell).toContain('abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}');
     expect(shell).not.toMatch(/LayoutDashboard|CalendarDays|DollarSign/);
+  });
+
+  it('cada tela trocada usa os ícones combinados com o usuário, e todo ícone usado está numa tela', () => {
+    for (const [arquivo, nomes] of Object.entries(TELAS)) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      for (const nome of nomes) expect(fonte, `${arquivo}: ${nome}`).toContain(`iconeSistema('${nome}')`);
+    }
+    const emAlgumaTela = new Set(Object.values(TELAS).flat());
+    for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
+  });
+
+  it('Configurações do admin: os 14 atalhos combinados; Promoções segue de traço', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
+    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign', 'Receipt']) {
+      expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
+    }
+    for (const fica of ['Tag']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
+  });
+
+  it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
+    const lista = readFileSync(path.join(RAIZ, 'src/components/ui/MenuList.tsx'), 'utf8');
+    expect(lista).not.toMatch(/\[&>img\]:h-full/);
+    expect(lista).toContain('[&>img:not(.icone-sistema)]:h-full');
   });
 });
