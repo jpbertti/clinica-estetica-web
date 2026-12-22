@@ -36,6 +36,20 @@ describe('barra de baixo', () => {
     expect(await screen.findByRole('link', { name: 'Cupons' })).toBeInTheDocument();
   });
 
+  it('tela com aba própria e também no "Mais": só a aba fica marcada, o "Mais" segue visível', () => {
+    // Como no painel: a Agenda está na barra e no grupo Agenda do "Mais". Marcado, o
+    // "Mais" ficava branco sem fundo (a pílula vai para a primeira marcada) e sumia.
+    render(
+      <MemoryRouter initialEntries={['/agenda']}>
+        <TabBar items={ITENS} mais={[{ label: 'Agenda', icon: CalendarDays, filhos: [{ to: '/agenda', label: 'Calendário', icon: CalendarDays }] }]} />
+      </MemoryRouter>,
+    );
+    const mais = screen.getByRole('button', { name: 'Mais' }).firstElementChild;
+    expect(mais).not.toHaveAttribute('data-marcada');
+    expect(mais).not.toHaveClass('text-white');
+    expect(screen.getByRole('link', { name: 'Agenda' }).firstElementChild).toHaveAttribute('data-marcada');
+  });
+
   it('"Mais" abre a lista acima da barra; Esc fecha e devolve o foco', async () => {
     const user = userEvent.setup();
     abrir('/agenda');
