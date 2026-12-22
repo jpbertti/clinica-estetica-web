@@ -1,24 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronRight, ChevronUp, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { useBottomNavOffset } from '../useBottomNavOffset';
-import { navAtivo, type NavItem } from './types';
+import { ehGrupo, navAtivo, type NavEntrada, type NavGrupo, type NavItem } from './types';
 
 /**
  * Barra de baixo do celular (DESIGN.md › Navegação): pílula de vidro solta do rodapé,
  * com uma faixa desfocada atrás. Até 5 posições, todas iguais: ícone + rótulo curto;
  * a ativa ganha fundo verde e fica branca.
  * Com `mais`, a última posição abre, logo acima da barra e da mesma largura, uma lista
- * de vidro com o resto do menu (ícone + nome).
+ * de vidro com o resto do menu (ícone + nome). Grupo (seta ›) abre um cartão por cima
+ * da lista com as sub-abas; a seta ⌃ do cartão fecha e volta à lista.
  * Some a partir do tablet (md), onde o menu é lateral.
  * Ao rolar para baixo a barra encolhe (some o rótulo, fica só o ícone); ao rolar para cima volta.
  */
 /** Some de cima para baixo: o vidro começa transparente e fica cheio perto do rodapé. */
 const FAIXA = 'linear-gradient(in oklch to top, black 45%, transparent)';
 
-export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) {
+export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] }) {
   const t = useT();
   const { pathname } = useLocation();
   const navRef = useBottomNavOffset();
@@ -27,23 +28,44 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
 
   const maisRef = useRef<HTMLButtonElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
+  /** Grupo com o cartão de sub-abas aberto (pelo rótulo), ou null. */
+  const [grupo, setGrupo] = useState<string | null>(null);
 
-  useEffect(() => setMaisAberto(false), [pathname]);
+  useEffect(() => {
+    setMaisAberto(false);
+    setGrupo(null);
+  }, [pathname]);
+  useEffect(() => {
+    if (!maisAberto) setGrupo(null);
+  }, [maisAberto]);
 
-  // Aberta: foco no primeiro item; Esc fecha e devolve o foco ao "Mais".
+  // Aberta: foco no primeiro item. Esc fecha o cartão do grupo, se houver; senão a lista.
   useEffect(() => {
     if (!maisAberto) return;
-    listaRef.current?.querySelector<HTMLElement>('a')?.focus();
+    listaRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+  }, [maisAberto]);
+  useEffect(() => {
+    if (!maisAberto) return;
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (grupo) return fecharGrupo();
       setMaisAberto(false);
       maisRef.current?.focus();
     };
     document.addEventListener('keydown', aoTeclar);
     return () => document.removeEventListener('keydown', aoTeclar);
-  }, [maisAberto]);
+  });
 
-  const maisAtivo = !!mais?.some((it) => navAtivo(it, pathname));
+  /** Fecha o cartão e devolve o foco à linha do grupo. */
+  const fecharGrupo = () => {
+    const nome = grupo;
+    setGrupo(null);
+    if (nome) requestAnimationFrame(() => listaRef.current?.querySelector<HTMLElement>(`[data-grupo="${nome}"]`)?.focus());
+  };
+
+  const folhas = (mais ?? []).flatMap((e) => (ehGrupo(e) ? e.filhos : [e]));
+  const maisAtivo = folhas.some((it) => navAtivo(it, pathname));
+  const grupoAberto = mais?.find((e): e is NavGrupo => ehGrupo(e) && e.label === grupo);
 
   return (
     <>
@@ -70,6 +92,26 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
             >
               {mais.map((it) => {
                 const Icon = it.icon;
+                if (ehGrupo(it)) {
+                  const ativo = it.filhos.some((f) => navAtivo(f, pathname));
+                  return (
+                    <button
+                      key={it.label}
+                      type="button"
+                      data-grupo={it.label}
+                      onClick={() => setGrupo(it.label)}
+                      aria-expanded={grupo === it.label}
+                      className={cn(
+                        'press flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-sm transition-colors',
+                        ativo ? 'font-semibold text-primary' : 'font-medium text-ink hover:bg-primary/5',
+                      )}
+                    >
+                      <Icon className={cn('h-5 w-5 shrink-0', ativo ? 'text-primary' : 'text-ink-muted')} />
+                      <span className="min-w-0 flex-1 truncate">{t(it.label)}</span>
+                      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-ink-muted" />
+                    </button>
+                  );
+                }
                 const ativo = navAtivo(it, pathname);
                 return (
                   <NavLink
@@ -86,6 +128,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
                   </NavLink>
                 );
               })}
+              {grupoAberto && <CartaoGrupo key={grupoAberto.label} grupo={grupoAberto} lista={listaRef} pathname={pathname} onFechar={fecharGrupo} />}
             </div>
           )}
           <div
@@ -121,6 +164,76 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
         <button type="button" tabIndex={-1} aria-hidden className="fixed inset-0 z-[19] cursor-default bg-ink/10 md:hidden" onClick={() => setMaisAberto(false)} />
       )}
     </>
+  );
+}
+
+/**
+ * Cartão das sub-abas de um grupo do "Mais": abre por cima da lista, na altura da linha
+ * do grupo (sobe o que for preciso para caber). A seta ⌃ fecha e volta à lista.
+ */
+function CartaoGrupo({
+  grupo,
+  lista,
+  pathname,
+  onFechar,
+}: {
+  grupo: NavGrupo;
+  lista: RefObject<HTMLDivElement | null>;
+  pathname: string;
+  onFechar: () => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  const [topo, setTopo] = useState(0);
+  const Icon = grupo.icon;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const linha = lista.current?.querySelector<HTMLElement>(`[data-grupo="${grupo.label}"]`);
+    if (!el || !linha || !lista.current) return;
+    const max = lista.current.scrollHeight - el.offsetHeight;
+    setTopo(Math.max(0, Math.min(linha.offsetTop - 4, max)));
+    el.querySelector<HTMLElement>('a')?.focus();
+  }, [grupo.label, lista]);
+
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-label={t(grupo.label)}
+      style={{ top: topo }}
+      className="anim-fade absolute inset-x-0 z-10 rounded-3xl border border-divider bg-bg-card p-1.5 shadow-elev"
+    >
+      <button
+        type="button"
+        onClick={onFechar}
+        aria-expanded
+        className="press flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-sm font-semibold text-primary"
+      >
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{t(grupo.label)}</span>
+        <ChevronUp aria-hidden className="h-4 w-4 shrink-0 text-ink-muted" />
+      </button>
+      <div className="mx-4 mb-1 border-t border-divider" />
+      {grupo.filhos.map((f) => {
+        const ativo = navAtivo(f, pathname);
+        const Sub = f.icon;
+        return (
+          <NavLink
+            key={f.to}
+            to={f.to}
+            end={f.end}
+            className={cn(
+              'press flex h-12 items-center gap-3 rounded-2xl px-4 text-sm transition-colors',
+              ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink hover:bg-primary/5',
+            )}
+          >
+            <Sub className={cn('h-5 w-5 shrink-0', ativo ? 'text-white' : 'text-ink-muted')} />
+            <span className="min-w-0 truncate">{t(f.label)}</span>
+          </NavLink>
+        );
+      })}
+    </div>
   );
 }
 

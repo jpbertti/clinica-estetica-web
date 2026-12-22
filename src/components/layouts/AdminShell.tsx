@@ -3,6 +3,9 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   Building2,
+  Calendar,
+  Contact,
+  Wallet,
   Cake,
   CalendarDays,
   CreditCard,
@@ -31,7 +34,7 @@ import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
-import type { NavItem } from './nav/types';
+import type { NavEntrada, NavItem } from './nav/types';
 
 const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: LayoutDashboard, end: true };
 const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: CalendarDays };
@@ -43,46 +46,38 @@ const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPa
 const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: TicketPercent };
 const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
 const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: Receipt };
+const LEMBRETES: NavItem = { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon };
+const LISTA_ESPERA: NavItem = { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass };
 const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
 
-/** O que não cabe na barra de baixo vai para o "Mais". */
-const MAIS: NavItem[] = [
+/** Menu lateral: links soltos e grupos que abrem as sub-abas (a primeira sub-aba é a tela da aba). */
+const MENU: NavEntrada[] = [
+  PAINEL,
+  {
+    label: 'navegacao.agenda',
+    icon: CalendarDays,
+    filhos: [{ ...AGENDA, label: 'navegacao.calendario', icon: Calendar }, LEMBRETES, LISTA_ESPERA],
+  },
   { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
+  {
+    label: 'navegacao.clientes',
+    icon: Users,
+    filhos: [{ ...CLIENTES, label: 'navegacao.listaClientes', icon: Contact }, RETORNOS, ANIVERSARIOS, ORCAMENTOS],
+  },
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
-  { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
-  RETORNOS,
-  ANIVERSARIOS,
-  ORCAMENTOS,
-  LINKS,
-  CUPONS,
-  { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
   { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
-  FINANCEIRO,
+  {
+    label: 'navegacao.caixa',
+    icon: DollarSign,
+    filhos: [{ ...CAIXA, label: 'navegacao.controleCaixa', icon: Wallet }, LINKS, CUPONS, FINANCEIRO],
+  },
   { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
   { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },
   CONFIG,
 ];
 
-const MENU: NavItem[] = [
-  PAINEL,
-  AGENDA,
-  { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon },
-  { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass },
-  { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
-  CLIENTES,
-  RETORNOS,
-  ANIVERSARIOS,
-  ORCAMENTOS,
-  { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
-  { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
-  CAIXA,
-  LINKS,
-  CUPONS,
-  FINANCEIRO,
-  { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
-  { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },
-  CONFIG,
-];
+/** "Mais" do celular: o mesmo menu, sem o Painel (que já está na barra); os grupos abrem as sub-abas. */
+const MAIS: NavEntrada[] = MENU.filter((e) => e !== PAINEL);
 
 export function AdminShell() {
   const t = useT();
