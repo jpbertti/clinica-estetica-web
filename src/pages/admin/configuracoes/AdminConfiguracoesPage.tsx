@@ -24,6 +24,7 @@ const Senha = iconeSistema('trocar-senha');
 const Nfse = iconeSistema('nfe');
 const Fidelidade = iconeSistema('procedimentos-2');
 const Promocao = iconeSistema('promocao');
+const Cupom = iconeSistema('cupom');
 
 /**
  * Configurações do admin: só atalhos, em grupos. O formulário de logo, endereço e
@@ -69,6 +70,7 @@ export default function AdminConfiguracoesPage() {
           <MenuList grupo={t('configuracoes.grpClients')}>
             <MenuItem icone={<Promocao />} titulo={t('promocoes.title')} descricao={t('configuracoes.scPromosSub')} onClick={() => navigate('/admin/promocoes')} />
             <MenuItem icone={<Fidelidade />} titulo={t('navegacao.fidelidade')} descricao={t('configuracoes.scFidelidadeSub')} onClick={() => navigate('/admin/fidelidade')} />
+            <MenuItem icone={<Cupom />} titulo={t('navegacao.cupons')} descricao={t('configuracoes.scCuponsSub')} onClick={() => navigate('/admin/cupons')} />
           </MenuList>
         </div>
 

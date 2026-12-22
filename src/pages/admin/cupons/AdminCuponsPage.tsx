@@ -79,7 +79,7 @@ export default function AdminCuponsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        back={profBack}
+        back={base === '/admin' ? '/admin/configuracoes' : profBack}
         title={t('cupomClinica.titulo')}
         subtitle={t('cupomClinica.subtitulo')}
         actions={

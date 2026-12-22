@@ -1649,6 +1649,7 @@ const ptBRResto: Dict = {
   'configuracoes.scNfseSub': 'Emissão fiscal da clínica',
   'configuracoes.scPromosSub': 'Banners e ofertas',
   'configuracoes.scFidelidadeSub': 'Pontos e recompensas',
+  'configuracoes.scCuponsSub': 'Códigos de desconto para agendar ou no caixa',
   'configuracoes.scFichas': 'Modelos de ficha',
   'configuracoes.scFichasSub': 'Fichas de anamnese personalizáveis',
   'configuracoes.scTermos': 'Modelos de termo',

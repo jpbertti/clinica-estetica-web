@@ -8,14 +8,13 @@ import {
   Check,
   ChevronRight,
   Image as ImageIcon,
-  Layers,
   Link2,
   Plus,
-  Sparkles,
   Tag,
   Trash2,
   X,
 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { promotionsRepo } from '@/repositories/promotions';
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
@@ -36,6 +35,9 @@ import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { atualizarTelas } from '@/lib/queryClient';
+
+const Brilho = iconeSistema('brilho');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 interface EditState {
   id?: string;
@@ -419,7 +421,7 @@ function PromoEditor({
             className="flex w-full items-center gap-3 rounded-xl border border-divider bg-bg-card px-4 py-3 text-left transition-colors duration-fast hover:bg-bg"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft-green text-primary">
-              {promo.pacoteId ? <Layers className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+              {promo.pacoteId ? <Pacotes /> : <Brilho />}
             </span>
             <span className="min-w-0 flex-1">
               {vinculoNome ? (
@@ -499,7 +501,7 @@ function LinkModal({
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <ListaVinculo
           titulo={t('navegacao.servicos')}
-          icone={<Sparkles className="h-4 w-4" />}
+          icone={<Brilho />}
           vazio={t('promocoes.noServiceFound')}
           itens={filteredServices.map((s) => ({ id: s.id, nome: s.nome }))}
           selecionado={current?.servicoId ?? null}
@@ -507,7 +509,7 @@ function LinkModal({
         />
         <ListaVinculo
           titulo={t('profissional.novoag.packages')}
-          icone={<Layers className="h-4 w-4" />}
+          icone={<Pacotes />}
           vazio={t('promocoes.noPackageFound')}
           itens={filteredPacotes.map((p) => ({ id: p.id, nome: p.titulo }))}
           selecionado={current?.pacoteId ?? null}

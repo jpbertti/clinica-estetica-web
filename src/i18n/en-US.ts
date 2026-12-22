@@ -1652,6 +1652,7 @@ const enUS: Dict = {
   'configuracoes.scNfseSub': 'Clinic tax invoicing',
   'configuracoes.scPromosSub': 'Banners and offers',
   'configuracoes.scFidelidadeSub': 'Points and rewards',
+  'configuracoes.scCuponsSub': 'Discount codes for booking or at the front desk',
   'configuracoes.scFichas': 'Form templates',
   'configuracoes.scFichasSub': 'Customizable anamnesis forms',
   'configuracoes.scTermos': 'Consent templates',

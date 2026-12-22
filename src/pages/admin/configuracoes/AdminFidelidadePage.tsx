@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CalendarCheck, Coins, Gift, Package, Plus, ShoppingBag, Trash2, Wallet } from 'lucide-react';
+import { Gift, Plus, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { servicesRepo } from '@/repositories/services';
@@ -27,6 +28,12 @@ import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const Fidelidade = iconeSistema('vazio-fidelidade');
+const Movimentos = iconeSistema('vazio-movimentos');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
+const Produtos = iconeSistema('produtos');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 type EditReward = FidelidadeRecompensaModel & { _key: string; _dirty?: boolean; _new?: boolean };
 
@@ -174,7 +181,7 @@ export default function AdminFidelidadePage() {
           <ul className={lista}>
             <li>
               <LinhaInterruptor
-                icone={<Coins />}
+                icone={<Fidelidade />}
                 titulo={t('fidelidade.enable')}
                 descricao={config.ativo ? t('fidelidade.enableOn') : t('fidelidade.enableOff')}
                 ligado={config.ativo}
@@ -183,7 +190,7 @@ export default function AdminFidelidadePage() {
             </li>
             <li>
               <LinhaValor
-                icone={<Wallet />}
+                icone={<Movimentos />}
                 titulo={t('fidelidade.pointsPerReal')}
                 apoio={t('fidelidade.pointsPerRealHint')}
                 sufixo="pts"
@@ -194,7 +201,7 @@ export default function AdminFidelidadePage() {
             </li>
             <li>
               <LinhaValor
-                icone={<CalendarCheck />}
+                icone={<CalendarioConfirmado />}
                 titulo={t('fidelidade.pointsPerAppt')}
                 apoio={t('fidelidade.pointsPerApptHint')}
                 sufixo="pts"
@@ -204,7 +211,7 @@ export default function AdminFidelidadePage() {
             </li>
             <li>
               <LinhaInterruptor
-                icone={<ShoppingBag />}
+                icone={<Produtos />}
                 titulo={t('fidelidade.includeProducts')}
                 descricao={t('fidelidade.includeProductsHint')}
                 ligado={config.incluiProdutos}
@@ -213,7 +220,7 @@ export default function AdminFidelidadePage() {
             </li>
             <li>
               <LinhaInterruptor
-                icone={<Package />}
+                icone={<Pacotes />}
                 titulo={t('fidelidade.includePackages')}
                 descricao={t('fidelidade.includePackagesHint')}
                 ligado={config.incluiPacotes}

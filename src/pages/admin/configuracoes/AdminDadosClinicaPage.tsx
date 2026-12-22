@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Building2, Camera, Loader2, Mail, MapPin, Phone, Star } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { satisfacaoRepo } from '@/repositories/satisfacao';
 import { validarLinkGoogle } from '@/features/satisfacao/satisfacao';
@@ -23,6 +24,8 @@ import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+
+const Clinica = iconeSistema('clinicas');
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -234,7 +237,7 @@ export default function AdminDadosClinicaPage() {
                   <img loading="lazy" decoding="async" src={logoPreview} alt={t('configuracoes.logoLabel')} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
-                    <Building2 className="h-8 w-8" />
+                    <Clinica />
                   </div>
                 )}
               </div>
