@@ -102,6 +102,8 @@ interface AuthState {
     dataNascimento?: string | null;
   }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
+  /** Tira a foto do próprio perfil (avatar vazio). */
+  removerAvatar: () => Promise<void>;
   isAdmin: () => boolean;
   isProfissional: () => boolean;
   isSuperAdmin: () => boolean;
@@ -368,6 +370,15 @@ export const useAuth = create<AuthState>((set, get) => ({
     // Bucket `perfis`, na pasta da própria pessoa (item 2.7).
     const url = await enviarImagemPublica('perfis', userId, original, { prefixo: 'avatar', maxDim: 512 });
     const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: url }).eq('id', userId);
+    if (perfilErr) throw perfilErr;
+    await get().refreshProfile();
+    void atualizarTelas();
+  },
+
+  removerAvatar: async () => {
+    const userId = get().userId;
+    if (!userId) throw new Error(t('erro.sessao'));
+    const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: null }).eq('id', userId);
     if (perfilErr) throw perfilErr;
     await get().refreshProfile();
     void atualizarTelas();

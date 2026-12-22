@@ -16,6 +16,7 @@ import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 
 /** Porcentagem com 2 casas, digitada da direita para a esquerda (1 → 0,01 → 0,12 → 1,23). */
 function percentFromInput(raw: string): number {
@@ -51,6 +52,8 @@ interface Props {
   /** Preview do avatar (URL atual ou data URL). */
   avatarPreview: string | null;
   onAvatarPick: (file: File | null) => void;
+  /** Tira a foto (na edição, grava o avatar vazio ao salvar). */
+  onAvatarRemove: () => void;
   /** Erros de validação por campo. */
   errors?: ProfissionalFormErrors;
 }
@@ -63,6 +66,7 @@ export function ProfissionalForm({
   lockTipoIfAdmin,
   avatarPreview,
   onAvatarPick,
+  onAvatarRemove,
   errors,
 }: Props) {
   const t = useT();
@@ -95,13 +99,23 @@ export function ProfissionalForm({
           {mode === 'edit' && values.nomeCompleto && (
             <p className="truncate text-base font-semibold text-primary">{values.nomeCompleto}</p>
           )}
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
+            </button>
+            {avatarPreview && (
+              <RemoverFoto
+                onClick={() => {
+                  onAvatarRemove();
+                  if (fileRef.current) fileRef.current.value = '';
+                }}
+              />
+            )}
+          </div>
           {mode === 'add' && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
         </div>
         <input

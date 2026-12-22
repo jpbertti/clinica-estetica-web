@@ -266,6 +266,7 @@ Os ícones coloridos (verde e dourado) da biblioteca do sistema, em `public/icon
 - Sem foto: serviço, pacote e capa da clínica mostram o ícone ✦ em fundo `accent/10`; pessoa mostra a inicial do nome no `<Avatar>` (fundo `primary-50`). Se a foto não carregar, vale o mesmo.
 - Exceção: landing e telas de login/senha, onde a imagem é enfeite do próprio Lembrê. O teste `src/theme/imagens.test.ts` cobra.
 - Toda `<img>` diz quando carregar: `loading="lazy" decoding="async"` por padrão; `loading="eager"` só no que aparece na abertura (logo do topo, capa no alto da tela de detalhe, carregamento Lembrê). Folhas de impressão ficam de fora: imagem lazy fora da tela não sai no papel. O mesmo teste cobra.
+- **Remover foto:** onde dá para anexar uma foto também dá para tirar. A peça `<RemoverFoto>` (`components/common/RemoverFoto.tsx`) fica ao lado de "Trocar foto" e só aparece com foto. No formulário a foto sai da tela e é gravada vazia ao salvar; no perfil, sai na hora. Exceções, com o motivo, em `src/theme/remover-foto.test.ts` (várias fotos com lixeira própria, comprovante, planilha, banner de promoção, ícone de categoria).
 
 ## Fluxo de reserva
 

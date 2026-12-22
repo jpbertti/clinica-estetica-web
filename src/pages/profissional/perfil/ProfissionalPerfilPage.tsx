@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/common/Avatar';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -40,7 +41,7 @@ export default function ProfissionalPerfilPage() {
   const navigate = useNavigate();
   const sairDaConta = useSairDaConta('equipe');
   const t = useT();
-  const { userNome, userEmail, userTelefone, userCargo, userAvatarUrl, updateProfile, uploadAvatar } =
+  const { userNome, userEmail, userTelefone, userCargo, userAvatarUrl, updateProfile, uploadAvatar, removerAvatar } =
     useAuth();
 
   const [uploading, setUploading] = useState(false);
@@ -58,6 +59,19 @@ export default function ProfissionalPerfilPage() {
       toast.error(humanizeError(e, t('profissional.perfil.photoError')));
     } finally {
       setUploading(false);
+    }
+  };
+
+  const tirarFoto = async () => {
+    setUploading(true);
+    try {
+      await removerAvatar();
+      toast.success(t('formulario.photoRemoved'));
+    } catch (e) {
+      toast.error(humanizeError(e, t('profissional.perfil.photoError')));
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -126,6 +140,7 @@ export default function ProfissionalPerfilPage() {
         </div>
         <h2 className="mt-5 font-display text-2xl font-bold text-primary md:text-3xl">{userNome}</h2>
         <p className="mt-1 text-sm text-ink-muted">{userCargo ?? t('profissional.perfil.noRole')}</p>
+        {userAvatarUrl && <RemoverFoto onClick={() => void tirarFoto()} disabled={uploading} className="mt-2" />}
       </div>
 
       <section className="mt-8">

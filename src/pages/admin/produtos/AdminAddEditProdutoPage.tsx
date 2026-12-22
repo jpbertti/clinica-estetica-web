@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { estoqueValido } from '@/utils/validacao';
@@ -177,13 +178,25 @@ export default function AdminAddEditProdutoPage() {
           </button>
           <div className="min-w-0">
             {isEdit && nome && <p className="truncate text-base font-semibold text-primary">{nome}</p>}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
+              </button>
+              {temFoto && (
+                <RemoverFoto
+                  onClick={() => {
+                    setImagemUrl(null);
+                    setImageFile(null);
+                    setImagePreview(null);
+                    if (fileRef.current) fileRef.current.value = '';
+                  }}
+                />
+              )}
+            </div>
             {!isEdit && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
           </div>
           <input

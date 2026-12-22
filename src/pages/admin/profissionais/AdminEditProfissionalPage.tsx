@@ -138,9 +138,12 @@ export default function AdminEditProfissionalPage() {
     }
     setSaving(true);
     try {
-      let avatarUrl: string | undefined;
+      // Foto nova: envia. Foto tirada (sem prévia): grava vazio. Senão, não mexe.
+      let avatarUrl: string | null | undefined;
       if (avatarFile) {
         avatarUrl = await professionalsRepo.uploadAvatar(clinicaAtivaId!, avatarFile);
+      } else if (!avatarPreview && initial.avatarUrl) {
+        avatarUrl = null;
       }
       await professionalsRepo.update(initial.id, {
         nomeCompleto: values.nomeCompleto.trim(),
@@ -151,7 +154,7 @@ export default function AdminEditProfissionalPage() {
         ativo: values.ativo,
         comissaoAgendamentosPercentual: values.comissaoAgendamentosPercentual,
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
-        ...(avatarUrl ? { avatarUrl } : {}),
+        ...(avatarUrl !== undefined ? { avatarUrl } : {}),
       }, clinicaAtivaId ?? undefined);
       // Permissões só se aplicam a profissional (admin tem tudo) e com clínica ativa.
       if (values.tipo === 'profissional' && clinicaAtivaId) {
@@ -178,6 +181,10 @@ export default function AdminEditProfissionalPage() {
         emailReadonly
         lockTipoIfAdmin={lockTipoIfAdmin}
         avatarPreview={avatarPreview}
+        onAvatarRemove={() => {
+          setAvatarFile(null);
+          setAvatarPreview(null);
+        }}
         onAvatarPick={onAvatarPick}
         errors={errors}
       />

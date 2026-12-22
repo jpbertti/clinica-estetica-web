@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/common/Avatar';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -90,6 +91,7 @@ export default function PerfilPage() {
     userCriadoEm,
     userNascimento,
     uploadAvatar,
+    removerAvatar,
     updateProfile,
     isAdmin,
     isProfissional,
@@ -152,6 +154,18 @@ export default function PerfilPage() {
   };
 
   const onAvatarClick = () => fileRef.current?.click();
+
+  const tirarFoto = async () => {
+    setUpdating(true);
+    try {
+      await removerAvatar();
+      showToast(t('formulario.photoRemoved'));
+    } catch (err) {
+      showToast(humanizeError(err, t('appCliente.perfil.avatarError')), false);
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -273,6 +287,7 @@ export default function PerfilPage() {
                 <CalendarDays className="h-4 w-4 shrink-0 text-accent" aria-hidden />
                 {formatDate(userCriadoEm)}
               </p>
+              {userAvatarUrl && <RemoverFoto onClick={() => void tirarFoto()} disabled={updating} className="mt-1" />}
             </div>
           </div>
           </div>

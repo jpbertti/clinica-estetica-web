@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   Layers,
+  Plus,
   Save,
   Sparkles,
 } from 'lucide-react';
@@ -29,6 +30,8 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 import { atualizarTelas } from '@/lib/queryClient';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
+import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -71,6 +74,7 @@ export default function AdminAddEditPacotePage() {
 
   const [services, setServices] = useState<ServiceModel[]>([]);
   const [categorias, setCategorias] = useState<{ id: string; nome: string }[]>([]);
+  const [novaCategoria, setNovaCategoria] = useState(false);
   const [search, setSearch] = useState('');
   const [links, setLinks] = useState<Map<string, ServiceLink>>(() => {
     const map = new Map<string, ServiceLink>();
@@ -254,13 +258,25 @@ export default function AdminAddEditPacotePage() {
           </button>
           <div className="min-w-0">
             {isEdit && titulo && <p className="truncate text-base font-semibold text-primary">{titulo}</p>}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
+              </button>
+              {temFoto && (
+                <RemoverFoto
+                  onClick={() => {
+                    setImagemUrl(null);
+                    setImageFile(null);
+                    setImagePreview(null);
+                    if (fileRef.current) fileRef.current.value = '';
+                  }}
+                />
+              )}
+            </div>
             <EscolherFotoBiblioteca
               atual={imagePreview ? null : imagemUrl}
               onEscolher={(c) => {
@@ -295,7 +311,17 @@ export default function AdminAddEditPacotePage() {
               }}
             />
             <div>
-              <label className="label" htmlFor="pacf-categoria">{t('procedimentoForm.category')}</label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="label mb-0" htmlFor="pacf-categoria">{t('procedimentoForm.category')}</label>
+                <button
+                  type="button"
+                  onClick={() => setNovaCategoria(true)}
+                  className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  <Plus className="h-4 w-4" aria-hidden />
+                  {t('servicos.newCategory')}
+                </button>
+              </div>
               <select
                 id="pacf-categoria"
                 value={categoriaId}
@@ -309,6 +335,16 @@ export default function AdminAddEditPacotePage() {
                   </option>
                 ))}
               </select>
+              <CategoriaFormModal
+                open={novaCategoria}
+                initial={null}
+                onClose={() => setNovaCategoria(false)}
+                onSaved={(c) => {
+                  setNovaCategoria(false);
+                  setCategorias((lista) => (lista.some((x) => x.id === c.id) ? lista : [...lista, c]));
+                  setCategoriaId(c.id);
+                }}
+              />
             </div>
             <div>
               <label className="label" htmlFor="pacf-desc">

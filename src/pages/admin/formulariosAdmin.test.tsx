@@ -1,6 +1,7 @@
 // Fase 3, item 3.4: formulários do admin. Cadastro de serviço (campos
-// obrigatórios, promoção abaixo do preço) e de profissional (validação,
-// envio e o limite do plano).
+// obrigatórios, promoção abaixo do preço, categoria nova sem sair da tela,
+// remover a foto) e de profissional (validação, envio, o limite do plano e
+// remover a foto).
 import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -13,6 +14,8 @@ vi.mock('react-hot-toast', () => ({ default: toast }));
 import { useAuth } from '@/stores/auth';
 import AdminAddProcedimentoPage from './servicos/AdminAddProcedimentoPage';
 import AdminAddProfissionalPage from './profissionais/AdminAddProfissionalPage';
+import AdminEditProcedimentoPage from './servicos/AdminEditProcedimentoPage';
+import AdminEditProfissionalPage from './profissionais/AdminEditProfissionalPage';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -86,6 +89,78 @@ describe('novo serviço', () => {
     await salvar(t);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(t.onde()).toBeNull();
+  });
+});
+
+describe('categoria nova no cadastro do serviço', () => {
+  it('cria pela janela e já deixa a categoria escolhida', async () => {
+    let criada = false;
+    sb.responder({
+      categorias: (c) => {
+        if (c.chamadas.some((x) => x.m === 'insert')) {
+          criada = true;
+          return { data: { id: 'cat3', nome: 'Capilar', icone_url: null, ordem: 999 } };
+        }
+        return { data: [{ id: 'cat1', nome: 'Facial' }, ...(criada ? [{ id: 'cat3', nome: 'Capilar' }] : [])] };
+      },
+      servicos: { data: { id: 's1' } },
+    });
+    const t = abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+    await t.user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    await t.user.type(await screen.findByLabelText('Nome da categoria'), 'Capilar');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.getByLabelText('Categoria')).toHaveValue('cat3'));
+    expect(arg(sb.de('categorias').find((c) => c.chamadas.some((x) => x.m === 'insert')), 'insert')).toMatchObject({
+      clinica_id: 'c1',
+      nome: 'Capilar',
+    });
+
+    await t.user.type(screen.getByLabelText('Nome'), 'Hidratação capilar');
+    await t.user.type(screen.getByLabelText('Preço'), '9000');
+    await t.user.click(screen.getByRole('button', { name: 'Cadastrar serviço' }));
+    await waitFor(() => expect(t.onde()).toBe('/admin/servicos'));
+    expect(arg(sb.de('servicos')[0], 'insert')).toMatchObject({ categoria_id: 'cat3' });
+  });
+});
+
+describe('remover a foto', () => {
+  it('serviço: a foto sai e grava sem imagem', async () => {
+    sb.responder({ categorias: { data: [{ id: 'cat1', nome: 'Facial' }] } });
+    const procedure = {
+      id: 's1', nome: 'Limpeza', descricao: null, preco: 100, precoPromocional: null, duracaoMinutos: 60,
+      categoriaId: 'cat1', imagemUrl: 'https://exemplo.com/foto.webp', ativo: true,
+      dataInicioPromocao: null, dataFimPromocao: null, retornoDias: null,
+    };
+    const t = abrirTela(<AdminEditProcedimentoPage />, {
+      caminho: '/admin/servicos/s1/editar', rota: '/admin/servicos/:id/editar', state: { procedure },
+    });
+    await t.user.click(await screen.findByRole('button', { name: 'Remover foto' }));
+    expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
+    await t.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(t.onde()).toBe('/admin/servicos'));
+    expect(arg(sb.de('servicos')[0], 'update')).toMatchObject({ imagem_url: null });
+  });
+
+  it('serviço sem foto: não mostra o botão', async () => {
+    const t = abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+    await screen.findByLabelText('Categoria');
+    expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
+    expect(t.onde()).toBeNull();
+  });
+
+  it('profissional: a foto sai e grava avatar vazio', async () => {
+    const professional = {
+      id: 'p1', nomeCompleto: 'Ana Lima', email: 'ana@exemplo.com', cargo: 'Esteticista', telefone: '11988887777',
+      tipo: 'profissional', avatarUrl: 'https://exemplo.com/ana.webp', ativo: true,
+      comissaoAgendamentosPercentual: 0, comissaoProdutosPercentual: 0, observacoesInternas: '',
+    };
+    const t = abrirTela(<AdminEditProfissionalPage />, {
+      caminho: '/admin/profissionais/p1/editar', rota: '/admin/profissionais/:id/editar', state: { professional },
+    });
+    await t.user.click(await screen.findByRole('button', { name: 'Remover foto' }));
+    await t.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(t.onde()).toBe('/admin/profissionais'));
+    expect(arg(sb.de('perfis')[0], 'update')).toMatchObject({ avatar_url: null });
   });
 });
 

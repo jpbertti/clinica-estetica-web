@@ -129,6 +129,10 @@ export default function AdminAddProfissionalPage() {
         onChange={setValuesWithClear}
         mode="add"
         avatarPreview={avatarPreview}
+        onAvatarRemove={() => {
+          setAvatarFile(null);
+          setAvatarPreview(null);
+        }}
         onAvatarPick={onAvatarPick}
         errors={errors}
       />

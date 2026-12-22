@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { mascaraTelefone } from '@/utils/format';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
@@ -127,13 +128,24 @@ export default function AdminAddClientePage() {
             </span>
           </button>
           <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {avatarPreview ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
+              </button>
+              {avatarPreview && (
+                <RemoverFoto
+                  onClick={() => {
+                    setAvatarFile(null);
+                    setAvatarPreview(null);
+                    if (fileRef.current) fileRef.current.value = '';
+                  }}
+                />
+              )}
+            </div>
             <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>
           </div>
           <input
