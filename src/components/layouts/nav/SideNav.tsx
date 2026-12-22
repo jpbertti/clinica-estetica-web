@@ -233,7 +233,7 @@ function Grupo({
                 className={({ isActive }) =>
                   cn(
                     'relative mb-0.5 flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors',
-                    isActive ? 'bg-primary-50 font-semibold text-primary' : 'font-medium text-ink-muted hover:bg-bg hover:text-primary',
+                    isActive ? 'bg-primary-50 font-semibold text-primary' : 'font-medium text-ink hover:bg-bg hover:text-primary',
                   )
                 }
               >
