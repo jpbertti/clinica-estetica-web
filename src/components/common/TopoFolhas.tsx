@@ -18,13 +18,20 @@ export function FundoFolhas() {
           alt=""
           loading="eager"
           decoding="async"
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-right-top"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-right-top max-md:-top-16 max-md:h-[calc(100%+4rem)]"
         />
       </picture>
       <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-16 bg-gradient-to-b from-transparent to-bg md:hidden" />
     </>
   );
 }
+
+/**
+ * Celular: a arte de folhas passa por trás do topo (as peças de vidro ficam sobre ela).
+ * Só a imagem sobe 4rem (a altura do topo); o texto não sai do lugar, então nada fica
+ * embaixo das peças. A seção corta só nas laterais para a arte poder vazar para cima.
+ */
+export const SOB_O_TOPO = 'max-md:overflow-x-clip max-md:overflow-y-visible';
 
 /**
  * Topo com folhas das telas da área da cliente: celular de ponta a ponta; tablet e
@@ -48,7 +55,7 @@ export function TopoFolhas({
   className?: string;
 }) {
   return (
-    <section className={cn('relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8', className)}>
+    <section className={cn('relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8', SOB_O_TOPO, className)}>
       <FundoFolhas />
       {/* Celular: o título fica à esquerda da estrela da arte. */}
       <div className={cn('px-4 pt-6 md:px-8', acoes ? 'md:max-w-none' : 'max-w-[70%] md:max-w-none', !children && 'pb-6 md:pb-8')}>
