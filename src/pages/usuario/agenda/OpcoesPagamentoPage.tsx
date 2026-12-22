@@ -12,14 +12,14 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import type { EstadoPagamento } from '@/types/navegacao';
 import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
-import { esquecerCupomDoLink, lerCupomDoLink } from '@/features/cuponsClinica/cupons';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
 import { moeda } from '@/utils/format';
 
 /**
  * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
  * pagar na clínica (vai direto ao sucesso) ou pagar online (vai ao checkout).
- * O cupom da clínica (item 12.8) entra aqui e vale para as duas formas.
+ * O cupom da clínica (item 12.8) é digitado na confirmação e vale para as duas
+ * formas; aqui ele aparece aplicado, com a opção de tirar.
  */
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
@@ -32,7 +32,6 @@ export default function OpcoesPagamentoPage() {
   const userId = useAuth((s) => s.userId);
   const [showCpf, setShowCpf] = useState(false);
   const [cupom, setCupom] = useState<CupomNoAgendamento | null>(null);
-  const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
 
   const serviceName = data?.serviceName ?? t('comum.procedimento');
   const servicePrice = data?.price ?? t('comum.aConsultar');
@@ -48,6 +47,7 @@ export default function OpcoesPagamentoPage() {
         appointmentId,
         clinicaId: stateData.clinicaId,
         payCfg: stateData.payCfg,
+        cupomNaConfirmacao: stateData.cupomNaConfirmacao,
       },
     });
   };
@@ -101,12 +101,7 @@ export default function OpcoesPagamentoPage() {
           </section>
 
           {appointmentId && (
-            <CampoCupom
-              agendamentoId={appointmentId}
-              codigoDoLink={codigoDoLink}
-              onMudou={setCupom}
-              onUsouCodigoDoLink={() => esquecerCupomDoLink(slug)}
-            />
+            <CampoCupom agendamentoId={appointmentId} onMudou={setCupom} soAplicado={!!stateData.cupomNaConfirmacao} />
           )}
 
           {/* Escolha: online ou na clínica */}

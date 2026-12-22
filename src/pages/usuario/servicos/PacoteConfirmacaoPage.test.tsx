@@ -1,9 +1,11 @@
 // Pagamento online do pacote (Etapa 6, item 3, PR B): a cliente escolhe
 // pagar online ou na clínica ao contratar. Online vai para o pagamento com o
-// contrato; na clínica segue direto para agendar as sessões.
-import { screen } from '@testing-library/react';
+// contrato; na clínica segue direto para agendar as sessões. O cupom da
+// clínica é conferido aqui e vai para o contrato novo.
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
+import { arg, sb } from '@/test/supabaseMock';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 const repos = vi.hoisted(() => ({
@@ -28,6 +30,7 @@ const CPF_TITULO = 'Informe seu CPF';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sb.limpar();
   useAuth.setState({ userId: 'u1' } as never);
   useClinicSelection.setState({ id: 'c1', slug: 'bella' } as never);
   repos.listByPackage.mockResolvedValue([ANA]);
@@ -86,5 +89,67 @@ describe('contratar pacote: como pagar', () => {
     await t.user.click(screen.getByRole('button', { name: 'Contratar e pagar' }));
     expect(repos.hire).not.toHaveBeenCalled();
     expect(await screen.findByText(CPF_TITULO)).toBeInTheDocument();
+  });
+});
+
+describe('contratar pacote: cupom da clínica', () => {
+  const OK = { ok: true, codigo: 'PACOTE20', tipo: 'percentual', valor: 20, valor_original: 600, desconto: 120, total: 480 };
+  let aplicar: { data?: unknown; error?: unknown };
+  beforeEach(() => {
+    aplicar = { data: OK };
+    sb.responder((c) => {
+      if (c.alvo === 'rpc:previa_cupom_clinica') return { data: OK };
+      if (c.alvo === 'rpc:aplicar_cupom_pacote') return aplicar;
+      return undefined;
+    });
+  });
+
+  async function comCupom(t: ReturnType<typeof abrir>) {
+    await t.user.click(await screen.findByRole('radio', { name: /Ana Souza/ }));
+    await t.user.click(screen.getByRole('button', { name: 'Tenho um cupom' }));
+    await t.user.type(screen.getByLabelText('Código do cupom'), 'pacote20');
+    await t.user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(await screen.findByText('Cupom PACOTE20')).toBeInTheDocument();
+  }
+
+  it('confere pelo pacote, mostra o total com desconto e grava no contrato (na clínica)', async () => {
+    repos.getConfigPublica.mockResolvedValue(null);
+    const t = abrir();
+    await comCupom(t);
+    expect(arg(sb.de('rpc:previa_cupom_clinica')[0], 'rpc')).toEqual({ p_clinica: 'c1', p_codigo: 'PACOTE20', p_pacote: 'pk1' });
+    expect(screen.getByText(/R\$\s480,00/)).toBeInTheDocument();
+    await t.user.click(screen.getByRole('button', { name: 'Contratar pacote' }));
+    await waitFor(() => expect(sb.de('rpc:aplicar_cupom_pacote')).toHaveLength(1));
+    expect(arg(sb.de('rpc:aplicar_cupom_pacote')[0], 'rpc')).toEqual({ p_contrato: 'ct1', p_codigo: 'PACOTE20' });
+    expect(t.onde()).toBe('/c/bella/pacote-sessao-selecao');
+  });
+
+  it('online: o pagamento recebe o total com desconto', async () => {
+    repos.getConfigPublica.mockResolvedValue(CFG);
+    const t = abrir();
+    await comCupom(t);
+    await t.user.click(screen.getByRole('radio', { name: /Pagar online agora/ }));
+    await t.user.click(screen.getByRole('button', { name: 'Contratar e pagar' }));
+    await waitFor(() => expect(t.onde()).toBe('/c/bella/checkout'));
+    expect(t.estado()).toMatchObject({ contratoId: 'ct1', bookingData: { priceValue: 480 } });
+  });
+
+  it('se o cupom não entrar mais no contrato, segue com o valor cheio', async () => {
+    repos.getConfigPublica.mockResolvedValue(CFG);
+    aplicar = { error: { message: 'Este cupom já atingiu o limite de usos.', code: 'P0001' } };
+    const t = abrir();
+    await comCupom(t);
+    await t.user.click(screen.getByRole('radio', { name: /Pagar online agora/ }));
+    await t.user.click(screen.getByRole('button', { name: 'Contratar e pagar' }));
+    await waitFor(() => expect(t.onde()).toBe('/c/bella/checkout'));
+    expect(t.estado()).toMatchObject({ bookingData: { priceValue: 600 } });
+  });
+
+  it('sem login, sem campo de cupom', async () => {
+    useAuth.setState({ userId: null } as never);
+    repos.getConfigPublica.mockResolvedValue(null);
+    abrir();
+    await screen.findByRole('radio', { name: /Ana Souza/ });
+    expect(screen.queryByRole('button', { name: 'Tenho um cupom' })).not.toBeInTheDocument();
   });
 });

@@ -122,6 +122,12 @@ export function tipoDoErro(e: unknown): TipoErro {
     return 'permissao';
   }
 
+  // RAISE das nossas funções com código de restrição (ex.: o cupom recusado
+  // vem como check_violation): o texto é do app (public.msg), não do Postgres.
+  if ((code === '23514' || code === '23505') && msg.trim() && !TECNICO.test(msg) && !/duplicate key/i.test(msg)) {
+    return 'humano';
+  }
+
   // Postgres
   if (code === '23505') return 'duplicado';
   if (code === '23503') return 'emUso';

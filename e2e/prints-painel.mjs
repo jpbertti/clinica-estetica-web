@@ -573,6 +573,46 @@ try {
 } catch (e) {
   console.log(`cupons pulados: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
+// Cupom que vale também em pacote (cupom na confirmação e no pacote). Na
+// main sem a migration a chamada falha e os prints novos mostram a tela sem
+// o cupom aplicado.
+try {
+  const adm = sql(`SELECT id FROM auth.users WHERE email = ${lit(`admin.${SLUG}@demo.com`)}`);
+  sql(`SELECT set_config('request.jwt.claims', json_build_object('sub', ${lit(adm)}, 'role', 'authenticated', 'aal', 'aal1')::text, false);
+       SELECT public.salvar_cupom_clinica(p_clinica => ${lit(clinica)}, p_codigo => 'PACOTE15', p_tipo => 'percentual',
+         p_valor => 15, p_descricao => 'Serviços e pacotes', p_vale_avulso => true, p_vale_pacote => true);`);
+} catch (e) {
+  console.log(`cupom de pacote pulado: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+// Dados de uma reserva para abrir a confirmação direto (o state da rota).
+const [servicoReserva, profReserva] = servicos[0].split('|');
+const reserva = JSON.parse(
+  sql(`SELECT json_build_object('serviceId', s.id, 'serviceName', s.nome, 'price', 'R$ ' || replace(to_char(s.preco, 'FM999990.00'), '.', ','),
+         'priceValue', s.preco, 'duracaoMinutos', s.duracao_minutos, 'professionalId', p.id, 'professional', p.nome_completo,
+         'date', (now() + interval '9 days')::date::text || 'T12:00:00.000Z', 'time', '15:00')
+         FROM public.servicos s, public.perfis p WHERE s.id = ${lit(servicoReserva)} AND p.id = ${lit(profReserva)}`),
+);
+// Abre a confirmação da reserva com o state, como o passo anterior faz.
+const abrirConfirmacao = async (page) => {
+  await page.evaluate(
+    ([caminho, bookingData]) => {
+      window.history.pushState({ usr: { bookingData }, key: 'prints', idx: 1 }, '', caminho);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    },
+    [`/c/${SLUG}/confirmacao-agendamento`, reserva],
+  );
+  await page.getByRole('button', { name: 'Confirmar agendamento' }).waitFor();
+};
+// "Tenho um cupom" quando existe (na main, a tela não tem o campo).
+const usarCupom = async (page, codigo) => {
+  const botao = page.getByRole('button', { name: 'Tenho um cupom' });
+  if (!(await botao.count())) return;
+  await botao.click();
+  await page.getByLabel('Código do cupom').fill(codigo);
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await page.getByText(`Cupom ${codigo}`).first().waitFor({ timeout: 10_000 }).catch(() => {});
+};
+
 // O print do caixa abre um caixa só durante o print (e apaga depois), e o do
 // checkout tira o cupom da Mariana depois: as outras telas ficam como antes.
 const abrirCaixa = () => {
@@ -792,6 +832,14 @@ const ADMIN = [
   ['admin-cupons', '/admin/cupons'],
   ['admin-cupons-encerrados', '/admin/cupons?aba=encerrados'],
   ['admin-cupom-novo', '/admin/cupons/novo'],
+  // Cupom que vale em pacotes escolhidos (na main, a seção não tem "Pacote").
+  ['admin-cupom-novo-pacote', '/admin/cupons/novo', async (page) => {
+    const pacote = page.getByRole('checkbox', { name: /^Pacote/ });
+    if (!(await pacote.count())) return;
+    await pacote.click();
+    await page.getByRole('tab', { name: 'Escolher pacotes' }).click();
+    await page.getByRole('checkbox').last().click();
+  }],
   ...(cupomAtivo ? [['admin-cupom', `/admin/cupons/${cupomAtivo}`]] : []),
   ...(diasCupomCaixa
     ? [[
@@ -872,6 +920,8 @@ const ADMIN = [
   ['admin-relatorio-financeiro', '/admin/reports-admin/detalhes/financeiro?periodo=mes'],
   // Conversão dos orçamentos fictícios enviados neste mês (11.2, PR C3).
   ['admin-relatorio-orcamentos', '/admin/reports-admin/detalhes/orcamentos?periodo=mes_atual'],
+  // Quem usou os cupons neste mês (os usos do VERAO10 criados no setup) (12.8).
+  ['admin-relatorio-cupons', '/admin/reports-admin/detalhes/cupons?periodo=mes_atual'],
   // Menu lateral fixado num notebook de pouca altura (só a tela, sem rolar a página).
   [
     'admin-menu-notebook',
@@ -965,6 +1015,24 @@ const CLIENTE = [
   ],
   ...(servicoRetorno ? [['cliente-servico-link', `/c/${SLUG}/servico-detalhes?id=${servicoRetorno}`]] : []),
   ['cliente-pedidos', '/pedidos-clinicas'],
+  // Cupom antes de finalizar: na confirmação da reserva e na compra do pacote.
+  ['cliente-confirmacao', `/c/${SLUG}`, abrirConfirmacao],
+  ['cliente-confirmacao-cupom', `/c/${SLUG}`, async (page) => {
+    await abrirConfirmacao(page);
+    await usarCupom(page, 'VERAO10');
+  }],
+  [
+    'cliente-contratar-pacote-cupom',
+    `/c/${SLUG}`,
+    async (page) => {
+      await page.getByRole('button', { name: 'Pacotes', exact: true }).click();
+      const titulo = sql(`SELECT titulo FROM public.pacotes_templates WHERE clinica_id = ${lit(clinica)} AND ativo ORDER BY valor_total LIMIT 1`);
+      await page.getByText(titulo, { exact: true }).first().click();
+      await page.getByRole('button', { name: 'Escolher este pacote' }).click();
+      await page.getByRole('radio').first().click();
+      await usarCupom(page, 'PACOTE15');
+    },
+  ],
   // Sessão 2 do pacote: a agenda começa no dia seguinte ao da sessão 1.
   [
     'cliente-pacote-sessao-2',

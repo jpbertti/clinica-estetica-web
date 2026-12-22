@@ -19,7 +19,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
-import { moeda } from '@/utils/format';
+import { dataCurta, dataHoraCurta, moeda } from '@/utils/format';
 import { relabelFormasPagamento } from '@/utils/formaPagamento';
 import { downloadCsv, csvMoney } from '@/utils/exportCsv';
 import { ComissaoPrint } from '@/features/relatorios/ComissaoPrint';
@@ -45,8 +45,15 @@ import { humanizeError } from '@/lib/errors';
 import { orcamentosRepo } from '@/repositories/orcamentos';
 import { resumoConversao, type ResumoConversao } from '@/features/orcamentos/conversao';
 import { ConversaoView } from '@/features/orcamentos/ConversaoView';
+import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
+import { relatorioCupons, type RelatorioCupons } from '@/features/cuponsClinica/relatorio';
+import { RelatorioCuponsView } from '@/features/cuponsClinica/RelatorioCuponsView';
 
 /** Título longo: vai no PDF. */
+/** Nome do serviço, ou "Pacote X" quando o cupom foi num pacote. */
+const itemCupom = (t: (k: string, v?: Record<string, string | number>) => string, tipo: 'servico' | 'pacote', nome: string) =>
+  tipo === 'pacote' ? t('cupomClinica.usoPacote', { nome }) : nome;
+
 const CATEGORY_TITLE_KEY: Record<string, string> = {
   financeiro: 'adminRelatorios.fin.title',
   comissoes: 'adminRelatorios.com.title',
@@ -57,6 +64,7 @@ const CATEGORY_TITLE_KEY: Record<string, string> = {
   vendas_produtos: 'adminRelatorios.vprod.title',
   vendas_servicos: 'adminRelatorios.vserv.title',
   orcamentos: 'adminRelatorios.orc.title',
+  cupons: 'adminRelatorios.cupons.title',
 };
 
 /** Título curto na tela: já se está dentro de Relatórios (mesmo molde da profissional). */
@@ -70,6 +78,7 @@ const CATEGORY_SHORT_KEY: Record<string, string> = {
   vendas_produtos: 'relatorioDetalhe.short.vendas_produtos',
   vendas_servicos: 'relatorioDetalhe.short.vendas_servicos',
   orcamentos: 'adminRelatorios.orc.title',
+  cupons: 'adminRelatorios.cupons.title',
 };
 
 export default function AdminDetalhesRelatorioPage() {
@@ -98,6 +107,7 @@ export default function AdminDetalhesRelatorioPage() {
   const [productSales, setProductSales] = useState<ProductSaleRow[]>([]);
   const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
   const [conversao, setConversao] = useState<ResumoConversao | null>(null);
+  const [cupons, setCupons] = useState<RelatorioCupons | null>(null);
   const [comissaoProf, setComissaoProf] = useState<string>('');
 
   const isComissao = category === 'comissoes' || category === 'comissoes_produtos';
@@ -248,8 +258,43 @@ export default function AdminDetalhesRelatorioPage() {
         ],
       };
     }
+    if (category === 'cupons' && cupons && cupons.usos > 0) {
+      return {
+        titulo,
+        stats: [
+          { label: t('cupomClinica.rel.usos'), value: String(cupons.usos) },
+          { label: t('cupomClinica.rel.clientes'), value: String(cupons.clientes) },
+          { label: t('cupomClinica.descontoDado'), value: moeda(cupons.desconto) },
+          { label: t('cupomClinica.rel.vendido'), value: moeda(cupons.vendido) },
+        ],
+        tables: [
+          {
+            title: t('cupomClinica.rel.maisTitulo'),
+            columns: [t('cupomClinica.rel.colItem'), t('cupomClinica.usos'), t('cupomClinica.descontoDado')],
+            rows: cupons.maisAgendados.map((i) => [itemCupom(t, i.tipo, i.nome), i.usos, moeda(i.desconto)]),
+          },
+          {
+            title: t('cupomClinica.rel.porCupomTitulo'),
+            columns: [t('cupomClinica.rel.colCupom'), t('cupomClinica.usos'), t('cupomClinica.rel.colClientes'), t('cupomClinica.descontoDado')],
+            rows: cupons.porCupom.map((c) => [c.codigo, c.usos, c.clientes, moeda(c.desconto)]),
+          },
+          {
+            title: t('cupomClinica.rel.quemTitulo'),
+            columns: [t('cupomClinica.rel.colCliente'), t('cupomClinica.rel.colCupom'), t('cupomClinica.rel.colItem'), t('cupomClinica.rel.colUsadoEm'), t('cupomClinica.rel.colAtendimento'), t('cupomClinica.desconto')],
+            rows: cupons.quemUsou.map((u) => [
+              u.clienteNome,
+              u.codigo,
+              itemCupom(t, u.pacoteContratadoId ? 'pacote' : 'servico', u.servicoNome),
+              dataCurta(u.criadoEm, lang),
+              u.agendamentoId && u.dataHora ? dataHoraCurta(u.dataHora, lang) : '',
+              moeda(u.desconto),
+            ]),
+          },
+        ],
+      };
+    }
     return null;
-  }, [category, financial, operational, peak, clients, serviceSales, productSales, conversao, t, DIAS_SEMANA]);
+  }, [category, financial, operational, peak, clients, serviceSales, productSales, conversao, cupons, t, lang, DIAS_SEMANA]);
 
   const handleExport = () => {
     try {
@@ -279,6 +324,16 @@ export default function AdminDetalhesRelatorioPage() {
       } else if (category === 'orcamentos' && conversao && conversao.enviados > 0) {
         downloadCsv(slug, [t('comum.profissional'), t('orcamento.conv.enviados'), t('orcamento.conv.aprovados'), t('orcamento.conv.taxa'), t('orcamento.conv.valorAprovado')],
           conversao.porProfissional.map((p) => [p.nome ?? t('orcamento.conv.semProfissional'), p.enviados, p.aprovados, `${p.taxa.toFixed(1)}%`, csvMoney(p.valorAprovado)]));
+      } else if (category === 'cupons' && cupons && cupons.usos > 0) {
+        downloadCsv(slug, [t('cupomClinica.rel.colCliente'), t('cupomClinica.rel.colCupom'), t('cupomClinica.rel.colItem'), t('cupomClinica.rel.colUsadoEm'), t('cupomClinica.rel.colAtendimento'), t('cupomClinica.desconto')],
+          cupons.quemUsou.map((u) => [
+            u.clienteNome,
+            u.codigo,
+            itemCupom(t, u.pacoteContratadoId ? 'pacote' : 'servico', u.servicoNome),
+            dataCurta(u.criadoEm, lang),
+            u.agendamentoId && u.dataHora ? dataHoraCurta(u.dataHora, lang) : '',
+            csvMoney(u.desconto),
+          ]));
       } else if (category === 'pico' && peak) {
         downloadCsv(slug, [t('comum.hora'), t('relatorioDetalhe.appointments')],
           peak.dadosPorHora.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
@@ -318,6 +373,8 @@ export default function AdminDetalhesRelatorioPage() {
           setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
         } else if (category === 'orcamentos') {
           setConversao(resumoConversao(await orcamentosRepo.enviadosNoPeriodo(clinicaAtivaId, range.start, range.end)));
+        } else if (category === 'cupons') {
+          setCupons(relatorioCupons(await cuponsClinicaRepo.usosNoPeriodo(clinicaAtivaId, range.start, range.end)));
         }
       } catch (e) {
         setError(humanizeError(e, '__LOAD_ERR__'));
@@ -436,6 +493,8 @@ export default function AdminDetalhesRelatorioPage() {
         <ProductSalesView rows={productSales} />
       ) : category === 'orcamentos' ? (
         <ConversaoView resumo={conversao} />
+      ) : category === 'cupons' ? (
+        <RelatorioCuponsView relatorio={cupons} />
       ) : (
         <EmptyState title={t('adminRelatorioDetalhe.categoryNotFound')} />
       )}

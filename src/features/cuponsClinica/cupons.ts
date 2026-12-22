@@ -79,12 +79,19 @@ export interface RascunhoCupom {
   maxUsos: string;
   maxPorCliente: string;
   primeiraVisita: boolean;
+  /** Onde vale: serviço avulso, pacote ou os dois. */
+  valeAvulso: boolean;
   todosServicos: boolean;
   servicos: string[];
+  valePacote: boolean;
+  todosPacotes: boolean;
+  pacotes: string[];
   clienteId: string | null;
 }
 
-export type ErrosCupom = Partial<Record<'codigo' | 'valor' | 'fim' | 'maxUsos' | 'maxPorCliente' | 'servicos' | 'descricao', string>>;
+export type ErrosCupom = Partial<
+  Record<'codigo' | 'valor' | 'fim' | 'maxUsos' | 'maxPorCliente' | 'onde' | 'servicos' | 'pacotes' | 'descricao', string>
+>;
 
 const inteiro = (v: string) => (v.trim() === '' ? null : Number(v));
 
@@ -102,7 +109,9 @@ export function validarCupom(r: RascunhoCupom): ErrosCupom {
   if (mu != null && (!Number.isInteger(mu) || mu < 1 || mu > MAX_USOS)) e.maxUsos = 'cupomClinica.erro.maxUsos';
   const mc = inteiro(r.maxPorCliente);
   if (mc != null && (!Number.isInteger(mc) || mc < 1 || mc > MAX_POR_CLIENTE)) e.maxPorCliente = 'cupomClinica.erro.maxPorCliente';
-  if (!r.todosServicos && r.servicos.length === 0) e.servicos = 'cupomClinica.erro.servicos';
+  if (!r.valeAvulso && !r.valePacote) e.onde = 'cupomClinica.erro.onde';
+  if (r.valeAvulso && !r.todosServicos && r.servicos.length === 0) e.servicos = 'cupomClinica.erro.servicos';
+  if (r.valePacote && !r.todosPacotes && r.pacotes.length === 0) e.pacotes = 'cupomClinica.erro.pacotes';
   if (r.descricao.length > DESCRICAO_MAX) e.descricao = 'cupomClinica.erro.descricao';
   return e;
 }
@@ -119,9 +128,30 @@ export function argumentosDoRascunho(r: RascunhoCupom) {
     // Vazio = sem limite por cliente (o banco aceita nulo; o padrão do campo é 1).
     p_max_por_cliente: (inteiro(r.maxPorCliente) ?? null) as number | undefined,
     p_primeira_visita: r.primeiraVisita,
-    p_servicos: r.todosServicos ? undefined : r.servicos,
+    p_servicos: r.valeAvulso && !r.todosServicos ? r.servicos : undefined,
+    p_vale_avulso: r.valeAvulso,
+    p_vale_pacote: r.valePacote,
+    p_pacotes: r.valePacote && !r.todosPacotes ? r.pacotes : undefined,
     p_cliente: r.clienteId ?? undefined,
     p_descricao: r.descricao.trim() || undefined,
+  };
+}
+
+// ── Controle de usos ────────────────────────────────────────────────────────
+
+/** Usos ativos por lugar (serviço avulso ou pacote), devolvidos e quanto resta do limite. */
+export function contagemUsos(
+  usos: { pacoteContratadoId: string | null; devolvidoMotivo: string | null }[],
+  maxUsos: number | null,
+) {
+  const ativos = usos.filter((u) => !u.devolvidoMotivo);
+  const pacote = ativos.filter((u) => u.pacoteContratadoId).length;
+  return {
+    ativos: ativos.length,
+    avulso: ativos.length - pacote,
+    pacote,
+    devolvidos: usos.length - ativos.length,
+    restam: maxUsos != null ? Math.max(0, maxUsos - ativos.length) : null,
   };
 }
 
@@ -151,6 +181,10 @@ const MOTIVOS = new Set([
   'outro_desconto',
   'cobranca_pendente',
   'em_link',
+  'so_pacote',
+  'so_avulso',
+  'outro_pacote',
+  'pacote_invalido',
 ]);
 
 /** Chave de tradução do motivo que o banco devolve na prévia. */

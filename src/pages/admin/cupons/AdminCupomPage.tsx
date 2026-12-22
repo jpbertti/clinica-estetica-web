@@ -10,6 +10,7 @@ import { Copy, Link2, Pencil, Power, TicketPercent, Trash2 } from 'lucide-react'
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { servicesRepo } from '@/repositories/services';
+import { packagesRepo } from '@/repositories/packages';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -21,6 +22,7 @@ import { hojeLocal } from '@/features/financeiro/despesas';
 import {
   TOM_SITUACAO_CUPOM,
   abaDoCupom,
+  contagemUsos,
   linkDoCupom,
   preencher,
   situacaoCupom,
@@ -57,6 +59,11 @@ export default function AdminCupomPage() {
     enabled: !!c?.servicosIds,
     queryFn: () => servicesRepo.listAll(c?.clinicaId as string),
   });
+  const { data: pacotes = [] } = useQuery({
+    queryKey: ['cuponsClinica', 'pacotes', c?.clinicaId],
+    enabled: !!c?.pacotesIds,
+    queryFn: () => packagesRepo.listTemplates(c?.clinicaId as string, false),
+  });
 
   if (isLoading) return <Loading variant="detalhe" linhas={4} />;
   if (!c) {
@@ -74,6 +81,18 @@ export default function AdminCupomPage() {
   const nomesServicos = c.servicosIds
     ? c.servicosIds.map((sid) => servicos.find((s) => s.id === sid)?.nome).filter(Boolean).join(', ')
     : t('cupomClinica.todosServicos');
+  const nomesPacotes = c.pacotesIds
+    ? c.pacotesIds.map((pid) => pacotes.find((p) => p.id === pid)?.titulo).filter(Boolean).join(', ')
+    : t('cupomClinica.todosPacotes');
+
+  // Controle de usos: onde foram usados, devolvidos e quanto resta do limite.
+  const contagem = contagemUsos(usos, c.maxUsos);
+  const detalheUsos = [
+    t('cupomClinica.usosOnde', { avulso: contagem.avulso, pacote: contagem.pacote }),
+    contagem.restam != null && t(contagem.restam === 1 ? 'cupomClinica.restaUm' : 'cupomClinica.restamN', { n: contagem.restam }),
+    contagem.devolvidos > 0 &&
+      t(contagem.devolvidos === 1 ? 'cupomClinica.devolvidoUm' : 'cupomClinica.devolvidosN', { n: contagem.devolvidos }),
+  ].filter(Boolean);
 
   const recarregar = () => qc.invalidateQueries({ queryKey: ['cuponsClinica'] });
 
@@ -172,7 +191,10 @@ export default function AdminCupomPage() {
             </div>
             <div>
               <dt className="eyebrow-sm">{t('cupomClinica.onde')}</dt>
-              <dd className="text-ink">{nomesServicos}</dd>
+              <dd className="text-ink">
+                {c.valeAvulso && <span className="block">{nomesServicos}</span>}
+                {c.valePacote && <span className="block">{nomesPacotes}</span>}
+              </dd>
             </div>
             <div>
               <dt className="eyebrow-sm">{t('cupomClinica.quem')}</dt>
@@ -219,13 +241,22 @@ export default function AdminCupomPage() {
 
         <section aria-label={t('cupomClinica.resultado')} className="grid grid-cols-3 gap-3">
           {[
-            { rotulo: t('cupomClinica.usos'), valor: String(c.usos) },
-            { rotulo: t('cupomClinica.descontoDado'), valor: moeda(c.descontoDado) },
-            { rotulo: t('cupomClinica.faturado'), valor: moeda(c.faturado) },
+            {
+              rotulo: t('cupomClinica.usos'),
+              valor: c.maxUsos != null ? t('cupomClinica.usosDe', { n: c.usos, max: c.maxUsos }) : String(c.usos),
+              detalhe: detalheUsos,
+            },
+            { rotulo: t('cupomClinica.descontoDado'), valor: moeda(c.descontoDado), detalhe: [] },
+            { rotulo: t('cupomClinica.faturado'), valor: moeda(c.faturado), detalhe: [] },
           ].map((k) => (
             <div key={k.rotulo} className="rounded-2xl bg-bg-card p-4 shadow-card">
               <p className="eyebrow-sm">{k.rotulo}</p>
               <p className="num mt-1 font-display text-xl font-bold text-primary">{k.valor}</p>
+              {k.detalhe.map((d) => (
+                <p key={String(d)} className="num mt-1 text-xs text-ink-muted">
+                  {d}
+                </p>
+              ))}
             </div>
           ))}
         </section>
@@ -242,7 +273,7 @@ export default function AdminCupomPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-ink">{u.clienteNome}</p>
                       <p className="num truncate text-sm text-ink-muted">
-                        {u.servicoNome}
+                        {u.pacoteContratadoId ? t('cupomClinica.usoPacote', { nome: u.servicoNome }) : u.servicoNome}
                         {u.dataHora && ` · ${dataHoraBR(u.dataHora)}`}
                       </p>
                       {u.devolvidoMotivo && (
