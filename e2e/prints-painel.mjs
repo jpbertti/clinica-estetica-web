@@ -88,8 +88,9 @@ try {
     const [s, p] = sp.split('|');
     porProf.set(p, [...(porProf.get(p) ?? []), s]);
   }
+  // O cancelado das 10:00 cai junto de um ativo: a faixa dele fica por baixo, sem dividir a largura.
   const HORARIOS = [['08:30', 'confirmado'], ['10:00', 'pendente'], ['11:00', 'confirmado'], ['14:00', 'confirmado'],
-    ['15:30', 'pendente'], ['17:00', 'confirmado'], ['18:30', 'cancelado']];
+    ['15:30', 'pendente'], ['17:00', 'confirmado'], ['18:30', 'cancelado'], ['10:00', 'cancelado']];
   const linhas = [];
   [...porProf.entries()].slice(0, 5).forEach(([p, ss], pi) => {
     HORARIOS.forEach(([h, st], hi) => {
@@ -837,6 +838,18 @@ const ADMIN = [
   // Agenda de hoje, com o atendimento concluído sem evolução (selo "Evolução pendente").
   ['admin-agenda', '/admin/agendamentos'],
   // Tela cheia: só a grade, sem rolar (o print é só a tela).
+  // Grade de todos amanhã (dia cheio, com cancelados): o cancelado é uma faixa cinza e não ocupa o horário.
+  [
+    'admin-agenda-grade-amanha',
+    '/admin/agendamentos',
+    async (page) => {
+      await page.getByRole('tab', { name: 'Grade', exact: true }).or(page.getByRole('button', { name: 'Grade', exact: true }))
+        .locator('visible=true').first().click();
+      await page.getByRole('button', { name: 'Próximo dia' }).locator('visible=true').first().click();
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.locator('[data-coluna-prof]').first().waitFor();
+    },
+  ],
   ['admin-agenda-tela-cheia', '/admin/agendamentos', telaCheiaAmanha, { paginaInteira: false }],
   ['admin-agenda-tela-cheia-um-atendimento', '/admin/agendamentos', telaCheiaUmAtendimento, { paginaInteira: false }],
   [
