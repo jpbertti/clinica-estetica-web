@@ -22676,7 +22676,7 @@ REVOKE ALL ON FUNCTION public.marcar_orientacao_lida(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.marcar_orientacao_lida(UUID) TO authenticated;
 
 -- ============================================================================
--- >>> 20270111000000_cupom_pacote.sql
+-- >>> 20270112000000_cupom_pacote.sql
 -- ============================================================================
 -- ============================================================================
 -- Cupom da clínica no pacote e antes de finalizar (complemento do item 12.8).
